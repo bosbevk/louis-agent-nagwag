@@ -7,13 +7,13 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Health.Reporting;
-using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.HealthSettings;
 using Nagwag.Devices.Service.Messages.HealthSettings.Holes;
 using Nagwag.Devices.Service.Messages.PresenceSettings;
 using Nagwag.Devices.Service.Messages.PresenceSettings.Holes;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Tests.Gate.Failures.PartsDown;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.State;
 
@@ -55,8 +55,9 @@ public class HungPresenceTests
     }
 
     /// <summary>
-    /// A presence read that hangs answers a failure at its deadline, the next is refused by the gate without reaching
-    /// the sensors, and meanwhile the thermal sensor and the camera answer and a refresh answers every other part.
+    /// A presence read that hangs is answered as failed at its deadline, never "ask again", though the sensors it
+    /// leaves down bring Fault. The next is refused by the gate without reaching the sensors, and meanwhile the thermal
+    /// sensor and the camera answer and a refresh answers every other part.
     /// </summary>
     [Test]
     public async Task AHungPresenceTool_FailsAtItsDeadline_AndHoldsUpNoOtherPart()
@@ -76,14 +77,10 @@ public class HungPresenceTests
         var refresh = _scenario.Register.RefreshAsync(CancellationToken.None);
         var refreshed = await Task.WhenAny(refresh, Task.Delay(CameraScenario.Patience)) == refresh;
 
-        // The timed-out read marks both sensors down, which turns the camera to Fault, so its call may be told its
-        // state changed rather than that it failed: either way it fails, and at the deadline.
-        var toolFailed = MessageText.Template(GateToolMessage.ToolFailed);
-        var stateChanged = MessageText.Template(GateToolMessage.StateChangedDuringCall);
         Assert.Multiple(() =>
         {
             Assert.That(failed!.IsError, Is.True);
-            Assert.That(TextOf(failed), Is.EqualTo(toolFailed).Or.EqualTo(stateChanged));
+            Assert.That(TextOf(failed), Is.EqualTo(FixedFailure.TextFor(DeviceTool.MotionGetPresence)));
             Assert.That(refused.IsError, Is.True);
             Assert.That(TextOf(refused), Does.StartWith("motion_get_presence needs a part that isn't ok"));
             Assert.That(TextOf(refused), Does.Contain("driver_timed_out"));

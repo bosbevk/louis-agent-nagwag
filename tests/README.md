@@ -239,8 +239,8 @@ while the controller sweeps is refused, and the head stays where the sweep turne
 the device's tools is refused too, `CameraSetPan` and `CAMERA_SET_PAN` among them. With the thermal sensor marked down,
 its reading is refused, naming the part, how it is and why. Presence still answers with either sensor down, and with
 both down, in Fault, it is refused, naming each sensor with its own reason. A caller's tilt whose driver loses the
-head's position leaves the head down with that reason and brings Fault, and the next pan is refused by the gate for
-Fault, the head unmoved.
+head's position is answered as failed, leaves the head down with that reason and brings Fault, and the next pan is
+refused by the gate for Fault, the head unmoved.
 
 Its `Gate/Failures/` tests hold what leaves the device when a call the gate let in throws. `RecordingLogs` keeps
 every log line of every category, the MCP SDK's too, with the exception each was given. `ToolFailureTests` puts the
@@ -259,6 +259,16 @@ as a failure, and the caller's own cancellation still wins. `ToolFamilyFailureTe
 and fails each of the six tools in its driver, the motor failing a pan and a tilt alike, the speaker with `FailingSpeaker` and the radar with a reading that
 can't be, holding the same for each. An angle the SDK can't read as a whole number, or none, never reaches the
 camera, and its caller is asked to check its arguments.
+
+Its `Gate/Failures/PartsDown/` tests hold a part that goes down while a call runs. Asking again only helps when the
+parts the call needs still work, so that is what they pin, each holding its call until the part is down and the state
+has ended. `PartDownDuringCallTests` does it with a probe behind the camera's own gate: ended by its part's fault, a
+missed deadline or a bare cancellation, the probe is the fixed failure, logged once by the part's code; with only
+another part down it is asked again; and a missed deadline with the state still is logged as `driver_timed_out`.
+`OwnFaultDuringCallTests` does it on the whole service: a picture and a pan over `HangingCamera`, let go with
+their part's fault only once Alert has ended, and a presence read that never answers while both its sensors go down,
+are each the fixed failure, while a read with one sensor down, cut off by an alert, is asked again. `FixedFailure` is
+the words a caller reads for that failure, written once for the tests that compare them.
 
 `ReadGateTests` holds the read gate in front of every resource read. A picture, the health and the lights' reading are
 each readable in all nine states. An address nothing serves gets exactly the SDK's own answer, with nothing logged by

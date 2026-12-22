@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.Tests.Gate.Failures.PartsDown;
 using Nagwag.Devices.Service.Tests.State;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Contract.Tools.DeviceTool;
@@ -139,8 +140,8 @@ public class ToolGateTests
     }
 
     /// <summary>
-    /// A caller's tilt whose driver loses the head's position leaves the head marked down with that reason, brings
-    /// Fault, and the next pan is refused by the gate, never reaching the head.
+    /// A caller's tilt whose driver loses the head's position is answered as failed, never "ask again", though the head
+    /// it leaves marked down brings Fault, and the next pan is refused by the gate, never reaching the head.
     /// </summary>
     [Test]
     public async Task ATiltThatLosesTheHeadsPosition_LeavesItDown_AndTheNextPanIsRefused()
@@ -160,6 +161,7 @@ public class ToolGateTests
         Assert.Multiple(() =>
         {
             Assert.That(tilt.IsError, Is.True);
+            Assert.That(TextOf(tilt), Is.EqualTo(FixedFailure.TextFor(CameraSetTilt)));
             Assert.That(head.Reason, Is.EqualTo(PartReason.PositionLost));
             Assert.That(pan.IsError, Is.True);
             Assert.That(TextOf(pan), Is.EqualTo(MessageText.Format(GateToolMessage.StateRefused, refused)));

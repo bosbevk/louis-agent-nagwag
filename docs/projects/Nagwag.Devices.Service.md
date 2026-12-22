@@ -1383,22 +1383,38 @@ Next, the lease of the ticket the call was let in under, for an action bound to 
 which actions are: for the camera, every action but the lights' *off*, which belongs to no state and is never stale.
 When the camera left the state of a bound action while the caller still waits, the work was cut off on purpose, as
 part 14 tells. The gate asks the ticket whether the failure ended its state, so a tool refused by a turn in the moment
-before the old lease is cancelled, a cancellation on that lease, counts as cut off too. That's no failure of the
-device, so the gate answers the
-call itself, marked `isError`: "The camera's state changed while this call ran; ask again." It logs one line at
-Information, naming the tool and the state it was let in under, read from that ticket, never the state now:
-"camera_set_pan was cut off as the camera left Detection, and its caller was told to ask again." No exception is
-handed to the log or to the SDK. An action that isn't bound, failing after the state changed, failed on its own,
-so it takes the path below. An utterance cut off by its state never reaches this
-far: the speaker's tool answers that cut-off in its own words, as part 11 tells.
+before the old lease is cancelled, a cancellation on that lease, counts as cut off too.
+
+A state that ended doesn't settle it alone, since the call's own part may be what ended it: a camera module that fails
+under a picture brings Fault, and Fault ends the state the picture was let in under. "Ask again" would be bad advice
+then, because the gate would only refuse the next call. So once the state has ended the gate asks the register whether
+the parts the action needs are still ok, the same needs it checked at the door. When they are, the state alone cut the
+call off. That's no failure of the device, so the gate answers the call itself, marked `isError`: "The camera's state
+changed while this call ran; ask again." It logs one line at Information, naming the tool and the state it was let in
+under, read from that ticket, never the state now: "camera_set_pan was cut off as the camera left Detection, and its
+caller was told to ask again." No exception is handed to the log or to the SDK. When a need isn't met, the call takes
+the path below and is answered as failed. One presence sensor down is still "ask again", since the other can answer,
+and so is a part the action doesn't need.
+
+The order of the two questions is what makes the answer sure. A part's fault is written in the register before the
+state it brings can end the lease, so whoever sees the lease ended by that fault, and asks the register after it, finds
+the part down, whichever thread was first. Asked the other way round, a part that went down between the two questions
+would be missed.
+
+An action that isn't bound, failing after the state changed, failed on its own, so it takes the path below too. An
+utterance cut off by its state never reaches this far: the speaker's tool answers that cut-off in its own words, as
+part 11 tells. A speaker that fails does reach it, and is answered as failed, never "ask again".
 
 Anything else, once the tool began, is a failure, a driver's own cancellation with neither token cancelled too. The
-gate logs it at Warning in the device's own words. A part's failure is logged by its code alone: "thermal_get_hotspots failed with its
-part's fault, no_response." Any other is logged cleaned by `DiagnosticText`, its type and message on one line of at
-most 200 characters, and never as an exception object. Then the gate throws `ToolFailedException`, an `McpException`
-with one fixed message and no inner exception. The SDK shows an `McpException`'s message to the caller, so the caller
-reads "An error occurred invoking 'camera_set_pan': The device failed this call. Diagnostic details are recorded in
-the device log." The SDK's own Error line then holds only that wrapper, never the driver's exception.
+gate logs it at Warning in the device's own words. A part's failure is logged by its code alone:
+"thermal_get_hotspots failed with its part's fault, no_response." A missed deadline is logged the same way, as
+`driver_timed_out`, and so is a call that only ended in a cancellation because its part went down: that one names no
+part itself, so the gate writes the reasons of the parts that are down, each once. Any other is logged cleaned by
+`DiagnosticText`, its type and message on one line of at most 200 characters, and never as an exception object. Then
+the gate throws `ToolFailedException`, an `McpException` with one fixed message and no inner exception. The SDK shows an
+`McpException`'s message to the caller, so the caller reads "An error occurred invoking 'camera_set_pan': The device
+failed this call. Diagnostic details are recorded in the device log." The SDK's own Error line then holds only that
+wrapper, never the driver's exception.
 
 A read of a resource never passes the call filter, so a second gate stands in front of every `resources/read`. The read
 gate, `ReadGate`, is the read filter the builder hands the same server. By the time it runs, the SDK has already matched
@@ -1494,7 +1510,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left`, written on the log as `sensed`, `gone`, `in_zone` and `left` |
 | `Control/Presence/HalfEvidence.cs`, `Control/Presence/HalfEvidences.cs` | What one half of a presence reading said, as a presence change's log line names it: `seen`, `not_seen`, or `not_counted` for a half that wasn't kept; and `HalfEvidences.Of`, which reads it from the radar's or the heat sensor's kept reading, seen when it detected someone, not seen when it didn't, and not counted when there is no reading |
-| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
+| `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it, with the action's needs still met by the register, asked after the lease, `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code, a missed deadline as `driver_timed_out`, a cancellation whose part went down by the codes of the parts down, and any other cleaned, then `ToolFailedException` |
 | `Gate/Failures/ReadFailedException.cs` | A read's failure as it leaves the device: an `McpException` whose message is the fixed `ReadToolMessage.ReadFailed`, with no inner exception |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateToolMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/Actions/DeviceAction.cs` | What a call does once its arguments are read: one action for each tool whose name says it all, and the lights' on and off |
@@ -1581,7 +1597,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/TimedOut/` | `TimedOutMessage`: a call that missed its deadline, a call refused while an earlier one is overdue, and an overdue call that finished or failed; its four holes in `Holes/` |
 | `Messages/Gate/GateToolMessage.cs` | What a caller hears when the gate doesn't let a call in: not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
 | `Messages/Gate/Holes/` | `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles`, `PartNotOkHoles` and `ArgumentsUnreadableHoles` |
-| `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code; and failed with no part at fault, cleaned; of a call it failed to decide on, cleaned; and the words of a call that reached its tool with no ticket |
+| `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code, or the codes of the parts that went down; and failed with no part at fault, cleaned; of a call it failed to decide on, cleaned; and the words of a call that reached its tool with no ticket |
 | `Messages/GateLog/Holes/` | `ArgumentsNotReadHoles`, `CallCutOffHoles`, `ToolPartFailedHoles`, `ToolFailedHoles`, `AdmissionFailedHoles` and `NoTicketHoles` |
 | `Messages/Reads/ReadMessage.cs` | The warnings the service logs for a served resource the read gate has no rule for, and for a read it let through that failed, by its part's code or cleaned |
 | `Messages/Reads/ReadToolMessage.cs` | What a reader hears when a resource isn't found, the SDK's own words kept exact, and when a read failed, one fixed message |
@@ -1903,9 +1919,10 @@ is logged once at its deadline and once at its end, a late failure with its word
 deadline with every other driver answered and its parts as they stood and unseen, that two hung checks end it at one
 deadline, not two, that the abandoned check's late answer changes nothing, and that a driver still overdue isn't asked
 again until its check ends. `HungPresenceTests` runs the whole service as built, with a presence sensor that hangs: the
-presence tool fails at its deadline, the next call is refused at the gate naming `driver_timed_out`, and the thermal
-sensor, the camera and a refresh still answer; a hung presence check ends its refresh at the check's deadline; and a
-deadline of nothing for either setting stops the start, naming the key. `CameraDeadlineTests`, in `Camera/`, puts
+presence tool is answered as failed at its deadline, never "ask again" though its sensors bring Fault, the next call is
+refused at the gate naming `driver_timed_out`, and the thermal sensor, the camera and a refresh still answer; a hung
+presence check ends its refresh at the check's deadline; and a deadline of nothing for either setting stops the start,
+naming the key. `CameraDeadlineTests`, in `Camera/`, puts
 every caller of the camera together by hand over `HangingCamera`, a camera whose every call hangs deaf to its token
 until the test lets it go, with its health check held to its deadline over the same `OverdueCalls`. It holds that
 each caller, the pan, the picture, the scene read, the controller's turn, the qualification and the stop, answers at
@@ -2190,10 +2207,10 @@ an always-allowed list that fails whenever it is asked, the gate's deciding fail
 gate's one fixed failure, logged cleaned once, with nothing reached. `ToolGateTests` drives the whole service through
 `CameraScenario`. It holds five calls their state doesn't allow refused in the gate's words, naming the tool and the
 state, a tilt in Watching among them, and nine that their state allows reaching their tool. It holds a caller's tilt
-whose driver loses the head's position leaving the head down with that reason and bringing Fault, with the next pan
-refused by the gate for Fault and the head unmoved. It holds a caller's pan refused while the controller sweeps in
-Watching, the head left where the sweep turned it, and a name that isn't a tool refused, `CameraSetPan` and
-`CAMERA_SET_PAN` too, with a pan's arguments and the head unturned. It holds the thermal reading refused with its sensor
+whose driver loses the head's position answered as failed, leaving the head down with that reason and bringing Fault,
+with the next pan refused by the gate for Fault and the head unmoved. It holds a caller's pan refused while the
+controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a tool refused,
+`CameraSetPan` and `CAMERA_SET_PAN` too, with a pan's arguments and the head unturned. It holds the thermal reading refused with its sensor
 marked down, naming the part, how it is and why, presence still answered with either sensor down, and refused in Fault
 with both down, naming each with its reason. `Gate/Failures/` holds what leaves when a call let in throws, with every
 log line kept by `RecordingLogs`, the MCP SDK's too. `ToolFailureTests` puts the gate in front of a probe tool held
@@ -2211,8 +2228,19 @@ A tool the SDK doesn't know stays its protocol error, and a probe that began and
 failure. In each, no line the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests`
 serves the whole service and fails the camera's motor, its pictures, the presence sensor, a broken radar reading, the
 thermal sensor's part and the speaker in turn, holding the same for all six tools of the camera, the sensors and the
-speaker, the motor failing a pan and a tilt alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or none, never reaches the camera: its caller
-is asked to check its arguments, and the SDK logs no error and nothing it held. `ReadGateTests` holds the read gate. A
+speaker, the motor failing a pan and a tilt alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or
+none, never reaches the camera: its caller is asked to check its arguments, and the SDK logs no error and nothing it
+held.
+
+`Gate/Failures/PartsDown/` holds a part that goes down while a call runs. `PartDownDuringCallTests` holds a probe
+behind the camera's own gate, let in while watching, until its part is down and its state has ended: whether it then
+ends in the part's fault, a missed deadline or a bare cancellation, it is the fixed failure, logged once by the part's
+code; with another part down it is asked again; and a missed deadline with the state still is logged as
+`driver_timed_out`. `OwnFaultDuringCallTests` stages the same on the whole service. A picture and a pan, held at the
+camera until their own part's fault has ended Alert, and a presence read that never answers while both its sensors go
+down, are each the fixed failure; the read with one sensor down, cut off by an alert, is asked again.
+
+`ReadGateTests` holds the read gate. A
 picture, the health and the lights' reading are each readable in all nine states. An address nothing serves gets exactly
 the SDK's own answer, with nothing logged by the gate and the SDK's own Error and Warning pinned. A read that fails
 leaves as the gate's fixed message with the internal-error code, logged once by the gate, by its part's code or cleaned,
