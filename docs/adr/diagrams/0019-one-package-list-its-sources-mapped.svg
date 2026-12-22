@@ -274,9 +274,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="436">
-    <tspan class="note-rest">Every package Nagwag uses is one line of Directory.Packages.props, SDK runtime packs aside, and each comes from one</tspan>
+    <tspan class="note-rest">Every package Nagwag uses is one line of Directory.Packages.props, the SDK's runtime and apphost packs aside, and</tspan>
   </text>
   <text class="notes" x="38" y="453">
-    <tspan class="note-rest">named feed.</tspan>
+    <tspan class="note-rest">each comes from one named feed.</tspan>
   </text>
 </svg>

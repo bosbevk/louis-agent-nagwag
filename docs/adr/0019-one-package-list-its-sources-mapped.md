@@ -1,6 +1,6 @@
 # 0019. One package list, its sources mapped
 
-**Status:** Accepted · **Date:** 2026-12-14 · **Recorded:** 2026-12-14 (Louis, on NCL3.2.1's plan: "Central package management", "Map the sources", then "Record 0019, decided with the plan"); 2026-12-22 (Louis, by card, on N7.5.2: "Add the sentence", about the SDK's runtime packs)
+**Status:** Accepted · **Date:** 2026-12-14 · **Recorded:** 2026-12-14 (Louis, on NCL3.2.1's plan: "Central package management", "Map the sources", then "Record 0019, decided with the plan"); 2026-12-22 (Louis, by card, on N7.5.2: "Add the sentence", about the SDK's runtime packs, and, the same day, "Name both packs", the runtime packs and the apphost pack)
 
 ![0019 at a glance: every package Nagwag uses is one line of Directory.Packages.props, and each comes from one named feed](diagrams/0019-one-package-list-its-sources-mapped.svg)
 
@@ -38,8 +38,9 @@ A version changes in the list, never in a project, and a package that needs anot
 When the framework moves to nuget.org at its first stable 1.0 (the framework's ADR 0130), the mapping changes with
 it.
 
-The runtime packs the .NET SDK downloads itself for a self-contained publish, such as the Pi's, are no line of the
-list and need no yes of their own: they come only from nuget.org, through the source mapping already there.
+The packs the .NET SDK downloads itself to build or publish for a runtime identifier, such as the Pi's, its runtime
+packs and its apphost pack, are no line of the list and need no yes of their own: they come at the SDK's own version,
+only from nuget.org, through the source mapping already there.
 
 The mapping guards only a package being downloaded. A package already in a machine's global packages folder is used
 without looking at any feed, so the mappings are ignored for it, as Microsoft's page says. CI starts with an empty

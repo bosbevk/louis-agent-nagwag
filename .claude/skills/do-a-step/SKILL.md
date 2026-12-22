@@ -71,14 +71,14 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack trace too
    (N2.2.1.2.4's L1). A check of a guarantee that already holds (a cross-check, a contract, a pin) can't fail against
    today's code: seed the defect in the tree with Edit, name its red output, and revert it, or prove it on a
-   changed copy in your own scratchpad folder, then remove the copy. A
+   changed copy in your own scratchpad folder, made to fail, then remove the copy. A
    rules test the repository already passes is proved red by stubbing its readers to find nothing, so its planted
    cases and self-check fail; with no code to stub, each planted case is proved by an exact expected list holding a
    passing case beside each failing one (`AgentPointerTests`). Code under test on its own thread (`Task.Run`): move
    a `FakeTimeProvider` one tick short of the deadline, let real time pass briefly, then move the last tick (N7.5).
-   Such a test waits through a helper that asserts it finished within the wait, so red fails on an assertion. A
-   test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only command in
-   its Bash call.
+   Such a test waits through a helper that asserts it finished within the wait, so red fails on an assertion, not a
+   timeout. A test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only
+   command in its Bash call: the git guard refuses a chain after it.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that
@@ -92,10 +92,10 @@ real device, in the part that brings it, and every place the two differ is writt
 **The rules that need judgement**, which no test holds, are checked by hand in its review, against
 [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand)
 ([docs/CLAUDE.md](../../../docs/CLAUDE.md#the-loop-of-a-step), *Which tests, and when*). The step says which
-checks it ran. A test of a refusal asserts the words that name its reason, not only that it
-stopped: a non-zero exit or a thrown error is what every refusal gives, so a check that refuses for another reason
-turns the test green with the code broken. A case that must pass sits beside each one, to prove the comparison was
-made. A device that refuses a request past its limit is the first place this matters ([decision record 0004][n0004]).
+checks it ran. A test of a refusal asserts the words that name its reason, not only that it stopped: a non-zero exit
+or a thrown error is what every refusal gives, so a check that refuses for another reason turns the test green with
+the code broken. A case that must pass sits beside each one, to prove the comparison was made. A device that refuses a
+request past its limit is the first place this matters ([decision record 0004][n0004]).
 
 A fake fails the way the real thing does, at the point the test is about, so read the real one's source or data
 sheet before you write it. A pretend device takes its time when slowness is what is tested, and refuses what the
@@ -108,18 +108,18 @@ a type of its own that holds only that offence, in a `CaughtCases/` folder besid
 Nested in the wall's class it is charged to the class, which already calls the target (N2.2.1.2.4's L1).
 
 A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A
-removed test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown.
-A test that must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded
+removed test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown. A
+test that must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded
 defect where cheap. A step that changes a rule searches the tests for each case pinning the old one, and names them.
 
 A refactor that changes no behaviour has no new test first either. Fowler's refactoring changes the code's inside
-"without changing its observable behavior", so the tests already there hold it, passing before and after,
-unchanged. Show them named, with what they assert, and say that no new one was written. Logic that only moves, into
-a new class too, stays held by them. A refactor that adds logic the old code didn't have, or changes what a caller
-sees, is not pure: that part gets its test first. If no test holds the behaviour that moves, say so before moving
-it, and send it to its owner with `/put-a-finding`. A pure move of a nested class to its own file is proved by a
+"without changing its observable behavior", so the tests already there hold it, passing before and after, unchanged.
+Show them named, with what they assert, and say that no new one was written. Logic that only moves, into a new class
+too, stays held by them. A refactor that adds logic the old code didn't have, or changes what a caller sees, is not
+pure: that part gets its test first. If no test holds the behaviour that moves, say so before moving it, and send it
+to its owner with `/put-a-finding`. A pure move of a nested class to its own file is proved by a
 diff after dedenting, where only access modifiers and the type's own name differ; after Rider's safe delete, check
-the file is gone. Rider's move-to-namespace leaves the file, so add a byte-identical file move.
+the file is gone. Rider's move-to-namespace leaves the file, so a move to a new folder adds a byte-identical file move.
 
 ## Which tests to run while you build
 
@@ -131,8 +131,9 @@ suite".
 - **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
   `FolderSizeTests` hold `csharp.md`'s sizes, `SolutionListsEveryProjectTests` that `Nagwag.slnx` lists exactly the
   projects of `src/` and `tests/`, and `ProjectNameTests` that a project is named for its namespace, starting
-  `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages; a review finds Louis's yes
-  for a new line in the plan ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)).
+  `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages; no test sees Louis's yes
+  for a new line, so a review finds it in the plan
+  ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)).
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
   Search for who reads a file before you change it, and run their tests.
@@ -144,13 +145,12 @@ suite".
 The step's code is built by the software engineer (`.claude/agents/software-engineer.md`), never by the session that
 talks to Louis ([docs/CLAUDE.md](../../../docs/CLAUDE.md), *The main session orchestrates*). A hook or a CI file is
 its work too; a doc, skill, rule or agent file goes to the technical writer, and a file under `hardware/` to the
-mechanical or electronics engineer. The session reads
-the step as *Read before you write* says, then starts the agent with the model and the effort the plan's *Which
-model does which work* names for that kind of step, or the default `docs/CLAUDE.md` gives, saying which and why. The
-model, the effort and why are written in the brief's own words, its first line, as well as set on the call: the agent
-hands back unbuilt a brief whose text names neither (N2.2.1.2.4's step 1, 2026-12-12). Its brief names the step,
-the linked GitHub plan and its revision, the files to read, the test to write first and what to hand back. Before a
-brief names a new file, the session counts its folder's source files, as `FolderSizeTests` counts them, against
+mechanical or electronics engineer. The session reads the step as *Read before you write* says, then starts the agent
+with the model and the effort the plan's *Which model does which work* names for that kind of step, or the default
+`docs/CLAUDE.md` gives, saying which and why. The model, the effort and why are written in the brief's own words, its
+first line, as well as set on the call: the agent hands back unbuilt a brief whose text names neither (N2.2.1.2.4's
+step 1, 2026-12-12). Its brief names the step, the linked GitHub plan and its revision, the files to read, the test to
+write first and what to hand back. Before a brief names a new file, the session counts its folder's source files, as `FolderSizeTests` counts them, against
 `csharp.md`'s six, and the code lines of each file the brief adds cases or members to, test files too, against the
 200 and 400; a folder already full is a finding before the brief goes (the golden step's full `Hosting/`). It also
 searches the plan for "open", "settles" and "before step <n>" beside the step's items, and settles each first. A review
@@ -160,8 +160,8 @@ agent follows this skill and hands back the files it changed, the test failing a
 and anything it stopped on. The session then reads the whole diff, reruns the touched tests itself, and sends each
 finding to its domain's owner, the investigator when none fits (rule 10), before it reaches Louis. What an answer
 lists under *Found on the way* goes out as a finding of its own, before any pick (N2.2.1.2.4's step 3, where one
-finding led on to seven more). Entries on the step's own tests, bench or a test fake, with no change in the code's
-behaviour, go into one investigation, each its own finding and pick.
+finding led on to seven more). Entries that only touch the step's own tests, bench or a test fake, with no change in
+the code's behaviour, go into one investigation per round, each its own finding and pick.
 
 ## Then
 
