@@ -3,8 +3,9 @@ using Nagwag.Devices.Contract.Health;
 namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
-/// What the camera's driver holds about its module: whether it qualified or stopped, the stills in flight, the last
-/// failure and when it came, and whether the sensor's time was last seen. Its health and its readiness are one rule.
+/// What the camera's driver holds about its module: whether it qualified or stopped, the stills in flight, a child a
+/// still left unreaped, the last failure and when it came, and whether the sensor's time was last seen. Its health and
+/// its readiness are one rule.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class CameraModuleState(TimeProvider clock)
@@ -15,11 +16,15 @@ internal sealed class CameraModuleState(TimeProvider clock)
     /// </summary>
     internal static readonly TimeSpan FailureHoldOff = TimeSpan.FromSeconds(30);
 
+    /// <summary>What the stop is told of a child an earlier still left unreaped: not seen gone.</summary>
+    private static readonly Task<bool> ChildNotGone = Task.FromResult(false);
+
     private readonly Lock _gate = new();
     private readonly List<Task<bool>> _inFlight = [];
     private bool _qualified;
     private bool _stopped;
     private bool _unreaped;
+    private bool _childLeftBehind;
     private PartReason? _failure;
     private long _failedAt;
     private bool _sensorTimeMissing;
@@ -75,10 +80,19 @@ internal sealed class CameraModuleState(TimeProvider clock)
     {
         lock (_gate)
         {
+            // The port starts no child while it still holds one, so a still that came back proves any earlier one gone.
+            _childLeftBehind = false;
             bool cleared = _failure is not null;
             _failure = null;
             return cleared;
         }
+    }
+
+    /// <summary>Keeps that a still ended with its child unreaped, until a later still comes back.</summary>
+    public void MarkChildLeftBehind()
+    {
+        lock (_gate)
+            _childLeftBehind = true;
     }
 
     /// <summary>Lets captures in, once qualification finished in time.</summary>
@@ -95,7 +109,10 @@ internal sealed class CameraModuleState(TimeProvider clock)
             _unreaped = true;
     }
 
-    /// <summary>Marks the driver stopped, at the first stop only, and gives every still then in flight.</summary>
+    /// <summary>
+    /// Marks the driver stopped, at the first stop only, and gives every still then in flight, with a child an earlier
+    /// still left unreaped as one not gone.
+    /// </summary>
     public Task<bool[]>? TakeTheStop()
     {
         lock (_gate)
@@ -103,7 +120,12 @@ internal sealed class CameraModuleState(TimeProvider clock)
             if (_stopped)
                 return null;
             _stopped = true;
-            return Task.WhenAll(_inFlight.ToArray());
+
+            // That child may still hold the camera the stop frees, so the stop fails at once rather than say clean.
+            List<Task<bool>> waits = [.. _inFlight];
+            if (_childLeftBehind)
+                waits.Add(ChildNotGone);
+            return Task.WhenAll(waits);
         }
     }
 

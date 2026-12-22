@@ -128,6 +128,55 @@ public sealed class CameraStopTests
     }
 
     /// <summary>
+    /// A stop after a capture whose child couldn't be reaped fails at once as the module's hardware fault, noting the
+    /// child once, since that child may still hold the camera when the stop frees it.
+    /// </summary>
+    [Test]
+    public async Task AStopAfterACaptureLeftItsChildUnreaped_FailsAsTheModule_AtOnce()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        bench.Hardware.Fail(CameraCause.Unreapable);
+        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
+
+        var stop = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(deadline.Token));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(deadline.IsCancellationRequested, Is.False);
+            Assert.That(bench.Journal.Notes.Where(note => note.Finding == CameraFinding.ChildOutlivedStop),
+                Is.EqualTo(new[] { new CameraNote(DevicePart.CameraModule, CameraFinding.ChildOutlivedStop) }));
+            Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason,
+                Is.EqualTo(PartReason.HardwareFault));
+        });
+    }
+
+    /// <summary>
+    /// A still that comes back after one whose child couldn't be reaped proves that child gone, so a stop after it
+    /// ends well.
+    /// </summary>
+    [Test]
+    public async Task AStopAfterALaterStillCameBack_EndsClean()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        bench.Hardware.Fail(CameraCause.Unreapable);
+        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
+        bench.Hardware.Mend();
+        var later = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+
+        var stop = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(later, Is.Null);
+            Assert.That(stop, Is.Null);
+        });
+    }
+
+    /// <summary>
     /// A second stop does nothing more: it neither waits for the child the first couldn't reap nor fails again.
     /// </summary>
     [Test]

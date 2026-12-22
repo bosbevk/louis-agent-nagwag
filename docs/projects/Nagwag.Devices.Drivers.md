@@ -822,8 +822,9 @@ open after its child has gone. Only this folder, and its two mirrors in the test
 `CameraDriver`, in `Camera/`, is the camera the rest of the device sees: it keeps the contract's `ICamera`, as the
 pretend camera does, and proves itself at the start through `IQualifies`. It is written once over `ICameraHardware`,
 so the pretend camera hardware and the still utility on the board run the same driver. What it holds about the module,
-whether it qualified or stopped, the stills in flight, the last failure and when it came, and whether the sensor's
-time was last seen, lives in `CameraModuleState`, beside it, under one lock, and the driver keeps the flow.
+whether it qualified or stopped, the stills in flight, a child a still left unreaped, the last failure and when it
+came, and whether the sensor's time was last seen, lives in `CameraModuleState`, beside it, under one lock, and the
+driver keeps the flow.
 
 Nothing is let in before the module has proved itself. Its qualification first notes that the head has no motor,
 once, before its still, so the log says why the head refuses whether or not the still works. Then it takes one still
@@ -869,6 +870,15 @@ hardware fault and the module's health says so from then on. A stop with no stil
 stop does nothing more, neither waiting nor failing again. After a stop, a capture and a scene read are refused as
 the module locked out by the stop, and the module's health says that too, even once a failure's hold-off has ended. A
 stop whose deadline passes with a child not seen gone notes that the child outlived the stop.
+
+A capture can end before any stop with its child unreaped, when the port says so. That still has left, but its child
+may still hold the camera, and the port keeps it, refusing every capture at once until it is gone. So the driver keeps
+a mark that a still left its child behind, set before that still stops counting as in flight, so a stop always sees
+one or the other. While the mark is set, a stop fails at once, without waiting for its deadline, as the module's
+hardware fault, noting that the child outlived the stop, just as for a child in flight. A still that comes back clears
+the mark, since the port starts no child while it still holds one, so a stop after it ends well. The mark doesn't hold
+the module's health down: once the hold-off ends the health reads ok, and the next request is the trial that can prove
+the child gone.
 
 The driver logs nothing itself and holds no message text. It sends what it finds to the `ICameraJournal` it was given,
 in `Camera/Notes/`, as a `CameraNote`: the part, a `CameraFinding`, and for a failed still the port's own failure, or
@@ -946,8 +956,8 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
-| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `CheckHealthAsync`, the module and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, which calls off a still in flight and fails as the module's fault for a child it can't see gone; `Reach`, home alone, and `Aim`, home |
-| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health()` and `ThrowUnlessOk()`, one rule; the stills in flight, the failure and its time, the qualification, the stop and the unreaped child; whether a sensor time was last seen; `FailureHoldOff`, 30 s |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `CheckHealthAsync`, the module and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, which calls off a still in flight and fails as the module's fault for a child it can't see gone, one an earlier still left unreaped too; `Reach`, home alone, and `Aim`, home |
+| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health()` and `ThrowUnlessOk()`, one rule; the stills in flight, a child a still left behind, which `KeepStill` clears and `TakeTheStop` hands the stop as not gone, the failure and its time, the qualification, the stop and the unreaped child; whether a sensor time was last seen; `FailureHoldOff`, 30 s |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
@@ -1229,7 +1239,9 @@ with a journal that throws. `CameraQualificationTests` holds what a qualificatio
 none that failed, was called off before or during its still, or whose still came back after its call-off; a failed
 one stays down past the hold-off, and each notes the head first. `CameraStopTests` holds the stop: a still in flight
 reaped within the deadline, a child that won't end held until the deadline and no longer and noted, a port that says
-a child couldn't be reaped, a second stop, the refusals after a stop, and the stop outranking the hold-off's end.
+a child couldn't be reaped, a stop after a capture left its child unreaped failing at once and noted, a stop after a
+later still came back ending well, a second stop, the refusals after a stop, and the stop outranking the hold-off's
+end.
 The driver also keeps the same contract the pretend camera keeps: `CameraContract` and `CameraFaultContract`, in the
 pretend devices' tests, run every one of their cases on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.

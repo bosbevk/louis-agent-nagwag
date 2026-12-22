@@ -149,8 +149,11 @@ public sealed class CameraDriver : ICamera, IQualifies
         }
         catch (CaptureFailedException failed)
         {
-            // Kept, then noted, then thrown, so a journal that goes wrong can never stand in for the failure.
+            // Kept, then noted, then thrown, so a journal that goes wrong can never stand in for the failure. A child
+            // left unreaped is marked here, before the finally lets the still leave, so a stop sees one or the other.
             childGone = failed.Cause != CameraCause.Unreapable;
+            if (!childGone)
+                _state.MarkChildLeftBehind();
             _state.KeepFailure(failed.Reason);
             Note(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, failed));
             throw new PartFailedException(DevicePart.CameraModule, failed.Reason, failed.Detail);
