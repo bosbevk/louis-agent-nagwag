@@ -17,11 +17,19 @@ Design or correct a printed part and verify fit. Record the result in the existi
 ## Steps
 
 1. Read current maker drawings and filament guidance online. Record links, dates, installation conditions and material limits. Exclude PLA outdoors.
+   Before using a bought part's drawing, compare it with the page and photos of the shop that sells the one fitted.
+   What stands at its corners and edges matters as much as its outline.
 2. Name dimensions in the OpenSCAD model. Combine mating tolerances, measured printer error and assembly clearance. Check wall thickness, tool access, load and orientation.
+   A printed hole comes out smaller than drawn, an upright one (its axis upright) more than a sideways one. Take each
+   pilot from a source for that filament and direction, quote what the source means by "vertical", and measure on a
+   sample. Ask which filament the test print uses. A fit in another filament can show the layout, assembly order and
+   tool access, not that the final filament's holes and tight fits are right. Size for the final filament unless Louis
+   says otherwise (Louis, 2026-12-22: "it is just for test leave it ASA sizes").
    Read the printer's build volume from `hardware/` where it is recorded; where it isn't, ask, never assume one.
 3. Check the model, not its picture. Measure each overlap's true depth. Sweep each moving part through its whole range,
    and a moving pair together, as two gears turning. Slide each part out along its path, and prove the path a captive
-   part goes in by. Render it as one solid, every post cut to the wall's inside. Never name a variable after an
+   part goes in by. Render it as one solid, every post cut to the wall's inside. Prove in the
+   exported solid that each screw's hole is cut and has plastic round it. Never name a variable after an
    OpenSCAD constant such as `PI`. Name each contact the design means, such as a thrust face, so a check doesn't read
    it as a collision. Freeze the source before the final check run, and name the revision the run read.
 4. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
@@ -55,7 +63,8 @@ A re-review brief passes the builder's hand-back tables, so the reviewer checks 
 
 When a draft is accepted into `hardware/<device>/`, its files go where the Eye's pipe put them. The OpenSCAD source
 sits beside the device's doc. Each piece's export, an STL, goes in `cut/`, with a `.src` stamp beside it holding the
-SHA-256 of the source it came from, so a stale export can be seen. The checker's runs go in `runs/`, each with a copy
+SHA-256 of the source it came from, so a stale export can be seen. Beside each print file, say which holes
+take a brass insert, so a hole larger than its screw isn't read as a mistake. The checker's runs go in `runs/`, each with a copy
 of the source it read, named by its hash, and the checker's own code goes in `tools/`. The doc says which hash its
 exports carry. A hash only matches on every machine when the line endings are the same, so a source that is stamped
 by hash needs `*.scad text eol=lf` in `.gitattributes`, as the shell scripts and C# files have there; without it a
@@ -77,6 +86,9 @@ For the Eye lid, isolate a short section of the mating edge. Compare its measure
 
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 
+- [Bambu Lab's screw-hole guide](https://forum.bambulab.com/t/how-to-design-screw-holes-for-3d-printing/217352), read
+  2026-12-22. Its "vertical" hole is one printed sideways and its "horizontal" hole one printed upright, which closes
+  up more. Its sizes are suggested designs for PLA and PETG, none for ASA
 - [Eye build, mechanical parts](../../../hardware/eye/parts.md)
 - [Maker drawings](https://pip.raspberrypi.com/) and [Prusa material guidance](https://help.prusa3d.com/article/petg_2059)
 - [Framework procedure](https://github.com/bosbevk/louis-agent/blob/ae3e061856582de9211034d491d4c7bbdcd4f626/.claude/skills/design-a-printed-part/SKILL.md)
