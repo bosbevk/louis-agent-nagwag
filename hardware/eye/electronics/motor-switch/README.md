@@ -22,7 +22,7 @@ second and the motors go dead. Nothing in the Pi has to work for that to happen.
 [The full drawing](schematic.pdf) comes from `motor-switch.kicad_sch`.
 
 **You need** the parts below, a multimeter, a small screwdriver, a box of short breadboard links, jumper wires, heat-shrink
-and tape. **Without a multimeter, don't start.**
+and tape. **Without a multimeter, don't start.** From step 2 you also need two crocodile-clip leads.
 
 ## The parts
 
@@ -157,13 +157,45 @@ same one.
 Tug every wire in a screw. One that moves goes in again. The motors' red rail is fed only through Q1. Take away any wire
 from the converter straight to it.
 
+## Volts with the 24 V in: clips, never a hand
+
+**No hand holds a meter's tip while the 24 V is in.** A tip that slips can join two screws or two rows. That can give the motors
+power past the switch, or put 5 V or more on the Pi. So each of these readings is made with two crocodile-clip leads, **one pair of
+points at a time:**
+
+1. **All power off:** the service isn't running, the LED is dark, the pack is out, and then the Pi's plug is out. Wait 10 s.
+2. Push one pin-to-pin jumper into each of the two places in the table below. Clip a lead onto each jumper's free pin, and the other
+   ends onto the meter's two tips. Pull the boots over the metal. Tape every clip down, clear of the other lead, of the Pi and of
+   its wires. Tug each lead.
+3. **If the table gives ohms, read them now.** A lead that touches nothing also shows about 0 V, so this proves both clips.
+4. Turn the dial to DC volts, on the 20 V range, with the red lead in the volts socket. Say both aloud.
+5. **Hands off.** The Pi's plug goes in first, then the pack. In step 9 the Pi stays unplugged. Where the driver must run, the
+   case's script starts it. Read the display.
+6. If the service ran, [end the run as every run ends](#ending-every-run). If it didn't, take the pack out. Then, if the Pi
+   is on, shut it down and pull its plug. Wait 10 s. Only then is a clip touched.
+7. Before anything else is done on the page, take both jumpers out and count them: two. One left behind is a loose live end.
+
+| Reading | Red lead | Black lead | First, on ohms |
+|---|---|---|---|
+| the switched 5 V, in step 9 | left 27, which is joined to left 21 | left blue | |
+| the sense, in step 9 and C5 | left 17 | left blue | |
+| the motors' rail, in C1, C5 and C8 | the motors' red | the motors' blue | **2 kΩ range:** 205 to 235 Ω. With the motors joined: 20 to 235 Ω. Under 20 Ω: stop, the clips touch or there is a short |
+| Q1's G to S, in C3 and C5 | right 29, which is joined to G | left 27, which is joined to S | **200 kΩ range, red lead on right 29:** 25 to 55 kΩ, once it settles. This proves the clips only. Step 10 proves R10 and R11 |
+
+**G to S is never read at Q1's own screws,** because D sits between them. **In C5 three clips can kill the Pi:**
+
+- **Left 17's** is joined straight to the Pi's pin 22. Tape it clear of left red, of the motors' red and of every other 5 V point.
+- **Right 29's** stands about 17 V above ground. Tape it clear of the Pi's wires and of the timer chip.
+- **Left 27's** carries 5 V, though it is on the black lead. Tape it clear of the Pi's wires too.
+
 ## Build it, in this order
 
 **"Pack out" means the 24 V pack is out of the wall.** It is out for every step here but 2 and 9, which say when it goes
-in. The Pi's plug is out from step 2 to the end of step 11. **Nothing on this page is soldered.** The meter's tips don't fit
-the breadboard's holes, so touch a bare leg of a part in that row, or push a pin-to-pin jumper into a free hole of that row
-or rail. Never let a tip touch two rows at once. **If a reading isn't what the table says:** pack out, look for a loose leg or
-one in the wrong row, and read again. Still wrong: stop and ask. Don't go on.
+in. The Pi's plug is out from step 2 to the end of step 11. **Nothing on this page is soldered.** The meter's tips don't
+fit the breadboard's holes, so touch a bare leg of a part in that row, or push a pin-to-pin jumper into a free hole of
+that row or rail. Never let a tip touch two rows at once. That is for readings with the pack out. With it in, the meter is
+[clipped on first](#volts-with-the-24-v-in-clips-never-a-hand). **If a reading isn't what the table says:** pack out, look
+for a loose leg or one in the wrong row, and read again. Still wrong: stop and ask. Don't go on.
 
 1. **The Pi, by the session.** Nothing but the driver may tap GPIO8, and SPI does when it is on. With the service stopped:
 
@@ -174,11 +206,12 @@ one in the wrong row, and read again. Still wrong: stop and ask. Don't go on.
    | `gpioinfo -c gpiochip0 8` | no consumer named |
 
    Any other answer stops the build. `pinctrl get 8` isn't the check: on this Pi, SPI's pin shows as a plain output there.
-2. **The converter.** Do steps 1 and 2 of [the kit's stage 1](../bench-motor-kit.md#stage-1-the-supply-alone-with-todays-parts):
-   the pack's plus by meter, then 5.0 V, checked by meter as well as its display. It leaves the factory near 20 V, and the timer
-   dies above 7. Pack out. Then take every wire out of its OUT screws, and take every wire of the motors' board off
-   the Pi. Pin 34's goes back in step 11, and the angle reader's after it. If the probes were already joined,
-   pins 17 and 7 go back last, by [the kit's Checks 1 and 2](../bench-motor-kit.md#joining-the-two-probes).
+2. **The converter.** Do steps 1 and 2 of
+   [the kit's stage 1](../bench-motor-kit.md#stage-1-the-supply-alone-with-todays-parts): the pack's plus by meter, then 5.0 V, checked by
+   meter as well as its display, with the meter clipped on each time. It leaves the factory near 20 V, and the timer dies
+   above 7. Pack out. Then take every wire out of its OUT screws, and take every wire of the motors' board off the Pi. Pin
+   34's goes back in step 11, and the angle reader's after it. If the probes were already joined, pins 17 and 7 go back
+   last, by [the kit's Checks 1 and 2](../bench-motor-kit.md#joining-the-two-probes).
 3. **Measure R3, R4 and R7 before they go in.** R3 and R4: 735 to 765 kΩ each. R7: 9.5 to 10.5 kΩ. One outside that
    isn't used. Read the letters on C3 and C6, and the print on D1 and D2.
 4. **Build the switch board** from the two tables, all but **the chip**, R14 and R15. No wire leaves the board yet. Keep the
@@ -221,9 +254,10 @@ one in the wrong row, and read again. Still wrong: stop and ask. Don't go on.
 8. **Photograph the board** from above and from both sides. A second person compares the photos with the tables, the notch, the
    flat sides, the stripe on C1, the bands on the diodes, and that C10 says 102 and C2 says 104. C5's stripe is looked at in step 10.
 9. **The sense, before it ever meets the Pi.** Join the converter's OUT+ to left red and its OUT− to left blue, one jumper each.
-   Put one jumper from **left red to left 21**. No motor, no Q1 and no Pi wire is joined. Put the pack in the wall.
-   - The LED lights, left 21 reads 4.8 V or more, and **left 17 reads 2.3 to 2.7 V**. Anything else: pack out, and check
-     R12 and R13. A loose R13 would put the whole 5 V on the Pi.
+   Put one jumper from **left red to left 21**. No motor, no Q1 and no Pi wire is joined. Take the two readings
+   [by clips](#volts-with-the-24-v-in-clips-never-a-hand), one after the other, with the pack out between them.
+   - The LED lights both times. Left 27, the same 5 V as left 21, reads 4.8 V or more, and **left 17 reads 2.3 to 2.7 V**. Anything
+     else: pack out, and check R12 and R13. A loose R13 would put the whole 5 V on the Pi.
    - Pack out. **Take the jumper from left red to left 21 away**, and the jumper from OUT− to left blue.
 10. **Now join the wires that leave the board,** the ones in the table under *Off the breadboard*, but not the Pi's four and not
     R7's wire to right 26. Build the motors' board with C5, then Q1 with R10, J4 and R7 in their screws. Tug every wire. Then read:
@@ -272,7 +306,8 @@ one in the wrong row, and read again. Still wrong: stop and ask. Don't go on.
     end off, put it back, and read it again by the table before any power goes on.
 
     From now on left 17 reads **2.0 to 2.5 V** with the LED lit, not step 9's 2.3 to 2.7 V, because the Pi pulls that pin down a
-    little. That is right, and the Pi still reads it as high. Over 2.7 V: pack out, and check R13.
+    little. That is right, and the Pi still reads it as high. **It is measured in C5, in the last of its three starts,** by clips.
+    Over 2.7 V: pack out, and check R13.
 
 ## What happens at power-up
 
@@ -290,15 +325,15 @@ stops a failing converter from passing the 24 V on.
 
 | Check | Do | Pass |
 |---|---|---|
-| C1 | Pi on, 24 V on, no driver running | LED dark; motors' rail under 0.2 V; `pinctrl get 25` reads `lo` |
+| C1 | [Clip the meter](#volts-with-the-24-v-in-clips-never-a-hand) to the motors' rail. Pi on, 24 V on, no driver running | LED dark; motors' rail under 0.2 V; `pinctrl get 25` reads `lo` |
 | C2 | Plug the 24 V out and in ten times slowly, then ten times quickly, under a second out | LED dark every time, without a blink |
-| C3 | Measure Q1's G to S with it off | about 0 V |
+| C3 | Clip the meter to Q1's G to S. Pi on, 24 V on, no driver running | about 0 V |
 | C4 | Pack out. Lift both links of left 9, to left red and to left 7. Pack in, and watch the LED for a minute. Pack out, put both back, and do step 7's three beeps for leg 5 again | no pass mark. Write down what the LED did: it shows whether a loose leg 5 really picks up hum |
-| C5 | The driver starts its taps | LED on within 0.2 s; rail 4.8 V or more; G to S 11 to 13 V |
+| C5 | The driver starts its taps. **Three starts, one for each reading:** the motors' rail, then Q1's G to S, then left 17. The clips are moved between them, with all power off | at each start the LED is on within 0.2 s; rail 4.8 V or more; G to S 11 to 13 V; left 17 at 2.0 to 2.5 V |
 | C6 | The driver stops its taps. Once cold, once after an hour on, and once with each of the two ground wires lifted: pin 25's, then that one back and the one between the boards. Pack out while a wire is moved. Only a start writes the note, so each reading is a new start of the service: cold, after an hour on, and one with each ground wire lifted | the start's note says **0.45 to 0.85 s**, no motor joined |
 | C6a | **Before any motor is joined, and straight after C6's cold reading:** a start with the capacitor C6's link lifted, then one with it back, by [the steps below](#the-timing-capacitors-each-on-its-own) | link lifted: a time of 0.20 s or more, and at least 0.15 s shorter than the cold one just before it. Link back: within 0.10 s of the cold one |
 | C7 | Kill it, freeze it, and pull the Pi's plug, three times each | rail off in under 1.0 s each time |
-| C8 | Join the motors, signal wires on blue. Do C1 again. **The first start is then CR-1, [with the meter in](../bench-motor-kit.md#stage-2-the-motors-switch-proved-before-any-motor-turns).** After it, all power off, both jumpers go back, are tugged and beep, **and the meter goes back to DC volts with its red lead in the volts socket.** Then do C5 and C7 again, and C6 once, cold, with no wire lifted, in the order of N7.7.5's stage M. Watch both motors as the power arrives | the same, but the note now says **0.40 to 0.85 s**, and it is no more than 0.05 s longer and 0.15 s shorter than this board's first cold time in C6. Neither motor twitches |
+| C8 | Join the motors, signal wires on blue. Do C1 again. **The first start is then CR-1, [with the meter in](../bench-motor-kit.md#stage-2-the-motors-switch-proved-before-any-motor-turns).** After it, all power off, both jumpers go back, are tugged and beep, **and the meter goes back to DC volts with its red lead in the volts socket.** Then do C5 again **for the motors' rail alone**, C7 again, and C6 once, cold, with no wire lifted, in the order of N7.7.5's stage M. Watch both motors as the power arrives | the same, but the note now says **0.40 to 0.85 s**, and it is no more than 0.05 s longer and 0.15 s shorter than this board's first cold time in C6. Neither motor twitches |
 | C9 | In [the kit's stage 3](../bench-motor-kit.md#stage-3-the-ser0047s-on-the-device-service), **with C10 fitted** and nothing blocking a motor: kill the service just as a long turn begins, three times, then freeze it the same way, three times. A hand is too slow, so N7.7.5's plan gives a small watcher for it. Then pull the Pi's plug three times while both motors hold | rail off in under 1.0 s each time. **The motor finishes its turn first, and that is expected.** Neither motor moves when a freeze ends. After a kill or a pulled plug, the next start's own turn home is the only movement. If the kills' middle time is over 0.05 s longer than in C8, stop: noise is restarting the timer |
 
 **The two bands are for the start's note, in a room of 10 to 40 °C.** The note says how long the switch took to open, and it can

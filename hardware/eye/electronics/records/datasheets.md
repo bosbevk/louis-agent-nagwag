@@ -181,7 +181,8 @@ Read 22 December 2026.
 **DFRobot SER0047, the 9 g metal servo with angle feedback, product page.** Source:
 https://www.dfrobot.com/product-1971.html. Read 22 December 2026. It is a web page, with no revision.
 - Supply 4.8 to 6 V.
-- About 40 mA at rest, about 200 mA moving freely at 4.8 V, and up to about 800 mA stuck at 4.8 V (1,100 mA at 6 V).
+- At rest, 40 mA at most, give or take 5 ("Static Current: ≦40±5mA"). That is a maximum, and the page gives no minimum.
+- About 200 mA moving freely at 4.8 V, and up to about 800 mA stuck at 4.8 V (1,100 mA at 6 V).
 - Pulses from 500 to 2,500 µs, with 1,500 µs in the middle.
 - Its angle wire gives 0 to 3.3 V.
 - It works from −10 to 50 °C, and doesn't say whether that is the case or the air.

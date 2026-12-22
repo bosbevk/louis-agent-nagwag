@@ -513,7 +513,8 @@ words, so its prices were taken as excluding and multiplied by 1.15.
 Communica doesn't publish its delivery charge, and PiShop shows its own only in the cart. The prices dated 2026-12-14
 and 2026-12-16 are days old, so read each page again before ordering. Hookup wire past the parts' own leads is an
 oddment and isn't priced. The 24 V pack's polarity is checked with a meter before its wires go into any
-terminal. Communica's feed says only that a part is available, never how many there are.
+terminal. Both leads are clipped on before the pack goes into the wall, as in
+[the bench motor kit's stage 1](bench-motor-kit.md#stage-1-the-supply-alone-with-todays-parts), so no hand holds a tip. Communica's feed says only that a part is available, never how many there are.
 
 The acrylic sheet and its cutting, the hardware-store screws and the radar's foam are in
 [the mechanical parts list](../parts.md).

@@ -84,21 +84,28 @@ Turned that slowly, a motor makes about 0.3 V by calculation, too little to harm
 
 ### Stage 1: the supply alone, with today's parts
 
-This stage joins no motor to anything, so it needs no switch. It does need a multimeter. Without one, stop here.
+This stage joins no motor to anything, so it needs no switch. It does need a multimeter and two crocodile-clip leads, which
+are on [the order list](order-list.md). Without them, stop here. **No hand holds a meter's tip while the pack is in the wall.**
 
-1. **Find the pack's plus, with the converter not joined.** The label on the pack should show the plug's centre as plus:
-   that is how it reads in its maker's photo, which is of the US-plug version. Push the pack's plug into one of the sockets,
-   and tape the socket's two bared wire ends to the table, well apart. Set the meter to DC volts, on a range above 24 V. Then
-   the pack goes into the wall through the adapter. Red probe on the red wire, black probe on the black one: it must read
-   about **+24 V**. A minus sign means the colours are swapped, so mark which wire is really plus. Never trust the colour
-   alone. If it reads anything but about 24 V, either way round, take the pack out of the wall and stop. Take the pack out
-   of the wall.
-2. **Set the converter, with nothing on its output.** The plus wire goes into the converter's IN+ screw and the other into
-   IN−. Pack in the wall, press the button until the display shows the output, and turn the small screw until it says
-   5.0 V. Anticlockwise lowers it, and it can take more than ten turns. Check it with the meter on the OUT screws: 4.9 to
-   5.1 V, and where the two differ the meter is right. It leaves the factory at about 20 V, which would destroy the motors
-   (their sheet: 4.8 to 6 V, and over-voltage damages them) and burst the 470 µF, which is rated 16 V. Take the pack out of
-   the wall.
+1. **Find the pack's plus, with the converter not joined.** The label on the pack should show the plug's centre as plus: that is
+   how it reads in its maker's photo, which is of the US-plug version. Push the pack's plug into one of the sockets, and tape
+   the socket's two wires to the table by their insulation, the bare ends free and well apart. **With the pack still out of the
+   wall,** clip one lead from the red wire to the meter's red tip, and the other from the black wire to its black tip. Pull the
+   boots over the metal and tape every clip down. Set the meter to DC volts, on a range above 24 V, with the red lead in the
+   volts socket. Hands off, and only then the pack goes into the wall through the adapter. It must read about **+24 V**. A minus
+   sign means the colours are swapped, so mark which wire is really plus. Never trust the colour alone. If it reads anything but
+   about 24 V, either way round, take the pack out of the wall and stop. Take the pack out of the wall, then pull its round plug
+   out of the socket. The display falls to 0. Only then take the clips off.
+2. **Set the converter, with nothing on its output.** The plus wire goes into the converter's IN+ screw and the other into IN−.
+   Then push the pack's round plug back into the socket, with the pack still out of the wall. **Before the pack goes in,** put a
+   pin-to-pin jumper in each OUT screw and tug it. Clip the meter's red tip to OUT+'s jumper and its black tip to OUT−'s, and
+   tape the clips and the converter down, as in step 1. The meter stays on the range above 24 V. Pack in the wall, press the
+   button until the display shows the output, and turn the small screw until the display and the meter say about 5.0 V. Touch
+   only the button, and the screwdriver by its handle. Anticlockwise lowers it, and it can take more than ten turns. **Then the
+   exact reading:** pack out, the dial to the 20 V range, hands off, and the pack in again. The meter must read 4.9 to 5.1 V,
+   and where the two differ the meter is right. It leaves the factory at about 20 V, which would destroy the motors (their
+   sheet: 4.8 to 6 V, and over-voltage damages them) and burst the 470 µF, which is rated 16 V. Take the pack out of the wall,
+   wait 10 s, and take the clips and both jumpers off.
 
 For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the wall.
 
@@ -152,12 +159,13 @@ cool to catch a jammed motor. **The first runs hold at most 60 s of moving, with
 over the room, read at once, or at 5 °C 3 minutes after the stop, by [stage 3's rule](#stage-3-the-ser0047s-on-the-device-service). The hold is 45 °C on the probe.
 [The pick](records/decisions/n7.7-h1-switch.md#the-probes-hold-and-what-it-is-worth) says why.
 
-**The first start with motors joined has the meter in.** It goes in the motors' 5 V, on DC amps, 10 A. A motor that pushes quietly shows
-there at once, while a probe needs minutes. The display may jump as the power arrives, so the mark counts
-from 2 s after the LED has come on for good. **For the rest of that start, at 0.15 A or more the plug comes out at once.** This is case CR-1 of
-[N7.7.5's plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.7.5-verification.md), which has the steps, the other
-marks and the order of the cases. It needs the crocodile-clip leads and a meter with a 10 A socket. **Without either, no motor is
-joined.**
+**The first start with motors joined has the meter in.** It goes in the motors' 5 V, on DC amps, 10 A. A motor that pushes
+quietly shows there at once, while a probe needs minutes. The display may jump as the power arrives, so the mark counts from 2 s
+after the LED has come on for good. **For the rest of that start, at 0.15 A or more the plug comes out at once.** **A reading of
+0.00 doesn't show that the motors are well.** They may have no power at all. CR-1's steps say how to tell. This is case CR-1 of
+[N7.7.5's plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.7.5-verification.md), which has the steps,
+the other marks and the order of the cases. It needs the crocodile-clip leads and a meter with a 10 A socket. **Without either,
+no motor is joined.**
 
 **No run that powers a motor starts when either probe's room reading is over 30 °C,** in this stage and the next.
 [Stage 3](#stage-3-the-ser0047s-on-the-device-service) says how the room is read. Wait for a cooler part of the day, and don't point a
