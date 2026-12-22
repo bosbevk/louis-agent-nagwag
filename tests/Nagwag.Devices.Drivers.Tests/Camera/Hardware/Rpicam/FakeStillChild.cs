@@ -65,6 +65,12 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Whether its output stays open after it ends, as when a child of its own still holds the pipe.</summary>
     public bool KeepsOutputOpen { get; set; }
 
+    /// <summary>What its kill throws, when the system refuses it for a reason nobody foresaw.</summary>
+    public Exception? KillFailure { get; set; }
+
+    /// <summary>What a wait for its end throws, when the system can't say whether it ended.</summary>
+    public Exception? WaitFailure { get; set; }
+
     /// <summary>Done once the adapter has killed it.</summary>
     public Task Killed => _killed.Task;
 
@@ -123,11 +129,13 @@ internal sealed class FakeStillChild : IStillChild
     }
 
     /// <inheritdoc />
-    public Task WaitForExitAsync(CancellationToken cancellationToken) => _exited.Task.WaitAsync(cancellationToken);
+    public Task WaitForExitAsync(CancellationToken cancellationToken) =>
+        WaitFailure is null ? _exited.Task.WaitAsync(cancellationToken) : Task.FromException(WaitFailure);
 
     /// <inheritdoc />
     public void Kill()
     {
+        if (KillFailure is not null) throw KillFailure;
         _killed.TrySetResult();
         if (!ShrugsOffKill) End(KilledExit);
     }

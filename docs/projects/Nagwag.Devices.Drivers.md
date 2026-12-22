@@ -797,9 +797,14 @@ soon as more comes the child is killed. The errors are drained to their end by `
 `Camera/Hardware/Rpicam/Output/`, which keeps only the last part and counts the rest. All of it runs inside the
 capture's time, which is longer until the first good still, since that one pays for loading the camera's stack. A
 child that runs past its time or its cap, or whose capture is called off, is killed and waited for within the reap
-bound, and a capture called off throws only once its child is gone. One that can't be reaped is kept, and every
-capture fails as unreapable at once until it is gone, so no second child ever meets the first on the camera. Only
-one capture runs at a time, and a second is refused while it runs.
+bound, and a capture called off throws only once its child is gone. Only one capture runs at a time, and a second is
+refused while it runs.
+
+The killing is `ChildReaper`'s, beside the adapter. It starts the bound, kills the child and waits, and answers
+whether the child was seen gone. Anything else, a kill or a wait that throws too, counts as not gone, since nobody saw
+it go. Such a child is kept, and every capture fails as unreapable at once until it is gone, so no second child ever
+meets the first on the camera. The adapter asks the reaper before each capture, and a kept child that has ended by
+then is let go.
 
 What comes back is judged last. A failing exit code is a held camera when the utility's words say it failed to
 acquire the camera, and an exit failure otherwise. An exit of zero proves nothing until the still itself is checked.
@@ -960,6 +965,7 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
 | `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end |
@@ -1228,8 +1234,10 @@ cold first capture each in their own file, and the stderr tail and the output's 
 `StillOutputTests` holds the split at the last end marker, that output without one is no still, and every way a time
 line can be missing or bad. The adapter's own file holds that a whole still with a header and a thumbnail comes back
 whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
-refused as invalid, with and without metadata after it. The cold first capture's file also holds that a still that
-fails after a good one leaves the camera warm, its next capture still on the warm timeout.
+refused as invalid, with and without metadata after it. `ChildReaperTests` holds that a child whose kill or whose wait
+throws is kept until it is seen gone, and that one left after the reaper was let go is let go at once; a child reaped
+in time and one that isn't are held by the adapter's own file. The cold first capture's file also holds that a still
+that fails after a good one leaves the camera warm, its next capture still on the warm timeout.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
 `Nagwag.Devices.Drivers.IntegrationTests` runs the real adapter against a real child,
 `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays the utility's scenarios: a still,

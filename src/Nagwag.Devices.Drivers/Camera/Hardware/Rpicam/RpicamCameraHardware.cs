@@ -27,11 +27,11 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     private readonly TimeProvider _clock;
     private readonly Func<IReadOnlyList<string>, IStillChild> _start;
     private readonly IReadOnlyList<string> _arguments;
+    private readonly ChildReaper _reaper;
     private readonly Lock _gate = new();
     private bool _busy;
     private bool _warm;
     private bool _disposed;
-    private IStillChild? _unreaped;
 
     /// <summary>The camera on the board, through the installed utility.</summary>
     public RpicamCameraHardware(StillSettings settings, RpicamLimits limits, TimeProvider clock)
@@ -51,6 +51,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         _clock = clock;
         _start = start;
         _arguments = ArgumentsFor(settings);
+        _reaper = new ChildReaper(limits.ReapBound, clock);
     }
 
     /// <inheritdoc />
@@ -77,8 +78,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         lock (_gate)
         {
             _disposed = true;
-            _unreaped?.Dispose();
-            _unreaped = null;
+            _reaper.Dispose();
         }
     }
 
@@ -127,20 +127,8 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     private async Task<CameraStill> EndEarlyAsync(IStillChild child, bool oversized,
         CancellationToken cancellationToken)
     {
-        // The reap bound starts before the kill, so a child that ignores the kill is never waited for past it.
-        using var reap = new CancellationTokenSource(_limits.ReapBound, _clock);
-        child.Kill();
-        try
-        {
-            await child.WaitForExitAsync(reap.Token);
-        }
-        catch (OperationCanceledException) when (reap.IsCancellationRequested)
-        {
-            Keep(child);
-            throw new CaptureFailedException(CameraCause.Unreapable);
-        }
+        if (!await _reaper.EndAsync(child)) throw new CaptureFailedException(CameraCause.Unreapable);
 
-        child.Dispose();
         cancellationToken.ThrowIfCancellationRequested();
         throw new CaptureFailedException(oversized ? CameraCause.JpegOversized : CameraCause.TimedOut);
     }
@@ -210,13 +198,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_busy) throw new InvalidOperationException();
-            if (_unreaped is { HasExited: true })
-            {
-                _unreaped.Dispose();
-                _unreaped = null;
-            }
-
-            if (_unreaped is not null) throw new CaptureFailedException(CameraCause.Unreapable);
+            if (_reaper.HoldsAChild) throw new CaptureFailedException(CameraCause.Unreapable);
             _busy = true;
             return _warm ? _settings.WarmTimeout : _settings.ColdTimeout;
         }
@@ -229,16 +211,6 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         {
             _busy = false;
             _warm |= captured;
-        }
-    }
-
-    /// <summary>Holds on to a child that couldn't be reaped, or lets it go if the adapter is disposed.</summary>
-    private void Keep(IStillChild child)
-    {
-        lock (_gate)
-        {
-            if (_disposed) child.Dispose();
-            else _unreaped = child;
         }
     }
 
