@@ -1,8 +1,9 @@
 # Nagwag.Devices.Contract
 
 > **Explanation.** What every device, the device service and the tests agree on, and where to look in it.
-> **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
-> that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
+> **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and what
+> keeps this contract is the pretend devices, [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), and the real
+> drivers, [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md).
 
 ![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
 
@@ -470,13 +471,15 @@ It holds that the outcomes are five and the controls two, each with the name wri
 
 It holds seven tools' names and five kinds of part: a camera, a presence sensor, a thermal sensor, a speaker and the
 infrared lights. The emulators have a pretend part for each of the first four, and a pretend hardware for the lights'
-driver. The device service serves six of the tools on the pretend parts, and the seventh, the lights', on the lights'
-driver. It names all thirteen of the camera's parts for their health, but only those five kinds of part have an
-interface, so the sonar, the microphones, the supplies, the frame store and the board link have none yet. The frame
-store answers for itself inside the device service, and the device service's register holds the rest as not monitored.
-The other tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the
-device's name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest
-tool name still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1.
+driver. The drivers hold a real one for three: the camera, the presence sensor and the lights. The device service serves
+six of the tools on the pretend parts by default, the camera's and the presence sensor's on their real drivers when a
+setting asks for them, and the seventh, the lights', always on the lights' driver. The contract names all thirteen
+of the camera's parts for their health, but only those five kinds of part have an interface, so the sonar, the
+microphones, the supplies, the frame store and the board link have none yet. The frame store answers for itself inside
+the device service, and the device service's register holds the rest as not monitored. The other tools of the plan's
+eighteen, such as listening, aren't named here yet. The name the agent will see has the device's name in front of it,
+such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name still fit 64 together
+isn't checked here, since the prefix is made by the framework's side of part 1.
 
 The head's contract is held by the pretend camera alone. What a real head does at power-on, whether it drifts while
 unpowered, and what reading its position costs on its bus aren't known: part 7 measures them on the bench, with its

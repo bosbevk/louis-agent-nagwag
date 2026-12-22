@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, and the pretend sensor line, which fills the drivers' line port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, and the pretend camera hardware, which fills the drivers' camera port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -16,11 +16,12 @@ Every device tool in Nagwag has a pretend twin, built first. That's one of Nagwa
 device, with no hardware behind it. So a tool and its tests are proved on a laptop before a board or a motor is
 bought. The same tests later run on the real one.
 
-Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker, a pretend
-event flow for the siren's board's word, the pretend lights' hardware, and the pretend radar's serial port. The story
-below follows one pan of the camera, then a picture it takes, then the three others, each set by a test, the health
-each one answers, the flow, the lights' hardware, and last the radar's serial port. The table after it is the place to
-look things up.
+Today the library holds four pretend parts, a camera, a presence sensor, a thermal sensor and a speaker, and a pretend
+event flow for the siren's board's word. It also holds pretend hardware, for the real drivers to run over: the lights',
+the radar's serial port, the two sensors' output lines, and the camera's. The story below follows one pan of the camera,
+then a picture it takes, then the three others, each set by a test, the health each one answers, the flow, the lights'
+hardware, the radar's serial port with the output lines, and last the camera's hardware. The table after it is the place
+to look things up.
 
 ## How it works
 
@@ -237,13 +238,14 @@ lets the child go too.
 off while it waits, it ends at once as a cancellation, as a child that was killed and reaped does. `HoldPastItsCallOff`
 waits for the test whatever its call-off, as a child stuck in the kernel would, so a test can stage a still that comes
 back after its call-off, or a child the port says it couldn't reap. A second hold before the first is reached is
-refused. The pretend camera itself, in part 1, stays the camera the device service fits today.
+refused. The pretend camera itself, in part 1, is still the camera the device service fits unless `Composition:Camera` is
+set to `Real`, which fits the real driver over the board's own camera. This pretend hardware is for the tests alone.
 
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, and PretendSensorLine fills the drivers' ISensorLine](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, and PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -408,12 +410,13 @@ And it holds that the pretend lights state `LightsLimits.Provisional`'s twelve v
 
 ## Limits and plans
 
-Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. The
-one thing that waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader
-gives up. The device service serves the tools of all four parts, and nothing in the product reads `pictures.json`. The
-pretend radar port and the pretend lines are read only by tests today: the presence driver in
-[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) joins them to the sensor, and the device service doesn't fit that
-driver yet. What comes next is in [the work log](../work-log.md).
+Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. What
+waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader gives up, and
+whatever a test holds on purpose. The device service serves the tools of all four parts, and nothing in the product
+reads `pictures.json`. The pretend radar port, the pretend lines and the pretend camera hardware are used by tests
+alone. The real drivers in [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over them there, and when the device
+service fits one of those drivers in the product, it runs over the board's own hardware. What comes next is in
+[the work log](../work-log.md).
 
 ## Related docs
 

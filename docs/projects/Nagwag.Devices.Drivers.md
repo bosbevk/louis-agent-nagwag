@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, and `System.IO.Ports`, .NET's
@@ -1298,15 +1298,21 @@ The lights' driver qualifies, keeps its history, switches the lights behind its 
 checks they are dark while they should be, trips or holds them on over-current and heat, keeps their exposure record,
 is recommissioned with a durable commit and stops in order. Every limit the pretend lights state is provisional until
 part 7 picks the LED and its driver at a South African shop and measures them. The presence sensor's driver reads
-both lines and the radar's serial port with its two loops, and answers reads and health from its watches. The real
-lines, `GpioLines`, and the real serial port, `SerialRadarPort`, are here, but no test has read either on the board,
-and nothing makes them yet; and the device service doesn't make the driver yet,
-so nothing in the device starts it. Their numbers are provisional until the
-bench times the PIR and measures the radar, the radar's no-one duration among them, which stays the maker's default until it is
-read back from the radar. The camera's adapter, `RpicamCameraHardware`, and its driver, `CameraDriver`, are here too,
-but nothing in the device makes either yet, and every number in the adapter's limits and settings, and the driver's
-hold-off, is provisional until the bench measures the Camera Module 3. The driver sends its notes to a journal, but no
-journal of the device's writes them to its log yet.
+both lines and the radar's serial port with its two loops, and answers reads and health from its watches. The camera's
+driver takes its stills through its adapter over the still utility.
+
+The device service makes the presence sensor's driver and the camera's, but only when it is asked to. By default both
+parts are their pretend twins. With `Composition:Presence` set to `Real` it makes `PresenceSensorDriver` over the
+board's own lines, `GpioLines`, and its own serial port, `SerialRadarPort`, and with `Composition:Camera` set to `Real`
+it makes `CameraDriver` over `RpicamCameraHardware`. Both are for the Pi bench alone, by
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md). Each driver sends its notes to a journal of
+the service's that writes them on the device's log, `PresenceLog` and `CameraLog`. How that is put together is in
+[the device service's page](Nagwag.Devices.Service.md).
+
+[The bench's index](../../hardware/eye/bench/README.md) holds no run of either driver on the board yet, so their
+numbers are provisional. The presence sensor's stand until the bench times the PIR and measures the radar, the radar's
+no-one duration among them, which stays the maker's default until it is read back from the radar. Every number in the
+camera adapter's limits and settings, and its driver's hold-off, stands until the bench measures the Camera Module 3.
 
 A camera that is still dead after a failed still reads ok once the hold-off ends, until the next still is asked for
 and fails, since only a still can show it. Only a child still held keeps it down for longer. Today that decides

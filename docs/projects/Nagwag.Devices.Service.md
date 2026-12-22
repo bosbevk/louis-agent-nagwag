@@ -3,10 +3,11 @@
 > **Explanation.** How the device service offers a device's tools over MCP, for the camera, the sensors, the
 > speaker and the lights it is given, refuses what they mustn't do, serves back the pictures it took and the lights'
 > latest reading, and keeps to this machine, and where to look in it. **Elsewhere:** the names and the interfaces it serves are
-> [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the parts it serves today are the pretend ones in
-> [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
+> [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the pretend parts it serves by default are
+> [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), and the real drivers are
+> [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows what it asks, offers camera_set_pan, camera_set_tilt and camera_capture_frame, two readings as records, audio_speak within the speaker's limits and infrared_set_illumination, the lights on or off one switch at a time, serves the lights' latest reading at nagwag://infrared, does one camera job at a time, keeps its pictures in memory to be read back, serves the pretend parts it is given with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time and lights the lights itself for a dark scene](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows what it asks, offers camera_set_pan, camera_set_tilt and camera_capture_frame, two readings as records, audio_speak within the speaker's limits and infrared_set_illumination, the lights on or off one switch at a time, serves the lights' latest reading at nagwag://infrared, does one camera job at a time, keeps its pictures in memory to be read back, serves the parts it is given, pretend by default, with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time and lights the lights itself for a dark scene](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -20,9 +21,10 @@ keeping the other axis. `camera_capture_frame` takes a picture and answers a lin
 the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
 radar and the heat sensor apart, and `thermal_get_hotspots` reads where the thermal sensor sees warmth.
 `audio_speak` says one plain utterance aloud, and `infrared_set_illumination` switches the infrared lights on or off.
-Each part behind them is a pretend one. A device is given only the parts
-it has, and serves only their tools, but it won't start without a part its kind of device needs. Once it runs, it
-keeps a record of how each of its parts is doing.
+Each part behind them is a pretend one unless a setting says otherwise: on the Pi bench the camera, and the radar with
+the heat sensor, can each run on their real driver. The lights always run on theirs, over pretend hardware. A device is
+given only the parts it has, and serves only their tools, but it won't start without a part its kind of device needs.
+Once it runs, it keeps a record of how each of its parts is doing.
 
 What matters most is what the service refuses. It turns down any tool the camera's state doesn't allow, such as a
 pan while the camera sweeps its room. It turns down an angle past the camera's range, and any job, a pan or a
@@ -187,7 +189,8 @@ service knows where it listens, and a service stopped before then ends the contr
 what the controller does once the signal opens.
 
 Between the check and the signal, the service has its drivers prove themselves. A driver that must qualify before its
-part is used, today only the infrared lights', is an `IQualifies`, and `StartupQualification`, in
+part is used is an `IQualifies`, as all three real drivers are, the infrared lights', the presence sensor's and the
+camera's, while the pretend parts have nothing to prove. `StartupQualification`, in
 `Hosting/Qualification/`, runs every such driver side by side, each on a thread of its own, so one never waits for
 another, not even for one that blocks the thread that called it. Each goes through `PartCalls`, so a fault it reports
 marks its part down at once, as every call's does, and the start goes on without that part. Each has a deadline,
@@ -2485,23 +2488,24 @@ on a real speaker, and the 16 MiB for twenty pictures isn't measured on a real c
 measures both on the real device. It checks no token and speaks no HTTPS, so it keeps to the loopback address and its
 port is fixed. Its pictures live in memory only, so a restart loses them, and pictures kept on disk wait for N2.5's
 rules on who may keep them and for how long. A reading's record reaches a client as structured content, but no agent
-reads it yet: the framework's MCP client, part 1, isn't built. Its one profile is the camera's, so a device of another
-kind, such as the wall disc with only its speaker, can't be built until its own profile is written. Nothing outside
-runs the health check yet, since the service has no health endpoint, and nothing reads its held work yet. Held work
-stays held until the state changes, and the controller's take isn't first in line, as part 17 tells. A picture's stamp
-keeps the state and the generation it was taken under, but not yet which event it belongs to: N2.5 reads that from the
-generation. The tests hold a second camera job while one is held mid-turn or mid-picture, but not two that arrive at
-almost the same instant. Only the pretend flow stands behind the event flow, so its connection, its subscription and
-what it keeps while it is down are the pretend one's: the board's own flow comes with part 4, and the pretend flow's tests are written against the contract alone, for
-that flow to pass too. The closed-request store lives in memory, so a restart forgets which requests were cleared; it
-becomes durable, tied to the board's epoch, before any real flow carries alert requests, in N2.2.1.6. Only the pretend
-head moves today, and it moves at once. Whether a real head moves each axis straight to its target, never further out
-than where it started, isn't known yet: the bringing inside of an axis left outside its range rests on it, and part 7
-measures it on the bench. The service itself doesn't refuse an aim to a head the register holds as down: the head rests
-in Fault because no state's work runs there and the gate lets no move in, and a move let in before the head was marked
-down reaches the driver, which the mount's contract says refuses every aim until it knows where the head is again. A
-work given to Fault would ask a failed head to move, and only its driver would refuse. What comes next is in [the work
-log](../work-log.md).
+reads it yet, since no project of Nagwag's takes the framework's MCP client. Its one profile is the camera's, so a
+device of another kind, such as the wall disc with only its speaker, can't be built until its own profile is written.
+Nothing outside runs the health check yet, since the service has no health endpoint, and nothing reads its held work
+yet. Held work stays held until the state changes, and the controller's take isn't first in line, as part 17 tells. A
+picture's stamp keeps the state and the generation it was taken under, but not yet which event it belongs to: N2.5 reads
+that from the generation. The tests hold a second camera job while one is held mid-turn or mid-picture, but not
+two that arrive at almost the same instant. Only the pretend flow stands behind the event flow, so its connection, its
+subscription and what it keeps while it is down are the pretend one's: the board's own flow comes with part 4, and the
+pretend flow's tests are written against the contract alone, for that flow to pass too. The closed-request store
+lives in memory, so a restart forgets which requests were cleared; it becomes durable, tied to the board's epoch,
+before any real flow carries alert requests, in N2.2.1.6. Only the pretend head moves today, and it moves at once.
+Whether a real head moves each axis straight to its target, never further out than where it started, isn't known yet:
+the bringing inside of an axis left outside its range rests on it, and part 7 measures it on the bench. The service
+itself doesn't refuse an aim to a head the register holds as down: the head rests in Fault because no
+state's work runs there and the gate lets no move in, and a move let in before the head was marked down reaches the
+driver, which the mount's contract says refuses every aim until it knows where the head is again. A work given to Fault
+would ask a failed head to move, and only its driver would refuse. What comes next is in
+[the work log](../work-log.md).
 
 ## Related docs
 
