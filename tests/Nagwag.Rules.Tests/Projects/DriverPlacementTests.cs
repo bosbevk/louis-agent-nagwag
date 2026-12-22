@@ -1,0 +1,116 @@
+using System.Reflection;
+using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Speech;
+using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.InfraredLights.Hardware;
+using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Lights;
+using Nagwag.Rules.Tests.Messages;
+using Nagwag.Rules.Tests.Projects.CaughtCases;
+
+namespace Nagwag.Rules.Tests.Projects;
+
+/// <summary>
+/// Keeps every part's driver where the device can tell real from pretend, since it tells them by their project: a
+/// driver lives with the real ones or the pretend ones, and the lights' hardware only with the pretend ones.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+public sealed class DriverPlacementTests
+{
+    private const string PartHint =
+        "a part's driver lives in Nagwag.Devices.Drivers, or its pretend twin in Nagwag.Devices.Emulators";
+
+    private const string LightsHint = """
+                                      the lights' driver may run beside any event flow only while its hardware is
+                                      pretend: hold it to the pretend flow, in FittedParts, before real hardware exists
+                                      """;
+
+    /// <summary>The contract's project, which declares the parts.</summary>
+    private static readonly Assembly Contract = typeof(IReportsHealth).Assembly;
+
+    /// <summary>The real drivers' project.</summary>
+    private static readonly Assembly Drivers = typeof(CameraDriver).Assembly;
+
+    /// <summary>The pretend devices' project.</summary>
+    private static readonly Assembly Emulators = typeof(PretendCamera).Assembly;
+
+    /// <summary>No type outside the contract, the drivers and the pretend devices is a part of the device.</summary>
+    [Test]
+    public void EveryPartsDriver_LivesInTheDriversOrTheEmulators() =>
+        Assert.That(PartsOutsideTheirProjects(SourceTypes()), Is.Empty, PartHint);
+
+    /// <summary>Every hardware the lights' driver can run on is a pretend one.</summary>
+    [Test]
+    public void EveryLightsHardware_IsPretend() =>
+        Assert.That(LightsHardwareThatIsNotPretend(SourceTypes()), Is.Empty, LightsHint);
+
+    /// <summary>
+    /// A driver, an interface of its own for one, and hardware for the lights, each written in this project, are
+    /// named.
+    /// </summary>
+    [Test]
+    public void APartsDriverWrittenElsewhere_IsNamed()
+    {
+        var planted = typeof(DriverPlacementTests).Assembly.GetTypes();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PartsOutsideTheirProjects(planted),
+                Is.EquivalentTo(new[] { typeof(StraySpeaker), typeof(IStrayCamera) }));
+            Assert.That(LightsHardwareThatIsNotPretend(planted), Is.EqualTo(new[] { typeof(StrayLightsHardware) }));
+        });
+    }
+
+    /// <summary>
+    /// The scan works out today's six parts from the contract, and reads the projects their drivers are in, so an
+    /// empty answer above means no strays rather than nothing read.
+    /// </summary>
+    [Test]
+    public void TheScan_KnowsTheSixParts_AndFindsTheirDrivers()
+    {
+        Type[] parts =
+        [
+            typeof(ICamera), typeof(IAimMount), typeof(IPresenceSensor), typeof(IThermalSensor), typeof(ISpeaker),
+            typeof(IInfraredLights)
+        ];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PartInterfaces(), Is.SupersetOf(parts));
+            Assert.That(TypesTaking(PartInterfaces(), SourceTypes()),
+                Is.SupersetOf(new[] { typeof(CameraDriver), typeof(PretendCamera) }));
+            Assert.That(TypesTaking([typeof(ILightsHardware)], SourceTypes()),
+                Does.Contain(typeof(PretendLightsHardware)));
+        });
+    }
+
+    /// <summary>The parts' drivers among these types that live in none of the three projects they may.</summary>
+    private static List<Type> PartsOutsideTheirProjects(IEnumerable<Type> types) =>
+        TypesTaking(PartInterfaces(), types)
+            .Where(type => type.Assembly != Contract && type.Assembly != Drivers && type.Assembly != Emulators)
+            .ToList();
+
+    /// <summary>The lights' hardware among these types that lives outside the pretend devices.</summary>
+    private static List<Type> LightsHardwareThatIsNotPretend(IEnumerable<Type> types) =>
+        TypesTaking([typeof(ILightsHardware)], types).Where(type => type.Assembly != Emulators).ToList();
+
+    /// <summary>
+    /// The parts of a device: each interface of the contract that reports a health and does something more, so a new
+    /// part is held the day it is added.
+    /// </summary>
+    private static List<Type> PartInterfaces() =>
+        TypesTaking([typeof(IReportsHealth)], Contract.GetTypes()).Where(type => type.IsInterface).ToList();
+
+    /// <summary>The types, interfaces too, that take one of these, straight or through another type.</summary>
+    private static IEnumerable<Type> TypesTaking(IReadOnlyList<Type> guarded, IEnumerable<Type> types) =>
+        types.Where(type => type.GetInterfaces().Any(guarded.Contains));
+
+    /// <summary>Every type in src/, compiled.</summary>
+    private static IEnumerable<Type> SourceTypes() =>
+        MessageEnums.LoadSourceAssemblies().SelectMany(assembly => assembly.GetTypes());
+}

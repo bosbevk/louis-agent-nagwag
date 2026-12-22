@@ -2,7 +2,6 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Drivers.Camera;
-using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
@@ -124,19 +123,6 @@ public sealed class RealPartsFlowTests
             "--Composition:Presence=Pretend");
 
         Assert.That(await RefusalOfAsync(builder), Is.Empty);
-    }
-
-    /// <summary>
-    /// The lights' driver is let off only while no real hardware exists for it: the day a class in the drivers' project
-    /// drives real lights, this fails until the lights are held to the rule like every other part.
-    /// </summary>
-    [Test]
-    public void TheLightsExemption_HoldsOnlyWhileNoRealLightsHardwareExists()
-    {
-        var realLights = typeof(CameraDriver).Assembly.GetTypes()
-            .Where(type => type.IsClass && type.IsAssignableTo(typeof(ILightsHardware)));
-
-        Assert.That(realLights, Is.Empty);
     }
 
     /// <summary>The camera's composition on this flow, with these arguments.</summary>

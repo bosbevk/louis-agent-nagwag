@@ -74,7 +74,15 @@ and refuses one from the drivers' project beside any flow but `PretendEventFlow`
 whatever order, naming every real part it found. So what a real camera or radar says, or fails to say, never reaches a
 house. Decision record 0004 lets real parts run only on the Pi bench until N2.2.1.8, with every other part's hardware
 pretend, and the board's link is one of those. The lights' driver alone is let off, since the only hardware there is for
-it is pretend, and a test fails the day a class in the drivers' project drives real lights.
+it is pretend.
+
+The builder knows a real driver by the project it is from, so one written anywhere else would pass for pretend.
+`DriverPlacementTests`, in `tests/Nagwag.Rules.Tests`, closes that gap. It reads every compiled type in `src/` and
+fails when one that is a part of the device, a driver or an interface of its own for one, lives outside the contract,
+the drivers and the pretend devices. It works the parts out from the contract, each interface that reports a health and
+does more, so a new part is held the day it is added. It also fails the day any hardware for the lights' driver lives
+outside the pretend devices, since the lights are let off only until then. What it can't see is a real driver written
+inside the pretend devices' own project, so a review looks for that.
 
 A real driver chosen never falls back to its twin. One whose lines or port fail leaves the radar and the heat sensor
 down and the device in Fault, and a camera whose first still fails leaves its module down for that reason. The real
@@ -2407,9 +2415,9 @@ two pictures follow.
 `FlowReaderTests.ScriptedFlow`, one given that flow only after its composition, and its driver given as it is with no
 composition each stop the build in the words of `RealPartsWithoutPretendFlow`, naming `camera_module, head_position`.
 Real presence is refused the same way naming its two parts, and both together naming all four. A real camera replaced by
-the pretend one before the build is let through, and so are pretend parts with the lights' driver beside them. A last
-test fails if a class in the drivers' project ever drives real lights, since the lights' driver is let off the rule only
-while none does.
+the pretend one before the build is let through, and so are pretend parts with the lights' driver beside them.
+`DriverPlacementTests`, in `Nagwag.Rules.Tests`, holds what the rule rests on: where a part's driver may live, and that
+the lights' hardware is pretend.
 `BenchPathTests` holds how an agent gets a picture on the bench: under real presence with the radar never heard, a
 capture over MCP is refused in Watching for its state, and once the heat sensor senses someone the camera is in
 Detection and the same capture answers a `nagwag://` address. Every one of these that starts real presence gives the
