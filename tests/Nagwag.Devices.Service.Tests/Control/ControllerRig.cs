@@ -105,7 +105,7 @@ internal sealed class ControllerRig : IAsyncDisposable
         var calls = new PartCalls(Register, Overdue);
         var range = Options.Create(new CameraOptions());
         var head = new HeadTurns(camera, Work, calls, range);
-        var sweep = new Sweep(head, range, options, Clock);
+        var sweep = new Sweep(head, options, Clock);
         Ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);
 
         // The lights, when fitted, are reached only through their one turn, and the scene through the camera's work.

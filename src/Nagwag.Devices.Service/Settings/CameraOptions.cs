@@ -39,10 +39,10 @@ public sealed record CameraOptions
     public TimeSpan AimDeadline { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// The two ranges these settings allow, as one reach, read apart from the camera's own. A method, so the strict
-    /// binding never takes it for a key.
+    /// The two ranges in force on a camera with this reach: each axis's settings kept within what that axis can turn,
+    /// so they never come out wider than the camera's own. A method, so the strict binding never takes it for a key.
     /// </summary>
-    public AimReach ToReach() => new(Pan.ToRange(), Tilt.ToRange());
+    public AimReach Within(AimReach reach) => new(Pan.Within(reach.Pan), Tilt.Within(reach.Tilt));
 
     /// <summary>
     /// Adds these settings to a program, bound from their section strictly: a key under it that no setting has stops

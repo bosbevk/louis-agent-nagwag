@@ -53,7 +53,8 @@ from the axis's home angle. It holds `MinDegrees` and `MaxDegrees`, the lowest a
 `Nearest(degrees)`: an angle inside the range is its own answer, and one past an end gets that end back.
 
 A range whose lowest angle is above its highest can't be made: the constructor refuses it, naming `MinDegrees`. A
-range of one angle, the same at both ends, can.
+range of one angle, the same at both ends, can. It says so itself, as `IsFixed`: an axis with such a range can't turn
+at all, as a head with no motor can't.
 
 Three more values sit beside it, for a head that moves on two axes. `AimAngles` is where a head faces, a pan and a
 tilt together. A pan's 0 is straight ahead and negative is left. A tilt's 0 is the installed home viewing angle,
@@ -336,7 +337,7 @@ This is the place to look things up.
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `health` and `infrared` |
-| `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` and `Nearest(degrees)` |
+| `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)`, `Nearest(degrees)` and `IsFixed`, whether the two are the same angle |
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
@@ -417,7 +418,8 @@ resource, and that a camera's picture is listed as `camera_frame`, a device's he
 reading as `infrared`.
 `AngleRangeTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and the home angle
 are allowed, and that one degree past either end is refused. It holds that a backwards range can't be made, and that
-`Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end.
+`Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end. It holds
+that a range of one angle is fixed, and that one with travel isn't, a single degree too.
 `AimReachTests`, beside it, works on a reach of pan -30 to 20 and tilt -10 to 25, lopsided so an axis read as the
 other would show. It holds that each corner and home are allowed, that one degree past each of the four ends is
 refused, and that each axis answers its own range. It also holds that `Home` is 0 on both axes, and that the pan

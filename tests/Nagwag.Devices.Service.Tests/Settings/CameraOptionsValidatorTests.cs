@@ -8,13 +8,14 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Tests.Camera;
 
 namespace Nagwag.Devices.Service.Tests.Settings;
 
 /// <summary>
-/// The camera's ranges are checked each axis on its own, against the camera's own reach on that axis, even in a device
-/// that has another part that turns, on its own mount, registered after the camera. Each refusal
-/// names its axis and that axis's own two keys.
+/// The camera's ranges are checked each axis on its own, against the camera's own reach on that axis unless it can't
+/// turn, even in a device that has another part that turns, on its own mount, registered after the camera. Each
+/// refusal names its axis and that axis's own two keys.
 /// </summary>
 public class CameraOptionsValidatorTests
 {
@@ -102,6 +103,56 @@ public class CameraOptionsValidatorTests
         var result = validator.Validate(Options.DefaultName, inside);
 
         Assert.That(result.Succeeded, Is.True, result.FailureMessage);
+    }
+
+    /// <summary>The ranges the program ships pass on a head that can't turn, which has nothing to narrow.</summary>
+    [Test]
+    public void TheShippedRanges_Pass_OnAHeadThatCantTurn()
+    {
+        var validator = ValidatorBesideAWiderMount(new CameraWithReach(CameraWithReach.HomeAlone));
+
+        var result = validator.Validate(Options.DefaultName, new CameraOptions());
+
+        Assert.That(result.Succeeded, Is.True, result.FailureMessage);
+    }
+
+    /// <summary>
+    /// With a pan that can't turn, the tilt that can is still refused a range past its own reach.
+    /// </summary>
+    [Test]
+    public void AnAxisThatTurns_IsStillHeldToItsReach_BesideAFixedOne()
+    {
+        var panFixed = new AimReach(new AngleRange(0, 0), new AngleRange(-35, 35));
+        var validator = ValidatorBesideAWiderMount(new CameraWithReach(panFixed));
+        var beyond = new CameraRangeBeyondReachHoles("tilt", "Camera:Tilt:MinDegrees", -35, "Camera:Tilt:MaxDegrees",
+            40, -35, 35);
+
+        var result = validator.Validate(Options.DefaultName, With(AimAxis.Tilt, -35, 40));
+
+        Assert.That(result.FailureMessage,
+            Is.EqualTo(MessageText.Format(SettingsMessage.CameraRangeBeyondReach, beyond)));
+    }
+
+    /// <summary>
+    /// A range that runs backwards, or leaves out home, is a mistake on any head, so it is refused on one that can't
+    /// turn too, each for its own reason.
+    /// </summary>
+    [TestCase(20, -20, SettingsMessage.CameraRangeBackwards)]
+    [TestCase(5, 30, SettingsMessage.CameraRangeWithoutHome)]
+    public void ABrokenRange_IsRefused_OnAHeadThatCantTurn(int min, int max, SettingsMessage reason)
+    {
+        const string minKey = "Camera:Pan:MinDegrees";
+        const string maxKey = "Camera:Pan:MaxDegrees";
+        var validator = ValidatorBesideAWiderMount(new CameraWithReach(CameraWithReach.HomeAlone));
+        var backwards = new CameraRangeBackwardsHoles("pan", minKey, min, maxKey, max);
+        var withoutHome = new CameraRangeWithoutHomeHoles("pan", minKey, min, maxKey, max);
+        var words = reason == SettingsMessage.CameraRangeBackwards
+            ? MessageText.Format(reason, backwards)
+            : MessageText.Format(reason, withoutHome);
+
+        var result = validator.Validate(Options.DefaultName, With(AimAxis.Pan, min, max));
+
+        Assert.That(result.FailureMessage, Is.EqualTo(words));
     }
 
     /// <summary>A camera's deadline the device's clock can't make is refused, naming its own key.</summary>

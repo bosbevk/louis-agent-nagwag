@@ -492,18 +492,19 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M650 2373H951" />
       <text class="cls-member" x="650" y="2391" text-anchor="start">Pan = pan</text>
       <text class="cls-member" x="650" y="2405" text-anchor="start">Tilt = tilt</text>
-      <rect class="cls-cover" x="1063" y="261" width="301" height="138" rx="14" />
-      <rect class="mrq-glass" x="1063" y="261" width="301" height="138" rx="14" />
-      <rect class="mrq-edge" x="1087" y="260.5" width="253" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1077" y="279" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1091" y="297.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1115" y="289" text-anchor="start">AngleRange</text>
-      <text class="pic-note" x="1115" y="305" text-anchor="start">record</text>
-      <path class="cls-divide" d="M1077 325H1350" />
-      <text class="cls-member" x="1077" y="343" text-anchor="start">MinDegrees</text>
-      <text class="cls-member" x="1077" y="357" text-anchor="start">MaxDegrees</text>
-      <text class="cls-member" x="1077" y="371" text-anchor="start">Allows(degrees)</text>
-      <text class="cls-member" x="1077" y="385" text-anchor="start">Nearest(degrees)</text>
+      <rect class="cls-cover" x="1063" y="254" width="301" height="152" rx="14" />
+      <rect class="mrq-glass" x="1063" y="254" width="301" height="152" rx="14" />
+      <rect class="mrq-edge" x="1087" y="253.5" width="253" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1077" y="272" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1091" y="290.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1115" y="282" text-anchor="start">AngleRange</text>
+      <text class="pic-note" x="1115" y="298" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1077 318H1350" />
+      <text class="cls-member" x="1077" y="336" text-anchor="start">MinDegrees</text>
+      <text class="cls-member" x="1077" y="350" text-anchor="start">MaxDegrees</text>
+      <text class="cls-member" x="1077" y="364" text-anchor="start">IsFixed</text>
+      <text class="cls-member" x="1077" y="378" text-anchor="start">Allows(degrees)</text>
+      <text class="cls-member" x="1077" y="392" text-anchor="start">Nearest(degrees)</text>
       <rect class="cls-cover" x="1063" y="953" width="301" height="110" rx="14" />
       <rect class="mrq-glass" x="1063" y="953" width="301" height="110" rx="14" />
       <rect class="mrq-edge" x="1087" y="952.5" width="253" height="1.6" rx="0" />

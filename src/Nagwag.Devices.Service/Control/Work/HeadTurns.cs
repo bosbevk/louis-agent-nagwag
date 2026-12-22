@@ -26,6 +26,9 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls, 
     /// <summary>Where the head last stopped.</summary>
     public AimAngles Aim => camera.Aim;
 
+    /// <summary>The ranges a turn is held to: the settings' own, kept within what the head can turn.</summary>
+    public AimReach Ranges => options.Value.Within(camera.Reach);
+
     /// <summary>
     /// Aims the head at both angles for the state the ticket names, within the aim's deadline. The state ending, or
     /// the service stopping, stops the move where it reached; a driver that fails without naming a part fails it as
@@ -35,7 +38,7 @@ public sealed class HeadTurns(ICamera camera, CameraWork work, PartCalls calls, 
     {
         // The device holds its ranges on both axes whoever asks, its own controller too: past either the camera is
         // neither taken nor asked, and the turn fails as the controller's own work.
-        if (!options.Value.ToReach().Allows(aim))
+        if (!Ranges.Allows(aim))
             throw new ArgumentOutOfRangeException(nameof(aim), aim, null);
 
         // The turn holds the camera until the driver's call ends, its deadline at most, past which the head is marked

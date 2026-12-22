@@ -83,7 +83,7 @@ internal static class FittedCamera
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(settings.ToReach(), camera, store, address, work, calls,
+        return new CameraTools(settings.Within(camera.Reach), camera, store, address, work, calls,
             captureDeadline: settings.CaptureDeadline, aimDeadline: settings.AimDeadline);
     }
 

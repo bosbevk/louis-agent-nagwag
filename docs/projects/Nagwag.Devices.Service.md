@@ -292,13 +292,26 @@ camera states in code. So the settings can narrow how far the camera moves, neve
 of these rules stops the program with an `OptionsValidationException` naming the axis, its two keys, such as
 `Camera:Tilt:MinDegrees`, and the numbers, so the reader knows which line of the settings to fix.
 
+A head with no motor is its own case. Its reach is 0 to 0, home and nowhere else, so there is nothing for a setting to
+narrow, and the third rule is skipped for an axis like that. The shipped -35 to 35 then starts a camera that can't
+turn, with no key to change. The first two rules still hold there, since a range that runs backwards or leaves out
+home is a mistake on any head. So 0 to 0 written in the settings is refused on every head, as a range that doesn't run
+from lower to higher. An axis beside it that does turn is still held to its own reach.
+
+What the camera is held to is never the settings alone. `CameraOptions.Within(reach)` gives the ranges in force: each
+axis's settings with both ends kept within the head's own reach. They can't come out wider than the camera can move,
+even from settings nobody checked, and on a head that can't turn they are 0 to 0. The camera's tools, the controller's
+turns and the sweep all read their ranges that way. So a caller who asks such a camera for a pan of 20, in a state
+that lets a pan in, hears that its range is 0 to 0, and the head is never asked.
+
 The section is bound strictly, with .NET's `ErrorOnUnknownConfiguration`. A key under `Camera` that no setting has
 stops the start with an `InvalidOperationException` naming it, an old key such as `Camera:MinDegrees` as much as a
 misspelt one. A loose binding would drop such a key without a word, and a range someone narrowed would quietly
 widen back to the default. The strict binding counts every property as a key, one the settings only work out too,
 and would take a key under it and throw the value away; so the two records hold only settings a key can set, and
-the ranges they make are methods, `ToRange()` and `ToReach()`, which no key can reach. The defaults themselves sit on the two records, so an axis a board's settings leave out,
-or a test where no `appsettings.json` is read, still gets -35 to 35.
+the ranges they make are methods, `ToRange()` and `Within(reach)`, which no key can reach. The defaults themselves
+sit on the two records, so an axis a board's settings leave out, or a test where no `appsettings.json` is read, still
+gets -35 to 35.
 
 The device's own name comes the same way: `DeviceOptions`, bound from the `Device` section, with `Device:Id` set to
 `camera` by default. Every address the device hands out for a picture carries it, so `DeviceOptionsValidator` checks
@@ -1204,10 +1217,10 @@ state has no work, so in Detection, the holds, Alert and Fault the head stays wh
 Watching's sweep is `Sweep`. It starts from home. A caller's move, a stopped turn or a fault may have left the head
 anywhere, so a head that isn't home is first aimed home, both axes in one aim, before anything else. A head already
 home makes no such aim, and its first move is the first step. Then the head rests for `SweepDwell`, 2 seconds by
-default, and pans `SweepStepDegrees`, 5 degrees, at tilt 0, across the camera's checked pan range from the `Camera`
-settings, -35 to 35 by default. Each step is one aim of both axes, the pan one step on and the tilt at 0. At an end
+default, and pans `SweepStepDegrees`, 5 degrees, at tilt 0, across the pan range in force, which it reads from
+`HeadTurns`, -35 to 35 by default. Each step is one aim of both axes, the pan one step on and the tilt at 0. At an end
 of the range the next step would go nowhere, so the sweep turns back. From home it goes to 5, 10 and on to 35, then
-back to 30 and down.
+back to 30 and down. On a head that can't turn the range is 0 to 0, so every step is home again and nothing fails.
 
 The home aim is a turn like any other, so everything below holds for it too. Someone sensed while the head goes home
 brings Detection, and the aim stops where it reached, with no step after it. A home aim that fails with the driver
@@ -1219,10 +1232,10 @@ by default, then aims the head back home, pan and tilt at 0 in one aim, the cali
 seconds brings Detection, and the head stays where it was.
 
 Every turn goes through `HeadTurns`, the controller's one way to move the head, both axes in one aim. It holds the
-camera's checked pan range itself, as the pan tool does, since the device keeps its limits whoever asks: an aim whose
-pan is past it throws
+camera's two ranges in force itself, its `Ranges`, as the camera's tools do, since the device keeps its limits whoever
+asks: an aim past either one throws
 `ArgumentOutOfRangeException` before the camera is taken or asked, and the supervisor holds it as the controller's
-own work failing, never the head's. Inside the range, it takes the camera through
+own work failing, never the head's. Inside the ranges, it takes the camera through
 `CameraWork` with the state's ticket, then asks the camera to aim through `PartCalls`, for the head. So a head whose
 driver throws `PartFailedException` is marked down at once, and the lost readiness takes the camera to Fault, as part
 16 tells. A driver that fails in any other way, a fault it names for another part among them, fails the turn as the
@@ -1486,9 +1499,9 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Stopping/` | `OrderlyStop`, run after the host's stop: the inhibit, then the stop of lights that qualified, then each `StoppingDriver`'s stop through `PartCalls`, qualified or not, then the abandoned attempts, within one bound, each failure logged and handed back for the run to throw; `StoppingDriver`, a driver that is an `IStops` with the parts it answers for; `OrderlyStopFailedException`, the run's failure when only the stop failed; `OrderlyStopOptions`, the `OrderlyStop:Deadline`, and its validator, by `WaitLimits` |
 | `Messages/Stop/` | `StopMessage`: a stop deadline the clock can't make, an inhibit, a lights' stop or a driver's stop that failed, and abandoned attempts that never completed, and the stop that didn't finish cleanly, which the run fails with; its four holes in `Holes/` |
 | `Messages/Qualification/` | `QualificationMessage`: a deadline the clock can't make, an attempt abandoned, and an abandoned attempt that finished or failed; its four holes in `Holes/` |
-| `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, and `ToRange()`, the two as one `AngleRange` |
-| `Settings/CameraOptions.cs` | The camera's ranges and waits from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `CaptureDeadline` and `AimDeadline` with their keys, `ToReach()`, the two as one `AimReach`, and `KeysOf(axis)`, the two keys that set an axis, as an `AxisKeys` nested in it |
-| `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and stays within the camera's own reach on that axis, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
+| `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, `ToRange()`, the two as one `AngleRange`, and `Within(reach)`, the range in force on an axis that can turn that far, each end kept within its reach |
+| `Settings/CameraOptions.cs` | The camera's ranges and waits from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `CaptureDeadline` and `AimDeadline` with their keys, `Within(reach)`, the two ranges in force on a camera with that reach, as one `AimReach`, and `KeysOf(axis)`, the two keys that set an axis, as an `AxisKeys` nested in it |
+| `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every setting that is a wait is checked against it as the service starts |
@@ -1502,9 +1515,9 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
 | `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `From(detail)`, through the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
-| `Control/Work/Sweep.cs` | Watching's work: a head away from home aimed home in one call, then a dwell and a step at tilt 0 across the camera's pan range, turning back at each end |
+| `Control/Work/Sweep.cs` | Watching's work: a head away from home aimed home in one call, then a dwell and a step at tilt 0 across `HeadTurns`' pan range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head aimed home, pan and tilt at 0 in one aim |
-| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: an angle past the camera's checked range refused before anything else, the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head within `Camera:AimDeadline`, held to the call's end, a driver's failure that is neither a part's fault, nor a missed deadline, nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
+| `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: `Ranges`, the ranges in force on the camera, an aim past either refused before anything else, the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head within `Camera:AimDeadline`, held to the call's end, a driver's failure that is neither a part's fault, nor a missed deadline, nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
 | `Control/ControlQueue.cs` | The one queue every input goes through, with a single reader, no bound, and never closed, so a write is never refused |
 | `Control/ControlInput.cs` | An input on the queue, by where it came from: `Made` and `Sensed`, each with the ticket of the state that made it, `FromFlow` and `HealthChanged` |
 | `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; `StartEntryTask` starts each state's one entry task, Recovery's clear period, which answers `ClearPeriodEnded`, or the lights' work of Watching and Verification when lights are fitted, and hands it to the controller to watch |
@@ -1622,15 +1635,16 @@ told here. `Logging:LogLevel` sets `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the
 camera's pan range, and `Camera:Tilt:MinDegrees` and `Camera:Tilt:MaxDegrees` its tilt range, each -35 and 35, read
 as `IOptions<CameraOptions>`. They may narrow each axis within the camera's reach, and a range that runs backwards,
-leaves out 0 or reaches past it stops the program, as does any other key under `Camera`. Two waits sit beside the
-ranges: `Camera:CaptureDeadline`, how long a picture or a scene read may take, 10 seconds, and `Camera:AimDeadline`,
-how long an aim may take, 5 seconds, each written and checked like the controller's waits below, a wait the clock
-can't make stopping the program with words that name its key. `Device:Id` is the device's name, `camera`, read
-as `IOptions<DeviceOptions>`; an id that isn't a plain name stops the program. `Device:Area` is the area the camera
-watches, written empty because it has no default, so a camera started with no area stops at once.
-`appsettings.Development.json` holds only the
-area a run from Rider uses, `front-yard`. `launchSettings.json` holds one profile, whose `commandName` is `Project`,
-so it runs the program itself, and which sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
+leaves out 0 or reaches past it stops the program, as does any other key under `Camera`. On an axis that can't turn, a
+range past its reach is no fault: the camera stays at home, and the setting isn't used until a head that turns is
+fitted. Two waits sit beside the ranges: `Camera:CaptureDeadline`, how long a picture or a scene read may take, 10
+seconds, and `Camera:AimDeadline`, how long an aim may take, 5 seconds, each written and checked like the
+controller's waits below, a wait the clock can't make stopping the program with words that name its key.
+`Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`; an id that isn't a plain name
+stops the program. `Device:Area` is the area the camera watches, written empty because it has no
+default, so a camera started with no area stops at once. `appsettings.Development.json` holds only the area
+a run from Rider uses, `front-yard`. `launchSettings.json` holds one profile, whose `commandName` is `Project`, so it
+runs the program itself, and which sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
 
 The `Composition` section chooses, for each driver, whether its part runs on the pretend twin or the real driver. It
 holds one choice today, `Presence`, for the radar and the heat sensor, read by `CameraComposition` through
@@ -1872,11 +1886,17 @@ flow. It puts `--Composition:Presence=Pretend` there too, so a test that names t
 `Composition__Presence` a shell on the bench left in the environment never does, since the command line outranks it.
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on
 that axis, even beside another part that turns further, registered after the camera, and that each refusal names its
-axis and that axis's keys, a tilt's never the pan's. `CameraOptionsTests` holds that an axis given one key keeps its
-default for the other, and the other axis both. The health tests, in `Health/`, hold the profile and the register on the
-pretend parts. `DeviceProfileTests` holds each part's policy, presence as the radar or the heat sensor, a profile
-leaving out a part refused, and what a camera with no speaker or no presence is missing. `HealthRegisterTests` holds a
-new register waiting with each part as it was given, every part in order, every driver ok making the camera ready and
+axis and that axis's keys, a tilt's never the pan's. It holds a head that can't turn too: the shipped ranges pass on
+it, a range backwards or without home is still refused, and beside a pan that can't turn a tilt that can is still held
+to its reach. `CameraOptionsTests` holds that an axis given one key keeps its
+default for the other, and the other axis both, and that the ranges in force are the settings kept within the reach,
+each axis on its own. `FixedHeadTests`, in `Hosting/Fitting/`, builds the whole service on `CameraWithReach`, a
+pretend camera with the reach a test gives, its head unable to turn: it starts on the shipped settings and watches,
+and in Detection a pan to 20 is refused with the range 0 to 0, the head never asked. The health tests, in `Health/`,
+hold the profile and the register on the pretend parts. `DeviceProfileTests` holds each part's policy, presence as the
+radar or the heat sensor, a profile leaving out a part refused, and what a camera with no speaker or no presence is
+missing. `HealthRegisterTests` holds a new register waiting with each part as it was given,
+every part in order, every driver ok making the camera ready and
 claiming nothing else, a failed radar beside a working heat sensor leaving it ready, and both presence parts failed, a
 required part degraded or a part marked down before any check losing it. With every part of the camera given and ok, one
 part marked down loses it exactly when it is one of the four the camera requires, the camera module, the frame store,
@@ -2152,9 +2172,10 @@ read's take is refused, say Verification ended once and warn of nothing. `Contro
 camera than the pretend one, such as `HeldCamera` or `FailingCamera`, or another clock, such as `BrokenClock`. The `Control/Work/` tests hold the
 controller's own work through it. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
 fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees up to 35 and
-back, two seconds between turns, someone sensed mid-turn stopping the turn where it reached with no turn after, a
-required part lost while the head aims on both axes stopping that aim where it reached with nothing more asked in Fault,
-the pretend camera's head failing marking the head down and bringing Fault with no work failure logged, a head that
+back, two seconds between turns, a head that can't turn only ever aimed home with no work failing, someone sensed
+mid-turn stopping the turn where it reached with no turn after, a required part lost while the head aims on both
+axes stopping that aim where it reached with nothing more asked in Fault, the pretend camera's head failing marking the
+head down and bringing Fault with no work failure logged, a head that
 fails mid-aim going to Fault with no aim asked of its driver after, a caller's pan refused while the controller turns,
 naming the pan and the tilt it is turning to, and the controller's next turn waiting for a caller's job. It holds the
 start from home too: a head at home makes no aim before its first step, a head left at pan 20 and tilt 10 is aimed home
@@ -2167,7 +2188,8 @@ was when someone is sensed first. `HeadTurnsTests` holds where a turn's failure 
 and a cancellation the driver makes of its own, come out as `HeadTurnFailedException` with the driver's own inside; a
 part's fault comes out as itself, the head marked down; and a turn the service's stop or its state's end cuts off comes
 out as a cancellation. A turn one degree past the range is refused, naming the angle, with the head never asked, while
-one to the range's edge goes through. A tilt past a tilt range narrowed in the settings is refused the same way, though
+one to the range's edge goes through. A turn the settings allow is refused the same way on a head that can't turn, the
+head never asked. A tilt past a tilt range narrowed in the settings is refused the same way, though
 the camera itself could tilt that far, and the camera is left free for the next job. `OngoingWorkTests`, on
 `FailingCamera`, holds four tries 3, 4 and 6 seconds apart, then the work held on the register with its state and
 `CameraOperationFailed`, logged as an error, the state, readiness and parts unmoved; each failure logged as a warning

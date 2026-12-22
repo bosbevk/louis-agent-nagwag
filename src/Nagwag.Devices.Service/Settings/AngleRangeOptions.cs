@@ -15,6 +15,14 @@ public sealed record AngleRangeOptions
     /// <summary>The highest angle the axis may be turned to, in degrees.</summary>
     public int MaxDegrees { get; init; } = 35;
 
-    /// <summary>The range these settings allow. A method, so the strict binding never takes it for a key.</summary>
+    /// <summary>
+    /// The range these settings ask for, whatever the axis can turn. A method, so the strict binding never takes it
+    /// for a key.
+    /// </summary>
     public AngleRange ToRange() => new(MinDegrees, MaxDegrees);
+
+    /// <summary>
+    /// The range in force on an axis that can turn this far: the settings, each end kept within the reach.
+    /// </summary>
+    public AngleRange Within(AngleRange reach) => new(reach.Nearest(MinDegrees), reach.Nearest(MaxDegrees));
 }

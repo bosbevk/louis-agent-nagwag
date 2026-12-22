@@ -13,6 +13,7 @@ using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
+using Nagwag.Devices.Service.Tests.Camera;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 using static Nagwag.Devices.Contract.State.OperatingState;
@@ -61,6 +62,28 @@ public class SweepTests
         }
 
         Assert.That(faced, Is.EqualTo(SweepStops));
+    }
+
+    /// <summary>
+    /// A head that can't turn is swept across the one angle it has: every aim it hears is home, and Watching's work
+    /// never fails.
+    /// </summary>
+    [Test]
+    public async Task InWatching_AHeadThatCantTurn_IsNeverSentAwayFromHome_AndNoWorkFails()
+    {
+        var camera = new CameraWithReach(CameraWithReach.HomeAlone);
+        await using var rig = new ControllerRig(camera);
+        await rig.StartWatchingAsync();
+
+        // Three dwells and more pass, so a step away from home would have been asked for, or failed, by now.
+        await rig.PassTimeAsync(AWhile);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.AimsAsked, Is.Not.Empty.And.All.EqualTo(AimAngles.Home));
+            Assert.That(rig.WorkLogger.Lines, Is.Empty);
+            Assert.That(rig.States.Current, Is.EqualTo(Watching));
+        });
     }
 
     /// <summary>Each step waits out the dwell first: two seconds pass between one turn and the next.</summary>

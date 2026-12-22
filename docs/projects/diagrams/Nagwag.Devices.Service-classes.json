@@ -181,7 +181,7 @@
         "members": [
           "+Pan: AngleRangeOptions",
           "+Tilt: AngleRangeOptions",
-          "+ToReach(): AimReach",
+          "+Within(reach): AimReach",
           "+KeysOf(axis): AxisKeys"
         ]
       },
