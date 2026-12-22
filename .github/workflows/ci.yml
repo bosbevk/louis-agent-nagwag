@@ -60,11 +60,19 @@ jobs:
       - name: Agent git guard cases
         run: bash .claude/hooks/test-agent-git-read-only.sh
 
-      # The path guard, by its cases: each builder's writes allowed inside its own folders and refused outside them, the
-      # longest folder deciding who writes a path, each writer held outside the repository to its own folder of the
-      # session's scratchpad, Rider's four writing tools judged like Write, and the main session's calls passed.
+      # The path guard, by its cases through Write, Edit and Rider's tools: each builder's writes allowed inside its own
+      # folders and refused outside them, the longest folder deciding who writes a path, each writer held outside the
+      # repository to its own folder of the session's scratchpad, Rider's four writing tools judged like Write, and the
+      # main session's calls passed.
       - name: Path guard cases
         run: bash .claude/hooks/test-agent-write-paths.sh
+
+      # The path guard's shell cases, a suite of their own so each runs in under three minutes: every agent's Bash and
+      # PowerShell writes judged by the same table, the forms that write and their kin, a file the shell works out as the
+      # command runs refused, a relative path read against the call's folder, the commands that write nothing passed,
+      # and the main session's calls passed.
+      - name: Path guard shell cases
+        run: bash .claude/hooks/test-agent-write-paths-shell.sh
 
       # The model hook, by its cases: the two pairs a start of the investigator may give, its own Opus 5.5 at high and
       # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, the one a

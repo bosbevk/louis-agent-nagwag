@@ -45,7 +45,7 @@
         ]
       },
       {
-        "matcher": "^(Write|Edit|NotebookEdit|mcp__rider__(reformat_file|rename_refactoring|safe_delete|move_type_to_namespace))$",
+        "matcher": "^(Write|Edit|NotebookEdit|Bash|PowerShell|mcp__rider__(reformat_file|rename_refactoring|safe_delete|move_type_to_namespace))$",
         "hooks": [
           {
             "type": "command",
