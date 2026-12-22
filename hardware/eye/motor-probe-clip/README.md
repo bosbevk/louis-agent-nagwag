@@ -30,8 +30,12 @@ motors' supply.
 
 Even when the motor warms slowly, the metal can inside is hotter than the reading. The reviewer puts it at some 20 to
 60 °C hotter, also an estimate. So [the electronics engineer's pick](../electronics/records/decisions/n7.7-h1-switch.md#the-probes-hold-and-what-it-is-worth)
-has the software hold the motor at 45 °C on the probe, and keeps the first runs to 60 s with 10 minutes of rest. Only the
-bench can show what the reading means for the inside.
+has the software hold the motor at 45 °C on the probe, and keeps the first runs short. A run holds at most 60 s of moving.
+Once a signal wire is on the Pi, the 24 V is also in for at most 5 minutes, added up, and holding still counts. Then both
+probes are read at once and again 3 minutes later. The run is over if either is 10 °C or more over its room reading at
+once, or 5 °C or more at 3 minutes. Otherwise the motors rest at least 10 minutes, and until each probe is within 2 °C of
+its room reading. [The kit](../electronics/bench-motor-kit.md#stage-3-the-ser0047s-on-the-device-service) has the whole
+rule. Only the bench can show what the reading means for the inside.
 
 ## A slipped probe can't be noticed by the software
 
@@ -46,6 +50,7 @@ photo before each run, as [the switch's picks](../electronics/records/decisions/
 | Look at | It is right when | If not |
 |---|---|---|
 | The gap between the clip's flat face and the case, seen from the base, at both ends | a 2 mm drill's plain shank won't go in | the pad isn't pressed. No run |
+| The caliper reading across clip and case, at the same two places | no more than 0.2 over the reading written down when it was fitted | the pad has slackened. No run |
 | The two long ties | both are there, and neither turns when you push it with a finger | no run. Cut them off and fit new ones |
 | The pad. Look from the base side, with a torch | it is squeezed, and bulges a little along its whole length | no run. Fit the clip again with a new pad |
 | The lift notch, in the lower edge of the clip next to the motor's wires | the flat face of the case shows inside the notch. A clip that only lies loose shows this too, so the drill comes first | the clip has lifted. No run |
@@ -59,8 +64,8 @@ photo before each run, as [the switch's picks](../electronics/records/decisions/
 before the sight gap, the opening where you see the probe's tip. Inside the sight gap it always goes in, and past it the
 lip is in the way. The 2 mm shank works for a pad of 0.9 to 1.1 mm. For any other, the shank is 1.0 mm plus the pad's
 measured thickness. A probe that isn't quite 6 mm wide moves the gap too: one of 5.5 mm would pass this check with
-nothing pressed. So measure the loose gap once while fitting, as step 6 says. If it isn't between 2.1 and 2.3, use a
-shank 0.2 mm thinner than the loose gap you found.
+nothing pressed. So measure the loose gap once while fitting, as step 6 says. Use a shank at least 0.2 mm thinner than
+your loose gap: 2.0 for a loose gap of 2.2 or more, 1.9 for 2.1.
 
 **One tie missing means no run.** Nobody has shown that one tie is enough. By the reviewer's estimate a single tie
 tilts the clip over until its edge meets the case, and presses the probe with far less than half the force.
@@ -99,10 +104,12 @@ is about 93 mm on the inside, and the tie also needs its head and a tail to pull
 the probe and the edge of the clip. Buy 14: each of the two clips is fitted three times for the warm-water test, which
 uses 12, and measure 14 cuts up to 2 more.
 
-**Two 100 x 2.5 mm ties, joined, may stand in for each long one**, so 28 of them. Put both heads on the label side,
-thread the plain strap through the window first, and pull tight with the second tie. Put one head near each end of the
-case. All four heads fit there in the model, but the longer strap then has to hold at about 80 mm from head to head, and
-no page says a 100 mm tie does. Try one pair on the table first: it must click, and hold when you pull it.
+**Two joined 100 × 2.5 mm ties may not reach:** the longer strap must lock at about 80 mm, and a 100 mm tie is rated for
+69. They count only if a pair passes this on the table: lock one tie into the other's head at 82 mm from head to head,
+and hang a full 5-litre bottle on it for a minute. If it slips or won't catch, wait for the long ties. If a pair does
+pass, both motors take 28 of them. Put both heads on the label side, one near each end of the case, thread the plain
+strap through the window first, and pull tight with the second tie. For the readings of step 6 the caliper's tips then go
+no more than 2.8 mm in, since a head sits near each end.
 
 [The picks](../electronics/records/decisions/n7.7-s2-s4.md) first described a clip that presses by itself, with a tie as
 backup. Here the ties do all the pressing. A clip's own spring would depend on the exact size of a motor nobody has
@@ -124,12 +131,14 @@ Do this with the motors' supply off. For the first cold fit the motor can be loo
 5. Pass the two long ties through the windows in the tail, one above the probe and one below, along the grooves and
    round the case, with their heads on the label's side.
 6. Push the clip up until the lip touches the base. Draw both ties up only until the clip stops rattling, and measure
-   the gap between its flat face and the case, near the wires and just before the sight gap. This is the loose gap, drawn
-   as 2.2 mm. Write it down. Then pull both ties by hand, a little at a time, until the pad bulges along its whole length.
-   Never use a tie gun: the case and the clip's cheeks are thin plastic.
-7. Measure the gap again, as measure 13 says. It can't close: 1.2 mm is left even with the pad squeezed flat. **If the
-   clip does touch, or the gap is under 1.2, cut the ties and take it off.** The pad is missing, or the probe isn't home
-   in its groove or is too thin. Put that right and use new ties.
+   across the outside: caliper from the base side, one jaw on the clip's back, the other on the case's label side, tips no
+   more than 3.5 mm in, so they stay below the lower tie. Do it twice, once towards the wires and once towards the can,
+   where no tie head is in the way. Drawn: 22.4 mm. The gap is this reading, less the case's width (measure 4), less 8.0.
+   Loose, that is 2.2. Write both readings down. Then pull both ties by hand, a little at a time, until the pad bulges
+   along its whole length. Never use a tie gun: the case and the clip's cheeks are thin plastic.
+7. Measure the gap again, the same way as in step 6, and write both readings down. It can't close: 1.2 mm is
+   left even with the pad squeezed flat. **If the clip does touch, or the gap is under 1.2, cut the ties and take it
+   off.** The pad is missing, or the probe isn't home in its groove or is too thin. Put that right and use new ties.
 8. Draw a thin pen line across the clip's lip and the motor's base, and another across the cheek by the wires and the
    case.
 9. Label the lead at both ends with its motor and the probe's id, and take the photo.
@@ -197,16 +206,16 @@ engineer changes the clip.
 | 10 | Where the sensor sits in the probe: warm only the tip with two fingers, then only the middle | 4 from the tip | if the middle moves the reading faster, set `PROBE_CHIP` and export again |
 | 11 | On the printed clip: between the cheeks, the groove's width, a tie groove's width | 23.7, 6.8, 2.9, each within 0.15 | tune the slicer's flow, then print again |
 | 12 | Thread both long ties with the probe already in place | each slides through freely, beside the steel | don't force them. Stop and send me a photo |
-| 13 | With the ties tight, the gap at both ends | 1.2 to 1.9, and the same at both ends within 0.3. It is also at least 0.3 less than the loose gap of step 6 | over 1.9 the pad isn't pressed: new ties. Under 1.2 the pad is missing or the probe is too thin: step 7. Write both gaps down |
+| 13 | With the ties tight, the gap at both ends, measured the same way as in step 6 | 1.2 to 1.9, and the same at both ends within 0.3. It is also at least 0.3 less than the loose gap of step 6 | over 1.9 the pad isn't pressed: new ties. Under 1.2 the pad is missing or the probe is too thin: step 7. Write both gaps down |
 | 14 | On a cold motor, cut one tie and tug the lead | is the pad still squeezed? | either way a missing tie still means no run. Write down what happened |
 | 15 | After the first warm run: both ties, and the roots of the cheeks | no slack, no white marks, no bend | stop, and print it in ASA |
 
 Then pull on the lead by hand, turn the horn by hand through its range, and go through the slip table again. Whether the
-reading really follows the motor is shown by [the electronics engineer's warm-water test](../electronics/records/decisions/n7.7-h1-switch.md#the-clip-and-a-test-that-can-fail).
+reading really follows the motor is shown by [the warm-water test](../electronics/bench-motor-kit.md#the-warm-water-test-is-the-probe-really-pressed-on).
 The motor is already in its holder, and a soft bag of warm water lies on the holder's foot, pressed against the case all
-along the label side, where it moulds round the ties and their heads. The test compares a pressed probe with one lifted
-1 mm on purpose. The lifted run comes second and the pressed run last, so the clip that passed stays on. If its ties are
-ever cut, do the test again. No run may count on the probe until a motor has passed it.
+along the label side, where it moulds round the ties and their heads. The test compares a pressed probe with one held off
+the case on purpose, by the pad's thickness. The lifted run comes second and the pressed run last, so the clip that
+passed stays on. If its ties are ever cut, do the test again. No run may count on the probe until a motor has passed it.
 
 ## What holds the motor itself
 
