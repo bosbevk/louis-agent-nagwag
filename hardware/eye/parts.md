@@ -3,10 +3,9 @@
 ![The mechanical parts list at a glance: what is useful whatever the look, the pipe's own parts, what still waits, and the tools](diagrams/parts-overview.svg)
 
 This is a reference for the mechanical side of the Eye's parts: the screws, inserts, glue, seals, metal and tools that
-the housing needs besides the pieces Louis prints. The housing is [the pipe with a ball](housing.md), draft 0.12, and
-its ball is draft 0.6's. **It is a proposal, and nothing is ordered.** Louis buys, every part ships from South Africa,
-and a price here is what a shop's own page said on the day beside it. Prices include VAT and are for the whole quantity
-in the row.
+the housing needs besides the pieces Louis prints. The housing is [the pipe with a ball](housing.md), draft 0.13. **It
+is a proposal, and nothing is ordered.** Louis buys, every part ships from South Africa, and a price here is what a
+shop's own page said on the day beside it. Prices include VAT and are for the whole quantity in the row.
 
 The boards, sensors, motors, wire, plugs, cable ties, side cutters and the small screwdriver set are the electronics
 engineer's, in [the electrical order list](electronics/order-list.md). The first, infrared casing's own list is kept
@@ -178,7 +177,7 @@ top cap, and the turning ring were the box's, which the pipe replaced; the pipe'
 | Cable comb | 1 | 1 | |
 | Nodding motor | 2 | 2 | 2 M2 for its ears, up to 4 M2 for its horn |
 | Joint board | 0 | 2 | 2 M2 |
-| Closing the ball | 3 | 0 | 3 M2.5 x 20, whose tips end 0.5 mm before the inserts; [M2.5 x 25 is needed](housing.md#with-brass-inserts-or-without) |
+| Closing the ball | 3 | 0 | 3 M2.5 x 20, [into inserts in the front half's posts](housing.md#with-brass-inserts-or-without) |
 | PIR, radar and speaker (the box) | 6 | 6 | |
 | Power board and its tray (the box) | 8 | 8 | |
 | Light board and its tray (the box) | 6 | 6 | |

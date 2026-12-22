@@ -1,5 +1,5 @@
 #!/bin/bash
-# the plain pictures of draft 0.11, from the STLs in cut/ and the ball in b7/, written to pictures/pipe-<name>.png (renders only: none proves a fit)
+# the plain pictures, from the STLs in cut/ and the ball in b7/, written to pictures/pipe-<name>.png (renders only: none proves a fit)
 OS="/c/Program Files/OpenSCAD/openscad.com"; cd "$(dirname "$0")/.."
 r(){ "$OS" --imgsize=$2 $3 --colorscheme=Tomorrow -D "pic=\"$1\"" -o pictures/pipe-$4.png pictures.scad > pictures/pipe-$4.log 2>&1; echo "$4 $?"; }
 r cut 2300,1800 "--camera=560,-880,380,0,0,110 --preview" cutaway &

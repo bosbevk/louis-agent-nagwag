@@ -2,7 +2,7 @@
 
 ![How the pipe with a ball was drawn: drafts 0.2 to 0.6, the look study, drafts 0.7 to 0.9, draft 0.10's tables and the reviews](diagrams/history-overview.svg)
 
-This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.11, so that
+This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.13, so that
 any number in it can be traced back to the draft and the review it came from. Nothing here is printed, measured or
 proved, and nothing here should be printed: the current files are one folder up. Each draft is in its own folder
 with its OpenSCAD source, its picture source, its export script, its STLs with their stamps, its checker's C# source,
@@ -56,16 +56,35 @@ the two pilots for the board's screws were never cut, and the silicone ring stoo
 holder sits in front of the board, 47.8 mm long instead of 55.4, and the shell's posts, its ring and the PIR's bench
 stand changed with it. So draft 0.10's `pir_holder`, `shell_front` and `bench_pir` must not be printed.
 
-**Draft 0.12** is the one in use, so its source, exports, checker and runs are one folder up, and `draft-0.12/` keeps a
-copy of its source, the ball's sources and both sets of exports, with `ball-overlaps.scad`, which works out the ball's
-overlaps. Louis had no brass inserts, so it added a second version that needs none, and kept the first. Three ways to
-hold the two were weighed: two copies of the source, which would drift apart; one set of small holes to drill out for
-inserts, which would have changed the version with inserts; and one source with a switch, which was picked. The version
-with inserts kept every shape but the screw holes of four bench stands, for the radar, the light board, the power board
-and the Pi, whose holes were too tight or too short for a screw that cuts its own thread. Measuring the holes also
-showed three faults in the ball, which is still draft 0.6's: closing screws that end short of their inserts, motor
-inserts with no plastic round them, and joint-board screws that bottom. The version without inserts corrects them, and
-the version with inserts still has them.
+**Draft 0.12** (`draft-0.12/`) keeps a copy of its source, the ball's sources and both sets of exports, with
+`ball-overlaps.scad`, which works out the ball's overlaps. Louis had no brass inserts, so it added a second version
+that needs none, and kept the first. Three ways to hold the two were weighed: two copies of the source, which would
+drift apart; one set of small holes to drill out for inserts, which would have changed the version with inserts; and
+one source with a switch, which was picked. The version with inserts kept every shape but the screw holes of four
+bench stands, for the radar, the light board, the power board and the Pi, whose holes were too tight or too short for
+a screw that cuts its own thread. Measuring the holes also showed three faults in the ball, which is still draft
+0.6's: closing screws that end short of their inserts, motor inserts with no plastic round them, and joint-board
+screws that bottom. The version without inserts corrected them, and the version with inserts kept them until draft
+0.13.
+
+**Draft 0.13** is the one in use, so its files are one folder up. It changed only the ball: its two halves in the
+version with inserts, and in both versions the thermal holder and the joint board's carrier. `draft-0.13/` keeps
+`pipe.scad`, the ball's sources and those four pieces, and every other piece is draft 0.12's. Draft 0.12's two halves
+are beside its own source, in `draft-0.12/b7/`. The checker came first. It learned to measure every screw's hole in
+the exports, and on draft 0.12 it found the three faults, in the insert version alone, and eighteen more in pieces
+both versions share. Its two runs on that draft are `runs/checks-0.12-holes.txt` and
+`runs/checks-0.12-no-insert-holes.txt`. Then the ball was corrected. Three ways to close it were weighed. An M2.5 x 25
+would reach the inserts where they were, but a longer screw would have to be bought. A screw cutting its own thread,
+as in the no-insert version, would hold too, but that thread wears each time the ball is opened, which is what the
+version with inserts is there to avoid. The pick was the no-insert version's longer posts with an insert in each one's
+lower end, which the M2.5 x 20 already on the list reaches. The motor's inserts got the no-insert version's bosses,
+and the carrier's holes now go right through.
+
+Ten of the other eighteen were corrected next. The joint board's two M2 x 6 reached the end of their holes 0.9 mm
+early, so its pilots now go right through the carrier, 1.95 wide. The thermal board's four pilots went from 2.1 to
+2.45, the size every other M2.5 that prints upright has here. The other two ways were to leave 2.1 until a print
+showed how tight it is, or an insert, which the version without them couldn't use. The last eight, in the motors'
+ears, wait for the motors' own screws to be measured.
 
 **The reviews** (`reviews/`) are the mechanical reviewer's three: of drafts 0.7, 0.8 and 0.9, the last with what draft
 0.10 resolved. `reviews/probes/` holds the reviewer's own exports of the hub gear and the radar board, made while

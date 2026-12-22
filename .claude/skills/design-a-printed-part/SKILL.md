@@ -13,6 +13,9 @@ Design or correct a printed part and verify fit. Record the result in the existi
    pretty"). After step 1, draw a look study: a few outsides round the real parts at their real sizes, all from one
    viewpoint and at one scale. No family look is picked yet, so `hardware/pictures` is a record to draw from, not a
    rule. Colours are his pick in each study. A bracket or a bench holder needs no study.
+4. A fit complaint is pinned down before anything changes: which two features are off, whether it is the distance
+   between them or their size, which way, and a caliper reading if there is one. Say it back in one line (Louis,
+   2026-12-22: "the lenth between them").
 
 ## Steps
 
@@ -33,7 +36,11 @@ Design or correct a printed part and verify fit. Record the result in the existi
    Before comparing exports, check each export's exit code, since a failed one leaves the old file, which then
    matches itself. Never name a variable after an OpenSCAD constant such as `PI`. Name each contact the design means, such as a thrust face, so a check doesn't read
    it as a collision. Freeze the source before the final check run, and name the revision the run read.
+   A check that gains a rule is first run on a known-bad part and a known-good one, so it is seen to fail and to pass.
+   Read a changed checker's diff, and do one short run before a long one.
 4. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
+   Where a bought board's holes leave no slack round the screw, print a small hole-spacing piece before the whole
+   part, since a model that matches the shop's size can't show that the size is wrong.
 5. A claim that a part is printed or proved needs a bench record in `hardware/<device>/bench/`; without one the page
    says it is a plan. A part that is replaced is marked retired on its page, with what replaced it, never deleted.
    Check a moving part at its ends and its corners, the reach of a screwdriver and the order of assembly.

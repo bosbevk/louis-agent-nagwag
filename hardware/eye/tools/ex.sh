@@ -1,7 +1,7 @@
 #!/bin/bash
 # exports each named piece to cut/<name>.stl, at most 6 at a time; "all" exports every piece the checker reads.
 # "no-insert" exports the pieces that differ in the version without brass inserts to no-insert/, each named -no-insert, the
-# ball's four and that version's screw list with them; "ball" exports the ball's three small holders, the same in both versions but for the camera's, to b7/.
+# ball's four and that version's screw list with them; "ball" exports the ball's pieces, by their numbers, and its three small holders to b7/.
 # N14(a): each export writes cut/<name>.src, the SHA-256 of the pipe.scad it came from, so the checker can tell by
 # content, not by file time, whether an STL is stale. A ball piece's stamp is the SHA-256 of its five sources, joined in the order below.
 OS="/c/Program Files/OpenSCAD/openscad.com"; cd "$(dirname "$0")/.."
@@ -18,7 +18,8 @@ if [ "$1" = "no-insert" ]; then mkdir -p no-insert
     ball no-insert/ball_front-no-insert "-D part=\\\"p6\\\" -D item=0 -D inserts=false"; ball no-insert/ball_back-no-insert "-D part=\\\"p6\\\" -D item=1 -D inserts=false"
     ball no-insert/ball_motor_cradle-no-insert "-D part=\\\"p6\\\" -D item=6 -D inserts=false"; ball no-insert/ball_camera_carrier-no-insert "-D part=\\\"cam_carrier\\\" -D inserts=false"; } | go
   "$OS" -o no-insert/fasteners-no-insert.echo -D 'part="fasteners"' -D INSERTS=false pipe.scad > /dev/null 2>&1 && echo "$SRC" > no-insert/fasteners-no-insert.src; exit; fi
-if [ "$1" = "ball" ]; then for n in cam_carrier cam_cover air_holder; do ball b7/$n "-D part=\\\"$n\\\""; done | go; exit; fi
+if [ "$1" = "ball" ]; then { for n in cam_carrier cam_cover air_holder; do ball b7/$n "-D part=\\\"$n\\\""; done
+    for i in 0 1 2 3 4 5 6 7 8 9 12 13 16 17 18; do ball b7/$i "-D part=\\\"p6\\\" -D item=$i"; done; } | go; exit; fi
 [ "$1" = "all" ] && set -- $ALL
 for n in "$@"; do pipe cut/$n $n; done | go
 "$OS" -o cut/fasteners.echo -D 'part="fasteners"' pipe.scad > /dev/null 2>&1 && echo "$SRC" > cut/fasteners.src

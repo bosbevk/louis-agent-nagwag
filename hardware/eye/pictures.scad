@@ -66,5 +66,14 @@ module screw_y(d,l,dk,k) color("silver") rotate([90,0,0]){ cylinder(d=d,h=l,$fn=
 module pir_bit() color([.8,.85,.9]) intersection(){ st("shell_front",[.8,.85,.9]); translate([-30,-60,82]) cube([60,30,36]); }
 module pir_set(h,m,s25,s2){ pir_bit(); translate([0,h,0]) st("pir_holder","mediumpurple"); translate([0,m+0.03,0]) pir_m();
   for(s=[-1,1]){ translate([s*20.2,-43+s25,100]) screw_y(2.5,6,4.5,1.6); translate([s*14,-41.4+s2,100]) screw_y(2,6,3.8,1.3); } }
-if(pic=="pir"){ pir_set(0,0,0,0); translate([80,0,0]) pir_set(18,62,34,88);
-  color("black") for(t=[["as fitted",0],["pulled apart",80]]) translate([t[1],-53,121]) rotate([90,0,180]) linear_extrude(0.1) text(t[0],size=5,halign="center"); }
+// the order it goes together: a numbered dot beside each part and a list below, on a flat layer that faces the camera pic.sh sets for this picture,
+// so x and y here are the picture's own pixels, 1800 by 1100 (a view 109.4 high at the camera's 275, drawn 150 nearer)
+module flat_on(x,y) translate([43,-18,93]) rotate([62,0,214]) translate([0,0,150]) scale(125/275*109.4/1100) translate([x-900,550-y,0]) children();
+module say(x,y,t,z=30,a="left") flat_on(x,y) color("black") linear_extrude(1) text(t,size=z,halign=a);
+module dot(x,y,n) flat_on(x,y){ color("firebrick") cylinder(r=24,h=1,$fn=48); translate([0,0,2]) color("white") linear_extrude(1) text(n,size=28,halign="center",valign="center"); }
+DOTS=[[300,312,"1"],[45,548,"2"],[265,760,"2"],[838,478,"3"],[190,430,"4"],[602,600,"4"]];
+if(pic=="pir"){ pir_set(0,0,0,0); translate([80,0,0]) pir_set(26,52,66,88);
+  say(800,75,"pulled apart",42,"center"); say(1475,215,"as fitted",42,"center");
+  LIST=["Board onto the back of the holder, the lens through the frame, the pins up","2 screws M2 x 6 through the board's holes, into the holder's small inner holes","Holder and board onto the shell's two posts, the lens through the hole","2 screws M2.5 x 6 through the holder's outer holes, into the posts"];
+  for(i=[0:3]){ dot(330,830+i*66,str(i+1)); say(375,841+i*66,LIST[i]); }
+  for(d=DOTS) dot(d[0],d[1],d[2]); }

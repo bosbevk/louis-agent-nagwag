@@ -1,0 +1,102 @@
+## source pipe.scad sha256 552b18bb8dd4ebcdbbd8f79224f45e047c45f5fb0a41de15700c89bba663b43f, the ball's sources 384a26c95743d24ca7ad8c711d76a1f80160b47b3dc6b882e56850ab1d96afb0, the version with brass inserts; checker acd7b4dee7e4; run 2026-12-22 15:02:25Z; jobs manifest sweep
+## every one of 71 exports and the screws' list is there and stamped from these sources
+##   shell_front: shell_front.stl 2ec5fcd285d2
+##   shell_back: shell_back.stl dad40e531517
+##   cap: cap.stl 94de96158e37
+##   pan_plate: pan_plate.stl 04c32f4d61e7
+##   radar_holder: radar_holder.stl 24894b099f86
+##   pir_holder: pir_holder.stl 77cfd5a86068
+##   speaker_holder: speaker_holder.stl e2f845e9267e
+##   light_tray: light_tray.stl 2705fde3769d
+##   power_tray: power_tray.stl 0b47ac88af64
+##   pi_bracket: pi_bracket.stl 040624a5e52f
+##   mute_holder: mute_holder.stl aed6a91dd993
+##   gland: gland.stl fc7c97841c95
+##   collar_front: collar_front.stl 3d278402582a
+##   collar_back: collar_back.stl 3617f25f245a
+##   seam_plug: seam_plug.stl 3208bdfff474
+##   cap_plug: cap_plug.stl 56bd386278ed
+##   hood: hood.stl be82b4e8c735
+##   pin_r: pin_r.stl 7c20db6a0299
+##   pin_l: pin_l.stl aefcd2178d29
+##   cap_r: cap_r.stl 05dee7e104ed
+##   cap_l: cap_l.stl c7d6a0e6140d
+##   hub_gear: hub_gear.stl db7d2337d5e5
+##   pinion: pinion.stl a85f13c72d97
+##   joint_carrier: joint_carrier.stl d92ea3c5d097
+##   lens_sleeve: lens_sleeve.stl 37e8a076ddea
+##   plug_strip: plug_strip.stl a2c92a3000e7
+##   bench_board_light: bench_board_light.stl c416882a9ef7
+##   bench_board_power: bench_board_power.stl 6d4f702a983e
+##   bench_pi: bench_pi.stl c92ac28a2d90
+##   bench_radar: bench_radar.stl ff3321865d0d
+##   bench_pir: bench_pir.stl 6bb6dd8c33f1
+##   bench_yoke: bench_yoke.stl 6fd1b20e5741
+##   bench_turn: bench_turn.stl 1939b2646ff4
+##   radar_m: radar_m.stl 723447e755d7
+##   radar_shield: radar_shield.stl b608107f91b5
+##   pir_m: pir_m.stl 26154d2d4ea9
+##   speaker_m: speaker_m.stl 4c112f42b52b
+##   mesh: mesh.stl f7eb201a08e9
+##   light_m: light_m.stl d139f063841a
+##   power_m: power_m.stl 282783b68e62
+##   pi_stack_m: pi_stack_m.stl b31382598aa6
+##   mute_m: mute_m.stl 135d0fc952cd
+##   mute_nut: mute_nut.stl 0b98552f46ae
+##   jack_m: jack_m.stl 3c8fea3e336c
+##   mic_seals: mic_seals.stl 06659ee021ab
+##   pad_felt: pad_felt.stl 3f3e7e13d17d
+##   servo_pan: servo_pan.stl 047730c89b19
+##   probe_m: probe_m.stl 7732c3868c1f
+##   probe_lead_m: probe_lead_m.stl 4817beffc15c
+##   felt: felt.stl b00550a58187
+##   drain_mesh: drain_mesh.stl 5e32cf1f5fa1
+##   ball0: 0.stl a0d7e61dcd96
+##   ball1: 1.stl 4df64a7a899f
+##   ball2: 2.stl a192df0a5ab9
+##   ball3: 3.stl 5f24c9dfcec2
+##   ball4: 4.stl dd5c81c97d3c
+##   ball5: 5.stl e1bfc4090f24
+##   ball6: 6.stl 98b6e30844e2
+##   ball7: 7.stl f607ecbd267d
+##   ball8: 8.stl b8d66309dfb0
+##   ball9: 9.stl 0b0ef6a6431f
+##   ball12: 12.stl 9e8151457e81
+##   ball13: 13.stl 7500993a91eb
+##   ball16: 16.stl c4a8ba0ef388
+##   ball17: 17.stl 14882b65e6e5
+##   ball18: 18.stl 75a9015a0d01
+##   joint_board_m: joint_board_m.stl 62e463e58485
+##   ksd_screws: ksd_screws.stl e8154318de3c
+##   ballcam_carrier: cam_carrier.stl 587b9700ef4b
+##   ballcam_cover: cam_cover.stl 2ceb3a9ba5c2
+##   ballair_holder: air_holder.stl 4b0209258644
+== The ball can't reach a fixed part at any pose: the farthest ball point from its middle against the nearest fixed point ==
+  ball reaches 56.0; nearest fixed part 81.1 => clear at every turn and nod, by 25.1
+== The ball nodding against the turning end, -40 to 40 degrees in half degrees (both turn together, so the turn doesn't matter) ==
+  ball7 ~ pin_l: least 0.20 at nod -35.0
+  ball0 ~ pin_r: least 0.28 at nod 22.5
+  ball1 ~ pin_r: least 0.28 at nod 22.5
+  ball1 ~ pin_l: least 0.48 at nod 22.5
+  ball0 ~ pin_l: least 0.48 at nod 22.5
+  ball1 ~ hood: least 1.37 at nod 0.0
+  ball0 ~ hood: least 1.37 at nod -37.5
+  ball2 ~ hood: least 1.37 at nod -17.5
+  within +-35: least 0.28 (ball1 ~ pin_r at nod 22.5), the nodding motor and its horn on the left pin left out, the horn being screwed to the pin
+  within +-40: least 0.28 (ball1 ~ pin_r at nod 22.5), the nodding motor and its horn on the left pin left out, the horn being screwed to the pin
+== The turning end against the fixed parts, -45 to 45 degrees in half degrees ==
+  hub_gear ~ pan_plate: least INTO 1.70 at turn 45.0; within +-35: INTO 0.00
+  felt ~ shell_front: least soft, squeezed 0.51 at turn -24.0; within +-35: soft, squeezed 0.51
+  felt ~ shell_back: least soft, squeezed 0.51 at turn 40.5; within +-35: soft, squeezed 0.51
+  hood ~ pan_plate: least 0.19 at turn -7.5; within +-35: 0.19
+  hub_gear ~ pir_m: least 0.73 at turn -38.0; within +-35: 0.76
+  hood ~ pir_holder: least 1.20 at turn -45.0; within +-35: 1.20
+  hub_gear ~ servo_pan: least 1.21 at turn -44.0; within +-35: 1.21
+  hood ~ shell_front: least 1.49 at turn -15.5; within +-35: 1.49
+  hood ~ shell_back: least 1.49 at turn -15.5; within +-35: 1.49
+  hood ~ servo_pan: least 2.58 at turn -35.5; within +-35: 2.58
+  the gears in mesh, turned together -40 to 40: least gap between the teeth 0.14 at turn -20.5, most 0.15; at rest 0.14
+  hub_gear ~ pan_plate, the gear lifted 0.3 off its thrust face, within +-35: least 0.30 (the face itself is the intended contact)
+  the stop meets its post at turn +40.25
+  the stop meets its post at turn -40.25
+== No job here counts faults: read the lines above ==
