@@ -261,6 +261,7 @@ stops a failing converter from passing the 24 V on.
 | C4 | Pack out. Lift both links of left 9, to left red and to left 7. Pack in, and watch the LED for a minute. Pack out, put both back, and do step 7's three beeps for leg 5 again | no pass mark. Write down what the LED did: it shows whether a loose leg 5 really picks up hum |
 | C5 | The driver starts its taps | LED on within 0.2 s; rail 4.8 V or more; G to S 11 to 13 V |
 | C6 | The driver stops its taps. Once cold, once after an hour on, and once with each of the two ground wires lifted: pin 25's, then that one back and the one between the boards. Pack out while a wire is moved. Only a start writes the note, so each reading is a new start of the service: cold, after an hour on, and one with each ground wire lifted | the start's note says **0.45 to 0.85 s**, no motor joined |
+| C6a | **Before any motor is joined, and straight after C6's cold reading:** a start with C6's link lifted, by [the steps below](#the-timing-capacitors-each-on-its-own) | a time of 0.20 s or more, and at least 0.15 s shorter than the cold one just before it |
 | C7 | Kill it, freeze it, and pull the Pi's plug, three times each | rail off in under 1.0 s each time |
 | C8 | Join the motors, signal wires on blue. Do C1, C5 and C7 again, and C6 once, cold, with no wire lifted. Watch both motors as the power arrives | the same, but the note now says **0.40 to 0.85 s**, and it is no more than 0.05 s longer and 0.15 s shorter than this board's first cold time in C6. Neither motor twitches |
 | C9 | In [the kit's stage 3](../bench-motor-kit.md#stage-3-the-ser0047s-on-the-device-service), **with C10 fitted** and nothing blocking a motor: kill the service just as a long turn begins, three times, then freeze it the same way, three times. A hand is too slow, so N7.7.2's plan gives a small watcher for it. Then pull the Pi's plug three times while both motors hold | rail off in under 1.0 s each time. **The motor finishes its turn first, and that is expected.** Neither motor moves when a freeze ends. After a kill or a pulled plug, the next start's own turn home is the only movement. If the kills' middle time is over 0.05 s longer than in C8, stop: noise is restarting the timer |
@@ -275,11 +276,33 @@ read up to 0.05 s long.
 
 Longer than the band: stop, and look for a loose timing resistor, R3 or R4. One gives 0.82 s or more with the motors joined,
 which a slow good board can just reach, so C8 also compares the board with its own time in C6.
-Shorter: stop, and look for a loose timing capacitor, C3 or C6, which gives 0.23 to 0.43 s. Outside the band is a fail, even
+Shorter: stop, and look for a loose timing capacitor, C3 or C6, which gives 0.23 to 0.52 s. **One that was loose from the first
+day can pass both bands, so C6's reading with the link lifted is what finds it.** Outside the band is a fail, even
 under 1.0 s, and it isn't tried again to get a better one.
 
 The pulled plug is timed by phone: film the plug and the LED together at 60 frames a second or more, and count the frames
 from the plug leaving to the LED dark. The LED fades out near 2 V, so this can only read long.
+
+### The timing capacitors, each on its own
+
+This is check C6a. It comes straight after check C6's cold reading and before any motor is joined. "C6" in the steps below is the
+capacitor, but for "C6's cold reading", which is the check.
+
+**The timing capacitors, each on its own. No motor is joined.**
+
+1. Stop the service, see the LED dark, take the 24 V out, then the Pi's plug. Wait 10 s.
+2. Lift the link from **right 1 to right blue**, and nothing else. This takes C6 out.
+3. The Pi on, then the 24 V in, then start the service once.
+4. **It passes when the note gives a time of 0.20 s or more, and that time is at least 0.15 s shorter than the cold one just before
+   it.**
+5. If it is less than 0.15 s shorter, C6 or one of its links is loose. If there is no time, or it is under 0.20 s, look at C3 and its
+   links. Either way it is `Failed`, and no motor is joined until it is mended and C6's cold reading and this one have been done
+   again.
+6. Everything off as in step 1. Put the link back, and beep right 1 to right blue.
+7. **The next start's note must be within 0.10 s of the cold time.** If it is shorter than that, the link isn't really back.
+
+Right 1 holds the capacitor's leg and this link, and nothing else. Lifting left 3 to right 3 would take the protection diode D4 away
+as well.
 
 ## Ending every run
 

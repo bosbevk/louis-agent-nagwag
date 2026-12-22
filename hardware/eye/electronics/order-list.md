@@ -15,11 +15,11 @@ list.
 | | PiShop | Make | Takealot | Communica | Rabtron | DIYElectronics | Total |
 |---|---|---|---|---|---|---|---|
 | Order now | R59.90 | R638.10 | | | | | **R698.00** |
-| The motors' bench, next | R140.60 | | R97.00 | R166.42 | | | **R404.02** |
+| The motors' bench, next | R140.60 | | R97.00 | R158.60 | | | **R396.20** |
 | Order later | R1805.02 | | | R151.48 | R213.75 | R0.00 | **R2170.25** |
 | Small parts for the boards, later | | | | R345.93 | | | **R345.93** |
-| Tools, only if he has none | R258.59 | | | | | | **R258.59** |
-| **All of it** | R2264.11 | R638.10 | R97.00 | R663.83 | R213.75 | R0.00 | **R3876.79** |
+| Tools, only if he has none | R287.49 | | | | | | **R287.49** |
+| **All of it** | R2293.01 | R638.10 | R97.00 | R656.01 | R213.75 | R0.00 | **R3897.87** |
 
 The two SER0047 motors are ordered, so their R284.00 at DIYElectronics is out of these totals. Delivery and the making
 of the boards come on top. The top light, for last, isn't in here.
@@ -122,16 +122,14 @@ A proposal, not ordered. It is what the head's two SER0047s still need before th
 | Temperature probe DS18B20, steel tip, with its 4.7 kΩ | 2 | one on each motor's case | R149 each, CPT and JHB https://www.takealot.com/x/PLID103673444 | PiShop https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras | **PiShop**, R69.80 | 54 |
 | Euro to South African plug adapter | 1 | the 24 V pack's plug | R95 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 73 |
 | Thermal pad, 100 × 100 × 1 mm | 1 | a strip between each probe and its motor | R97, CPT and JHB https://www.takealot.com/x/PLID73701446 | PiShop, 2 mm thick, R139.90 https://www.pishop.co.za/store/16pcs-blue-thermal-heatsink-conductive-silicone-pad-25x25x2mm | **Takealot**, R97.00 | CPT and JHB |
-| Cable ties, 100 × 2.5 mm, black, 100 | 1 | one on each probe's lead, and the Eye's bundles later | R89, CPT, DBN and JHB https://www.takealot.com/x/PLID96306535 | Communica https://www.communica.co.za/products/cbtss25100blk | **Communica**, R18.00 | available |
+| Cable ties, 100 × 2.5 mm, black, 100 | 1 | 28 joined in pairs round the motors' clips, one on each probe's lead, three on each bench holder, and the Eye's bundles later | R89, CPT, DBN and JHB https://www.takealot.com/x/PLID96306535 | Communica https://www.communica.co.za/products/cbtss25100blk | **Communica**, R18.00 | available |
 
 **The switch's parts may be bought on Louis's word.** The electronics reviewer found [the circuit](motor-switch/README.md) sound,
 and has let it gain one part, the 1 nF. He has passed it for building, and for power with no motor joined. No motor is joined until C7 passes and Louis
-has approved record 0004's new words. **Only the long ties wait:** draft 0.1 of the probe clip can't pass its ties past the
-probe, and their width may change.
+has approved record 0004's new words.
 
 | Part | How many | For | Takealot | Other shop | My pick | Stock on 22 December 2026 |
 |---|---|---|---|---|---|---|
-| Cable ties, 148 × 3.5 mm, CBT4150BLK, **these wait** | 10 | two round each motor's clip, cut at each removal | 100 of 150 × 3.6 mm, R99, DBN and JHB https://www.takealot.com/x/PLID96307512 | Communica https://www.communica.co.za/products/cbt4150blk | **Communica**, R7.82 | available |
 | 74HCT4538E | 1 + 1 spare | the timer | none found | Communica https://www.communica.co.za/products/74hct4538e ; no second shop | **Communica**, R16.97 | available |
 | IRFZ44, TO-220 | 1 + 1 spare | the switch | none found | Communica https://www.communica.co.za/products/irfz44 ; PiShop's IRFZ44N, R9.90 each, 70 https://www.pishop.co.za/store/irfz44n-transistor-n-channel-rectifier-power-mosfet | **Communica**, R25.88 | available |
 | 2N7000 | 1 + 1 spare | lets the gate go | none found | Communica https://www.communica.co.za/products/2n7000 ; no second shop | **Communica**, R4.83 | available |
@@ -155,8 +153,20 @@ Louis has 10 kΩ and 1 kΩ resistors, so they aren't in this table. The switch n
 1 kΩ**: two at the angle reader, two in the motors' signal wires and one in the radar's TX. If he has fewer, PiShop's packs of
 10 are R4.90. The switch can't be built without a multimeter, which is under [Do you have this?](#do-you-have-this)
 
-A mixed pack of ties he already owns does the job if it has some at least 150 mm long and no wider than the clip's next
-draft allows, and some of 100 mm.
+**The long ties round the motors' clips.** Each [probe clip](../motor-probe-clip/README.md) is held by two ties **2.5 mm wide and 150 to
+200 mm long**, and a wider one doesn't fit. It takes 14 with the spares: two motors, each fitted three times for
+[the warm-water test](bench-motor-kit.md#the-warm-water-test-is-the-probe-really-pressed-on), are 12, and two more are cut on purpose to
+try the clip. **No South African shop with stock could be confirmed on 22 December 2026:**
+
+| Shop | What it lists | Why it isn't picked |
+|---|---|---|
+| Takealot | 100 of 200 × 2.5 mm, R139, in black https://www.takealot.com/x/PLID102392598 and in white https://www.takealot.com/x/PLID102392601 | "Ships in 3 - 5 work days", with no warehouse named, so it isn't proof of stock here |
+| Takealot | 100 of 150 × 2.5 mm, R144 https://www.takealot.com/x/PLID73113156 | "Supplier out of stock" |
+| RS South Africa | 150 mm https://za.rs-online.com/web/p/cable-ties/2879481 and 200 mm https://za.rs-online.com/web/p/cable-ties/2856236 | sizes from a search only. The 150 mm page refused to load, so price and stock are not read |
+
+Until a shop is confirmed, **two 100 × 2.5 mm ties joined head to tail stand in for each long one, 28 in all.** They come out of
+the pack of 100 above, so they cost nothing more. A mixed pack he already owns does the job too, if it has 14 of the long size
+and some of 100 mm.
 
 ## Order later, and what each waits for
 
@@ -216,6 +226,7 @@ The repository doesn't say. Order only what is missing.
 | Side cutters | 1 | cutting wire and ties | Kaufmann 200 mm, R214† https://www.takealot.com/x/PLID49983993 | PiShop 200 mm https://www.pishop.co.za/store/diagonal-cutter-200mm . Communica 128 mm, neater, R220.80 https://www.communica.co.za/products/prk-1pk-705 | **PiShop**, R89.90 | not read |
 | Small screwdrivers, set of 6 | 1 | screw terminals | Bebona 14-piece, R120† https://www.takealot.com/x/PLID99454540 | PiShop https://www.pishop.co.za/store/mini-screwdriver-set-of-6 | **PiShop**, R18.89 | **7** |
 | Multimeter that beeps | 1 | every check before power | DT-830B, R199† https://www.takealot.com/x/PLID94009930 | PiShop https://www.pishop.co.za/store/lcd-digital-multimeter-acdc-7501000v-with-probe-3951 | **PiShop**, R69.90 | 23 |
+| Crocodile-clip leads | 2 (one set) | hold the meter in the motors' 5 V for one reading, their current at rest (CR-1 in N7.7.2's plan), so nobody holds its tips there | a set, R119, DBN and JHB, how many not read https://www.takealot.com/x/PLID99277035 ; 20 leads, R179, CPT, DBN and JHB https://www.takealot.com/x/PLID100882697 | PiShop, 10 leads of 250 mm https://www.pishop.co.za/store/set-with-10-cables-25cm-5-colours-with-booted-crocodile-clips | **PiShop**, R28.90 | 230, read on 22 December. The page gives no current rating |
 | 9 V battery | 1 | that multimeter, sold without one | not searched there on 21 December 2026 | any supermarket | **nothing yet** | not read |
 
 **No soldering iron is on this list.** With the boards made for him, the only joints left are the angle reader's ten

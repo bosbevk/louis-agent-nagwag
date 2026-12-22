@@ -77,6 +77,11 @@ driver knows where the head is only from the angle readings.
 
 Switch the Pi on before the motors' supply and off after it, in every stage.
 
+**Turn a motor by hand only with the service stopped, the 24 V pack out of the wall for at least 10 s and the LED dark. Go
+slowly, two seconds or more for 60 degrees, and stop if it feels stiff. Its plug may stay in.** DFRobot's page says "users can
+manually make the servo rotate in 360 degrees". The mechanical engineer reads that as unpowered, slowly and without force.
+Turned that slowly, a motor makes about 0.3 V by calculation, too little to harm the switch or the reader.
+
 ### Stage 1: the supply alone, with today's parts
 
 This stage joins no motor to anything, so it needs no switch. It does need a multimeter. Without one, stop here.
@@ -139,9 +144,61 @@ two motors and the 470 µF, and timed by hand with `gpiomon` on the sense line a
 24 V plug throughout, as the record asks of every run that powers a motor.
 
 **The probes guard against slow warming only.** A probe reads the outside of a plastic case, so it is too slow and too
-cool to catch a jammed motor. The first runs are at most 60 s, with 10 min of rest. They stop at 10 °C over the room, and
-the hold is 45 °C on the probe. [The pick](records/decisions/n7.7-h1-switch.md#the-probes-hold-and-what-it-is-worth) says
-why, and gives the test that shows a probe is really pressed on.
+cool to catch a jammed motor. **The first runs hold at most 60 s of moving, with at least 10 min of rest.** They stop at 10 °C
+over the room, and the hold is 45 °C on the probe.
+[The pick](records/decisions/n7.7-h1-switch.md#the-probes-hold-and-what-it-is-worth) says why.
+
+**The first warm reading comes in this stage.** With both signal wires still on blue, the service is started and left alone for ten
+minutes, which is case SW-2 of N7.7.2's plan. Straight after the ten minutes the service is stopped, and both probes are read by
+hand at once and again 3 minutes later. A rise of more than 7 °C over the room goes to the electronics engineer before a signal
+wire moves.
+
+### The warm-water test: is the probe really pressed on?
+
+A probe that hangs beside the motor still gives a believable temperature: the room's. So before either motor's plug is joined
+to the bench, a bag of warm water shows whether its probe follows the case. The same test is also done with the probe held off on
+purpose, because a test that can't fail proves nothing. No run may count on a probe until its motor has passed.
+
+You need a small zip bag and a second one to put it in, a kitchen thermometer, a measuring jug, a tray with a rim, a dry cloth and a
+little card. The motor is in [its holder](../motor-bench-holder/README.md) with
+[the clip](../motor-probe-clip/README.md#putting-it-on-and-taking-it-off) on, because the fitting that is tested must be the one that
+runs. In the holder its label side faces down, over the foot. That is the side the bag goes on. The ties and their heads
+stand proud there, so a mug wouldn't touch it, but a soft bag moulds round them.
+
+**Keep the water away from the bench.** The Pi is on, since it reads the probes, so:
+
+- The holder stands in the tray, not yet clamped, at least half a metre from the Pi and every breadboard. The probe's 91 cm lead is
+  the only thing that joins it to the bench, and it hangs lower than the Pi on its way there, so a drip can't run along it.
+- The 24 V pack is out of the wall. The motor's own plug is joined to nothing and hangs outside the tray. No mains plug, adapter or
+  multi-plug lies beside the tray or below it.
+- Fill, close and empty the bags at the sink, and wipe them dry before they come near.
+- **If a bag leaks, take the Pi's supply out of the wall first, with dry hands.** Nothing that got wet is powered again until the
+  electronics engineer has seen it.
+
+**The three runs, for each motor.** Any try-out that cuts a tie, such as the clip's own, comes before them.
+
+1. **Pressed.** Fit the clip as its page says. Wait until its probe has changed by less than 0.2 °C in 10 minutes. The other motor's
+   probe, well away from the water, reads the room. Write both down.
+2. Put 200 ml of water at 45 °C, **never hotter**, in the small bag, press the air out, close it, and put it in the second bag.
+   Slide it onto the foot under the motor until it presses on the case all along the label side. It must not reach higher than half
+   way up the case, or touch the probe, the clip or the lead. If it doesn't reach the case, fold the dry cloth under it.
+3. Read the probe every 30 s for **5 minutes**. Then take the bag out and write down the water's temperature.
+4. **Lifted.** Let it all cool until step 1's wait is met again. Cut the ties and **take the pad out**. In its place put two small
+   pieces of card, one at each end, each about 2 mm wide and stacked as thick as the pad. The probe now stands off the case by the
+   pad's thickness, over air. Fit the clip with new ties, and do steps 2 and 3 again.
+5. **Pressed again, last.** Let it cool, cut the ties, take the card out, and put in a new strip of pad and new ties. Do steps 2 and 3
+   once more. **The clip then stays on.** If its ties are ever cut, or it slips, do the whole test again.
+
+Use the same bags, amount, place and cloth each time. If the water's start or the room is more than 1 °C off the first run's, do
+that run again.
+
+**It passes** when both pressed runs rise at least 1.5 times as far as the lifted one after 5 minutes, and reach 1 °C sooner. The
+bar for that motor is then halfway between the two rises. **If the lifted run can't be told from the pressed ones, the test is
+worthless**, and no run may count on that probe. The 1.5 is provisional.
+
+**Judge it at 5 minutes, not later.** By calculation a lifted probe slowly catches up, so after 10 minutes even a good fitting can
+miss the 1.5. Warm air from the bag reaches both probes too and brings them closer together, which is why the bag stays low. So a
+good clip may fail this test. That costs another try, and it isn't a reason to lower the bar.
 
 ### Stage 3: the SER0047s on the device service
 
@@ -158,6 +215,15 @@ This stage starts only once stage 2's switch passes. It moves two wires, adds a 
    heartbeat's wire could look like taps.
 4. **Every run ends the same way:** stop the service, watch the switch's LED go dark within 1 s, and only then take the 24 V
    out. [The switch's page](motor-switch/README.md#ending-every-run) says why, and what to do if it stays lit.
+
+**With a signal wire on the Pi, the 24 V is in for at most 5 minutes, added up, before a rest.** Holding counts, and a new start
+carries the count on. A case that can't finish in the time left isn't begun. Then stop as every run ends, and read both probes by
+hand at once and again 3 minutes later. At 10 °C or more over the room, either time, the run is over, and nothing starts until the
+electronics engineer has seen the readings. If not, rest at least 10 minutes, and until both probes are within 2 °C of the room.
+That rest sets both counts back to zero, the 5 minutes and the 60 s of moving.
+
+The steps to 5 and 10 minutes of moving wait until the electronics engineer raises the 5 minutes from the bench's readings.
+[The pick](records/decisions/n7.7-h1-switch.md#the-24-vs-own-limit-5-minutes) has the sums behind it.
 
 ## Checked and assumed
 
