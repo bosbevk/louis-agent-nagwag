@@ -46,8 +46,7 @@ join this list when Louis picks what the app and the wall display show.
   code, a test file 400. In this repository `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds the file's limit:
   [the framework's ADR 0010][f0010] and [ADR 0044][f0044].
 - A step's tests are written and seen failing before its code: [the framework's ADR 0014][f0014].
-- While coding, run the tests of what was touched, and the whole suite once the work is built:
-  [the framework's ADR 0075][f0075].
+- While coding, run the tests of what was touched, then the whole suite once built: [the framework's ADR 0075][f0075].
 - A choice, and a name used more than once, is an enum, never a loose string: [the framework's ADR 0024][f0024] and
   [ADR 0043][f0043].
 - A value is a record and a thing with a life of its own is a class: [the framework's ADR 0040][f0040].
@@ -131,7 +130,8 @@ join this list when Louis picks what the app and the wall display show.
   goes dark on entering Watching, and on Recovery and Fault as settings; it may turn itself to keep a person in its
   picture, a direction saying where to look and never who is there, and once a picture has found a person only a
   picture ends the visit, never a quiet sensor, and too dark, no answer or a camera that can't turn is not out of
-  sight: [record 0017][n0017].
+  sight; on the Pi bench, with a pretend event flow, a switch only Louis sets lets a caller turn, take a picture, speak
+  and light in Watching too, until N2.4; the switch isn't built yet: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and
