@@ -295,7 +295,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="485">
-    <tspan class="note-head">Draft 0.10 of the pipe with a ball:</tspan>
+    <tspan class="note-head">Draft 0.11 of the pipe with a ball:</tspan>
     <tspan class="note-rest">a proposal drawn in OpenSCAD and checked as a model, with nothing printed or</tspan>
   </text>
   <text class="notes" x="38" y="502">
