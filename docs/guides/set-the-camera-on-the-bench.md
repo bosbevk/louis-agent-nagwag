@@ -141,11 +141,12 @@ refused.
 |---|---|---|
 | `couldn't start` | `hardware_fault` | Is `/usr/bin/rpicam-still` there and runnable? |
 | `ended with a failure` | `hardware_fault` | What the program said, at the end of the same line |
+| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program was stopped, so the next still may work |
 | `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera |
-| `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused until it's gone |
+| `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
-| `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality` |
-| `ran past its time` | `no_response` | `CameraStill:ColdTimeout` or `WarmTimeout`, and the deadline above it |
+| `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
+| `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout` or `WarmTimeout`, and the deadline above it |
 
 If the first still at the start fails, the module stays down until you start the service again. After a good start, a
 failed still holds it down for 30 seconds, and then the next request may try again.
