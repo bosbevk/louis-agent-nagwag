@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
 /// <summary>
 /// What the still utility said on its errors: the end of it, where its failure is named, and how much it said in all.

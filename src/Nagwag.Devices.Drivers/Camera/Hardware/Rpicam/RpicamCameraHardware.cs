@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
@@ -53,16 +54,16 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     }
 
     /// <inheritdoc />
-    public async Task<byte[]> CaptureJpegAsync(CancellationToken cancellationToken)
+    public async Task<CameraStill> CaptureStillAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var timeout = Take();
         bool captured = false;
         try
         {
-            var jpeg = await RunAsync(timeout, cancellationToken);
+            var still = await RunAsync(timeout, cancellationToken);
             captured = true;
-            return jpeg;
+            return still;
         }
         finally
         {
@@ -85,7 +86,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     /// Runs one child to its end: its still read up to the cap and its errors drained, each apart from the wait for
     /// its exit, all within the capture's time or the caller's call-off.
     /// </summary>
-    private async Task<byte[]> RunAsync(TimeSpan timeout, CancellationToken cancellationToken)
+    private async Task<CameraStill> RunAsync(TimeSpan timeout, CancellationToken cancellationToken)
     {
         var child = Start();
         using var timer = new CancellationTokenSource(timeout, _clock);
@@ -93,14 +94,14 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         var output = ReadOutputAsync(child.Output, bounded.Token);
         var errors = StderrTail.DrainAsync(child.Errors, _limits.StderrKeptBytes, bounded.Token);
 
-        byte[]? jpeg = null;
+        byte[]? written = null;
         StderrTail? said = null;
         bool oversized = false;
         try
         {
             // Each wait gives up when the time runs out, even where a pipe's own read can't be called off.
-            jpeg = await output.WaitAsync(bounded.Token);
-            oversized = jpeg is null;
+            written = await output.WaitAsync(bounded.Token);
+            oversized = written is null;
             if (!oversized)
             {
                 said = await errors.WaitAsync(bounded.Token);
@@ -117,13 +118,14 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
         int exitCode = child.ExitCode;
         child.Dispose();
-        return Judge(jpeg!, exitCode, said.Text);
+        return Judge(written!, exitCode, said.Text);
     }
 
     /// <summary>
     /// Ends a child that didn't finish on its own, then throws why: called off, past the cap or out of time.
     /// </summary>
-    private async Task<byte[]> EndEarlyAsync(IStillChild child, bool oversized, CancellationToken cancellationToken)
+    private async Task<CameraStill> EndEarlyAsync(IStillChild child, bool oversized,
+        CancellationToken cancellationToken)
     {
         // The reap bound starts before the kill, so a child that ignores the kill is never waited for past it.
         using var reap = new CancellationTokenSource(_limits.ReapBound, _clock);
@@ -147,29 +149,33 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     /// The still a child that ended on its own gave, or why it isn't one: a failing exit, named as a held camera
     /// when the utility said so, comes first, since an exit of 0 proves nothing until the still is checked.
     /// </summary>
-    private byte[] Judge(byte[] jpeg, int exitCode, string said)
+    private CameraStill Judge(byte[] written, int exitCode, string said)
     {
         if (exitCode != 0 && said.Contains(HeldWords, StringComparison.Ordinal))
             throw new CaptureFailedException(CameraCause.HeldElsewhere, said);
         if (exitCode != 0) throw new CaptureFailedException(CameraCause.ExitFailed, said);
-        if (!_limits.IsWholeJpeg(jpeg)) throw new CaptureFailedException(CameraCause.JpegInvalid, said);
-        return jpeg;
+
+        // Only the JPEG is judged: the metadata after it may be missing or junk and never fails the still.
+        var still = StillOutput.Split(written);
+        if (!_limits.IsWholeJpeg(still.Jpeg)) throw new CaptureFailedException(CameraCause.JpegInvalid, said);
+        return still;
     }
 
     /// <summary>
-    /// Reads the still to its end, or gives none as soon as it passes the cap; a pipe torn down ends what was read.
+    /// Reads the output to its end, or gives none as soon as it passes the cap; a pipe torn down ends what was read.
     /// </summary>
     private async Task<byte[]?> ReadOutputAsync(Stream output, CancellationToken cancellationToken)
     {
-        using var jpeg = new MemoryStream();
+        // The cap counts everything written, the metadata after the JPEG too.
+        using var written = new MemoryStream();
         var chunk = new byte[ChunkBytes];
         try
         {
             int read;
             while ((read = await output.ReadAsync(chunk, cancellationToken)) > 0)
             {
-                jpeg.Write(chunk, 0, read);
-                if (jpeg.Length > _settings.JpegCapBytes) return null;
+                written.Write(chunk, 0, read);
+                if (written.Length > _settings.JpegCapBytes) return null;
             }
         }
         catch (Exception torn) when (torn is IOException or ObjectDisposedException)
@@ -177,7 +183,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             // The child's end of the pipe went away mid-read; what came is judged as it is.
         }
 
-        return jpeg.ToArray();
+        return written.ToArray();
     }
 
     /// <summary>Starts the child, or fails the capture as a start failure carrying why.</summary>
@@ -237,7 +243,8 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
     /// <summary>
     /// The utility's arguments, each one item of data: no preview, the size and quality, a settle or the first frame,
-    /// the lens held at a position, and the still to standard output. No autofocus cycle is ever asked for.
+    /// the lens held at a position, and the still to standard output with its metadata after it as text. No autofocus
+    /// cycle is ever asked for.
     /// </summary>
     private static IReadOnlyList<string> ArgumentsFor(StillSettings settings)
     {
@@ -258,6 +265,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             : ["-t", Number((long)settings.Settle.TotalMilliseconds)]);
         arguments.AddRange(["--lens-position", settings.LensDioptres is { } lens ? Number(lens) : "default"]);
         arguments.AddRange(["-o", "-"]);
+
+        // The metadata follows the JPEG on the same pipe, in the text form: one name and value a line, flushed.
+        arguments.AddRange(["--metadata", "-", "--metadata-format", "txt"]);
         return arguments;
     }
 

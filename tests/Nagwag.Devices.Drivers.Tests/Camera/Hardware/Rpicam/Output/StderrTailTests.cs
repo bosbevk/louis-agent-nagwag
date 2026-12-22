@@ -1,7 +1,7 @@
 using System.Text;
-using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
-namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam;
+namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Output;
 
 /// <summary>
 /// The utility's errors are read to their end and counted, keeping only the end, where its failure is named.

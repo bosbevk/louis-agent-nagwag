@@ -12,7 +12,10 @@ public sealed class StillArgumentsTests
     /// <summary>The flag that would start an autofocus cycle before the still.</summary>
     private const string AutofocusOnCapture = "--autofocus-on-capture";
 
-    /// <summary>The default settings ask for the still in this exact order of arguments.</summary>
+    /// <summary>
+    /// The default settings ask for the still in this exact order of arguments, its metadata after it on standard
+    /// output as text.
+    /// </summary>
     [Test]
     public void TheDefaults_AskForAStillOnStandardOutput_WithNoPreview_AfterASecondsSettle()
     {
@@ -22,7 +25,7 @@ public sealed class StillArgumentsTests
             Is.EqualTo(new[]
             {
                 "--nopreview", "--width", "2304", "--height", "1296", "--quality", "93", "-t", "1000",
-                "--lens-position", "default", "-o", "-"
+                "--lens-position", "default", "-o", "-", "--metadata", "-", "--metadata-format", "txt"
             }));
     }
 
@@ -74,7 +77,7 @@ public sealed class StillArgumentsTests
         using var camera = new RpicamCameraHardware(settings, RpicamLimits.Provisional, new FakeTimeProvider(),
             FakeStillChild.StartingInto(started));
 
-        _ = camera.CaptureJpegAsync(CancellationToken.None);
+        _ = camera.CaptureStillAsync(CancellationToken.None);
         return started.Single().Arguments;
     }
 }

@@ -23,8 +23,19 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>A child started with these arguments.</summary>
     private FakeStillChild(IReadOnlyList<string> arguments) => Arguments = arguments;
 
+    /// <summary>The metadata line that holds the sensor's time, as the utility writes it.</summary>
+    public const string WallClockLine = "FrameWallClock=1797973200123456700";
+
+    /// <summary>The moment that line names, to the tick.</summary>
+    public static DateTimeOffset WallClock { get; } =
+        new DateTimeOffset(2026, 12, 22, 21, 0, 0, TimeSpan.Zero).AddTicks(1_234_567);
+
     /// <summary>A small whole still, starting FF D8 and ending FF D9, well over the smallest a still may be.</summary>
     public static byte[] Jpeg { get; } = [0xFF, 0xD8, .. new byte[2044], 0xFF, 0xD9];
+
+    /// <summary>The small still followed by metadata text holding this line, as the utility writes it.</summary>
+    public static byte[] WithMetadata(string line) =>
+        [.. Jpeg, .. System.Text.Encoding.ASCII.GetBytes($"ExposureTime=33251\n{line}\nAnalogueGain=1.5\n\n")];
 
     /// <summary>The arguments the adapter started it with.</summary>
     public IReadOnlyList<string> Arguments { get; }

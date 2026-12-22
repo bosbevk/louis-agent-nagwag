@@ -38,19 +38,52 @@ public sealed class RpicamCameraHardwareTests
     [TearDown]
     public void DisposeTheCamera() => _camera.Dispose();
 
-    /// <summary>A still written after a second comes back whole, and the child is let go.</summary>
+    /// <summary>
+    /// A still written after a second with no metadata comes back whole with no time, and the child is let go.
+    /// </summary>
     [Test]
     public async Task AStillWrittenAfterASecond_ComesBackWhole()
     {
-        var capture = _camera.CaptureJpegAsync(CancellationToken.None);
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
         _clock.Advance(TimeSpan.FromSeconds(1));
         _started.Single().Exit(0, FakeStillChild.Jpeg);
 
         Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.Null);
         Assert.Multiple(() =>
         {
-            Assert.That(capture.Result, Is.EqualTo(FakeStillChild.Jpeg));
+            Assert.That(capture.Result.Jpeg, Is.EqualTo(FakeStillChild.Jpeg));
+            Assert.That(capture.Result.SensorTimeUtc, Is.Null);
             Assert.That(_started.Single().IsDisposed, Is.True);
+        });
+    }
+
+    /// <summary>A still followed by its metadata is judged on its JPEG alone, and carries the sensor's time.</summary>
+    [Test]
+    public async Task AStillWithItsMetadata_IsJudgedOnItsJpegAlone_AndCarriesTheSensorsTime()
+    {
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
+        _started.Single().Exit(0, FakeStillChild.WithMetadata(FakeStillChild.WallClockLine));
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(capture.Result.Jpeg, Is.EqualTo(FakeStillChild.Jpeg));
+            Assert.That(capture.Result.SensorTimeUtc, Is.EqualTo(FakeStillChild.WallClock));
+        });
+    }
+
+    /// <summary>A still whose metadata is junk still comes back whole, only with no time.</summary>
+    [Test]
+    public async Task AStillWithJunkMetadata_StillComesBack_WithNoTime()
+    {
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
+        _started.Single().Exit(0, FakeStillChild.WithMetadata("FrameWallClock=junk"));
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(capture.Result.Jpeg, Is.EqualTo(FakeStillChild.Jpeg));
+            Assert.That(capture.Result.SensorTimeUtc, Is.Null);
         });
     }
 
@@ -65,7 +98,7 @@ public sealed class RpicamCameraHardwareTests
     public async Task AChildThatEndsBadly_IsNamedByItsCause(int exitCode, string errors, bool wholeStill,
         CameraCause cause)
     {
-        var capture = _camera.CaptureJpegAsync(CancellationToken.None);
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
         _started.Single().Exit(exitCode, wholeStill ? FakeStillChild.Jpeg : [0xFF, 0xD8, 0x00], errors);
 
         Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
@@ -76,7 +109,7 @@ public sealed class RpicamCameraHardwareTests
     [Test]
     public async Task AStillUnderTheSmallestSize_IsRefusedAsInvalid()
     {
-        var capture = _camera.CaptureJpegAsync(CancellationToken.None);
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
         _started.Single().Exit(0, [0xFF, 0xD8, .. new byte[100], 0xFF, 0xD9]);
 
         Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
@@ -88,7 +121,7 @@ public sealed class RpicamCameraHardwareTests
     [Test]
     public async Task AStillPastTheCap_KillsTheChild_AsSoonAsTheExtraByteComes()
     {
-        var capture = _camera.CaptureJpegAsync(CancellationToken.None);
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
         _started.Single().WriteOutput(new byte[Settings.JpegCapBytes + 1]);
 
         Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
@@ -104,7 +137,7 @@ public sealed class RpicamCameraHardwareTests
         var missing = new Win32Exception(2);
         using var camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock, _ => throw missing);
 
-        var outcome = await FakeStillChild.OutcomeOfAsync(camera.CaptureJpegAsync(CancellationToken.None));
+        var outcome = await FakeStillChild.OutcomeOfAsync(camera.CaptureStillAsync(CancellationToken.None));
 
         Assert.That(outcome,
             Is.TypeOf<CaptureFailedException>().With.Property(nameof(CaptureFailedException.Cause))
@@ -115,7 +148,7 @@ public sealed class RpicamCameraHardwareTests
     [Test]
     public async Task ACaptureAlreadyCalledOff_StartsNoChild()
     {
-        var outcome = await FakeStillChild.OutcomeOfAsync(_camera.CaptureJpegAsync(new CancellationToken(true)));
+        var outcome = await FakeStillChild.OutcomeOfAsync(_camera.CaptureStillAsync(new CancellationToken(true)));
 
         Assert.Multiple(() =>
         {
@@ -128,9 +161,9 @@ public sealed class RpicamCameraHardwareTests
     [Test]
     public async Task ASecondCaptureWhileOneRuns_IsRefused_StartingNoChild()
     {
-        var first = _camera.CaptureJpegAsync(CancellationToken.None);
+        var first = _camera.CaptureStillAsync(CancellationToken.None);
 
-        var second = await FakeStillChild.OutcomeOfAsync(_camera.CaptureJpegAsync(CancellationToken.None));
+        var second = await FakeStillChild.OutcomeOfAsync(_camera.CaptureStillAsync(CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -149,7 +182,7 @@ public sealed class RpicamCameraHardwareTests
     public async Task ACancelledCapture_ThrowsOnlyOnceItsChildIsReaped_AndTheNextCaptureRuns()
     {
         using var callOff = new CancellationTokenSource();
-        var capture = _camera.CaptureJpegAsync(callOff.Token);
+        var capture = _camera.CaptureStillAsync(callOff.Token);
         var child = _started.Single();
         child.ShrugsOffKill = true;
 
@@ -161,7 +194,7 @@ public sealed class RpicamCameraHardwareTests
         child.Exit(FakeStillChild.KilledExit, []);
         Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.InstanceOf<OperationCanceledException>());
 
-        var next = _camera.CaptureJpegAsync(CancellationToken.None);
+        var next = _camera.CaptureStillAsync(CancellationToken.None);
         _started[1].Exit(0, FakeStillChild.Jpeg);
         Assert.That(await FakeStillChild.OutcomeOfAsync(next), Is.Null);
     }
@@ -170,7 +203,7 @@ public sealed class RpicamCameraHardwareTests
     [Test]
     public async Task AChildWhoseOutputNeverEnds_IsStillReaped_OnceItEnds()
     {
-        var capture = _camera.CaptureJpegAsync(CancellationToken.None);
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
         _started.Single().KeepsOutputOpen = true;
 
         _clock.Advance(Settings.ColdTimeout);
@@ -187,7 +220,7 @@ public sealed class RpicamCameraHardwareTests
     [Test]
     public async Task AnUnreapableChild_FailsEveryNextCaptureAtOnce_StartingNone_UntilItIsGone()
     {
-        var capture = _camera.CaptureJpegAsync(CancellationToken.None);
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
         var stuck = _started.Single();
         stuck.ShrugsOffKill = true;
         _clock.Advance(Settings.ColdTimeout);
@@ -200,7 +233,7 @@ public sealed class RpicamCameraHardwareTests
         Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.TypeOf<CaptureFailedException>()
             .With.Property(nameof(CaptureFailedException.Cause)).EqualTo(CameraCause.Unreapable));
 
-        var refused = await FakeStillChild.OutcomeOfAsync(_camera.CaptureJpegAsync(CancellationToken.None));
+        var refused = await FakeStillChild.OutcomeOfAsync(_camera.CaptureStillAsync(CancellationToken.None));
         Assert.Multiple(() =>
         {
             Assert.That(refused, Is.TypeOf<CaptureFailedException>()
@@ -209,7 +242,7 @@ public sealed class RpicamCameraHardwareTests
         });
 
         stuck.Exit(FakeStillChild.KilledExit, []);
-        var next = _camera.CaptureJpegAsync(CancellationToken.None);
+        var next = _camera.CaptureStillAsync(CancellationToken.None);
         Assert.That(_started, Has.Count.EqualTo(2));
         _started[1].Exit(0, FakeStillChild.Jpeg);
         Assert.That(await FakeStillChild.OutcomeOfAsync(next), Is.Null);
@@ -220,7 +253,7 @@ public sealed class RpicamCameraHardwareTests
     public async Task ACancelWhoseChildCannotBeReaped_ThrowsUnreapable_NotCancelled()
     {
         using var callOff = new CancellationTokenSource();
-        var capture = _camera.CaptureJpegAsync(callOff.Token);
+        var capture = _camera.CaptureStillAsync(callOff.Token);
         var stuck = _started.Single();
         stuck.ShrugsOffKill = true;
 
@@ -236,7 +269,7 @@ public sealed class RpicamCameraHardwareTests
     [Test]
     public async Task ADisposedAdapter_LetsItsUnreapedChildGo_AndRefusesACapture()
     {
-        var capture = _camera.CaptureJpegAsync(CancellationToken.None);
+        var capture = _camera.CaptureStillAsync(CancellationToken.None);
         var stuck = _started.Single();
         stuck.ShrugsOffKill = true;
         _clock.Advance(Settings.ColdTimeout);
@@ -245,7 +278,7 @@ public sealed class RpicamCameraHardwareTests
         await FakeStillChild.OutcomeOfAsync(capture);
 
         _camera.Dispose();
-        var after = await FakeStillChild.OutcomeOfAsync(_camera.CaptureJpegAsync(CancellationToken.None));
+        var after = await FakeStillChild.OutcomeOfAsync(_camera.CaptureStillAsync(CancellationToken.None));
 
         Assert.Multiple(() =>
         {

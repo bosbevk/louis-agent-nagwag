@@ -45,14 +45,24 @@ public static class StillScript
             RpicamScenario.Hang => await SleepUntilKilledAsync(),
             RpicamScenario.StderrFlood => await FloodErrorsThenWriteAsync(errors, output),
             RpicamScenario.CameraHeld => await FailAsync(errors, CameraHeldError),
+            RpicamScenario.JpegWithMetadata =>
+                await WriteAsync(output, ScriptedJpeg.Bytes, ScriptedMetadata.Short(ScriptedMetadata.WallClock)),
+            RpicamScenario.JunkMetadata =>
+                await WriteAsync(output, ScriptedJpeg.Bytes, ScriptedMetadata.Short(ScriptedMetadata.JunkWallClock)),
+            RpicamScenario.ThumbnailThenMetadata =>
+                await WriteAsync(output, ScriptedJpeg.WithThumbnail,
+                    ScriptedMetadata.Short(ScriptedMetadata.WallClock)),
+            RpicamScenario.LongMetadata => await WriteAsync(output, ScriptedJpeg.Bytes, ScriptedMetadata.Long()),
             _ => UnknownScenarioExit
         };
     }
 
-    /// <summary>Writes the bytes whole, and exits cleanly.</summary>
-    private static async Task<int> WriteAsync(Stream output, IReadOnlyList<byte> bytes)
+    /// <summary>Writes the bytes whole, and any metadata after them on the same pipe, and exits cleanly.</summary>
+    private static async Task<int> WriteAsync(Stream output, IReadOnlyList<byte> bytes, byte[]? metadata = null)
     {
         await output.WriteAsync(bytes.ToArray());
+        if (metadata is not null)
+            await output.WriteAsync(metadata);
         await output.FlushAsync();
         return 0;
     }

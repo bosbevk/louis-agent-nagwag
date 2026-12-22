@@ -4,7 +4,7 @@ namespace Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
 /// <summary>
 /// What the stand-in does once started, named by the test in an environment variable: a still, a failure, nothing,
-/// too much, junk, a hang, a flood of errors, or a camera another process holds.
+/// too much, junk, a hang, a flood of errors, a camera another process holds, or a still with its metadata after it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum RpicamScenario
@@ -31,5 +31,17 @@ public enum RpicamScenario
     [WireName("stderr_flood")] StderrFlood,
 
     /// <summary>Fails as the utility does when another process holds the camera, and exits 255.</summary>
-    [WireName("camera_held")] CameraHeld
+    [WireName("camera_held")] CameraHeld,
+
+    /// <summary>Writes a whole JPEG, then its metadata as text with the sensor's time, and exits cleanly.</summary>
+    [WireName("jpeg_with_metadata")] JpegWithMetadata,
+
+    /// <summary>Writes a whole JPEG, then its metadata with a time no reader can read, and exits cleanly.</summary>
+    [WireName("junk_metadata")] JunkMetadata,
+
+    /// <summary>Writes a JPEG holding a thumbnail's own end marker, then its metadata, and exits cleanly.</summary>
+    [WireName("thumbnail_then_metadata")] ThumbnailThenMetadata,
+
+    /// <summary>Writes a whole JPEG, then more metadata than a pipe holds, the time last, and exits.</summary>
+    [WireName("long_metadata")] LongMetadata
 }

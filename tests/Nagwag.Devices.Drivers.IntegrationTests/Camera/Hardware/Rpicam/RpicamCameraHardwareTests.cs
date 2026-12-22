@@ -35,6 +35,10 @@ public sealed class RpicamCameraHardwareTests
         ColdTimeout = RpicamLimits.Provisional.LongestTimeout
     };
 
+    /// <summary>The moment the stand-in's metadata names, to the tick.</summary>
+    private static readonly DateTimeOffset WallClock =
+        new DateTimeOffset(2026, 12, 22, 21, 0, 0, TimeSpan.Zero).AddTicks(1_234_567);
+
     private string _idFile = "";
     private RpicamScenario _scenario;
 
@@ -63,13 +67,19 @@ public sealed class RpicamCameraHardwareTests
         Assert.That(left, Is.Empty, $"the {_scenario.Wire()} scenario left its child running");
     }
 
-    /// <summary>A still four times what a pipe holds comes back whole.</summary>
+    /// <summary>A still four times what a pipe holds comes back whole, with no time when no metadata follows.</summary>
     [Test]
     public async Task AStillBiggerThanAPipe_ComesBackWhole()
     {
         using var camera = Camera(Roomy, RpicamScenario.Jpeg);
 
-        Assert.That(await CaptureAsync(camera), Is.EqualTo(ScriptedJpeg.Bytes));
+        var still = await CaptureAsync(camera);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(still.Jpeg, Is.EqualTo(ScriptedJpeg.Bytes));
+            Assert.That(still.SensorTimeUtc, Is.Null);
+        });
     }
 
     /// <summary>A still written after a flood of errors comes back whole, since errors are read as they come.</summary>
@@ -78,7 +88,64 @@ public sealed class RpicamCameraHardwareTests
     {
         using var camera = Camera(Roomy, RpicamScenario.StderrFlood);
 
-        Assert.That(await CaptureAsync(camera), Is.EqualTo(ScriptedJpeg.Bytes));
+        Assert.That((await CaptureAsync(camera)).Jpeg, Is.EqualTo(ScriptedJpeg.Bytes));
+    }
+
+    /// <summary>
+    /// A still followed by its metadata comes back judged on its own bytes, a thumbnail's end marker inside it never
+    /// splitting it, and the sensor's time read exactly, from short metadata or from more than a pipe holds.
+    /// </summary>
+    [TestCase(RpicamScenario.JpegWithMetadata)]
+    [TestCase(RpicamScenario.ThumbnailThenMetadata)]
+    [TestCase(RpicamScenario.LongMetadata)]
+    public async Task AStillWithItsMetadata_ComesBackWhole_WithTheSensorsTime(RpicamScenario scenario)
+    {
+        using var camera = Camera(Roomy, scenario);
+        var written = scenario == RpicamScenario.ThumbnailThenMetadata
+            ? ScriptedJpeg.WithThumbnail
+            : ScriptedJpeg.Bytes;
+
+        var still = await StillOfAsync(camera);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(still.Jpeg, Is.EqualTo(written));
+            Assert.That(still.SensorTimeUtc, Is.EqualTo(WallClock));
+        });
+    }
+
+    /// <summary>A still whose metadata holds a time no reader can read comes back whole, only with no time.</summary>
+    [Test]
+    public async Task AStillWithJunkMetadata_ComesBackWhole_WithNoTime()
+    {
+        using var camera = Camera(Roomy, RpicamScenario.JunkMetadata);
+
+        var still = await StillOfAsync(camera);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(still.Jpeg, Is.EqualTo(ScriptedJpeg.Bytes));
+            Assert.That(still.SensorTimeUtc, Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// The cap counts the metadata too: a still that fits under it, followed by metadata that doesn't, is killed as
+    /// oversized and gone before the capture ends.
+    /// </summary>
+    [Test]
+    public async Task AStillWhoseMetadataPassesTheCap_IsKilledAsOversized_AndGone()
+    {
+        var tight = Roomy with { JpegCapBytes = ScriptedJpeg.Length + ScriptedMetadata.LongLength / 2 };
+        using var camera = Camera(tight, RpicamScenario.LongMetadata);
+
+        var failure = await FailureOfAsync(camera);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Cause, Is.EqualTo(CameraCause.JpegOversized));
+            Assert.That(AnyChildRuns(), Is.False, "the child still runs");
+        });
     }
 
     /// <summary>
@@ -153,7 +220,7 @@ public sealed class RpicamCameraHardwareTests
     {
         using var camera = Camera(Roomy, RpicamScenario.Hang);
         using var callOff = new CancellationTokenSource();
-        var capture = camera.CaptureJpegAsync(callOff.Token);
+        var capture = camera.CaptureStillAsync(callOff.Token);
         await WaitForTheChildAsync();
 
         await callOff.CancelAsync();
@@ -161,7 +228,7 @@ public sealed class RpicamCameraHardwareTests
         Assert.That(AnyChildRuns(), Is.False, "the child still runs");
 
         Play(RpicamScenario.Jpeg);
-        Assert.That(await CaptureAsync(camera), Is.EqualTo(ScriptedJpeg.Bytes));
+        Assert.That((await CaptureAsync(camera)).Jpeg, Is.EqualTo(ScriptedJpeg.Bytes));
     }
 
     /// <summary>A program that isn't there fails the capture as a start failure, with the system's reason.</summary>
@@ -202,8 +269,22 @@ public sealed class RpicamCameraHardwareTests
     }
 
     /// <summary>One capture, which must finish within the test's patience.</summary>
-    private static async Task<byte[]> CaptureAsync(RpicamCameraHardware camera) =>
-        await camera.CaptureJpegAsync(CancellationToken.None).WaitAsync(Patience);
+    private static async Task<CameraStill> CaptureAsync(RpicamCameraHardware camera) =>
+        await camera.CaptureStillAsync(CancellationToken.None).WaitAsync(Patience);
+
+    /// <summary>One capture that must give a still; a capture failure fails the test, naming its cause.</summary>
+    private static async Task<CameraStill> StillOfAsync(RpicamCameraHardware camera)
+    {
+        try
+        {
+            return await CaptureAsync(camera);
+        }
+        catch (CaptureFailedException failure)
+        {
+            Assert.Fail($"the capture failed as {failure.Cause.Wire()}, not with a still");
+            throw;
+        }
+    }
 
     /// <summary>The capture's failure, or none when it gave a still; any other throw fails the test.</summary>
     private static async Task<CaptureFailedException?> FailureOfAsync(RpicamCameraHardware camera)

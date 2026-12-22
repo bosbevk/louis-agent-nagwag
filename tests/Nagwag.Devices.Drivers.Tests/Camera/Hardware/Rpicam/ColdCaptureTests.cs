@@ -42,12 +42,12 @@ public sealed class ColdCaptureTests
     public async Task AfterACancelledFirstCapture_TheNextStillHasTheColdTime()
     {
         using var callOff = new CancellationTokenSource();
-        var first = _camera.CaptureJpegAsync(callOff.Token);
+        var first = _camera.CaptureStillAsync(callOff.Token);
         _clock.Advance(TimeSpan.FromSeconds(1));
         await callOff.CancelAsync();
         Assert.That(await FakeStillChild.OutcomeOfAsync(first), Is.InstanceOf<OperationCanceledException>());
 
-        var second = _camera.CaptureJpegAsync(CancellationToken.None);
+        var second = _camera.CaptureStillAsync(CancellationToken.None);
         _clock.Advance(TimeSpan.FromSeconds(6));
         await Task.Delay(Moment);
         _started[1].Exit(0, FakeStillChild.Jpeg);
@@ -61,7 +61,7 @@ public sealed class ColdCaptureTests
     {
         await TakeAStillAsync();
 
-        var hanging = _camera.CaptureJpegAsync(CancellationToken.None);
+        var hanging = _camera.CaptureStillAsync(CancellationToken.None);
         _clock.Advance(Settings.WarmTimeout - Tick);
         await Task.Delay(Moment);
         Assert.That(_started[1].Killed.IsCompleted, Is.False, "killed before the warm time");
@@ -80,18 +80,18 @@ public sealed class ColdCaptureTests
     {
         for (int refusal = 0; refusal < 3; refusal++)
         {
-            var held = _camera.CaptureJpegAsync(CancellationToken.None);
+            var held = _camera.CaptureStillAsync(CancellationToken.None);
             _started[refusal].Exit(255, [], "ERROR: *** failed to acquire camera /base/soc/x ***\n");
             Assert.That(await FakeStillChild.OutcomeOfAsync(held), Is.TypeOf<CaptureFailedException>());
         }
 
-        var slow = _camera.CaptureJpegAsync(CancellationToken.None);
+        var slow = _camera.CaptureStillAsync(CancellationToken.None);
         _clock.Advance(TimeSpan.FromSeconds(6));
         await Task.Delay(Moment);
         _started[3].Exit(0, FakeStillChild.Jpeg);
         Assert.That(await FakeStillChild.OutcomeOfAsync(slow), Is.Null);
 
-        var warm = _camera.CaptureJpegAsync(CancellationToken.None);
+        var warm = _camera.CaptureStillAsync(CancellationToken.None);
         _clock.Advance(Settings.WarmTimeout);
         Assert.That(await FakeStillChild.OutcomeOfAsync(warm), Is.TypeOf<CaptureFailedException>()
             .With.Property(nameof(CaptureFailedException.Cause)).EqualTo(CameraCause.TimedOut));
@@ -101,7 +101,7 @@ public sealed class ColdCaptureTests
     [Test]
     public async Task AFirstCaptureThatHangs_IsKilledAtTheColdTime()
     {
-        var hanging = _camera.CaptureJpegAsync(CancellationToken.None);
+        var hanging = _camera.CaptureStillAsync(CancellationToken.None);
         _clock.Advance(Settings.ColdTimeout - Tick);
         await Task.Delay(Moment);
         Assert.That(_started.Single().Killed.IsCompleted, Is.False, "killed before the cold time");
@@ -115,7 +115,7 @@ public sealed class ColdCaptureTests
     /// <summary>Takes one whole still, so the camera is warm.</summary>
     private async Task TakeAStillAsync()
     {
-        var still = _camera.CaptureJpegAsync(CancellationToken.None);
+        var still = _camera.CaptureStillAsync(CancellationToken.None);
         _started[^1].Exit(0, FakeStillChild.Jpeg);
         Assert.That(await FakeStillChild.OutcomeOfAsync(still), Is.Null);
     }
