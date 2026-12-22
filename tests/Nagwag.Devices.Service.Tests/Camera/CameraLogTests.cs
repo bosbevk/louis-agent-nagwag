@@ -1,0 +1,175 @@
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Messages.Camera;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
+
+namespace Nagwag.Devices.Service.Tests.Camera;
+
+/// <summary>
+/// The camera driver's notes on the device's log: one line for each, in the program's own words, at the level its
+/// finding is given, a failed still told by its cause, with what came with the failure on the same line, cleaned.
+/// </summary>
+public sealed class CameraLogTests
+{
+    /// <summary>Each finding's level: a child that may hold the camera an error, a recovery information.</summary>
+    private static readonly IReadOnlyDictionary<CameraFinding, LogLevel> Levels =
+        new Dictionary<CameraFinding, LogLevel>
+        {
+            [CameraFinding.StillFailed] = LogLevel.Warning,
+            [CameraFinding.ModuleProvedAgain] = LogLevel.Information,
+            [CameraFinding.HeadHasNoMotor] = LogLevel.Warning,
+            [CameraFinding.ChildOutlivedStop] = LogLevel.Error,
+            [CameraFinding.SensorTimeMissing] = LogLevel.Warning,
+            [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning
+        };
+
+    /// <summary>Each cause of a failed still, with its own line and level.</summary>
+    private static readonly IReadOnlyDictionary<CameraCause, (LogLevel Level, CameraMessage Message)> Causes =
+        new Dictionary<CameraCause, (LogLevel, CameraMessage)>
+        {
+            [CameraCause.StartFailed] = (LogLevel.Warning, CameraMessage.StillStartFailed),
+            [CameraCause.ExitFailed] = (LogLevel.Warning, CameraMessage.StillExitFailed),
+            [CameraCause.HeldElsewhere] = (LogLevel.Warning, CameraMessage.CameraHeldElsewhere),
+            [CameraCause.JpegInvalid] = (LogLevel.Warning, CameraMessage.StillNotWhole),
+            [CameraCause.JpegOversized] = (LogLevel.Warning, CameraMessage.StillOversized),
+            [CameraCause.TimedOut] = (LogLevel.Warning, CameraMessage.StillTimedOut),
+            [CameraCause.ReadFailed] = (LogLevel.Warning, CameraMessage.StillReadFailed),
+            [CameraCause.Unreapable] = (LogLevel.Error, CameraMessage.StillUnreapable)
+        };
+
+    /// <summary>Every finding the driver can note.</summary>
+    private static IEnumerable<CameraFinding> AllFindings() => Enum.GetValues<CameraFinding>();
+
+    /// <summary>Every cause a still can fail for.</summary>
+    private static IEnumerable<CameraCause> AllCauses() => Enum.GetValues<CameraCause>();
+
+    /// <summary>A finding writes exactly one line, at the level this test's table gives it.</summary>
+    [TestCaseSource(nameof(AllFindings))]
+    public void AFinding_WritesOneLineAtItsLevel(CameraFinding finding)
+    {
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, finding, SensorTimeUtc: DateTimeOffset.UnixEpoch));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Levels, Does.ContainKey(finding), "the test's table gives every finding a level");
+            Assert.That(lines.Select(line => line.Level), Is.EqualTo(new[] { Levels.GetValueOrDefault(finding) }));
+        });
+    }
+
+    /// <summary>
+    /// A still that failed is told by its cause, each in words and at a level of its own, so a camera another process
+    /// holds is never taken for a broken one.
+    /// </summary>
+    [TestCaseSource(nameof(AllCauses))]
+    public void AFailedStill_IsToldByItsCause(CameraCause cause)
+    {
+        var lines = LinesOf(FailedStill(new CaptureFailedException(cause)));
+
+        Assert.That(Causes, Does.ContainKey(cause), "the test's table gives every cause a line");
+        var (level, message) = Causes[cause];
+        Assert.That(lines, Is.EqualTo(new[] { (level, MessageText.Template(message)) }));
+    }
+
+    /// <summary>A failed still that brought no failure is told so, never by a cause nobody named.</summary>
+    [Test]
+    public void AFailedStill_WithNoFailure_NamesNoCause()
+    {
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed));
+
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Template(CameraMessage.StillFailed)) }));
+    }
+
+    /// <summary>
+    /// The head with no motor is told in words that say its two ranges aren't used, so nobody tunes them in vain.
+    /// </summary>
+    [Test]
+    public void AHeadWithNoMotor_IsToldWithTheRangesItDoesntUse()
+    {
+        var lines = LinesOf(new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor));
+
+        Assert.That(lines.Select(line => line.Text), Has.One
+            .Contains("has no motor").And.Contains("Camera:Pan").And.Contains("Camera:Tilt"));
+    }
+
+    /// <summary>What the camera's program said follows the failed still's own words, on one clean line.</summary>
+    [Test]
+    public void WhatTheProgramSaid_IsOnTheLine_Cleaned()
+    {
+        var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.ExitFailed, "no camera\nis fitted")));
+
+        Assert.That(lines.Select(line => line.Text),
+            Is.EqualTo(new[]
+            {
+                $"{MessageText.Template(CameraMessage.StillExitFailed)} The failure: no camera is fitted"
+            }));
+    }
+
+    /// <summary>A program that said a lot before its error has the error on the line, not the chatter.</summary>
+    [Test]
+    public void AProgramThatSaidALot_HasItsLastWordsOnTheLine()
+    {
+        const string error = "ERROR: *** no cameras available ***";
+        var said = $"{string.Concat(Enumerable.Repeat("INFO: starting up\n", 60))}{error}\n";
+
+        var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.ExitFailed, said)));
+
+        Assert.That(lines.Select(line => line.Text), Has.One.EndsWith(error));
+    }
+
+    /// <summary>A program that couldn't start said nothing, so the failure underneath is on the line instead.</summary>
+    [Test]
+    public void AFailureUnderneath_IsOnTheLine_WhenTheProgramSaidNothing()
+    {
+        var underneath = new IOException("no such\nfile");
+        var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.StartFailed, null, underneath)));
+
+        Assert.That(lines.Select(line => line.Text),
+            Is.EqualTo(new[]
+            {
+                $"{MessageText.Template(CameraMessage.StillStartFailed)} The failure: IOException: no such file"
+            }));
+    }
+
+    /// <summary>
+    /// A still that couldn't be read says its program was stopped, with the failure nobody foresaw on the same line.
+    /// </summary>
+    [Test]
+    public void AStillThatCouldntBeRead_SaysItsProgramWasStopped_AndWhy()
+    {
+        var unforeseen = new NotSupportedException("no such read");
+        var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.ReadFailed, null, unforeseen)));
+
+        const string words =
+            "A still failed: something went wrong while it was read, so the program that takes it was stopped.";
+        Assert.That(lines,
+            Is.EqualTo(new[] { (LogLevel.Warning, $"{words} The failure: NotSupportedException: no such read") }));
+    }
+
+    /// <summary>A sensor time outside its call is written in UTC, whatever offset it came with.</summary>
+    [Test]
+    public void ASensorTimeOutsideItsCall_IsWrittenInUtc()
+    {
+        var sensorTime = new DateTimeOffset(2026, 12, 22, 23, 15, 4, 250, TimeSpan.FromHours(2));
+
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.SensorTimeOutsideCall,
+            SensorTimeUtc: sensorTime));
+
+        Assert.That(lines.Select(line => line.Text), Has.One.Contains("2026-12-22T21:15:04.250Z"));
+    }
+
+    /// <summary>The note a still that failed this way brings.</summary>
+    private static CameraNote FailedStill(CaptureFailedException failure) =>
+        new(DevicePart.CameraModule, CameraFinding.StillFailed, failure);
+
+    /// <summary>The lines a fresh log writes for this one note.</summary>
+    private static IReadOnlyList<(LogLevel Level, string Text)> LinesOf(CameraNote note)
+    {
+        var logger = new RecordingLogger<CameraLog>();
+        new CameraLog(logger).Write(note);
+        return logger.Lines;
+    }
+}

@@ -18,13 +18,14 @@ public sealed class PartCalls(HealthRegister register, OverdueCalls overdue)
     /// </summary>
     public async Task<TResult> RunAsync<TResult>(
         IReadOnlyList<DevicePart> parts, Func<CancellationToken, Task<TResult>> call, TimeSpan deadline,
-        CancellationToken cancellationToken)
+        CallerRelease release, CancellationToken cancellationToken)
     {
         try
         {
             // The fault is settled inside the flight, on the driver's own task, so a fault that comes after the caller
             // left, or after the deadline, still marks its part down.
-            return await overdue.RunAsync(parts, token => RunAsync(parts, call, token), deadline, cancellationToken);
+            return await overdue.RunAsync(parts, token => RunAsync(parts, call, token), deadline, release,
+                cancellationToken);
         }
         catch (DriverTimedOutException)
         {
@@ -35,6 +36,16 @@ public sealed class PartCalls(HealthRegister register, OverdueCalls overdue)
             throw;
         }
     }
+
+    /// <summary>Runs a driver's call for these parts that answers nothing, within a deadline.</summary>
+    public Task RunAsync(
+        IReadOnlyList<DevicePart> parts, Func<CancellationToken, Task> call, TimeSpan deadline, CallerRelease release,
+        CancellationToken cancellationToken) =>
+        RunAsync(parts, async token =>
+        {
+            await call(token);
+            return true;
+        }, deadline, release, cancellationToken);
 
     /// <summary>Runs a driver's call for these parts, and gives back what it answers.</summary>
     public async Task<TResult> RunAsync<TResult>(

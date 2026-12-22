@@ -55,6 +55,7 @@
         "members": [
           "+MinDegrees",
           "+MaxDegrees",
+          "+IsFixed",
           "+Allows(degrees)",
           "+Nearest(degrees)"
         ]

@@ -21,7 +21,8 @@ The casing's mechanical parts (printer and filament, cooling, screws, glue, cut 
 | Camera Module 3 NoIR Wide, with the 200 mm 22-pin cable | broken, and [the new camera](#the-replacement-camera) takes its place; the cable is kept |
 | HC-SR501 PIR, LD2410C radar | |
 | Two 940 nm 5 mm LED kits | infrared, not used |
-| Two 330 Ω ±5%, 0.5 W resistors, and two 1 kΩ resistors | the 330 Ω pair belongs to the infrared desk demo and isn't used; the 1 kΩ pair is for the later, verified sensor outputs |
+| Two 330 Ω ±5%, 0.5 W resistors, and two 1 kΩ resistors | the 330 Ω pair is the spare way for [the radar's TX](connect-the-pir-and-radar.md); the 1 kΩ pair sits in the PIR's and radar's OUT wires |
+| 10 kΩ and more 1 kΩ resistors | how many isn't recorded; each is checked by meter or colour bands before use |
 | The one Pi 5 V micro-USB supply, insulated jumper sockets, breadboard, wire and heat-shrink | |
 
 The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 kg black PETG) he already has are in
@@ -291,7 +292,7 @@ where the camera points and has to say so when it doesn't. An ordinary hobby ser
 0 to 3.3 V signal for its angle, and a working range of -10 to 50 °C. The sheet doesn't say whether that range is the
 motor's case or the air around it. The MG90S motors on the bench today are rated 0 to 55 °C, by TowerPro's page as
 [the housing](../housing.md#the-turning-motor-the-mg90s-on-the-bench) quotes it. So the SER0047's 50 °C is the lower
-of the two, and it is the figure the housing's heat checks hold. Two stuck motors pull 1.6 A, which is why they get
+of the two, and it is the figure the housing's heat checks hold. Two stuck motors pull about 1.76 A at 5 V, which is why they get
 their own converter. That converter takes 27 V at most, close to what a high 24 V pack gives, so the pack is measured
 first. The Pi steers the motors straight from GPIO12 and GPIO13.
 

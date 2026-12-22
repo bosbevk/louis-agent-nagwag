@@ -7,6 +7,7 @@ using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Failures;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.Messages.Control.Holes.Presence;
@@ -81,7 +82,8 @@ public sealed class PresenceSampler(
         try
         {
             var deadline = presenceOptions.Value.ReadDeadline;
-            reading = await calls.RunAsync(IPresenceSensor.Parts, presence.ReadAsync, deadline, cancellationToken);
+            reading = await calls.RunAsync(IPresenceSensor.Parts, presence.ReadAsync, deadline,
+                CallerRelease.OnCancellation, cancellationToken);
         }
         catch (Exception marked) when (marked is PartFailedException or DriverTimedOutException)
         {

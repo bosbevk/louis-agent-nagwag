@@ -41,8 +41,11 @@ a kind you have not written in this session.
    the copy built into `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/Nagwag.DocDiagrams.exe` instead, with the same
    arguments. If a rebuild is blocked there too, put it to Louis.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
-4. **Check it.** The session renders the SVG and looks at it; an agent that draws one says it has not been looked at. Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which
-   writes nothing and exits 1 naming any SVG that isn't what its JSON draws. It runs before every commit that
+4. **Check it.** Whoever draws it opens the render and reads every name before handing back; an agent that can't render
+   it says it has not been looked at. The check only says that a picture matches its JSON, never that it can be read.
+   An arrow's word on a trunk that several arrows share reads as every one's, so look where each word sits.
+   Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which writes nothing and exits 1 naming any SVG
+   that isn't what its JSON draws. It runs before every commit that
    touches a picture, and in every review of one. No test runs it, so this run by hand is the check.
 
 ## A picture in `hardware/`
@@ -54,6 +57,11 @@ folder under `hardware/`, and checked with the same arguments and `--check`. A c
 schematic, checked by `kicad-cli sch erc`, never a hand-drawn image. A photo or a measured drawing stays what it
 is. The pictures that have no source today are redrawn from one only when their doc is next touched, never in a
 sweep.
+
+A `cards` row holds at most four cards, and three when a name in it passes about 22 letters, since the picture's width
+is fixed and names don't wrap. To render a picture to look at, on Louis's Windows machine, give Edge a headless
+screenshot with both paths in full:
+`"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=1600,900 --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
 
 ## The names an icon and a tone take
 

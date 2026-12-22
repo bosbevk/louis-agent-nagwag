@@ -7,6 +7,9 @@ public sealed record QualificationOptions
     /// <summary>Where the settings sit in the program's configuration.</summary>
     public const string Section = "Qualification";
 
+    /// <summary>The key that sets how long one driver's qualification may take.</summary>
+    public const string DeadlineKey = $"{Section}:{nameof(Deadline)}";
+
     /// <summary>How long one driver's qualification may take before the start walks away from it.</summary>
     public TimeSpan Deadline { get; init; } = TimeSpan.FromSeconds(10);
 }

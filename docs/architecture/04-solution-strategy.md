@@ -2,7 +2,7 @@
 
 ![Four ideas: devices are tools, events wake the agent, a small board holds the siren, and pretend devices come first](diagrams/04-solution-strategy.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 Four ideas carry the design. Each one answers a goal from the first page.
 

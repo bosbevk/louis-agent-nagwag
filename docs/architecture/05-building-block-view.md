@@ -1,11 +1,12 @@
 # 5. Building block view
 
-![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, which serves the pretend devices today, the pretend devices and the adapter all on one shared contract, the drivers the pretend devices fill, on the contract and the durable state storage, and the durable state storage, the relay and the drawing tool on their own](diagrams/05-building-block-view.svg)
+![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, which serves the pretend devices by default, the pretend devices and the adapter all on one shared contract, the drivers the pretend devices fill, on the contract and the durable state storage, and the durable state storage, the relay and the drawing tool on their own](diagrams/05-building-block-view.svg)
 
 > This page describes the design the plan approved on 5 December 2026. Six projects are built so far: the drawing tool, `Nagwag.DocDiagrams`, the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, the drivers, `Nagwag.Devices.Drivers`, and the durable state storage, `Nagwag.Storage`, each with its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
 
 The solution `Nagwag.slnx` holds thirteen projects in `src/`, and in `tests/` a test project for each project there
-that has code, with the device service's integration tests and the test-only program they start,
+that has code, with the integration tests of the device service and of the drivers and the test-only programs they
+start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`,
 `Nagwag.Storage.Testing`, a test-only library holding the durable write's fake, and `Nagwag.Rules.Tests`, the rules
 that read the whole repository.
 The others in `src/` are empty today, and each is filled by the part of the plan that the table names.
@@ -22,7 +23,7 @@ Their names are a proposal, settled when each part is planned.
 | `Nagwag.SirenBoard` | The broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4, 6, 13, 15 |
 | `Nagwag.Brain` | The program that starts the framework's API host with Nagwag's identity, packs and token server | Louis's PC at first, then the main board | 2, 4 |
 | `Nagwag.Relay` | Passes messages between farms, and between a farm and a phone | Louis's Azure | 6.4, 10 |
-| `Nagwag.Devices.Service` | The device service: an MCP server for the device's tools, and a publisher of its events | A camera, and the wall disc's main board. A pretend device is this same service with its driver swapped: the pretend camera lives in `Nagwag.Devices.Emulators`, and the service is given it as an `ICamera` through its builder's `WithCamera`, the pretend presence and thermal sensors through `WithPresenceSensor` and `WithThermalSensor`, and the pretend speaker through `WithSpeaker`, and the infrared lights as their protecting driver over the pretend lights' hardware, through `WithInfraredLights` | 2, 7, 13 |
+| `Nagwag.Devices.Service` | The device service: an MCP server for the device's tools, and a publisher of its events | A camera, and the wall disc's main board. A pretend device is this same service with its driver swapped: the pretend camera lives in `Nagwag.Devices.Emulators`, and the service is given it as an `ICamera` through its builder's `WithCamera`, the pretend presence and thermal sensors through `WithPresenceSensor` and `WithThermalSensor`, and the pretend speaker through `WithSpeaker`, and the infrared lights as their protecting driver over the pretend lights' hardware, through `WithInfraredLights`. The pretend ones are the default. `Composition:Camera` and `Composition:Presence` each pick the real driver from `Nagwag.Devices.Drivers` instead, which [record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) allows on the Pi bench alone | 2, 7, 13 |
 | `Nagwag.Adapter` | The gateway for a wired detector or lamp | The outside disc | 14 |
 | `Nagwag.Storage` | Durable state storage: a file replaced so that a power cut leaves what was there before or the new content, never a mix | Wherever state must survive a power cut | 2 |
 | `Nagwag.DocDiagrams` | Draws these docs' pictures from their JSON | A laptop, the checks | 0 |
@@ -32,7 +33,7 @@ The app, `Nagwag.App`, is planned on .NET MAUI and has no project yet, because i
 ## Who may reference whom
 
 The contract references nothing of ours, and neither does the durable state storage, `Nagwag.Storage`. The drivers, `Nagwag.Devices.Drivers`, reference the contract and the storage and nothing else of ours, and the pretend devices reference the drivers, to fill their hardware ports. A device, real or pretend, references the contract and never the brain. Today
-the device service's program also references the pretend devices, since it gives them to its builder to serve. The siren's board references the contract and nothing of the framework's agent, so that it stays a small program a person can read whole. Only the brain references the framework, the identity and the pack. This follows the framework's split between an engine, an identity and a pack.
+the device service's program also references the drivers, the storage and the pretend devices, since it builds its device from them. The siren's board references the contract and nothing of the framework's agent, so that it stays a small program a person can read whole. Only the brain references the framework, the identity and the pack. This follows the framework's split between an engine, an identity and a pack.
 
 ## What each board holds
 

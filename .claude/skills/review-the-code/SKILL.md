@@ -1,6 +1,6 @@
 ---
 name: review-the-code
-description: Reviews code in Nagwag's repository, a step, a commit, a branch or a pull request, against Nagwag's design rules and decision records and then the framework's ADRs, and reports findings that each name their file, line, rule and fix, for the thread that built it to fix. Use when Louis asks to review code, a step, a commit, a branch or a pull request in Nagwag, or before a merge in Nagwag. Runs only on Opus 5.5 at high effort. Holds the check of the model, what is read first, the two passes with Nagwag's own questions, what is run, how a finding is ranked, and the review file with its Resolved table. A plan is review-a-plan's.
+description: Reviews code in Nagwag's repository, a step, a commit, a branch or a pull request, against Nagwag's design rules and decision records and then the framework's ADRs, and reports findings that each name their file, line, rule and fix, for the thread that built it to fix. Use when Louis asks to review code, a step, a commit, a branch or a pull request in Nagwag, or before a merge in Nagwag. Runs only on Opus 5.6 at high effort. Holds the check of the model, what is read first, the two passes with Nagwag's own questions, what is run, how a finding is ranked, and the review file with its Resolved table. A plan is review-a-plan's.
 ---
 
 # Review the code
@@ -12,10 +12,11 @@ wrong, what is missing and what is good. Seven stops come first.
    asked whether this review runs on the last push, and again before a second ([the hard stops][stops]). His
    "review …", or "finish unattended", is the yes for one; his "no review" means none runs, and the merge waits
    for his own.
-2. **Check the pair, and say it.** Opus 5.5 at high, and nothing else (Louis, 2026-12-05: "let's take fable out,
+2. **Check the pair, and say it.** Opus 5.6 at high, and nothing else (Louis, 2026-12-05: "let's take fable out,
    oppus high"). Before a file is read, say the model and the effort this session is on, and bring them to the
-   pair (*The model and the effort*). On any other pair there is no review, not even a first look. The review's
-   first line names the model and the effort it ran on.
+   pair. On any other pair there is no review, not even a first look. The review's first line names the model and
+   the effort it ran on. As the `code-reviewer` agent, your pair is the brief's first line. Anywhere else, read
+   [*The model and the effort*](check-in.md#the-model-and-the-effort-for-a-code-review) before you say the pair.
 3. **The reviewer never fixes.** Louis, 2026-11-29: "the code reviewer must not make the fixes he must just
    report the fixes". The review reads, runs and reports, with the fix for each finding written out, and the
    thread that built the work, its craft's builder, makes the fixes.
@@ -51,21 +52,8 @@ wrong, what is missing and what is good. Seven stops come first.
    in `docs/CLAUDE.md`, grep `.claude/agents/` and `.codex/agents/` for the rule's old words: a sentence it made false
    is a finding.
 7. **Run what proves it** (*What is run*).
-8. **Rank the findings**, write the review file, run its checks, and hand it over.
-
-## The model and the effort
-
-A skill's header can't hold a check or ask a person, so this is a guard the review keeps, and its first line says
-what it ran on so Louis can see it was kept.
-
-| Where | The pair is read from | How it is set |
-|---|---|---|
-| The `code-reviewer` agent a building thread starts | The brief's first line, "Model and effort: Opus 5.5 at high effort, passed on the start", which the model hook backs | Passed as `opus` and `high` on the start ([how a reviewer is started](check-in.md)); the first line records the pair the brief gave |
-| A project thread | The session's own record: the model it is set to, and the one that served the last turn | The thread's own tools switch it, on his pick; check the record again before the first file is read |
-| Rider, or a terminal | What Louis reads from `/status` (the model) and `/effort status` (the effort), since Claude's own word is not a check (his pick, 2026-11-30) | Claude can't switch itself. Give him `/model opus` and `/effort high` and stop, then ask him to run the two and say what they show |
-
-`opus` moves to the newest Opus, so after a switch check the model is Opus 5.5 by its name. If the pair can't be
-reached, say so and stop.
+8. **Rank the findings**, write the review file, run its checks, and hand it over. Read `git log` again before the
+   report, and name any commit after the one you were given.
 
 ## What pass one asks
 
@@ -115,11 +103,13 @@ result in the review with its numbers.
 1. `dotnet build` of each project the change touched.
 2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which
    holds the sizes, the messages, the layout, names, locks and limits. What it can't hold, `tests.md`'s list, is
-   checked by hand: a summary on every type and method, no message text inline, and the rest of that list.
+   checked by hand: a summary on every type and method, no message text inline, and the rest of that list. Take a test
+   count from each project's own output, never one summary, which can hide the tests a platform skips.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn"; for a hardware page, `-- --docs hardware --check`.
 4. A pull request's `ci.yml` check on its last push comes in your brief, from the session's `gh pr checks`: say if it
    passed, at which commit and why not if it failed, marked "from the session"; none goes under *Could not check*.
+   The pull request's body comes in the brief too, as text, since your guard refuses `gh`.
 
 A paid run against a model waits for Louis's word ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 
@@ -146,7 +136,7 @@ what each part says and how a review with no fetch is based are in [review-file.
 
 ## Checks before it is shown
 
-- The first line names Opus 5.5 at high, and where that was read: for the agent, the brief's first line.
+- The first line names Opus 5.6 at high, and where that was read: for the agent, the brief's first line.
 - Every finding has its file and line, and its rule was read today where it is written.
 - Every record and ADR the design rules name for this kind of change is in *Checked*.
 - The build ran, and the checks by hand or the tests, or the review says why not.

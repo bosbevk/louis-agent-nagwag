@@ -9,7 +9,8 @@ namespace Nagwag.Devices.Service.Health.TimedOut;
 
 /// <summary>
 /// Runs a driver's call within a deadline on the device's clock: its caller is let go at the deadline whatever the
-/// driver does, and while the call still runs past it, no other call with a deadline reaches its parts.
+/// driver does, and while the call still runs past it, no other call with a deadline reaches its parts. A caller who
+/// cancels is let go at once, or once the driver's call ends, as it asks.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger)
@@ -23,10 +24,11 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
     /// </summary>
     public async Task<T> RunAsync<T>(
         IReadOnlyList<DevicePart> parts, Func<CancellationToken, Task<T>> call, TimeSpan deadline,
-        CancellationToken cancellationToken)
+        CallerRelease release, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var due = time.GetUtcNow() + deadline;
+        // The steady time, which runs on when the time of day is set right.
+        var startedAt = time.GetTimestamp();
         if (Overdue(parts))
             throw new DriverTimedOutException(parts);
 
@@ -37,13 +39,17 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
         var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         var running = Task.Run(() => call(linked.Token), CancellationToken.None);
         var watch = running.WaitAsync(deadline, time, CancellationToken.None);
-        var flight = new Flight(parts, due, running);
+        var flight = new Flight(parts, startedAt, deadline, running, watch);
         Fly(flight);
-        _ = KeepAsync(flight, watch, deadline, [timer, linked]);
+        _ = KeepAsync(flight, [timer, linked]);
 
+        // The caller's cancellation reaches the driver through its token either way; a caller held to the call's end
+        // waits for the driver to stop, the deadline at the latest, so what it holds for the call is never freed while
+        // the driver is still in it.
+        var waited = release == CallerRelease.WhenTheCallEnds ? watch : watch.WaitAsync(cancellationToken);
         try
         {
-            return await watch.WaitAsync(cancellationToken);
+            return await waited;
         }
         catch (TimeoutException timeout) when (MissedDeadline(timeout, running))
         {
@@ -61,17 +67,17 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
     /// Waits out the call behind its caller: logs it once at the deadline it missed and once as it ends, then lets
     /// its parts be reached again and lets its token sources go.
     /// </summary>
-    private async Task KeepAsync(Flight flight, Task watch, TimeSpan deadline, CancellationTokenSource[] sources)
+    private async Task KeepAsync(Flight flight, CancellationTokenSource[] sources)
     {
         try
         {
-            await watch.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            if (watch.Exception?.InnerException is not TimeoutException timeout ||
+            await flight.Watch.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (flight.Watch.Exception?.InnerException is not TimeoutException timeout ||
                 !MissedDeadline(timeout, flight.Running))
                 return;
 
             var named = HealthLines.Named(flight.Parts);
-            var timedOut = new CallTimedOutHoles(named, deadline);
+            var timedOut = new CallTimedOutHoles(named, flight.Deadline);
             logger.LogWarning("{TimedOut}", MessageText.Format(TimedOutMessage.CallTimedOut, timedOut));
             await flight.Running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             LogEnd(flight.Running, named);
@@ -108,10 +114,8 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
     /// <summary>Whether a call to any of these parts still runs past its deadline now.</summary>
     private bool Overdue(IReadOnlyList<DevicePart> parts)
     {
-        var now = time.GetUtcNow();
         lock (_gate)
-            return _flights.Any(flight =>
-                flight.Due <= now && !flight.Running.IsCompleted && flight.Parts.Intersect(parts).Any());
+            return _flights.Any(flight => flight.IsOverdue(time) && flight.Parts.Intersect(parts).Any());
     }
 
     /// <summary>Counts a call as running.</summary>
@@ -128,6 +132,25 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
             _flights.Remove(flight);
     }
 
-    /// <summary>A call under way: the parts it is for, the instant it is due, and the driver's work.</summary>
-    private sealed record Flight(IReadOnlyList<DevicePart> Parts, DateTimeOffset Due, Task Running);
+    /// <summary>
+    /// A call under way: the parts it is for, the clock's timestamp as it started, its deadline, the driver's work, and
+    /// the watch that lets its caller go.
+    /// </summary>
+    private sealed record Flight(
+        IReadOnlyList<DevicePart> Parts,
+        long StartedAt,
+        TimeSpan Deadline,
+        Task Running,
+        Task Watch)
+    {
+        /// <summary>Whether the call still runs once its caller was let go, or its whole deadline is gone.</summary>
+        public bool IsOverdue(TimeProvider time)
+        {
+            // The timer behind the watch can fire a little early or late by the steady time, so the first of the two to
+            // say the deadline has come counts. They are asked before the driver's work: a watch that ended because the
+            // work did then finds it ended, so a call that answered in time never fences.
+            var deadlineCame = Watch.IsCompleted || time.GetElapsedTime(StartedAt) >= Deadline;
+            return deadlineCame && !Running.IsCompleted;
+        }
+    }
 }

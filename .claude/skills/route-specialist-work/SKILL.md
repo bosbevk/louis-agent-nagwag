@@ -26,10 +26,10 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    required skill and evidence to return. Provide only the context needed. Specialists report to this session.
    Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:
    "always pass opus high"). Every brief's first line names the model and the effort, and why; a reviewer's is
-   "Model and effort: Opus 5.5 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
+   "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
    and the model hook refuses a reviewer started on any other pair. A
-   review brief also gives the pull request's CI result on its last push, and whether a boundary review runs
-   beside it. Ask
+   review brief carries the pull request's body and CI's result on its last push as text, since a reviewer's guard
+   refuses `gh`, and says whether a boundary review runs beside it. Ask
    every agent to end its report with *What I found lacking*: each skill, tool or agent file that fell short in
    the work, what it lacked and the change it proposes, or "nothing".
 5. Compare findings against sources and inspect outputs. Resolve overlaps before assigning a writer.
@@ -54,7 +54,8 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 | Hooks and CI | software-engineer |
 | Models, agent instructions, tool behaviour and evaluations | ai-engineer |
 | Test strategy, evidence gaps and regressions | test-engineer |
-| Guides, explanations and learning material | technical-writer |
+| Guides, explanations and learning material, outside `docs/projects/` | technical-writer |
+| A change to a project doc in `docs/projects/` | software-engineer, the builder of that code, since the path guard gives it the folder |
 | Skills, rules and agent files | technical-writer |
 | Writing a plan: scope, steps and priorities | product-manager, each part drafted by the owner of its craft |
 | A plan's build order, which agent builds each step | ai-engineer |

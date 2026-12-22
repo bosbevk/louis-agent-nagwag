@@ -10,3 +10,14 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | How many events did the sensor miss? | Count only against a stimulus or a second sensor, and say what cannot be counted | report a rate with no reference |
 | A test guards a race between two calls | Wait for a sure sign that the work has started, and see the guard fail on its own seeded defect | sleep for a while, or trust a guard never seen red |
 | Two owners' words are merged into one rule, and each had tests for their own draft | Send each owner's tests back to be re-checked against the merged words, and name each test the merge changed | keep both test lists as they were for the merged rule |
+| A test asserts that a line is never logged | See it fail on its seeded defect, and again on that defect made to act late | trust it because it fails when the defect acts at once |
+| A later step adds a second protection to a part | Run each earlier planted mistake again, and say what each time limit counts | trust a mistake seen red before the second protection was there |
+| The twin and the driver share a conversion, and a bench case fails | Write the raw value out in the test, and say what happens after the fail | repeat the case until it passes |
+| A mark from a sum is used in a second case, and a direction can flip | Name the case of the sum, check the second against it, and give each correction its own case | carry the mark over unchecked |
+| A part reads ok since its start | Say what last proved it, and how long ago that may be | take ok as proved now |
+| Write down a planted mistake for a guard | Follow it to the assert, and name anything on the way that gives the same result | name a mistake that another check would hide |
+| A test is written to go red when a later step lands | Name that step, and check that the step may do what the test asks | leave nobody knowing when or why it will fail |
+| A meter reading of nothing is the pass | Put a row before it that proves both tips make contact | prove one tip and take the silence as a pass |
+| A guard that dies and the work it guards end the same way | Ask the test for the guard's own words | assert only that the run stopped |
+| A table of faults drives one test of losing and coming back | Check that each fault can do every step, and leave out of the return one that lasts until a new start | expect every fault to come back |
+| A case expects nothing to happen | Look only after the time when it would have happened, and end with the thing happening | look at once, or never show that it could happen |

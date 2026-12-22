@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Service.Tests.Diagnostics;
 /// <summary>
 /// A failure's word of why for the log is its type and message on one clean line: every control character, line
 /// separator and direction control becomes a space, white space is collapsed and trimmed, and it is cut at 200
-/// letters on the edge of a whole character, so an emoji is never split and never broken up.
+/// letters on the edge of a whole character. A driver's own words are cleaned the same way and keep their end.
 /// </summary>
 public class DiagnosticTextTests
 {
@@ -121,7 +121,7 @@ public class DiagnosticTextTests
 
         var asMessage = DiagnosticText.From(new InvalidOperationException(words));
 
-        Assert.That(DiagnosticText.From(words), Is.EqualTo(asMessage[type.Length..]));
+        Assert.That(DiagnosticText.FromEnd(words), Is.EqualTo(asMessage[type.Length..]));
     }
 
     /// <summary>No words, or only white space and controls, leave nothing to log.</summary>
@@ -129,14 +129,35 @@ public class DiagnosticTextTests
     [TestCase("")]
     [TestCase(" \r\n\t\U00000007 ")]
     public void NoWords_LeaveNothing(string? words) =>
-        Assert.That(DiagnosticText.From(words), Is.Empty);
+        Assert.That(DiagnosticText.FromEnd(words), Is.Empty);
 
-    /// <summary>A driver's long words are cut at 200, and an emoji across the bound is left out whole.</summary>
+    /// <summary>Exactly 200 letters of a driver's long words are kept, and they are its last ones.</summary>
     [Test]
-    public void ADriversLongWords_AreCutAtAWholeCharacter()
+    public void ADriversLongWords_KeepTheirLast200()
     {
-        var before = new string('x', DiagnosticText.MaxLength - 3);
+        var last = new string('y', DiagnosticText.MaxLength);
 
-        Assert.That(DiagnosticText.From($"{before}{Technologist}tail"), Is.EqualTo(before));
+        Assert.That(DiagnosticText.FromEnd($"{new string('x', 300)}{last}"), Is.EqualTo(last));
+    }
+
+    /// <summary>
+    /// An emoji that would cross the bound at the start of what is kept is left out whole, even where its last code
+    /// point would still fit.
+    /// </summary>
+    [Test]
+    public void AnEmojiAcrossTheStartOfADriversLastWords_IsLeftOutWhole()
+    {
+        var after = new string('y', DiagnosticText.MaxLength - 3);
+
+        Assert.That(DiagnosticText.FromEnd($"head{Technologist}{after}"), Is.EqualTo(after));
+    }
+
+    /// <summary>A cut that lands on the space between two words leaves no space at the start.</summary>
+    [Test]
+    public void ACutBetweenADriversWords_LeavesNoSpaceAtTheStart()
+    {
+        var after = new string('y', DiagnosticText.MaxLength - 1);
+
+        Assert.That(DiagnosticText.FromEnd($"head {after}"), Is.EqualTo(after));
     }
 }

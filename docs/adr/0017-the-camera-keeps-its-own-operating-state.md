@@ -1,6 +1,6 @@
 # 0017. The camera keeps its own operating state; the siren's board keeps the farm's safety state
 
-**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.") · **Amended:** 2026-12-07, a presence reading counts only while its health check can see its sensor, and the heat sensor's quiet alone is never absence, both on the review of PR #33; 2026-12-12, a caller asks by action, `Allows(state, action)`, the action resolved from the tool and its arguments before admission, on N2.2.1.2.4's plan; 2026-12-21, the wake rule, turning in Verification, an event keeps its settings and the light's states (Louis, 21 December 2026, "yes to all five", the record words as one set); 2026-12-21, the camera turns itself, and only a picture ends a visit (Louis, 21 December 2026, "yes to both rules and the siren setting, finish unattended")
+**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.") · **Amended:** 2026-12-07, a presence reading counts only while its health check can see its sensor, and the heat sensor's quiet alone is never absence, both on the review of PR #33; 2026-12-12, a caller asks by action, `Allows(state, action)`, the action resolved from the tool and its arguments before admission, on N2.2.1.2.4's plan; 2026-12-21, the wake rule, turning in Verification, an event keeps its settings and the light's states (Louis, 21 December 2026, "yes to all five", the record words as one set); 2026-12-21, the camera turns itself, and only a picture ends a visit (Louis, 21 December 2026, "yes to both rules and the siren setting, finish unattended"); 2026-12-22, a bench switch lets a caller turn and tilt the camera, take a picture, speak and light the Eye in Watching too, on the Pi bench with a pretend event flow (Louis, 22 December 2026, "yes", to the exact words, after his pick the same day, "B: a bench switch (Recommended)")
 
 ![0017 at a glance: the camera's local controller runs its nine operating states and acts on its own, a caller asks through one Allows(state, action) policy, the fail-safe alarm is decided per event from the armed state stamped on it, Fault is reported and never switches the camera off, the siren's board keeps the armed state, the events, the verdict's check and the house siren, and a presence sensor its health check can't see, or the heat sensor's quiet alone, is never evidence that nobody is there](diagrams/0017-the-camera-keeps-its-own-operating-state.svg)
 
@@ -31,10 +31,10 @@ And the camera's own alarm must hold when the board or the agent fails, which is
 Louis, 21 December 2026, "yes to all five", the record words as one set. These five lines change or add to the Decision above.
 
 - **The camera has its own wake rule**, a setting of the camera: *both* sensors notice, or *either* does (record [0005](0005-a-filter-in-code-then-the-agent-judges.md) uses it). The default is both. Not built yet: today either sensor wakes the camera, and the rule becomes a setting with N2.6, and both the default with N2.6.1.
-- **A caller may turn the camera in Verification too**, as well as in Detection, Tracking and Alert, which allow it today. Not built yet: N2.7 step 8.
+- **A caller may turn the camera in Verification too**, as well as in Detection, Tracking and Alert, which allow it today, and in Watching by the bench switch below. Not built yet: N2.7 step 8.
 - **An event keeps its settings.** The settings in force when an event was made stay its own for the whole event, and a later change to a setting does not alter them, as its stamp never changes. This is the same rule 0017 already applies to the armed state. Not built yet: no event carries settings today.
 - **The Eye's light goes dark on entering Watching, Recovery and Fault.** Watching always. Recovery and Fault each follow a setting, on by default and able to be turned off ("yes the light can go off then", "but again this is settings"). Watching is built. Not built yet: Recovery and Fault, and their settings (NCL7 steps 5 and 7).
-- **A caller may light the Eye in Verification, Tracking, Interaction and Alert.** Today a caller may light it in Verification alone. This changes Louis's pick of 12 December 2026, "Only Watching", whose reason was that the light couldn't be seen. Not built yet: NCL7 step 6.
+- **A caller may light the Eye in Verification, Tracking, Interaction and Alert**, and in Watching by the bench switch below. Today a caller may light it in Verification alone. This changes Louis's pick of 12 December 2026, "Only Watching", whose reason was that the light couldn't be seen. Not built yet: NCL7 step 6.
 
 ### Two more rules, amended 2026-12-21
 
@@ -57,11 +57,34 @@ The second replaces the reading, in the Decision above, under which the radar's 
 
 Not built yet: the camera does not turn itself towards a person, and nothing follows or ends a visit by a picture. By itself it only sweeps in Watching and turns home in Recovery. Today rows 10 and 11 of `TransitionTable` still move Tracking and Interaction to Recovery when the presence it reads is gone or the target leaves. Turning by itself is N2.8, following and the end of a visit are N2.8 and N2.9, and the real radar that gives a direction is N7.11. "Too dark" and the siren's part are in [record 0006](0006-what-nagwag-may-do-alone.md) and [record 0014](0014-only-the-sirens-board-switches-the-house-siren.md).
 
+### The bench switch, amended 2026-12-22
+
+Louis, 22 December 2026, "yes", to these exact words, after his pick the same day, "B: a bench switch (Recommended)".
+
+> **On the Pi bench, a switch lets a caller turn and tilt the camera, take a picture, speak and light the Eye in Watching
+> too**, while it is on and the camera's event flow is pretend. It sits in the Eye's own file, off by default, and is
+> read once at the start. Missing or unreadable, it is off, and beside a real event flow it is off whatever the file says.
+> Only Louis sets it. No tool can, and it is not the switch that lets settings change (N2.6). The
+> start's log and the Eye's health say when it is on.
+>
+> While it is on, the AI may do these four things too, since the Eye can't tell who is asking yet. It opens nothing else,
+> in no other state, and it wires in no part. Every limit, health check and protection holds, and so does every condition
+> of [record 0004's exceptions](0004-a-devices-limits-live-in-the-device.md#exceptions), the person at the motors' plug included.
+>
+> The camera keeps watching all the while. No sensor is paused or ignored for a call, and somebody noticed wakes it as
+> always. When Watching ends, whatever a caller began there stops, the light too, before the event decides on its
+> own light.
+>
+> It ends with [record 0007's bench exception](0007-a-tool-call-carries-a-short-lived-token.md#exception), in the commit that lands N2.4, which takes the switch out. Not built
+> yet: none of it comes before the sweep is gone (N2.6 step 2), and the light only once it ends by itself (NCL7 step 3).
+
 ## What it costs
 
 A camera whose link to the board is lost moves only on its own evidence and its fail-safe, so its state may lag the board's, and it may sound for an event the board would have handled. Every new tool needs its row in the permission table, and every silent cell stays refused until someone settles it. The camera keeps a small record of its own events and their stamps, beside the board's.
 
 With the radar out, a visit in Tracking or Interaction can stay until the radar recovers, the board's outcome arrives or another row applies, which Louis accepted as better than silently ending a security visit because a person stood still. Such a visit needs a degraded-operation policy that makes it visible and bounds it in operation without making up a "gone"; that policy is not decided yet, and N2.2.1.7 must settle it before it closes.
+
+The bench switch lets a caller disturb a watching Eye. A call that fails takes it to Fault, as in any other state, and until it is back nobody wakes it. Just after a wake the camera may still be stopping a turn or a picture, the speaker may be resting, and the head faces where the caller left it. That is why the event flow must be pretend. Turning the switch off takes a restart.
 
 This record uses 0009's names for an event's final states. The plan's more exact names for two of them, "alarm output switched on" and "alarm ended", still wait for Louis under item 6 of the plan's *Waiting for you*, and 0009 is not rewritten here.
 

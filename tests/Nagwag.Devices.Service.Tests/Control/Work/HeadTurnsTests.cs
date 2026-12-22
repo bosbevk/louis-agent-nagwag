@@ -8,6 +8,7 @@ using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -146,6 +147,28 @@ public class HeadTurnsTests
             Assert.That(stayed, Is.EqualTo(AimAngles.Home));
             Assert.That(atTheEdge, Is.Null);
             Assert.That(camera.Aim, Is.EqualTo(new AimAngles(edge, 0)));
+        });
+    }
+
+    /// <summary>
+    /// A turn the settings allow, on a head that can't turn, is refused as past its range, and the head is never
+    /// asked.
+    /// </summary>
+    [Test]
+    public async Task ATurnOnAHeadThatCantTurn_IsRefused_AndTheHeadIsNeverAsked()
+    {
+        var camera = new CameraWithReach(CameraWithReach.HomeAlone);
+        await using var rig = new ControllerRig(camera);
+        var aim = new AimAngles(5, 0);
+
+        var refused = await TurnFailureAsync(rig, CancellationToken.None, aim);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(new CameraOptions().Pan.ToRange().Allows(5), Is.True);
+            Assert.That(refused, Is.TypeOf<ArgumentOutOfRangeException>());
+            Assert.That((refused as ArgumentOutOfRangeException)?.ActualValue, Is.EqualTo(aim));
+            Assert.That(camera.AimsAsked, Is.Empty);
         });
     }
 

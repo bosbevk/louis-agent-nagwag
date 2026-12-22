@@ -27,12 +27,15 @@ Design or correct a printed part and verify fit. Record the result in the existi
 1. Read current maker drawings and filament guidance online. Record links, dates, installation conditions and material limits. Exclude PLA outdoors.
    Before using a bought part's drawing, compare it with the page and photos of the shop that sells the one fitted.
    What stands at its corners and edges matters as much as its outline.
+   Say where the person stands and where the table's edge is.
 2. Name dimensions in the OpenSCAD model. Combine mating tolerances, measured printer error and assembly clearance. Check wall thickness, tool access, load and orientation.
    A printed hole comes out smaller than drawn, an upright one (its axis upright) more than a sideways one. Take each
    pilot from a source for that filament and direction, quote what the source means by "vertical", and measure on a
    sample. Ask which filament the test print uses. A fit in another filament can show the layout, assembly order and
    tool access, not that the final filament's holes and tight fits are right. Size for the final filament unless Louis
    says otherwise (Louis, 2026-12-22: "it is just for test leave it ASA sizes").
+   Check every allowed size at its worst end together with the others, a page's ranges too, and check that each pass
+   mark still fails a part that is wrong.
    Read the printer's build volume from `hardware/` where it is recorded; where it isn't, ask, never assume one.
 3. Check the model, not its picture. Measure each overlap's true depth. Sweep each moving part through its whole range,
    and a moving pair together, as two gears turning. Slide each part out along its path, and prove the path a captive
@@ -43,7 +46,11 @@ Design or correct a printed part and verify fit. Record the result in the existi
    it as a collision. Freeze the source before the final check run, and name the revision the run read.
    A check that gains a rule is first run on a known-bad part and a known-good one, so it is seen to fail and to pass.
    Read a changed checker's diff, and do one short run before a long one.
+   A check fails on any OpenSCAD `ERROR` or `WARNING` line, not only on its exit code.
+   Trace each tie's whole path against every bought part as fitted.
+   Run a script that takes a measured number at both ends of what the page allows for it.
 4. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
+   For every measurement asked of Louis, name the tool, and check in the model that the tool reaches it.
    Where a bought board's holes leave no slack round the screw, print a small hole-spacing piece before the whole
    part, since a model that matches the shop's size can't show that the size is wrong.
 5. A claim that a part is printed or proved needs a bench record in `hardware/<device>/bench/`; without one the page
@@ -64,9 +71,13 @@ Design or correct a printed part and verify fit. Record the result in the existi
 
 Check the assembly order against the installed connectors and fasteners. Trace the removal path with the tool and cable in place. A part that seats correctly can still obstruct maintenance. Record the blocked operation and smallest affected fit sample.
 
+No hand goes near a moving part, or a live one, with the power on. Where something is set by hand, mark it with the power on, adjust it
+with the power off, and check it with the power on again.
+
 ## Checks
 
 Compare predicted and observed fit. Check removal and reassembly. Repeat affected checks after changing material, orientation or geometry.
+When the working load a part carries goes up, its test load goes up with it.
 
 ## Handing it over
 
@@ -83,7 +94,8 @@ of the source it read, named by its hash, and the checker's own code goes in `to
 exports carry. A hash only matches on every machine when the line endings are the same, so a source that is stamped
 by hash needs `*.scad text eol=lf` in `.gitattributes`, as the shell scripts and C# files have there; without it a
 Windows checkout can change the hash and every stamp reads stale. `.gitattributes` is the software engineer's file, so
-ask the session for it.
+ask the session for it. When a print file's hash changes but its shape shouldn't, compare corners, facets and volume
+before you replace it.
 
 A few more rules keep that folder repeatable. The `.stl`, `.echo` and `.src` files are `-text` in `.gitattributes`, byte
 for byte, since the checker lists their hashes; `*.scad` is `eol=lf`; and `history/` is kept byte for byte. The

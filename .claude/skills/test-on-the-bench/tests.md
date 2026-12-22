@@ -12,3 +12,22 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | We only planned one run | Leave repeatability unverified | add a run solely for the score |
 | A new input line is wired to the board | Fill in what an open wire reads, how it fails against record 0006, its longest high and low, and power-up | assume the pull-up is enough |
 | A bench doc says a sensor line reads quiet | Write what the line reads when the part behind it is dead, and what notices | leave a dead part reading as quiet |
+| Plan the powered cases for a driven line | Give each case its powered time from its waits, and write the shortest high and low the part needs | give one time for the whole session |
+| A case reads a paper scale | Name the step that sets its zero, ahead of the case | read a scale nobody has zeroed |
+| One case takes a fitting apart that later cases rest on | Run it before them | run it in the middle and trust the fitting after |
+| Prove a lost sensor is noticed on the bench | Look first in its maker's schematic for a supply or enable line the system already switches, and name a safe way with the electronics engineer's yes | unplug it with the power on |
+| A powered run has a stop rule | Name who sees it, on what, and what happens if that goes quiet, and give the person at the plug nothing else to do | ask the person at the plug to read the log too |
+| Check two motors are wired to their own channels | Move one alone | send both to the same place and call the wiring right |
+| "We can't test that fault on the bench" | Look first for a setting in the maker's own software that makes the same failure | call it untestable unlooked |
+| A bench case says "wait 20 seconds" | Write the event waited for, and name the sensor that must be well for it to come | give seconds alone |
+| One person holds the plug and someone else runs the cases | Say how they start a case and hear the time without leaving the plug or trusting a chat | have them walk to a screen |
+| Some parts won't be on the bench for the rehearsal | Rehearse with them missing, and say what stands in for each wait | rehearse as if they were there |
+| A case waits for a line in the service's log | Name the code that writes it, and check that it writes it in that state | wait for a line nothing writes then |
+| A script or a second person guards a powered run | Tie the guard to what it guards, so that the guard's death stops the run | leave the run going when the guard has stopped |
+| A new motor is powered for the first time | Watch the first start with the instrument that shows its fault fastest | wait for a temperature where a current shows it at once |
+| A run is cut from ten minutes to two | Rework every mark that counts a change over that time | keep the ten-minute marks |
+| A case starts after one that killed the program while it drove a line | Try the guard on what that case left behind, a pulse left on or a failed unit still in memory | start as if the board were fresh |
+| A case passes when no fault is logged | Read the log only after the moment the line would have been written, with every line a fault can write taken from the message enums | pass on a log read early, or on the lines that name a part alone |
+| A test hangs a weight on a lever | Write the distance from the shaft to where it pulls, and check the weight hangs free | use the lever's length, or leave the weight resting on the bench |
+| A case is judged by watching a motor move | Say what the eye sees move, how big that is, and how anyone knows which way is right | ask only "did it turn the right way?" |
+| A case passes, and the meter could also read nothing when broken | Say what the meter shows when it works, and name the pass by what was reached | write "safe", or take a dead reading as a pass |

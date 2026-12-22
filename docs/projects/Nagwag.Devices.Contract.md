@@ -1,8 +1,9 @@
 # Nagwag.Devices.Contract
 
 > **Explanation.** What every device, the device service and the tests agree on, and where to look in it.
-> **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and the pretend devices
-> that keep this contract are [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md).
+> **Elsewhere:** how a tool is served is [Nagwag.Devices.Service](Nagwag.Devices.Service.md), and what
+> keeps this contract is the pretend devices, [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), and the real
+> drivers, [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md).
 
 ![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
 
@@ -53,7 +54,8 @@ from the axis's home angle. It holds `MinDegrees` and `MaxDegrees`, the lowest a
 `Nearest(degrees)`: an angle inside the range is its own answer, and one past an end gets that end back.
 
 A range whose lowest angle is above its highest can't be made: the constructor refuses it, naming `MinDegrees`. A
-range of one angle, the same at both ends, can.
+range of one angle, the same at both ends, can. It says so itself, as `IsFixed`: an axis with such a range can't turn
+at all, as a head with no motor can't.
 
 Three more values sit beside it, for a head that moves on two axes. `AimAngles` is where a head faces, a pan and a
 tilt together. A pan's 0 is straight ahead and negative is left. A tilt's 0 is the installed home viewing angle,
@@ -99,6 +101,10 @@ and adds `CaptureAsync`, which takes one picture while the caller waits. A captu
 taken, the way an aim completes only once the motor has stopped. `ReadSceneLightAsync` judges how lit the scene is from
 one frame, while the caller waits, and answers a `SceneLight`: dark, light, or unknown. A frame it can't judge answers
 unknown, never an exception; only a module that can't give a frame fails, as a capture does.
+
+Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
+sensor: `ICamera.Parts` is the camera module and the head's position, in that order, as a list no reader can change.
+The service's fitting and the camera's shared tests ask it rather than writing the pair out.
 
 The picture comes back as a `CameraFrame`: the JPEG's bytes and `TakenAtUtc`, the moment it was taken. A real
 driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
@@ -180,8 +186,8 @@ the start, through `IQualifies` in `Qualification/`: a qualification whose token
 driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor its
 limits; they stay with the driver.
 
-Some drivers run work of their own the whole time, such as the real presence sensor's loops, which watch its radar
-and its heat sensor. Such a driver says so through `IStops`, in `Stopping/`, and its one method, `StopAsync`, ends that
+Some drivers have work of their own the stop must end, such as the real presence sensor's loops, which watch its radar
+and its heat sensor the whole time, or a still the real camera has in flight. Such a driver says so through `IStops`, in `Stopping/`, and its one method, `StopAsync`, ends that
 work and walks away when its token ends, even from hardware that hangs; a second stop does nothing more. The device
 service stops every driver that says so when the device stops, whether or not the driver proved itself at the start.
 
@@ -332,12 +338,12 @@ This is the place to look things up.
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `health` and `infrared` |
-| `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)` and `Nearest(degrees)` |
+| `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)`, `Nearest(degrees)` and `IsFixed`, whether the two are the same angle |
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `CaptureAsync(cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `CaptureAsync(cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
 | `Camera/SceneLight.cs` | How lit the scene is, as one frame shows it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
@@ -413,14 +419,17 @@ resource, and that a camera's picture is listed as `camera_frame`, a device's he
 reading as `infrared`.
 `AngleRangeTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and the home angle
 are allowed, and that one degree past either end is refused. It holds that a backwards range can't be made, and that
-`Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end.
+`Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end. It holds
+that a range of one angle is fixed, and that one with travel isn't, a single degree too.
 `AimReachTests`, beside it, works on a reach of pan -30 to 20 and tilt -10 to 25, lopsided so an axis read as the
 other would show. It holds that each corner and home are allowed, that one degree past each of the four ends is
 refused, and that each axis answers its own range. It also holds that `Home` is 0 on both axes, and that the pan
 travels as `pan` and the tilt as `tilt`.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
-leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `HotspotTests`
+leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `CameraPartsTests`
+holds that a camera's parts are the camera module and the head's position, in that order, and that no reader can
+change them. `HotspotTests`
 holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a column or
 a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It also
 holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
@@ -462,13 +471,15 @@ It holds that the outcomes are five and the controls two, each with the name wri
 
 It holds seven tools' names and five kinds of part: a camera, a presence sensor, a thermal sensor, a speaker and the
 infrared lights. The emulators have a pretend part for each of the first four, and a pretend hardware for the lights'
-driver. The device service serves six of the tools on the pretend parts, and the seventh, the lights', on the lights'
-driver. It names all thirteen of the camera's parts for their health, but only those five kinds of part have an
-interface, so the sonar, the microphones, the supplies, the frame store and the board link have none yet. The frame
-store answers for itself inside the device service, and the device service's register holds the rest as not monitored.
-The other tools of the plan's eighteen, such as listening, aren't named here yet. The name the agent will see has the
-device's name in front of it, such as `gate_camera_capture_frame`. Whether the longest device name and the longest
-tool name still fit 64 together isn't checked here, since the prefix is made by the framework's side of part 1.
+driver. The drivers hold a real one for three: the camera, the presence sensor and the lights. The device service serves
+six of the tools on the pretend parts by default, the camera's and the presence sensor's on their real drivers when a
+setting asks for them, and the seventh, the lights', always on the lights' driver. The contract names all thirteen
+of the camera's parts for their health, but only those five kinds of part have an interface, so the sonar, the
+microphones, the supplies, the frame store and the board link have none yet. The frame store answers for itself inside
+the device service, and the device service's register holds the rest as not monitored. The other tools of the plan's
+eighteen, such as listening, aren't named here yet. The name the agent will see has the device's name in front of it,
+such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name still fit 64 together
+isn't checked here, since the prefix is made by the framework's side of part 1.
 
 The head's contract is held by the pretend camera alone. What a real head does at power-on, whether it drifts while
 unpowered, and what reading its position costs on its bus aren't known: part 7 measures them on the bench, with its

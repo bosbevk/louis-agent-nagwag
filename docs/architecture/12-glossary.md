@@ -2,7 +2,7 @@
 
 ![The product's names: Orbi the wall disc and Eye the camera](diagrams/12-glossary.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 | Word | What it means |
 | --- | --- |
@@ -11,7 +11,7 @@
 | The brain | The agent and its host, on the main board. Earlier designs called it the Farm Brain and the site gateway |
 | The main board | The bigger board in the wall disc, planned as a Raspberry Pi 5 |
 | The siren's board | The Raspberry Pi Zero 2 W in the wall disc with the siren, the broker and the armed state |
-| Nagwag: Eye | Our own camera. Its moving ball holds the camera, one normal white light and, fitted last, the thermal sensor, all looking the same way. The tracking radar, the PIR, the Pi, the microphones and the speaker sit in the fixed box. The radar, the LD2450, wakes the Eye and points it. A strong light on top of its body is added last as N7.10. The PIR's driver is in the code. Not built: the ball with its light and thermal sensor, the fixed box with the LD2450, the microphones and the speaker, and the top light. There is no separate spotlight unit. Today's radar driver is for the LD2410C |
+| Nagwag: Eye | Our own camera. Its moving ball holds the camera, one normal white light and, fitted last, the thermal sensor, all looking the same way. The tracking radar, the PIR, the Pi, the microphones and the speaker sit in the fixed box. The radar, the LD2450, wakes the Eye and points it. A strong light on top of its body is added last as N7.10. The drivers for the camera and the PIR are in the code. Not built: the ball with its light and thermal sensor, the fixed box with the LD2450, the microphones and the speaker, and the top light. There is no separate spotlight unit. Today's radar driver is for the LD2410C |
 | The PIR, the heat sensor | The Eye's motion sensor in the fixed box. It feels warmth move across its view, so it says only that something moves, never what it is, and someone standing still reads as nothing. The code calls it the heat sensor (`HeatSensorWatch`, `HeatReading`), and so does record 0017. It is never the thermal sensor |
 | The thermal sensor | The heat camera fitted last in the Eye's ball, looking where the camera looks, which sees a warm person in full darkness. Record 0006 counts only this one as a working thermal sensor, never the PIR. The Eye's electronics parts list calls it the heat sensor. Not built yet |
 | The outside disc | The adapter that makes a wired detector or lamp you own a tool of the agent |

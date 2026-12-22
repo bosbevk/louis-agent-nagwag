@@ -12,6 +12,7 @@ using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.Messages.Gate.Holes.Arguments;
@@ -41,6 +42,9 @@ public sealed class ToolGate(
 {
     /// <summary>What stands between two parts named in one refusal.</summary>
     private const string PartSeparator = "; ";
+
+    /// <summary>What stands between two reasons in one line of the log.</summary>
+    private const string ReasonSeparator = ", ";
 
     /// <summary>The device's tools by the exact names they are served under, the only names a call may use.</summary>
     private static readonly FrozenDictionary<string, DeviceTool> ToolsByName =
@@ -135,7 +139,7 @@ public sealed class ToolGate(
     /// <summary>
     /// Answers a call its tool didn't finish: the caller's own cancellation goes back as theirs, arguments that
     /// couldn't be read are the caller's to check, a change of state is answered "ask again" for an action bound to
-    /// its state, and anything else is logged here and leaves as one fixed failure.
+    /// its state whose needs are still met, and anything else is logged here and leaves as one fixed failure.
     /// </summary>
     private CallToolResult Settle(
         DeviceTool tool,
@@ -159,30 +163,50 @@ public sealed class ToolGate(
         }
 
         // The camera left the state the call was let in under, and the caller still waits for an answer. Only an action
-        // bound to that state's lease was cut off by it; a never-stale one, such as the lights' off, failed on its own.
-        if (permissions.LeaseBound.Contains(action) && ticket.IsEndedBy(failure))
+        // bound to that state's lease is cut off by it; a never-stale one, such as the lights' off, failed on its own.
+        // A part's fault is in the register before the state it brings can end the lease, so the lease is asked first
+        // and the parts after it: with every need still met the state alone cut the call off, and asking again can
+        // work; with one unmet the call failed, and the gate would refuse it again.
+        var stateEnded = permissions.LeaseBound.Contains(action) && ticket.IsEndedBy(failure);
+        IReadOnlyList<PartHealth> down = stateEnded ? FailingPartsOf(action) : [];
+        if (stateEnded && down.Count == 0)
         {
             var cutOff = new CallCutOffHoles(tool.Wire(), ticket.State);
             logger.LogInformation("{CutOff}", MessageText.Format(GateLogMessage.CallCutOff, cutOff));
             return Refusal(MessageText.Template(GateToolMessage.StateChangedDuringCall));
         }
 
-        logger.LogWarning("{Failed}", FailureInWords(tool, failure));
+        logger.LogWarning("{Failed}", FailureInWords(tool, failure, down));
         throw new ToolFailedException();
     }
 
-    /// <summary>A failure as the device's own log keeps it: a part's by its code, any other cleaned.</summary>
-    private static string FailureInWords(DeviceTool tool, Exception failure)
+    /// <summary>
+    /// A failure as the device's own log keeps it: by its part's code when a part failed, missed its deadline or went
+    /// down as the call was cut off, any other cleaned.
+    /// </summary>
+    private static string FailureInWords(DeviceTool tool, Exception failure, IReadOnlyList<PartHealth> down)
     {
-        if (failure is PartFailedException partFailed)
+        var code = failure switch
         {
-            var part = new ToolPartFailedHoles(tool.Wire(), partFailed.Reason.Wire());
+            PartFailedException partFailed => partFailed.Reason.Wire(),
+            DriverTimedOutException => PartReason.DriverTimedOut.Wire(),
+            // A bare cancellation names no part, so the parts that went down say why.
+            OperationCanceledException when down.Count > 0 => ReasonsInWords(down),
+            _ => null
+        };
+        if (code is not null)
+        {
+            var part = new ToolPartFailedHoles(tool.Wire(), code);
             return MessageText.Format(GateLogMessage.ToolPartFailed, part);
         }
 
         var failed = new ToolFailedHoles(tool.Wire(), DiagnosticText.From(failure));
         return MessageText.Format(GateLogMessage.ToolFailed, failed);
     }
+
+    /// <summary>Why these parts are down, each reason's code once.</summary>
+    private static string ReasonsInWords(IReadOnlyList<PartHealth> down) =>
+        string.Join(ReasonSeparator, down.Select(health => health.Reason!.Value.Wire()).Distinct());
 
     /// <summary>
     /// Why this call of the tool can't run now: its state doesn't allow the action, or a part the action needs isn't
@@ -199,14 +223,20 @@ public sealed class ToolGate(
             return Refusal(MessageText.Format(GateToolMessage.StateRefused, notNow));
         }
 
-        // The register alone says whether a need is met; a need it calls unmet names each of its parts, with why.
-        var failing = ActionNeeds.For(action).Select(register.Check).SelectMany(check => check.Failing).ToList();
+        var failing = FailingPartsOf(action);
         if (failing.Count == 0)
             return null;
 
         var notOk = new PartsNotOkHoles(tool.Wire(), PartsInWords(failing));
         return Refusal(MessageText.Format(GateToolMessage.PartsNotOk, notOk));
     }
+
+    /// <summary>
+    /// The parts that leave a need of this action unmet now, each with why; none when every need is met. The register
+    /// alone says whether a need is met.
+    /// </summary>
+    private IReadOnlyList<PartHealth> FailingPartsOf(DeviceAction action) =>
+        [.. ActionNeeds.For(action).Select(register.Check).SelectMany(check => check.Failing)];
 
     /// <summary>
     /// The parts that fail an action's needs, each with how it is and why, as the gate and the controller's lights

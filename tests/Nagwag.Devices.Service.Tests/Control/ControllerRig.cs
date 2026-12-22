@@ -105,15 +105,15 @@ internal sealed class ControllerRig : IAsyncDisposable
         var calls = new PartCalls(Register, Overdue);
         var range = Options.Create(new CameraOptions());
         var head = new HeadTurns(camera, Work, calls, range);
-        var sweep = new Sweep(head, range, options, Clock);
-        var ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);
+        var sweep = new Sweep(head, options, Clock);
+        Ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);
 
         // The lights, when fitted, are reached only through their one turn, and the scene through the camera's work.
         ControllerLights? controllerLights = null;
         if (lights is not null)
         {
             Turn = new LightsTurn(lights.Driver, calls, States, TurnLogger);
-            var scenes = new SceneReads(camera, Work, calls, ScenesLogger);
+            var scenes = new SceneReads(camera, Work, calls, range, ScenesLogger);
             controllerLights = new ControllerLights(Turn, scenes, Register, LightsLogger);
         }
 
@@ -124,7 +124,7 @@ internal sealed class ControllerRig : IAsyncDisposable
             Presence, evidence, calls, Register, States, Queue, options, presenceOptions, Clock, SamplerLogger);
         var reader = new FlowReader(Flow, Queue, Clock, FlowLogger);
         _controller = new CameraController(
-            Signal, States, Ledger, Register, Queue, actions, ongoing, sampler, reader, Logger);
+            Signal, States, Ledger, Register, Queue, actions, Ongoing, sampler, reader, Logger);
     }
 
     /// <summary>
@@ -136,6 +136,17 @@ internal sealed class ControllerRig : IAsyncDisposable
         var clock = new FakeTimeProvider(NineAtNight);
         var lights = await RigLights.QualifiedAsync(clock, lockedOut);
         return new ControllerRig(camera ?? new PretendCamera(), clock, lights);
+    }
+
+    /// <summary>
+    /// The controller's lights a second time, over the rig's own turn, camera, register and loggers, entered by the
+    /// test alone, so it can hand them a ticket of its own and await the work they hand back.
+    /// </summary>
+    public ControllerLights LightsOutsideTheController()
+    {
+        var calls = new PartCalls(Register, Overdue);
+        var scenes = new SceneReads(Camera, Work, calls, Options.Create(new CameraOptions()), ScenesLogger);
+        return new ControllerLights(Turn!, scenes, Register, LightsLogger);
     }
 
     /// <summary>The lights fitted, or none.</summary>
@@ -185,6 +196,9 @@ internal sealed class ControllerRig : IAsyncDisposable
 
     /// <summary>What the controller logged.</summary>
     public RecordingLogger<CameraController> Logger { get; } = new();
+
+    /// <summary>The controller's ongoing work, so a test can wait for its end.</summary>
+    public OngoingWork Ongoing { get; }
 
     /// <summary>What the controller's ongoing work logged.</summary>
     public RecordingLogger<OngoingWork> WorkLogger { get; } = new();

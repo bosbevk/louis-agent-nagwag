@@ -308,7 +308,10 @@ brass inserts M2.5 x 4, 3.5 across; stainless 304 screws; and copper tape for th
 
 Every part has its own holder and every holder its own spot, and each has a bench holder so it can be tried on the
 bench before it goes into the housing. Every bench holder is one solid and fits the bed. Only the
-PIR's has been checked in the model against the part it holds.
+PIR's has been checked in the model against the part it holds. The motors are held only inside bigger pieces, the
+turning plate and the ball, so a bare SER0047 on the table has [a bench holder of its own](motor-bench-holder/README.md), with a
+pointer and a scale of degrees. [The clip](motor-probe-clip/README.md) that holds a temperature probe against a bare SER0047 fits
+that holder, and neither the plate nor the ball. Both are drafts, and neither has been printed.
 
 ![The bench holders, each with its part](pictures/pipe-bench-holders.png)
 
@@ -650,6 +653,8 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 | `tools/checker/` | the checker's C# source, its project and `build.sh`; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
 | `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7` and `9c428e487b7f84c7`, all built on Louis's Windows machine |
 | `pictures/` | the look pictures and the plain renders |
+| `motor-probe-clip/` | the bench clip that holds a temperature probe against each SER0047, [with its own source, print file and checks](motor-probe-clip/README.md) |
+| `motor-bench-holder/` | the bench holder for one bare SER0047, with a pointer and an angle scale, [with its own source, print files and checks](motor-bench-holder/README.md) |
 | `archive/infrared-prototype/` | the first, infrared casing, [kept as a record](archive/infrared-prototype/README.md) |
 
 The checker runs as `check <the cut folder> <the b7 folder> <jobs>`, where the jobs are any of `manifest`, `solids`,

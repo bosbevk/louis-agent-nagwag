@@ -14,6 +14,12 @@ public sealed record CameraOptions
     /// <summary>Where the settings sit in the program's configuration.</summary>
     public const string Section = "Camera";
 
+    /// <summary>The key that sets how long a picture or a scene read may take.</summary>
+    public const string CaptureDeadlineKey = $"{Section}:{nameof(CaptureDeadline)}";
+
+    /// <summary>The key that sets how long an aim may take.</summary>
+    public const string AimDeadlineKey = $"{Section}:{nameof(AimDeadline)}";
+
     /// <summary>How far the camera may pan, left to right.</summary>
     public AngleRangeOptions Pan { get; init; } = new();
 
@@ -21,10 +27,22 @@ public sealed record CameraOptions
     public AngleRangeOptions Tilt { get; init; } = new();
 
     /// <summary>
-    /// The two ranges these settings allow, as one reach, read apart from the camera's own. A method, so the strict
-    /// binding never takes it for a key.
+    /// How long a picture or a scene read may take before its caller is let go and the module marked down. Provisional
+    /// until the camera's first bench run measures a capture.
     /// </summary>
-    public AimReach ToReach() => new(Pan.ToRange(), Tilt.ToRange());
+    public TimeSpan CaptureDeadline { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// How long an aim may take, a caller's or the controller's own, before its caller is let go and the head marked
+    /// down. Provisional until a head with a motor is measured.
+    /// </summary>
+    public TimeSpan AimDeadline { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// The two ranges in force on a camera with this reach: each axis's settings kept within what that axis can turn,
+    /// so they never come out wider than the camera's own. A method, so the strict binding never takes it for a key.
+    /// </summary>
+    public AimReach Within(AimReach reach) => new(Pan.Within(reach.Pan), Tilt.Within(reach.Tilt));
 
     /// <summary>
     /// Adds these settings to a program, bound from their section strictly: a key under it that no setting has stops

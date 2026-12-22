@@ -7,6 +7,12 @@ public sealed record OrderlyStopOptions
     /// <summary>Where the settings sit in the program's configuration.</summary>
     public const string Section = "OrderlyStop";
 
-    /// <summary>How long the lights' stop and the abandoned attempts are waited for, together, and no longer.</summary>
+    /// <summary>The key that sets how long the device's own stop may take.</summary>
+    public const string DeadlineKey = $"{Section}:{nameof(Deadline)}";
+
+    /// <summary>
+    /// How long the lights' stop, the drivers' stops and the abandoned attempts are waited for, together, and no
+    /// longer.
+    /// </summary>
     public TimeSpan Deadline { get; init; } = TimeSpan.FromSeconds(10);
 }

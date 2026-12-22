@@ -36,7 +36,7 @@ internal static class StartAndStop
         services.AddSingleton(provider => new OrderlyStop(
             provider.GetRequiredService<LightsInhibit>(), provider.GetService<IInfraredLights>(), stopping(provider),
             provider.GetRequiredService<StartupQualification>(), provider.GetRequiredService<PartCalls>(),
-            provider.GetRequiredService<IOptions<OrderlyStopOptions>>(), provider.GetRequiredService<TimeProvider>(),
-            provider.GetRequiredService<ILogger<OrderlyStop>>()));
+            provider.GetRequiredService<HealthRegister>(), provider.GetRequiredService<IOptions<OrderlyStopOptions>>(),
+            provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<OrderlyStop>>()));
     }
 }

@@ -25,13 +25,13 @@ maker's figure was found, so it is measured on the bench.
 | Pi Zero 2 W | its own 5 V micro-USB pack | the maker asks for a 5 V 2.5 A supply | |
 | Camera Module 3, standard | the Pi, through the ribbon | not found | the camera socket |
 | HC-SR501 motion sensor | the Pi's 5 V | under 0.05 mA, by the shop | GPIO23 |
-| LD2410C radar | the Pi's 5 V | about 80 mA on average, by the shop | GPIO24 for its output; GPIO14 and 15 planned for its serial line, which stays [disconnected until its labels and level are verified](#pir-and-radar-pin-plan) |
+| LD2410C radar | the Pi's 5 V | about 80 mA on average, by the shop | GPIO24 for its output; GPIO14 and 15 planned for its serial line, of which [only TX is joined, once checked](#pir-and-radar-pin-plan) |
 | Thermal camera, 80 by 62 | the Pi's 5 V | 61 mA | GPIO7, 9, 10 and 11 for its data, GPIO2 and 3, reset on GPIO16, ready on GPIO5 |
 | Microphone board and speaker | the Pi's 5 V | not found | GPIO18 to 21 for sound, GPIO2 and 3, its button on GPIO17, its own lamps on GPIO10 and 11 |
 | White light, four LEDs on their driver | the 24 V pack | about 0.45 A at 24 V, 10 to 11 W | command on GPIO27, heartbeat on GPIO22, inhibit on GPIO26, the switch's read-back on GPIO6, the latch's read-back on GPIO25 |
 | Current sensor, in the light driver's minus wire | the Pi's 3.3 V | about 1 mA | GPIO2 and 3, address 0x41 |
 | Two temperature probes, one on the LED plate and one beside the camera | the Pi's 3.3 V | about 1.5 mA each | GPIO4, shared, each by its own number |
-| Two motors | the 24 V pack, through their own 5 V converter | 0.8 A each when stuck, 1.6 A at 5 V | GPIO12 and 13 |
+| Two motors | the 24 V pack, through their own 5 V converter | 0.8 A each when stuck at 4.8 V, about 1.76 A for both at 5 V | GPIO12 and 13 |
 | Motor angle reader | the Pi's 3.3 V | under 1 mA | GPIO2 and 3, address 0x48 |
 
 **No two parts want the same pin**, except where sharing is meant to work. GPIO2 and 3 are one shared line where each
@@ -111,9 +111,12 @@ leg (anode) and negative leg (cathode) with its documentation and a diode tester
 This is a proposed later bench connection. It doesn't need the infrared desk demo above.
 Have the actual board markings, supply specifications, and output voltage checked before attaching
 either signal to the Pi. The radar manual has conflicting signal positions. Use verified labels on
-the actual board instead of counting pins or trusting wire colour. Leave radar TX and RX disconnected
-and insulated separately until their labels and their voltage level are verified. The pins planned for them, GPIO14 and
-GPIO15, are in [the table above](#the-whole-eye-on-one-page) and nothing is wired to them yet.
+the actual board instead of trusting wire colour. TX is the end pin furthest from VCC, by the printed label.
+
+**On the bench, only the radar's TX is joined.** It goes to GPIO15 (pin 10) through its own 1 kΩ, and only after its level
+reads 3.0 to 3.6 V on the radar's side. With no meter it is joined only on Louis's word, on the bench Pi alone, and
+recorded as "TX level not measured". The radar's RX and the Pi's pin 8 (GPIO14) stay empty, because our software never
+writes to the radar. [Connect the motion sensor and the radar](connect-the-pir-and-radar.md) has the steps, in order.
 
 ![Rear view showing the PIR below the lens, radar to its right and both 1 kΩ resistors inline in the proposed OUT wires near the Pi on the lid](rear-faceplate-sensor-wires.png)
 
@@ -127,6 +130,8 @@ A 1 kΩ resistor is a small cylinder with a wire leg at each end. One leg joins 
 | PIR GND and radar GND | 9 (ground) | Two wires from an insulated split |
 | PIR OUT | 16 (GPIO23) | Through its own 1 kΩ resistor |
 | Radar OUT | 18 (GPIO24) | Through its own 1 kΩ resistor |
+| Radar TX | 10 (GPIO15) | Through its own 1 kΩ resistor, last of all |
+| Radar RX | none | Left empty |
 
 **Make both splits on a solderless breadboard.** Use three holes on the A–E side of one row
 for each split. With the breadboard disconnected from everything, use a multimeter in continuity
@@ -143,9 +148,12 @@ fit the proper header first. Keep both OUT leads disconnected during this power 
 
 ![Three jumper leads connect in row 12 for 5 V and three in row 17 for ground](sensor-power-breadboard-split.png)
 
-Before connection, have a technician check each OUT with an oscilloscope at startup, idle, detection and shutdown. A meter can miss spikes. Confirm 3.3 V logic compatibility and check that the sensor cannot feed current back into an unpowered Pi. A 1 kΩ resistor does not convert voltage. Leave any unverified OUT disconnected. Verify that the
-Pi pins are configured as inputs and that the one supply can handle simultaneous startup with the camera.
-The firmware does not yet assign these inputs. GPIO18, at physical pin 12, remains reserved for audio.
+For the finished Eye, have a technician check each OUT and TX with an oscilloscope at startup, idle, detection and
+shutdown, since a meter can miss spikes. **That check isn't done.** On the bench, each OUT and TX is read with a meter, at
+3.6 V at most, before it meets the Pi. A 1 kΩ resistor doesn't convert voltage; it only limits a fault's current. Both
+sensors take their 5 V from the Pi, so pulling the Pi's plug turns them off too. Verify that the one supply can handle
+simultaneous startup with the camera. The device service opens GPIO23 and GPIO24 as inputs with the Pi's pull-up, so a cut
+wire reads as detected. GPIO18, at physical pin 12, remains reserved for audio.
 
 ## Electrical review before integration
 
@@ -177,8 +185,9 @@ recommends 5 V at 2.5 A, and the light's logic takes a little from the Pi's 5 V 
 current at simultaneous camera, processor, sensor, audio and light peaks, start-up included. Check the wiring, strain
 relief, supply isolation, backfeed, polarity and short-circuit protection.
 
-**The sensors.** Leave the PIR and [radar](https://www.hlktech.net/index.php?id=65) outputs disconnected until their exact
-revisions, pinouts, supply voltages, output levels and GPIO compatibility are verified.
+**The sensors.** Before the finished Eye is built, the PIR's and [radar's](https://www.hlktech.net/index.php?id=65) exact
+revisions, pinouts, supply voltages, output levels and GPIO compatibility are verified. The bench goes by
+[the pin plan above](#pir-and-radar-pin-plan).
 
 ### The infrared illuminator
 

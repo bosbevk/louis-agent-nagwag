@@ -41,6 +41,9 @@ Nagwag's docs are in `docs/`. Six stops come first.
    Beside each sentence of a decision record that runs ahead of the code, write "Not built yet" and what builds it.
    When words Louis approved collide with a sentence already in a record, keep the approved words exactly, fit the
    old sentence only as far as it must change to read with them, and list each fit, before and after, in the hand-back.
+   Prove the words exact: join each from its source and find it with `grep -F` in the record, byte for byte. When
+   they give a rule a new end, a sentence elsewhere still true today but false once that end comes, as in *What it
+   costs*, stays as it is, and the hand-back names it for the commit that brings the end.
    Where a record or a summary needs a rule's conditions again, point at the rule and name only what it adds, never
    a copied list ([the docs rules](../../rules/docs.md#decision-records)).
 7. **Show it** before and after, with the facts list ticked off.

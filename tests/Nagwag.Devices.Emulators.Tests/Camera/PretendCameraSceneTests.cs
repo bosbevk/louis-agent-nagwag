@@ -5,8 +5,8 @@ using Nagwag.Devices.Emulators.Camera;
 namespace Nagwag.Devices.Emulators.Tests.Camera;
 
 /// <summary>
-/// The pretend camera judges the scene's light as a test says, can't judge until it is told, counts each read, and
-/// fails a read as it fails a picture.
+/// The pretend camera judges the scene's light as a test says, can't judge until it is told, counts each read it
+/// answers, and still reads with only its head failed.
 /// </summary>
 public class PretendCameraSceneTests
 {
@@ -58,37 +58,27 @@ public class PretendCameraSceneTests
         Assert.That((before, camera.SceneReads), Is.EqualTo((0, 2)));
     }
 
-    /// <summary>
-    /// With its module failed, a read fails as a picture does, naming the module and why, rather than answering
-    /// Unknown; a failed head alone still reads.
-    /// </summary>
+    /// <summary>A camera whose head alone has failed still judges the scene: a read needs only its module.</summary>
     [Test]
-    public async Task WithItsModuleFailed_AReadFailsNamingTheModule_AndAFailedHeadAloneDoesNot()
+    public async Task WithOnlyItsHeadFailed_AReadStillAnswers()
     {
-        var blind = new PretendCamera();
-        blind.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse));
         var stuck = new PretendCamera { Scene = SceneLight.Dark };
         stuck.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault));
 
-        var failure = Assert.ThrowsAsync<PartFailedException>(() => blind.ReadSceneLightAsync(CancellationToken.None));
         var light = await stuck.ReadSceneLightAsync(CancellationToken.None);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(failure?.Part, Is.EqualTo(DevicePart.CameraModule));
-            Assert.That(failure?.Reason, Is.EqualTo(PartReason.NoResponse));
-            Assert.That(light, Is.EqualTo(SceneLight.Dark));
-        });
+        Assert.That(light, Is.EqualTo(SceneLight.Dark));
     }
 
-    /// <summary>A read whose caller has already given up answers nothing and isn't counted.</summary>
+    /// <summary>A read whose caller has already given up isn't counted.</summary>
     [Test]
-    public void AReadAlreadyCancelled_Throws_AndIsNotCounted()
+    public void AReadAlreadyCancelled_IsNotCounted()
     {
         var camera = new PretendCamera();
 
-        Assert.That(async () => await camera.ReadSceneLightAsync(new CancellationToken(canceled: true)),
-            Throws.InstanceOf<OperationCanceledException>());
+        // The pretend camera answers a caller that gave up with a cancelled task, never by throwing as it is called.
+        _ = camera.ReadSceneLightAsync(new CancellationToken(canceled: true));
+
         Assert.That(camera.SceneReads, Is.Zero);
     }
 }

@@ -20,9 +20,12 @@
     <PackageReference Include="System.IO.Ports" />
   </ItemGroup>
 
-  <!-- The safety loop and its watchdog are the driver's own parts, tested on the fake clock by the driver's tests. -->
+  <!-- The safety loop and its watchdog are the driver's own parts, tested on the fake clock by the driver's tests. The
+       camera adapter's child is started through an internal factory, which the unit tests fill with a double and the
+       integration tests with the stand-in program's path. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Devices.Drivers.Tests" />
+    <InternalsVisibleTo Include="Nagwag.Devices.Drivers.IntegrationTests" />
   </ItemGroup>
 
 </Project>

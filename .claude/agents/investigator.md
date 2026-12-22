@@ -1,7 +1,7 @@
 ---
 name: investigator
 description: Investigates a finding in Nagwag, a design question with options, by researching the codebase, Nagwag's records and Louis's picks, and the field's best practice, a board's data sheet and a South African shop included, before recommending one. Use for the investigate-a-finding procedure when a session hands it a finding as a subagent, not for building, reviewing code or general research.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 skills:
   - investigate-a-finding

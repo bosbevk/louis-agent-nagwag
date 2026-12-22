@@ -1,0 +1,361 @@
+# The motors' switch, on the bench
+
+> **How-to.** Build the switch that cuts the motors' 5 V when the head's driver stops, and check it before a motor is
+> joined: its parts, every hole they go in, the order to build it in, and the checks. **Elsewhere:** why it is this circuit
+> is in [the pick](../records/decisions/n7.7-h1-switch.md); the rest of the bench is in
+> [the bench motor kit](../bench-motor-kit.md).
+
+![The motors' switch at a glance: the heartbeat, the timer, the gate, the switch and its read-back](diagrams/motor-switch-overview.svg)
+
+> **Revision C.** The electronics reviewer found the circuit of revision A sound, and its parts may be bought on
+> Louis's word. **He has passed it for building, and for power with no motor joined. No motor is joined until C1 to C7 have
+> passed, C6a among them, and turning one waits for Louis's word that day.** Record 0004 says that the switch opens
+> "within about half a second", and the drawn circuit, about 0.6 s in the middle and 0.92 s at the extremes, doesn't fit
+> those words. One second is proposed. He said yes to it on 22 December 2026, before
+> [the heat](../records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) was corrected, and he is asked again on 23 December.
+> **No motor is joined before he has answered.** Nothing here has been built or measured.
+
+The head's driver taps GPIO8 at the end of every pass of its loop. Each tap restarts a timer. While the timer runs, the
+motors have power. When the taps stop, because the program died, hung or lost its Pi, the timer runs out in about half a
+second and the motors go dead. Nothing in the Pi has to work for that to happen.
+
+[The full drawing](schematic.pdf) comes from `motor-switch.kicad_sch`.
+
+**You need** the parts below, a multimeter, a small screwdriver, a box of short breadboard links, jumper wires, heat-shrink
+and tape. **Without a multimeter, don't start.**
+
+## The parts
+
+| Name | Part | How to know it |
+|---|---|---|
+| U1 | 74HCT4538E, the timer | 16 legs, a notch at the pin 1 end |
+| Q1 | IRFZ44, the switch | three legs and a metal tab. Print towards you: G, D, S |
+| Q2 | 2N7000 | small, black. **Flat side towards you: S, G, D** |
+| Q3 | BC327-40 | the same shape. **Flat side towards you: C, B, E** |
+| R1 | 2.2 kΩ | |
+| R2, R6, R7, R12, R13 | 10 kΩ, five | Louis has them |
+| R3, R4 | 750 kΩ 1% | the two that set the time |
+| R5, R15 | 470 Ω | |
+| R8, R10, R11 | 100 kΩ | |
+| R9 | 47 kΩ | |
+| R14 | 220 Ω | |
+| C1 | 100 µF | the stripe is the minus leg |
+| C2 | 100 nF | small. **104 is printed on it.** Not to be swapped with C10 |
+| C3, C6 | 1 µF film | read the letter after the value: J is 5%, K is 10%, M is 20% |
+| C4 | 470 nF film | |
+| C5 | 470 µF 16 V | on the motors' board, stripe on blue |
+| C10 | 1 nF | small. **102 is printed on it** |
+| D1 | 12 V zener, BZX83C12 | **looks the same as D2. Read the print** |
+| D2 | 5.6 V zener, BZX79C5V6 | |
+| D3 | red LED | the longer leg is the plus |
+| D4 | 1N4007 | |
+| J4 | three-way screw terminal | spreads the switched 5 V, so no screw holds more than three things |
+
+R2, R6, R7, R12 and R13 can be ordinary 5% parts: at 5% the sense pin sees 2.3 to 2.7 V, which still reads high. By their
+bands they are brown, black, orange on a four-band one, or brown, black, black, red on a five-band one. R3 and R4 must be 1%,
+since the time rests on them. **If a film capacitor says M, stop and ask:** the time marks on this page are for J and K.
+
+Two more three-way screw terminals hold Q1 and R7.
+
+## Which hole each leg goes in
+
+The switch has a small breadboard of its own, 30 rows. "Left 8" means any free hole of row 8 on the left half, a to e,
+since those five are joined. "Right 8" is f to j. The chip sits over the middle with **pin 1 in e5 and pin 16 in f5**, its
+notch towards row 1. With row 1 at the top, the flat sides of Q2 and Q3 both face the middle of the board.
+
+The left red rail is the converter's 5 V, always on. Both blue rails are ground, joined by one wire. **The right red rail
+stays empty, with tape over it.**
+
+| Part | From | To |
+|---|---|---|
+| R1 2.2 kΩ | left 15 | left 8 |
+| R2 10 kΩ | left 8 | left blue |
+| C10 1 nF | left 8 | left blue |
+| R3 750 kΩ | left 6 | left red |
+| R4 750 kΩ | left 6 | left red |
+| C3 1 µF | left 3 | left 1 |
+| C6 1 µF | right 3 | right 1 |
+| D4 1N4007 | band end, right 5 | right 3 |
+| R5 470 Ω | right 5 | right blue |
+| C1 100 µF | plus, left red | stripe, left blue |
+| C2 100 nF | left red, beside row 5 | left blue |
+| R6 10 kΩ | left 10 | left blue |
+| Q2 2N7000 | S right 16, G right 17, D right 18 | |
+| R8 100 kΩ | right 18 | right 22 |
+| Q3 BC327-40 | C right 21, B right 22, E right 23 | |
+| R9 47 kΩ | right 22 | right 26 |
+| C4 470 nF | right 29 | right 27 |
+| R11 100 kΩ | right 29 | right blue |
+| D1 12 V zener | band end, right 21 | left 21 |
+| D2 5.6 V zener | band end, left 21 | left 25 |
+| R12 10 kΩ | left 21 | left 17 |
+| R13 10 kΩ | left 17 | left blue |
+| R14 220 Ω, **in step 6** | left 27 | left blue |
+| R15 470 Ω, **in step 6** | left 27 | left 23 |
+| D3 LED | long leg, left 23 | short leg, left 24 |
+
+**The short links on the board, 25 of them.** Use stiff ready-bent links, so nothing loops up to be snagged. Where none is
+long enough, a jumper wire does.
+
+| From | To |
+|---|---|
+| left 6 | left 3 |
+| left 3 | right 3 |
+| left 7, left 9, right 5, right 10 | left red, one link each |
+| left 9 | left 7 |
+| right 5 | right 10 |
+| left 1, left 5, left 12, left 24, left 25 | left blue, one link each |
+| left 5 | left 1 |
+| right 1, right 6, right 8, right 9, right 16, right 27 | right blue, one link each |
+| left 10 | right 17 |
+| right 21 | right 29 |
+| right 23 | right 26 |
+| left 21 | left 27 |
+| left blue | right blue |
+
+Left 11, right 7, right 11 and right 12 hold a chip leg and nothing else. **The links left 9 to left 7, right 5 to right 10
+and left 5 to left 1 look like extras, and they aren't.** Each gives a chip leg a second way to its supply or ground. If
+left 9 came loose on its own, that leg could pick up hum from the mains and hold the motors on with the driver dead.
+
+## Off the breadboard
+
+**Q1 lives in a three-way screw terminal**, not in the breadboard, because it carries the motors' current and its gate
+must never hang loose. Spread its legs gently to fit. R10 goes in the same two screws as G and S. Slip heat-shrink or
+tape over its legs first, so only the tips inside the screws are bare: they pass over D. The metal tab is joined to D, so nothing may touch it.
+
+**R7 goes straight into the converter's IN+ screw**, beside the wire from the pack. Its other leg goes in the first way
+of a second screw terminal. Slip heat-shrink over R7 and its bare leg. This is what keeps the 24 V off the breadboard.
+
+**J4 is the third screw terminal.** Its first two ways carry the switched 5 V from Q1. Its third stays empty.
+
+| From | To | Wire |
+|---|---|---|
+| converter OUT+ | Q1's D screw | two jumpers side by side |
+| converter OUT+ | switch board, left red | one jumper |
+| converter OUT− | motors' board, blue | two jumpers side by side |
+| motors' board, blue | switch board, left blue | one jumper |
+| Q1's S screw | J4, first way | one stiff link |
+| J4, first way | J4, second way | one stiff link |
+| J4, second way | motors' board, red | two jumpers side by side |
+| J4, first way | switch board, left 21 | one jumper |
+| Q1's G screw | switch board, right 21 | one jumper |
+| R7's screw terminal | switch board, right 26 | one jumper, marked "24 V through R7" |
+| Pi pin 34, ground | motors' board, blue | pin to socket |
+| Pi pin 25, ground | switch board, right blue | pin to socket, beside the next one |
+| Pi pin 24, GPIO8 | switch board, left 15 | pin to socket, 20 cm or less, beside pin 25's ground wire and **never beside a motor's wire** |
+| Pi pin 22, GPIO25 | switch board, left 17 | pin to socket |
+
+These three pictures show the same wires, each on a line of its own. Where a screw or a rail is named twice, it is the
+same one.
+
+![The power wires, each on its own line: OUT plus to Q1's D, OUT plus to the switch board's left red, IN plus through R7 to right 26, and OUT minus to the motors' blue rail](diagrams/motor-switch-power-wires.svg)
+
+![The switched 5 V and the gate, each on its own line: Q1's S to J4's first way, on to its second way and the motors' red rail, J4's first way to left 21, and right 21 to Q1's G](diagrams/motor-switch-switched-wires.svg)
+
+![The Pi's four wires, each on its own line: pin 34 to the motors' blue rail, pin 25 to right blue, pin 24 to left 15 and pin 22 to left 17](diagrams/motor-switch-pi-wires.svg)
+
+Tug every wire in a screw. One that moves goes in again. The motors' red rail is fed only through Q1. Take away any wire
+from the converter straight to it.
+
+## Build it, in this order
+
+**"Pack out" means the 24 V pack is out of the wall.** It is out for every step here but 2 and 9, which say when it goes
+in. The Pi's plug is out from step 2 to the end of step 11. **Nothing on this page is soldered.** The meter's tips don't fit
+the breadboard's holes, so touch a bare leg of a part in that row, or push a pin-to-pin jumper into a free hole of that row
+or rail. Never let a tip touch two rows at once. **If a reading isn't what the table says:** pack out, look for a loose leg or
+one in the wrong row, and read again. Still wrong: stop and ask. Don't go on.
+
+1. **The Pi, by the session.** Nothing but the driver may tap GPIO8, and SPI does when it is on. With the service stopped:
+
+   | Type | It must say |
+   |---|---|
+   | `tr -d '\0' < /proc/device-tree/soc/spi@7e204000/status; echo` | `disabled` |
+   | `ls /dev/spidev*` | no such file |
+   | `gpioinfo -c gpiochip0 8` | no consumer named |
+
+   Any other answer stops the build. `pinctrl get 8` isn't the check: on this Pi, SPI's pin shows as a plain output there.
+2. **The converter.** Do steps 1 and 2 of [the kit's stage 1](../bench-motor-kit.md#stage-1-the-supply-alone-with-todays-parts):
+   the pack's plus by meter, then 5.0 V, checked by meter as well as its display. It leaves the factory near 20 V, and the timer
+   dies above 7. Pack out. Then take every wire out of its OUT screws, and take every wire of the motors' board off
+   the Pi. Pin 34's goes back in step 11, and the angle reader's after it. If the probes were already joined,
+   pins 17 and 7 go back last, by [the kit's Checks 1 and 2](../bench-motor-kit.md#joining-the-two-probes).
+3. **Measure R3, R4 and R7 before they go in.** R3 and R4: 735 to 765 kΩ each. R7: 9.5 to 10.5 kΩ. One outside that
+   isn't used. Read the letters on C3 and C6, and the print on D1 and D2.
+4. **Build the switch board** from the two tables, all but **the chip**, R14 and R15. No wire leaves the board yet. Keep the
+   middle of rows 5 to 12 clear, since the chip goes there in step 7. The three wires that cross it, right 5 and right 10 to
+   left red and left 10 to right 17, are jumper wires laid round that place. R3 and R4 each keep their own two holes. **One trap:**
+   don't move both resistors into a screw terminal with one wire. If that wire came loose, the switch would stay shut.
+5. **The diodes, with the meter on its diode mark.** The chip isn't in yet, because it would hide D4. This is the
+   only time a meter can see D2 the wrong way round, because R14 hides it later.
+
+   | Red probe | Black probe | Must read | If it reads the other way |
+   |---|---|---|---|
+   | left 21 | left blue | nothing, or well over 1 V | about 0.7 V: D2 is backwards |
+   | left 21 | right 21 | 0.5 to 0.8 V | nothing: D1 is backwards |
+   | left 6 | left red | 0.4 to 0.8 V | nothing: D4 is backwards |
+
+6. **Put R14 and R15 in, and read these.** The meter is on ohms, and the chip still isn't in.
+
+   | Between | Must read | What it proves |
+   |---|---|---|
+   | left red and left blue | about 470 Ω, never a beep | no short |
+   | left red (red probe) and left 6 | about 375 kΩ, once it settles | both timing resistors. **Over 500 kΩ means one is loose** |
+   | left 15 and left 8 | about 2.2 kΩ | R1 |
+   | left 8 and left blue | about 10 kΩ | R2, and C10 not shorted |
+   | left 10 and left blue | about 10 kΩ | R6 |
+   | left 17 and left blue | about 5 kΩ | R12 and R13. **10 kΩ means one is loose** |
+   | left 21 and left blue | 205 to 235 Ω | R14 |
+   | right 21 (red probe) and left 21 | about 100 kΩ | R11, and D1 not shorted |
+   | right 22 (red probe) and right 26 | about 47 kΩ | R9. A loose R9 might hold the motors on |
+   | right 22 (red probe) and right 18 | about 100 kΩ | R8 |
+
+7. **Now the chip.** Touch bare earthed metal first, such as a tap. Straighten its legs, set the notch towards row 1, and press
+   it in. Look along both its sides: **all 16 legs must be in their holes**, none bent under. Then the meter on beep. Touch the
+   metal of the leg, not the hole beside it.
+   - Legs 3, 5, 11 and 16 beep to left red. Legs 1, 8, 12, 13 and 15 beep to left blue.
+   - Lift the link from left 9 to left red: leg 5 must still beep. Put it back. Lift the one from left 9 to left 7: leg 5 must
+     still beep. Put it back.
+   - Do the same for leg 16, with the wires right 5 to left red and right 5 to right 10, and for leg 1, with the links left 5 to
+     left blue and left 5 to left 1.
+   - These must **not** beep: left red to left blue, left 5 to left 6, left 6 to left red, left 9 to left 10.
+8. **Photograph the board** from above and from both sides. A second person compares the photos with the tables, the notch, the
+   flat sides, the stripe on C1, the bands on the diodes, and that C10 says 102 and C2 says 104. C5's stripe is looked at in step 10.
+9. **The sense, before it ever meets the Pi.** Join the converter's OUT+ to left red and its OUT− to left blue, one jumper each.
+   Put one jumper from **left red to left 21**. No motor, no Q1 and no Pi wire is joined. Put the pack in the wall.
+   - The LED lights, left 21 reads 4.8 V or more, and **left 17 reads 2.3 to 2.7 V**. Anything else: pack out, and check
+     R12 and R13. A loose R13 would put the whole 5 V on the Pi.
+   - Pack out. **Take the jumper from left red to left 21 away**, and the jumper from OUT− to left blue.
+10. **Now join the wires that leave the board,** the ones in the table under *Off the breadboard*, but not the Pi's four and not
+    R7's wire to right 26. Build the motors' board with C5, then Q1 with R10, J4 and R7 in their screws. Tug every wire. Then read:
+
+    | Between | Must read |
+    |---|---|
+    | Q1's G and S screws, red probe on G | about 50 kΩ. 100 kΩ means R10, R11 or a wire between the boards is loose |
+    | Q1's D and S screws, red probe on D | no beep |
+    | motors' red and blue, on ohms | 205 to 235 Ω, once it settles. A beep that stays means a short |
+    | converter IN+ screw and R7's far screw | 9.5 to 10.5 kΩ |
+    | converter IN+ screw and left red | no beep |
+
+    Now join R7's wire to right 26. Read IN+ to right 26 again, red probe on right 26: 8.5 to 10.5 kΩ.
+11. **The Pi's four wires last, and each proves its row before it meets the Pi.** The pack and the Pi's plug are both out.
+    Push each wire into its place on the breadboards, and **leave its Pi end free**. In a wrong row, pin 22's or pin 24's wire can
+    put 5 V straight on the Pi, and a ground wire can short the 5 V through it. For pin 22's wire in the switched 5 V, nothing
+    before C5 would show it.
+
+    Put the meter on ohms, the 20 kΩ range. Push a pin-to-pin jumper into the socket at the wire's Pi end, and touch the jumper's
+    bare pin with one tip. Do one wire at a time:
+
+    | The Pi end of the wire for | The other tip on | Must read | What a wrong row can read |
+    |---|---|---|---|
+    | pin 34 | the converter's OUT− screw | 0.00 to 0.05 kΩ | about 0.22 kΩ: the motors' red |
+    | pin 25 | the converter's OUT− screw | 0.00 to 0.05 kΩ | 0.47 kΩ or less, but not 0: a row on the 5 V that is always on |
+    | pin 24, first | R1's bare leg in **left 15**, the end that shares no row with C10 | 0.00 to 0.05 kΩ | about 2.2 kΩ: left 8, past R1. Anything else: another row |
+    | pin 24, second | R1's other bare leg, in left 8 | 2.0 to 2.4 kΩ | 0: left 8 itself |
+    | pin 22, first | R13's bare leg in **left 17**, the end that isn't in the blue rail | 0.00 to 0.05 kΩ | about 5 kΩ: left 21 or left 27, the switched 5 V. Anything else: another row |
+    | pin 22, second | the converter's OUT− screw | 4.7 to 5.4 kΩ | **0.20 to 0.24 kΩ: the switched 5 V.** 0.47 or less: the 5 V that is always on |
+
+    **Pins 24 and 22 must pass both their rows.** The first row of each is the one that proves the place. The second alone isn't
+    enough: a row that holds only a leg of the chip, such as left 11, can read about 5 kΩ too, and left 11 carries 5 V as soon as the
+    pack goes in.
+
+    **Any other answer, or none: that wire doesn't go on the Pi.** Find its row again, move it, and read it again.
+
+    Now take the jumpers out of the sockets, and hold the Pi with its header along the top edge and the SD card on the left.
+    Counting from the right-hand end, pin 40 is the first in the edge row, so 34 is the fourth, 24 the ninth and 22 the tenth.
+    Pin 25 is in the inner row, the eighth from the right, directly below 26.
+
+    **Pin 34's wire goes on first, alone.** Then measure from **Pi pin 39**, the bare ground pin at the right-hand end of the inner
+    row, to the converter's OUT− screw: 0.00 to 0.05 kΩ. Anything else: the wire isn't on a ground pin. Then 25, then 24, then 22.
+    A second person looks at the photos of the finished whole.
+
+    **If one of these four ever comes out of its place on a breadboard, by accident or for C6,** take both plugs out and its Pi
+    end off, put it back, and read it again by the table before any power goes on.
+
+    From now on left 17 reads **2.0 to 2.5 V** with the LED lit, not step 9's 2.3 to 2.7 V, because the Pi pulls that pin down a
+    little. That is right, and the Pi still reads it as high. Over 2.7 V: pack out, and check R13.
+
+## What happens at power-up
+
+The Pi goes on first. GPIO8 may float up inside the Pi, but the 10 kΩ at the chip holds it near half a volt, which the
+chip reads as low. Then the 24 V goes on. The timer resets itself, its output is low, and both pull-downs hold Q1 off. The
+LED stays dark, and stays so until the driver's first tap.
+
+## The checks with power, in order
+
+A person is at the 24 V plug from C1 on. **No motor is joined until C1 to C7 have passed, C6a among them.** C1 to C4 need no driver. C5 on waits for the
+head's driver and its boundary review, and the taps come only from that driver. No script or `pinctrl set` ever taps GPIO8.
+
+**At anything unexpected, pull the plug first.** That holds too for a converter display over 5.3 V, since nothing on this bench
+stops a failing converter from passing the 24 V on.
+
+| Check | Do | Pass |
+|---|---|---|
+| C1 | Pi on, 24 V on, no driver running | LED dark; motors' rail under 0.2 V; `pinctrl get 25` reads `lo` |
+| C2 | Plug the 24 V out and in ten times slowly, then ten times quickly, under a second out | LED dark every time, without a blink |
+| C3 | Measure Q1's G to S with it off | about 0 V |
+| C4 | Pack out. Lift both links of left 9, to left red and to left 7. Pack in, and watch the LED for a minute. Pack out, put both back, and do step 7's three beeps for leg 5 again | no pass mark. Write down what the LED did: it shows whether a loose leg 5 really picks up hum |
+| C5 | The driver starts its taps | LED on within 0.2 s; rail 4.8 V or more; G to S 11 to 13 V |
+| C6 | The driver stops its taps. Once cold, once after an hour on, and once with each of the two ground wires lifted: pin 25's, then that one back and the one between the boards. Pack out while a wire is moved. Only a start writes the note, so each reading is a new start of the service: cold, after an hour on, and one with each ground wire lifted | the start's note says **0.45 to 0.85 s**, no motor joined |
+| C6a | **Before any motor is joined, and straight after C6's cold reading:** a start with the capacitor C6's link lifted, then one with it back, by [the steps below](#the-timing-capacitors-each-on-its-own) | link lifted: a time of 0.20 s or more, and at least 0.15 s shorter than the cold one just before it. Link back: within 0.10 s of the cold one |
+| C7 | Kill it, freeze it, and pull the Pi's plug, three times each | rail off in under 1.0 s each time |
+| C8 | Join the motors, signal wires on blue. Do C1 again. **The first start is then CR-1, [with the meter in](../bench-motor-kit.md#stage-2-the-motors-switch-proved-before-any-motor-turns).** After it, all power off, both jumpers go back, are tugged and beep, **and the meter goes back to DC volts with its red lead in the volts socket.** Then do C5 and C7 again, and C6 once, cold, with no wire lifted, in the order of N7.7.2's stage M. Watch both motors as the power arrives | the same, but the note now says **0.40 to 0.85 s**, and it is no more than 0.05 s longer and 0.15 s shorter than this board's first cold time in C6. Neither motor twitches |
+| C9 | In [the kit's stage 3](../bench-motor-kit.md#stage-3-the-ser0047s-on-the-device-service), **with C10 fitted** and nothing blocking a motor: kill the service just as a long turn begins, three times, then freeze it the same way, three times. A hand is too slow, so N7.7.2's plan gives a small watcher for it. Then pull the Pi's plug three times while both motors hold | rail off in under 1.0 s each time. **The motor finishes its turn first, and that is expected.** Neither motor moves when a freeze ends. After a kill or a pulled plug, the next start's own turn home is the only movement. If the kills' middle time is over 0.05 s longer than in C8, stop: noise is restarting the timer |
+
+**The two bands are for the start's note, in a room of 10 to 40 °C.** The note says how long the switch took to open, and it can
+read up to 0.05 s long.
+
+| | The switch itself | What the note can say | The band |
+|---|---|---|---|
+| Good board, motors joined | 0.43 to 0.80 s | 0.43 to 0.85 s | **0.40 to 0.85 s** |
+| Good board, no motor | 0.45 to 0.80 s | 0.45 to 0.85 s | **0.45 to 0.85 s** |
+
+Longer than the band: stop, and look for a loose timing resistor, R3 or R4. One gives 0.82 s or more with the motors joined,
+which a slow good board can just reach, so C8 also compares the board with its own time in C6.
+Shorter: stop, and look for a loose timing capacitor, C3 or C6, which gives 0.23 to 0.52 s. **One that was loose from the first
+day can pass both bands, so C6's reading with the link lifted is what finds it.** Outside the band is a fail, even
+under 1.0 s, and it isn't tried again to get a better one.
+
+The pulled plug is timed by phone: film the plug and the LED together at 60 frames a second or more, and count the frames
+from the plug leaving to the LED dark. The LED fades out near 2 V, so this can only read long.
+
+### The timing capacitors, each on its own
+
+This is check C6a. It comes straight after check C6's cold reading and before any motor is joined. "C6" in the steps below is the
+capacitor, but for "C6's cold reading", which is the check.
+
+**The timing capacitors, each on its own. No motor is joined.**
+
+1. Stop the service, see the LED dark, take the 24 V out, then the Pi's plug. Wait 10 s.
+2. Lift the link from **right 1 to right blue**, and nothing else. This takes C6 out.
+3. The Pi on, then the 24 V in, then start the service once.
+4. **It passes when the note gives a time of 0.20 s or more, and that time is at least 0.15 s shorter than the cold one just before
+   it.**
+5. If it is less than 0.15 s shorter, C6 or one of its links is loose. If there is no time, or it is under 0.20 s, look at C3 and its
+   links. Either way it is `Failed`, and no motor is joined until it is mended and C6's cold reading and this one have been done
+   again.
+6. Everything off as in step 1. Put the link back, and beep right 1 to right blue.
+7. **The next start's note must be within 0.10 s of the cold time.** If it is shorter than that, the link isn't really back.
+
+Right 1 holds the capacitor's leg and this link, and nothing else. Lifting left 3 to right 3 would take the protection diode D4 away
+as well.
+
+## Ending every run
+
+1. Stop the service.
+2. **Watch the LED go dark within 1 s.**
+3. Only then take the 24 V out of the wall.
+
+Once a motor's signal wire is on the Pi, [the kit's stage 3](../bench-motor-kit.md#stage-3-the-ser0047s-on-the-device-service) also
+says how long the 24 V may stay in, and when both probes are read after the stop, after C9's pulled plugs too.
+
+A switch that is stuck closed looks just like a good one while the driver taps, and this is the one moment that shows it. If the
+LED stays lit, pull the 24 V at once. Nothing runs again until the switch is mended and C1 to C7 have passed once more.
+
+## What it doesn't do
+
+It cuts the power when the driver stops. It doesn't see a jammed motor, a hot one, or a converter that fails and
+passes the 24 V on. If Q1 fails shorted while the motors run, nothing shows it until the taps next stop. That is why a
+person stays at the plug, with nothing else to do.
+
+---
+[Docs index](../../../../docs/README.md) · Related: [the bench motor kit](../bench-motor-kit.md), [the pins](../pins.md), [the order list](../order-list.md), [decision record 0004](../../../../docs/adr/0004-a-devices-limits-live-in-the-device.md)

@@ -1,0 +1,76 @@
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Service.Diagnostics;
+using Nagwag.Devices.Service.Messages.Camera;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
+
+namespace Nagwag.Devices.Service.Camera;
+
+/// <summary>
+/// Writes each note of the camera's driver on the device's log, one line in the program's own words, at its level: a
+/// child that may still hold the camera an error, a camera proved again information, and the rest a warning.
+/// </summary>
+public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
+{
+    /// <summary>Writes this note, with what came with its failure, cleaned, on the same line.</summary>
+    public void Write(CameraNote note)
+    {
+        var (message, level) = LineFor(note);
+        var line = TextOf(message, note);
+        var error = WhatCameWith(note.Failure);
+        if (error.Length > 0)
+        {
+            var failed = new NoteFailedHoles(line, error);
+            line = MessageText.Format(CameraMessage.NoteFailed, failed);
+        }
+
+        logger.Log(level, "{Camera}", line);
+    }
+
+    /// <summary>The message in words, with the sensor's time in the one that tells it.</summary>
+    private static string TextOf(CameraMessage message, CameraNote note)
+    {
+        if (message is not CameraMessage.SensorTimeOutsideCall || note.SensorTimeUtc is not { } sensorTime)
+            return MessageText.Template(message);
+
+        var outside = SensorTimeOutsideCallHoles.Of(sensorTime);
+        return MessageText.Format(message, outside);
+    }
+
+    /// <summary>
+    /// The end of what the camera's program said, or the failure underneath when it said nothing, cleaned.
+    /// </summary>
+    private static string WhatCameWith(CaptureFailedException? failure)
+    {
+        var said = DiagnosticText.FromEnd(failure?.Detail);
+        return said.Length == 0 && failure?.InnerException is { } underneath ? DiagnosticText.From(underneath) : said;
+    }
+
+    /// <summary>The message and the level of each finding, a failed still's by its cause.</summary>
+    private static (CameraMessage Message, LogLevel Level) LineFor(CameraNote note) => note.Finding switch
+    {
+        CameraFinding.StillFailed => LineFor(note.Failure?.Cause),
+        CameraFinding.ModuleProvedAgain => (CameraMessage.ModuleProvedAgain, LogLevel.Information),
+        CameraFinding.HeadHasNoMotor => (CameraMessage.HeadHasNoMotor, LogLevel.Warning),
+        CameraFinding.ChildOutlivedStop => (CameraMessage.ChildOutlivedStop, LogLevel.Error),
+        CameraFinding.SensorTimeMissing => (CameraMessage.SensorTimeMissing, LogLevel.Warning),
+        CameraFinding.SensorTimeOutsideCall => (CameraMessage.SensorTimeOutsideCall, LogLevel.Warning),
+        _ => throw new ArgumentOutOfRangeException(nameof(note))
+    };
+
+    /// <summary>The message and the level of each cause a still fails for, and of a still that named none.</summary>
+    private static (CameraMessage Message, LogLevel Level) LineFor(CameraCause? cause) => cause switch
+    {
+        null => (CameraMessage.StillFailed, LogLevel.Warning),
+        CameraCause.StartFailed => (CameraMessage.StillStartFailed, LogLevel.Warning),
+        CameraCause.ExitFailed => (CameraMessage.StillExitFailed, LogLevel.Warning),
+        CameraCause.HeldElsewhere => (CameraMessage.CameraHeldElsewhere, LogLevel.Warning),
+        CameraCause.JpegInvalid => (CameraMessage.StillNotWhole, LogLevel.Warning),
+        CameraCause.JpegOversized => (CameraMessage.StillOversized, LogLevel.Warning),
+        CameraCause.TimedOut => (CameraMessage.StillTimedOut, LogLevel.Warning),
+        CameraCause.ReadFailed => (CameraMessage.StillReadFailed, LogLevel.Warning),
+        CameraCause.Unreapable => (CameraMessage.StillUnreapable, LogLevel.Error),
+        _ => throw new ArgumentOutOfRangeException(nameof(cause))
+    };
+}

@@ -74,22 +74,16 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    for every value the pick rests on, and a South African shop's own page that day for its stock and price, as
    [decision record 0001][n0001] asks. Note where the field's advice and our rules differ, and why ours win here.
 5. **Check each option's claims** against what steps 2 to 4 found, the finding's own premise first, since a premise
-   that is false makes every option wrong. Earlier findings fell into these traps: a part that only shows a value
-   taken for one that acts on it; a start path read out of order, so trace it as the program runs it; a new
-   member's name never checked against `csharp-names.md`; two parts with no written arrow between them assumed
-   free of a cycle, when only a check proves it; a test of a process-wide event that counts any instance, when it
-   must filter by the one it caused; and a package's symbols that Rider can't find, where the nuspec names the
-   commit whose source to read; an opcode's operand kind guessed from its name, not read in the runtime's
-   `opcode.def`; and a metadata row, a MemberRef or a TypeRef, counted as a use, when one row serves every use of a
-   member. The same cause found at another site of the shared type goes among the claims checked, since it changes
-   how the options compare, and still under *Found on the way* for its own pick. A case the code can't easily reach
-   is often staged on the pretend twin. Where a part is replaced, ask whether an earlier pick's reason still holds.
-   If the finding is already built, say so first, with where, and put the pick on what is left. Mark each claim
-   true, false or unconfirmed. Check which part or step each option hands the work to against the plan's parts
-   table (N2.2.1.2.4's B4 named part 3 for part 5's). When a finding says one caller of a shared helper is exposed,
-   check every caller and say, for each, whether its own filter already hides the case (NCL3.1's walk: every check
-   but one read only `src/` or `tests/`). An option that sends work to finish-a-feature's *For the framework* fits
-   only Nagwag code to move out; a defect in the framework is a framework item.
+   that is false makes every option wrong. Check them too against the traps earlier findings fell into,
+   listed in [traps.md](traps.md). The same cause found at another site of the shared type goes among the claims
+   checked, since it changes how the options compare, and still under *Found on the way* for its own pick. A case the
+   code can't easily reach is often staged on the pretend twin. Where a part is replaced, ask whether an earlier
+   pick's reason still holds. If the finding is already built, say so first, with where, and put the pick on what is
+   left. Mark each claim true, false or unconfirmed. Check which part or step each option hands the work to against
+   the plan's parts table (N2.2.1.2.4's B4 named part 3 for part 5's). When a finding says one caller of a shared
+   helper is exposed, check every caller and say, for each, whether its own filter already hides the case (NCL3.1's
+   walk: every check but one read only `src/` or `tests/`). An option that sends work to finish-a-feature's *For the
+   framework* fits only Nagwag code to move out; a defect in the framework is a framework item.
 6. **Recommend one**, or a better one the research turned up, or the recommended one with corrections. Say why
    it fits here and why each other option doesn't, each reason tied to something read.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
@@ -119,6 +113,10 @@ A recommendation that rests on one layer only is half an answer. When the layers
 - A test the pick leans on to prove itself, such as a wall's caught case, is proved by that case alone: nothing
   else in its assembly satisfies the same assertion (N2.2.1.2.4's wall test, whose self-check two other tests
   passed). Ask the same of a test that must hold a blocking call: can it, on the fake clock (`tests.md`)?
+- A pick that is a check by hand says what holds on a day nobody runs it. If nothing does and a record needs it, the
+  check goes into code.
+- When a limit changes for one part, name every other part that shares it, and check the new number there too.
+- When a pick rests on "only X can prove it", ask what the code already asks.
 - No probe container, volume or program is left, or the answer names its path, and no real siren, relay or armed
   state was touched.
 - No code changed.

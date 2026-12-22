@@ -14,6 +14,9 @@ public sealed record CompositionOptions
     /// <summary>Where the settings sit in the program's configuration.</summary>
     public const string Section = "Composition";
 
+    /// <summary>The driver the camera's module and its head run on.</summary>
+    public DriverSource Camera { get; init; } = DriverSource.Pretend;
+
     /// <summary>The driver the radar and the heat sensor run on.</summary>
     public DriverSource Presence { get; init; } = DriverSource.Pretend;
 
@@ -27,10 +30,15 @@ public sealed record CompositionOptions
 
         // The binder takes a blank word as no word and keeps the default, so a setting exported empty by mistake is
         // refused here, before a bench run's readings could quietly come from the pretend driver.
-        if (section[nameof(Presence)] is { } presence && string.IsNullOrWhiteSpace(presence))
+        if (IsBlank(section[nameof(Camera)]))
+            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.CameraSettingBlank));
+        if (IsBlank(section[nameof(Presence)]))
             throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.PresenceSettingBlank));
 
         return section.Get<CompositionOptions>(binder => binder.ErrorOnUnknownConfiguration = true)
                ?? new CompositionOptions();
     }
+
+    /// <summary>Whether a setting is there but says nothing; one left out isn't blank.</summary>
+    private static bool IsBlank(string? word) => word is not null && string.IsNullOrWhiteSpace(word);
 }

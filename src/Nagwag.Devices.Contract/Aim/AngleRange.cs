@@ -26,6 +26,9 @@ public sealed record AngleRange
     /// <summary>The highest angle the axis may face.</summary>
     public int MaxDegrees { get; }
 
+    /// <summary>Whether the axis can't turn at all: its lowest and highest are the same angle.</summary>
+    public bool IsFixed => MinDegrees == MaxDegrees;
+
     /// <summary>Whether the axis may face this angle. Both ends of the range are allowed.</summary>
     public bool Allows(int degrees) => degrees >= MinDegrees && degrees <= MaxDegrees;
 

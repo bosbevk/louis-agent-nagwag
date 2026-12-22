@@ -30,6 +30,22 @@
             "text": "Every tool call, let in only when the camera's state allows that tool, with the state's ticket."
           },
           {
+            "id": "motion",
+            "icon": "clock",
+            "title": "One job at a time",
+            "text": "A pan or a picture while the camera is busy is refused, never queued."
+          },
+          {
+            "id": "camera",
+            "icon": "box",
+            "title": "Its parts",
+            "text": "Checked against the camera's profile, and each one's health kept: pretend by default, real where a setting says so."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
             "id": "tool",
             "icon": "settings",
             "title": "The camera's tools",
@@ -48,16 +64,32 @@
             "text": "audio_speak: plain, at most 200 characters, one at a time, a rest after, cut off at 15 s."
           },
           {
-            "id": "motion",
-            "icon": "clock",
-            "title": "One job at a time",
-            "text": "A pan or a picture while the camera is busy is refused, never queued."
+            "id": "lights",
+            "icon": "shield",
+            "title": "Its lights",
+            "text": "infrared_set_illumination, one switch at a time, a caller's on only in Verification; their reading at nagwag://infrared; the controller lights them for a dark scene."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "states",
+            "icon": "branch",
+            "title": "Its states",
+            "text": "Nine, changed only by the twenty-four rows of one table, with a generation and a lease."
           },
           {
-            "id": "camera",
-            "icon": "box",
-            "title": "Its parts",
-            "text": "Checked against the camera's profile, and each one's health kept: the pretend ones today."
+            "id": "ledger",
+            "icon": "book",
+            "title": "Its events",
+            "text": "The driving event, the pending ones and the alert's causes, which outlive a fault."
+          },
+          {
+            "id": "controller",
+            "icon": "stack",
+            "title": "Its controller",
+            "text": "Once the addresses are checked: Boot's check, then one queue read one change at a time."
           }
         ]
       },
@@ -80,30 +112,6 @@
             "icon": "file",
             "title": "Its settings",
             "text": "The log levels, a camera range that may only narrow, the device's id and area, the controller's numbers."
-          },
-          {
-            "id": "states",
-            "icon": "branch",
-            "title": "Its states",
-            "text": "Nine, changed only by the twenty-four rows of one table, with a generation and a lease."
-          },
-          {
-            "id": "ledger",
-            "icon": "book",
-            "title": "Its events",
-            "text": "The driving event, the pending ones and the alert's causes, which outlive a fault."
-          },
-          {
-            "id": "lights",
-            "icon": "shield",
-            "title": "Its lights",
-            "text": "infrared_set_illumination, one switch at a time, a caller's on only in Verification; their reading at nagwag://infrared; the controller lights them for a dark scene."
-          },
-          {
-            "id": "controller",
-            "icon": "stack",
-            "title": "Its controller",
-            "text": "Once the addresses are checked: Boot's check, then one queue read one change at a time."
           }
         ]
       }
@@ -111,11 +119,12 @@
     "links": [
       { "from": "top", "to": "start" },
       { "from": "top", "to": "gate" },
-      { "from": "top", "to": "tool" },
-      { "from": "top", "to": "readings" },
-      { "from": "top", "to": "speech" },
       { "from": "top", "to": "motion" },
-      { "from": "top", "to": "camera" }
+      { "from": "top", "to": "camera" },
+      { "from": "gate", "to": "tool" },
+      { "from": "gate", "to": "readings" },
+      { "from": "gate", "to": "speech" },
+      { "from": "gate", "to": "lights" }
     ]
   }
 }

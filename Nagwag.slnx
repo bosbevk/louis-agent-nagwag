@@ -68,6 +68,7 @@
     <File Path=".claude/skills/check-a-doc/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/do-a-step/">
+    <File Path=".claude/skills/do-a-step/briefing.md" />
     <File Path=".claude/skills/do-a-step/SKILL.md" />
     <File Path=".claude/skills/do-a-step/tests.md" />
   </Folder>
@@ -92,13 +93,16 @@
     <File Path=".claude/skills/investigate-a-finding/SKILL.md" />
     <File Path=".claude/skills/investigate-a-finding/as-the-investigator.md" />
     <File Path=".claude/skills/investigate-a-finding/tests.md" />
+    <File Path=".claude/skills/investigate-a-finding/traps.md" />
   </Folder>
   <Folder Name="/.claude/skills/open-a-pull-request/">
     <File Path=".claude/skills/open-a-pull-request/SKILL.md" />
     <File Path=".claude/skills/open-a-pull-request/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/plan-a-feature/">
+    <File Path=".claude/skills/plan-a-feature/design-section.md" />
     <File Path=".claude/skills/plan-a-feature/parents.md" />
+    <File Path=".claude/skills/plan-a-feature/questions.md" />
     <File Path=".claude/skills/plan-a-feature/SKILL.md" />
     <File Path=".claude/skills/plan-a-feature/tests.md" />
   </Folder>
@@ -108,11 +112,13 @@
   </Folder>
   <Folder Name="/.claude/skills/review-a-boundary/">
     <File Path=".claude/skills/review-a-boundary/guards.md" />
+    <File Path=".claude/skills/review-a-boundary/record-words.md" />
     <File Path=".claude/skills/review-a-boundary/SKILL.md" />
     <File Path=".claude/skills/review-a-boundary/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/review-a-plan/">
     <File Path=".claude/skills/review-a-plan/SKILL.md" />
+    <File Path=".claude/skills/review-a-plan/starting-the-plan-reviewer.md" />
     <File Path=".claude/skills/review-a-plan/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/review-the-code/">
@@ -230,6 +236,7 @@
   <Folder Name="/docs/guides/">
     <File Path="docs/guides/README.md" />
     <File Path="docs/guides/regenerate-a-golden-file.md" />
+    <File Path="docs/guides/set-the-camera-on-the-bench.md" />
   </Folder>
   <Folder Name="/docs/learning/">
     <File Path="docs/learning/README.md" />
@@ -289,6 +296,8 @@
   <Folder Name="/tests/">
     <File Path="tests/README.md" />
     <Project Path="tests/Nagwag.Devices.Contract.Tests/Nagwag.Devices.Contract.Tests.csproj" />
+    <Project Path="tests/Nagwag.Devices.Drivers.IntegrationTests/Nagwag.Devices.Drivers.IntegrationTests.csproj" />
+    <Project Path="tests/Nagwag.Devices.Drivers.ScriptedRpicamStill/Nagwag.Devices.Drivers.ScriptedRpicamStill.csproj" />
     <Project Path="tests/Nagwag.Devices.Drivers.Tests/Nagwag.Devices.Drivers.Tests.csproj" />
     <Project Path="tests/Nagwag.Devices.Emulators.Tests/Nagwag.Devices.Emulators.Tests.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.FailingHost/Nagwag.Devices.Service.FailingHost.csproj" />

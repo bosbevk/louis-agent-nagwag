@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Drivers at a glance",
-  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills today: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines.",
+  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills too: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility.",
   "cards": {
     "rows": [
       {
@@ -28,6 +28,12 @@
             "icon": "users",
             "title": "PresenceSensorDriver",
             "text": "The radar and the heat sensor, watched by its own loops: reads and health answered from memory, a part's fault thrown once at its onset, and a stop by the caller's deadline."
+          },
+          {
+            "id": "camera",
+            "icon": "shield",
+            "title": "CameraDriver",
+            "text": "The camera on a head with no motor: no still until one has proved it at the start, held down for a while after a failed one, and a stop that calls off a still in flight."
           }
         ]
       },
@@ -38,12 +44,6 @@
             "icon": "exchange",
             "title": "ILightsHardware",
             "text": "The lights' port: switch and read back the output, read the current and the board's temperature, assert the inhibit, state the limits."
-          },
-          {
-            "id": "radarwatch",
-            "icon": "shield",
-            "title": "RadarWatch",
-            "text": "The radar's health from its frames and its line: quiet, garbled, busy, at odds with its line or its line lost is a fault until a check has shown it and enough good frames come in a row."
           },
           {
             "id": "radarloop",
@@ -58,38 +58,20 @@
             "text": "Reads the heat sensor's line and the radar's line once a period into their watches; a line that can't be read leaves only its own part unknown."
           },
           {
-            "id": "heat",
-            "icon": "shield",
-            "title": "HeatSensorWatch",
-            "text": "The PIR's line read by read: stuck high past its bound is a fault that clears after a hold, and repeated faults lock it out."
+            "id": "cameraport",
+            "icon": "exchange",
+            "title": "ICameraHardware",
+            "text": "The camera's port: one call takes a still and hands back its JPEG, a failed capture throws its cause as a code, and it says whether a program it couldn't end may still hold the camera."
           }
         ]
       },
       {
         "cards": [
           {
-            "id": "limits",
-            "icon": "checks",
-            "title": "LightsLimits",
-            "text": "The fitted LED's and driver's limits, stated by the hardware, refused when they don't hold together."
-          },
-          {
-            "id": "reading",
-            "icon": "chart",
-            "title": "LightsReading",
-            "text": "The contract's reading: the current and the board's temperature, each a Measurement, a finite number or not measured."
-          },
-          {
             "id": "pretend",
             "icon": "box",
             "title": "PretendLightsHardware",
-            "text": "In Nagwag.Devices.Emulators: the port with no LEDs, provisional limits, and any call held or failed."
-          },
-          {
-            "id": "radar",
-            "icon": "checks",
-            "title": "RadarFrameReader",
-            "text": "The radar's serial bytes in, its checked reports out; every broken, short or out-of-sync frame refused and counted, never read as nobody."
+            "text": "In the emulators' project: the port with no LEDs, provisional limits, and any call held or failed."
           },
           {
             "id": "serial",
@@ -102,16 +84,56 @@
             "icon": "exchange",
             "title": "GpioLines",
             "text": "The board's real lines on one shared GPIO controller: each pin opened with the chip's pull-up at its first read, so a cut wire reads high, and every failure thrown."
+          },
+          {
+            "id": "rpicam",
+            "icon": "shield",
+            "title": "RpicamCameraHardware",
+            "text": "The port over Raspberry Pi's still utility: one child for each still, bounded in time and size, its errors drained, and killed and reaped before the capture ends."
           }
         ]
       },
       {
         "cards": [
           {
+            "id": "radarwatch",
+            "icon": "shield",
+            "title": "RadarWatch",
+            "text": "For the presence driver, the radar's health from its frames and its line: quiet, garbled, busy, at odds with its line or its line lost is a fault until a check has shown it and enough good frames come in a row."
+          },
+          {
+            "id": "heat",
+            "icon": "shield",
+            "title": "HeatSensorWatch",
+            "text": "For the presence driver, the PIR's line read by read: stuck high past its bound is a fault that clears after a hold, and repeated faults lock it out."
+          },
+          {
+            "id": "radar",
+            "icon": "checks",
+            "title": "RadarFrameReader",
+            "text": "For the radar's loop, its serial bytes in, its checked reports out; every broken, short or out-of-sync frame refused and counted, never read as nobody."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "limits",
+            "icon": "checks",
+            "title": "LightsLimits",
+            "text": "The fitted LED's and driver's limits, stated by the lights' hardware through its port, refused when they don't hold together."
+          },
+          {
+            "id": "reading",
+            "icon": "chart",
+            "title": "LightsReading",
+            "text": "The contract's reading, which the lights' port answers: the current and the board's temperature, each a Measurement, a finite number or not measured."
+          },
+          {
             "id": "contract",
             "icon": "checks",
-            "title": "The port's contract tests",
-            "text": "One generic fixture, run on the pretend lights today and on the real board at part 7."
+            "title": "The lights' contract tests",
+            "text": "One generic fixture for the lights' port, run on the pretend lights today and on the real board at part 7."
           }
         ]
       }
@@ -119,18 +141,15 @@
     "links": [
       { "from": "top", "to": "driver" },
       { "from": "top", "to": "presence" },
+      { "from": "top", "to": "camera" },
       { "from": "driver", "to": "port" },
-      { "from": "presence", "to": "radarwatch" },
       { "from": "presence", "to": "radarloop" },
       { "from": "presence", "to": "lines" },
-      { "from": "presence", "to": "heat" },
-      { "from": "radarloop", "to": "radar" },
+      { "from": "camera", "to": "cameraport" },
+      { "from": "port", "to": "pretend" },
       { "from": "radarloop", "to": "serial" },
       { "from": "lines", "to": "gpio" },
-      { "from": "port", "to": "limits" },
-      { "from": "port", "to": "reading" },
-      { "from": "port", "to": "pretend" },
-      { "from": "pretend", "to": "contract" }
+      { "from": "cameraport", "to": "rpicam" }
     ]
   }
 }

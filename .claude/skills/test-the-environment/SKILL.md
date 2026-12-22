@@ -23,6 +23,7 @@ Record fixture checks before and after the run. If the fixture fails, mark the i
 ## Checks
 
 Separate heat, moisture, sunlight and mechanical exposure. Leave untested conditions open. Repeat affected checks after material or seal changes.
+Test a fitting in its final position, and test it again if the fitting is undone.
 
 ## Handing it over
 

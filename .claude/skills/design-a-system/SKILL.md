@@ -15,7 +15,9 @@ Map an agreed goal to the parts responsible for delivering it.
 1. Read the relevant plan, decisions and implementation. Look up current primary documentation for external
    interfaces. Separate explicit requirements from assumptions.
 2. Trace the main path and one failure from input to observed result. Name the owner of each state change,
-   the consumers, the contract, permitted actions and evidence for each link.
+   the consumers, the contract, permitted actions and evidence for each link. When a call's own failure changes a state,
+   and that change cancels the same call, say whether the caller sees the failure or the cancellation first, and what
+   guarantees that order.
 3. Record constraints, competing options and consequences. Identify where two owners can disagree, a
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
 4. Match each requirement to a verification case and an observable acceptance condition.
@@ -27,6 +29,8 @@ Map an agreed goal to the parts responsible for delivering it.
    power cut mid-save, on a machine that can't save safely, and with a file an older version wrote. Each answer says
    whether the state is kept, reset or refused, who sees it, and what test proves it.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
+   Say from which moment an age counts, before or after the act.
+   When a wait is added, say which check and which act it sits between.
 8. For two sensors on one body, ask whether they disturb each other (the same band, the same power rail, the same
    view), and ask what each sees that the part it helps doesn't, since a sensor that points a part where to look must
    see more than that part already sees before it turns, and needs to reach no further than what wakes the device.
@@ -43,6 +47,17 @@ Map an agreed goal to the parts responsible for delivering it.
     A stored setting that is missing is a first start (step 6), and only a person writes a default that wakes the house
     less.
 11. Every heat sum names the state it is for and what runs in that state, read in the code.
+12. Before the pick, count the code lines of every file the design adds to, and the files in its folder.
+13. For every angle, speed or distance, say which thing it's measured on, and what sits between that and the motor or
+    sensor: gears, a lever, a direction.
+14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too.
+15. For every wait that grows, say what is lost at its longest during an armed event, and what may cut it short.
+    Weigh it against a wait that doesn't grow at all.
+16. For each self-test, say what one false failure switches off, for how long, and what still watches meanwhile.
+17. Before a retry is made faster, read what the part keeps from the failed try, and for how long. Say from which moment
+    the retry's wait is counted, and what happens if the failed try hasn't really ended by then.
+18. For each fault a part can find by itself, say who hears of it when nobody asked, and whether one that mends itself
+    is ever said.
 
 ## Checks
 

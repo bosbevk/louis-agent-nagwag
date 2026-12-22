@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, and the pretend sensor line, which fills the drivers' line port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, and the pretend camera hardware, which fills the drivers' camera port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -16,11 +16,12 @@ Every device tool in Nagwag has a pretend twin, built first. That's one of Nagwa
 device, with no hardware behind it. So a tool and its tests are proved on a laptop before a board or a motor is
 bought. The same tests later run on the real one.
 
-Today the library holds four pretend parts: a camera, a presence sensor, a thermal sensor and a speaker, a pretend
-event flow for the siren's board's word, the pretend lights' hardware, and the pretend radar's serial port. The story
-below follows one pan of the camera, then a picture it takes, then the three others, each set by a test, the health
-each one answers, the flow, the lights' hardware, and last the radar's serial port. The table after it is the place to
-look things up.
+Today the library holds four pretend parts, a camera, a presence sensor, a thermal sensor and a speaker, and a pretend
+event flow for the siren's board's word. It also holds pretend hardware, for the real drivers to run over: the lights',
+the radar's serial port, the two sensors' output lines, and the camera's. The story below follows one pan of the camera,
+then a picture it takes, then the three others, each set by a test, the health each one answers, the flow, the lights'
+hardware, the radar's serial port with the output lines, and last the camera's hardware. The table after it is the place
+to look things up.
 
 ## How it works
 
@@ -215,11 +216,36 @@ already given are refused, and once the lines are disposed a read throws an `Obj
 the pins given in order, `Disposals` counts each dispose, and `ReadsAfterDisposal` counts the reads that came too
 late, so a test can show that the driver was let go before its lines.
 
+### 11. The camera's hardware, under the real driver
+
+The camera can be pretended one level lower as well, at its port. The camera's driver in
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) takes its stills through a small port, so `PretendCameraHardware`,
+in `Camera/`, fills that port, and the driver runs over it unchanged before the camera is on the bench. Each still it
+gives is a copy of the first of the pretend camera's night pictures, by name, which the caller owns. It carries no
+sensor time, unless a test sets one with `SetSensorTime` for the stills after it, so a test can stage a time inside
+the call, outside it or missing. The real driver holds a failed still's module down for a hold-off, and the pretend
+camera of part 1 has none, which is one of the differences between the two. A still asked
+with a token already cancelled starts nothing, as the real port's doesn't, and `StillsStarted` counts the ones that
+started. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work
+again.
+
+A still that fails because its child couldn't be reaped leaves that child held, as the real port keeps one, and
+`HoldsAChild` says so from that moment. Until then a cause that was only set holds nothing. While the child is held
+every still is refused for it and none is started, so a test can keep the camera busy for as long as it likes. `Mend`
+lets the child go too.
+
+`Hold` makes the next still wait until the test ends it, with the still by `Release` or a failure by `Fail`. Called
+off while it waits, it ends at once as a cancellation, as a child that was killed and reaped does. `HoldPastItsCallOff`
+waits for the test whatever its call-off, as a child stuck in the kernel would, so a test can stage a still that comes
+back after its call-off, or a child the port says it couldn't reap. A second hold before the first is reached is
+refused. The pretend camera itself, in part 1, is still the camera the device service fits unless `Composition:Camera` is
+set to `Real`, which fits the real driver over the board's own camera. This pretend hardware is for the tests alone.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, and PretendSensorLine fills the drivers' ISensorLine](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, and PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -239,6 +265,8 @@ This is the place to look things up.
 | `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `Limits`, the drivers' `LightsLimits.Provisional` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
+| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted` |
+| `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
 
 ## Configuration
 
@@ -255,16 +283,17 @@ the real one.
 ## Tests
 
 `tests/Nagwag.Devices.Emulators.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
-`PretendCameraTests` holds that a new camera faces home, and that aimed at pan 30, at each opposite corner, or at a
-tilt of -10 it faces exactly that, a tilt of -10 reported as -10. It holds that an aim changes both axes as one: a
-reader, reading while the camera is aimed twenty thousand times between two aims, never sees the pan of one with the
-tilt of the other. It also holds the refusals, where the call throws and neither axis moves from where a test first
-aimed it: an aim already cancelled, and an aim one degree past each of the four ends or far past one, the refusal
-naming `aim`. With its head failed, an aim fails naming the head and its reason, a lost position as `PositionLost` for
-home and for an aim past either axis's reach alike, and the camera goes on answering that health after the failed aim, while a failed camera module alone still aims. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its own, and holds that a capture
-answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that `missing.jpg`, `../a.jpg` and `A.JPG` are
-refused while `a.jpg` stays shown. It holds that a picture is stamped with the camera's clock, that a capture already
-cancelled throws, that an empty folder is refused, and that a camera given no settings takes its own `night-001.jpg`.
+`PretendCameraTests` holds what only the pretend camera does, beside the contract it keeps, which the camera's
+contract tests below hold. Aimed at a tilt of -10, it reports -10, the direction and not only the range. An aim
+changes both axes as one: a reader, reading while the camera is aimed twenty thousand times between two aims, never
+sees the pan of one with the tilt of the other. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its
+own, and holds that a capture answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that `missing.jpg`,
+`../a.jpg` and `A.JPG` are refused while `a.jpg` stays shown. It holds that an empty folder is refused, and that a
+camera given no settings takes its own `night-001.jpg`.
+
+`PretendCameraHardwareTests` holds that a still that fails as unreapable, by the cause set or at a hold, leaves a
+child held, that every still is refused for it with none started until the test mends it, and that a still that fails
+for another cause holds none.
 
 `PicturesManifestTests` reads `pictures.json` through records of its own, from the copy beside the tests. It holds
 that every picture has exactly one entry and every entry its picture, that each entry names its scene, author,
@@ -278,14 +307,12 @@ caller that has already given up, the presence sensor's being held by its contra
 also holds that a test's list changed afterwards changes nothing, and the speaker's that a cancelled utterance isn't
 kept.
 
-For health, `PretendCameraTests` holds that a new camera answers its camera module and head's position ok, that a
-failure set for the head is answered while the camera module stays ok, that the radar's health given to the camera is
-refused naming `health`, and that a check already cancelled throws. It holds too that with its head failed a pan fails
-naming the head and the camera doesn't move, and that with only its module failed a pan still turns. With its module
-failed a picture fails naming the module and the reason, while a camera with only its head failed still takes one.
-`PretendCameraSceneTests` holds the scene's light: a new camera can't judge it, a scene set is what a read answers and
-changes the next answer when set again, each read is counted, with its module failed a read fails naming the module
-while a failed head alone does not, and a read already cancelled throws and isn't counted. `PretendPresenceSensorTests`
+For health, `PretendCameraTests` holds that a failure set for the head is answered while the camera module stays ok,
+and that the radar's health given to the camera is refused naming `health`. With only its module failed an aim still
+turns, and with only its head failed a picture is still taken. `PretendCameraSceneTests` holds the scene's light: a
+new camera can't judge it, a scene set is what a read answers and changes the next answer when set again, each read is
+counted, a read already cancelled isn't counted, and with only its head failed a read still answers.
+`PretendPresenceSensorTests`
 holds that a new sensor answers the radar and the heat sensor ok, that the radar failed leaves the heat sensor ok, and
 that the speaker's health is refused. It also holds that a reading past the radar's reach is still read as it was set.
 The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set,
@@ -315,6 +342,39 @@ deadline by default, for the radar and then the heat sensor, each once, whatever
 caller has already given up checks nothing and ends as a cancellation, and the next check still answers. And the
 radar's reach is 5 metres, the farthest Hi-Link declares the LD2410C senses, which the pretend radar and the real one
 both are.
+
+The camera has a contract of its own, in `Camera/Contract/`, written against the contract's `ICamera` and `IAimMount`
+alone. It is split into three generic fixtures, because not every camera can do everything, and each fixture asks for
+a rig in the role it needs. The rigs, in `Camera/Rigs/`, say which roles they can play. An `ICameraRig` gives the
+camera, the clock it stamps its pictures with, and the light of the scene in front of it. An `ICameraFaultRig` can also
+make the camera module stop giving frames. An `IAimMountRig` gives a mount with a head that turns, which it can make
+fail or lose where it is. A rig is listed only on the fixtures it can serve, so no case is ever skipped. There are two
+rigs. `PretendCameraRig` is the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15
+UTC on 6 December 2026. It plays every role, failing its module as not answering, its head as a hardware fault and its
+position as lost, each through the health a test sets. `CameraDriverRig` is the real camera driver from
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) over `PretendCameraHardware`, qualified as the device service
+qualifies it, on a clock fixed at 21:00 UTC on 22 December 2026, with a journal nobody reads, since the contract asks
+nothing of what the driver notes. It judges no scene, so its scene is `Unknown`, and it fails its module as a port
+that stopped answering in time. Its head has no motor, so it is a camera rig and a fault rig, but never an aim rig.
+Only the clock's time of day is fixed: its monotonic clock runs in real time, so the driver's hold-off after a failed
+still would pass there in real time, and the fault contract reads the module's health at once, well inside it.
+
+`CameraContract` holds, for every camera, that a capture answers within ten seconds, the start's qualification
+deadline by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's
+clock between asking and answering. A capture whose caller has already given up ends as a cancellation, and the next
+capture still answers. A scene read answers the rig's scene, and one already cancelled ends as a cancellation. A
+health check answers within five seconds for exactly the parts `ICamera.Parts` names, each once and in that order. It
+never says a part is not fitted or not monitored, nor gives a reason only the device's health register may give, and a
+new camera's module is ok. A check already cancelled ends as a cancellation. `CameraFaultContract` holds that, with its
+module failed, a capture and a scene read each fail naming the module, for the reason its health gives, which isn't
+ok.
+
+`AimMountContract` takes every angle from the mount's own reach. It holds that a new mount faces home, can move on both
+axes and answers its head ok, and that aimed at each corner of its reach and at a point inside it, the mount faces each
+exactly. One degree past each of its four ends, or far past one, it refuses naming `aim`, and neither axis moves. An aim
+already cancelled moves neither axis either. With its head failed, an aim inside the reach and one past it each fail
+naming the head, for the reason its health gives, and neither axis moves. A head that lost its position fails every
+aim as `PositionLost`, at home, inside the reach and past it, moves neither axis, and goes on answering `PositionLost`.
 
 `PretendSensorLineTests`, in `Presence/`, holds that a held read blocks its thread until it is let go and then answers
 the line's level, and that reads after that pass at once.
@@ -350,12 +410,13 @@ And it holds that the pretend lights state `LightsLimits.Provisional`'s twelve v
 
 ## Limits and plans
 
-Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. The
-one thing that waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader
-gives up. The device service serves the tools of all four parts, and nothing in the product reads `pictures.json`. The
-pretend radar port and the pretend lines are read only by tests today: the presence driver in
-[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) joins them to the sensor, and the device service doesn't fit that
-driver yet. What comes next is in [the work log](../work-log.md).
+Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. What
+waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader gives up, and
+whatever a test holds on purpose. The device service serves the tools of all four parts, and nothing in the product
+reads `pictures.json`. The pretend radar port, the pretend lines and the pretend camera hardware are used by tests
+alone. The real drivers in [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over them there, and when the device
+service fits one of those drivers in the product, it runs over the board's own hardware. What comes next is in
+[the work log](../work-log.md).
 
 ## Related docs
 

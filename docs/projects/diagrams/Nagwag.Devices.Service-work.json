@@ -60,6 +60,7 @@
         "kind": "class",
         "members": [
           "+Aim",
+          "+Ranges: AimReach",
           "+AimAtAsync(aim, ticket, token)"
         ]
       },

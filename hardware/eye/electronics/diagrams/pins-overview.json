@@ -6,7 +6,7 @@
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "Pins", "look": "highlight", "text": "Reference: every pin, address and input, for the finished Eye and the bench today." } ] },
       { "cards": [
-        { "id": "c0", "icon": "info", "title": "The 40-pin header", "text": "Each GPIO's job, and what is wired on the bench today." },
+        { "id": "c0", "icon": "info", "title": "The 40-pin header", "text": "Each GPIO's job, and the bench's own wiring, joined or only planned." },
         { "id": "c1", "icon": "tag", "title": "The I2C bus", "text": "Every part on its own address, with no clash." },
         { "id": "c2", "icon": "search", "title": "The angle reader", "text": "Its four inputs: the two motors' angles, the mute's three levels and the top light's read-backs." },
         { "id": "c3", "icon": "shield", "title": "Still open", "text": "What isn't drawn or proved yet on these pins." }

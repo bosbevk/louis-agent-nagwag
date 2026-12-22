@@ -21,7 +21,9 @@ public class ProcessExitTests
     [Test]
     public async Task AControllerThatFails_EndsTheProgram_WithAFailingExitCode()
     {
-        using var program = Process.Start(FailingHost("--Device:Area=front-yard", "--Composition:Presence=Pretend"))!;
+        // Both drivers are named, so a real one left in the environment can't have the build refuse the start first.
+        using var program = Process.Start(FailingHost("--Device:Area=front-yard", "--Composition:Camera=Pretend",
+            "--Composition:Presence=Pretend"))!;
         var errors = program.StandardError.ReadToEndAsync();
         var output = program.StandardOutput.ReadToEndAsync();
 

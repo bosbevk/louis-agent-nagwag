@@ -8,12 +8,9 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Devices.Service.Control;
-using Nagwag.Devices.Service.Control.Lights;
-using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Lights;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
@@ -124,11 +121,12 @@ public sealed class ControllerLightsTests
     [Test]
     public async Task LightsAlreadyOn_ReadNoScene()
     {
-        var visit = await _rig.WakeAsync();
+        await UntilAsync(() => Offs() == 1, "Watching's off");
         await _rig.Lights!.Driver.TurnOnAsync(CancellationToken.None);
+        var ticket = _rig.States.Ticket with { State = Verification };
 
-        await _rig.AcceptAsync(visit);
-        await UntilAsync(() => _rig.LightsLogger.Lines.Count > 0, "The controller's line");
+        await _rig.LightsOutsideTheController().Enter(Verification, ticket, CancellationToken.None)
+            .WaitAsync(Patience);
 
         Assert.Multiple(() =>
         {
@@ -268,13 +266,13 @@ public sealed class ControllerLightsTests
     {
         using var lease = new CancellationTokenSource();
         var ticket = new StateTicket(_rig.States.Ticket.Generation, Verification, NineAtNight, lease.Token);
-        var logger = new RecordingLogger<ControllerLights>();
 
         await _rig.WakeAsync();
-        await LightsOutsideTheController(logger).Enter(Verification, ticket, CancellationToken.None)
+        await _rig.LightsOutsideTheController().Enter(Verification, ticket, CancellationToken.None)
             .WaitAsync(Patience);
 
-        Assert.That(logger.Lines, Is.EqualTo(new[] { Line(ControllerMessage.VerificationEndedBeforeScene) }));
+        Assert.That(_rig.LightsLogger.Lines,
+            Is.EqualTo(new[] { Line(ControllerMessage.VerificationEndedBeforeScene) }));
     }
 
     /// <summary>
@@ -287,27 +285,16 @@ public sealed class ControllerLightsTests
         await UntilAsync(() => _rig.TurnLogger.Lines.Contains(OffLine), "Watching's off");
         using var lease = new CancellationTokenSource();
         var ticket = new StateTicket(_rig.States.Ticket.Generation, Verification, NineAtNight, lease.Token);
-        var logger = new RecordingLogger<ControllerLights>();
         var held = Hardware.Hold(LightsCall.ReadOutput);
-        var deciding = LightsOutsideTheController(logger).Enter(Verification, ticket, CancellationToken.None);
+        var deciding = _rig.LightsOutsideTheController().Enter(Verification, ticket, CancellationToken.None);
         await held.Reached.WaitAsync(Patience);
 
         await _rig.WakeAsync();
         held.Release();
         await deciding.WaitAsync(Patience);
 
-        Assert.That(logger.Lines, Is.EqualTo(new[] { Line(ControllerMessage.VerificationEndedBeforeScene) }));
-    }
-
-    /// <summary>
-    /// The controller's lights a second time, over the rig's own turn, camera and register, entered by the test alone,
-    /// so it can hand them a ticket of its own.
-    /// </summary>
-    private ControllerLights LightsOutsideTheController(RecordingLogger<ControllerLights> logger)
-    {
-        var calls = new PartCalls(_rig.Register, _rig.Overdue);
-        var scenes = new SceneReads(_rig.Camera, _rig.Work, calls, new RecordingLogger<SceneReads>());
-        return new ControllerLights(_rig.Turn!, scenes, _rig.Register, logger);
+        Assert.That(_rig.LightsLogger.Lines,
+            Is.EqualTo(new[] { Line(ControllerMessage.VerificationEndedBeforeScene) }));
     }
 
     /// <summary>Takes the watching camera into this state, the scene dark and the lights off as it enters.</summary>

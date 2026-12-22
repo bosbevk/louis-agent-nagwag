@@ -74,7 +74,7 @@ jobs:
       - name: Path guard shell cases
         run: bash .claude/hooks/test-agent-write-paths-shell.sh
 
-      # The model hook, by its cases: the two pairs a start of the investigator may give, its own Opus 5.5 at high and
+      # The model hook, by its cases: the two pairs a start of the investigator may give, its own Opus 5.6 at high and
       # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, the one a
       # reviewer's start must give, Opus at high, every other model or effort it must refuse, Haiku too, and other
       # agents' starts it passes.
@@ -120,3 +120,8 @@ jobs:
       # lacks: they start a program built beside them and read how it ends, and bind real loopback sockets, offline.
       - name: Device service integration tests
         run: dotnet test tests/Nagwag.Devices.Service.IntegrationTests --no-build
+
+      # The drivers' integration tests: the camera's adapter starts the stand-in for its still utility, a program built
+      # beside them, as a real child, and must bound, drain, kill and reap it. Offline, and nothing the runner lacks.
+      - name: Drivers integration tests
+        run: dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests --no-build

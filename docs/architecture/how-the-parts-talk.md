@@ -2,7 +2,7 @@
 
 ![The brain asks a device over MCP, a device tells the siren's board over MQTT 5, the brain sends its verdict and its siren orders to the siren's board, and the app reaches the siren's board directly or through the relay, which passes messages on to both boards](diagrams/how-the-parts-talk.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 This page says who talks to whom in Nagwag, over what, and how each side knows the other is who it says. It is Nagwag's version of the framework's [How the agents and endpoints talk](https://github.com/bosbevk/louis-agent/blob/main/src/docs/AGENT_COMMUNICATION.md).
 

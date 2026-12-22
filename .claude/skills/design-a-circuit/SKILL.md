@@ -64,6 +64,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
    them, or mark both ends where they can't be keyed. List the wires in a wire table: from, to, plug at each end,
    length and thickness. Keep hand soldering as little as possible: crimped plugs and modules first (Louis, 2026-12-21: "Im bad at
    doldering also so crymping might be better").
+   For every bought lead with bare ends, say how it is joined, and check its thickness against the terminal's range.
 9. For every motor, say what cuts it when it stalls and when the program hangs, and what feeds that, read in the code or marked as a duty.
 10. A protection is proved by staging its input, never by changing its bound for the test. Feed the sensor a hot
     reading, or hold the line low, and watch the trip; a test that lowers the limit so the trip happens proves the
@@ -90,6 +91,22 @@ are yours and which you kept as found.
 Trace each requirement to a drawing reference and a proposed bench observation with a pass criterion.
 Where editable schematic sources exist, request an electrical rules check with the project settings.
 Record exceptions. A clean drawing does not establish physical performance.
+
+- Say of every figure whether it is a least, a most or a typical.
+- Say which check finds a fault that was there from the first day.
+- When a review corrects a figure, rework every row that used it.
+- When a check lifts a link, name everything else that link feeds.
+- For a small revision, compare the two netlists, and show that taking the new part out gives the old one.
+- Never name a check like a part.
+- Before a wire joins the Pi, have the volts on it measured with that one wire left off. When checks like this decide
+  the order of joining, the wiring table says which ends stay off until then.
+- Prove a ground jumper against a second ground pin on the board, never against the jumper itself.
+- A check that waits for a part names the step that brings the part, and that step points back to the check.
+- Every row of a meter table says where both tips touch, because they don't fit a breadboard's holes.
+- A check for crossed wires touches the part's own plug, never a point after the place where the wires could cross.
+- A jumper put in for a measurement has a line that takes it out before power.
+- Put its sum beside any sentence that plays a risk down, most of all where Louis decides.
+- While a design doesn't fit a decision record's present words, say so on every page that lets someone build or power it.
 
 Name no signal so that it reads as the farm's armed state, the siren or the house relay. A net called `SIREN_EN` reads
 as the siren's own switch (decision records [0010][n0010] and [0014][n0014]), so call it for what it does on the board.

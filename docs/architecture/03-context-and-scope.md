@@ -2,7 +2,7 @@
 
 ![Nagwag in the middle, with the household, the model, whoever is outside, devices you own, the relay and other farms around it](diagrams/03-context-and-scope.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 Nagwag is the wall disc, the cameras we build (each is planned with a white light of its own, a proposal and not built yet), the outside disc, the app, and the relay between farms. Everything else is outside it.
 

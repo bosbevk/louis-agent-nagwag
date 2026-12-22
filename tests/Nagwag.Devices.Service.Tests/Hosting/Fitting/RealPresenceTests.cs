@@ -18,6 +18,7 @@ using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Start;
+using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.State;
@@ -40,9 +41,12 @@ public sealed class RealPresenceTests
     /// <summary>Where the wiring's own defaults put the two lines.</summary>
     private static readonly PresenceWiringOptions Wiring = new();
 
+    /// <summary>The real driver's parts, as a refusal names them.</summary>
+    private static readonly RealPartsWithoutPretendFlowHoles RealPresence = new("radar, heat_sensor");
+
     /// <summary>The words the build refuses the real driver with, beside any flow but the pretend one.</summary>
     private static readonly string RealPresenceRefusal =
-        MessageText.Template(DeviceServiceStartMessage.RealPresenceWithoutPretendFlow);
+        MessageText.Format(DeviceServiceStartMessage.RealPartsWithoutPretendFlow, RealPresence);
 
     private PretendSensorLines _lines = null!;
     private PretendRadarPort _port = null!;

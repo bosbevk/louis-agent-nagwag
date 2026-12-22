@@ -2,7 +2,7 @@
 
 ![The wall disc with its two boards, the camera and the outside disc on the home's network, and the model, the relay and a phone outside it](diagrams/07-deployment-view.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 **The wall disc** hangs indoors and holds two boards. The main board is drawn as a Raspberry Pi 5 in [how it is built](../plans/nagwag-implementation.md), and by Louis's pick it is chosen for good only after the brain's memory is measured. For parts 1 to 6 the brain runs on his PC. The main board runs `Nagwag.Brain`, and has the display, the microphone and the speaker. It also runs `Nagwag.Devices.Service`, which offers those three to the agent as tools. Which of the two boards drives the light ring is open, under item 9 of the plan's *Waiting for you*. The Raspberry Pi Zero 2 W beside it runs `Nagwag.SirenBoard`, and has the siren, its relay and the keypad wired to it. The two share a box and nothing else that matters: the small board keeps working when the big one has stopped.
 

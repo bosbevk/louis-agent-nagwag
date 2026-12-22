@@ -1,0 +1,55 @@
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Emulators.Camera;
+
+namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
+
+/// <summary>
+/// The real camera driver over the pretend camera hardware, qualified as the device service qualifies it, on a clock
+/// that never moves. It judges no scene, so a scene read must answer that it can't tell, and its module fails as a
+/// port that stopped answering.
+/// </summary>
+public sealed class CameraDriverRig : ICameraFaultRig
+{
+    /// <summary>When every picture is taken, on the rig's clock.</summary>
+    private static readonly DateTimeOffset Taken = new(2026, 12, 22, 21, 0, 0, TimeSpan.Zero);
+
+    private readonly PretendCameraHardware _hardware = new();
+    private readonly CameraDriver _driver;
+
+    /// <summary>A driver that has qualified with its one still.</summary>
+    public CameraDriverRig()
+    {
+        Clock = new FixedClock(Taken);
+        _driver = new CameraDriver(_hardware, new UnreadJournal(), Clock);
+
+        // The pretend hardware answers at once, so the qualification has already ended when it returns.
+        _driver.QualifyAsync(CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    /// <inheritdoc />
+    public ICamera Camera => _driver;
+
+    /// <inheritdoc />
+    public TimeProvider Clock { get; }
+
+    /// <summary>No scene is judged for this camera yet, so it can't tell.</summary>
+    public SceneLight JudgedScene => SceneLight.Unknown;
+
+    /// <summary>The module's port stops answering in time.</summary>
+    public void FailModule() => _hardware.Fail(CameraCause.TimedOut);
+
+    /// <summary>Stops the driver, so no still is left running.</summary>
+    public ValueTask DisposeAsync() => new(_driver.StopAsync(CancellationToken.None));
+
+    /// <summary>A journal nobody reads: the contract asks nothing of what the driver notes.</summary>
+    private sealed class UnreadJournal : ICameraJournal
+    {
+        /// <summary>Lets the note go.</summary>
+        public void Write(CameraNote note)
+        {
+        }
+    }
+}

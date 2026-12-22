@@ -1,7 +1,10 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
@@ -10,7 +13,10 @@ using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Stills;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Hosting.Fitting;
@@ -23,18 +29,26 @@ namespace Nagwag.Devices.Service.Hosting.Fitting;
 internal static class FittedCamera
 {
     /// <summary>
-    /// Serves the camera: its range checked against its reach, its pictures' store, address and resource, and its
-    /// tools once the range is known.
+    /// Serves the camera, given as it is or made by the container: its range checked against its reach, its pictures'
+    /// store, address and resource, and its tools once the range is known.
     /// </summary>
-    public static void AddCamera(IServiceCollection services, ICamera camera)
+    public static void AddCamera(IServiceCollection services, ServiceDescriptor camera)
     {
         // The camera's ranges are an option from its settings, checked against the camera's reach as the service
         // starts, so a range the camera can't keep stops it before it serves a call; the settings bind themselves,
         // strictly. The camera is held as a camera, never as a bare aim mount, so another part that turns can't
         // stand in for it.
-        services.AddSingleton(camera);
+        services.Add(camera);
         services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
         CameraOptions.AddTo(services).ValidateOnStart();
+
+        // The numbers a real camera's stills are taken with are checked as the service starts, under a pretend camera
+        // too, by the limits its driver holds, so a misspelt or impossible one is found long before the bench.
+        services.AddSingleton(RpicamLimits.Provisional);
+        services.AddSingleton<IValidateOptions<CameraStillOptions>, CameraStillOptionsValidator>();
+        CameraStillOptions.AddTo(services).ValidateOnStart();
+        if (camera.ImplementationFactory is not null)
+            AddDriversInputs(services);
 
         // The numbers the camera's controller runs by are checked as the service starts too, against the camera's
         // range and the radar's own reach. A camera's profile always brings the presence sensor.
@@ -74,16 +88,49 @@ internal static class FittedCamera
         services.AddHostedService<CameraController>();
     }
 
-    /// <summary>The camera's tools, within the ranges its checked settings give.</summary>
+    /// <summary>
+    /// What a real camera's driver is made with: the board's camera, the service's log for its notes, and the device's
+    /// clock.
+    /// </summary>
+    public static CameraInputs InputsIn(IServiceProvider services) =>
+        new(services.GetRequiredService<ICameraHardware>(), services.GetRequiredService<CameraLog>(),
+            services.GetRequiredService<TimeProvider>());
+
+    /// <summary>
+    /// Holds what a driver the container makes is made with, so a device given a camera as it is never has the board's.
+    /// </summary>
+    private static void AddDriversInputs(IServiceCollection services)
+    {
+        // The hardware is the container's, which lets it go, unless a test gave its own first.
+        services.TryAddSingleton<ICameraHardware>(CreateCameraHardware);
+        services.AddSingleton<CameraLog>();
+
+        // Only a real camera's stills take the time their settings allow, so only it holds the deadlines above them;
+        // each check runs beside the setting's own.
+        services.AddSingleton<IValidateOptions<CameraOptions>, RealCameraDeadlinesValidator>();
+        services.AddSingleton<IValidateOptions<QualificationOptions>, RealCameraDeadlinesValidator>();
+        services.AddSingleton<IValidateOptions<OrderlyStopOptions>, RealCameraDeadlinesValidator>();
+    }
+
+    /// <summary>
+    /// The board's own camera, on the still's checked numbers. It starts no program until a still is asked for.
+    /// </summary>
+    // It reads the still's settings alone, never the camera's ranges, whose check needs the very camera made here.
+    private static RpicamCameraHardware CreateCameraHardware(IServiceProvider services) =>
+        new(services.GetRequiredService<IOptions<CameraStillOptions>>().Value.ToSettings(),
+            services.GetRequiredService<RpicamLimits>(), services.GetRequiredService<TimeProvider>());
+
+    /// <summary>The camera's tools, within the ranges and the deadlines its checked settings give.</summary>
     private static CameraTools CreateCameraTools(IServiceProvider services)
     {
-        var ranges = services.GetRequiredService<IOptions<CameraOptions>>().Value.ToReach();
+        var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
         var camera = services.GetRequiredService<ICamera>();
         var store = services.GetRequiredService<FrameStore>();
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(ranges, camera, store, address, work, calls);
+        return new CameraTools(settings.Within(camera.Reach), camera, store, address, work, calls,
+            captureDeadline: settings.CaptureDeadline, aimDeadline: settings.AimDeadline);
     }
 
     /// <summary>

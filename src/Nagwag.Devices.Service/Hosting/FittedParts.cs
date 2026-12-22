@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
@@ -9,8 +11,10 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Emulators.Events;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
@@ -18,6 +22,8 @@ using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Hosting.Fitting;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
+using Nagwag.Devices.Service.Messages.Start;
+using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.State;
@@ -32,13 +38,12 @@ namespace Nagwag.Devices.Service.Hosting;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
 internal sealed class FittedParts
 {
-    private ICamera? _camera;
-    private ServiceDescriptor? _presence;
+    private FittedDriver? _camera;
+    private FittedDriver? _presence;
     private IThermalSensor? _thermal;
     private ISpeaker? _speaker;
     private IEventFlow? _flow;
-    private Func<IServiceProvider, IInfraredLights>? _lights;
-    private bool _realPresence;
+    private FittedDriver? _lights;
 
     /// <summary>Every part fitted so far: the parts of every driver given.</summary>
     public IReadOnlySet<DevicePart> Parts => Fittings().SelectMany(fitting => fitting.Parts).ToHashSet();
@@ -48,35 +53,54 @@ internal sealed class FittedParts
     /// </summary>
     public bool CameraLacksEventFlow => _camera is not null && _flow is null;
 
-    /// <summary>
-    /// The real presence driver runs only beside the pretend flow, so a radar whose own settings went unchecked can
-    /// never keep a house asleep.
-    /// </summary>
-    public bool RealPresenceBesideAnotherFlow => _realPresence && _flow is not PretendEventFlow;
+    /// <summary>Whether the board's flow is the pretend one; a device given no flow has none that is.</summary>
+    public bool FlowIsPretend => _flow is PretendEventFlow;
 
     /// <summary>
-    /// Fits the camera, with its module and its head, and the store the service keeps its pictures in.
+    /// Finds the real parts fitted beside a flow that isn't the pretend one, and says which they are, so what a real
+    /// part says, or fails to say, never reaches a house.
     /// </summary>
-    public void FitCamera(ICamera camera) => _camera = camera;
+    public bool TryFindRealPartsBesideAnotherFlow([NotNullWhen(true)] out string? refusal)
+    {
+        IReadOnlyList<DevicePart> real =
+            [.. Fittings().Where(fitting => fitting.RunsARealPart).SelectMany(fitting => fitting.Parts)];
+        if (FlowIsPretend || real.Count == 0)
+        {
+            refusal = null;
+            return false;
+        }
+
+        var parts = new RealPartsWithoutPretendFlowHoles(HealthLines.Named(real));
+        refusal = MessageText.Format(DeviceServiceStartMessage.RealPartsWithoutPretendFlow, parts);
+        return true;
+    }
+
+    /// <summary>
+    /// Fits the camera as it was given, with its module and its head, and the store the service keeps its pictures in.
+    /// The container never lets it go.
+    /// </summary>
+    public void FitCamera(ICamera camera) => _camera = new(ServiceDescriptor.Singleton(camera), camera.GetType());
+
+    /// <summary>
+    /// Fits the camera behind a driver the container makes once the service's log, settings and clock exist, over
+    /// hardware the container makes and lets go.
+    /// </summary>
+    public void FitCamera<TCamera>(Func<CameraInputs, TCamera> make)
+        where TCamera : ICamera =>
+        _camera = new(
+            ServiceDescriptor.Singleton<ICamera>(services => make(FittedCamera.InputsIn(services))), typeof(TCamera));
 
     /// <summary>Fits the radar and the heat sensor as they were given, which the container never lets go.</summary>
-    public void FitPresenceSensor(IPresenceSensor presence)
-    {
-        _presence = ServiceDescriptor.Singleton(presence);
-        _realPresence = presence is PresenceSensorDriver;
-    }
+    public void FitPresenceSensor(IPresenceSensor presence) =>
+        _presence = new(ServiceDescriptor.Singleton(presence), presence.GetType());
 
     /// <summary>
     /// Fits the radar and the heat sensor behind a driver the container makes once the service's log, settings and
     /// clock exist, and lets go when it is disposed.
     /// </summary>
     public void FitPresenceSensor<TPresence>(Func<IServiceProvider, TPresence> make)
-        where TPresence : IPresenceSensor
-    {
-        // Registered as the sensor's interface, never as the driver's own type, so the service finds it by the one.
-        _presence = ServiceDescriptor.Singleton<IPresenceSensor>(services => make(services));
-        _realPresence = typeof(TPresence) == typeof(PresenceSensorDriver);
-    }
+        where TPresence : IPresenceSensor =>
+        _presence = new(ServiceDescriptor.Singleton<IPresenceSensor>(services => make(services)), typeof(TPresence));
 
     /// <summary>Fits the thermal sensor.</summary>
     public void FitThermalSensor(IThermalSensor thermal) => _thermal = thermal;
@@ -88,7 +112,9 @@ internal sealed class FittedParts
     public void FitEventFlow(IEventFlow flow) => _flow = flow;
 
     /// <summary>Fits the infrared lights, made by the container once the service's log and settings exist.</summary>
-    public void FitInfraredLights(Func<IServiceProvider, IInfraredLights> make) => _lights = make;
+    public void FitInfraredLights<TLights>(Func<IServiceProvider, TLights> make)
+        where TLights : IInfraredLights =>
+        _lights = new(ServiceDescriptor.Singleton<IInfraredLights>(services => make(services)), typeof(TLights));
 
     /// <summary>
     /// Registers what each fitted part brings, each only when it was fitted, and the health of all of them, kept by
@@ -97,15 +123,15 @@ internal sealed class FittedParts
     public void Register(IServiceCollection services, DeviceProfile profile, IReadOnlyList<DevicePart> pretendParts)
     {
         if (_camera is { } camera)
-            FittedCamera.AddCamera(services, camera);
+            FittedCamera.AddCamera(services, camera.Service);
         if (_camera is not null && _flow is { } flow)
             FittedCamera.AddController(services, flow);
         if (_presence is not null || _thermal is not null)
-            FittedSensors.Register(services, _presence, _thermal);
+            FittedSensors.Register(services, _presence?.Service, _thermal);
         if (_speaker is { } speaker)
             AddSpeaker(services, speaker);
         if (_lights is { } lights)
-            FittedLights.Register(services, lights);
+            FittedLights.Register(services, lights.Service);
         AddHealth(services, profile, pretendParts);
         StartAndStop.Register(services, QualifyingIn, StoppingIn);
     }
@@ -193,13 +219,13 @@ internal sealed class FittedParts
     {
         Fitting[] all =
         [
-            new(_camera is not null, _ => _camera!, [DevicePart.CameraModule, DevicePart.HeadPosition]),
-            new(_camera is not null, services => services.GetRequiredService<FrameStore>(), [DevicePart.FrameStore]),
-            new(_presence is not null, services => services.GetRequiredService<IPresenceSensor>(),
-                IPresenceSensor.Parts),
-            new(_thermal is not null, _ => _thermal!, [DevicePart.ThermalSensor]),
-            new(_speaker is not null, _ => _speaker!, [DevicePart.Speaker]),
-            new(_lights is not null, services => services.GetRequiredService<IInfraredLights>(),
+            new(_camera?.Driver, services => services.GetRequiredService<ICamera>(), ICamera.Parts),
+            new(_camera is null ? null : typeof(FrameStore), services => services.GetRequiredService<FrameStore>(),
+                [DevicePart.FrameStore]),
+            new(_presence?.Driver, services => services.GetRequiredService<IPresenceSensor>(), IPresenceSensor.Parts),
+            new(_thermal?.GetType(), _ => _thermal!, [DevicePart.ThermalSensor]),
+            new(_speaker?.GetType(), _ => _speaker!, [DevicePart.Speaker]),
+            new(_lights?.Driver, services => services.GetRequiredService<IInfraredLights>(),
                 [DevicePart.InfraredLights])
         ];
         return all.Where(fitting => fitting.IsGiven);
@@ -220,9 +246,24 @@ internal sealed class FittedParts
             server.ToolCollection.Add(tool);
     }
 
-    /// <summary>A driver, whether it was given, where it is found once the services are built, and its parts.</summary>
+    /// <summary>A driver as it was given: how the container holds it, and its own type, whoever makes it.</summary>
+    private sealed record FittedDriver(ServiceDescriptor Service, Type Driver);
+
+    /// <summary>
+    /// A driver's own type, or none when it wasn't given, where it is found once the services are built, and its
+    /// parts.
+    /// </summary>
     private sealed record Fitting(
-        bool IsGiven,
+        Type? Driver,
         Func<IServiceProvider, IReportsHealth> DriverIn,
-        IReadOnlyList<DevicePart> Parts);
+        IReadOnlyList<DevicePart> Parts)
+    {
+        /// <summary>Whether the device was given this driver.</summary>
+        public bool IsGiven => Driver is not null;
+
+        /// <summary>Whether the driver runs real hardware, as every one in the drivers' project does.</summary>
+        // The lights' driver is let off alone, while the only hardware there is for it is pretend.
+        public bool RunsARealPart =>
+            Driver?.Assembly == typeof(PresenceSensorDriver).Assembly && Driver != typeof(InfraredLightsDriver);
+    }
 }

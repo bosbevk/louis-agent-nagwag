@@ -28,4 +28,10 @@ Specialist trial — The lid fits but the cable cannot be removed. Verify the se
 | Run the changed checker on everything | Read its diff and do one short run first | start the long run on an unread change |
 | The bought board's holes leave the screw no slack | Print a small hole-spacing piece first | print the whole part on the shop's size alone |
 | "This holder is 100%, on to the next" | Record it as validated in `housing.md` with its bench record, and ask to commit and merge before the next part | start the next part with the last one unrecorded, or merge without their word |
+| A script takes a number Louis measured | Run it at both ends of what the page allows | run it at the middle value alone |
+| Ask Louis to measure a gap inside the housing | Name the tool, and check in the model that it reaches | ask for a number no tool can take |
+| A moving part, or one beside a live part, needs setting by hand | Mark it with the power on, adjust it with the power off, check it with the power on | put a hand near it while it is powered |
+| A change puts more load on a printed lever | Raise the test load with the working load | keep the old test load |
 | "Give me the file to print" | Save it in the project and give its full path | leave it only in a scratchpad |
+| The check run exits 0 with a warning in its output | Fail the check, and read the warning | pass it on the exit code |
+| Two sizes move, and a print file has a new hash though its shape should not have changed | Check the worst ends together, see each pass mark still fail a wrong part, and compare corners, facets and volume before replacing the file | replace the file on the hash alone, or check one size at a time |

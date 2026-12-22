@@ -17,11 +17,11 @@ namespace Nagwag.Devices.Service.Health;
 internal static class HealthLines
 {
     /// <summary>
-    /// A mark-down: the part and the code, with the driver's own words on one clean line when it gave any.
+    /// A mark-down: the part and the code, with the end of the driver's own words on one clean line when it gave any.
     /// </summary>
     public static string MarkedDown(PartFailedException failed)
     {
-        var detail = DiagnosticText.From(failed.Detail);
+        var detail = DiagnosticText.FromEnd(failed.Detail);
         if (detail.Length == 0)
         {
             var down = new PartMarkedDownHoles(failed.Part.Wire(), failed.Reason.Wire());

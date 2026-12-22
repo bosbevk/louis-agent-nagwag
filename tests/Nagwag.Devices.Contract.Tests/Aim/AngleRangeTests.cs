@@ -4,7 +4,7 @@ namespace Nagwag.Devices.Contract.Tests.Aim;
 
 /// <summary>
 /// An axis turns anywhere in its range, both ends included, and not a degree past either end; an angle past an end
-/// is brought to the nearer end.
+/// is brought to the nearer end. A range of one angle says it is fixed.
 /// </summary>
 public class AngleRangeTests
 {
@@ -32,6 +32,13 @@ public class AngleRangeTests
 
         Assert.That(refusal.ParamName, Is.EqualTo(nameof(AngleRange.MinDegrees)));
     }
+
+    /// <summary>A range that holds one angle is fixed, and one with any travel isn't, a single degree too.</summary>
+    [TestCase(0, 0, true)]
+    [TestCase(-35, 35, false)]
+    [TestCase(0, 1, false)]
+    public void ARangeOfOneAngle_IsFixed_AndOneWithTravelIsNot(int min, int max, bool isFixed) =>
+        Assert.That(new AngleRange(min, max).IsFixed, Is.EqualTo(isFixed));
 
     /// <summary>An angle inside the range, its ends included, is its own nearest.</summary>
     [TestCase(-35)]

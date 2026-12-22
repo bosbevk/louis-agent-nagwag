@@ -271,7 +271,7 @@ public sealed class DriverStopTests
 
         var options = Options.Create(new OrderlyStopOptions { Deadline = Deadline });
         StoppingDriver[] drivers = [new(sensor, IPresenceSensor.Parts)];
-        return new OrderlyStop(new LightsInhibit(lights, calls), lights, drivers, qualification, calls, options,
-            _time, _log);
+        return new OrderlyStop(new LightsInhibit(lights, calls), lights, drivers, qualification, calls, register,
+            options, _time, _log);
     }
 }

@@ -50,6 +50,29 @@ Read 22 December 2026.
 https://handsontec.com/dataspecs/sensor/PIR%20SR501%20Motion%20Sensor.pdf. Read 20 December 2026.
 - Supply 5 to 20 V, a delay adjustable from about 0.3 to 5 minutes, and the same L and H trigger jumper (page 1).
 
+**HC-SR501 motion sensor, "HC-SR501 PIR MOTION DETECTOR", a reseller's three pages with the module's schematic, dated
+29 October 2013 in its footer.** No maker is named. Source:
+https://courses.ece.cornell.edu/ece5990/ECE5725_Spring2020_Projects/May_15_Demo/Smart%20Lock/W_pp445_yl656/datasheet/31227sc.pdf.
+Read 22 December 2026, as page images.
+- The schematic (page 2): the supply comes in through a diode, D1, to a 7133-1 regulator, with C101, 22 µF, after it.
+  No capacitor is drawn at the regulator's input. OUT comes from the BISS0001's pin 2 through R14, 1 kΩ. C102 and C103
+  are 47 µF and C104 is 22 µF, in the sensing network.
+- Page 1 gives 65 mA and, in the same list, a static current under 50 µA, which page 3 repeats. A supply of 4.5 to 20 V.
+- It outputs a signal 0 to 3 times during the first minute or so after power-on (pages 1 and 3).
+
+**BISS0001, "Micro Power PIR Motion Detector IC", four pages.** No maker or revision is named. Source:
+https://www.makerguides.com/wp-content/uploads/2019/07/BISS0001-Datasheet.pdf. Read 22 December 2026.
+- Pin 2, VO, is the detector's output, active high, and the chip has a built-in power-up disable (page 1).
+- Absolute maximum ratings (page 2): supply 3 to 5 V, any input from 0.3 V below ground to 0.3 V above the supply, and
+  an output current of 10 mA at a 5 V supply. The output stage isn't drawn.
+
+**Holtek HT71xx-1, "30mA TinyPower LDO", Rev. 2.60, 27 December 2022.** Source: a distributor's copy,
+https://endrich.com/Datenbl%C3%A4tter/Aktive%20Komponenten/HT71xx-1v260.pdf. Read 22 December 2026. The HC-SR501's
+regulator.
+- The HT7133-1 gives 3.3 V and delivers 20 mA at least and 30 mA typically, with a quiescent current of 2.5 µA typical
+  and 4.0 µA at most (page 5). Its input may reach 30 V (page 5) and its absolute maximum is 33 V (page 2).
+- Its basic circuit puts 10 µF at the input and 10 µF at the output (page 8).
+
 ## The Pi, its sound board and the bus
 
 **Raspberry Pi's documentation, "Raspberry Pi hardware".** Source:
@@ -61,6 +84,22 @@ has sections, not pages.
 - One pin may give up to 16 mA, and all of them together 50 mA.
 - The Zero 2 W's recommended supply is 2 A, and it draws about 350 mA typically with nothing fitted (the power supply
   table).
+- Every model since the B+ detects a supply below 4.63 V (±5%) and logs it, except the Zero range (the power supply
+  section, read 22 December 2026). So a dip on a Zero 2 W leaves no warning.
+
+**Raspberry Pi, Pi Zero 2 W reduced schematics, RPI-ZERO2W revision R1, 15 October 2021.** Source:
+https://pip-assets.raspberrypi.com/categories/584-raspberry-pi-zero-2-w/documents/RP-008360-DS-1-raspberry-pi-zero-2-w-reduced-schematics.pdf.
+Read 22 December 2026, as a page image. One sheet.
+- The micro-USB power input, J1, goes straight onto the 5V net with C1, 47 µF. The header's 5 V pins, 2 and 4, are on
+  that same net. No fuse, diode or surge part is drawn, and it is a reduced schematic.
+- The PAM2306 that makes 3.3 V and 1.8 V takes its input from the 5V net, with C3 and C4, 10 µF each, and C2, 100 nF.
+  All are 6.3 V X5R ceramics.
+
+**TI TPS2062A and TPS2066A, SLVS798G, January 2008, revised June 2024.** Source:
+https://ti.com/document-viewer/TPS2062A/datasheet/GUID-1EFB7151-A002-447F-9502-48F5EC38F663. Read 22 December 2026.
+A web page, found by section.
+- Section 8.6: a USB function whose load at power-up is more than 44 Ω in parallel with 10 µF must limit its own
+  inrush. That is the yardstick used for hot-plugging the PIR onto the Pi's 5 V.
 
 **Raspberry Pi's kernel device tree overlays README, branch rpi-6.12.y.** Source:
 https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/arch/arm/boot/dts/overlays/README. Read 22 December
@@ -72,6 +111,10 @@ https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/arch/arm/boot/dts
   - The PWM clock must already be enabled and set up by other means.
 - `disable-bt` gives back the full UART on GPIO14 and 15. `miniuart-bt` does the same but moves Bluetooth to the slower
   mini UART.
+- `spi0-1cs` keeps one chip select, on GPIO8 unless `cs0_pin` moves it, and its source switches spidev 0.1 off. The
+  Zero 2 W's own tree otherwise gives the SPI bus two, GPIO8 and GPIO7 (read again on 22 December 2026, with the
+  overlay sources).
+- `w1-gpio` puts a 1-Wire line on `gpiopin`, GPIO4 by default.
 
 **Broadcom BCM2835 ARM Peripherals, 2012.** Source: not recorded. Raspberry Pi's documentation hosts it. Read
 20 December 2026.
@@ -89,10 +132,34 @@ https://cdn.robotshop.com/media/S/See/RB-See-944/pdf/seeedstudio-respeaker-2-mic
 - Whether a pull resistor sits on GPIO12 or 13 needs the drawing itself, which wasn't read as a picture.
 - Seeed's wiki, https://wiki.seeedstudio.com/ReSpeaker_2_Mics_Pi_HAT/, read the same day, says the same in words.
 
+Read again on 22 December 2026 from Seeed's own copy, https://files.seeedstudio.com/wiki/MIC_HATv1.0_for_raspberrypi/src/ReSpeaker%202-Mics%20Pi%20HAT_SCH.pdf,
+and its Eagle source, the `_SCH.zip` beside it, whose nets name every connection:
+
+- Both speaker supply pins sit on the board's 5 V net, with the Pi's 5 V pins and the board's micro USB socket, and no
+  diode between them.
+- Only the right speaker channel is wired out, through two 120 Ω ferrite beads (L6, L7) to the JST 2.0 socket J2.
+- The codec's ADCLRC/GPIO1 is tied to its DACLRC and through R13, 10 Ω, to the Pi's GPIO19.
+- R4, 10 kΩ, pulls GPIO17 up to 3.3 V, and the button K1 joins it to ground.
+- The three LEDs run from the 5 V net through R7, 0 Ω; R9, to 3.3 V, isn't fitted. Their data and clock come from
+  GPIO10 and GPIO11 through R2 and R3, 10 Ω each.
+
 **Wolfson WM8960, Production Data Rev 4.2, August 2013.** Source:
 https://cdn.sparkfun.com/assets/a/3/a/7/4/WM8960_datasheet_v4.2.pdf. Read 22 December 2026.
 - The codec answers on I²C at address 0x1A, written 0011010 in binary (control interface, page 63). The page shows
   it shifted as the write byte, 0x34.
+
+Read again on 22 December 2026 for [the drivers map's A8](decisions/drivers-map-a5-a7-a8.md):
+
+- Its control port only takes writes: a read request sends it back to idle (page 63).
+- Its class D speaker outputs give 1 W per channel into 8 Ω bridge-tied, at 0.032% distortion with a 5 V speaker
+  supply (page 8), and are 87% efficient at 1 W (page 1).
+- The speaker supply runs from 2.7 to 5.5 V and must never pass 7 V (page 5). The peak, AVDD times the speaker boost,
+  must stay under it (page 5, note 5), and the boost runs from 1.00 to 1.8 times (table 25, page 39).
+- The speaker volume runs from −73 dB to +6 dB in 1 dB steps (table 25, page 39), and the DAC's full scale is AVDD/3.3
+  volts rms (page 8).
+- A thermal shutdown, on by default, switches the speaker and headphone outputs off at about 150 °C (pages 46 and 47,
+  table 31). The sheet doesn't say how it recovers and gives no thermal resistance. Its "Temperature ok" flag can come
+  out only on the ADCLRC/GPIO1 pin (table 32, page 47).
 
 **Texas Instruments INA219, SBOS448G, revised December 2015.** Source: https://www.ti.com/lit/ds/symlink/ina219.pdf.
 Read 22 December 2026.
@@ -119,6 +186,7 @@ https://www.dfrobot.com/product-1971.html. Read 22 December 2026. It is a web pa
 - Its angle wire gives 0 to 3.3 V.
 - It works from −10 to 50 °C, and doesn't say whether that is the case or the air.
 - It warns that holding it blocked damages it for good.
+- Its wires: red plus, black ground, brown feedback, white signal. To be compared with the motors in hand.
 
 Read again on 22 December 2026, the same figures, with the SKU SER0047 on the page.
 
@@ -129,6 +197,42 @@ https://towerpro.com.tw/product/mg90s-3/. Read 22 December 2026. It is a web pag
 - It works from 0 to 55 °C.
 - It names no position output and gives no current at rest, so the bench motor kit never lets Nagwag's software drive
   it and never uses it as a load.
+
+## The motors' switch
+
+Read on 22 December 2026 for [the motors' switch](../motor-switch/README.md).
+
+**Texas Instruments CD54/74HC(T)4538, SCHS123E, revised October 2003.** Source:
+https://www.ti.com/lit/ds/symlink/cd74hct4538.pdf.
+- On power-up the chip resets itself (page 1), so Q starts low.
+- An HCT input reads low up to 0.8 V and high from 2 V, on a 4.5 to 5.5 V supply.
+- The time is K × R × C. At 5 V, K is 0.63 to 0.77 at 25 °C and 0.602 to 0.798 from −40 to 85 °C.
+- With a timing capacitor of 0.5 µF or more, a 1 A diode goes from the timing pin to the supply (page 10, figure 12).
+
+**Raspberry Pi's kernel device tree for the Zero 2 W, `bcm2710-rpi-zero-2-w.dts`, branch rpi-6.12.y.** Source:
+https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/arch/arm/boot/dts/broadcom/bcm2710-rpi-zero-2-w.dts.
+- With SPI on, GPIO8 and GPIO7 are its chip selects, set as plain outputs that the kernel drives. So `pinctrl` shows an
+  output there, and never a chip-select function.
+
+**onsemi MC74HC4538A, 17 July 2026.** Source: https://www.onsemi.com/pdf/datasheet/mc74hc4538a-d.pdf.
+- Pins 1 and 15 must be wired to ground. Used as a second opinion on the same chip.
+
+**Vishay IRFZ44, 91291, Rev. C, 25 October 2021**, and **Infineon IRFZ44N, Rev. 2.1.** Source: vishay.com and
+infineon.com.
+- 20 V at most between gate and source. Vishay's is at most 0.028 Ω with 10 V on the gate; its threshold is 2 to 4 V.
+
+**Infineon IRF4905.** Source: infineon.com. The P-MOSFET not picked.
+- Its low resistance is promised only at 10 V on the gate, and its threshold is 2 to 4 V.
+
+**onsemi 2N7000, NDS7002A/D, Rev. 11, March 2025**, and **onsemi BC327, Rev. 2, January 2024.** Source: onsemi.com.
+- The BC327 holds 45 V, and its leakage and gain set the two resistors at its base.
+
+**Vishay BZX55, 85604, Rev. 2.0, 7 November 2024.** Source: vishay.com. Read in place of the BZX83 and BZX79, whose
+own sheets weren't found.
+- The 12 V part holds 11.4 to 12.7 V, and the 5.6 V part 5.2 to 6.0 V.
+
+**Texas Instruments LM2596, SNVS124G, March 2023.** Source: ti.com. The converter's chip.
+- It gives up to 3 A.
 
 ## The infrared parts, not used
 

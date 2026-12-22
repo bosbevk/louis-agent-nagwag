@@ -5,7 +5,7 @@
 # the agent in subagent_type, and every other start passes at once, untouched, before the start is read as JSON.
 # Claude Code resolves the agent's name without regard to case, so the hook does too.
 #
-# The investigator's own file sets Opus 5.5 at high, and a session may start it on Sonnet at medium for an easier
+# The investigator's own file sets Opus 5.6 at high, and a session may start it on Sonnet at medium for an easier
 # finding (docs/CLAUDE.md, rule 10). So for it exactly two pairs pass: no model and no effort, or model "sonnet" with
 # effort "medium".
 #
@@ -14,7 +14,7 @@
 # start, Opus at high for hard work and Sonnet at medium for easier work. So for an owner exactly two pairs pass:
 # model "opus" with effort "high", or model "sonnet" with effort "medium"; a start with neither is refused.
 #
-# A reviewer's own file pins Opus 5.5 at high, but the session's effort setting can beat that pin, and a reviewer
+# A reviewer's own file pins Opus 5.6 at high, but the session's effort setting can beat that pin, and a reviewer
 # started with neither has loaded at medium. So for a reviewer one pair passes: model "opus" with effort "high",
 # passed on the start; a start with neither is refused.
 #
@@ -45,7 +45,7 @@ agent=""
 refuse() {
     local count="one of two pairs" pairs
     case "$agent" in
-        investigator) pairs="Give it no model and no effort, for its own Opus 5.5 at high, or model \"sonnet\" with effort \"medium\"." ;;
+        investigator) pairs="Give it no model and no effort, for its own Opus 5.6 at high, or model \"sonnet\" with effort \"medium\"." ;;
         *-reviewer)
             count="one pair"
             pairs="Give it model \"opus\" with effort \"high\", since the session's effort can beat its own file's pin." ;;

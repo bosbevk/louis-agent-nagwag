@@ -8,7 +8,7 @@
       { "cards": [
         { "id": "c0", "icon": "search", "title": "Sensors and radars", "text": "LD2410C, LD2450 and the HC-SR501: pins, levels, supply and draw." },
         { "id": "c1", "icon": "info", "title": "The Pi and its bus", "text": "GPIO levels, PWM and UART overlays, the sound board, INA219 and ADS1115." },
-        { "id": "c2", "icon": "tag", "title": "The motors", "text": "SER0047: supply, stall current, pulses and its 50 °C limit." },
+        { "id": "c2", "icon": "tag", "title": "The motors", "text": "SER0047: supply, stall current, pulses and its 50 °C limit. And the motors' switch, its chips and MOSFETs." },
         { "id": "c3", "icon": "shield", "title": "Infrared, not used", "text": "The infrared driver's chips, regulators and emitters, kept for the record." }
       ] }
     ],

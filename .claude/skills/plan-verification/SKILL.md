@@ -20,11 +20,29 @@ Choose evidence that could disprove each requirement.
    independent judgement or a real environment. Keep optional new trials outside the current milestone.
 4. For an AI task separate selection from outcome, exclude controls from enabled rates and reserve unseen
    inputs. A replay checks the grader. A changed agent needs fresh evidence before its rating is current.
-5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded defect.
+5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded defect
+   and, for an assert of absence, by that defect made late, so it acts after the point a hasty assert would look.
 6. When two owners' words are merged into one rule, each owner re-checks their tests against the merged words, since a
    merge can loosen a clause one draft held.
 7. Check that each test's ports and fakes exist at its own step, in the code or an earlier step. A hand read on the
    bench never asks for a line, port or sound card that the driver under test holds.
+8. When a later step adds a second protection, go through each earlier planted mistake again: the new one may hide it.
+9. Make each limit on time say what it counts: moving, holding, or power on.
+10. Check that a run made to fail on purpose really creates the fault.
+11. Set each mark well under the largest effect the fault could have.
+12. When the twin and the driver share a conversion, write the expected raw value out in the test.
+13. Say what happens after a fail, so nobody repeats a test until it passes.
+14. When a mark rests on a sum, write down the case it was worked out for, and check it against its other cases.
+15. When a direction can flip, find every place that adds a correction, and give each its own case.
+16. For each part that reads ok, say what last proved it, and how long ago that may be.
+17. Before you write a planted mistake down, follow it to the assert, and name anything on the way that gives the same
+    result.
+18. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
+    happening. Where "nothing" on a meter is a pass, a row before it proves that both tips make contact, not only one.
+19. A test that is meant to go red later names the step that turns it red, and that step may do what the test asks.
+20. When a guard's death and the work it guards give the same result, the test asks for the guard's own words.
+21. In a table of faults, check that each fault can do every step of the test. One that lasts until a new start can't
+    come back.
 
 ## Checks
 

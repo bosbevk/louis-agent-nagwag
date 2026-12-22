@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Aim;
-using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Control.Work;
@@ -10,16 +9,12 @@ namespace Nagwag.Devices.Service.Control.Work;
 /// step at tilt 0, across the camera's range and back, until the state ends.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
-public sealed class Sweep(
-    HeadTurns head,
-    IOptions<CameraOptions> camera,
-    IOptions<ControllerOptions> options,
-    TimeProvider clock)
+public sealed class Sweep(HeadTurns head, IOptions<ControllerOptions> options, TimeProvider clock)
 {
     /// <summary>Sweeps for the state the ticket names, until the token ends it.</summary>
     public async Task RunAsync(StateTicket ticket, CancellationToken cancellationToken)
     {
-        var range = camera.Value.Pan.ToRange();
+        var range = head.Ranges.Pan;
         var step = options.Value.SweepStepDegrees;
         var direction = 1;
 

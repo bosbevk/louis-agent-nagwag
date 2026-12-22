@@ -146,7 +146,7 @@ public sealed class OrderlyStopTests
         await qualifying.WaitAsync(TimeSpan.FromSeconds(5));
 
         var options = Options.Create(new OrderlyStopOptions { Deadline = Deadline });
-        return new OrderlyStop(new LightsInhibit(lights, calls), lights, [], qualification, calls, options, _time,
-            _log);
+        return new OrderlyStop(new LightsInhibit(lights, calls), lights, [], qualification, calls, register, options,
+            _time, _log);
     }
 }

@@ -33,6 +33,42 @@ in from the bench:
 - How it behaves at power-up, before the code has set the pin.
 - What the line reads when the part behind it is dead, and what notices.
 
+## Write each case
+
+In the order you meet the questions, from what the case does to how it is judged.
+
+- If a case takes a fitting apart, run it before the cases that rest on that fitting.
+- A case that sends two parts to the same place can't show that their wires are crossed. Move one alone.
+- To prove a lost part is noticed, first look in its maker's schematic for a supply or enable line the system already
+  switches. Unplug only with the power off, never with it on. Name the safe way first, with the electronics
+  engineer's yes.
+- Before you call a real fault untestable, look for a setting in the maker's own software that makes the same failure.
+- For each line we drive, write down the shortest high and the shortest low the part behind it needs.
+- For a force on a lever, write down the distance from the shaft to where it pulls, not the part's length. A test that
+  hangs a weight checks that the weight hangs free.
+- Write a wait as the event it waits for, never as seconds alone, and name the sensor that must be well for that event
+  to come.
+- For each log line a case waits for, name the code that writes it, and check that it writes it in that state. List
+  every line that can follow a fault from the message enums themselves, the ones that name no part too.
+  "No fault in the log" counts only after the moment the line would have been written.
+- Give each powered case its own time with the power in, worked out from its waits. When a test's time is shortened,
+  rework every mark that counts a change over that time.
+- Where a protection counts from an act, note the time before the act.
+- Check that what an instrument reads exists at the moment the case runs.
+- For each scale or mark, name the step that sets its zero, and check that it comes before the case.
+- For a case judged by eye, say what the eye sees move, how big that is, and how anyone knows which way is right.
+- Name a pass by what was reached, never "safe". Say what the meter must show when it works, so a dead reading ends the
+  case.
+
+## Before the power goes on
+
+- Rehearse with the parts that will be missing, and say what stands in for each wait.
+- Say how the person at the plug starts a case and hears the time, without leaving the plug or trusting a chat.
+- For each stop rule, name who sees it, on what, and what happens if that goes quiet. Tie a guard to what it guards,
+  so that the guard's death stops the run. Give the person at the plug no other job.
+- Try a guard on what the last case left behind, such as a pulse left on by a kill, or a failed unit still in memory.
+- The first start of a new part is watched by the instrument that shows its fault fastest.
+
 ## Bench and live-driver evidence is committed, one folder per run
 
 Louis, 2026-12-21: "all testting photos and results must be put in a folder structured and commited".

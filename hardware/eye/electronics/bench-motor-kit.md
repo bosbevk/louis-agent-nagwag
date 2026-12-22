@@ -12,8 +12,8 @@ Nagwag's software turns the head's motors on this bench only as the fourth excep
 [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions) allows, and every
 condition of that exception holds here. Three of them shape this page. The head's driver in the device service knows
 where the head is only from the motors' own angle readings, so it can drive the two SER0047s, which report their
-angle, and never the MG90S, which don't. The motors' 5 V passes through a switch that only the head's driver's loop
-holds closed, proved at each start before any pulse, and the parts in the table below don't include that switch yet.
+angle, and never the MG90S, which don't. The motors' 5 V passes through [a switch](motor-switch/README.md) that only the head's driver's loop
+holds closed, proved at each start before any pulse. It has its own page and its own parts, not in the table below.
 And until that switch is proved on the bench, every run that powers a motor has a person at the motors' 24 V plug.
 
 So the kit goes together in three stages. The first uses only the parts below and joins no motor to anything. The
@@ -27,8 +27,9 @@ and it would turn a motor outside the record.
 
 It is a proposal, and Louis buys. Most of it was ordered on 22 December 2026, by his own order pages: the two SER0047
 motors (shipped that day), the angle reader, the 24 V pack, the converter, the pack of sockets, the breadboard and a
-jumper kit, the 120-piece one in 10 cm rather than 20 cm. He also ordered two MG90S motors from Takealot, delivery
-expected on 31 December 2026. They report no angle, so they never turn the head under Nagwag's software and have no
+jumper kit, the 120-piece one in 10 cm rather than 20 cm. The converter and the sockets come in his Takealot order, with
+two MG90S motors, delivery
+expected on 28 December 2026. The MG90S report no angle, so they never turn the head under Nagwag's software and have no
 place in this kit's wiring: they are never joined to the rails or to a Pi pin. The 24 V pack has a European 2-pin mains plug, so it needs a
 2-pin socket, or an adapter, to go into a South African 3-pin wall socket. The plug adapter below wasn't ordered, so it
 is still a proposal. [The order list's section on them](order-list.md#ordered-for-the-bench) gives each order and its
@@ -39,31 +40,31 @@ prices. The prices and stock below were read on each shop's own page on 22 Decem
 | Motor with angle feedback, SER0047 | 2 | none that reports its angle | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **DIYElectronics**, R284.00 for both | ordered, and shipped on 22 December 2026 |
 | Angle reader, ADS1115 | 1 | overseas only https://www.takealot.com/x/PLID102732581 | Make R68.00, 21 in Durban https://make.net.za/product/ads1115-adc-module-16-bit/ | **PiShop**, R48.90 https://www.pishop.co.za/store/4-channels-ads1115-adc-module | 40 |
 | 24 V 1.5 A pack | 1 | 2.5 A, R473, DBN and JHB https://www.takealot.com/x/PLID102727192 | PiShop https://www.pishop.co.za/store/power-supply-power-adapter-24v--15a-dc-jack-output-od-55mm-id-21mm-available-in-eu-plug | **PiShop**, R189.90 | 4 |
-| Euro to SA plug adapter | 1 | R135, CPT and JHB https://www.takealot.com/x/PLID101995746 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 74 |
+| Euro to SA plug adapter | 1 | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 73 |
 | 24 V to 5 V converter with screw terminals and a voltmeter, LM2596S | 1 | https://www.takealot.com/x/PLID97549182 | PiShop's fixed 5 V buck, R162.90, stops at 27 V in, not picked https://www.pishop.co.za/store/5v-25a-buck-converter-65-27vdc-input | **Takealot**, R128.00 | JHB |
-| Socket for the pack's 5.5 × 2.1 plug, screw terminals, pack of 10 | 1 | https://www.takealot.com/x/PLID68092032 | Communica, one for R5.98 https://www.communica.co.za/products/cctv-adpt-mj077 | **Takealot**, R89.00 | CPT, JHB |
+| Socket for the pack's 5.5 × 2.1 plug, on red and black wire tails, pack of 10 | 1 | https://www.takealot.com/x/PLID68092032 | Communica, one for R5.98 https://www.communica.co.za/products/cctv-adpt-mj077 | **Takealot**, R89.00 | CPT, JHB |
 | Breadboard, 830 points | 1 | R89, CPT and DBN https://www.takealot.com/x/PLID72549016 | PiShop https://www.pishop.co.za/store/830-point-solderless-breadboard | **PiShop**, R19.90 | 98 |
 | Jumper wires, 40 each male-male, male-female, female-female | 1 | Zepkvor 20 cm, R169, CPT and JHB https://www.takealot.com/x/PLID103507424 | PiShop https://www.pishop.co.za/store/120pcs-20cm-color-breadboard-jumper-cable-wire-kit | **PiShop**, R79.90 (its page says both 10 and 20 cm) | 72 |
 | **Total** | | | | **R850.50** | |
 
-Also at Communica (prices without VAT on its search, VAT added): 1 kΩ × 2, R0.81, which guard the angle reader's
-inputs, https://www.communica.co.za/products/mfr25f-1k0, and a 470 µF 16 V, R1.55, across the motors' 5 V,
-https://www.communica.co.za/products/470uf-16vr. The 470 µF is optional. The 1 kΩ pair was optional here, and
-[the N7.5.2 pick](records/decisions/n7.5.2-e1.md) makes it required once the angle wires are joined in stage 2, since
-it also limits the current into an unpowered angle reader. Takealot: none found for single parts. Communica's delivery
-wasn't read.
+The table leaves out what stage 2 adds: the switch's parts, the two temperature probes, the thermal pad and the cable
+ties. They are priced, as a proposal, in [the order list](order-list.md#the-motors-bench-next). A 470 µF 16 V goes across
+the motors' 5 V, and it is required now, since the switch's timing counts on it.
 
-The table holds no part for stage 2's switch, and none for the temperature probe each SER0047's case carries. Both are named in N7.7's records, in [the switch's picks](records/decisions/n7.7-s2-s4.md) and
-[the N7.5.2 pick](records/decisions/n7.5.2-e1.md), and neither is priced here: the switch's drawing waits for its
-parts' stock lines.
+Two 1 kΩ resistors guard the angle reader's inputs. They are required once the angle wires are joined in stage 2, since
+they also limit the current into an unpowered reader. Two more go in the motors' signal wires in stage 3. Louis already has
+1 kΩ and 10 kΩ resistors, and how many isn't written down: this kit and the switch need four of 1 kΩ and five of 10 kΩ, and
+[the radar's TX](connect-the-pir-and-radar.md) needs one more 1 kΩ. Each is checked with a meter, or by its colour bands,
+before it goes in.
 
 ## Why these, not the list's
 
 The converter changed. The R82 LM2596 on Takealot (PLID60539879) has bare pads marked IN+ and OUT−, by its own
 picture, so its wires must be soldered. The R128 one has a blue screw terminal at each end and a display that shows its
-output, so it is set to 5.0 V without a meter.
+output. It is set by that display, and a meter checks it, since the display may be out.
 
-The socket comes as a pack of 10 at Takealot, R89, so it goes in the same order. The R5.98 one at Communica is the same
+The socket comes as a pack of 10 at Takealot, R89, so it goes in the same order. Each has a red and a black wire tail, by its
+photos, and the tails go straight into the converter's screws. The R5.98 one at Communica is the same
 kind on its own, if he orders there anyway. A breadboard and jumper wires join the motors' 5 V, the Pi's ground and the
 angle reader without solder.
 
@@ -76,63 +77,264 @@ driver knows where the head is only from the angle readings.
 
 Switch the Pi on before the motors' supply and off after it, in every stage.
 
+**Turn a motor by hand only with the service stopped, the 24 V pack out of the wall for at least 10 s and the LED dark. Go
+slowly, two seconds or more for 60 degrees, and stop if it feels stiff. Its plug may stay in.** DFRobot's page says "users can
+manually make the servo rotate in 360 degrees". The mechanical engineer reads that as unpowered, slowly and without force.
+Turned that slowly, a motor makes about 0.3 V by calculation, too little to harm the switch or the reader.
+
 ### Stage 1: the supply alone, with today's parts
 
-This stage joins no motor to anything, so it needs no switch.
+This stage joins no motor to anything, so it needs no switch. It does need a multimeter. Without one, stop here.
 
-1. The pack goes into the wall through the adapter, its plug into the screw-terminal socket, and two jumper wires run
-   from the socket to the converter's IN+ and IN−. **Before anything else is joined, switch on and turn the
-   converter's screw until its display shows 5.0 V:** it leaves the factory at about 20 V, which would destroy the
-   motors (their sheet: 4.8 to 6 V, and over-voltage damages them).
-2. The converter's OUT+ and OUT− go to the breadboard's red and blue rails. The optional 470 µF goes across them,
-   its stripe on blue. Nothing else goes on the red rail in this stage.
-3. One jumper wire joins the blue rail to a Pi ground pin (pin 34). The Pi keeps its own micro-USB supply, and the
+1. **Find the pack's plus, with the converter not joined.** The label on the pack should show the plug's centre as plus:
+   that is how it reads in its maker's photo, which is of the US-plug version. Push the pack's plug into one of the sockets,
+   and tape the socket's two bared wire ends to the table, well apart. Set the meter to DC volts, on a range above 24 V. Then
+   the pack goes into the wall through the adapter. Red probe on the red wire, black probe on the black one: it must read
+   about **+24 V**. A minus sign means the colours are swapped, so mark which wire is really plus. Never trust the colour
+   alone. If it reads anything but about 24 V, either way round, take the pack out of the wall and stop. Take the pack out
+   of the wall.
+2. **Set the converter, with nothing on its output.** The plus wire goes into the converter's IN+ screw and the other into
+   IN−. Pack in the wall, press the button until the display shows the output, and turn the small screw until it says
+   5.0 V. Anticlockwise lowers it, and it can take more than ten turns. Check it with the meter on the OUT screws: 4.9 to
+   5.1 V, and where the two differ the meter is right. It leaves the factory at about 20 V, which would destroy the motors
+   (their sheet: 4.8 to 6 V, and over-voltage damages them) and burst the 470 µF, which is rated 16 V. Take the pack out of
+   the wall.
+
+For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the wall.
+
+3. The converter's OUT+ and OUT− go to the red and blue rails of the new 830-point breadboard, never the sensors' one. The
+   470 µF goes across them, its stripe on blue. Nothing else goes on the red rail in this stage.
+4. One jumper wire joins the blue rail to a Pi ground pin (pin 34). The Pi keeps its own micro-USB supply, and the
    motors' 5 V never touches the Pi's 5 V pins.
-4. The angle reader, once soldered, sits in the breadboard: VDD to the Pi's 3.3 V (pin 1), GND to the breadboard's blue
+5. The angle reader, once soldered, sits in the breadboard: VDD to the Pi's 3.3 V (pin 1), GND to the breadboard's blue
    ground row or Pi pin 6, 14 or 20 (never pin 9, which the bench already uses), SDA to pin 3, SCL to pin 5, ADDR left
-   as the module has it (0x48, check). `i2cdetect -y 1` only reads, so it may show the reader at its address. Its A0
-   and A1 stay empty until stage 2.
-5. In the Pi's `/boot/firmware/config.txt`, add `dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4` and
+   as the module has it (0x48, check). Then plug the Pi in, with the pack still out of the wall. `i2cdetect -y 1` only reads, so it may
+   show the reader at its address. Its A0 and A1 stay empty until stage 2.
+6. In the Pi's `/boot/firmware/config.txt`, add `dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4` and
    `dtparam=audio=off`, so GPIO12 and GPIO13 carry hardware PWM. Nothing may be plugged into the ReSpeaker's Grove
    port.
 
 ### Stage 2: the motors' switch, proved before any motor turns
 
-The switch is the heartbeat-held cut of [the N7.5.2 pick](records/decisions/n7.5.2-e1.md) (H1), built from plug-in
-parts on the breadboard as [the switch's picks](records/decisions/n7.7-s2-s4.md) say (W1): a timer chip retriggered by
-heartbeat edges on GPIO8 (pin 24) holds a P-MOSFET closed in the motors' 5 V plus, and a sense line through 10 kΩ over
-10 kΩ reads the switched 5 V on GPIO25 (pin 22). It isn't drawn, reviewed or bought yet, so this stage waits for all
-three. Once it is built, the converter's OUT+ moves from the red rail to the switch's input, so the red rail, and the
-470 µF on it, is fed only through the switch, never straight from the converter.
+[The motors' switch](motor-switch/README.md) is a small circuit of plug-in parts on a breadboard of its own. A timer chip,
+restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line through 10 kΩ
+over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the circuit sound, and its
+parts may be bought on Louis's word. The electronics reviewer has passed it for building, and for power with no motor
+joined. No motor is joined until C1 to C7 have passed, C6a among them. Joining one also waits for Louis. Record 0004 says
+"within about half a second", and the drawn circuit, about 0.6 s in the middle and 0.92 s at the extremes, doesn't fit those
+words. One second is proposed. He said yes to it on 22 December 2026, before [the
+heat](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) was corrected, and he is asked again on 23 December.
+Turning a motor waits for his word that day too. The switch's page has every hole, every wire and the checks. Once it is
+built, the converter's OUT+ moves from the red rail to the switch, so the red rail, and the 470 µF on it, is fed only
+through the switch, never straight from the converter.
 
-With the switch in, the two SER0047s go on as its load, each with a temperature probe on its case as the record asks:
+Once the switch has passed its checks C1 to C7 with no motor joined, the two SER0047s go on as its load, each with a
+temperature probe on its case as the record asks:
 
 1. Each SER0047's ground wire goes to blue and its plus to red, the switched rail. Male-male wires go into the motor's
-   plug. Check the wire colours on arrival, since the sheet doesn't name them.
+   plug. DFRobot's page gives **red for plus, black for ground, white for the signal and brown for the feedback**.
+   Compare the motors with that on arrival, before any power.
 2. Each signal wire goes into the blue rail too, so no pulse can reach the motor in this stage.
-3. Each motor's feedback wire goes to the angle reader's A0 and A1, through 1 kΩ. The feedback is 0 to 3.3 V by
-   DFRobot's sheet, so it suits the reader on 3.3 V.
+3. Each motor's feedback wire goes to the angle reader's A0 and A1, through 1 kΩ. **On the reader's side of each 1 kΩ, a
+   1 MΩ goes to the blue rail.** Without it a loose wire reads about 0.5 V, which looks like a real angle. With it, about
+   0.1 V. Check each 1 MΩ first: 0.95 to 1.05 MΩ on a meter, or brown, black, green on a four-band one, or brown, black,
+   black, yellow on a five-band one. Brown, black, yellow on a four-band one is the 100 kΩ, not this. The feedback is 0 to
+   3.3 V by DFRobot's sheet, so it suits the reader on 3.3 V.
 
 The edges come only from a completed pass of the head's driver's loop in the device service, which is N7.7's and has no
 code yet. The switch is proved by stopping those edges and by killing the service, never by changing its time. The
-checks and their pass marks are in [the switch's picks](records/decisions/n7.7-s2-s4.md) (S2), worked out for these two
-motors and the 470 µF, and timed by hand with `gpiomon` on the sense line alone, never on GPIO8. A person stands at the
+checks and their pass marks are on [the switch's page](motor-switch/README.md#the-checks-with-power-in-order), worked out for these
+two motors and the 470 µF, and timed by hand with `gpiomon` on the sense line alone, never on GPIO8. A person stands at the
 24 V plug throughout, as the record asks of every run that powers a motor.
+
+**The probes guard against slow warming only.** A probe reads the outside of a plastic case, so it is too slow and too
+cool to catch a jammed motor. **The first runs hold at most 60 s of moving, with at least 10 min of rest.** They stop at 10 °C
+over the room, read at once, or at 5 °C 3 minutes after the stop, by [stage 3's rule](#stage-3-the-ser0047s-on-the-device-service). The hold is 45 °C on the probe.
+[The pick](records/decisions/n7.7-h1-switch.md#the-probes-hold-and-what-it-is-worth) says why.
+
+**The first start with motors joined has the meter in.** It goes in the motors' 5 V, on DC amps, 10 A. A motor that pushes quietly shows
+there at once, while a probe needs minutes. The display may jump as the power arrives, so the mark counts
+from 2 s after the LED has come on for good. **For the rest of that start, at 0.15 A or more the plug comes out at once.** This is case CR-1 of
+[N7.7.2's plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.7.2-verification.md), which has the steps, the other
+marks and the order of the cases. It needs the crocodile-clip leads and a meter with a 10 A socket. **Without either, no motor is
+joined.**
+
+**No run that powers a motor starts when either probe's room reading is over 30 °C,** in this stage and the next.
+[Stage 3](#stage-3-the-ser0047s-on-the-device-service) says how the room is read. Wait for a cooler part of the day, and don't point a
+fan at the motors: it cools the probes too, and the marks were worked out for still air. The room is read again before each run. Only
+the electronics engineer raises the 30 °C, from the bench's readings.
+
+**The first warm reading comes after CR-1.** With both signal wires still on blue, the service is started and left alone for ten
+minutes, which is case SW-2 of the same plan. Straight after the ten minutes the service is stopped, and both probes are read by
+hand at once and again 3 minutes later. A rise of more than 7 °C over the room goes to the electronics engineer before a signal
+wire moves.
+
+### Joining the two probes
+
+This needs no soldering. It takes two 3-way screw terminals, one for each probe, a small screwdriver, and one of the two 4.7 kΩ
+resistors that come with the probes. The Pi is off and unplugged, and the 24 V pack is out of the wall.
+
+The rows below are on the motors' board, the big breadboard. **Do the two paragraphs "Look at the colours first" and "The screws"
+before you join anything.** Pick two free rows away from the angle reader, one for 3.3 V and one for data. **Never use the red
+rail:** it carries the motors' 5 V, which comes and goes with the switch.
+
+| The probe's wire | Goes into | From the same screw, a jumper to |
+|---|---|---|
+| red | the terminal's first screw | the 3.3 V row |
+| yellow, or white | the second screw | the data row |
+| black, or blue | the third screw | the blue rail |
+
+Do that for both probes, each on its own terminal, marked with its motor's name. Then, once for both, with the two
+Pi ends left off until the checks below say so:
+
+| From | To |
+|---|---|
+| Pi pin 17, 3.3 V | the 3.3 V row |
+| Pi pin 7, GPIO4 | the data row |
+| **one** 4.7 kΩ resistor | between the 3.3 V row and the data row. The second one stays in its bag |
+
+**Look at the colours first.** PiShop's page gives two kinds of lead: red, blue or black, and yellow or white on one; red, black and
+white on the other, with a bare copper wire from the shielding. Tape that copper wire off by itself. If your colours fit neither, stop
+and send a photo. **A motor's plug has a red, a black and a white wire too,** so put a tag on each probe's lead before you start, and
+keep the motors' plugs off the bench.
+
+**The screws.** The terminal is made for 22 to 14 AWG wire, by Communica's page, and the probe's own wires may be thinner. Fold each
+bared end back until it is about as thick as the jumper's pin, put it in beside the pin, and tug both after tightening. The terminal's
+own pins stick out underneath: cover them with tape, and keep these two terminals away from the one marked "24 V through R7".
+
+**Check 1, before the jumpers go onto Pi pins 17 and 7.** The Pi and the pack are both unplugged. Use the meter:
+
+| Between | Must read |
+|---|---|
+| the 3.3 V row and the data row, on ohms | 4.4 to 5.0 kΩ. About 2.35 kΩ means both resistors are in |
+| each of those two rows and the blue rail | no beep |
+| each of those two rows and the motors' red rail | no beep |
+| each of those two rows and **the switch board's left red rail**, once that board is there | no beep |
+| each terminal's black or blue screw and **Pi pin 39**, a bare ground pin | a beep |
+
+Pin 34's jumper must be joined to the blue rail for that last row. **It proves that the jumper really sits on a ground pin of the
+Pi, so touch pin 39 itself, never the jumper.** No beep: look at the jumper's place on the Pi first. If that is right, the blue rail
+may be split halfway: join its two halves with a link. **Don't plug the Pi in until it beeps.**
+
+**Where the meter's tips go:** they don't fit the breadboard's holes. For the 3.3 V row and the data row, touch the two bare legs of
+the 4.7 kΩ resistor, one in each.
+
+**Finding the pins:** hold the Pi with its header along the top edge and the SD card on the left. In the inner row, counting from
+the left, pin 7 is the fourth and pin 17 the ninth. Pin 39 is the last one on the right.
+
+**Check 2, the volts, before GPIO4 is joined.** Join **pin 17 only**. Leave pin 7 empty and the 24 V pack out of the wall. Plug the Pi
+in. With the meter on DC volts and its black probe on the blue rail, the 3.3 V row **and** the data row must each read 3.2 to 3.4 V.
+
+- **About 5 V:** the jumper is in the wrong Pi pin. Unplug the Pi at once.
+- **Lower, or the Pi doesn't start, or a probe gets warm:** unplug the Pi at once, and look for a short or two swapped wires.
+
+**Only then,** shut the Pi down, unplug it, and join pin 7 to the data row. Plug it in again. In `/boot/firmware/config.txt` add
+`dtoverlay=w1-gpio,gpiopin=4` and restart. `ls /sys/bus/w1/devices` must then list **two names that start with `28-`**.
+
+**Check 3, the screws hold.** Read both probes ten times with `cat /sys/bus/w1/devices/28-*/temperature`, while you gently move their
+leads. The number is in thousandths of a degree. Every reading must be close to the room's. **A missing one, or 85000, means a loose
+wire:** unplug the Pi and do that screw again.
+
+Warm one probe in your hand to learn which name is which, and write it on its lead.
+
+**Whenever a wire on either breadboard has been moved or added,** and always once the switch board is joined: take the 24 V pack and
+the Pi's plug out, take the jumpers off pins 17 and 7, and do Checks 1 and 2 again. Only then does pin 7 go back.
+
+### The warm-water test: is the probe really pressed on?
+
+A probe that hangs beside the motor still gives a believable temperature: the room's. So before either motor's plug is joined
+to the bench, a bag of warm water shows whether its probe follows the case. The same test is also done with the probe held off on
+purpose, because a test that can't fail proves nothing. No run may count on a probe until its motor has passed.
+
+You need a small zip bag and a second one to put it in, a kitchen thermometer, a measuring jug, a tray with a rim, a dry cloth and a
+little card. The motor is in [its holder](../motor-bench-holder/README.md) with
+[the clip](../motor-probe-clip/README.md#putting-it-on-and-taking-it-off) on, because the fitting that is tested must be the one that
+runs. In the holder its label side faces down, over the foot. That is the side the bag goes on. The ties and their heads
+stand proud there, so a mug wouldn't touch it, but a soft bag moulds round them.
+
+**Keep the water away from the bench.** The Pi is on, since it reads the probes, so:
+
+- The device service is stopped, and stays stopped until the test is over.
+- The holder stands in the tray, not yet clamped, at least half a metre from the Pi and every breadboard. The probe's 91 cm lead is
+  the only thing that joins it to the bench, and it hangs lower than the Pi on its way there, so a drip can't run along it.
+- The 24 V pack is out of the wall. The motor's own plug is joined to nothing and hangs outside the tray. No mains plug, adapter or
+  multi-plug lies beside the tray or below it.
+- Fill, close and empty the bags at the sink, and wipe them dry before they come near.
+- **If a bag leaks, take the Pi's supply out of the wall first, with dry hands. If water has reached a plug, an adapter, a
+  multi-plug or the wall socket, don't touch it: switch that circuit off at the distribution board, and a qualified electrician
+  looks at it before it is used again.** Nothing that got wet is powered again until the
+  electronics engineer has seen it.
+
+**The three runs, for each motor.** Any try-out that cuts a tie, such as the clip's own, comes before them.
+
+1. **Pressed.** Fit the clip as its page says. Wait until its probe has changed by less than 0.2 °C in 10 minutes. The other motor's
+   probe, well away from the water, reads the room. Write both down.
+2. Put 200 ml of water at 45 °C, **never hotter**, in the small bag, press the air out, close it, and put it in the second bag.
+   Slide it onto the foot under the motor until it presses on the case all along the label side. It must not reach higher than half
+   way up the case, or touch the probe, the clip or the lead. If it doesn't reach the case, fold the dry cloth under it.
+3. Read the probe every 30 s for **5 minutes**. Then take the bag out and write down the water's temperature.
+4. **Lifted.** Let it all cool until step 1's wait is met again. Cut the ties and **take the pad out**. In its place put two small
+   pieces of card, one at each end, each about 2 mm wide and stacked as thick as the pad. The probe now stands off the case by the
+   pad's thickness, over air. Fit the clip with new ties, pulled only until the card can't slide. Look in from the side: there must
+   be a gap between the probe and the case, all along between the two cards. Then do steps 2 and 3 again.
+5. **Pressed again, last.** Let it cool, cut the ties, take the card out, and put in a new strip of pad and new ties. Do steps 2 and 3
+   once more. **The clip then stays on.** If its ties are ever cut, or it slips, do the whole test again.
+
+Use the same bags, amount, place and cloth each time. If the water's start or the room is more than 1 °C off the first run's, do
+that run again.
+
+**It passes** when both pressed runs rise at least 1.5 times as far as the lifted one after 5 minutes, and reach 1 °C sooner. The
+bar for that motor is then halfway between the two rises. **If the lifted run can't be told from the pressed ones, the test is
+worthless**, and no run may count on that probe. The 1.5 is provisional.
+
+**Judge it at 5 minutes, not later.** By calculation a lifted probe slowly catches up, so after 10 minutes even a good fitting can
+miss the 1.5. Warm air from the bag reaches both probes too and brings them closer together, which is why the bag stays low. So a
+good clip may fail this test. A fail stands: it isn't repeated to get a better one. All the readings go to the electronics
+engineer, who says what changes before the next try. It isn't a reason to lower the bar.
 
 ### Stage 3: the SER0047s on the device service
 
-This stage starts only once stage 2's switch passes. It moves two wires and nothing else.
+This stage starts only once stage 2's switch passes. It moves two wires, adds a resistor to each, and changes nothing else.
 
 1. Each SER0047's signal wire moves from the blue rail to the Pi, the turning motor to GPIO12 (pin 32) and the
-   nodding motor to GPIO13 (pin 33), on male-female wires, with everything off.
+   nodding motor to GPIO13 (pin 33), on male-female wires, with everything off. **Each goes through 1 kΩ of its own,** and is
+   measured before it goes on the Pi, as N7.7.2's plan says under "Step 6, before it".
+   Without it, a pulse that outlives the service could feed a motor whose supply is cut, and the switched 5 V might not read
+   as off. DFRobot gives no input threshold, so the first turn also shows whether the motor still follows.
 2. Only the head's driver in the device service drives them, under the record's fourth exception, with a person at the
    24 V plug on every run until the record's three things are shown on the bench.
+3. The switch's cut is tested again as a motor begins a long free turn:
+   [check C9](motor-switch/README.md#the-checks-with-power-in-order). A motor's brushes make electrical noise, and noise on the
+   heartbeat's wire could look like taps.
+4. **Every run ends the same way:** stop the service, watch the switch's LED go dark within 1 s, and only then take the 24 V
+   out. [The switch's page](motor-switch/README.md#ending-every-run) says why, and what to do if it stays lit.
+
+**With a signal wire on the Pi, the 24 V is in for at most 5 minutes, added up, before a rest.** Holding counts, and a new start
+carries the count on. A case that can't finish in the time left isn't begun. Then stop as every run ends, and read both probes by
+hand at once and again 3 minutes after the stop. **The run is over if either probe is 10 °C or more over its room reading at once,
+or 5 °C or more at 3 minutes.** Nothing then starts until the electronics engineer has seen the readings. If neither is, rest at
+least 10 minutes, and until each probe is within 2 °C of its room reading. That rest sets both counts back to zero, the 5 minutes
+and the 60 s of moving.
+
+**After an FT-8 the Pi is off, so no probe can be read at once.** Take the 24 V pack out first, then give the Pi its power back, and
+don't start the service. Read both probes as soon as the Pi answers, and again 3 minutes after its plug was pulled. The same two
+marks hold, however long the Pi took. Write down when each reading came. **If there is no reading between 3 and 3½ minutes, run C
+stops there,** and whatever was read goes to the electronics engineer.
+
+**A probe's room reading is its own,** taken by hand with the service stopped, when neither probe has changed by more than 0.5 °C in
+10 minutes and the two differ by no more than 1 °C beyond their difference in PF-2. Over 30 °C on either, no powered run starts.
+
+FT-8, run C and PF-2 are names from N7.7.2's plan. FT-8 pulls the Pi's plug while both motors hold, run C is the run it belongs to,
+and PF-2 is the first reading of both probes side by side.
+
+The steps to 5 and 10 minutes of moving wait until the electronics engineer raises the 5 minutes from the bench's readings.
+[The pick](records/decisions/n7.7-h1-switch.md#the-24-vs-own-limit-5-minutes) has the sums behind it.
 
 ## Checked and assumed
 
 DFRobot's SER0047 sheet gives 4.8 to 6 V, about 200 mA moving, up to 800 mA stalled at 4.8 V, feedback 0 to 3.3 V and
-pulses of 500 to 2,500 µs, and it warns that blocking the motor damages it. Two stalled are 1.6 A at 5 V, about 0.4 A
-from the 24 V pack. TowerPro's MG90S page, read on 22 December 2026 at https://towerpro.com.tw/product/mg90s-3/, gives
+pulses of 500 to 2,500 µs, and it warns that blocking the motor damages it. Two stalled are about 1.76 A at 5 V, by the
+electronics reviewer's reading of its figures at 4.8 and 6 V, and about 0.5 A from the 24 V pack. TowerPro's MG90S page, read on 22 December 2026 at https://towerpro.com.tw/product/mg90s-3/, gives
 4.8 V, 1.8 kg·cm at 4.8 V and 0 to 55 °C, and names no position output, which is why the MG90S never turns the head.
 
 TI's ADS1115 sheet takes inputs from ground to VDD, with VDD from 2 to 5.5 V. The Pi's 3.3 V pulse to the motors is

@@ -22,6 +22,8 @@ Nothing is built before its plan is approved. Six stops come first.
    children (`N4.1`, `N4.2`), each with its own plan, branch, pull request to `main`, done-when and write-up, written
    when the child starts. A step that waits on another part's work is a child of its own ([parents.md](parents.md)).
    Where the draft doesn't group its steps, where to cut is a finding for [`/put-a-finding`](../put-a-finding/SKILL.md).
+   When a step is added, say again which one splits and which one leaves if the count passes ten. Before a step goes
+   into an approved plan, look for the number Louis approved, and say whether the change stays inside it.
 6. **Read the code before you draw it.** The interface picture and the namespace map are written from the real
    signatures, never from memory.
 
@@ -56,6 +58,9 @@ part's long runs and adapter stub, where a decision's work goes, an architect's 
 Louis's machine, the step numbers a child already uses, and a long plan or Verification are in [parents.md](parents.md).
 When a pick lands in one draft of a family, sweep its sibling drafts for the same point. Each draft's header carries
 a one-line review ledger. A step's tests are listed in the plan or a committed picks file, never only in a scratchpad.
+When a child's plan is saved, search its unapproved sister plans for the numbers and states it changed, and fix them in
+the same go. Before a fold starts, name the owners' files and commits it takes. Just before you hand a plan back, list
+the picks again: a later pick goes into the next fold, unless it changes safety.
 
 ## Research before you write it
 
@@ -74,21 +79,10 @@ Do this first, and write the plan from what you found. Each writer does it for i
   will hold against `csharp.md`'s six, which `FolderSizeTests` holds, listing them from the tree with `ls <folder>`,
   never from memory. Count the code lines of each file the plan grows against its 200 (a test file 400), which
   `FileSizeTests` holds. For a new project ask what the docs' rules want: its design doc in `docs/projects/`,
-  which `DesignDocTests` holds once the project has code.
-- **Nagwag's own questions**, each answered in the plan:
-  - Which model and effort does each kind of work take? Every plan names them
-    ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 3).
-  - Does it touch a device tool? Then its pretend twin's test comes first in the steps, and the real device's after
-    ([decision record 0001][n0001]).
-  - Is it a hardware part? Then its done-when includes the bench proof, with each difference from its pretend twin
-    written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8).
-  - Does it add, remove or rename one of the five programs? Then the same step changes `hosts.md`'s paths,
-    which `ProgramsTests` holds ([repo-map.md](../../rules/repo-map.md)).
-  - Can a step reach the siren, a relay or the armed state? Then that step names its boundary review
-    ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops), and decision records [0004][n0004], [0006][n0006],
-    [0010][n0010] and [0014][n0014]).
-  - Does it need a part? Every part is printed at home or bought in South Africa, read on a South African shop's
-    own page that day ([decision record 0001][n0001]). A part only an overseas shop has is a finding.
+  which `DesignDocTests` holds once the project has code. For each rule the plan leans on, name the part that built
+  it, or the one that will.
+- **Nagwag's own questions**, each answered in the plan. Read [questions.md](questions.md) before you write the
+  steps, and answer every one that reaches the work.
 - **The patterns that fit**, read on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's
   .NET guidance. Where there is a choice among them, it goes to its owner with
   [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken before the plan is written.
@@ -120,30 +114,13 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
 
 1. **Context.** Why now, and what Louis asked for, in his own words. Under it, *What was looked up*, with each
    source, and *Not confirmed*, with the step that will confirm each.
-2. **Design.** What changes and why. It always has these:
-   - **An overview, and the pictures that fit** (Louis's pick, 2026-11-30), with JSON in the branch diagram folder, drawn by Nagwag's own tool, as `docs.md` says. Use [`/draw-a-diagram`](../draw-a-diagram/SKILL.md)
-     for how. No doc holds Mermaid. A picture too big to read is split in two. The
-     overview is always drawn. Each of the other four is drawn when the plan changes what it shows, and one left
-     out is named in a line that says why, so he can ask for it.
-     - *Overview*, a `cards` picture under the plan's opening line, as every doc opens: what the plan builds and
-       its main parts.
-     - *Interface design*, a `classes` picture: the interfaces and records the change uses or adds, every
-       implementation behind them, old and new, each new one marked with the step that builds it, and who creates,
-       reads and calls whom. Drawn when the plan adds, moves or changes a type.
-     - *Architecture*, a `flow` picture: the boards, programs and services, and which step builds or changes each.
-       Drawn when the plan adds or changes one of those, or what one references.
-     - *Communication*, a `sequence` picture: who calls whom, in order, for the main case, with what each call
-       carries. Drawn when who calls whom, or what a call carries, changes.
-     - *Objects*, a `flow` picture: the instances the main case holds in memory, and which holds which. Drawn
-       when what is held in memory, or who holds it, changes.
-   - **A namespace map**: a table of every type the plan adds, moves or changes, with its folder, its namespace
-     and the step that does it. Tests are in it too.
-   - **Folder trees**, when the plan adds or splits projects or folders: the tree today and the tree after.
-   - **What is reused.** For each piece, the existing component or the package it uses. A new package is put to
-     Louis first, with `/put-a-finding`.
+2. **Design.** What changes and why, with its pictures, its namespace map and what is reused. Read
+   [design-section.md](design-section.md) before you write or review it.
 3. **Steps.** One commit each, with its test, written first and seen failing; a device tool's pretend twin's test
-   before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A review stop
-   after each. Under them, *Which model does which work*: each kind of work, its model and effort, and why.
+   before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A step with
+   more than about ten test rows is split, or says why not. When a pick adds test rows to a step, count them again;
+   past about ten, the step's owner says again why it isn't split. A review stop after each. Under them, *Which model does
+   which work*: each kind of work, its model and effort, and why.
 4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
    **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.
 5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md).
@@ -168,8 +145,9 @@ record, which needs Louis's approval before it is written, the rest into the pro
 
 ## Removing or postponing a part, a setting step, and a list of text changes
 
-What to ask when a plan removes or postpones a part, that a step letting a caller change a setting is Opus high, and how a
-list of text changes is checked are in [parents.md](parents.md).
+What to ask when a plan removes or postpones a part, that a step letting a caller change a setting is Opus high, how a
+list of text changes is checked, and, for any plan that moves code or has a check a later part takes out, what its steps
+must hold, are in [parents.md](parents.md).
 
 ## An example
 

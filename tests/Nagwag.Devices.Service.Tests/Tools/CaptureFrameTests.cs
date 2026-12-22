@@ -18,6 +18,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Gate;
+using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -37,6 +38,9 @@ public class CaptureFrameTests
 
     private static readonly AimReach EyeRanges = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
     private static readonly FrameAddress GateCamera = new("gate-camera");
+
+    /// <summary>The camera's settings at their defaults, for the tools' deadlines.</summary>
+    private static readonly CameraOptions DefaultSettings = new();
 
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -386,7 +390,7 @@ public class CaptureFrameTests
     private Task<InMemoryMcp> ServedAsync(ICamera camera, Action<McpRequestFilters>? filters)
     {
         var tools = new CameraTools(EyeRanges, camera, _store, GateCamera, new CameraWork(_states),
-            LonePartCalls.Create());
+            LonePartCalls.Create(), DefaultSettings.CaptureDeadline, DefaultSettings.AimDeadline);
         return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)], filters: filters);
     }
 

@@ -1,0 +1,29 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "The PIR's three wires, each on its own line",
+  "caption": "Three wires, and none of them touches another: the 1 kilohm is already joined in the OUT wire. Row 12 and row 17 are the same two rows the radar uses.",
+  "flow": {
+    "direction": "right",
+    "nodes": [
+      { "id": "p2", "label": "Pi pin 2\n5 V", "icon": "chip", "tone": "plain", "column": 0, "group": "pi" },
+      { "id": "p9", "label": "Pi pin 9\nground", "icon": "chip", "tone": "plain", "column": 0, "group": "pi" },
+      { "id": "p16", "label": "Pi pin 16\nin step 16", "icon": "chip", "tone": "plain", "column": 0, "group": "pi" },
+      { "id": "r12", "label": "Breadboard\nrow 12", "icon": "box", "tone": "plain", "column": 1 },
+      { "id": "r17", "label": "Breadboard\nrow 17", "icon": "box", "tone": "plain", "column": 1 },
+      { "id": "k", "label": "1 kilohm,\nin the wire", "icon": "box", "tone": "plain", "column": 1 },
+      { "id": "vcc", "label": "PIR\nVCC", "icon": "search", "tone": "plain", "column": 2, "group": "pir" },
+      { "id": "gnd", "label": "PIR\nGND", "icon": "search", "tone": "plain", "column": 2, "group": "pir" },
+      { "id": "out", "label": "PIR\nOUT", "icon": "search", "tone": "plain", "column": 2, "group": "pir" }
+    ],
+    "edges": [
+      { "from": "p2", "to": "r12", "word": "5 V" },
+      { "from": "p9", "to": "r17", "word": "ground" },
+      { "from": "p16", "to": "k", "word": "OUT" },
+      { "from": "r12", "to": "vcc", "word": "5 V" },
+      { "from": "r17", "to": "gnd", "word": "ground" },
+      { "from": "k", "to": "out", "word": "OUT" }
+    ],
+    "groups": [ { "id": "pi", "label": "Raspberry Pi" }, { "id": "pir", "label": "PIR, HC-SR501" } ]
+  }
+}

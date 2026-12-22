@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Diagnostics;
+using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.State;
@@ -82,8 +83,9 @@ public sealed class OngoingWork(
         catch (OperationCanceledException ended) when (joined.IsCancellationRequested || ticket.IsEndedBy(ended))
         {
         }
-        // The part's own call has marked it down, and the lost readiness moves the state; the work only stops.
-        catch (PartFailedException)
+        // The part's own call has marked it down, a turn past its deadline too, and the lost readiness moves the state;
+        // the work only stops.
+        catch (Exception marked) when (marked is PartFailedException or DriverTimedOutException)
         {
         }
         catch (Exception failure)

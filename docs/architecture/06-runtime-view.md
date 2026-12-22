@@ -2,7 +2,7 @@
 
 ![A camera's event is written down by the siren's board, filtered, judged by the agent in two turns, and the siren sounds on the agent's order](diagrams/06-runtime-view.svg)
 
-> This page describes the design the plan approved on 5 December 2026. Almost none of it is built yet: so far the device service offers a camera's tools, its sensors', its speaker's and its lights', hands a picture over as a link, and the camera's own controller switches the lights for a dark scene, as [its page](../projects/Nagwag.Devices.Service.md) tells. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Almost none of it is built yet: so far the device service offers a camera's tools, its sensors', its speaker's and its lights', hands a picture over as a link, and the camera's own controller switches the lights for a dark scene, as [its page](../projects/Nagwag.Devices.Service.md) tells. Its camera and presence sensors are pretend ones by default, and it can be set to their real drivers on the Pi bench alone. As each part is built, its page here is checked against the code and this note goes.
 
 The picture follows one event on a night when everything works. The words below follow the same path, and then the ways it can go wrong.
 

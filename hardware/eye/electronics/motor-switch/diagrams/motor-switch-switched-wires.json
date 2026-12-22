@@ -1,0 +1,83 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "The switched 5 V and the gate, each on its own line",
+  "caption": "Each line is a path of its own: J4's first way feeds both its second way and the switch board. Q1's S and G screws also hold R10 between them.",
+  "flow": {
+    "direction": "right",
+    "nodes": [
+      {
+        "id": "r0c0",
+        "label": "Q1's S screw",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0
+      },
+      {
+        "id": "r1c0",
+        "label": "J4, first way,\nthe same one",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0
+      },
+      {
+        "id": "r2c0",
+        "label": "Q1's G screw",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0
+      },
+      {
+        "id": "r0c1",
+        "label": "J4, first way,\nthen second way",
+        "icon": "box",
+        "tone": "plain",
+        "column": 1
+      },
+      {
+        "id": "r0c2",
+        "label": "Motors' board,\nred rail",
+        "icon": "box",
+        "tone": "plain",
+        "column": 2
+      },
+      {
+        "id": "r1c2",
+        "label": "Switch board,\nleft 21",
+        "icon": "box",
+        "tone": "plain",
+        "column": 2
+      },
+      {
+        "id": "r2c2",
+        "label": "Switch board,\nright 21",
+        "icon": "box",
+        "tone": "plain",
+        "column": 2
+      }
+    ],
+    "edges": [
+      {
+        "from": "r0c0",
+        "to": "r0c1",
+        "word": "one link"
+      },
+      {
+        "from": "r0c1",
+        "to": "r0c2",
+        "word": "two jumpers"
+      },
+      {
+        "from": "r1c0",
+        "to": "r1c2",
+        "word": "one jumper"
+      },
+      {
+        "from": "r2c0",
+        "to": "r2c2",
+        "word": "one jumper"
+      }
+    ],
+    "groups": []
+  }
+}

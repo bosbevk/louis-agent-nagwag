@@ -516,11 +516,11 @@ public class SensorToolsTests
     /// <summary>A register of a device given these two sensors, after their first check.</summary>
     private static async Task<HealthRegister> CheckedRegisterAsync(IPresenceSensor presence, IThermalSensor thermal)
     {
-        HealthRegister.Source[] sensors =
-        [
-            new(presence, [DevicePart.Radar, DevicePart.HeatSensor]),
-            new(thermal, [DevicePart.ThermalSensor])
-        ];
+        // A held sensor plays both and answers for all three parts at once, so it is given as the one driver it is: the
+        // register takes a driver's answer only when it is for exactly the parts it was given.
+        HealthRegister.Source[] sensors = ReferenceEquals(presence, thermal)
+            ? [new(presence, [DevicePart.Radar, DevicePart.HeatSensor, DevicePart.ThermalSensor])]
+            : [new(presence, IPresenceSensor.Parts), new(thermal, [DevicePart.ThermalSensor])];
         var register = new HealthRegister(DeviceProfile.Camera, sensors, NullLogger<HealthRegister>.Instance);
         await register.RefreshAsync(CancellationToken.None);
         return register;

@@ -20,6 +20,7 @@ using Nagwag.Devices.Service.Messages.Gate.Holes.Arguments;
 using Nagwag.Devices.Service.Messages.GateLog;
 using Nagwag.Devices.Service.Messages.GateLog.Holes;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Gate.Failures.PartsDown;
 
 namespace Nagwag.Devices.Service.Tests.Gate.Failures;
 
@@ -83,6 +84,7 @@ public class ToolFailureTests
         var permissions = new CallPermissions(alwaysAllowed, leaseBound);
         HealthRegister.Source thermal = new(new PretendThermalSensor(), [DevicePart.ThermalSensor]);
         var register = new HealthRegister(DeviceProfile.Camera, [thermal], NullLogger<HealthRegister>.Instance);
+        await register.RefreshAsync(CancellationToken.None);
         var gate = new ToolGate(_states, permissions, register, _factory.CreateLogger<ToolGate>());
         _mcp = await InMemoryMcp.StartAsync([ProbeTool()], [], filters: filters =>
         {
@@ -410,12 +412,10 @@ public class ToolFailureTests
     /// </summary>
     private void AssertTheFixedFailure(CallToolResult result)
     {
-        var expected =
-            $"An error occurred invoking '{Probe.Wire()}': {MessageText.Template(GateToolMessage.ToolFailed)}";
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Is.EqualTo(expected));
+            Assert.That(TextOf(result), Is.EqualTo(FixedFailure.TextFor(Probe)));
             Assert.That(_gateThrew, Is.TypeOf<ToolFailedException>());
             Assert.That(_gateThrew?.InnerException, Is.Null);
         });

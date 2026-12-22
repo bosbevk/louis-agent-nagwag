@@ -50,7 +50,7 @@
       },
       {
         "id": "emu",
-        "label": "Nagwag.Devices.Emulators\nthe pretend devices",
+        "label": "Nagwag.Devices.Emulators\npretend devices, the default",
         "icon": "box",
         "tone": "green"
       },
@@ -124,8 +124,11 @@
       },
       {
         "from": "service",
-        "to": "emu",
-        "word": "serves today"
+        "to": "emu"
+      },
+      {
+        "from": "service",
+        "to": "drivers"
       },
       {
         "from": "emu",

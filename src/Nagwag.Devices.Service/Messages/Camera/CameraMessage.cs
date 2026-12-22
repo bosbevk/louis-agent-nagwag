@@ -1,0 +1,74 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
+
+namespace Nagwag.Devices.Service.Messages.Camera;
+
+/// <summary>
+/// What the device logs about the camera's driver: a line for each thing it finds, a failed still told by its cause,
+/// alone or with what came with the failure.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+public enum CameraMessage
+{
+    [Description("A still failed, for a reason the camera's driver didn't name.")]
+    StillFailed,
+
+    [Description("A still failed: the program that takes it couldn't start.")]
+    StillStartFailed,
+
+    [Description("A still failed: the program that takes it ended with a failure.")]
+    StillExitFailed,
+
+    [Description("A still failed: another process on the board holds the camera.")]
+    CameraHeldElsewhere,
+
+    [Description("A still failed: what came back is no whole picture.")]
+    StillNotWhole,
+
+    [Description("A still failed: it passed the most a still may weigh, so it was stopped.")]
+    StillOversized,
+
+    [Description("A still failed: it ran past its time, so it was stopped.")]
+    StillTimedOut,
+
+    [Description("A still failed: something went wrong while it was read, so the program that takes it was stopped.")]
+    StillReadFailed,
+
+    [Description("""
+        A still failed: the program that takes it couldn't be ended, so it may still hold the camera, and every still is
+        refused until it is gone.
+        """)]
+    StillUnreapable,
+
+    [Description("A still came back after one had failed, so the camera proved itself again.")]
+    ModuleProvedAgain,
+
+    [Description("""
+        The camera's head has no motor, so it stays at home and refuses every move. The ranges under Camera:Pan and
+        Camera:Tilt aren't used.
+        """)]
+    HeadHasNoMotor,
+
+    [Description("""
+        The camera's stop ended with the program that takes a still not seen gone, so it may still hold the camera.
+        """)]
+    ChildOutlivedStop,
+
+    [Description("""
+        The camera's sensor gave no time for a picture, so pictures are stamped with the moment just before each was
+        asked for.
+        """)]
+    SensorTimeMissing,
+
+    [Description("""
+        The camera's sensor gave a picture the time {SensorTimeUtc}, outside the call that took it, so the picture is
+        stamped with the moment just before it was asked for.
+        """)]
+    [Holes(typeof(SensorTimeOutsideCallHoles))]
+    SensorTimeOutsideCall,
+
+    [Description("{Line} The failure: {Error}")]
+    [Holes(typeof(NoteFailedHoles))]
+    NoteFailed
+}

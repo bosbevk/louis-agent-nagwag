@@ -9,6 +9,7 @@ using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Presence;
 
 namespace Nagwag.Devices.Service.Tools;
@@ -76,7 +77,8 @@ public sealed class SensorTools
         using var callOrState = JoinedToItsState(call, DeviceTool.MotionGetPresence, cancellationToken);
         var before = _evidence.TrustNow();
         var deadline = _presenceOptions.Value.ReadDeadline;
-        var reading = await _calls.RunAsync(IPresenceSensor.Parts, _presence!.ReadAsync, deadline, callOrState.Token);
+        var reading = await _calls.RunAsync(IPresenceSensor.Parts, _presence!.ReadAsync, deadline,
+            CallerRelease.OnCancellation, callOrState.Token);
 
         // A driver that answers after the call or its state ended answers for a state the camera has left.
         callOrState.Token.ThrowIfCancellationRequested();

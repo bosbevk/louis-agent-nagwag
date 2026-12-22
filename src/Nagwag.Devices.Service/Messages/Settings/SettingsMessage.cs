@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
+using Nagwag.Devices.Service.Messages.Settings.Holes.Stills;
 
 namespace Nagwag.Devices.Service.Messages.Settings;
 
@@ -29,6 +30,38 @@ public enum SettingsMessage
         """)]
     [Holes(typeof(CameraRangeBeyondReachHoles))]
     CameraRangeBeyondReach,
+
+    [Description("""
+        The camera's wait {Key} is {Value}, and a wait must be from {Shortest} to {Longest}, the waits the device's
+        clock can make, so the device service did not start. A duration is written as hours, minutes and seconds,
+        such as "00:00:10".
+        """)]
+    [Holes(typeof(CameraDeadlineOutsideLimitsHoles))]
+    CameraDeadlineOutsideLimits,
+
+    [Description("""
+        The still's setting {Key} is outside what the camera's own limits allow, which its driver holds in code and no
+        setting changes, so the device service did not start.
+        """)]
+    [Holes(typeof(StillSettingOutsideLimitsHoles))]
+    StillSettingOutsideLimits,
+
+    [Description("""
+        The setting {DeadlineKey} is {Deadline}, and the real camera may need up to {Longest} for one still:
+        {TimeoutKey}, which is {Timeout}, and then the time a stuck still takes to be cleaned up. The deadline must be
+        longer than that, or a working camera would be marked down, so the device service did not start. Raise
+        {DeadlineKey} or lower {TimeoutKey}.
+        """)]
+    [Holes(typeof(StillOutlastsDeadlineHoles))]
+    StillOutlastsDeadline,
+
+    [Description("""
+        The setting {DeadlineKey} is {Deadline}, and a real camera's stop may need up to {Longest} for a stuck still
+        to be cleaned up. The deadline must be longer than that, or a camera still being cleaned up would be reported
+        as a failed stop, so the device service did not start. Raise {DeadlineKey}.
+        """)]
+    [Holes(typeof(StillOutlastsStopHoles))]
+    StillOutlastsStop,
 
     [Description("""
         The device's id in the settings, Device:Id "{Id}", must be a plain name: lowercase letters, digits and

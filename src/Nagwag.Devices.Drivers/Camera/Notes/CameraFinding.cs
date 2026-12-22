@@ -1,0 +1,29 @@
+using LouisAgent.Choices;
+
+namespace Nagwag.Devices.Drivers.Camera.Notes;
+
+/// <summary>
+/// What the camera's driver found, as a code the program can log in its own words: a still that failed or came back
+/// after one, a head with no motor, a child the stop couldn't see gone, and a sensor time missing or outside the call.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
+public enum CameraFinding
+{
+    /// <summary>A still failed, for the cause its port named.</summary>
+    [WireName("still_failed")] StillFailed,
+
+    /// <summary>A still came back after one had failed, so the module proved itself again.</summary>
+    [WireName("module_proved_again")] ModuleProvedAgain,
+
+    /// <summary>The head has no motor, so it stays at home and refuses every aim.</summary>
+    [WireName("head_has_no_motor")] HeadHasNoMotor,
+
+    /// <summary>The stop's deadline passed with a still's child not seen gone.</summary>
+    [WireName("child_outlived_stop")] ChildOutlivedStop,
+
+    /// <summary>The port stopped giving the sensor's time, so pictures are stamped with the reading before.</summary>
+    [WireName("sensor_time_missing")] SensorTimeMissing,
+
+    /// <summary>The port gave a sensor time outside the call, so the picture is stamped with the one before.</summary>
+    [WireName("sensor_time_outside_call")] SensorTimeOutsideCall
+}

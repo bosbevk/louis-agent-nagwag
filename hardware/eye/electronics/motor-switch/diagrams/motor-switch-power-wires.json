@@ -1,0 +1,123 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "The converter's wires, each on its own line",
+  "caption": "Each line is a path of its own: OUT+ and OUT− each hold more than one wire. Only what passes R7 of the 24 V reaches the switch board.",
+  "flow": {
+    "direction": "right",
+    "nodes": [
+      {
+        "id": "r0c0",
+        "label": "OUT+ screw",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0,
+        "group": "g0"
+      },
+      {
+        "id": "r1c0",
+        "label": "OUT+ screw,\nthe same one",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0,
+        "group": "g0"
+      },
+      {
+        "id": "r2c0",
+        "label": "OUT− screw",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0,
+        "group": "g0"
+      },
+      {
+        "id": "r3c0",
+        "label": "IN+ screw,\n24 V",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0,
+        "group": "g0"
+      },
+      {
+        "id": "r2c1",
+        "label": "Motors' board,\nblue rail",
+        "icon": "box",
+        "tone": "plain",
+        "column": 1
+      },
+      {
+        "id": "r3c1",
+        "label": "R7, 10 kilohm,\nand its screw",
+        "icon": "box",
+        "tone": "plain",
+        "column": 1
+      },
+      {
+        "id": "r0c2",
+        "label": "Q1's D screw",
+        "icon": "box",
+        "tone": "plain",
+        "column": 2
+      },
+      {
+        "id": "r1c2",
+        "label": "Switch board,\nleft red",
+        "icon": "box",
+        "tone": "plain",
+        "column": 2
+      },
+      {
+        "id": "r2c2",
+        "label": "Switch board,\nleft blue",
+        "icon": "box",
+        "tone": "plain",
+        "column": 2
+      },
+      {
+        "id": "r3c2",
+        "label": "Switch board,\nright 26",
+        "icon": "box",
+        "tone": "plain",
+        "column": 2
+      }
+    ],
+    "edges": [
+      {
+        "from": "r0c0",
+        "to": "r0c2",
+        "word": "two jumpers"
+      },
+      {
+        "from": "r1c0",
+        "to": "r1c2",
+        "word": "one jumper"
+      },
+      {
+        "from": "r2c0",
+        "to": "r2c1",
+        "word": "two jumpers"
+      },
+      {
+        "from": "r2c1",
+        "to": "r2c2",
+        "word": "one jumper"
+      },
+      {
+        "from": "r3c0",
+        "to": "r3c1",
+        "word": "R7's leg"
+      },
+      {
+        "from": "r3c1",
+        "to": "r3c2",
+        "word": "one jumper"
+      }
+    ],
+    "groups": [
+      {
+        "id": "g0",
+        "label": "Converter"
+      }
+    ]
+  }
+}

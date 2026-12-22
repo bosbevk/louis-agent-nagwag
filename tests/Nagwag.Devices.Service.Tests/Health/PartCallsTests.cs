@@ -128,7 +128,7 @@ public class PartCallsTests
         var okBetween = ReasonOf(DevicePart.Radar) is null;
 
         var refused = await FailureOfAsync(_calls.RunAsync(IPresenceSensor.Parts, _ => Task.FromResult(1),
-            Deadline, CancellationToken.None));
+            Deadline, CallerRelease.OnCancellation, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -152,7 +152,7 @@ public class PartCallsTests
         {
             await _hold.PassAsync();
             return 1;
-        }, Deadline, leaving.Token);
+        }, Deadline, CallerRelease.OnCancellation, leaving.Token);
         await UntilAsync(() => _hold.Reached == 1, "The read reaching the driver");
         await leaving.CancelAsync();
         var left = await FailureOfAsync(reading);
@@ -233,7 +233,7 @@ public class PartCallsTests
     public void AMarkDown_IsLoggedOnce_WithTheDriversWordsCleaned()
     {
         var fault = new PartFailedException(DevicePart.CameraModule, PartReason.NoResponse, Leaky);
-        var saying = new PartMarkedDownSayingHoles("camera_module", "no_response", DiagnosticText.From(Leaky));
+        var saying = new PartMarkedDownSayingHoles("camera_module", "no_response", DiagnosticText.FromEnd(Leaky));
 
         Assert.ThrowsAsync<PartFailedException>(() =>
             _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
@@ -249,6 +249,22 @@ public class PartCallsTests
                 }));
             Assert.That(_log.Lines.Single().Item2, Does.Not.Contain("\r").And.Not.Contain("\n"));
         });
+    }
+
+    /// <summary>
+    /// A driver that said a lot before it said why it failed has the why on the mark-down's line, not the chatter.
+    /// </summary>
+    [Test]
+    public void AMarkDownWithLongWords_KeepsTheirEnd()
+    {
+        const string why = "ERROR: *** failed to start camera ***";
+        var words = $"{string.Concat(Enumerable.Repeat("INFO: starting up\n", 20))}{why}\n";
+        var fault = new PartFailedException(DevicePart.CameraModule, PartReason.HardwareFault, words);
+
+        Assert.ThrowsAsync<PartFailedException>(() =>
+            _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
+
+        Assert.That(_log.Lines.Single().Item2, Does.Contain(why));
     }
 
     /// <summary>A fault with no words of the driver's is logged with its code alone.</summary>
@@ -370,7 +386,7 @@ public class PartCallsTests
         {
             await _hold.PassAsync();
             return 1;
-        }, Deadline, CancellationToken.None);
+        }, Deadline, CallerRelease.OnCancellation, CancellationToken.None);
         _clock.Advance(Deadline);
         return await FailureOfAsync(reading);
     }

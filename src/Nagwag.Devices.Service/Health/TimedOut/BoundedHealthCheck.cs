@@ -20,5 +20,5 @@ internal sealed class BoundedHealthCheck(
 {
     /// <summary>Asks the driver how its parts are doing, within the deadline.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
-        overdue.RunAsync(parts, driver.CheckHealthAsync, deadline, cancellationToken);
+        overdue.RunAsync(parts, driver.CheckHealthAsync, deadline, CallerRelease.OnCancellation, cancellationToken);
 }

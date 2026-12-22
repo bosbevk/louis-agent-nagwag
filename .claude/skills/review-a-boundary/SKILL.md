@@ -14,6 +14,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    the `boundary-reviewer` agent with [model and effort passed on the start](../review-the-code/check-in.md), `opus`
    and `high`, and the brief's first line says so; on any other pair, no review, not even a first look. The report's
    first line records the pair as the brief gave it. Running as that agent, review directly, and never start another.
+   The brief carries the pull request's body and CI's result as text, since the reviewer's guard refuses `gh`.
 2. **Gathering evidence changes nothing.** No edit to source, configuration or a board. No program started,
    rebuilt or stopped unless Louis asked. No untrusted code run just to look at it.
 3. **No secret's value, ever.** A finding names a key, a token or a password by its name or its path. A command
@@ -72,6 +73,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
 | A signal sent only once | Every path that can swallow it: a cancel, a timeout, a failed read, a dropped link, a catch. Is it settled inside the call, so no path loses it? |
 | A wall that moved inward | When a check moves from an outer part to an inner one, who may call the new chokepoint, and what holds that list: a wall test of its callers, or a check inside it? (N2.2.1.2.4's lights turn, whose callers nothing held) |
+| A circuit's wire to a Pi pin | For each wire that meets a pin, which reading proves its row and its voltage before power can reach it? |
 | The process and the host | What a program runs as, its environment, its settings and their defaults (`hosts.md`), and what a container mounts, where one runs |
 | An agent guard | For a change to `.claude/hooks/`: what may an agent now run or write, and where; what later runs what it wrote; does it still pass only what [record 0020][n0020] lets that agent do? A file in `.githooks/`, `.claude/hooks/` or `.claude/settings*.json` is run later by git or Claude Code, so a path an agent can write that reaches one is a finding. Which of the agent's allowed programs read a file as a script or a config (`sed -f`, `awk -f`, `curl -K`, `jq -f`, a `.gitconfig`)? There a write into a scratchpad folder turns into code running |
 
@@ -103,6 +105,7 @@ reading nobody refreshes must go stale, never stay healthy. Records [0009][n0009
 hold: an event saved before it is answered and finished after a restart, a service that hangs ended and started
 again. "In doubt the siren sounds again" is a guard, and a doubt left silent weakens it. A guard that holds on a
 clean board and fails after a power cut is a finding.
+Ask of each fault whether it clears on evidence or only on a timer.
 
 ## The second lens
 
@@ -112,13 +115,8 @@ framework part copied in instead of taken as a released package ([record 0015][n
 
 ## Checking proposed record words
 
-A session may ask for a check of a record's new words before they are pushed, often two owners' drafts merged. It
-checks words, not a push: nothing is run, and the report says so. It opens with a *Verdict*: whether the words close
-the review's findings, and with how many changes. Then *Finding by finding*, each earlier finding closed, closed with
-a change, or open. Then *New paths and seams*, each with its guard, its scenario, the change that closes it and its
-test, where two drafts were joined read first, since a merge can bring back what one draft closed. Then *Clashes
-looked for*, a line for each record the words touch. Then *The merged words I would accept*, each change marked
-beside it (`[C1]`), the rest the drafts' own words, and *Could not check*. The words stay Louis's to approve.
+Before you check a record's new words, or a claim that no record changes, read [record-words.md](record-words.md). The
+words stay Louis's to approve.
 
 ## The report
 
@@ -150,7 +148,7 @@ limits*, and *Could not check*.
 
 ## Checks before it is shown
 
-- The first line names Opus 5.5 at high, as the brief's first line gave it.
+- The first line names Opus 5.6 at high, as the brief's first line gave it.
 - No secret's value anywhere in it, nothing changed to gather it, and nothing tried on a real siren, relay, camera,
   lamp or armed state.
 - Every confirmed finding has its evidence; every other is marked a hypothesis.

@@ -26,6 +26,7 @@ internal sealed class OrderlyStop(
     IReadOnlyList<StoppingDriver> drivers,
     StartupQualification qualification,
     PartCalls calls,
+    HealthRegister register,
     IOptions<OrderlyStopOptions> options,
     TimeProvider time,
     ILogger<OrderlyStop> logger)
@@ -97,7 +98,8 @@ internal sealed class OrderlyStop(
 
     /// <summary>
     /// A driver's own stop, through the part calls with no deadline of their own, so an overdue read of the same parts
-    /// can't refuse it, and walked away from at the bound whether or not it honours it.
+    /// can't refuse it, and walked away from at the bound whether or not it honours it, its parts then marked down as
+    /// timed out.
     /// </summary>
     private async Task StopDriverAsync(StoppingDriver stopping, List<Exception> failures, CancellationToken bound)
     {
@@ -107,6 +109,12 @@ internal sealed class OrderlyStop(
         }
         catch (Exception failure)
         {
+            // A stop cut off at the bound, or one that gave up as its token ended there, missed its deadline as any
+            // other call can; a failure of the driver's own before it marks nothing down.
+            if (failure is OperationCanceledException && bound.IsCancellationRequested)
+                foreach (var part in stopping.Parts)
+                    register.MarkDown(part, PartReason.DriverTimedOut);
+
             var failed = new DriverStopFailedHoles(HealthLines.Named(stopping.Parts), DiagnosticText.From(failure));
             logger.LogWarning("{Stop}", MessageText.Format(StopMessage.DriverStopFailed, failed));
             failures.Add(failure);
