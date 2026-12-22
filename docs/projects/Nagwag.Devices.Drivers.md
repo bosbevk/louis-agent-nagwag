@@ -695,8 +695,9 @@ thrown first and the heat sensor's at the next read.
 
 The stop, `StopAsync`, marks the driver stopped, cancels its stop token and waits for both loops, which closes the
 radar's link as section 20 says. It walks away when the caller's token ends, as a cancellation, even from a link that
-hangs on its close. A second stop does nothing more. Letting the driver go, `DisposeAsync`, signals the same stop and
-waits for nothing.
+hangs on its close. A second stop does nothing more. The driver offers this stop through the contract's `IStops`, so
+the device service's orderly stop ends its loops whether or not it qualified. Letting the driver go, `DisposeAsync`,
+signals the same stop and waits for nothing.
 
 ### 22. The real lines, on the board's pins
 
@@ -798,7 +799,7 @@ project takes the package, which `HardwareLibrariesTests` holds as it does for t
 | `Presence/Hardware/IRadarConnection.cs` | One open link, disposed to close it: `ReadAsync(buffer, token)`, the count of bytes read, none when the far end closed it |
 | `Presence/Radar/Loop/RadarReaderLoop.cs` | `RunAsync(stopping)`: opens, reads and feeds the frame reader and the watch, closes a link that has gone silent, notes a lost link and opens a fresh one after the backoff's wait, and ends quietly at the stop |
 | `Presence/Radar/Loop/ReopenBackoff.cs` | The waits between tries: `TakeDelay()`, doubling from the first to the longest, and `Reset()` |
-| `Presence/PresenceSensorDriver.cs` | The presence sensor, watched: `QualifyAsync`, which reads both lines once and starts the loops, `ReadAsync`, which throws a part's onset once, `CheckHealthAsync`, `StopAsync` and `DisposeAsync`; `RadarReachMetres` |
+| `Presence/PresenceSensorDriver.cs` | The presence sensor, watched: `QualifyAsync`, which reads both lines once and starts the loops, `ReadAsync`, which throws a part's onset once, `CheckHealthAsync`, `StopAsync`, its `IStops`, and `DisposeAsync`; `RadarReachMetres` |
 | `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/Hardware/Gpio/GpioLines.cs` | The board's lines on one shared GPIO controller: `Create()`, the board's own controller made at the first read, `TakeLine(pin)`, each pin opened with the pull-up at its first read, and `Dispose()`, which closes the pins and the controller's driver |

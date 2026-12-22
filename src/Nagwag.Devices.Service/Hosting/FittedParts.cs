@@ -7,14 +7,15 @@ using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
+using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Thermal;
-using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Hosting.Fitting;
 using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.Tools;
@@ -80,7 +81,7 @@ internal sealed class FittedParts
         if (_lights is { } lights)
             FittedLights.Register(services, lights);
         AddHealth(services, profile);
-        StartAndStop.Register(services, QualifyingIn);
+        StartAndStop.Register(services, QualifyingIn, StoppingIn);
     }
 
     /// <summary>Every driver given that must prove itself at the start, with the parts it answers for.</summary>
@@ -91,6 +92,16 @@ internal sealed class FittedParts
                 ? new QualifyingDriver(driver, fitting.Parts)
                 : null)
             .OfType<QualifyingDriver>()
+    ];
+
+    /// <summary>Every driver given that runs work of its own the device's stop must end, with its parts.</summary>
+    private IReadOnlyList<StoppingDriver> StoppingIn(IServiceProvider services) =>
+    [
+        .. Fittings()
+            .Select(fitting => fitting.DriverIn(services) is IStops driver
+                ? new StoppingDriver(driver, fitting.Parts)
+                : null)
+            .OfType<StoppingDriver>()
     ];
 
     /// <summary>Serves the readings of the sensors given, each only when its sensor is there.</summary>

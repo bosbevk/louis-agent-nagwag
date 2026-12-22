@@ -13,9 +13,12 @@ namespace Nagwag.Devices.Service.Hosting;
 /// </summary>
 internal static class StartAndStop
 {
-    /// <summary>Registers them, the drivers to qualify read from the container once it is built.</summary>
+    /// <summary>
+    /// Registers them, the drivers to qualify and the drivers to stop read from the container once it is built.
+    /// </summary>
     public static void Register(
-        IServiceCollection services, Func<IServiceProvider, IReadOnlyList<QualifyingDriver>> qualifying)
+        IServiceCollection services, Func<IServiceProvider, IReadOnlyList<QualifyingDriver>> qualifying,
+        Func<IServiceProvider, IReadOnlyList<StoppingDriver>> stopping)
     {
         services.AddSingleton<IValidateOptions<QualificationOptions>, QualificationOptionsValidator>();
         services.AddOptions<QualificationOptions>().BindConfiguration(QualificationOptions.Section).ValidateOnStart();
@@ -31,7 +34,7 @@ internal static class StartAndStop
         services.AddSingleton<IValidateOptions<OrderlyStopOptions>, OrderlyStopOptionsValidator>();
         services.AddOptions<OrderlyStopOptions>().BindConfiguration(OrderlyStopOptions.Section).ValidateOnStart();
         services.AddSingleton(provider => new OrderlyStop(
-            provider.GetRequiredService<LightsInhibit>(), provider.GetService<IInfraredLights>(),
+            provider.GetRequiredService<LightsInhibit>(), provider.GetService<IInfraredLights>(), stopping(provider),
             provider.GetRequiredService<StartupQualification>(), provider.GetRequiredService<PartCalls>(),
             provider.GetRequiredService<IOptions<OrderlyStopOptions>>(), provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<OrderlyStop>>()));

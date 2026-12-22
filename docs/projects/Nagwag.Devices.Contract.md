@@ -180,6 +180,11 @@ the start, through `IQualifies` in `Qualification/`: a qualification whose token
 driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor its
 limits; they stay with the driver.
 
+Some drivers run work of their own the whole time, such as the real presence sensor's loops, which watch its radar
+and its heat sensor. Such a driver says so through `IStops`, in `Stopping/`, and its one method, `StopAsync`, ends that
+work and walks away when its token ends, even from hardware that hangs; a second stop does nothing more. The device
+service stops every driver that says so when the device stops, whether or not the driver proved itself at the start.
+
 The lights' values do live here, beside their interface, since the device service reads them too. `LightsOutput` is
 `Off` or `On`, travelling as `off` and `on`. `LightsReading` holds the current and the board's temperature, each a
 `Measurement`: a finite number or not measured at all, never a null and never NaN, so `Measurement.Of` refuses a
@@ -349,6 +354,7 @@ This is the place to look things up.
 | `Lights/Reporting/LightsReply.cs` | The lights' reading on the wire: `CurrentAmps`, `BoardCelsius` and `ReadAtUtc`; `Of(sample)` |
 | `Time/UtcTimeConverter.cs` | Writes a time as UTC with a `Z`, and reads back only a time written that way |
 | `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
+| `Stopping/IStops.cs` | A driver with work of its own the device's stop must end: `StopAsync(cancellationToken)`, which walks away when its token ends, a second stop doing nothing more |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
 | `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok; `Ok(part)` |
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
