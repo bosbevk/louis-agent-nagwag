@@ -11,7 +11,7 @@
             "icon": "book",
             "title": "Only the siren's board switches the house siren",
             "look": "highlight",
-            "text": "Accepted, 5 December 2026. Amended 16 December."
+            "text": "Accepted, 5 December 2026. Amended 16, 21 and 22 December."
           }
         ]
       },
@@ -21,7 +21,7 @@
             "id": "c0",
             "icon": "shield",
             "title": "The board owns the event",
-            "text": "With a deadline for the agent's verdict."
+            "text": "With a deadline for the verdict, and the settings it keeps."
           },
           {
             "id": "c1",

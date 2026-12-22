@@ -48,20 +48,10 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
 ## The guards
 
 Nagwag has no safety page. Its guards are the hard stops in [docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops),
-and these records, each cited by its number. A circuit that reaches the siren, a relay or the armed state gets the
-electronics reviewer and the boundary reviewer, each on its own layer, plus a qualified human before power.
-
-| Record | The guard |
-|---|---|
-| [0004][n0004] | A device enforces its own limits in its own code, on every call, whatever the model asks |
-| [0006][n0006] | The agent first only looks and gives a verdict code checks; it acts in a second turn; the sensors can wake the house and never keep it asleep |
-| [0007][n0007] | Every tool call to a device carries a short-lived token from the brain's token server, checked before the tool runs |
-| [0008][n0008] | A device proves itself with its own name and key, never in the repository; what it may write follows from who it proved to be |
-| [0009][n0009] | An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again |
-| [0010][n0010] | The siren's board alone owns the armed state; only a proven caller with the right changes it, and an unreadable state is a fault that acts as armed |
-| [0011][n0011] | Arming and disarming never need the main board: the keypad and the app reach the siren's board directly, the app as a caller with its own name and key |
-| [0012][n0012] | The siren's board restarts itself in three layers: the service manager, its services' own reports, and the chip's timer |
-| [0014][n0014] | The brain orders the house siren, and only the siren's board switches it, within limits in its own code; a disarmed area stays silent, and the brain can never silence it |
+and the records in [guards.md](guards.md), each cited by its number, one row a record with the guard it holds. A row
+is a short form, so read the record itself at the commit reviewed before a finding leans on it. A circuit that reaches
+the siren, a relay or the armed state gets the electronics reviewer and the boundary reviewer, each on its own layer,
+plus a qualified human before power.
 
 A finding names its guard by the record's number, or says "none names it" and proposes the guard, as a rule in
 the record that owns that part. A new record or rule is Louis's to approve.
@@ -119,6 +109,16 @@ clean board and fails after a power cut is a finding.
 Nagwag is a guard people trust at night. Ask whether the change opens what should fail shut: an unreadable state
 read as disarmed (0010), no model taken as "all clear" when the house must be woken ([record 0005][n0005]), or a
 framework part copied in instead of taken as a released package ([record 0015][n0015]).
+
+## Checking proposed record words
+
+A session may ask for a check of a record's new words before they are pushed, often two owners' drafts merged. It
+checks words, not a push: nothing is run, and the report says so. It opens with a *Verdict*: whether the words close
+the review's findings, and with how many changes. Then *Finding by finding*, each earlier finding closed, closed with
+a change, or open. Then *New paths and seams*, each with its guard, its scenario, the change that closes it and its
+test, where two drafts were joined read first, since a merge can bring back what one draft closed. Then *Clashes
+looked for*, a line for each record the words touch. Then *The merged words I would accept*, each change marked
+beside it (`[C1]`), the rest the drafts' own words, and *Could not check*. The words stay Louis's to approve.
 
 ## The report
 
@@ -184,17 +184,10 @@ that reads the compose file and fails when a folder laid over holds a file `git 
 - The framework's [review-a-boundary](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/review-a-boundary/SKILL.md),
   at `d4f13bda`, rewritten here
 
-[n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md
 [n0005]: ../../../docs/adr/0005-a-filter-in-code-then-the-agent-judges.md
-[n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md
-[n0007]: ../../../docs/adr/0007-a-tool-call-carries-a-short-lived-token.md
-[n0008]: ../../../docs/adr/0008-a-device-proves-itself-with-its-own-name-and-key.md
 [n0009]: ../../../docs/adr/0009-an-event-is-written-down-before-it-is-answered.md
-[n0010]: ../../../docs/adr/0010-the-sirens-board-owns-the-armed-state.md
-[n0011]: ../../../docs/adr/0011-arming-never-needs-the-main-board.md
 [n0012]: ../../../docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md
 [n0013]: ../../../docs/adr/0013-no-port-is-opened-on-a-farm.md
-[n0014]: ../../../docs/adr/0014-only-the-sirens-board-switches-the-house-siren.md
 [n0015]: ../../../docs/adr/0015-the-framework-only-as-released-packages.md
 [n0020]: ../../../docs/adr/0020-each-craft-builds-its-own-files.md
 [f0004]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md

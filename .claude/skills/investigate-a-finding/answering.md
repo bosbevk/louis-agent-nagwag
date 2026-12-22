@@ -32,6 +32,12 @@ pick with fewer options because the rest were hard to find, and never gives one 
 the pick "for Louis" either: his standing rule of 2026-12-21 takes the owner's pick, so only a hard stop is his, and
 the answer says which hard stop it is.
 
+## A finding whose tests can't exist yet
+
+When the parts a pick rests on aren't built, its tests can't be written now. The answer still gives them, as a table
+for the later steps: each test by what it asserts, the pretend device or fixture it runs on, and the part or step that
+builds it, so the plan that builds the part carries them in.
+
 ## What the answer names it read
 
 - **The paste block names the commit it read**, so the building session sees whether the code moved since.

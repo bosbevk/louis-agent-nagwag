@@ -11,7 +11,6 @@ join this list when Louis picks what the app and the wall display show.
 ## The framework's decisions Nagwag keeps
 
 **The engine and its parts**
-
 - The model is reached through Microsoft's chat client at the Messages API tier, and the tool loop is the
   framework's own: [the framework's ADR 0002][f0002].
 - A difference between model providers is a strategy picked once, never a check of the provider's name in the code:
@@ -19,8 +18,7 @@ join this list when Louis picks what the app and the wall display show.
 - The engine knows no product; who the agent is lives in an identity and what it can do in a pack, and a pack leans
   on no other pack. In this repository they are `Nagwag.Identities.Watcher` and `Nagwag.Packs.Watch`:
   [the framework's ADR 0027][f0027].
-- A pack's tools could always be offered over MCP, and MCP hands out tools, never a model:
-  [the framework's ADR 0028][f0028].
+- A pack's tools can always be served over MCP, which hands out tools, never a model: [the framework's ADR 0028][f0028].
 - Use what exists, the framework's parts and maintained open packages, before building anything new:
   [the framework's ADR 0030][f0030].
 - Pick the plainest design that does what the step needs, and build nothing for a future that no plan asks for:
@@ -31,10 +29,8 @@ join this list when Louis picks what the app and the wall display show.
   [the framework's ADR 0137][f0137].
 
 **Safety and measurement**
-
 - A tool's arguments are data and never pass through a shell: [the framework's ADR 0004][f0004].
-- Context is guarded: a result too big is summarised, and a call that was cut off is never run:
-  [the framework's ADR 0005][f0005].
+- Context is guarded: a result too big is summarised and a cut-off call is never run: [the framework's ADR 0005][f0005].
 - Every request to a model is counted and priced, and an unknown cost is unknown, never zero:
   [the framework's ADR 0007][f0007].
 - What was said in a conversation is never edited afterwards, only added to: [the framework's ADR 0008][f0008].
@@ -46,10 +42,9 @@ join this list when Louis picks what the app and the wall display show.
   [the framework's ADR 0138][f0138].
 
 **The code**
-
 - A message's text is never written inline in C#, and logs go through the logger: [the framework's ADR 0009][f0009].
-- Folders are split by concern, a namespace follows its folder, a file holds one top-level type and at most 200
-  lines of code, a test file 400. In this repository `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds the file's limit:
+- Folders are split by concern, a namespace follows its folder, a file holds one top-level type and at most 200 lines of
+  code, a test file 400. In this repository `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds the file's limit:
   [the framework's ADR 0010][f0010] and [ADR 0044][f0044].
 - A step's tests are written and seen failing before its code: [the framework's ADR 0014][f0014].
 - While coding, run the tests of what was touched, and the whole suite once the work is built:
@@ -57,8 +52,7 @@ join this list when Louis picks what the app and the wall display show.
 - A choice, and a name used more than once, is an enum, never a loose string: [the framework's ADR 0024][f0024] and
   [ADR 0043][f0043].
 - A value is a record and a thing with a life of its own is a class: [the framework's ADR 0040][f0040].
-- JSON is read and written through records, and built by hand only when the bytes demand it:
-  [the framework's ADR 0041][f0041].
+- JSON is read and written through records, built by hand only if the bytes need it: [the framework's ADR 0041][f0041].
 - A time is kept, logged and sent in UTC, and only a screen turns it into the reader's time. In this repository a
   time on a wire is written with `Z`, never `+00:00`, which the framework allows: [the framework's ADR 0046][f0046].
 - Each class and each method carries a short summary a person could have written: [the framework's ADR 0050][f0050].
@@ -74,7 +68,6 @@ join this list when Louis picks what the app and the wall display show.
   repository: [the framework's ADR 0139][f0139].
 
 **The docs**
-
 - Each doc is one kind of doc, true to the code, and decisions are kept as records. In this repository the docs are
   in `docs/`, and the ids are N, NFX and NCL: [the framework's ADR 0013][f0013].
 - A picture in a doc is a JSON file the docs' tool draws. In this repository `Nagwag.DocDiagrams` draws them, on
@@ -94,31 +87,39 @@ join this list when Louis picks what the app and the wall display show.
   and a working number may be a setting inside a limit in code, a protection never: [record 0004][n0004].
 - A filter in code, by the camera's own wake rule, runs before the agent judges, and with no model every event that
   passed wakes the house: [record 0005][n0005].
-- The agent first only looks, turning the camera and lighting its own light included, and gives a verdict code checks,
-  "too dark to tell" its own answer that counts as "cannot judge" and sounds the siren in an armed area, as a setting
-  on by default that only Louis turns off, never while an area is armed and never during an event, and acts in a
-  second turn; a change that makes the Eye notice less takes Louis's yes, never while an area is armed and never
-  during an event; the camera itself may notice less for one reason no caller or AI can ask for, also in an armed area
-  and during an event: too warm, it takes fewer pictures (about one in ten seconds at the slowest), keeps pointing
-  where its radar last saw the person, tells Louis and still stops at its limit as a fault, and none of it ever means that
-  nobody is there; the sensors can wake the house and never keep it asleep: [record 0006][n0006].
+- The agent first only looks, turning the camera and lighting its own light included, gives a verdict code checks and
+  acts in a second turn; "too dark to tell" counts as "cannot judge" and sounds the siren in an armed area, a setting on
+  by default; it and a change that makes the Eye notice less are Louis's alone, never while armed or in an event; too
+  warm, for that one reason, which no caller or AI can ask for, the camera itself, even armed and in an event, takes
+  fewer pictures (about one in 10 s at slowest), keeps pointing where its radar last saw someone, tells Louis and stops
+  at its limit as a fault, after a part's protection: a motor too warm or unreadable holds until a reading shows it
+  cool, then turns only for a new request; none means nobody is there; sensors wake the house, never keep it asleep;
+  radar and PIR show only movement: "nothing" never leaves an armed area asleep, and "an animal" only if the radar works
+  and counts, gives directions, noticed something and was never full, each place it pointed and the PIR's whole field as
+  fitted, once the PIR noticed or while it can't be counted, is in two clear pictures a few seconds apart, every picture
+  the camera reported in the event is read alone, each clear, none a person, the animal in two, and no working thermal
+  sensor (in the ball, never the PIR) sees a person, which only adds reasons to wake; the board checks every term in
+  code, what each reading says too, plus the pictures' camera, event, bounded gap and light, from the camera's report,
+  never the brain's word, and only looking at a picture is a model's; movement after the last picture is a new event;
+  only Louis changes the PIR's field; a board setting, on once his set-up writes it, off and said while missing or
+  unreadable, set-up and changes his alone too: [record 0006][n0006].
 - Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
   calls: [record 0007][n0007].
-- A device proves itself to the broker with its own name and its own key, and no key is ever in the repository:
-  [record 0008][n0008].
+- A device proves itself to the broker by its own name and key; no key is ever in the repository: [record 0008][n0008].
 - An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again:
   [record 0009][n0009].
 - The siren's board alone owns the armed state, area by area, and an unreadable state is a fault that acts as armed:
   [record 0010][n0010].
-- Arming and disarming never need the main board: the keypad and the app reach the siren's board directly:
-  [record 0011][n0011].
+- Arming and disarming never need the main board: keypad and app reach the siren's board directly: [record 0011][n0011].
 - The siren's board restarts itself in three layers, the service manager, its services' own reports and the chip's
   timer: [record 0012][n0012].
 - No port is opened on a farm: the boards and the app meet at our own relay: [record 0013][n0013].
-- The brain orders the house siren and only the siren's board switches it, within its own limits; the board also
-  starts it when the brain can't judge, and neither stops the other; "too dark to tell" is a way of saying it can't
-  judge and the only one with a setting, kept on the board, on by default and on when unreadable, and with it off the
-  board doesn't start the siren for that answer and Louis gets a message instead, and nothing else changes: [record 0014][n0014].
+- The brain orders the house siren and only the siren's board switches it, within its limits, never refusing an order
+  because its own sensors disagree; in an armed area, for an event the filter passed, the board starts it itself when
+  the brain can't judge or says "nothing" or "an animal" record 0006 doesn't accept, and neither stops the other; an
+  event keeps the board's settings, any that could wake the house less taking its waking value while missing or
+  unreadable; "too dark to tell" is the one way of not judging with a setting, on by default; off, it sends Louis a
+  message, not the siren, and changes nothing else: [record 0014][n0014].
 - The framework is taken only as released packages, never its source; a framework fix is made in louis-agent and
   released as a new version first: [record 0015][n0015].
 - A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through

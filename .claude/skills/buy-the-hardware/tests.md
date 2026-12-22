@@ -20,3 +20,10 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | A crimped cable is on the list | Give a wire-by-wire table and count the plugs, pins and crimp tool | list the cable alone |
 | A sensor needs a driver board that no shop has | Call the sensor not available until the driver is found too | list the sensor as bought |
 | RS refuses our reading with 403 and a search copy says next working day | Take the link, mark price and stock "confirm live" for Louis to read, and make no pick | pick the part from the search copy |
+| A part is on Rabtron, and it is 14 December | Read its closing notice that day, and put the online cut-off and the reopening date beside the part | count it as shipping before the shop reopens |
+| A part is on Builders, and a plain fetch shows no price | Leave price and stock marked for Louis to read in a browser | guess them from a search copy |
+| Felt pads are wanted for the housing | Try Buco and Leroy Merlin South Africa beside Takealot, Leroy Merlin by its `/catalogsearch/result/?q=` search, and say which pages were refused | call felt missing because one search URL gave 404 |
+| A Takealot listing says "felt" in its title and "Materials: Plastic" in its fields | Treat it as a listing that contradicts itself, and mark its material not confirmed | count it as felt from its title |
+| Communica's product page answers 429, and its search feed shows the part | Read price and stock from the feed and name the feed as the source | guess them, or call the part unread when the feed answered |
+| Hobbytronics shows a price with no VAT words | Say its VAT basis is "not stated" | add VAT, or take the price as including it |
+| A shop's home page shows this season's closing dates | Put the dates and the cut-off on the parts list beside the part | write the dates into this skill |
