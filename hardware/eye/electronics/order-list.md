@@ -12,17 +12,22 @@ and are for the whole quantity in the row. The list is kept by hand, so a price 
 date, and it is read again before paying. Screws, printing, foam, tape and heat paste are on the mechanical engineer's
 list.
 
-| | PiShop | Make | Takealot | Communica | Social Media Guru | Rabtron | DIYElectronics | Total |
-|---|---|---|---|---|---|---|---|---|
-| Order now | R59.90 | R638.10 | | | | | | **R698.00** |
-| The motors' bench, next | R169.50 | | R97.00 | R170.68 | R45.02 | | | **R482.20** |
-| Order later | R1805.02 | | | R151.48 | | R213.75 | R0.00 | **R2170.25** |
-| Small parts for the boards, later | | | | R345.93 | | | | **R345.93** |
-| Tools, only if he has none | R188.69 | | | | | | | **R188.69** |
-| **All of it** | R2223.11 | R638.10 | R97.00 | R668.09 | R45.02 | R213.75 | R0.00 | **R3885.07** |
+| | PiShop | Make | Takealot | Communica | Rabtron | DIYElectronics | Total |
+|---|---|---|---|---|---|---|---|
+| Order now | R59.90 | R638.10 | | | | | **R698.00** |
+| The motors' bench, next | R169.50 | | R97.00 | R170.68 | | | **R437.18** |
+| Order later | R1805.02 | | | R151.48 | R213.75 | R0.00 | **R2170.25** |
+| Small parts for the boards, later | | | | R345.93 | | | **R345.93** |
+| Tools, only if he has none | R188.69 | | | | | | **R188.69** |
+| **All of it** | R2223.11 | R638.10 | R97.00 | R668.09 | R213.75 | R0.00 | **R3840.05** |
+
+**The motors' bench part at PiShop, R169.50, is also in the PiShop list kept for Louis, not yet known to be ordered.** That list comes
+to R358.85 before delivery, and [its lines are below](#the-pishop-list-kept-for-louis). So the R169.50 is paid once, with that list,
+and never as an order of its own. It is still counted in the table above.
 
 The two SER0047 motors are ordered, so their R284.00 at DIYElectronics is out of these totals. Delivery and the making
-of the boards come on top. The top light, for last, isn't in here.
+of the boards come on top. The top light, for last, isn't in here, and neither are
+[the long ties](#the-long-ties-round-the-motors-clips), which come from a walk-in shop.
 
 **How sure the prices are**
 
@@ -39,6 +44,9 @@ of the boards come on top. The top light, for last, isn't in here.
 ## Order now
 
 These can't change any more, whatever the ball's size or the boards' drawing turn out to be.
+
+**The 500 mm camera cable isn't in [the PiShop list kept for Louis](#the-pishop-list-kept-for-louis), and it can wait.** It is for the way
+through the ball's joint, in the housing. The bench uses the 200 mm cable he has. PiShop showed 295 in stock on 23 December 2026.
 
 | Part | How many | For | Takealot | Other shop | My pick | Stock on 21 December 2026 |
 |---|---|---|---|---|---|---|
@@ -116,6 +124,33 @@ and the bench waits for the SER0047s instead.
 A proposal, not ordered. It is what the head's two SER0047s still need before they may move on
 [the bench motor kit](bench-motor-kit.md).
 
+**PiShop: pay before 12:00 on 23 December 2026, the safe day.** Its blog says it "will stop shipping on the 24th of December", and
+doesn't say whether orders still leave on the 24th. Pay through PayFast: PiShop's post on paying says a plain bank transfer takes
+about 12 hours to clear, and up to 48, and nothing is sent before it has. That post is from 19 November 2021, so it may be out of
+date. [Delivery](#delivery) has the rest.
+
+### The PiShop list kept for Louis
+
+This is the PiShop list kept for Louis, not yet known to be ordered. The session on his computer made it and sent these lines on
+23 December 2026. **Before paying, look whether it was already placed.** The four rows of the motors' bench that are PiShop's are all
+in it, so don't order them again.
+
+| Line | How many | Price | On this page |
+|---|---|---|---|
+| Euro to South African plug adapter | 1 | R10.90 | the motors' bench |
+| Temperature probes DS18B20, steel tip | 2 | R69.80 | the motors' bench |
+| Crocodile-clip leads | 10 | R28.90 | the motors' bench |
+| Breadboard links, 140 in a box | 1 | R59.90 | the motors' bench |
+| *The motors' bench part* | | *R169.50* | |
+| Jumpers, male to female, 200 mm | 40 | R19.90 | no row, but worth having: the ones he ordered are 10 cm |
+| Screw terminals, 5-way | 3 | R41.70 | **no, and not needed:** the bench uses the 3-way ones from Communica below. PiShop's 5-way has its screws 2.54 mm apart, not 5.08 |
+| 18 AWG wire, red and black | 1 m each | R9.80 | **no, and nothing on the bench uses it** |
+| Spare camera cable, 200 mm | 1 | R18.89 | no row: only a spare, in case the one he has fails |
+| Screws and nuts for the Eye | one sum | R99.06 | the mechanical engineer's list. The sum doesn't say which ones |
+| **All of it, before delivery** | | **R358.85** | |
+
+### The bench's parts
+
 **These hold whatever the review of the switch says:**
 
 | Part | How many | For | Takealot | Other shop | My pick | Stock on 22 December 2026 |
@@ -124,7 +159,7 @@ A proposal, not ordered. It is what the head's two SER0047s still need before th
 | Euro to South African plug adapter | 1 | the 24 V pack's plug | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 73 |
 | Thermal pad, 100 × 100 × 1 mm | 1 | a strip between each probe and its motor | R97, CPT and JHB https://www.takealot.com/x/PLID73701446 | PiShop, 2 mm thick, R139.90 https://www.pishop.co.za/store/16pcs-blue-thermal-heatsink-conductive-silicone-pad-25x25x2mm | **Takealot**, R97.00 | CPT and JHB |
 | Cable ties, 100 × 2.5 mm, black, 100 | 1 | one on each probe's lead, three on each bench holder, a try-out of joined ties, and the Eye's bundles later | R89, CPT, DBN and JHB https://www.takealot.com/x/PLID96306535 | Communica https://www.communica.co.za/products/cbtss25100blk | **Communica**, R18.00 | available |
-| Cable ties, 200 × 2.5 mm, black, 100 | 1 | 14 round the motors' probe clips, with the spares. See [the long ties](#the-long-ties-round-the-motors-clips) before paying | R139, "Ships in 3 - 5 work days", no warehouse https://www.takealot.com/x/PLID102392598 | Social Media Guru https://www.socialmediaguru.co.za/shop/product/noble-2-5-x-200mm-pack-of-100-black-nylon-cable-ties-nbl-147-2bk | **Social Media Guru**, R45.02, and R119 delivery on top | "In stock", no count, and it doesn't say where it ships from |
+| Cable ties, 200 × 2.5 mm, black, 100 | 1 | 14 round the motors' probe clips, with the spares. See [the long ties](#the-long-ties-round-the-motors-clips) before paying | R139, "Ships in 3 - 5 work days", no warehouse https://www.takealot.com/x/PLID102392598 | Social Media Guru, R45.02 and R119 delivery https://www.socialmediaguru.co.za/shop/product/noble-2-5-x-200mm-pack-of-100-black-nylon-cable-ties-nbl-147-2bk | **A walk-in hardware shop**, price not read, so not in the totals. Social Media Guru only if no shelf has them | Social Media Guru: "In stock", no count, and it doesn't say where it ships from |
 | Crocodile-clip leads | 2 (one set) | hold the meter in the motors' 5 V for their current at rest and for a small push (CR-1 and CR-2 in N7.7.5's plan), so nobody holds its tips there. He has none | a set, R119, DBN and JHB, how many not read https://www.takealot.com/x/PLID99277035 ; 20 leads, R179, CPT, DBN and JHB https://www.takealot.com/x/PLID100882697 | PiShop, 10 leads of 250 mm https://www.pishop.co.za/store/set-with-10-cables-25cm-5-colours-with-booted-crocodile-clips | **PiShop**, R28.90 | 230, read on 22 December. The page gives no current rating |
 
 **The switch's parts may be bought on Louis's word.** The electronics reviewer found [the circuit](motor-switch/README.md)
@@ -175,10 +210,11 @@ fit. It takes 14 with the spares: two motors, each fitted three times for
 [the warm-water test](bench-motor-kit.md#the-warm-water-test-is-the-probe-really-pressed-on), are 12, and two more are cut on purpose to
 try the clip.
 
-**A walk-in shop does just as well.** Look for ties 2.5 mm wide and never over 2.7, 150 mm or longer, plain nylon, any colour. 14 are
-needed. If a shelf has them, leave Social Media Guru off the order: the totals above then drop by R45.02, and its R119 delivery goes too.
+**Buy them at a walk-in hardware shop.** Look for ties 2.5 mm wide and never over 2.7, 150 mm or longer, plain nylon, any colour. 14 are
+needed. No shelf's price was read, so the totals above leave them out.
 
-**If no shelf has them, order one pack of 100 from Social Media Guru, on 23 December.** It is the only shop whose own page showed the size in stock and no
+**If no shelf has them, the fallback is one pack of 100 from Social Media Guru, ordered on 23 December.** It costs R45.02, and R119
+delivery on top. Neither is in the totals. It is the only shop whose own page showed the size in stock and no
 closing dates. It gives 3 to 7 working days, which by my count is 29 December to 5 January. It is a small
 shop in Potchefstroom that takes its stock from suppliers, and its page doesn't say where a pack ships from. So ask it that first:
 a pack from overseas is out.
@@ -345,11 +381,11 @@ The PIR's run is still open in the housing, where a plug on its pins leaves the 
 
 | Shop | What it says |
 |---|---|
-| PiShop | a flat rate, shown only in the cart. 1 to 3 working days, more for farms. Its blog says it stops sending on 24 December, read again on 22 December. Its shipment page says the courier collects at 12:00, so pay before then. Its FAQ says it is closed between Christmas and New Year, and that couriers run 3 to 5 working days late in this season |
+| PiShop | a flat rate, shown only in the cart. 1 to 3 working days, more for farms. Its [blog of 3 December 2026](https://blog.pishop.co.za/maker-gift-guide-2026-top-starter-kits-stocking-stuffers-under-r500/) says "PiShop will stop shipping on the 24th of December." It doesn't say whether orders still leave on the 24th. Its [Shipment Times page](https://www.pishop.co.za/store/shipment-times) says the courier collects at "12 midday", its [FAQ](https://www.pishop.co.za/store/faqs) "usually before 15:00". **So pay before 12:00 on 23 December, the safe day.** Its [post on paying](https://blog.pishop.co.za/navigating-pishop-online-store/), from 19 November 2021 and so perhaps out of date, says an order paid through PayFast before 12:00 leaves the same day, and that a bank transfer takes about 12 hours to clear, and up to 48. The FAQ also says it is closed between Christmas and New Year, and that couriers run 3 to 5 working days late in this season. All read on 23 December |
 | Make | worked out in the cart. Closed from 12:30 on 22 December to 6 January |
 | Takealot | not read |
 | Communica | by courier, price and days not stated. Closed only on 25 and 26 December and 1 and 2 January, read on 21 December. On 22 December its hours page said only "Sunday & Public Holidays: Closed", and **gave no last sending date** |
-| Social Media Guru | R119, "typically 3–7 working days nationwide". No closing dates shown. It isn't registered for VAT, so it charges none |
+| Social Media Guru, only the long ties' fallback | R119, "typically 3–7 working days nationwide". No closing dates shown. It isn't registered for VAT, so it charges none |
 | Netram, RS South Africa and Mantech | closed until 4 January. RS's home page, read on 22 December: it closes on 23 December, and local stock ordered by then comes the following week. The 17:00 cut-off noted here before isn't on that page |
 | Rabtron | 2 to 3 working days, more for farms, price not stated. Closed until 4 January |
 | DIYElectronics | not read |
