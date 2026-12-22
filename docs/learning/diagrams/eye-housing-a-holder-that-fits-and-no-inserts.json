@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "Drafts 0.11 and 0.12 at a glance",
+  "caption": "The Eye's housing: a PIR holder redrawn to fit, and a second version without brass inserts. A check is only as good as what it checks against.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "home",
+            "title": "The Eye's housing",
+            "look": "highlight",
+            "text": "A pipe with a ball, drawn in OpenSCAD, checked on a model and not yet proved by a print."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "holder",
+            "icon": "search",
+            "title": "A holder that fits",
+            "text": "The old one passed a check against its own wrong drawing."
+          },
+          {
+            "id": "switch",
+            "icon": "branch",
+            "title": "Two versions, one set",
+            "text": "A switch draws the version without inserts, and the first keeps its shapes."
+          },
+          {
+            "id": "holes",
+            "icon": "checks",
+            "title": "Holes read in the exports",
+            "text": "Three faults in the ball and a wrong insert count came out."
+          },
+          {
+            "id": "nuts",
+            "icon": "shield",
+            "title": "Steel where it hangs",
+            "text": "Without inserts the collar takes two nuts, and waits for test print S2."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "holder" },
+      { "from": "top", "to": "switch" },
+      { "from": "top", "to": "holes" },
+      { "from": "top", "to": "nuts" }
+    ]
+  }
+}

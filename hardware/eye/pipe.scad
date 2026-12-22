@@ -1,4 +1,5 @@
-// Nagwag Eye, the pipe with a ball, DRAFT 0.11, 22 December 2026. A proposal: nothing here is released for printing.
+// Nagwag Eye, the pipe with a ball, DRAFT 0.12, 22 December 2026. A proposal: nothing here is released for printing.
+// 0.12 adds a second version with no brass inserts, chosen by INSERTS below, and corrects four bench stands' screw holes. The version with inserts keeps every shape it had.
 // 0.11 changes the PIR alone: its module at its real size, a holder in front of the board, and shorter posts with no inserts.
 // 0.10 answers the mechanical review of 0.9 (P1 to P6, P8, P9, N6b, N8b, N13, N14b); 0.9 answered the review of 0.8;
 // each change carries its finding's name in a comment. PIPE_RI is the pipe's inside radius (P8: it was named PI, which hid the circle constant; not PIR, the sensor's prefix).
@@ -6,6 +7,7 @@
 // The ball and everything inside it is draft 0.6's, read from its exported solids in ../../work/b6 (read only).
 // MEASURE marks a size no maker's drawing gives; "ours" marks a size we choose; every other size names its source.
 part="view"; pan=0; tilt=0; fine=96;
+INSERTS=true;               // true: the version with brass inserts, exported to cut/. false: the one without, whose changed pieces go to no-insert/, each named -no-insert (tools/ex.sh)
 /* G1: the tolerances. PE is the printer's error we assume on any printed width or diameter, plus or minus, until the
    test prints measure it (MEASURE, S1). Every printed fit below names its gap; the hand-back stacks each one with PE. */
 PE=0.15;
@@ -46,6 +48,11 @@ MUTEB=6.35;                 // G1: the bush may be 1/4-40 (6.35), not 6: its hol
 JACK=[12,12,36];            // 2.1 mm socket with screw terminals, Communica CCTV-ADPT-MJ077: MEASURE every size
 M25IL=4; M25H=2.9; M25C=5.4; INS=3.2;     // brass insert M2.5 x 4, 3.5 across, into a 3.2 hole (S7); clearance 2.9; cheese head 4.5, its seat 5.4 (PiShop)
 M25P=2.2;                                 // a pilot hole an M2.5 screw cuts its own thread in (ASA), ours
+// the version without inserts: each screw cuts its own thread, in a pilot drawn for the way its hole prints. Bambu Lab's screw-hole guide suggests, for
+// an M2.5, 2.45 (PETG HF) to 2.50 (PETG Basic) upright and 2.15 to 2.20 sideways; it has no ASA, whose stiffness is near PETG HF's. MEASURE both
+M25U=2.45;                                // upright, its mouth flat to the bed. Sideways is M25P
+OWNL=0.3;                                 // a 45 degree lead-in at each mouth; it is not counted as thread
+module own(d,h) { translate([0,0,-h]) cylinder(d=d,h=h+0.01,$fn=32); translate([0,0,-OWNL]) cylinder(d1=d,d2=d+2*OWNL+0.02,h=OWNL+0.01,$fn=32); }     // from z 0, the mouth, down
 GM=1.25; Z1=18; Z2=36;                    // the turning gears, ours: module 1.25, 18 and 36 teeth, 2 to 1, 20 degree involutes
 GBL=0.2;                                  // D7: the backlash cut into the teeth, 0.1 off each tooth at the pitch circle
 CD=GM*(Z1+Z2)/2+0.15;                     // D7: 33.9 between the shafts, opened 0.15 for the hub's play (adds 0.11 backlash)
@@ -61,7 +68,8 @@ module rotz(a) rotate([0,0,a]) children();
 module xcyl(d,x0,x1) translate([x0,0,0]) rotate([0,90,0]) cylinder(d=d,h=x1-x0);
 module ycyl(d,y0,y1) translate([0,y1,0]) rotate([90,0,0]) cylinder(d=d,h=y1-y0);
 // a post along y, its insert at the end named: at y1 (ins=1) or at y0 (ins=0)
-module post_y(y0,y1,ins=1,d=7.4) difference(){ ycyl(d,y0,y1); if(ins==1) translate([0,0.01,0]) ycyl(INS,y1-M25IL-0.6,y1); else translate([0,-0.01,0]) ycyl(INS,y0,y0+M25IL+0.6); }
+// (without inserts, a pilot h deep: the shells stand up to print, so it lies sideways)
+module post_y(y0,y1,ins=1,d=7.4,h=4.6) difference(){ ycyl(d,y0,y1); if(!INSERTS) translate([0,ins==1?y1:y0,0]) rotate([ins==1?-90:90,0,0]) own(M25P,h); else if(ins==1) translate([0,0.01,0]) ycyl(INS,y1-M25IL-0.6,y1); else translate([0,-0.01,0]) ycyl(INS,y0,y0+M25IL+0.6); }
 function wall_y(x)=sqrt(PIPE_RI*PIPE_RI-x*x);
 // D7: true involute teeth, 20 degree pressure angle, the backlash taken off each tooth at the pitch circle (half each gear)
 PIC=3.141592653589793;                    // the circle's own constant: in this file PIPE_RI is the pipe's inside radius
@@ -100,7 +108,7 @@ module vent_marks() intersection(){ ring(PIPE_RI-1,PIPE_RI+0.4,0,400); for(z=[96
 module seam_plug(s=1,z=110) color("gainsboro") intersection(){ translate([s*55.5,0,z]) ycyl(M25C+0.8-0.1,21,32); cylinder(r=PR,h=400,$fn=fine*2); }
 module shell_front() color("gainsboro") difference(){
   union(){ intersection(){ union(){ shell_wall(); plate_rib(); for(s=[-1,1],z=ZSEAM) translate([s*56.5,-3,z]) cube([9,6,14],center=true); } half(-1); } flat_panel(); lap_out(); pir_boss(); intersection(){ front_posts(); cylinder(r=PIPE_RI+1,h=400,$fn=fine*2); } intersection(){ cap_posts(); half(-1); } }
-  speaker_slots(); pir_hole(); lap_in_room(); for(s=[-1,1],z=ZSEAM) translate([s*55.5,0,z]) ycyl(INS,-M25IL-0.6,0.1);
+  speaker_slots(); pir_hole(); lap_in_room(); for(s=[-1,1],z=ZSEAM) translate([s*55.5,0,z]) if(INSERTS) ycyl(INS,-M25IL-0.6,0.1); else rotate([-90,0,0]) own(M25P,M25IL+0.6);
   pipe_groove(); }
 module shell_back() color("gainsboro") difference(){
   union(){ intersection(){ union(){ shell_wall(); plate_rib(); for(s=[-1,1],z=ZSEAM) translate([s*56.5,3,z]) cube([9,6,14],center=true); } half(1); } lap_in(); intersection(){ back_posts(); cylinder(r=PIPE_RI+1,h=400,$fn=fine*2); } jack_holder(); mute_pegs(); tie_block(); intersection(){ cap_posts(); half(1); } }
@@ -134,7 +142,7 @@ module radar_holder_body() difference(){
     translate([-11.5,9.6-0.01,-25.5]) cube([23,0.61,51]); }                                            // a 0.6 pocket for the shield tape where the crossbar crosses it                                                           // the plug's wires out under the shield
   for(s=[-1,1]) translate([s*42,0,ZRC]) ycyl(M25H,YRA+4,YRA+15); }
 module radar_shield() color([.72,.45,.2]) on_rd() translate([-11,9.6,-25]) cube([22,0.1,50]);       // copper tape: three 10 mm strips overlapped to 22 x 50, in the crossbar's 0.6 pocket (the electronics engineer's pick)
-module radar_posts() for(s=[-1,1]) translate([s*42,0,ZRC]) post_y(-wall_y(42)-0.5,YRA+8.6);
+module radar_posts() for(s=[-1,1]) translate([s*42,0,ZRC]) post_y(-wall_y(42)-0.5,YRA+8.6,h=5.6);     // without inserts an M2.5 x 8: an x 6 would have 2.5 of thread, under the guide's 3
 
 ZP=100;                                   // the PIR's dome middle
 PIRY=6.5;                                 // the board's front face, 6.5 behind the window's inside face
@@ -202,7 +210,7 @@ module back_posts(){ light_posts(); power_posts(); pi_posts(); }
 /* ================= the boards on the back ================= */
 module tray(w,h,a,b,e,sp=5) difference(){ union(){ translate([-w/2-2,-h/2-2,0]) cube([w+4,h+4,2.4]); for(x=[-a/2,a/2],y=[-b/2,b/2]) translate([x,y,0]) cylinder(d=6.6,h=sp,$fn=30);
     for(q=e) hull(){ translate([q[0],q[1],0]) cylinder(d=7.4,h=2.4,$fn=30); translate([sign(q[0])*(w/2-4),q[1],0]) cylinder(d=9,h=2.4,$fn=30); } }
-  for(x=[-a/2,a/2],y=[-b/2,b/2]) translate([x,y,0.4]) cylinder(d=INS,h=sp,$fn=20); for(q=e) translate([q[0],q[1],-1]) cylinder(d=M25H,h=5,$fn=20); translate([-w/2+9,-h/2+9,-1]) cube([w-18,h-18,5]); }
+  for(x=[-a/2,a/2],y=[-b/2,b/2]) if(INSERTS) translate([x,y,0.4]) cylinder(d=INS,h=sp,$fn=20); else translate([x,y,sp]) own(M25U,sp+1); for(q=e) translate([q[0],q[1],-1]) cylinder(d=M25H,h=5,$fn=20); translate([-w/2+9,-h/2+9,-1]) cube([w-18,h-18,5]); }
 module board_m(w,h,t) { color("darkcyan") translate([-w/2,-h/2,5]) cube([w,h,1.6]); color("dimgray") translate([-w/2+5,-h/2+5,6.6]) cube([w-10,h-10,t-6.6]); }
 LBY=28; LBZ=186;                          // the light board: its tray's back at y 30.4, the board from z 186 to 276, its parts facing the front
 LB_E=[[-44,22],[44,22],[-44,-28],[44,-28]];
@@ -235,7 +243,7 @@ module pi_stack_m() on_ps(){ color("forestgreen") translate([-PIZ[0]/2,-PIZ[1]/2
   color([.2,.2,.2]) translate([PIZ[0]/2-2,-8,9]) cube([14,11,7]); }                                // the Pi's own USB plug: MEASURE
 module pi_bracket() color("darkseagreen") on_ps() difference(){ union(){ translate([-36,-17,0]) cube([72,34,2.4]); for(x=[-PIZ_H[0]/2,PIZ_H[0]/2],y=[-PIZ_H[1]/2,PIZ_H[1]/2]) translate([x,y,0]) cylinder(d=6,h=9,$fn=30);
     for(q=PS_E) hull(){ translate([q[0],q[1],0]) cylinder(d=7.4,h=2.4,$fn=30); translate([q[0]*0.8,q[1]*0.6,0]) cylinder(d=7.4,h=2.4,$fn=30); } }
-  for(x=[-PIZ_H[0]/2,PIZ_H[0]/2],y=[-PIZ_H[1]/2,PIZ_H[1]/2]) translate([x,y,3]) cylinder(d=INS,h=7,$fn=20); for(q=PS_E) translate([q[0],q[1],-1]) cylinder(d=M25H,h=5,$fn=20); translate([-22,-10,-1]) cube([44,20,5]); }
+  for(x=[-PIZ_H[0]/2,PIZ_H[0]/2],y=[-PIZ_H[1]/2,PIZ_H[1]/2]) if(INSERTS) translate([x,y,3]) cylinder(d=INS,h=7,$fn=20); else translate([x,y,9]) own(M25U,6); for(q=PS_E) translate([q[0],q[1],-1]) cylinder(d=M25H,h=5,$fn=20); translate([-22,-10,-1]) cube([44,20,5]); }
 module pi_posts() for(q=PS_E) translate([q[0],0,PSZ-q[1]]) post_y(PSY+2.4,wall_y(q[0])+0.5,0);
 module mic_holes() for(s=[-1,1]) translate([s*MICX,PSY+MIC_T-1,PSZ]) rotate([-90-25,0,0]) cylinder(d=5,h=30,$fn=24);      // they fall to the outside, so rain runs out
 module mic_seals() color([.25,.25,.25]) intersection(){ cylinder(r=PIPE_RI,h=400); for(s=[-1,1]) translate([s*MICX,PSY+MIC_T,PSZ]) rotate([-90,0,0]) difference(){ cylinder(d=9,h=wall_y(MICX)-PSY-MIC_T+0.2,$fn=30); translate([0,0,-1]) cylinder(d=4,h=40,$fn=20); } }   // 3 mm foam, cut round
@@ -346,7 +354,7 @@ module hood_body() difference(){
   for(a=[45,135,225,315]) rotz(a) hull() for(y=[-2,2]) translate([40,y,ZF+1.5]) rotate([0,90,0]) cylinder(d=3,h=25,$fn=16);   // P9: each a slot 7 wide and 3 tall, so a patch of mesh has more open area before it clogs;   // C7: four drains from the floor out through the ring; N2: each behind a stainless mesh patch (drain_mesh)
   xcyl(22.4,40,80); xcyl(25.4,-80,-40);                                                              // the two pins' holes
   for(s=[-1,1]) hull(){ translate([s>0?FPF:-PR-1,0,0]) rotate([0,90,0]) cylinder(d=30.4,h=PR+1-FPF); for(q=FLS) translate([s>0?FPF:-PR-1,q[0],q[1]]) rotate([0,90,0]) cylinder(d=7.4,h=PR+1-FPF); }   // the flanges' pockets
-  for(s=[-1,1],q=FLS) translate([s>0?FPF-M25IL-0.2:-PR-1,q[0],q[1]]) rotate([0,90,0]) cylinder(d=INS,h=PR+1-FPF+M25IL+0.2,$fn=20); }   // inserts M2.5 x 4; N6, N6b: each hole ends at x 56.6, 0.2 past the insert, 1.0 short of the ball's room at its inner edge
+  for(s=[-1,1],q=FLS) if(INSERTS) translate([s>0?FPF-M25IL-0.2:-PR-1,q[0],q[1]]) rotate([0,90,0]) cylinder(d=INS,h=PR+1-FPF+M25IL+0.2,$fn=20); else translate([s*FPF,q[0],q[1]]) rotate([0,s*90,0]) own(M25P,M25IL+0.2); }   // inserts M2.5 x 4; N6, N6b: each hole ends at x 56.6, 0.2 past the insert, 1.0 short of the ball's room at its inner edge
 module hood() color([.88,.89,.9]) hood_body();
 module drain_mesh() color([.6,.6,.62]) for(a=[45,135,225,315]) rotz(a) intersection(){ ring(45.6,46,ZF,ZF+4.5); translate([0,-6,0]) cube([60,12,200]); }   // N2, P9: four patches of the speaker's stainless mesh, 12 x 4.5, against the cup's wall over each drain, bedded in silicone round all four edges; water passes through the mesh
 FLS=[[-16*sin(40),16*cos(40)],[16*sin(40),16*cos(40)]];   // the flange screws: 16 from the pin's axis, 40 each side of straight up (D6: 2 x M2.5 x 6 each)
@@ -380,7 +388,7 @@ module cap() color("gainsboro") difference(){
 
   pipe_groove(); }
 module cap_posts() color("gainsboro") for(a=CAPA) rotz(a) translate([40,0,ZS1-12]) difference(){ union(){ cylinder(d=7.4,h=12,$fn=30); translate([0,-3,0]) cube([PIPE_RI-40+0.5,6,5]); hull(){ translate([0,-3,0]) cube([PIPE_RI-40+0.5,6,0.1]); translate([PIPE_RI-41,-3,-12]) cube([1.5,6,0.1]); } }
-  translate([0,0,12-M25IL-0.6]) cylinder(d=INS,h=6,$fn=20); translate([0,0,12-M25IL-0.6-3]) cylinder(d=M25H,h=4,$fn=20); }   // D4: 3 more below the insert, so the M2.5 x 20 ends 1.6 short of the bottom
+  if(INSERTS){ translate([0,0,12-M25IL-0.6]) cylinder(d=INS,h=6,$fn=20); translate([0,0,12-M25IL-0.6-3]) cylinder(d=M25H,h=4,$fn=20); } else translate([0,0,12]) own(M25U,M25IL+3.6); }   // D4: 3 more below the insert, so the M2.5 x 20 ends 1.6 short of the bottom
 module cap_plug(a=CAPA[0]) color("gainsboro") rotz(a) translate([40,0,ZTOP-5]) cylinder(d=M25C+0.8-0.1,h=5,$fn=30);   // C7: a plug over each cap screw's head, in silicone; 3 off
 YW=92;                                    // the wall, 30 behind the pipe
 // C1: the collar clamps. Each half stops 0.4 short of the split, so the two M2.5 x 8 close a 0.8 gap each side and the
@@ -390,13 +398,20 @@ YW=92;                                    // the wall, 30 behind the pipe
 G_CL=0.4;
 module collar_band(s) intersection(){ union(){ ring(PR+0.1,PR+5,ZC0,ZC1); ring(PR-0.45,PR+0.2,ZC0+4.4,ZC0+11.6); for(k=[-1,1]) translate([k*(PR+7.5),s>0?4:-3,(ZC0+ZC1)/2]) cube([8,s>0?8:6,ZC1-ZC0],center=true); } translate([0,s*G_CL,0]) half(s); }
 module collar_front() color([.12,.12,.13]) difference(){ collar_band(-1); for(k=[-1,1]) translate([k*(PR+7.5),0,(ZC0+ZC1)/2]){ ycyl(M25H,-7,1); ycyl(M25C+0.8,-20,-4); } }
+// without inserts the clamp holds a steel nut, never a thread in plastic: this joint keeps the Eye on the wall. An M2.5 nut (DIN 934: 5.0 across its
+// flats, 1.75 to 2.0 high) slides in from the band's inside face, which the pipe then covers, so nothing shows outside; its flats lie top and bottom, so
+// it can't turn. The same M2.5 x 8 ends 0.3 past the nut when shut. The collar prints on its wall face, so the slot's roof bridges 5.3 with the screw's
+// hole in it: two 0.2 steps let each layer land on the one before
+NTY=2.5; NTW=2.3; NTF=5.3;                // the slot's front, its width along the screw, and across the nut's flats
+module nut_trap(k) { ycyl(M25H,-1,M25IL+2.2); hull() for(x=[0,-k*10]) translate([x,NTY,0]) rotate([-90,0,0]) cylinder(d=NTF/cos(30),h=NTW,$fn=6);
+  translate([-NTF/2,NTY-0.2,-M25H/2]) cube([NTF,0.3,M25H]); translate([-M25H/2,NTY-0.4,-M25H/2]) cube([M25H,0.5,M25H]); }
 ZPAD=[176,198];                           // C1: the lower pad
 module collar_back() color([.12,.12,.13]) difference(){ union(){ collar_band(1); hull(){ translate([-17,PR+3,ZC0]) cube([34,1,ZC1-ZC0]); translate([-30,YW-8,ZC0-34]) cube([60,8,ZC1-ZC0+44]); }
     translate([-30,YW-8,150]) cube([60,8,ZC0-34-150+0.01]);                                           // the wall plate runs down to z 150
     difference(){ hull(){ translate([-12,YW-8-0.01,ZPAD[0]-(YW-8-PR-1)]) cube([24,0.01,ZPAD[1]-ZPAD[0]+(YW-8-PR-1)]); translate([-12,PR+1,ZPAD[0]]) cube([24,0.01,ZPAD[1]-ZPAD[0]]); }   // the pad's arm, its underside at 45 degrees
       translate([0,0,100]) cylinder(r=PR+1,h=150,$fn=fine*2); } }
   translate([0,0,ZC0-1]) cylinder(r=PR+0.1,h=ZC1-ZC0+2,$fn=fine*2);
-  for(k=[-1,1]) translate([k*(PR+7.5),0,(ZC0+ZC1)/2]) ycyl(INS,-1,M25IL+2.2);   // N1: the hole runs to y 6.2 in an ear 8 deep, so a shut clamp leaves the M2.5 x 8 1.4 short of its end
+  for(k=[-1,1]) translate([k*(PR+7.5),0,(ZC0+ZC1)/2]) if(INSERTS) ycyl(INS,-1,M25IL+2.2); else nut_trap(k);   // N1: the hole runs to y 6.2 in an ear 8 deep, so a shut clamp leaves the M2.5 x 8 1.4 short of its end
   for(x=[-20,20],z=[ZC0-26,ZC1+6,160]) translate([x,0,z]){ ycyl(4.6,YW-10,YW+1); ycyl(9,PR,YW-4.5); }   // six 4 x 30 screws into 6 mm wall plugs, 4.5 of plastic under each head
   translate([-6,YW-9,ZC0-40]) cube([12,12,ZC1-ZC0+40]); }                                            // a slot for the lead to the wall
 module pad_felt() color([.3,.3,.3]) intersection(){ ring(PR,PR+1,ZPAD[0],ZPAD[1]); translate([-12,0,0]) cube([24,100,400]); }   // C1: 1 mm felt on the pad; soft
@@ -420,18 +435,19 @@ module plug_strip() color("tan") translate([15.88-29.7-0.1,-6.2,4.5]) difference
   // a printed band round the crimped plugs on the thermal board's pins, so a nod can't pull one off: which pins MEASURE
 
 /* ================= G3: the bench holders. Each part's own stand for the bench, before it goes in the housing. The
-   screws cut their own thread in a 2.2 pilot here, so a stand needs no inserts. ================= */
+   screws cut their own thread here, in either version, so a stand needs no inserts: 2.45 where the hole prints upright (the
+   three boards' stands) and 2.2 where it prints sideways (the radar's, the PIR's and the ball's). ================= */
 module bench_feet(w,h) for(x=[-w/2+6,w/2-6],y=[-h/2+6,h/2-6]) translate([x,y,-6]) cylinder(d=10,h=6,$fn=30);
 module bench_board(e) let(w=2*max([for(q=e) abs(q[0])])+16, h=2*max([for(q=e) abs(q[1])])+16) color("lightsteelblue") difference(){ union(){ translate([-w/2,-h/2,0]) cube([w,h,3]); bench_feet(w,h);
     for(q=e) translate([q[0],q[1],0]) cylinder(d=7.4,h=15,$fn=30); }
-  for(q=e) translate([q[0],q[1],5]) cylinder(d=M25P,h=12,$fn=16); translate([-w/2+14,-h/2+14,-1]) cube([w-28,h-28,5]); }   // the tray screws to it as it does to the shell, 15 off the bench
+  for(q=e) translate([q[0],q[1],15]) own(M25U,10); translate([-w/2+14,-h/2+14,-1]) cube([w-28,h-28,5]); }   // the tray screws to it as it does to the shell, 15 off the bench
 module bench_board_light() bench_board(LB_E);
 module bench_board_power() bench_board(PB_E);
 module bench_pi() bench_board(PS_E);
 // the radar's stand is the S5 coupon: a 3.9 mm flat of the same ASA, its holder on two posts 21 behind it, as in the shell
 module bench_radar() color("lightsteelblue") difference(){ union(){ translate([-50,-30,0]) cube([100,60,TF]); for(s=[-1,1]) translate([s*42,0,TF]) cylinder(d=7.4,h=YRA+8.6-YFI,$fn=30);
     translate([-50,-34,-40]) cube([100,4,80+TF]); }                                              // a foot along its lower edge stands it up
-  for(s=[-1,1]) translate([s*42,0,TF+3]) cylinder(d=M25P,h=20,$fn=16); }
+  for(s=[-1,1]) translate([s*42,0,TF+YRA+8.6-YFI]) own(M25P,YRA+8.6-YFI-3); }                    // an M2.5 x 8 here in either version: an x 6 has only 2.8 to bite
 module bench_pir() color("lightsteelblue") difference(){ union(){ translate([-35,-25,0]) cube([70,50,TF]); translate([0,0,TF]) cylinder(r=14.5,h=PIRR); for(s=[-1,1]) translate([s*PIRX,0,TF]) cylinder(d=7.4,h=PIRE,$fn=30);
     translate([-35,-29,-30]) cube([70,4,60+TF]); }
   translate([0,0,-1]) cylinder(d=PIRD+0.4+2*PE,h=20); for(s=[-1,1]) translate([s*PIRX,0,TF]){ cylinder(d=PIRPP,h=20); translate([0,0,PIRE]) rotate([90,0,0]) lead(PIRPP,PIRCH[1],0); } }
@@ -456,20 +472,21 @@ module bench_turn() color("lightsteelblue") translate([0,0,70]) difference(){
 /* ================= G1 and the fastener table: every screw, where its head sits, which way it goes in, its length;
    part="fasteners" echoes them, and the checker follows each one through its hole and back along its driver ================= */
 FRONT_SET="shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front";
+OWN=INSERTS?"into an insert":"own thread in a 2.2 pilot"; OWNU=INSERTS?"into an insert":"own thread in a 2.45 pilot";
 function fasteners()= concat(
-  [for(s=[-1,1],z=ZSEAM) ["seam",[s*55.5,6,z],[0,-1,0],10,"M2.5 x 10 into an insert","seam_plug"]],
-  [for(a=CAPA) ["cap",[40*cos(a),40*sin(a),ZS1+14],[0,0,-1],20,"M2.5 x 20 into an insert","cap_plug"]],
-  [for(k=[-1,1]) ["collar clamp",[k*(PR+7.5),-4,(ZC0+ZC1)/2],[0,1,0],8,"M2.5 x 8 into an insert","",2*G_CL]],
+  [for(s=[-1,1],z=ZSEAM) ["seam",[s*55.5,6,z],[0,-1,0],10,str("M2.5 x 10",INSERTS?" ":", ",OWN),"seam_plug"]],
+  [for(a=CAPA) ["cap",[40*cos(a),40*sin(a),ZS1+14],[0,0,-1],20,str("M2.5 x 20",INSERTS?" ":", ",OWNU),"cap_plug"]],
+  [for(k=[-1,1]) ["collar clamp",[k*(PR+7.5),-4,(ZC0+ZC1)/2],[0,1,0],8,INSERTS?"M2.5 x 8 into an insert":"M2.5 x 8 into a steel nut","",2*G_CL]],
   [for(x=[-20,20],z=[ZC0-26,ZC1+6,160]) ["wall",[x,YW-4.5,z],[0,1,0],30,"4 x 30 into a 6 mm plug","ALL_BUT collar_back"]],
-  [for(s=[-1,1],q=FLS) ["pin flange",[s*(PR+FLO),q[0],q[1]],[-s,0,0],6,"M2.5 x 6 into an insert",s>0?"cap_r":"cap_l"]],
+  [for(s=[-1,1],q=FLS) ["pin flange",[s*(PR+FLO),q[0],q[1]],[-s,0,0],6,str("M2.5 x 6",INSERTS?" ":", ",OWN),s>0?"cap_r":"cap_l"]],
   [for(a=HGA) ["hub gear",[HSEAT*cos(a),HSEAT*sin(a),ZHS],[-cos(a),-sin(a),0],8,"M2.5 x 8, own thread in a 2.2 pilot",FRONT_SET]],
-  [for(s=[-1,1]) ["radar holder",[s*42,YRA+11.8,ZRC],[0,-1,0],6,"M2.5 x 6 into an insert","FRONT_ONLY"]],
+  [for(s=[-1,1]) ["radar holder",[s*42,YRA+11.8,ZRC],[0,-1,0],INSERTS?6:8,INSERTS?"M2.5 x 6 into an insert":"M2.5 x 8, own thread in a 2.2 pilot","FRONT_ONLY"]],
   [for(s=[-1,1]) ["PIR holder",[s*PIRX,YFI+PIRY,ZP],[0,-1,0],6,"M2.5 x 6, own thread in a 2.2 pilot","FRONT_ONLY"]],
   [for(s=[-1,1]) ["PIR board",[s*PIRH/2,YFI+PIRY+PIRB[2],ZP],[0,-1,0],6,"M2 x 6, own thread in a 1.95 pilot","FRONT_ONLY"]],
-  [for(s=[-1,1],z=ZKE) ["speaker holder",[s*28.5,YKE+2.2,z],[0,-1,0],6,"M2.5 x 6 into an insert","FRONT_ONLY"]],
-  [for(q=LB_E) ["light tray",[q[0],LBY,LBZ+LB[0]/2+q[1]],[0,1,0],6,"M2.5 x 6 into an insert",str(FRONT_SET," power_tray power_m pi_bracket pi_stack_m")]],
-  [for(q=PB_E) ["power tray",[q[0],PBY,PBZ+PB[0]/2+q[1]],[0,1,0],6,"M2.5 x 6 into an insert",str(FRONT_SET," pi_bracket pi_stack_m")]],
-  [for(q=PS_E) ["Pi bracket",[q[0],PSY,PSZ-q[1]],[0,1,0],6,"M2.5 x 6 into an insert",FRONT_SET]]);
+  [for(s=[-1,1],z=ZKE) ["speaker holder",[s*28.5,YKE+2.2,z],[0,-1,0],6,str("M2.5 x 6",INSERTS?" ":", ",OWN),"FRONT_ONLY"]],
+  [for(q=LB_E) ["light tray",[q[0],LBY,LBZ+LB[0]/2+q[1]],[0,1,0],6,str("M2.5 x 6",INSERTS?" ":", ",OWN),str(FRONT_SET," power_tray power_m pi_bracket pi_stack_m")]],
+  [for(q=PB_E) ["power tray",[q[0],PBY,PBZ+PB[0]/2+q[1]],[0,1,0],6,str("M2.5 x 6",INSERTS?" ":", ",OWN),str(FRONT_SET," pi_bracket pi_stack_m")]],
+  [for(q=PS_E) ["Pi bracket",[q[0],PSY,PSZ-q[1]],[0,1,0],6,str("M2.5 x 6",INSERTS?" ":", ",OWN),FRONT_SET]]);
 module echo_fasteners() for(f=fasteners()) echo(F=f);
 
 module fixed_printed(){ shell_front(); shell_back(); cap(); pan_plate(); radar_holder(); pir_holder(); speaker_holder(); light_tray(); power_tray(); pi_bracket(); mute_holder(); gland();

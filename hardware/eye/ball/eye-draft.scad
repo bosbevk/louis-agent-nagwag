@@ -22,6 +22,9 @@ hs=!v2;   // true: with the heat sensor; false: the smaller ball without it
 R=hs?44:36; shell=2; yB=38; zB=-(R+9); cam_x=hs?6:0; hat_lx=-19; hat_ly=1.5; zcam=hs?25:20; zhat=16; win=24; win_t=2;
 Lh=58; facet=40; a1=17; a2=51; bar_h=50; led_up=8; bar_t=3; y0=56.4;
 ins_d=3.2; clear=0.3;                                                // insert hole: prove on a sample first
+inserts=true;                                                         // false: the version with no brass inserts (housing draft 0.12), whose screws cut their own thread, as pipe.scad's own() does
+own_u=2.45; own_s=2.2; own_l=0.3;                                     // its M2.5 pilots, upright and sideways as they print, and the lead-in at each mouth: MEASURE
+module own(d,h) { translate([0,0,-0.1]) cylinder(d=d,h=h+0.1,$fn=32); translate([0,0,-0.1]) cylinder(d1=d+2*own_l+0.2,d2=d,h=own_l+0.1,$fn=32); }     // from z 0, the mouth, up
 
 module fwd() rotate([90,0,0]) children();       // local x,y with local z toward the scene
 module rrect(w,h,r) offset(r) offset(-r) square([w,h],center=true);
