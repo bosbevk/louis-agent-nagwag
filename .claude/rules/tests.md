@@ -64,6 +64,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **Where the right outcome is that nothing ends**, such as a call still held, a short real wait is allowed, and the
   test says what would have ended.
 - **A test that reads what a change of state does waits for that effect**, since the state is set first.
+- **A test that must hold a message's words writes them out.** `MessageText.Format` on the same member only proves
+  which message came and with what holes.
 
 ## Which tests run, and when
 
