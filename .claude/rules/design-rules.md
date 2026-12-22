@@ -38,8 +38,7 @@ join this list when Louis picks what the app and the wall display show.
   deleted and made again instead: [the framework's ADR 0049][f0049].
 - An eval keeps its conversations together in a single file, each run is recorded so a replay is free, and a live
   run needs Louis's go first: [the framework's ADR 0134][f0134].
-- A tool call that needs a person waits, and the answer counts only for that exact call:
-  [the framework's ADR 0138][f0138].
+- A call that needs a person waits, and the answer counts only for that exact call: [the framework's ADR 0138][f0138].
 
 **The code**
 - A message's text is never written inline in C#, and logs go through the logger: [the framework's ADR 0009][f0009].
@@ -84,7 +83,8 @@ join this list when Louis picks what the app and the wall display show.
 - A device enforces its own limits in its own code, whatever the model asks, and every call to its driver is bounded;
   the service holds the operational limits, and a part's driver, with its hardware, protects it from heat and current
   whoever asked and whether or not the service runs; the Eye's light goes dark a set time after it was last asked for,
-  and a working number may be a setting inside a limit in code, a protection never: [record 0004][n0004].
+  and a working number may be a setting inside a limit in code, a protection never; before N2.2.1.8, a real driver is
+  wired in only on the Pi bench, by four exceptions, each with its own conditions: [record 0004][n0004].
 - A filter in code, by the camera's own wake rule, runs before the agent judges, and with no model every event that
   passed wakes the house: [record 0005][n0005].
 - The agent first only looks, turning the camera and lighting its own light included, gives a verdict code checks and

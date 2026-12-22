@@ -63,7 +63,7 @@ line without VAT, so those are written as shown, with each order's total as its 
 
 | Part | How many | Price, with VAT | Takes the place of |
 |---|---|---|---|
-| Motor MG90S, no angle feedback https://www.takealot.com/x/PLID100767250 | 2 | R560 (R280 each) | the SER0047s on the bench, until they come |
+| Motor MG90S, no angle feedback https://www.takealot.com/x/PLID100767250 | 2 | R560 (R280 each) | nothing: they report no angle, so Nagwag's software never drives them, and they are out of [the bench motor kit](bench-motor-kit.md#what-may-turn-a-motor-here)'s wiring |
 | Adjustable DC-DC buck converter with display, the LM2596S https://www.takealot.com/x/PLID97549182 | 1 | R128 | the LM2596 with bare pads |
 | DC power sockets with screw terminals, 5.5 × 2.1 mm, pack of 10 https://www.takealot.com/x/PLID68092032 | 1 pack | R89 | the socket for the pack's plug |
 | Tracking radar, Hi-Link LD2450 https://www.takealot.com/x/PLID99134985 | 1 | R355 | |
@@ -100,7 +100,9 @@ The 24 V pack has a European 2-pin mains plug, so it needs a 2-pin socket, or an
 [the bench motor kit](bench-motor-kit.md).
 
 The ADS1115 still comes with its 10-way pin strip loose, so its ten joints are soldered before it reads the angles.
-The MG90S reports no angle, so on the bench the angle reader has nothing to read until the SER0047s come.
+The MG90S reports no angle, so it never turns the head: [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions)'s
+fourth exception lets the device service drive only motors whose driver can read their angle, behind a proved switch,
+and the bench waits for the SER0047s instead.
 
 ## Order later, and what each waits for
 
@@ -108,7 +110,7 @@ The MG90S reports no angle, so on the bench the angle reader has nothing to read
 |---|---|---|---|---|---|---|---|
 | Heat sensor, 80 × 62 | 1 | finds a warm body | none found | PiShop https://www.pishop.co.za/store/long-wave-ir-thermal-imaging-camera-module-8062-pixels | **PiShop**, R1670.52 | **4** | PiShop's answer: is its 40-pin connector already fitted, and is it pins or sockets? |
 | Jumper cap, 2.54 mm | 1 + 4 spare | joins the heat sensor's pins 19 and 20, no solder | none found | Communica https://www.communica.co.za/products/7201jr | **Communica**, R1.73 | available | the same answer |
-| Motor with angle feedback, SER0047 | 2 | nodding: straight on the shaft. Turning: geared 2 to 1. **Only at DIYElectronics: Louis's shops don't carry it; ask him at order time.** Communica and Make had none with feedback on 22 December, and RS showed none | none that fits; an MG90S reports no angle, R280 https://www.takealot.com/x/PLID100767250 | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **Ordered** from DIYElectronics on 22 December 2026, R284.00 ([above](#ordered-for-the-bench)) | 4, read early on 22 December; refused since | the full housing; the bench uses two MG90S until they come |
+| Motor with angle feedback, SER0047 | 2 | nodding: straight on the shaft. Turning: geared 2 to 1. **Only at DIYElectronics: Louis's shops don't carry it; ask him at order time.** Communica and Make had none with feedback on 22 December, and RS showed none | none that fits; an MG90S reports no angle, R280 https://www.takealot.com/x/PLID100767250 | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **Ordered** from DIYElectronics on 22 December 2026, R284.00 ([above](#ordered-for-the-bench)) | 4, read early on 22 December; refused since | the full housing; no MG90S stands in for them on the bench |
 | 3 W white LED star | 1 + 1 spare | the light | doesn't fit: takes 600 mA, we give 700 https://www.takealot.com/x/PLID99468862 | Rabtron https://www.rabtron.co.za/high-power-leds/4508-3w-high-power-led-white-160180lm.html | **Rabtron**, R70.00 | 102 | the light board's review |
 | 45° lens with holder | 1 + 1 spare | the light | none found | Rabtron https://www.rabtron.co.za/high-power-led-lenses-optics/7383-high-power-led-lens-45-deg.html | **Rabtron**, R23.00 | 66 | the light board's review |
 | LED driver, Mean Well LDD-700H | 1 | steady 700 mA | none that fits; the nearest is overseas https://www.takealot.com/x/PLID102725851 | Rabtron https://www.rabtron.co.za/700ma-led-drivers/10662-led-driver-mean-well-ldd-700h.html | **Rabtron**, R120.75 | **1** | the light board's review |

@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 657" width="944" height="657" role="img" aria-label="0004 at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 774" width="944" height="774" role="img" aria-label="0004 at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>0004 at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,7 +198,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="657" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="774" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">0004 at a glance</text>
@@ -275,10 +275,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="324" y="262" text-anchor="start">Safe when</text>
       <text class="crd-name" x="324" y="283" text-anchor="start">alone</text>
-      <text class="pic-text" x="324" y="311" text-anchor="start">Dark when the</text>
-      <text class="pic-text" x="324" y="329" text-anchor="start">link drops, cut</text>
-      <text class="pic-text" x="324" y="347" text-anchor="start">off when too</text>
-      <text class="pic-text" x="324" y="365" text-anchor="start">hot.</text>
+      <text class="pic-text" x="324" y="311" text-anchor="start">Dark a set time</text>
+      <text class="pic-text" x="324" y="329" text-anchor="start">after it was</text>
+      <text class="pic-text" x="324" y="347" text-anchor="start">last asked for,</text>
+      <text class="pic-text" x="324" y="365" text-anchor="start">cut off when</text>
+      <text class="pic-text" x="324" y="383" text-anchor="start">too hot.</text>
       <rect class="mrq-glass" x="459" y="186" width="131" height="238" rx="14" />
       <rect class="mrq-edge" x="487" y="185.5" width="75" height="1.6" rx="0" />
       <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
@@ -321,25 +322,43 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="783" y="329" text-anchor="start">can't say where</text>
       <text class="pic-text" x="783" y="347" text-anchor="start">it is moves for</text>
       <text class="pic-text" x="783" y="365" text-anchor="start">no one.</text>
+      <rect class="crd-quiet" x="0" y="450" width="896" height="74" rx="14" />
+      <g class="crd-icon quiet" transform="translate(20 470) scale(0.75)">
+        <path d="M5 5m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1z" />
+        <path d="M9 9h6v6h-6z" />
+        <path d="M3 10h2" />
+        <path d="M3 14h2" />
+        <path d="M10 3v2" />
+        <path d="M14 3v2" />
+        <path d="M21 10h-2" />
+        <path d="M21 14h-2" />
+        <path d="M14 21v-2" />
+        <path d="M10 21v-2" />
+      </g>
+      <text class="crd-name quiet" x="50" y="484" text-anchor="start">Four bench exceptions</text>
+      <text class="pic-text" x="20" y="510" text-anchor="start">Until N2.2.1.8: the camera, the PIR and radar, the two together, and the head's motors.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="488" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="588" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="510" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="610" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="538" width="896" height="71" rx="8" />
-  <g class="note-icon" transform="translate(12 548) scale(0.6667)">
+  <rect class="notebar" x="0" y="638" width="896" height="88" rx="8" />
+  <g class="note-icon" transform="translate(12 648) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="560">
+  <text class="notes" x="38" y="660">
     <tspan class="note-rest">A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its</tspan>
   </text>
-  <text class="notes" x="38" y="577">
+  <text class="notes" x="38" y="677">
     <tspan class="note-rest">reason. A part's driver protects it from heat and current, whoever asked and whatever the service is doing. Every</tspan>
   </text>
-  <text class="notes" x="38" y="594">
-    <tspan class="note-rest">call to a device's driver is bounded, and a part that has lost its position refuses every move.</tspan>
+  <text class="notes" x="38" y="694">
+    <tspan class="note-rest">call to a device's driver is bounded, and a part that has lost its position refuses every move. Until N2.2.1.8, four</tspan>
+  </text>
+  <text class="notes" x="38" y="711">
+    <tspan class="note-rest">exceptions let real parts serve on the Pi bench, each under its own conditions.</tspan>
   </text>
 </svg>
