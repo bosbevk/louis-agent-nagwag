@@ -54,12 +54,13 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # frame reader and its reports), Notes/ (the journal and its notes), and Hardware/, the
                                # ports ISensorLine, ISensorLines, IRadarConnection and IRadarSerialPort with
                                # PresenceLimits, in Gpio/ the adapter over System.Device.Gpio, and in Serial/
-                               # SerialRadarPort and its connection, over System.IO.Ports; Camera/, the camera's driver CameraDriver, with what it holds of
-                               # the module in CameraModuleState (its 30 s hold-off after a failed still) and its notes
-                               # in Notes/ (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, the camera's
-                               # port ICameraHardware, one CameraStill a call (the JPEG and the sensor's time, when
-                               # given) and whether it still holds a child, with CameraCause and
-                               # CaptureFailedException, and in Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still for each still with its metadata after
+                               # SerialRadarPort and its connection, over System.IO.Ports; Camera/, the camera's driver
+                               # CameraDriver, with what it holds of the module in CameraModuleState (its 30 s hold-off
+                               # after a failed still) and its notes in Notes/ (CameraNote, CameraFinding,
+                               # ICameraJournal); Camera/Hardware/, the camera's port ICameraHardware, one CameraStill a
+                               # call (the JPEG and the sensor's time, when given) and whether it still holds a child,
+                               # with CameraCause and CaptureFailedException, and in Rpicam/ the adapter
+                               # RpicamCameraHardware, one child of rpicam-still for each still with its metadata after
                                # it, bounded and drained, ended or kept by ChildReaper, with RpicamLimits, StillSettings
                                # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
                                # StillOutput, which splits the output at the JPEG's last end marker and reads the
