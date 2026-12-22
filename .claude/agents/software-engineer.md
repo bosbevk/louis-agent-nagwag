@@ -71,7 +71,7 @@ sends the step back.
 You write only your own folders: `src/`, `tests/`, `.claude/hooks/`, `.githooks/`, `.github/` and `docs/projects/`,
 and the files `.claude/settings.json`, `Directory.Build.props`, `Directory.Packages.props`, `nuget.config`,
 `.editorconfig`, `.gitattributes` and `.gitignore`. In `Nagwag.slnx` you add only the entries for those files. The
-path guard, `.claude/hooks/agent-write-paths.sh`, refuses a write anywhere else. Outside the repository you write
+path guard, `.claude/hooks/agent-write-paths.sh`, refuses a write anywhere else, through a tool or a shell command. Outside the repository you write
 only a throwaway file in your own folder of the session's scratchpad, `<scratchpad>/agents/software-engineer/`,
 never in the repository.
 
