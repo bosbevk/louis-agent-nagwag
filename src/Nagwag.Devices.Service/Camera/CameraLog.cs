@@ -38,10 +38,12 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
         return MessageText.Format(message, outside);
     }
 
-    /// <summary>What the camera's program said, or the failure underneath when it said nothing, cleaned.</summary>
+    /// <summary>
+    /// The end of what the camera's program said, or the failure underneath when it said nothing, cleaned.
+    /// </summary>
     private static string WhatCameWith(CaptureFailedException? failure)
     {
-        var said = DiagnosticText.From(failure?.Detail);
+        var said = DiagnosticText.FromEnd(failure?.Detail);
         return said.Length == 0 && failure?.InnerException is { } underneath ? DiagnosticText.From(underneath) : said;
     }
 

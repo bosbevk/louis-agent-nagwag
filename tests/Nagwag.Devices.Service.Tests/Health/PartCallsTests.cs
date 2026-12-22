@@ -233,7 +233,7 @@ public class PartCallsTests
     public void AMarkDown_IsLoggedOnce_WithTheDriversWordsCleaned()
     {
         var fault = new PartFailedException(DevicePart.CameraModule, PartReason.NoResponse, Leaky);
-        var saying = new PartMarkedDownSayingHoles("camera_module", "no_response", DiagnosticText.From(Leaky));
+        var saying = new PartMarkedDownSayingHoles("camera_module", "no_response", DiagnosticText.FromEnd(Leaky));
 
         Assert.ThrowsAsync<PartFailedException>(() =>
             _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
@@ -249,6 +249,22 @@ public class PartCallsTests
                 }));
             Assert.That(_log.Lines.Single().Item2, Does.Not.Contain("\r").And.Not.Contain("\n"));
         });
+    }
+
+    /// <summary>
+    /// A driver that said a lot before it said why it failed has the why on the mark-down's line, not the chatter.
+    /// </summary>
+    [Test]
+    public void AMarkDownWithLongWords_KeepsTheirEnd()
+    {
+        const string why = "ERROR: *** failed to start camera ***";
+        var words = $"{string.Concat(Enumerable.Repeat("INFO: starting up\n", 20))}{why}\n";
+        var fault = new PartFailedException(DevicePart.CameraModule, PartReason.HardwareFault, words);
+
+        Assert.ThrowsAsync<PartFailedException>(() =>
+            _calls.RunAsync(Capture, _ => Task.FromException(fault), CancellationToken.None));
+
+        Assert.That(_log.Lines.Single().Item2, Does.Contain(why));
     }
 
     /// <summary>A fault with no words of the driver's is logged with its code alone.</summary>

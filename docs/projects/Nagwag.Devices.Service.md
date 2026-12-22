@@ -753,7 +753,8 @@ The other half is `PartCalls`, the one way a call is meant to reach a driver. It
 the call concerns. When the driver throws a `PartFailedException` for one of them, the register marks that part
 unavailable at once, with the reason code the exception carries, and the caller still gets the same exception. The
 register logs the mark-down, and only when it changed the part, once, as a warning naming the part and the code, with
-the driver's own words, if it gave any, cleaned onto one line of at most 200 letters by `DiagnosticText`. So a
+the driver's own words, if it gave any, cleaned onto one line by `DiagnosticText`. Of long words it keeps the last
+200 letters, since a program such as the camera's says why it failed at the end, after its start-up lines. So a
 mark-down reads the same in the log whether a call or a health check found it. So a radar that fails at every
 sample is logged once, not twice a second. A cancellation, an argument the driver refused, or any other error marks
 nothing down, since none of them says the hardware failed.
@@ -1550,7 +1551,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a part's fault or a missed deadline, which its call marked down, only stops the work, and a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
-| `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `From(detail)`, through the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character |
+| `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `FromEnd(detail)`, cleaned by the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character, a failure keeping its start and a driver's words their end |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
 | `Control/Work/Sweep.cs` | Watching's work: a head away from home aimed home in one call, then a dwell and a step at tilt 0 across `HeadTurns`' pan range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head aimed home, pan and tilt at 0 in one aim |
@@ -1597,7 +1598,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
-| `Camera/CameraLog.cs` | The camera driver's `ICameraJournal`: each `CameraNote` written as one line in the program's own words, a failed still told by its `CameraCause`, a child that may still hold the camera an error, the camera proving itself again information, and the rest a warning, with what the camera's program said, or else the failure underneath, through `DiagnosticText` on the same line, registered only for a camera the container makes and handed to its driver in its `CameraInputs` |
+| `Camera/CameraLog.cs` | The camera driver's `ICameraJournal`: each `CameraNote` written as one line in the program's own words, a failed still told by its `CameraCause`, a child that may still hold the camera an error, the camera proving itself again information, and the rest a warning, with the end of what the camera's program said, or else the failure underneath, through `DiagnosticText` on the same line, registered only for a camera the container makes and handed to its driver in its `CameraInputs` |
 | `Camera/CameraInputs.cs` | What a real camera's factory is given: the camera's hardware, the `CameraLog` and the device's clock |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket thrown for the gate before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, presence within `Presence:ReadDeadline`, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket thrown for the gate, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
@@ -2013,7 +2014,8 @@ again doesn't, another reason does, and a part not fitted or not monitored is ne
 a call that works answers what the driver answered and logs nothing, that a fault for the call's part marks it down with
 its code and reaches the caller as the same exception, and that the mark-down is logged once, the same fault again
 logging nothing, with the driver's words, a path, a line break and a forged line among them, on one line
-`DiagnosticText` cleaned. A fault with no words is logged with its code alone. A cancellation or a refused argument
+`DiagnosticText` cleaned. Words with a lot of chatter before their error keep the error, and a fault with no words is
+logged with its code alone. A cancellation or a refused argument
 marks nothing and logs nothing, through `RecordingLogger` as the register's own log, since the register logs what it
 marks down. A fault for another part marks nothing, logs nothing, and reaches the caller as a
 `MisnamedPartFaultException` holding the same fault, its message the line that names both. Asked straight, the register
@@ -2122,7 +2124,8 @@ each at its level, with a note's failure on the same clean line. `CameraLogTests
 the camera's driver finds writes one line at its level, that a failed still is told by its cause, a camera another
 process holds among them, or by none when no failure came with it, that the head with no motor is told with the two
 ranges it doesn't use, that what the camera's program said, or else the failure underneath, follows on the same clean
-line, and that a sensor's time is written in UTC. `HealthRefreshTests` holds a refresh over
+line, with the error a program ends on kept though a thousand letters came before it, and that a sensor's time is
+written in UTC. `HealthRefreshTests` holds a refresh over
 `FailingHealthDriver`, a driver that answers its parts ok until the test makes its check throw. A camera whose check
 throws, its words holding a path and a forged line, keeps both its parts ok, shows them unseen by `HealthCheck`, and the
 speaker is still asked, so the camera stays ready. Two drivers that fail are both unseen, and once the camera answers
@@ -2311,8 +2314,9 @@ plain message kept behind its type; a line break, an escape and a bell made one 
 and direction controls made a space; white space collapsed and trimmed; a blank message leaving the type alone; an emoji
 joined by a zero-width joiner kept whole; a long message cut to 200; an emoji across the bound left out whole, even
 where its first two code points would fit; and no message, however long, leaving a control or more than 200 letters. A
-driver's own words come out exactly as the same words in a failure's message do, none or only white space leave nothing,
-and long words are cut at 200 with an emoji across the bound left out whole. `CameraStartTests`, in `State/`, drives the
+driver's own words come out exactly as the same words in a failure's message do, and none or only white space leave
+nothing. Long ones keep exactly their last 200 letters, an emoji across the start of those left out whole, and no space
+where the cut falls between two words. `CameraStartTests`, in `State/`, drives the
 camera as the builder puts it together, through `CameraScenario`, served in memory with the pretend flow on a clock the
 test moves and its start held by `HeldStart`. It holds that nothing is checked while the address check is held, that
 Boot's check brings Watching once it passes, that nothing is checked or moved when it fails, and that the controller

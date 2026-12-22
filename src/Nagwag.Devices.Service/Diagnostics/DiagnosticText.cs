@@ -5,8 +5,8 @@ using System.Text;
 namespace Nagwag.Devices.Service.Diagnostics;
 
 /// <summary>
-/// A word of why for the device's own log, a failure's type and message or a driver's own words, on one clean line of
-/// at most 200 letters, so it can never write a line of its own into the log or turn the rest of a line around.
+/// A word of why for the device's own log, a failure's type and message or the end of a driver's own words, on one
+/// clean line of at most 200 letters, so it can never write a line of its own into the log or turn a line around.
 /// </summary>
 /// <remarks>
 /// It goes no further than the log. A clean message can still name a path or a host, so what leaves the device is a
@@ -35,8 +35,11 @@ public static class DiagnosticText
         return CutAtAWholeCharacter(text);
     }
 
-    /// <summary>A driver's own words on one clean line, cut the same way; none at all when it gave none.</summary>
-    public static string From(string? detail) => CutAtAWholeCharacter(OnOneLine(detail ?? string.Empty));
+    /// <summary>
+    /// The end of what a driver said, on one clean line, since a program says why it failed last; none at all when it
+    /// said nothing.
+    /// </summary>
+    public static string FromEnd(string? detail) => EndAtAWholeCharacter(OnOneLine(detail ?? string.Empty));
 
     /// <summary>
     /// The words of the text with one space between each: every run of white space, control characters, line
@@ -82,5 +85,16 @@ public static class DiagnosticText
             kept += StringInfo.GetNextTextElementLength(text, kept);
 
         return text[..kept].TrimEnd();
+    }
+
+    /// <summary>The longest end of the text, within the bound, that starts on the edge of a whole character.</summary>
+    private static string EndAtAWholeCharacter(string text)
+    {
+        // Counted from the front, since only from there is it known where one character ends and the next begins.
+        var left = 0;
+        while (text.Length - left > MaxLength)
+            left += StringInfo.GetNextTextElementLength(text, left);
+
+        return text[left..].TrimStart();
     }
 }

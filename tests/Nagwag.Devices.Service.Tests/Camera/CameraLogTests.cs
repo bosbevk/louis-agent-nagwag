@@ -108,6 +108,18 @@ public sealed class CameraLogTests
             }));
     }
 
+    /// <summary>A program that said a lot before its error has the error on the line, not the chatter.</summary>
+    [Test]
+    public void AProgramThatSaidALot_HasItsLastWordsOnTheLine()
+    {
+        const string error = "ERROR: *** no cameras available ***";
+        var said = $"{string.Concat(Enumerable.Repeat("INFO: starting up\n", 60))}{error}\n";
+
+        var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.ExitFailed, said)));
+
+        Assert.That(lines.Select(line => line.Text), Has.One.EndsWith(error));
+    }
+
     /// <summary>A program that couldn't start said nothing, so the failure underneath is on the line instead.</summary>
     [Test]
     public void AFailureUnderneath_IsOnTheLine_WhenTheProgramSaidNothing()
