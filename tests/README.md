@@ -1,9 +1,10 @@
 # The tests
 
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test
-that starts a process or binds a real socket. Beside them are three more: `Nagwag.Rules.Tests`, which holds the rules
-that read the whole repository and runs whole on every step, the shared test library `Nagwag.Storage.Testing`, and
-`Nagwag.Devices.Service.FailingHost`, a test's own program.
+that starts a process or binds a real socket. Beside them are four more: `Nagwag.Rules.Tests`, which holds the rules
+that read the whole repository and runs whole on every step, the shared test library `Nagwag.Storage.Testing`, and two
+programs of the tests' own, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`,
+which plays the camera's still utility.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
@@ -36,8 +37,11 @@ after off, readings finite or not measured, the limits stated, and an inhibit th
 read or a switch is held. Its `PretendLightsTests` add that a switch whose token is already cancelled switches nothing,
 that a second hold of a kind before the first is reached is refused, while one already reached may be followed by
 another, that a stopped current or a stopped temperature is read by no read while the other still is, that a current
-measured again is read again, and that a leak keeps its current past the inhibit. Run them with `dotnet test
-tests/Nagwag.Devices.Emulators.Tests`.
+measured again is read again, and that a leak keeps its current past the inhibit. The camera's and the presence sensor's
+contracts run here too, on the pretend parts and on the real drivers over pretend hardware, so a twin and its real driver
+can't drift apart. Only the aim mount's part of the camera's contract is the pretend camera's alone, since the real head
+has no motor. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is held, and
+every still refused for it, until the test mends it. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -361,8 +365,8 @@ logged as one clean line each time. Its `Control/Work/Failures/` tests hold what
 `WorkFailuresTests` holds the head's turn as the one camera operation, and every other failure as the controller's
 own work, and the head's turn told by the driver's own failure. `DiagnosticTextTests`, in `Diagnostics/`, holds the
 word of why: controls, line breaks, separators and direction controls made spaces, white space collapsed and trimmed,
-a joined emoji kept whole, and the text cut to 200 at a whole character, a driver's own words cleaned exactly as the
-same words in a failure's message.
+a joined emoji kept whole, and the text cut to 200 at a whole character. A driver's own words are cleaned exactly as the
+same words in a failure's message, but they keep their last 200 letters, since a program says why it failed last.
 
 Its `Control/Events/` tests hold the event ledger, driven beside `CameraStates` by `LedgerDrive`, which feeds every
 input the ledger answers before anything else. `EventLedgerTests` holds the correlation table, the causes and the
@@ -427,7 +431,18 @@ axis's keys are spelt from the settings' own names. `WaitLimitsTests` holds the 
 timer on the device's clock, both ends included. `CameraCompositionTests` builds the service from the camera's
 composition, as both programs do, and holds that every device tool is served, so every part is given, and that the
 controller opens the board's flow it was handed, and that a camera with lights and one without both build and start in
-Development, where the container checks every part it registers. Its `Lights/` tests hold the lights' one turn and their walls.
+Development, where the container checks every part it registers.
+
+Its `Hosting/Composition/` tests hold which parts are real. `RealCameraCompositionTests` holds the camera's setting: with
+none the camera is the pretend one, and a value left in the environment never reaches a test's camera. Set to `Real`, the
+driver over the board's own hardware is only made and let go, never started. Every other test of `Real` gives the
+pretend camera hardware instead. They hold that health names the six other parts pretend, or four with real presence too, that a
+first still that fails leaves the camera in Fault on the real driver, never quietly on the twin, and that with a good
+still the head with no motor keeps the camera in Fault, where a picture is still taken and a pan refused. Its
+`Camera/CameraLogTests` hold the line each of the driver's notes writes on the log, with the end of what the camera's
+program said on it.
+
+Its `Lights/` tests hold the lights' one turn and their walls.
 `LightsTurnTests`, on `LightsRig`, hold a caller's *on* whose state ended, or ends while it waits, never lit; an *off*
 waiting its turn, never refused as busy; a successful *off* remembered under the generation current once it returned, a
 failed or cancelled one not; a second *off* in a row written at debug; the controller's own *on* and read-back,
@@ -526,7 +541,29 @@ them when they may be its cause and only holds them when the weather is, how it 
 above their rating, and how a person's recommissioning clears a lockout. It holds the read-back and the switch, each
 bounded by its deadline and walked away from when it hangs, the look at the output and when it is refused, and that the
 deadlines fit the stale age. The bench's clock moves only once the driver has taken a released read's answer, so a tick
-never lands on a deadline the driver hasn't seen answered. Run them with `dotnet test
+never lands on a deadline the driver hasn't seen answered.
+
+Its `Camera/` tests hold the camera's driver over the pretend camera hardware, on a fake clock: the still that proves the
+module at the start, the time a picture is stamped with, how a failed still holds the module down for a while and a child
+that couldn't be ended for as long as it is held, and a stop that calls off a still and waits for its child to be gone.
+Under `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`:
+one child at a time, bounded in time and size, and a picture judged whole or not. `ChildReaperTests` there holds that a
+child whose kill or whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let
+go at once. What these tests and the presence sensor's hold, file by file, is in
+[the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with `dotnet test
 tests/Nagwag.Devices.Drivers.Tests`.
+
+The seventh is `Nagwag.Devices.Drivers.IntegrationTests`, which runs the camera's adapter against a real child process,
+so its class carries the `Integration` category too. The child is `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which
+plays the utility's scenarios: a still, one with its metadata after it, a failing exit, a camera another process holds,
+no output, junk, too much, a hang and a flood of errors. They hold what a double can't show: that a still bigger than a
+pipe comes back whole, that a flood of errors never stalls it, and that a child past its time or its cap, or called off,
+is killed and really gone. No test runs the real utility, which waits for the bench. Run them with `dotnet test
+tests/Nagwag.Devices.Drivers.IntegrationTests`.
+
+One of the rules in `Nagwag.Rules.Tests` holds up what the device says of itself. The service tells a real driver from a
+pretend one by the project it lives in, so `DriverPlacementTests` holds that every part's driver lives in the contract,
+the drivers or the pretend devices, and that the lights' hardware is pretend. A driver written anywhere else would count
+as pretend.
 
 The other projects get theirs as their parts fill them.
