@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
+using Nagwag.Devices.Service.Messages.Settings.Holes.Stills;
 
 namespace Nagwag.Devices.Service.Messages.Settings;
 
@@ -37,6 +38,13 @@ public enum SettingsMessage
         """)]
     [Holes(typeof(CameraDeadlineOutsideLimitsHoles))]
     CameraDeadlineOutsideLimits,
+
+    [Description("""
+        The still's setting {Key} is outside what the camera's own limits allow, which its driver holds in code and no
+        setting changes, so the device service did not start.
+        """)]
+    [Holes(typeof(StillSettingOutsideLimitsHoles))]
+    StillSettingOutsideLimits,
 
     [Description("""
         The device's id in the settings, Device:Id "{Id}", must be a plain name: lowercase letters, digits and

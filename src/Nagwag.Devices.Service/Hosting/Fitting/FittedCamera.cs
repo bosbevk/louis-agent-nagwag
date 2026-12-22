@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
@@ -11,6 +12,7 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Stills;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Hosting.Fitting;
@@ -35,6 +37,12 @@ internal static class FittedCamera
         services.AddSingleton(camera);
         services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
         CameraOptions.AddTo(services).ValidateOnStart();
+
+        // The numbers a real camera's stills are taken with are checked as the service starts, under a pretend camera
+        // too, by the limits its driver holds, so a misspelt or impossible one is found long before the bench.
+        services.AddSingleton(RpicamLimits.Provisional);
+        services.AddSingleton<IValidateOptions<CameraStillOptions>, CameraStillOptionsValidator>();
+        CameraStillOptions.AddTo(services).ValidateOnStart();
 
         // The numbers the camera's controller runs by are checked as the service starts too, against the camera's
         // range and the radar's own reach. A camera's profile always brings the presence sensor.

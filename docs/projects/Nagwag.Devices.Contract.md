@@ -185,8 +185,8 @@ the start, through `IQualifies` in `Qualification/`: a qualification whose token
 driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor its
 limits; they stay with the driver.
 
-Some drivers run work of their own the whole time, such as the real presence sensor's loops, which watch its radar
-and its heat sensor. Such a driver says so through `IStops`, in `Stopping/`, and its one method, `StopAsync`, ends that
+Some drivers have work of their own the stop must end, such as the real presence sensor's loops, which watch its radar
+and its heat sensor the whole time, or a still the real camera has in flight. Such a driver says so through `IStops`, in `Stopping/`, and its one method, `StopAsync`, ends that
 work and walks away when its token ends, even from hardware that hangs; a second stop does nothing more. The device
 service stops every driver that says so when the device stops, whether or not the driver proved itself at the start.
 

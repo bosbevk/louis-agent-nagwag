@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
+using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 
@@ -17,7 +18,7 @@ namespace Nagwag.Devices.Drivers.Camera;
 /// still utility on the board run the very same code, and a port's failure reaches the device as the module's fault.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed class CameraDriver : ICamera, IQualifies
+public sealed class CameraDriver : ICamera, IQualifies, IStops
 {
     /// <summary>A head with no motor can face only its home.</summary>
     private static readonly AimReach HomeAlone = new(new AngleRange(0, 0), new AngleRange(0, 0));

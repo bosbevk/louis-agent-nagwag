@@ -869,7 +869,9 @@ be reaped, or the deadline comes first, the child may still hold the camera, so 
 hardware fault and the module's health says so from then on. A stop with no still in flight ends at once, and a second
 stop does nothing more, neither waiting nor failing again. After a stop, a capture and a scene read are refused as
 the module locked out by the stop, and the module's health says that too, even once a failure's hold-off has ended. A
-stop whose deadline passes with a child not seen gone notes that the child outlived the stop.
+stop whose deadline passes with a child not seen gone notes that the child outlived the stop. The driver offers this
+stop through the contract's `IStops`, as the presence sensor's does, so the device service's orderly stop takes it
+whether or not the module qualified.
 
 A capture can end before any stop with its child unreaped, when the port says so. That still has left, but its child
 may still hold the camera, and the port keeps it, refusing every capture at once until it is gone. So the driver keeps
@@ -956,7 +958,7 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
-| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `CheckHealthAsync`, the module and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, which calls off a still in flight and fails as the module's fault for a child it can't see gone, one an earlier still left unreaped too; `Reach`, home alone, and `Aim`, home |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `CheckHealthAsync`, the module and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and fails as the module's fault for a child it can't see gone, one an earlier still left unreaped too; `Reach`, home alone, and `Aim`, home |
 | `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health()` and `ThrowUnlessOk()`, one rule; the stills in flight, a child a still left behind, which `KeepStill` clears and `TakeTheStop` hands the stop as not gone, the failure and its time, the qualification, the stop and the unreaped child; whether a sensor time was last seen; `FailureHoldOff`, 30 s |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
