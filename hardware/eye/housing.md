@@ -1,8 +1,8 @@
-# The Eye's housing: the pipe with a ball, draft 0.10
+# The Eye's housing: the pipe with a ball, draft 0.11
 
 ![The Eye's housing at a glance: its fits and printing, its holders and screws, its service path and test prints, and its files](diagrams/housing-overview.svg)
 
-This is a reference for the Eye's housing as it is drawn today, draft 0.10 of the pipe with a ball. It answers what
+This is a reference for the Eye's housing as it is drawn today, draft 0.11 of the pipe with a ball. It answers what
 the housing is, how every piece fits and is held, how it comes apart for service, which small test prints prove each
 fit, and which sizes are still to be measured. It is a proposal. Nothing in it is printed, measured or bought yet, and
 no fit below is proved: a check of the model only shows that the model agrees with itself, and the test prints S1 to
@@ -17,8 +17,8 @@ the motor, the screws, the way apart, the test prints, what is still to measure,
 
 The look picture above, and its view from the wall, [look-pipe8-wall.png](pictures/look-pipe8-wall.png), were drawn
 for draft 0.8. The later drafts changed mostly the inside, with small outside details such as the collar's ears, so
-they show the look and not the exact shape. The other pictures on this page are rendered from draft 0.10's
-own exports. None of them proves a fit.
+they show the look and not the exact shape: they draw the PIR's dome 8.6 mm out of the front, and the real one is
+expected to stand about 4.6 mm out. The other pictures on this page are rendered from draft 0.11's own exports. None of them proves a fit.
 
 ## What the housing is
 
@@ -52,6 +52,21 @@ screwed at z 193 and 267. The 24 V socket stands upright behind the light board 
 from the back wall. The mute switch is centred at z 230 on its plate, which runs from z 219 to 241, with its lever to
 the wall, and once the Eye hangs it is about 2.83 m up, so it needs a ladder.
 
+**How the PIR is held.** The HC-SR501 looks out through a round hole in the flat front, and its board stands 6.5 mm
+behind that front's inside face. Its back is crowded: a capacitor stands at each corner, and the pots, the jumper and
+the pins line the two long edges. So the holder sits in front of the board, round the square base of the lens, and
+touches the board only at its two screw holes. Two M2 x 6 screws go in from behind, through the board and into the
+holder, and two M2.5 x 6 beside the board hold the holder to two short posts on the front shell. All four cut their own
+thread in the plastic, so the PIR needs no brass inserts. A ring 1.5 mm tall stands round the dome on the shell's inside
+face, and a bead of silicone on it seals the dome.
+
+![The PIR from behind, as fitted and pulled apart: the board, its holder in front of it, and the front shell's two posts](pictures/pipe-pir-holder.png)
+
+Fit the board with its pins up. The two pots are then at the bottom, where a small screwdriver reaches them from below
+once the front shell is off, and the wires leave upward, toward the sensors' board. The turning gear passes 0.73 mm
+behind a straight plug 14 mm long on the pins, so there is no room for the wires to bend there: see
+[For the electronics engineer](#for-the-electronics-engineer).
+
 **The turning end and the ball.** The bottom of the pipe holds a plate, and on the plate a hobby servo turns a pinion
 that drives the hub gear of the turning end, with the gears' shafts 33.9 mm apart. The turning end hangs from that
 gear, which rests on the plate's boss as a thrust face. The turning end holds the ball on two pins through its poles,
@@ -76,7 +91,7 @@ exported solids from `b7/`. Its nodding motor's holder has not been checked agai
 
 ## How heat builds up
 
-The heat sums below are the checker's, run on draft 0.10's source. They are models, not measurements, and the watts
+The heat sums below are the checker's, run on draft 0.11's source. They are models, not measurements, and the watts
 in them are the electronics engineer's figures.
 
 **In the ball,** with its light on, 3.6 W: the LED's 2.1 W into its aluminium pad, and about 1 W from the camera, 0.3 W
@@ -97,7 +112,7 @@ earlier servo's 50 °C limit; the MG90S's own page gives 0 to 55 °C.
 
 Every number on this page is read from the model, `pipe.scad`, from the checker's runs in `runs/`, or from a named
 source. Each exported STL in `cut/` has a stamp beside it, a `.src` file holding the SHA-256 of the `pipe.scad` it came
-from, and every one of the 54 exports is stamped from the source here, whose hash starts `6725b6d4`. The checker, in
+from, and every one of the 54 exports is stamped from the source here, whose hash starts `82ea2340`. The checker, in
 `tools/checker/`, reads those STLs and the ball's, and writes the source's hash and its own at the top of every run. A stale
 export doesn't stop it: the run's header names, after the word STALE, every export whose stamp is missing or doesn't
 match the source, and the checks carry on, so a run with STALE in its header says which exports were old. Each run keeps a copy of the source it read in `runs/`, named by
@@ -109,16 +124,24 @@ along its way in; the radar's view is cast as rays; and each screw is followed f
 It samples the model at points, so it is a sampled model, not a fit. A render is a picture of the model too. Only a
 printed test piece, measured, shows a fit.
 
-The full run is `runs/checks-final.txt`. It ran on the source whose hash starts `252cd225`, which differs from the final
-one only in comments and the PIR holder's label; that source is kept in `runs/` beside it. The fasteners and the
-pieces were run again on the final source, in `runs/checks-final-fasteners.txt`, and the pieces and the heat once
-more on the files in their places here, in `runs/checks-in-the-repository.txt`. The probe's lead was measured against
-the turning motor, the hub gear and the pinion on the final source, with the probe's board against the motor, in
-`runs/checks-probe-lead.txt`.
+The full run on this source is in two files: `runs/checks-0.11.txt` has every export's hash, the pieces, the fixed parts
+against each other, the screws, the way each part slides out, the radar's and the PIR's views and the heat, and
+`runs/checks-0.11-sweep.txt` has the turning sweep. Draft
+0.10's runs are kept beside it. `runs/checks-final.txt` ran on the source whose hash starts `252cd225`, which differs
+from draft 0.10's final one only in comments and the PIR holder's label; `runs/checks-final-fasteners.txt`,
+`runs/checks-in-the-repository.txt` and `runs/checks-probe-lead.txt` ran on that final one, `6725b6d4`. The probe's
+lead, its board and the turning parts are the same in draft 0.11, so the last of those still holds.
 
-Every run here names the checker build `2aae01dd0636a0cf`, the first 16 hex digits of its dll's SHA-256. It was built
-on Louis's Windows machine, outside the repository, in the session's scratchpad, from the source kept in
-`tools/builds/2aae01dd0636a0cf/`. The dll's hash holds the path of the folder it was built in, so the same source built
+The checker has two blind spots. It never asks whether a hole meant for a screw was cut at all, and it compares each
+holder with the drawing of the bought part, so a drawing of the wrong size passes. So the PIR, its holder and its bench
+stand were checked again with overlaps worked out in OpenSCAD, by `history/draft-0.11/pir-overlaps.scad`, on a drawing of the module at its real size: the module
+touches the holder only at its two screw holes and nothing else, each M2 has 4.2 mm of thread and each M2.5 3.5 mm, and the
+bench stand matches the shell to within the round shapes' own facets.
+
+Draft 0.10's runs name the checker build `2aae01dd0636a0cf`, and draft 0.11's names `9a9f46df38b3a8b2`, each the first
+16 hex digits of its dll's SHA-256. Both were built on Louis's Windows machine, outside the repository, in the session's
+scratchpad, from the source kept in `tools/builds/` under that name. The second was built from `tools/checker/` as it
+stands. The dll's hash holds the path of the folder it was built in, so the same source built
 in another folder or on another machine gives another hash; the source, not the hash, is what repeats.
 
 ## The fits
@@ -144,7 +167,10 @@ measures it. So each radial gap below can move by up to 0.15 mm either way.
 | Body probe's lead past the turning parts | over 6 | — | to the pinion, the motor and the hub gear at rest, on the final source (`runs/checks-probe-lead.txt`) |
 | Body probe's board to the turning motor's case | 4.61 at rest | — | for the electronics engineer, below |
 | Mute bush: 6.8 hole for 6.35 (or 6) | 0.225 | 0.075 to 0.375 | |
-| PIR dome in its hole, then a silicone bead | 0.35 | 0.2 to 0.5 | |
+| PIR dome in its hole, then a silicone bead | 0.35 | 0.2 to 0.5 | for a lens 23 across, PiShop's figure |
+| PIR lens's square base to the holder's bosses | 0.3 each side | 0.15 to 0.45 | for a base 24 across, scaled off a drawing: MEASURE. A base up to 24.4 fits |
+| PIR lens's square base to the silicone ring | 1.6 | — | for a base 3.4 thick, scaled off a drawing: MEASURE. A base up to 5.0 fits |
+| PIR holder's bosses to the shell's posts | 0.5 | 0.2 to 0.8 | |
 | Radar board in its slot, then silicone | 0.2 | 0.05 to 0.35 | |
 | Radar board to the window, ends to middle | 12.4 ± 0.58 from the 1.5° lean | 12.4 ± 0.93 with 0.2 of slot play and PE | the manual allows ± 1.2; at 2° it would be ± 1.12, at 3° ± 1.50 |
 | Brass inserts: 3.2 hole for a 3.5 knurl | 0.15 interference | 0.075 to 0.225 | S7 |
@@ -167,10 +193,19 @@ page itself refused to load that day, so the height is not confirmed at its sour
 against 220 by 220 and an assumed 250 mm of height. No piece is larger than 202 mm in any direction, so each fits a
 220 mm cube whichever way it lies.
 
-The checker's volume model, with no slicer, puts the whole set at about 54 hours of printing and about 778 g before
-supports, all of it weighed as ASA: the housing's pieces about 37 hours and 532 g, and the seven bench stands about 17
-hours and 246 g. Of those, the radar's stand is 37 g of ASA, and the six PETG stands come to about 209 g by ASA's
-weight; the checker has no figure for PETG, so their weight in PETG is not worked out. That puts the ASA at about 569 g. No slicer
+A fit test may be printed in PLA, from the same files, since it is cheaper. Every size here is for ASA, and there is no
+second set for PLA. A PLA print shows whether the parts line up, clear each other and come apart again. It doesn't show
+how a screw's thread grips in ASA, how much ASA shrinks, or what heat does. The self-cut screw holes are a little tight for
+PLA, which is stiffer, so a screw turns in harder there and can split a thin boss. Prusa's PLA page, read on 22 December
+2026, says PLA goes soft over 60 °C, breaks into shards on impact and isn't for outdoor use, so no PLA piece goes
+outside or stays under a lit lamp. The radar's stand stays ASA whatever the test, because the radar looks through its
+flat, and another plastic would change what is measured. The slice for S1 is ASA too, since it measures the printer's
+error on the plastic the housing is made of.
+
+The checker's volume model, with no slicer, puts the whole set at about 54 hours of printing and about 776 g before
+supports, all of it weighed as ASA: the housing's pieces about 37 hours and 530 g, and the seven bench stands about 17
+hours and 246 g. Of those, the radar's stand is 37 g of ASA, and the six PETG stands come to about 208 g by ASA's
+weight; the checker has no figure for PETG, so their weight in PETG is not worked out. That puts the ASA at about 567 g. No slicer
 was run, so every "no supports" below is a judgement from the shapes.
 
 ![Every printed piece laid out flat](pictures/pipe-parts-plate.png)
@@ -196,7 +231,8 @@ was run, so every "no supports" below is a judgement from the shapes.
 | Joint carrier | its plate, the two posts up | none |
 | Lens sleeve | one end | none |
 | Radar's bench stand, in ASA | standing on its foot, so the coupon's layers run as the shell's window does | its two posts, 7.4 across, then stand out sideways as short horizontal cylinders and may need a touch of support |
-| PIR's bench stand, in PETG | standing on its foot, as the radar's | its two posts, 7.4 across and 8.1 long, stand out sideways as the radar's do |
+| PIR holder | its flat back face, the two bosses up | none |
+| PIR's bench stand, in PETG | standing on its foot, as the radar's, so its holes print the way the shell's do | none under the foot, which lies whole on the bed; its two posts, 7.4 across and 4.3 long, stand out sideways and may need a touch of support |
 | Bench stands for the Pi, the light board and the power board, in PETG | the four feet | under the plate, 6 above the bed, between the feet; the posts stand up from it |
 | Ball's bench stand, in PETG | its base | none; the arms are solid, with the sphere cut out |
 | Turning bench stand, in PETG, 183 tall with its tie post | its legs' ring | under the ring whichever way it lies; the tie post stands straight up from the ring and needs none; not split |
@@ -209,8 +245,8 @@ brass inserts M2.5 x 4, 3.5 across; stainless 304 screws; and copper tape for th
 ## Each part, its holder, its spot and its bench holder
 
 Every part has its own holder and every holder its own spot, and each has a bench holder so it can be tried on the
-bench before it goes into the housing. Every bench holder is one solid and fits the bed. None has been checked against
-the part it holds.
+bench before it goes into the housing. Every bench holder is one solid and fits the bed. Only the
+PIR's has been checked in the model against the part it holds.
 
 ![The bench holders, each with its part](pictures/pipe-bench-holders.png)
 
@@ -224,7 +260,7 @@ its outline is a placeholder.
 | Light board | 90 x 74, tallest part 24.6 (ours) | light tray | back shell, z 186 to 276, the tray's screws at z 203 and 253 | bench_board_light |
 | Power board | 80 x 60, tallest part 21.6 (ours) | power tray | z 190 to 270, the tray's screws at z 193 and 267 | bench_board_power |
 | LD2450, with its copper tape behind | 15 x 44 (Hi-Link's manual V1.00); its thickness and back parts MEASURE | radar holder | behind the flat, z 124 to 168 | bench_radar, the S5 coupon |
-| HC-SR501 | 32 x 24, lens 23 across, holes 28 apart (its sheet as sellers copy it); dome height MEASURE | PIR holder | the dome's middle at z 100, the part z 88 to 112 | bench_pir |
+| HC-SR501 | 32.34 x 24.03, 24.66 high with its lens, lens 23 across, two 2 mm holes 28 apart (PiShop's page); the lens's base 24 square and 3.4 thick and the dome 15 off the board, scaled off a drawing without those figures, MEASURE; its back parts placed from photos, MEASURE | PIR holder, 47.8 x 29.6 x 4.6, in front of the board | the dome's middle at z 100, the part z 88 to 112, the holder's screws at z 100 | bench_pir, its window, hole, ring and posts the shell's own |
 | Speaker | 100 x 45 x 21 (PiShop's page) | speaker holder | z 186 to 286, the holder's ears at z 200 and 250 | its own holder stands on the bench |
 | Mute switch, 8011PCB-SH toggle | body 12.7 x 11.43, nut 9.5, bush 6 (Communica's listing); every size MEASURE | mute plate | centred at z 230, the plate z 219 to 241, lever to the wall | its own plate |
 | 24 V socket, 2.1 mm with screw terminals, Communica CCTV-ADPT-MJ077 | 12 x 12 x 36 drawn; every size MEASURE | a collar from the back shell's wall, and a cable tie round its lower end | back shell, upright behind the light board, z 180 to 216, the collar z 190 to 204 | none |
@@ -275,7 +311,8 @@ every driver reaches its head.
 | Pin flange x4 | M2.5 x 6 | insert 3.3 | 0.9 to 1.0 | — | 1.5 on the axis, 1.3 at the end face's edge, to the ball's room | side caps off |
 | Hub gear x2 | M2.5 x 8, own thread | 3.5 in a 2.2 pilot | 0.5 | — | 1.1 to the cable bore | front shell off |
 | Radar holder x2 | M2.5 x 6 | insert 2.8 | 1.8 | — | over 10 on the axis, 9.7 at the end face's edge | front shell apart |
-| PIR holder x2 | M2.5 x 6 | insert 3.0 | 1.6 | — | 7.4 | front shell apart |
+| PIR holder x2 | M2.5 x 6, own thread | 3.5 in a 2.2 pilot, past a 0.3 lead-in; it prints sideways | 0.5 | — | 3.9 to the outside, 2.6 round it | front shell apart |
+| PIR board x2 | M2 x 6, own thread | 4.2 in a 1.95 pilot in the holder, past a 0.2 lead-in; it prints upright | 0.6 to the silicone ring | — | 0.73 to the boss's inner face, 1.03 to its outer | front shell apart, from behind the board |
 | Speaker x4 | M2.5 x 6 | insert 3.8 | 0.8 | — | 7.5 | front shell apart |
 | Light tray x4 | M2.5 x 6 | insert 3.5 | 1.0 | — | 8.7 on the axis, 5.8 at the end face's edge | parts in front off first |
 | Power tray, Pi bracket, x4 each | M2.5 x 6 | insert 3.5 | 1.0 | — | over 10 | parts in front off first |
@@ -285,9 +322,36 @@ only partly filled on some joints, from 2.8 mm on the radar holder up to 3.8 mm 
 in brass is assumed to be enough for these loads, which is unverified, so S7 covers it.
 
 Not in the table: the Pi stack's brass standoffs, M2.5 male-female, whose height waits on the socket's measured height;
-the PIR board on M2 x 6 into 1.7 mm pilots, whose stock is not checked; the servos' own screws, MEASURE; and the ball's
+the servos' own screws, MEASURE; and the ball's
 bench stand's four M2.5 x 6, which cut their own thread through 3.3 mm with 0.5 to spare and 1.9 of wall to the ball's
 room, worked out by hand since the stand isn't in the checker's list of screws.
+
+**The PIR's four screws.** They cut their own thread in the plastic, which suits a light part that is seldom taken off.
+The holder's two M2 pilots are drawn 1.95 mm and the posts' two M2.5 pilots 2.2. Both are worked out, not measured, so
+both are marked MEASURE. Here is what they rest on.
+
+No source was found for a machine screw in printed ASA. Two come close. TR Fastenings, which makes screws for plastic,
+gives the finished hole in ASA as 0.78 of the screw's width: 1.56 mm for an M2 and 1.95 for an M2.5. Its screws have
+another thread than ours. Bambu Lab's screw-hole guide is for machine screws, and wants the finished hole a bit smaller
+than the middle of the thread, 1.74 and 2.21. So the finished holes should come out between those pairs of figures.
+
+A printed hole comes out smaller than it is drawn, and by how much depends on which way it prints. One that prints
+upright, its mouth flat to the bed, closes up more than one that prints sideways. The guide's sizes to draw allow for
+it: for an M2 upright, 1.95 in PETG HF and 2.10 in PETG Basic, and for an M2.5 sideways, 2.15 and 2.20. The holder's
+pilots print upright and the posts' sideways, so ours are taken from those. The guide has no ASA, and tells you to go
+by the plastic's stiffness: Bambu's ASA is listed at 1920 MPa in bending, near its PETG HF's 2050. A general design guide,
+Rigid Prints, adds 0.4 mm to a hole in ASA, which would bring the M2's 1.56 to 1.96.
+
+Bambu's guide asks for at least 4 mm of thread for an M2 and 3 for an M2.5, and the PIR's have 4.2 and 3.5. Its
+table of tightening torques is for 4 and 5 mm, so the M2.5 screws are turned in lightly. The M2's boss is the weak spot.
+TR Fastenings' table has 2.00 beside ASA in the column taken here as the boss's width in screw widths, 4 mm for an M2. This
+boss is 6.4 mm one way but 3.7 the other, and only 0.73 mm of it stands between the pilot and the lens's base. It
+can't grow that way, since the base starts 0.3 mm further on. If it splits, the base is there to lean on, and the
+holder is a gram of plastic to print again.
+
+An M2 is only 0.05 mm wider than its pilot as drawn, so its thread comes from the hole closing up as it prints, and no
+print has shown yet how much this printer does that. If an M2 spins without gripping in ASA, draw `PIRM2` smaller. If it
+won't start, or the boss whitens or cracks, draw it larger. Turn each screw in by hand and stop when it seats.
 
 **The 60 °C switch's two screws, in the ball.** The 60 °C switch by the LED's pad lies on the aluminium
 strip's foot, and two M3 screws hold it there, through the switch's bracket, the strip's foot and the first
@@ -299,7 +363,8 @@ measured, and PiShop's nut page gives no height. So the screws to buy are M3 x 1
 the switch as the ball draws it, a plain block on the foot, and 1.37 mm into the metal; neither contact is named in
 the model yet. The next draft draws them as M3 x 10 and names both.
 
-The pipe takes 24 of M2.5 x 6, 4 of x 8, 4 of x 10 and 3 of x 20, with 33 inserts. The ball's bench stand adds 4 of
+The pipe takes 24 of M2.5 x 6, 4 of x 8, 4 of x 10 and 3 of x 20, with 31 inserts, and 2 of M2 x 6 for the PIR's
+board, which PiShop had 686 of on 22 December 2026. The ball's bench stand adds 4 of
 x 6.
 
 ## Taking it apart for service
@@ -341,7 +406,7 @@ housing is printed. Each needs the printer's settings and the measured gaps reco
 
 | Print | What it proves |
 |---|---|
-| S1 | A slice of the seam, its lips 1.05 thick; it also measures the printer's error, PE |
+| S1 | A slice of the seam in ASA, its lips 1.05 thick; it also measures the printer's error, PE |
 | S2 | The collar's band and its clamp, with its two inserts |
 | S3 | The bottom ring, the felt and the skirt: the felt's squeeze round the ring, the felt after a week squeezed, peeling after five assemblies, and a pour test for the drains; the pull limit worked out for an earlier, lighter squeeze no longer applies, and no new one has been worked out |
 | S4 | The gear pair with the plate's bore and hub, the tree-supported tooth ring, the ribbon and wires pulled through the 15 mm bore, and the stop posts' creep; on the same plate, the body probe's clip: the 12 x 10 board slid into its 2 mm slot, held by the groove at its inner edge, then its silicone dab; it waits on the MG90S's ear holes and arm being measured |
@@ -365,7 +430,10 @@ page, as that list says. Each is measured on the real part, and the model change
 | The horn plate's thickness | the hub gear's 0.6 axial gap over it |
 | The servos' own screws | their pilots |
 | The LD2450's board thickness, its back parts and the plain margin at each end | the holder's lips must clear the aerials |
-| The HC-SR501's dome height | the PIR's hole and bead |
+| The HC-SR501's lens base, 24 square and 3.4 thick assumed | the base goes between the holder's bosses, 24.6 apart, and clears the silicone ring if it is no thicker than 5.0 |
+| The HC-SR501's dome, 23 across and 15 off the board assumed | the PIR's hole and bead, and how far the dome shows |
+| The PIR's four pilots as they print, 1.95 upright in the holder and 2.2 sideways in the posts | whether each screw grips without cracking its boss, in ASA |
+| The bare board round each of the HC-SR501's two holes, front and back | in front the holder's pad needs 3.2 up and down from the hole's middle; behind, the M2 head is 3.8 across |
 | The speaker's fixing holes | its holder |
 | The ReSpeaker's microphones' places | the microphone seals |
 | The 40-pin socket's height | the standoffs' 11 mm |
@@ -390,6 +458,13 @@ The copper tape's page calls the tape conductive but doesn't say its glue conduc
 solder. The two leads through the gland are assumed to be 4.0 and 3.5 mm. The body's DS18B20 plugs into a 3-way socket
 at the sensors' board's lower edge.
 
+Two points about the PIR are the electronics engineer's to settle. **Its plug.** With the pins up, three one-way crimp
+housings 14 mm long, the size Harwin gives, end 24.9 mm from the pipe's middle, and the turning gear's stop tab passes
+0.73 mm behind them, so the wires can't bend there without rubbing on it. With the pins down the plug runs into the turning plate. So
+the three wires need a low way off the board, such as soldered to the pins and laid upward. **Its screws.** The steel
+M2 heads are 3.8 across, and on one back photo the nearest small resistor starts about 2 mm from the hole's middle, so
+a head may come within about 0.1 mm of it.
+
 One point waits on the electronics reviewer. The body probe's board stands 4.61 mm from the turning motor's case at
 rest, by the checker's run on the final source. The review of draft 0.9 noted that, that close, the probe reads the
 motor's case, while the turning motor's 48 °C rule is about the body's air, and left it to the electronics reviewer.
@@ -402,17 +477,17 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 
 | Path | What it is |
 |---|---|
-| `pipe.scad` | the housing's OpenSCAD source, draft 0.10; its SHA-256 starts `6725b6d4`, and every stamp in `cut/` holds it |
+| `pipe.scad` | the housing's OpenSCAD source, draft 0.11; its SHA-256 starts `82ea2340`, and every stamp in `cut/` holds it |
 | `pictures.scad` | the plain pictures, from the STLs in `cut/` and the ball's in `b7/` |
 | `cut/` | each piece's STL, its `.src` stamp, and `fasteners.echo`, the screws' list the checker reads |
 | `b7/` | the ball of draft 0.6, exported with its aluminium pad 2 mm lower (`pad=7.4`), which `pipe.scad` imports |
 | `ball/` | the ball's OpenSCAD sources, `eye6-draft.scad` and the four files it builds on; `b7/` is exported from it with `part="p6"`, `item` set to the piece's number and `pad=7.4`. Only that part renders from here: the files' other parts import solids from `stl/`, `stl3/`, `stl4/` and `../work/b6/`, which are not beside them, so they are kept to be read, not run |
-| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.10/` holds a copy of this source and of `cut/`, so the next draft can replace them here |
+| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.11/` holds a copy of this source and of `cut/`, and `history/draft-0.10/` of the draft before |
 | `runs/` | the checker's runs, each with the copy of the source it read, named by its hash |
 | `tools/ex.sh` | exports every piece to `cut/` with its stamp; it runs OpenSCAD at `C:\Program Files\OpenSCAD` |
 | `tools/pic.sh` | renders the plain pictures to `pictures/` |
 | `tools/checker/` | the checker's C# source, its project and `build.sh`; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
-| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256; `2aae01dd0636a0cf` is the build every run in `runs/` names, built outside the repository on Louis's Windows machine |
+| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256; `2aae01dd0636a0cf` is the build draft 0.10's runs name and `9a9f46df38b3a8b2` the one draft 0.11's names, both built outside the repository on Louis's Windows machine |
 | `pictures/` | the look pictures and the plain renders |
 | `archive/infrared-prototype/` | the first, infrared casing, [kept as a record](archive/infrared-prototype/README.md) |
 
@@ -428,7 +503,20 @@ https://www.towerpro.com.tw/product/mg90s-3/ ; Flashforge's Adventurer 5M Pro pa
 https://www.flashforge.com/product/adventurer-5m-pro-3d-printer , through a search, since the page refused to load.
 Read on 22 December 2026 when the draft was drawn: Takealot's MG90S listing, https://www.takealot.com/x/PLID100767250 ,
 and PiShop's M2.5 screw pages, linked from [the mechanical parts list](parts.md). The Hi-Link HLK-LD2450 manual V1.00,
-sections 7, 7.1, 9.2 and 9.3, for the radar's cover, its thickness, its distance and its shield. The model's own
+sections 7, 7.1, 9.2 and 9.3, for the radar's cover, its thickness, its distance and its shield. For the PIR, read on
+22 December 2026: PiShop's HC-SR501 page, https://www.pishop.co.za/store/pir-infrared-motion-sensor-hc-sr501 , for its
+sizes; the manual that page links, Cytron's PIR sensor module V1.1, section 3.1, for its side view; Rapid's sheet
+74-1108 v2, https://static.rapidonline.com/pdf/74-1108_v2.pdf , and Electrokit's,
+https://electrokit.com/upload/quick/17/af/010a_41015509-ds.pdf , for photos of its back; Harwin's M20-1060100,
+https://www.harwin.com/products/M20-1060100 , for the plug; DIN 84's table, https://fasten.it/Norms/Norm/DIN_84 , for
+the screws' heads; and Bambu Lab's forum, https://forum.bambulab.com/t/how-to-design-screw-holes-for-3d-printing/217352 ,
+for screws in plastic; and the bending stiffness of two of Bambu Lab's filaments as shops list it, ASA at
+https://www.memoryexpress.com/Products/MX00137509 , through a search, since the page refused to load, and PETG HF at
+https://www.matterhackers.com/store/l/bambu-lab-petg-hf-filament-175mm-1kg/sk/MJ4HMHGD . For holes in ASA: TR
+Fastenings' Plas-Tech 30 guide,
+https://www.trfastenings.com/Knowledge-Base/Fasteners-for-Plastic/Plas-Tech-30-installation-guide , and Rigid Prints,
+https://rigid-prints.pages.dev/design-guide/holes-bosses-threads . For PLA, Prusa's page,
+https://help.prusa3d.com/article/pla_2062 . The model's own
 comments name the source of every other size.
 
 ---

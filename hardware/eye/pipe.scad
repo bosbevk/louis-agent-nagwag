@@ -1,4 +1,5 @@
-// Nagwag Eye, the pipe with a ball, DRAFT 0.10, 22 December 2026. A proposal: nothing here is released for printing.
+// Nagwag Eye, the pipe with a ball, DRAFT 0.11, 22 December 2026. A proposal: nothing here is released for printing.
+// 0.11 changes the PIR alone: its module at its real size, a holder in front of the board, and shorter posts with no inserts.
 // 0.10 answers the mechanical review of 0.9 (P1 to P6, P8, P9, N6b, N8b, N13, N14b); 0.9 answered the review of 0.8;
 // each change carries its finding's name in a comment. PIPE_RI is the pipe's inside radius (P8: it was named PI, which hid the circle constant; not PIR, the sensor's prefix).
 // Axes: the ball's middle is the origin, x right as seen from the front, y back toward the wall, z up. All sizes mm.
@@ -31,7 +32,9 @@ SG=57.4;                    // the ball's room inside the turning end: 1.4 mm ro
 /* bought parts, each with its source (read 21 and 22 December 2026) */
 SV=[22.9,12.2,28.5]; SV_E=[-8.6,19.4]; SV_EZ=18.3; SV_ET=2.7;    // DFRobot SER0047 sheet: case, ear holes 28 apart, 8.6 and 19.4 from the shaft, ears at 18.3, 2.7 thick
 LD=[15,44,1.2];             // HLK-LD2450 manual V1.00: 15 x 44; board thickness and its back parts MEASURE
-PIRB=[32,24,1.6]; PIRD=23; PIRH=28;       // HC-SR501 as sellers copy its sheet: 32 x 24, 23 lens, holes 28 apart for M2; dome height MEASURE
+PIRB=[32.34,24.03,1.6]; PIRD=23; PIRH=28; PIRHD=2;   // HC-SR501, PiShop's page: 24.03 x 32.34, lens 23, two 2 mm holes 28 apart, for M2; board thickness MEASURE
+PIRT=24.66;                 // PiShop's page: its height with the lens, read as the dome's top to the end of its longest back part (MEASURE)
+PIRL=[24,3.4]; PIRDT=15;    // the lens's square base, 24 across and 3.4 thick, and the dome's top 15 off the board: scaled off the unlabelled side view in the manual PiShop links (Cytron, PIR sensor module, V1.1, 3.1). MEASURE all three
 SPK=[100,45,21];            // PiShop's speaker page: 100 x 45 x 21; its fixing holes MEASURE
 PIZ=[65,30,1.4]; PIZ_H=[58,23];           // Raspberry Pi Zero 2 W drawing: 65 x 30, holes 58 x 23
 SB=[70,56,1.6];             // the sensors' board, ours (electronics engineer): 70 x 56
@@ -134,16 +137,47 @@ module radar_shield() color([.72,.45,.2]) on_rd() translate([-11,9.6,-25]) cube(
 module radar_posts() for(s=[-1,1]) translate([s*42,0,ZRC]) post_y(-wall_y(42)-0.5,YRA+8.6);
 
 ZP=100;                                   // the PIR's dome middle
-module pir_m() translate([0,YFI,ZP]){ color("mediumseagreen") translate([-PIRB[0]/2,6.5,-PIRB[1]/2]) cube([PIRB[0],PIRB[2],PIRB[1]]);
-  color("white"){ translate([0,6.5,0]) rotate([90,0,0]) cylinder(d=PIRD,h=6.5+TF); translate([0,-TF,0]) scale([1,0.75,1]) sphere(d=PIRD); }
-  color("dimgray") translate([-13,8.1,-9]) cube([26,10,18]); }                                     // dome 6.5 + 3.9 + 8.6 out of the board: MEASURE
+PIRY=6.5;                                 // the board's front face, 6.5 behind the window's inside face
+PIRBK=PIRT-PIRDT-PIRB[2];                 // what is left behind the board: 8.06
+// the parts on its back, as seen from the front with the pins up, [x, z]: the four capacitors at the corners, 5 across. Read
+// by eye off back photos (Rapid 74-1108 v2, Electrokit 41015509, Cytron V1.1), scaled by the 28 between the holes: MEASURE
+PIRC=[[-13.3,9.7],[13.5,9.7],[-13,-9.6],[8.7,-9.6]];
+PIRPL=[2.54,2.5,14];                      // a one-way crimp housing on each pin: Harwin M20-1060100, 2.74 x 2.50 x 14.00
+module pir_m() translate([0,YFI,ZP]){
+  color("mediumseagreen") difference(){ translate([-PIRB[0]/2,PIRY,-PIRB[1]/2]) cube([PIRB[0],PIRB[2],PIRB[1]]); for(s=[-1,1]) translate([s*PIRH/2,0,0]) ycyl(PIRHD,PIRY-1,PIRY+4); }
+  color("white"){ translate([-PIRL[0]/2,PIRY-PIRL[1],-PIRL[0]/2]) cube([PIRL[0],PIRL[1]+0.01,PIRL[0]]);
+    intersection(){ translate([0,PIRY-PIRDT+PIRD/2,0]) sphere(d=PIRD); translate([-20,-20,-20]) cube([40,20+PIRY,40]); } }
+  translate([0,PIRY+PIRB[2]-0.01,0]){ color([.15,.15,.17]) for(q=PIRC) translate([q[0],0,q[1]]) ycyl(5,0,PIRBK);
+    color("orange") translate([-8.5,0,-12.3]) cube([14.6,PIRBK,6.2]);                                 // the two trim pots, turned from below and from behind: MEASURE
+    color([.15,.15,.17]) translate([13.2,0,-12]) cube([2.6,PIRBK,7.7]);                               // the trigger jumper's three pins, on the modules that have them
+    color("dimgray") translate([-10,0,-6]) cube([20,2,12]);                                           // the small parts between the holes
+    color([.15,.15,.17]) translate([-3.8,0,8.2]) cube([7.6,2.5,2.5]);                                 // the three pins' strip, and a plug on each pin
+    color([.25,.25,.27]) translate([-1.5*PIRPL[0],2.49,8.2]) cube([3*PIRPL[0],PIRPL[2],PIRPL[1]]); } }
 module pir_hole() translate([0,YFI+4,ZP]) rotate([90,0,0]) cylinder(d=PIRD+0.4+2*PE,h=13);     // G1: 0.2 round the dome after PE
-// C7: a ring stands 3.5 back from the window round the dome, so a bead of neutral-cure silicone on its inside edge seals the dome (cut to remove the PIR)
-module pir_boss() translate([0,YFI,ZP]) rotate([-90,0,0]) difference(){ cylinder(r=14.5,h=3.5); translate([0,0,-1]) cylinder(d=PIRD+0.4+2*PE,h=6); }
+// C7: a ring stands PIRR back from the window round the dome, so a bead of neutral-cure silicone on its inside edge seals the dome
+// (cut to remove the PIR). It is 1.5 tall so the lens's square base, which starts 3.1 back, clears it by 1.6
+PIRR=1.5;
+module pir_boss() translate([0,YFI,ZP]) rotate([-90,0,0]) difference(){ cylinder(r=14.5,h=PIRR); translate([0,0,-1]) cylinder(d=PIRD+0.4+2*PE,h=6); }
+// the PIR's holder sits in FRONT of the board, round the lens's square base, and touches the board only at its two screw holes:
+// the board's back, with a capacitor at each corner, the pots, the jumper and the pins, is left open. Two M2 x 6 go in from behind
+// through the board, each cutting its own thread in a pilot 4.6 deep; two M2.5 x 6 beside the board hold it to the shell's posts,
+// in their own thread, so the PIR needs no brass inserts. It prints flat on its back face, the two bosses up, with no supports
+PIRX=20.2; PIRE=4.3;                      // the shell's two posts: how far out, and how far back they reach
+PIRPP=M25P;                               // their pilot, 2.2. They print sideways (the opening at a right angle to the bed), for which Bambu Lab's guide suggests drawing an M2.5's
+                                          // hole 2.15 in PETG HF, 2.20 in PETG Basic and 2.30 in PLA. It has no ASA; ASA's stiffness is near PETG HF's. MEASURE on bench_pir
+PIRM2=1.95;                               // the M2's pilot in the holder. It prints upright, where a small hole closes up more: the guide draws it 1.95 in PETG HF, 2.10 in
+                                          // PETG Basic. It leaves 0.725 to the boss's inner face, which the lens's base keeps from moving out. MEASURE on the printed holder
+PIRCH=[0.2,0.3];                          // a 45 degree lead-in on each pilot, M2 then M2.5: its mouth is wider than the screw even with PE, and it leaves 4.2 and 3.5 of thread
+module lead(d,c,y) translate([0,y,0]) rotate([90,0,0]) translate([0,0,-0.01]) cylinder(d1=d+2*c+0.02,d2=d,h=c+0.01);     // from y, the face, toward the window
+PIRO=[33,24.8];                           // the opening: 0.33 each side of the board one way and 0.38 the other, so no solder joint at a corner is touched
+PIRBO=[12.3,16,6.4];                      // each boss runs from x 12.3, 0.3 outside the lens's base, to x 16, 6.4 tall
+PIRF=1.9;                                 // the bosses' front, 0.4 behind the silicone ring: an M2 x 6 ends at 2.1
 module pir_holder() color("mediumpurple") translate([0,YFI,ZP]) difference(){
-  union(){ hull() for(s=[-1,1]) translate([s*24,8.1,0]) rotate([-90,0,0]) cylinder(d=7.4,h=3); translate([-19,8.1,-15]) cube([38,3,30]); }
-  translate([-14,7,-10]) cube([28,10,20]); for(s=[-1,1]) translate([s*PIRH/2,0,0]) rotate([-90,0,0]) cylinder(d=1.7,h=8); for(s=[-1,1]) translate([s*24,0,0]) rotate([-90,0,0]) cylinder(d=M25H,h=20); }
-module pir_posts() for(s=[-1,1]) translate([s*24,0,ZP]) post_y(YFI-0.5,YFI+8.1);
+  union(){ translate([0,PIRE,0]) rotate([-90,0,0]) linear_extrude(PIRY-PIRE){ difference(){ union(){ hull() for(s=[-1,1]) translate([s*PIRX,0]) circle(d=7.4); square([PIRO[0]+5.4,PIRO[1]+4.8],center=true); } square(PIRO,center=true); }
+      for(s=[-1,1]) translate([s*(PIRBO[0]+17)/2,0]) square([17-PIRBO[0],PIRBO[2]],center=true); }
+    for(s=[-1,1]) translate([s*(PIRBO[0]+PIRBO[1])/2,(PIRF+PIRE)/2+0.05,0]) cube([PIRBO[1]-PIRBO[0],PIRE-PIRF+0.1,PIRBO[2]],center=true); }
+  for(s=[-1,1]){ translate([s*PIRH/2,0,0]) { ycyl(PIRM2,PIRF-1,PIRY+1); lead(PIRM2,PIRCH[0],PIRY); } translate([s*PIRX,0,0]) ycyl(M25H,PIRE-1,PIRY+1); } }
+module pir_posts() for(s=[-1,1]) translate([s*PIRX,YFI,ZP]) difference(){ ycyl(7.4,-0.5,PIRE); ycyl(PIRPP,0,PIRE+0.01); lead(PIRPP,PIRCH[1],PIRE); }   // the pilot ends at the window's inside face, so the window keeps its 3.9
 
 ZK0=186; ZK1=ZK0+SPK[0];                  // the speaker, 186 to 286, facing the front. C6: 6 higher than 0.7, so the radar's corner rays pass under its holder
 YK=YFI+2.6;
@@ -398,9 +432,9 @@ module bench_pi() bench_board(PS_E);
 module bench_radar() color("lightsteelblue") difference(){ union(){ translate([-50,-30,0]) cube([100,60,TF]); for(s=[-1,1]) translate([s*42,0,TF]) cylinder(d=7.4,h=YRA+8.6-YFI,$fn=30);
     translate([-50,-34,-40]) cube([100,4,80+TF]); }                                              // a foot along its lower edge stands it up
   for(s=[-1,1]) translate([s*42,0,TF+3]) cylinder(d=M25P,h=20,$fn=16); }
-module bench_pir() color("lightsteelblue") difference(){ union(){ translate([-35,-25,0]) cube([70,50,TF]); translate([0,0,TF]) cylinder(r=14.5,h=3.5); for(s=[-1,1]) translate([s*24,0,TF]) cylinder(d=7.4,h=8.1,$fn=30);
+module bench_pir() color("lightsteelblue") difference(){ union(){ translate([-35,-25,0]) cube([70,50,TF]); translate([0,0,TF]) cylinder(r=14.5,h=PIRR); for(s=[-1,1]) translate([s*PIRX,0,TF]) cylinder(d=7.4,h=PIRE,$fn=30);
     translate([-35,-29,-30]) cube([70,4,60+TF]); }
-  translate([0,0,-1]) cylinder(d=PIRD+0.4+2*PE,h=20); for(s=[-1,1]) translate([s*24,0,TF+2]) cylinder(d=M25P,h=20,$fn=16); }
+  translate([0,0,-1]) cylinder(d=PIRD+0.4+2*PE,h=20); for(s=[-1,1]) translate([s*PIRX,0,TF]){ cylinder(d=PIRPP,h=20); translate([0,0,PIRE]) rotate([90,0,0]) lead(PIRPP,PIRCH[1],0); } }
 // the ball's stand: two arms copied from the turning end (the sphere's room, the pins' holes, the flanges' pockets at
 // 60.8), 70 above the bench; N7: each flange screw cuts its own thread in a 2.2 pilot through 3.3 mm of plastic, and
 // the pilot stops 1.9 short of the ball's room
@@ -430,7 +464,8 @@ function fasteners()= concat(
   [for(s=[-1,1],q=FLS) ["pin flange",[s*(PR+FLO),q[0],q[1]],[-s,0,0],6,"M2.5 x 6 into an insert",s>0?"cap_r":"cap_l"]],
   [for(a=HGA) ["hub gear",[HSEAT*cos(a),HSEAT*sin(a),ZHS],[-cos(a),-sin(a),0],8,"M2.5 x 8, own thread in a 2.2 pilot",FRONT_SET]],
   [for(s=[-1,1]) ["radar holder",[s*42,YRA+11.8,ZRC],[0,-1,0],6,"M2.5 x 6 into an insert","FRONT_ONLY"]],
-  [for(s=[-1,1]) ["PIR holder",[s*24,YFI+11.1,ZP],[0,-1,0],6,"M2.5 x 6 into an insert","FRONT_ONLY"]],
+  [for(s=[-1,1]) ["PIR holder",[s*PIRX,YFI+PIRY,ZP],[0,-1,0],6,"M2.5 x 6, own thread in a 2.2 pilot","FRONT_ONLY"]],
+  [for(s=[-1,1]) ["PIR board",[s*PIRH/2,YFI+PIRY+PIRB[2],ZP],[0,-1,0],6,"M2 x 6, own thread in a 1.95 pilot","FRONT_ONLY"]],
   [for(s=[-1,1],z=ZKE) ["speaker holder",[s*28.5,YKE+2.2,z],[0,-1,0],6,"M2.5 x 6 into an insert","FRONT_ONLY"]],
   [for(q=LB_E) ["light tray",[q[0],LBY,LBZ+LB[0]/2+q[1]],[0,1,0],6,"M2.5 x 6 into an insert",str(FRONT_SET," power_tray power_m pi_bracket pi_stack_m")]],
   [for(q=PB_E) ["power tray",[q[0],PBY,PBZ+PB[0]/2+q[1]],[0,1,0],6,"M2.5 x 6 into an insert",str(FRONT_SET," pi_bracket pi_stack_m")]],
