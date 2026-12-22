@@ -22,7 +22,7 @@ list.
 | **All of it** | R2223.11 | R638.10 | R97.00 | R668.09 | R213.75 | R0.00 | **R3840.05** |
 
 **The motors' bench part at PiShop, R169.50, is also in the PiShop list kept for Louis, not yet known to be ordered.** That list comes
-to R358.85 before delivery, and [its lines are below](#the-pishop-list-kept-for-louis). So the R169.50 is paid once, with that list,
+to R314.35 before delivery, and [its lines are below](#the-pishop-list-kept-for-louis). So the R169.50 is paid once, with that list,
 and never as an order of its own. It is still counted in the table above.
 
 The two SER0047 motors are ordered, so their R284.00 at DIYElectronics is out of these totals. Delivery and the making
@@ -143,11 +143,17 @@ in it, so don't order them again.
 | Breadboard links, 140 in a box | 1 | R59.90 | the motors' bench |
 | *The motors' bench part* | | *R169.50* | |
 | Jumpers, male to female, 200 mm | 40 | R19.90 | no row, but worth having: the ones he ordered are 10 cm |
-| Screw terminals, 5-way | 3 | R41.70 | **no, and not needed:** the bench uses the 3-way ones from Communica below. PiShop's 5-way has its screws 2.54 mm apart, not 5.08 |
-| 18 AWG wire, red and black | 1 m each | R9.80 | **no, and nothing on the bench uses it** |
 | Spare camera cable, 200 mm | 1 | R18.89 | no row: only a spare, in case the one he has fails |
-| Screws and nuts for the Eye | one sum | R99.06 | the mechanical engineer's list. The sum doesn't say which ones |
-| **All of it, before delivery** | | **R358.85** | |
+| Screws M2.5 × 6 | 60 | R54.00 | [the mechanical parts list](../parts.md) |
+| Screws M2.5 × 8 | 20 | R16.20 | the same |
+| Screws M2.5 × 10 | 10 | R8.10 | the same |
+| Screws M2.5 × 20 | 10 | R11.00 | the same |
+| Screws M2 × 6 | 20 | R14.00 | the same |
+| Nuts M2.5 | 4 | R2.76 | the same |
+| *The screws and nuts* | | *R106.06* | |
+| **All of it, before delivery** | | **R314.35** | |
+
+The screws and nuts were read on PiShop's own pages on 23 December 2026, and the mechanical engineer checked how many.
 
 ### The bench's parts
 
