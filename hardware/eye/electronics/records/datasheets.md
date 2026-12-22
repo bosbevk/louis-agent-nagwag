@@ -50,6 +50,29 @@ Read 22 December 2026.
 https://handsontec.com/dataspecs/sensor/PIR%20SR501%20Motion%20Sensor.pdf. Read 20 December 2026.
 - Supply 5 to 20 V, a delay adjustable from about 0.3 to 5 minutes, and the same L and H trigger jumper (page 1).
 
+**HC-SR501 motion sensor, "HC-SR501 PIR MOTION DETECTOR", a reseller's three pages with the module's schematic, dated
+29 October 2013 in its footer.** No maker is named. Source:
+https://courses.ece.cornell.edu/ece5990/ECE5725_Spring2020_Projects/May_15_Demo/Smart%20Lock/W_pp445_yl656/datasheet/31227sc.pdf.
+Read 22 December 2026, as page images.
+- The schematic (page 2): the supply comes in through a diode, D1, to a 7133-1 regulator, with C101, 22 µF, after it.
+  No capacitor is drawn at the regulator's input. OUT comes from the BISS0001's pin 2 through R14, 1 kΩ. C102 and C103
+  are 47 µF and C104 is 22 µF, in the sensing network.
+- Page 1 gives 65 mA and, in the same list, a static current under 50 µA, which page 3 repeats. A supply of 4.5 to 20 V.
+- It outputs a signal 0 to 3 times during the first minute or so after power-on (pages 1 and 3).
+
+**BISS0001, "Micro Power PIR Motion Detector IC", four pages.** No maker or revision is named. Source:
+https://www.makerguides.com/wp-content/uploads/2019/07/BISS0001-Datasheet.pdf. Read 22 December 2026.
+- Pin 2, VO, is the detector's output, active high, and the chip has a built-in power-up disable (page 1).
+- Absolute maximum ratings (page 2): supply 3 to 5 V, any input from 0.3 V below ground to 0.3 V above the supply, and
+  an output current of 10 mA at a 5 V supply. The output stage isn't drawn.
+
+**Holtek HT71xx-1, "30mA TinyPower LDO", Rev. 2.60, 27 December 2022.** Source: a distributor's copy,
+https://endrich.com/Datenbl%C3%A4tter/Aktive%20Komponenten/HT71xx-1v260.pdf. Read 22 December 2026. The HC-SR501's
+regulator.
+- The HT7133-1 gives 3.3 V and delivers 20 mA at least and 30 mA typically, with a quiescent current of 2.5 µA typical
+  and 4.0 µA at most (page 5). Its input may reach 30 V (page 5) and its absolute maximum is 33 V (page 2).
+- Its basic circuit puts 10 µF at the input and 10 µF at the output (page 8).
+
 ## The Pi, its sound board and the bus
 
 **Raspberry Pi's documentation, "Raspberry Pi hardware".** Source:
@@ -61,6 +84,22 @@ has sections, not pages.
 - One pin may give up to 16 mA, and all of them together 50 mA.
 - The Zero 2 W's recommended supply is 2 A, and it draws about 350 mA typically with nothing fitted (the power supply
   table).
+- Every model since the B+ detects a supply below 4.63 V (±5%) and logs it, except the Zero range (the power supply
+  section, read 22 December 2026). So a dip on a Zero 2 W leaves no warning.
+
+**Raspberry Pi, Pi Zero 2 W reduced schematics, RPI-ZERO2W revision R1, 15 October 2021.** Source:
+https://pip-assets.raspberrypi.com/categories/584-raspberry-pi-zero-2-w/documents/RP-008360-DS-1-raspberry-pi-zero-2-w-reduced-schematics.pdf.
+Read 22 December 2026, as a page image. One sheet.
+- The micro-USB power input, J1, goes straight onto the 5V net with C1, 47 µF. The header's 5 V pins, 2 and 4, are on
+  that same net. No fuse, diode or surge part is drawn, and it is a reduced schematic.
+- The PAM2306 that makes 3.3 V and 1.8 V takes its input from the 5V net, with C3 and C4, 10 µF each, and C2, 100 nF.
+  All are 6.3 V X5R ceramics.
+
+**TI TPS2062A and TPS2066A, SLVS798G, January 2008, revised June 2024.** Source:
+https://ti.com/document-viewer/TPS2062A/datasheet/GUID-1EFB7151-A002-447F-9502-48F5EC38F663. Read 22 December 2026.
+A web page, found by section.
+- Section 8.6: a USB function whose load at power-up is more than 44 Ω in parallel with 10 µF must limit its own
+  inrush. That is the yardstick used for hot-plugging the PIR onto the Pi's 5 V.
 
 **Raspberry Pi's kernel device tree overlays README, branch rpi-6.12.y.** Source:
 https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/arch/arm/boot/dts/overlays/README. Read 22 December
