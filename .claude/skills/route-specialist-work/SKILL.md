@@ -20,6 +20,8 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    that names files of two crafts becomes one brief for each owner. Parallelise only independent reads.
 3. Verify the role, required tools, model, effort and isolation are available. If missing, state which
    assignment is blocked. Continue independent work. Never describe an ordinary response as a specialist run.
+   A part Louis is waiting to print goes out as its own small job, never queued behind long work. Long work gets a
+   time estimate when it starts.
 4. Give each agent the repository, revision, scope, governing decisions, relevant files, permitted actions,
    required skill and evidence to return. Provide only the context needed. Specialists report to this session.
    Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:

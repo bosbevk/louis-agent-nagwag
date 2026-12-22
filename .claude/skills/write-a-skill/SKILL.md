@@ -173,7 +173,7 @@ Claude Code reads more fields than `name` and `description`: `paths`, `disable-m
   jobs it was tried on, and not for a nearby job another skill owns?
 - The stops are at the top, and none of them is a hard stop that belongs in `docs/CLAUDE.md`.
 - Nothing in it contradicts the framework's copy of the same skill, or the framework's `CLAUDE.md`.
-- Every command in it was run once, and every path, skill and test it names exists in Nagwag.
+- Each command was run once, or named for the session if you may not run it; each path, skill and test named exists.
 - Every rule names where it comes from: Louis's words, a decision record, or a source on the web.
 - It has `## An example` from real work, and `## References` with every source linked.
 - It has its three jobs in `tests.md`, and says which real work has tried them so far, and which are untried.
