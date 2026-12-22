@@ -58,6 +58,11 @@ schematic, checked by `kicad-cli sch erc`, never a hand-drawn image. A photo or 
 is. The pictures that have no source today are redrawn from one only when their doc is next touched, never in a
 sweep.
 
+A `cards` row holds at most four cards, and three when a name in it passes about 22 letters, since the picture's width
+is fixed and names don't wrap. To render a picture to look at, on Louis's Windows machine, give Edge a headless
+screenshot with both paths in full:
+`"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=1600,900 --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
+
 ## The names an icon and a tone take
 
 The tool reads `icon` and `tone` as enums, so a name it doesn't hold stops the picture from being drawn ("can't be

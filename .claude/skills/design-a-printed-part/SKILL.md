@@ -71,12 +71,13 @@ Design or correct a printed part and verify fit. Record the result in the existi
 
 Check the assembly order against the installed connectors and fasteners. Trace the removal path with the tool and cable in place. A part that seats correctly can still obstruct maintenance. Record the blocked operation and smallest affected fit sample.
 
-No hand goes near a moving part with the power on. Where something is set by hand, mark it with the power on, adjust it
+No hand goes near a moving part, or a live one, with the power on. Where something is set by hand, mark it with the power on, adjust it
 with the power off, and check it with the power on again.
 
 ## Checks
 
 Compare predicted and observed fit. Check removal and reassembly. Repeat affected checks after changing material, orientation or geometry.
+When the working load a part carries goes up, its test load goes up with it.
 
 ## Handing it over
 

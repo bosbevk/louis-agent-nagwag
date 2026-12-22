@@ -103,7 +103,8 @@ result in the review with its numbers.
 1. `dotnet build` of each project the change touched.
 2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which
    holds the sizes, the messages, the layout, names, locks and limits. What it can't hold, `tests.md`'s list, is
-   checked by hand: a summary on every type and method, no message text inline, and the rest of that list.
+   checked by hand: a summary on every type and method, no message text inline, and the rest of that list. Take a test
+   count from each project's own output, never one summary, which can hide the tests a platform skips.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn"; for a hardware page, `-- --docs hardware --check`.
 4. A pull request's `ci.yml` check on its last push comes in your brief, from the session's `gh pr checks`: say if it

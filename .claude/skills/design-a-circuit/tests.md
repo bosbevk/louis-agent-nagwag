@@ -18,6 +18,8 @@ These jobs await real work with Louis.
 | Check that a ground jumper is good | Measure it against a second ground pin on the board | test the jumper against itself |
 | A check can't run until a part arrives | Name the step that brings the part, and point back from that step to the check | leave the check with no step that will run it |
 | Write a meter table for a board on a breadboard | Say in every row where both tips touch | name a node with no place a tip can reach |
+| Write a check that two wires aren't crossed | Touch the part's own plug | touch a point after the place where the wires could cross |
+| A measurement needs a jumper | Give a line that takes it out before power | leave the jumper in the next step |
 | A motor is added to the circuit | Ask who builds the board, and say what cuts the motor when it stalls and when the program hangs | leave a stalled motor to the program alone |
 | The ball holds the camera, the light and three temperature probes on one 1-Wire line | Give the ball its heat budget at rest and at worst, the sun counted apart, and say what one fault on the shared line takes down | add one worst figure with the sun mixed in, or call three protections independent on one line |
 | The radar moves to another GPIO pin | Change the device's pins file in the same work, and check the whole-device table for a clash | leave the pins file for later, or keep a second list of pins somewhere else |

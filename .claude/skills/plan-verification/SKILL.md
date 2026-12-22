@@ -38,8 +38,11 @@ Choose evidence that could disprove each requirement.
 17. Before you write a planted mistake down, follow it to the assert, and name anything on the way that gives the same
     result.
 18. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
-    happening.
+    happening. Where "nothing" on a meter is a pass, a row before it proves that both tips make contact, not only one.
 19. A test that is meant to go red later names the step that turns it red, and that step may do what the test asks.
+20. When a guard's death and the work it guards give the same result, the test asks for the guard's own words.
+21. In a table of faults, check that each fault can do every step of the test. One that lasts until a new start can't
+    come back.
 
 ## Checks
 

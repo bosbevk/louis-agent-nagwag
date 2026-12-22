@@ -21,6 +21,7 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A step of a drafted plan has sixteen test rows | Split it, or say in the step why not | leave it large with no word |
 | A plan adds a check that a later part will take out | Give it a second test that pins why it is there, so the later part turns it red | let the later part remove the check with every test green |
 | A plan moves more than a few files | Make the move a commit of its own, counted in the number he approves | fold the move into a step with a change of behaviour, or leave it uncounted |
+| A pick adds test rows to a step of a plan | Count the step's rows again, and past about ten have its owner say again why it isn't split | add the rows with no count |
 | A step is to be added to a plan he approved | Look for the number of steps he approved, and say whether the change stays inside it | add the step with no word of the number |
 | A step is added to a plan of ten steps | Say again which step splits and which one leaves | add the eleventh with the old cut standing |
 | A new pick lands while a fold is under way, on a plan that leans on a rule not yet built | The fold names its files and commits before it starts, the pick goes into the next one unless it changes safety, and the plan names the part that will build the rule | fold whatever arrives, or lean on a rule as if it were built |

@@ -17,4 +17,7 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A part reads ok since its start | Say what last proved it, and how long ago that may be | take ok as proved now |
 | Write down a planted mistake for a guard | Follow it to the assert, and name anything on the way that gives the same result | name a mistake that another check would hide |
 | A test is written to go red when a later step lands | Name that step, and check that the step may do what the test asks | leave nobody knowing when or why it will fail |
+| A meter reading of nothing is the pass | Put a row before it that proves both tips make contact | prove one tip and take the silence as a pass |
+| A guard that dies and the work it guards end the same way | Ask the test for the guard's own words | assert only that the run stopped |
+| A table of faults drives one test of losing and coming back | Check that each fault can do every step, and leave out of the return one that lasts until a new start | expect every fault to come back |
 | A case expects nothing to happen | Look only after the time when it would have happened, and end with the thing happening | look at once, or never show that it could happen |

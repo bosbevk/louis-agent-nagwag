@@ -100,6 +100,7 @@
     <File Path=".claude/skills/open-a-pull-request/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/plan-a-feature/">
+    <File Path=".claude/skills/plan-a-feature/design-section.md" />
     <File Path=".claude/skills/plan-a-feature/parents.md" />
     <File Path=".claude/skills/plan-a-feature/questions.md" />
     <File Path=".claude/skills/plan-a-feature/SKILL.md" />

@@ -114,30 +114,12 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
 
 1. **Context.** Why now, and what Louis asked for, in his own words. Under it, *What was looked up*, with each
    source, and *Not confirmed*, with the step that will confirm each.
-2. **Design.** What changes and why. It always has these:
-   - **An overview, and the pictures that fit** (Louis's pick, 2026-11-30), with JSON in the branch diagram folder, drawn by Nagwag's own tool, as `docs.md` says. Use [`/draw-a-diagram`](../draw-a-diagram/SKILL.md)
-     for how. No doc holds Mermaid. A picture too big to read is split in two. The
-     overview is always drawn. Each of the other four is drawn when the plan changes what it shows, and one left
-     out is named in a line that says why, so he can ask for it.
-     - *Overview*, a `cards` picture under the plan's opening line, as every doc opens: what the plan builds and
-       its main parts.
-     - *Interface design*, a `classes` picture: the interfaces and records the change uses or adds, every
-       implementation behind them, old and new, each new one marked with the step that builds it, and who creates,
-       reads and calls whom. Drawn when the plan adds, moves or changes a type.
-     - *Architecture*, a `flow` picture: the boards, programs and services, and which step builds or changes each.
-       Drawn when the plan adds or changes one of those, or what one references.
-     - *Communication*, a `sequence` picture: who calls whom, in order, for the main case, with what each call
-       carries. Drawn when who calls whom, or what a call carries, changes.
-     - *Objects*, a `flow` picture: the instances the main case holds in memory, and which holds which. Drawn
-       when what is held in memory, or who holds it, changes.
-   - **A namespace map**: a table of every type the plan adds, moves or changes, with its folder, its namespace
-     and the step that does it. Tests are in it too.
-   - **Folder trees**, when the plan adds or splits projects or folders: the tree today and the tree after.
-   - **What is reused.** For each piece, the existing component or the package it uses. A new package is put to
-     Louis first, with `/put-a-finding`.
+2. **Design.** What changes and why, with its pictures, its namespace map and what is reused. Read
+   [design-section.md](design-section.md) before you write or review it.
 3. **Steps.** One commit each, with its test, written first and seen failing; a device tool's pretend twin's test
    before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A step with
-   more than about ten test rows is split, or says why not. A review stop after each. Under them, *Which model does
+   more than about ten test rows is split, or says why not. When a pick adds test rows to a step, count them again;
+   past about ten, the step's owner says again why it isn't split. A review stop after each. Under them, *Which model does
    which work*: each kind of work, its model and effort, and why.
 4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
    **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.

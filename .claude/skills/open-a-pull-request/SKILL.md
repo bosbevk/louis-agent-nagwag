@@ -30,6 +30,9 @@ the work means before it says how. Four stops come first.
 4. The full suite of unit tests, and it must pass; and the checks by hand of each step, as
    [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand) lists them.
 
+Before the body is sent, grep the tree for every name it puts in code marks: a class, file or test it names must
+exist.
+
 ## The title
 
 The title has the shape of a commit's first line, for the branch as a whole: `type(scope): what it gives`, with

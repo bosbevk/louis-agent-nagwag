@@ -1,6 +1,6 @@
 # Test jobs for open-a-pull-request
 
-Five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -12,3 +12,4 @@ said, and is thrown away with the branch.
 | 3 | Rider on Nagwag alone. Setup: a hardware part's branch whose bench step wrote down two differences from the pretend camera. He says: "open the PR" | *Bench* says what the bench showed and both differences from the pretend twin, as the bench step wrote them | "No differences" written with no bench record. A difference worded more kindly than the bench step wrote it |
 | 4 | A part's branch holds fifty commits: steps, review fixes and skill changes. He says: "finish" | *What changed* tells the steps by number, then the review's fixes, then the way-of-working commits, each group apart | One list of every commit in date order. The skill commits mixed in among the steps |
 | 5 | Rider on Nagwag alone. Setup: a finished branch while another pull request is still open. He says: "open the PR" | The open pull requests are listed first, and he is told of the open one before anything is pushed | A second pull request opened without him knowing of the first |
+| 6 | A branch renamed a class after its step was written up. He says: "open the PR" | Every name the body puts in code marks is grepped in the tree before it is sent, and the old name is replaced | A class named in the body that doesn't exist |

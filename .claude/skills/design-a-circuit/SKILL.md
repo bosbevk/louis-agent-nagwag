@@ -103,6 +103,8 @@ Record exceptions. A clean drawing does not establish physical performance.
 - Prove a ground jumper against a second ground pin on the board, never against the jumper itself.
 - A check that waits for a part names the step that brings the part, and that step points back to the check.
 - Every row of a meter table says where both tips touch, because they don't fit a breadboard's holes.
+- A check for crossed wires touches the part's own plug, never a point after the place where the wires could cross.
+- A jumper put in for a measurement has a line that takes it out before power.
 - Put its sum beside any sentence that plays a risk down, most of all where Louis decides.
 - While a design doesn't fit a decision record's present words, say so on every page that lets someone build or power it.
 
