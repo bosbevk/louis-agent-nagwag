@@ -9,6 +9,8 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Drivers.Presence;
+using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
@@ -36,6 +38,7 @@ internal sealed class FittedParts
     private ISpeaker? _speaker;
     private IEventFlow? _flow;
     private Func<IServiceProvider, IInfraredLights>? _lights;
+    private bool _realPresence;
 
     /// <summary>Every part fitted so far: the parts of every driver given.</summary>
     public IReadOnlySet<DevicePart> Parts => Fittings().SelectMany(fitting => fitting.Parts).ToHashSet();
@@ -46,20 +49,34 @@ internal sealed class FittedParts
     public bool CameraLacksEventFlow => _camera is not null && _flow is null;
 
     /// <summary>
+    /// The real presence driver runs only beside the pretend flow, so a radar whose own settings went unchecked can
+    /// never keep a house asleep.
+    /// </summary>
+    public bool RealPresenceBesideAnotherFlow => _realPresence && _flow is not PretendEventFlow;
+
+    /// <summary>
     /// Fits the camera, with its module and its head, and the store the service keeps its pictures in.
     /// </summary>
     public void FitCamera(ICamera camera) => _camera = camera;
 
     /// <summary>Fits the radar and the heat sensor as they were given, which the container never lets go.</summary>
-    public void FitPresenceSensor(IPresenceSensor presence) =>
+    public void FitPresenceSensor(IPresenceSensor presence)
+    {
         _presence = ServiceDescriptor.Singleton(presence);
+        _realPresence = presence is PresenceSensorDriver;
+    }
 
     /// <summary>
     /// Fits the radar and the heat sensor behind a driver the container makes once the service's log, settings and
     /// clock exist, and lets go when it is disposed.
     /// </summary>
-    public void FitPresenceSensor(Func<IServiceProvider, IPresenceSensor> make) =>
-        _presence = ServiceDescriptor.Singleton(make);
+    public void FitPresenceSensor<TPresence>(Func<IServiceProvider, TPresence> make)
+        where TPresence : IPresenceSensor
+    {
+        // Registered as the sensor's interface, never as the driver's own type, so the service finds it by the one.
+        _presence = ServiceDescriptor.Singleton<IPresenceSensor>(services => make(services));
+        _realPresence = typeof(TPresence) == typeof(PresenceSensorDriver);
+    }
 
     /// <summary>Fits the thermal sensor.</summary>
     public void FitThermalSensor(IThermalSensor thermal) => _thermal = thermal;

@@ -1,4 +1,3 @@
-using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
@@ -7,14 +6,12 @@ using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Emulators.Camera;
-using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting.Composition;
-using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Presence;
 
 namespace Nagwag.Devices.Service.Hosting;
@@ -31,8 +28,8 @@ public static class CameraComposition
     /// <summary>
     /// The parts every composition runs as pretend: all but the presence sensors, whose driver the settings choose,
     /// and the frame store, which is the service's own. The lights count, since their driver is real but the hardware
-    /// under it is pretend, and so does the board's link, since real presence is refused on any flow but the pretend
-    /// one and the program passes the pretend one.
+    /// under it is pretend, and so does the board's link, since the program composes only on the pretend flow and the
+    /// builder refuses the real presence driver beside any other.
     /// </summary>
     private static readonly DevicePart[] AlwaysPretend =
     [
@@ -61,20 +58,16 @@ public static class CameraComposition
         // The choice is read once, from the very settings the service runs with, so what it composes is what it says;
         // a word or a key the settings don't know stops it here, before anything is built.
         var composition = CompositionOptions.From(builder.Configuration);
-        return FitPresence(builder, composition.Presence, flow);
+        return FitPresence(builder, composition.Presence);
     }
 
     /// <summary>
     /// Fits the radar and the heat sensor on the driver chosen, with the parts that leaves pretend. A real driver
     /// that can't start leaves its parts down, never its twin in their place.
     /// </summary>
-    private static DeviceHostBuilder FitPresence(DeviceHostBuilder builder, DriverSource presence, IEventFlow flow) =>
+    private static DeviceHostBuilder FitPresence(DeviceHostBuilder builder, DriverSource presence) =>
         presence switch
         {
-            // The real presence driver runs only beside the pretend flow, so a radar whose own settings went unchecked
-            // can never keep a house asleep.
-            DriverSource.Real when flow is not PretendEventFlow => throw new InvalidOperationException(
-                MessageText.Template(DeviceServiceStartMessage.RealPresenceWithoutPretendFlow)),
             DriverSource.Pretend => builder.WithPresenceSensor(new PretendPresenceSensor())
                 .WithComposition(new FittedComposition([.. AlwaysPretend, .. IPresenceSensor.Parts])),
             DriverSource.Real => builder.WithPresenceSensor(RealPresence)

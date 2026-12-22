@@ -1,6 +1,8 @@
+using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
@@ -10,20 +12,25 @@ using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Control.Events;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
 
 /// <summary>
 /// The builder makes a real presence driver in the service's container: over the lines and serial port the wiring
 /// names, the lines made before the driver and let go after it, a sensor given as it is never let go by the service,
-/// and lines that fail with a radar that says nothing leave both parts down and the device in Fault.
+/// and lines that fail with a radar that says nothing leave both parts down and the device in Fault. The real driver,
+/// made or given as it is, beside any flow but the pretend one, is refused when it is built.
 /// </summary>
 public sealed class RealPresenceTests
 {
@@ -32,6 +39,10 @@ public sealed class RealPresenceTests
 
     /// <summary>Where the wiring's own defaults put the two lines.</summary>
     private static readonly PresenceWiringOptions Wiring = new();
+
+    /// <summary>The words the build refuses the real driver with, beside any flow but the pretend one.</summary>
+    private static readonly string RealPresenceRefusal =
+        MessageText.Template(DeviceServiceStartMessage.RealPresenceWithoutPretendFlow);
 
     private PretendSensorLines _lines = null!;
     private PretendRadarPort _port = null!;
@@ -182,6 +193,36 @@ public sealed class RealPresenceTests
         });
     }
 
+    /// <summary>
+    /// The real driver given to the builder to make, with no composition, beside a flow that isn't the pretend one,
+    /// stops the build.
+    /// </summary>
+    [Test]
+    public void TheRealDriver_GivenBesideAnotherFlow_StopsTheBuild()
+    {
+        var builder = Swapped(OnAnotherFlow().WithPresenceSensor(RealDriver));
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => Build(builder));
+
+        Assert.That(refusal?.Message, Is.EqualTo(RealPresenceRefusal));
+    }
+
+    /// <summary>
+    /// The real driver given as it is, with no composition, beside a flow that isn't the pretend one, stops the build.
+    /// </summary>
+    [Test]
+    public async Task TheRealDriverInstance_GivenBesideAnotherFlow_StopsTheBuild()
+    {
+        await using var driver = new PresenceSensorDriver(_lines.TakeLine(Wiring.HeatSensorPin),
+            _lines.TakeLine(Wiring.RadarOutPin), _port, PresenceLimits.Provisional,
+            new PresenceLog(NullLogger<PresenceLog>.Instance), TimeProvider.System);
+        var builder = Swapped(OnAnotherFlow().WithPresenceSensor(driver));
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => Build(builder));
+
+        Assert.That(refusal?.Message, Is.EqualTo(RealPresenceRefusal));
+    }
+
     /// <summary>The real driver over the inputs the builder made, recorded as it is made.</summary>
     private PresenceSensorDriver RealDriver(PresenceInputs inputs)
     {
@@ -201,6 +242,11 @@ public sealed class RealPresenceTests
     /// <summary>A complete camera given this presence sensor as it is, the test's lines and port beside it.</summary>
     private DeviceHostBuilder Given(IPresenceSensor presence) =>
         Swapped(CompleteCamera.Create(new PretendCamera()).WithPresenceSensor(presence));
+
+    /// <summary>A complete camera, on a flow that isn't the pretend one, given no composition.</summary>
+    private static DeviceHostBuilder OnAnotherFlow() =>
+        CompleteCamera.Create(new PretendCamera(), new PretendPresenceSensor(), new PretendThermalSensor(),
+            new PretendSpeaker(), new FlowReaderTests.ScriptedFlow());
 
     /// <summary>The builder with the test's lines and port in place of the board's, each recorded when asked.</summary>
     private DeviceHostBuilder Swapped(DeviceHostBuilder builder) =>

@@ -102,7 +102,7 @@ public sealed class DeviceHostBuilder
     public DeviceHostBuilder WithPresenceSensor<TPresence>(Func<PresenceInputs, TPresence> make)
         where TPresence : IPresenceSensor, IQualifies, IStops
     {
-        _parts.FitPresenceSensor(services => make(PresenceInputsIn(services)));
+        _parts.FitPresenceSensor<TPresence>(services => make(PresenceInputsIn(services)));
         return this;
     }
 
@@ -204,6 +204,12 @@ public sealed class DeviceHostBuilder
         // A camera runs its states on its events' outcomes too, so one with no flow to read them from is refused.
         if (_parts.CameraLacksEventFlow)
             throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.EventFlowMissing));
+
+        // Decision record 0004 lets the real presence driver run only when the run's event flow is pretend, so it is
+        // checked here, on the parts the builder ends with, whatever order they were given in.
+        if (_parts.RealPresenceBesideAnotherFlow)
+            throw new InvalidOperationException(
+                MessageText.Template(DeviceServiceStartMessage.RealPresenceWithoutPretendFlow));
 
         foreach (var change in _webHostChanges)
             change(_web.WebHost);

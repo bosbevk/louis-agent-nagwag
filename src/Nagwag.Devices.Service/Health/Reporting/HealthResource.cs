@@ -32,8 +32,8 @@ public sealed class HealthResource(
         UriTemplate = Address,
         MimeType = MimeType,
         Description = """
-            How the device is doing now: its state, whether it is ready, each part's health, held work, and which parts
-            are pretend.
+            How the device is doing now: its state, whether it is ready, each part's health and its held work.
+            It also says which parts are pretend.
             """
     };
 

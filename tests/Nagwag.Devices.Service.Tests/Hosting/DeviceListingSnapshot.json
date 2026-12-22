@@ -368,7 +368,7 @@
       "title": "device.health",
       "uri": "nagwag://health",
       "mimeType": "application/json",
-      "description": "How the device is doing now: its state, whether it is ready, each part's health, held work, and which parts\nare pretend."
+      "description": "How the device is doing now: its state, whether it is ready, each part's health and its held work.\nIt also says which parts are pretend."
     }
   ],
   "resourceTemplates": [
