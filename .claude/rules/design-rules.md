@@ -135,7 +135,7 @@ join this list when Louis picks what the app and the wall display show.
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and
-  `LouisAgent.*` comes only from the framework's feed and the rest only from nuget.org: [record 0019][n0019].
+  `LouisAgent.*` comes only from the framework's feed, the rest, SDK runtime packs too, from nuget.org: [record 0019][n0019].
 - Each craft builds its own files, another craft reviews them read-only, no agent commits or pushes, a guard holds
   each builder to its paths, and the orchestrator never writes the work: [record 0020][n0020].
 

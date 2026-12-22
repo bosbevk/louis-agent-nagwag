@@ -53,6 +53,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   another thread still moves time and returns.
 - **A watch judges the time that passed with its last known input before it takes the new one.** A test that
   crosses a bound says what the last input was.
+- **A log line written after the act is waited for itself, with a bound.** A test that reads a line the code writes
+  a moment after the act it triggers waits for that line, up to a bound, and never reads the log straight after.
 
 ## Which tests run, and when
 
@@ -87,6 +89,8 @@ that brings a test for one takes it off the list in the same commit.
   `IO.Ports.SerialPort`.
 - An agent's tools and its preloaded skills match the work its file names, and its Bash runs under the guard for its
   kind (`.claude/README.md`).
+- No unit test starts a real presence composition over the board's own lines or serial port: `Composition:Presence`
+  set to `Real` is run only on the Pi bench. The unit tests run the real driver over the pretend lines and radar port.
 - Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
   a doc, skill, rule or agent file by the technical writer.
 - A change under `.claude/hooks/` or `.claude/agents/`, or to a `.claude/settings*.json`, carries Louis's own word,
