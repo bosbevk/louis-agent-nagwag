@@ -325,7 +325,7 @@ capacitor, but for "C6's cold reading", which is the check.
 
 **The timing capacitors, each on its own. No motor is joined.**
 
-1. Stop the service, see the LED dark, take the 24 V out, then the Pi's plug. Wait 10 s.
+1. [End the run as every run ends](#ending-every-run), then take out the Pi's plug. Wait 10 s.
 2. Lift the link from **right 1 to right blue**, and nothing else. This takes C6 out.
 3. The Pi on, then the 24 V in, then start the service once.
 4. **It passes when the note gives a time of 0.20 s or more, and that time is at least 0.15 s shorter than the cold one just before
@@ -341,15 +341,24 @@ as well.
 
 ## Ending every run
 
-1. Stop the service.
-2. **Watch the LED go dark within 1 s.**
+1. The case's script stops the service, and the laptop says "stopping". The LED may stay lit for up to 10 seconds, because the
+   driver is still ending its work.
+2. The laptop says "the service is gone". **The LED must be dark within 1 second of that.** Dark sooner is fine.
 3. Only then take the 24 V out of the wall.
+
+**Pull the 24 V at once if the LED is still lit 10 seconds after "stopping", or 1 second after "the service is gone", or as soon
+as the laptop says PULL THE PLUG.**
+
+**With the 24 V in, only a case's script starts or stops the service.** If it ever has to be stopped by hand, pull the 24 V first.
+Then nobody has to time the LED.
 
 Once a motor's signal wire is on the Pi, [the kit's stage 3](../bench-motor-kit.md#stage-3-the-ser0047s-on-the-device-service) also
 says how long the 24 V may stay in, and when both probes are read after the stop, after C9's pulled plugs too.
 
-A switch that is stuck closed looks just like a good one while the driver taps, and this is the one moment that shows it. If the
-LED stays lit, pull the 24 V at once. Nothing runs again until the switch is mended and C1 to C7 have passed once more.
+A switch that is stuck closed looks just like a good one while the driver taps, and this is the one moment that shows it.
+**If the LED was still lit 1 second after "the service is gone",** nothing runs again until the switch is mended and C1 to C7 have
+passed once more. **If "the service is gone" never came,** the program didn't end. Nothing runs again until the embedded engineer
+has named the cause, and then the first case shows the switch opening again.
 
 ## What it doesn't do
 

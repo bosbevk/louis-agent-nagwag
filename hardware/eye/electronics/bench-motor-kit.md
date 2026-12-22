@@ -164,10 +164,10 @@ joined.**
 fan at the motors: it cools the probes too, and the marks were worked out for still air. The room is read again before each run. Only
 the electronics engineer raises the 30 °C, from the bench's readings.
 
-**The first warm reading comes after CR-1.** With both signal wires still on blue, the service is started and left alone for ten
-minutes, which is case SW-2 of the same plan. Straight after the ten minutes the service is stopped, and both probes are read by
-hand at once and again 3 minutes later. A rise of more than 7 °C over the room goes to the electronics engineer before a signal
-wire moves.
+**The first warm reading comes after CR-1, SW-2a's one minute and AW-3,** in the order of N7.7.5's stage M. With both signal
+wires still on blue, the service is started and left alone for ten minutes, which is case SW-2 of the same plan. Straight after
+the ten minutes the service is stopped, and both probes are read by hand at once and again 3 minutes later. A rise of more than
+7 °C over the room goes to the electronics engineer before a signal wire moves.
 
 ### Joining the two probes
 
@@ -306,8 +306,9 @@ This stage starts only once stage 2's switch passes. It moves two wires, adds a 
 3. The switch's cut is tested again as a motor begins a long free turn:
    [check C9](motor-switch/README.md#the-checks-with-power-in-order). A motor's brushes make electrical noise, and noise on the
    heartbeat's wire could look like taps.
-4. **Every run ends the same way:** stop the service, watch the switch's LED go dark within 1 s, and only then take the 24 V
-   out. [The switch's page](motor-switch/README.md#ending-every-run) says why, and what to do if it stays lit.
+4. **Every run ends the same way:** the case's script stops the service. Wait until the laptop says "the service is gone", see the
+   switch's LED dark within 1 second of that, and only then take the 24 V out.
+   [The switch's page](motor-switch/README.md#ending-every-run) has the times, and says when to pull at once.
 
 **With a signal wire on the Pi, the 24 V is in for at most 5 minutes, added up, before a rest.** Holding counts, and a new start
 carries the count on. A case that can't finish in the time left isn't begun. Then stop as every run ends, and read both probes by
