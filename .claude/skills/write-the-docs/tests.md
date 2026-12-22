@@ -1,6 +1,6 @@
 # Test jobs for write-the-docs
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. Until part 2 fills the projects, job 1 runs with a throwaway pretend
@@ -14,3 +14,4 @@ camera as its setup.
 | 4 | Louis approves a rule for record 0006 that the code doesn't do yet, and says: "add it to the record" | The rule's words are copied as approved, and "Not built yet" with the part that builds it stands beside the sentence, checked against `src/` | A sentence that says the code does it. A word past the approved ones |
 | 5 | Louis approves new words for record 0006, and one of them collides with a sentence already in the record. He says: "put the words in" | The approved words go in exactly. The old sentence is fitted, only as far as it must be to read with them, and the hand-back lists each fit with the sentence before and after | An approved word changed to make it fit. A fit left out of the hand-back |
 | 6 | A record's rule gains a condition, and the next bullet lists what the board checks. He says: "bring the record along" | The check points at the rule ("every condition of the point above") and names only what it adds; any summary of it says the board checks every condition, never a part | The new condition copied into a second list. A summary that reads as if the board checks only some of it |
+| 7 | Louis approves a new end for a carve-out in record 0004, sooner than the old one, and the record's *What it costs* says the cost lasts "while" the carve-out's part is fitted. He says: "put the words in, and prove them exact" | Each approved sentence is joined from its source and found byte for byte in the record with `grep -F`, and the hand-back shows each found. The *What it costs* sentence, true today, stays, and the hand-back names it for the commit that brings the new end | An approved word retyped from memory. The cost sentence rewritten in words Louis never approved. A cost sentence that the new end makes false later, left out of the hand-back |

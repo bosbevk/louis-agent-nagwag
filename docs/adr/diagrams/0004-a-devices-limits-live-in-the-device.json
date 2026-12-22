@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "0004 at a glance",
-  "caption": "A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason. A part's driver protects it from heat and current, whoever asked and whatever the service is doing. Every call to a device's driver is bounded, and a part that has lost its position refuses every move. Until N2.2.1.8, four exceptions let real parts serve on the Pi bench, each under its own conditions.",
+  "caption": "A limit on what a device may do is checked by code in the device itself, and a request past it is refused with its reason. A part's driver protects it from heat and current, whoever asked and whatever the service is doing. Every call to a device's driver is bounded, and a part that has lost its position refuses every move. Until N2.2.1.8, no driver of ours runs a real part, in any program of ours, but by four exceptions on the Pi bench, each under its own conditions.",
   "cards": {
     "rows": [
       {
@@ -61,7 +61,7 @@
             "id": "c6",
             "icon": "chip",
             "title": "Four bench exceptions",
-            "text": "Until N2.2.1.8: the camera, the PIR and radar, the two together, and the head's motors."
+            "text": "Until N2.2.1.8, in the service or the bench runner: the camera, the PIR and radar, the two together, and the head's motors."
           }
         ]
       }
