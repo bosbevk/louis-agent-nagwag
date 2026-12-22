@@ -1478,6 +1478,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket thrown for the gate, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after, pairs each sensor's two by its part, never by their order, and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
 | `Presence/PresenceOptions.cs`, `Presence/PresenceOptionsValidator.cs` | The `Presence:ReadDeadline` setting, 1 second by default, the deadline of every read of the radar and the heat sensor, and its check as the service starts, a wait within `WaitLimits` |
+| `Presence/Wiring/PresenceWiringOptions.cs`, `Presence/Wiring/PresenceWiringOptionsValidator.cs` | The `PresenceWiring` section: the heat sensor's pin 23, the radar's output pin 24 and the radar's serial port `/dev/serial0`, bound strictly so a key no setting has stops the start, and its check, no pin below zero, the two pins different and a port named. Nothing in the service reads or registers it today, since no real presence driver is fitted |
 | `Presence/PresenceLog.cs` | The presence driver's `IPresenceJournal`: each `PresenceNote` written as one line in the program's own words, the heat sensor's lockout an error, a fault of either part a warning, and a recovery, an unreadable radar line not yet a fault, or a lost radar link information, with the note's failure through `DiagnosticText` on the same line. Nothing in the service registers it today, since no real presence driver is fitted |
 | `Messages/Presence/` | `PresenceMessage`, one line for each `PresenceCause` and `NoteFailed`, the same line with its failure, whose holes are `Holes/NoteFailedHoles` |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
@@ -1523,6 +1524,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period or a check's deadline the device's clock can't make, with the range allowed |
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles` and `CheckDeadlineOutsideLimitsHoles`, each the wait and the range |
 | `Messages/PresenceSettings/` | `PresenceSettingsMessage`: a presence read's deadline the clock can't make, with the range allowed; its holes in `Holes/` |
+| `Messages/PresenceWiring/` | `PresenceWiringMessage`: a pin below zero (one line for each pin), two lines set to one pin, and a radar port with no name; its three holes in `Holes/` |
 | `Messages/TimedOut/` | `TimedOutMessage`: a call that missed its deadline, a call refused while an earlier one is overdue, and an overdue call that finished or failed; its four holes in `Holes/` |
 | `Messages/Gate/GateToolMessage.cs` | What a caller hears when the gate doesn't let a call in: not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
 | `Messages/Gate/Holes/` | `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles`, `PartNotOkHoles` and `ArgumentsUnreadableHoles` |
@@ -1586,6 +1588,17 @@ before its caller is let go and both sensors are marked down as `driver_timed_ou
 | Setting | Default | What it is |
 |---|---|---|
 | `Presence:ReadDeadline` | `00:00:01` | How long one presence read, the tool's or the sampler's, may take, from 1 millisecond to about 49.7 days |
+
+The `PresenceWiring` section says where the real presence sensors are wired, for when a real driver is fitted: the
+board's pins for the heat sensor and for the radar's output line, and the radar's serial port. Its check refuses a
+pin below zero, the same pin for both lines, and a blank port name, each naming its setting. It is bound strictly,
+so a misspelt key stops the start. Nothing reads it yet.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `PresenceWiring:HeatSensorPin` | `23` | The board's pin the heat sensor's output is wired to |
+| `PresenceWiring:RadarOutPin` | `24` | The board's pin the radar's output line is wired to |
+| `PresenceWiring:RadarPortName` | `/dev/serial0` | The serial port the radar is wired to |
 
 The `Qualification` section holds one number too, `Deadline`, how long the start waits for each driver to prove
 itself before it walks away and holds the driver's parts as timed out, 10 seconds, read as
