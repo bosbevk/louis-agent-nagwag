@@ -1,8 +1,8 @@
-# The Eye's housing: the pipe with a ball, draft 0.12
+# The Eye's housing: the pipe with a ball, draft 0.13
 
 ![The Eye's housing at a glance: its fits and printing, its holders and screws, its service path and test prints, and its files](diagrams/housing-overview.svg)
 
-This is a reference for the Eye's housing as it is drawn today, draft 0.12 of the pipe with a ball. It answers what
+This is a reference for the Eye's housing as it is drawn today, draft 0.13 of the pipe with a ball. It answers what
 the housing is, how every piece fits and is held, how it comes apart for service, which small test prints prove each
 fit, and which sizes are still to be measured. It is a proposal. Nothing in it is printed, measured or bought yet, and
 no fit below is proved: a check of the model only shows that the model agrees with itself, and the test prints S1 to
@@ -63,7 +63,11 @@ holder, and two M2.5 x 6 beside the board hold the holder to two short posts on 
 thread in the plastic, so the PIR needs no brass inserts. A ring 1.5 mm tall stands round the dome on the shell's inside
 face, and a bead of silicone on it seals the dome.
 
-![The PIR from behind, as fitted and pulled apart: the board, its holder in front of it, and the front shell's two posts](pictures/pipe-pir-holder.png)
+![The PIR from behind, pulled apart and as fitted, in four numbered steps: the board onto its holder, two M2 x 6 into the inner holes, both onto the front shell's posts, two M2.5 x 6 through the outer holes](pictures/pipe-pir-holder.png)
+
+It goes together in four steps, as the picture numbers them. Set the board on the back of the holder, with the lens
+through the frame, and turn the two M2 x 6 through the board into the holder's small inner holes. Then set both on the
+shell's two posts and turn the two M2.5 x 6 through the outer holes into them.
 
 Fit the board with its pins up. The two pots are then at the bottom, where a small screwdriver reaches them from below
 once the front shell is off, and the wires leave upward, toward the sensors' board. The turning gear passes 0.73 mm
@@ -94,7 +98,7 @@ exported solids from `b7/`. Its nodding motor's holder has not been checked agai
 
 ## How heat builds up
 
-The heat sums below are the checker's, run on draft 0.12's source. They are models, not measurements, and the watts in
+The heat sums below are the checker's, run on draft 0.13's source. They are models, not measurements, and the watts in
 them are the electronics engineer's figures.
 
 **In the ball,** with its light on, 3.6 W: the LED's 2.1 W into its aluminium pad, and about 1 W from the camera, 0.3 W
@@ -115,11 +119,15 @@ earlier servo's 50 °C limit; the MG90S's own page gives 0 to 55 °C.
 
 Every number on this page is read from the model, `pipe.scad`, from the checker's runs in `runs/`, or from a named
 source. Each exported STL in `cut/` has a stamp beside it, a `.src` file holding the SHA-256 of the `pipe.scad` it
-came from, and every one of the 54 exports is stamped from the source here, whose hash starts `552b18bb`. The checker,
-in `tools/checker/`, reads those STLs and the ball's, and writes the source's hash and its own at the top of every
-run. A stale export doesn't stop it: the run's header names, after the word STALE, every export whose stamp is missing
-or doesn't match the source, and the checks carry on, so a run with STALE in its header says which exports were old.
-Each run keeps a copy of the source it read in `runs/`, named by its hash.
+came from, and every one of the 54 exports is stamped from the source here, whose hash starts `9fb3d281`. The ball's
+exports in `b7/` are stamped the same way, with one hash over the ball's five sources joined together, which starts
+`f69b79e7`.
+
+The checker, in `tools/checker/`, reads those STLs and writes both hashes and its own at the top of every run. If an
+export is missing, or its stamp doesn't match the source beside it, the checker names it and stops before it checks
+anything, since every answer after that would be about another model. The word `stale-ok` lets a stale export through
+for a quick look while drawing, and the header still names it. A missing one always stops it. Each run keeps a copy of
+the `pipe.scad` it read in `runs/`, named by its hash.
 
 The checker tests the model against itself: each printed piece is one solid and fits the bed; fixed parts touch only
 where they are meant to; the moving parts are swept through their whole range in half degrees; each part is slid out
@@ -127,27 +135,54 @@ along its way in; the radar's view is cast as rays; and each screw is followed f
 It samples the model at points, so it is a sampled model, not a fit. A render is a picture of the model too. Only a
 printed test piece, measured, shows a fit.
 
-The full run on this source is in four files, two for each version. For the one with inserts, `runs/checks-0.12.txt`
-has every export's hash, the pieces, the fixed parts against each other, the screws, the way each part slides out, the
-radar's and the PIR's views and the heat, and `runs/checks-0.12-sweep.txt` has the turning sweep.
-`runs/checks-0.12-no-insert.txt` and `runs/checks-0.12-no-insert-sweep.txt` are the same for the one without, run on a
-folder outside the repository that held its eleven pieces under the plain names the checker knows. Drafts 0.11's and
-0.10's runs are kept beside it. `runs/checks-final.txt` ran on the source whose hash starts `252cd225`, which differs
-from draft 0.10's final one only in comments and the PIR holder's label; `runs/checks-final-fasteners.txt`,
-`runs/checks-in-the-repository.txt` and `runs/checks-probe-lead.txt` ran on that final one, `6725b6d4`. The probe's
-lead, its board and the turning parts are the same in draft 0.12, so the last of those still holds.
+**The screws' holes are measured, not taken on trust.** The checker lists every screw it can follow, 96 in each
+version: the pipe's, the boards' in their trays, the Pi's standoffs, the ball's and the bench stands'. For each one it
+sends rays out from the screw's own line in the exported piece, all the way down. It names a fault when the hole was
+never cut, when no plastic stands round it, when it is the wrong size for its screw and the way it prints, when the
+screw reaches the hole's end before it clamps, or when it doesn't reach its insert or enough thread. It gives the
+thinnest wall round each hole and behind its end too, and marks one under 1 mm as thin. It then sets each bench stand
+under the part it holds, and checks that they meet and don't run into each other. A run with a fault ends with the
+exit code 1, and one stopped by its exports with 2.
 
-The checker has two blind spots. It never asks whether a hole meant for a screw was cut at all, and it compares each
-holder with the drawing of the bought part, so a drawing of the wrong size passes. So the PIR, its holder and its bench
-stand were checked again with overlaps worked out in OpenSCAD, by `history/draft-0.11/pir-overlaps.scad`, on a drawing of the module at its real size: the module
-touches the holder only at its two screw holes and nothing else, each M2 has 4.2 mm of thread and each M2.5 3.5 mm, and the
-bench stand matches the shell to within the round shapes' own facets.
+The sizes it expects are the ones under [the screws](#the-screws), and most of those are worked out, not measured. So
+a clean line says that the hole matches the page, and only a printed one shows that the screw holds. The ball's and
+the boards' screws are written in the checker itself, apart from the drawing, so a mistake in a hole isn't copied into
+what it is checked against.
 
-Draft 0.10's runs name the checker build `2aae01dd0636a0cf`, and draft 0.11's and 0.12's name `9a9f46df38b3a8b2`, each
-the first 16 hex digits of its dll's SHA-256. Both were built on Louis's Windows machine, outside the repository, in
-the session's scratchpad, from the source kept in `tools/builds/` under that name. The second was built from
-`tools/checker/` as it stands. The dll's hash holds the path of the folder it was built in, so the same source built
-in another folder or on another machine gives another hash; the source, not the hash, is what repeats.
+It doesn't follow the wall's six screws in their plugs, the screws of the motors' horns, whose holes are still to be
+measured, or the bolts through the ball's metal, which hold no printed thread. The checker's blind spot is still a
+wrong drawing of a bought part: a holder that fits the drawing passes, whatever the real part's size. So the PIR, its
+holder and its bench stand were checked again with overlaps worked out in OpenSCAD, by
+`history/draft-0.11/pir-overlaps.scad`, on a drawing of the module at its real size. The module touches the holder
+only at its two screw holes and nothing else.
+
+**What it still finds.** Eight faults are open, the same ones in both versions. They are all in the screws through the
+two motors' ears, and they stay open, and keep failing, until those screws are measured.
+
+| Screws | What is wrong | Where |
+|---|---|---|
+| Turning motor's ears x2, taken as M2 x 6 | pilots 1.70, against 1.95; 3.3 of thread, against 4.0 | the plate, `cut/pan_plate.stl` |
+| Nodding motor's ears x2, taken as M2 x 6 | pilots 1.60, against 1.95; 3.2 of thread, against 4.0 | the cradle, both versions of it |
+
+A servo's screws are often made for plastic, and then these sizes don't apply to them. So on each motor, measure one
+of the two screws that go through its ears, not the small one that holds the horn: across the outside of its thread,
+its length under the head, and whether its tip is pointed or flat.
+
+**The runs.** `runs/checks-0.13-holes.txt` and `runs/checks-0.13-no-insert-holes.txt` ran on the sources as they stand,
+one for each version. They hold every export's hash, the screws, their holes and the stands. The full runs,
+`runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`, add the pieces, the fixed parts against each other, the way
+each part slides out, the radar's and the PIR's views and the heat, and `runs/checks-0.13-sweep.txt` and
+`runs/checks-0.13-no-insert-sweep.txt` have the turning sweep. Those four ran before the pilots in the thermal holder and
+the joint board's carrier were redrawn, on sources whose hashes start `552b18bb` and `384a26c9`. No other shape has
+changed since. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
+source, `6725b6d4`. The probe's lead, its board and the turning parts haven't changed since, so it still holds.
+
+Each run names the build of the checker that made it, by the first digits of its dll's SHA-256: `2aae01dd` for draft
+0.10's runs, `9a9f46df` for draft 0.11's and 0.12's, `9c428e48` for the two that end in `holes` on draft 0.13, and
+`acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
+read draft 0.12's holes with a newer checker. The source of each build is in `tools/builds/`. The dll's hash holds the
+path of the folder it was built in, so the same source built in another folder or on another machine gives another
+hash; the source, not the hash, is what repeats.
 
 ## The fits
 
@@ -322,8 +357,8 @@ stands serve both too, since none of them takes an insert.
 | Camera carrier | `b7/cam_carrier.stl` | `no-insert/ball_camera_carrier-no-insert.stl` | camera cover 2, M2.5 x 6 |
 
 A screw in bold is longer than the one the insert version takes in the same place, because an x 6 there would have
-under 3 mm to bite. Print the two halves of the ball, and the back half and its cradle, from the same version: the
-front's three posts reach 5 mm down into the back, and only the no-insert back has the room for them.
+under 3 mm to bite. Print the two halves of the ball, and the back half and its cradle, from the same version, so that
+each screw meets the hole it was drawn for.
 
 **The holes.** The pilots rest on the same guide as the PIR's, explained under [the screws](#the-screws): 2.45 mm for
 an M2.5 that prints upright and 2.2 for one that prints sideways, each with a 0.3 mm lead-in that isn't counted as
@@ -347,6 +382,8 @@ pieces.
 | Air sensor x1 | upright | 2.45 | 4.9 | 0.6 | 2.5 |
 | Cable comb x1 | upright | 2.45 | 4.7 | 0.8 | 2.5 |
 | Joint board's carrier x2 | upright | 2.45 | 3.7 | goes right through | 2.5 |
+| Joint board x2, M2 x 6, both versions | upright | 1.95 | 4.2 | goes right through; 0.3 to the ball's wall behind | 1.7 |
+| Thermal board x4, M2.5 x 6, both versions | upright | 2.45 | 4.1 | 0.7 | 1.9; 0.9 behind the hole's end |
 | Nodding motor x2 | sideways | 2.2 | 3.9 | goes right through | 2.6 |
 | Collar clamp x2 | — | 2.9 clear hole, nut slot 5.3 x 2.3 | the nut's own | 2.2 open, 1.4 shut | 2.1 in front of the nut, 1.7 at the two steps round the screw |
 | Bench stands: light, power, Pi, x4 each | upright | 2.45 | 3.3 | over 6 | 2.5 |
@@ -365,18 +402,24 @@ are in and S2 is proved, the no-insert collar is for trying on the bench, and th
 The other joints carry little and are good enough to build and test with, but a thread in plastic wears. The seam
 opens at every service, so it wears first. The pin flanges have 3.0 mm of thread, the guide's least, though the pins
 and their pockets carry the ball and not the screws. The ball's closing screws and the hub gear's are seldom undone.
-When a hole wears out, it can be opened to 3.2 mm for an insert, as in the other version, but not in the ball's three
-closing posts, which are only 6 mm across.
+When a hole wears out, it can be opened to 3.2 mm for an insert, as in the other version.
 
-**Three things the insert version still has wrong.** They were found while the holes were measured, and that version
-is drawn as it was, so they are open.
+**The ball with inserts.** The ball's M2.5 x 20 closing screws end 0.5 mm short of where the two halves meet. So the
+front half has three posts, 6 mm across, that reach 5 mm down into the back half's posts, in both versions. With
+inserts, each insert goes into its post's lower end, where the screw runs right through it. Press them in before the
+halves meet, one at a time, and let each post cool before the next: the post is slim, and if the heat bulges it by
+more than the 0.4 mm of room drawn, it won't go into its 6.4 mm bore. The nodding motor's two inserts sit in a boss each, on the back
+half's rib. The joint board's carrier takes no insert in either version. These are the checker's numbers.
 
-- The ball's three M2.5 x 20 closing screws end 0.5 mm short of the inserts they should turn into. It needs an M2.5 x 25.
-  In the no-insert version the front's posts reach down to meet the x 20.
-- The nodding motor's two inserts have nothing to sit in. The rib they were meant for ends at z -0.8, and the screws are
-  at z 4.7. The no-insert back has a boss round each.
-- The joint board's carrier is held by two M2.5 x 6 whose holes stop 0.4 mm before the tips do, so the screws bottom
-  before they clamp. The no-insert back's holes go right through.
+| Hole | Prints | Wide | Held | Past the tip | Thinnest plastic round it |
+|---|---|---|---|---|---|
+| Closing the ball x3, M2.5 x 20 | upright | 3.2, for the insert | 4.0, all of the insert | 1.5 | 1.4; 8.0 behind the hole's end |
+| Nodding motor x2, M2.5 x 6 | sideways | 3.2, for the insert | 2.8 of the insert's 4 | goes right through | 2.1 |
+| Joint board's carrier x2, M2.5 x 6 | upright | 2.45, own thread | 3.7 | goes right through | 2.5 |
+
+A fastener shop's sheet asks for a boss of at least 5.0 mm round an insert 3.5 across in a 3.2 hole, and the slim posts
+are 6. The sheet is for moulded or printed plastic in general and lists that insert as an M2, so it is a guide, and S7
+has to show that a post this slim takes the heat.
 
 ## The screws
 
@@ -414,8 +457,7 @@ in brass is assumed to be enough for these loads, which is unverified, so S7 cov
 
 Not in the table: the Pi stack's brass standoffs, M2.5 male-female, whose height waits on the socket's measured height;
 the servos' own screws, MEASURE; and the ball's
-bench stand's four M2.5 x 6, which cut their own thread through 3.3 mm with 0.5 to spare and 1.9 of wall to the ball's
-room, worked out by hand since the stand isn't in the checker's list of screws.
+bench stand's four M2.5 x 6, which cut their own thread through 3.3 mm, with 0.5 to spare and 1.6 behind the hole's end.
 
 **The PIR's four screws.** They cut their own thread in the plastic, which suits a light part that is seldom taken off.
 The holder's two M2 pilots are drawn 1.95 mm and the posts' two M2.5 pilots 2.2. Both are worked out, not measured, so
@@ -504,7 +546,7 @@ housing is printed. Each needs the printer's settings and the measured gaps reco
 | S4 | The gear pair with the plate's bore and hub, the tree-supported tooth ring, the ribbon and wires pulled through the 15 mm bore, and the stop posts' creep; on the same plate, the body probe's clip: the 12 x 10 board slid into its 2 mm slot, held by the groove at its inner edge, then its silicone dab; it waits on the MG90S's ear holes and arm being measured |
 | S5 | The radar's coupon, a 3.9 mm flat of the same ASA, on bench_radar |
 | S6 | A pin with the ball's pole, printed the way the turning end is printed |
-| S7 | The mute bush's hole, and an insert in a horizontal post with its engagement; measure one insert first, since PiShop's page lists M3 and 5 mm across in its specification against M2.5 x 4 x 3.5 in its title |
+| S7 | The mute bush's hole, an insert in a horizontal post with its engagement, and one in the end of an upright post 6 across, as in the ball's front half: the post must still slide into a 6.4 bore; measure one insert first, since PiShop's page lists M3 and 5 mm across in its specification against M2.5 x 4 x 3.5 in its title |
 | S8 | The speaker's slots and their 30° roofs |
 | S9 | The radar holder's bevelled lips and its silicone dab |
 
@@ -539,7 +581,7 @@ page, as that list says. Each is measured on the real part, and the model change
 | The 60 °C switch's bracket height, and the M3 nut's height | whether M3 x 10 leaves room for both past the strip's foot |
 | The drain screen's hole size | whether the four drains' mesh lets water through and keeps insects out (S3's pour test) |
 | Which of the thermal board's pins carry crimped plugs | the printed band that holds them |
-| The brass insert itself (S7) | its 3.2 hole |
+| The brass insert itself (S7) | its 3.2 hole, and whether a post 6 mm across takes one without bulging |
 | The no-insert version's pilots as they print, 2.45 upright and 2.2 sideways | whether each screw grips without splitting its post, in ASA |
 | The M2.5 nut, 5.0 across its flats and 2.0 high assumed | the slot in the no-insert collar |
 | The Pi's standoffs' male end, 6 long assumed | the thread in the no-insert Pi bracket, and the room under it |
@@ -572,25 +614,26 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 
 | Path | What it is |
 |---|---|
-| `pipe.scad` | the housing's OpenSCAD source, draft 0.12, both versions; its SHA-256 starts `552b18bb`, and every stamp in `cut/` holds it |
+| `pipe.scad` | the housing's OpenSCAD source, draft 0.13, both versions; its SHA-256 starts `9fb3d281`, and every stamp in `cut/` holds it |
 | `pictures.scad` | the plain pictures, from the STLs in `cut/` and the ball's in `b7/` |
 | `cut/` | each piece's STL, its `.src` stamp, and `fasteners.echo`, the screws' list the checker reads |
 | `no-insert/` | the eleven pieces that differ in the version without brass inserts, each with its stamp, and that version's screws' list |
-| `b7/` | the ball of draft 0.6, exported with its aluminium pad 2 mm lower (`pad=7.4`), which `pipe.scad` imports |
+| `b7/` | the ball, each piece by its number with its stamp, exported with its aluminium pad 2 mm lower (`pad=7.4`), which `pipe.scad` imports |
 | `ball/` | the ball's OpenSCAD sources, `eye6-draft.scad` and the four files it builds on; `b7/` is exported from it with `part="p6"`, `item` set to the piece's number and `pad=7.4`. Only that part renders from here: the files' other parts import solids from `stl/`, `stl3/`, `stl4/` and `../work/b6/`, which are not beside them, so they are kept to be read, not run |
-| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.12/` holds a copy of this source, the ball's, `cut/` and `no-insert/`, and `history/draft-0.11/` of the draft before |
+| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.13/` holds a copy of this source, the ball's and the four pieces that changed, and `history/draft-0.12/` every other piece, still the one in use |
 | `runs/` | the checker's runs, each with the copy of the source it read, named by its hash |
-| `tools/ex.sh` | `all` exports every piece to `cut/` with its stamp, `no-insert` the other version's to `no-insert/`, and `ball` the ball's three small holders to `b7/`; it runs OpenSCAD at `C:\Program Files\OpenSCAD` |
+| `tools/ex.sh` | `all` exports every piece to `cut/` with its stamp, `no-insert` the other version's to `no-insert/`, and `ball` the ball's pieces to `b7/`; it runs OpenSCAD at `C:\Program Files\OpenSCAD` |
 | `tools/pic.sh` | renders the plain pictures to `pictures/` |
 | `tools/checker/` | the checker's C# source, its project and `build.sh`; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
-| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256; `2aae01dd0636a0cf` is the build draft 0.10's runs name and `9a9f46df38b3a8b2` the one draft 0.11's and 0.12's name, both built outside the repository on Louis's Windows machine |
+| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7` and `9c428e487b7f84c7`, all built on Louis's Windows machine |
 | `pictures/` | the look pictures and the plain renders |
 | `archive/infrared-prototype/` | the first, infrared casing, [kept as a record](archive/infrared-prototype/README.md) |
 
 The checker runs as `check <the cut folder> <the b7 folder> <jobs>`, where the jobs are any of `manifest`, `solids`,
-`static`, `fasteners`, `sweep`, `slide`, `rays`, `gears`, `route`, `boxes` and `heat`, or `gap:<piece>:<piece>` for
-the least gap at rest between two pieces, read up to 6 mm. It finds `pipe.scad` and
-`runs/` beside the folder it reads.
+`static`, `fasteners`, `holes`, `stands`, `sweep`, `slide`, `rays`, `gears`, `route`, `boxes` and `heat`, or
+`gap:<piece>:<piece>` for the least gap at rest between two pieces, read up to 6 mm. The word `no-insert` among them
+reads the version without inserts, by its own file names, and `stale-ok` lets a stale export through. It finds
+`pipe.scad`, `ball/`, `no-insert/` and `runs/` beside the folder it reads.
 
 ## Sources
 
@@ -612,7 +655,8 @@ https://www.matterhackers.com/store/l/bambu-lab-petg-hf-filament-175mm-1kg/sk/MJ
 Fastenings' Plas-Tech 30 guide,
 https://www.trfastenings.com/Knowledge-Base/Fasteners-for-Plastic/Plas-Tech-30-installation-guide , and Rigid Prints,
 https://rigid-prints.pages.dev/design-guide/holes-bosses-threads . For PLA, Prusa's page,
-https://help.prusa3d.com/article/pla_2062 . The model's own
+https://help.prusa3d.com/article/pla_2062 . For the wall round an insert: Albany County Fasteners' heat-set insert
+specifications, 2025, https://www.albanycountyfasteners.com/media/64/3d/5a/1764619189/heat-set-insert-specs.pdf . The model's own
 comments name the source of every other size.
 
 ---

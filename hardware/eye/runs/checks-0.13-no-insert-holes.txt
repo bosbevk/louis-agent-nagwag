@@ -1,0 +1,240 @@
+## source pipe.scad sha256 9fb3d2819dcf89b748fa3ef897f92157b69fd7e75824816e862e0290fbc7866f, the ball's sources f69b79e7f03f3340bbb14c55173cb6b5e2e7ea8d1b13b5e3e3810da7273d0d54, the version WITHOUT brass inserts; checker 9c428e487b7f; run 2026-12-22 15:59:10Z; jobs no-insert manifest fasteners holes stands
+## every one of 71 exports and the screws' list is there and stamped from these sources
+##   shell_front: shell_front-no-insert.stl cb330a5fbeac
+##   shell_back: shell_back-no-insert.stl 9e3c54311b26
+##   cap: cap.stl 94de96158e37
+##   pan_plate: pan_plate.stl 04c32f4d61e7
+##   radar_holder: radar_holder.stl 24894b099f86
+##   pir_holder: pir_holder.stl 77cfd5a86068
+##   speaker_holder: speaker_holder.stl e2f845e9267e
+##   light_tray: light_tray-no-insert.stl bac0943f39b3
+##   power_tray: power_tray-no-insert.stl a83478722366
+##   pi_bracket: pi_bracket-no-insert.stl 74add9005ab5
+##   mute_holder: mute_holder.stl aed6a91dd993
+##   gland: gland.stl fc7c97841c95
+##   collar_front: collar_front.stl 3d278402582a
+##   collar_back: collar_back-no-insert.stl fa6cdf304787
+##   seam_plug: seam_plug.stl 3208bdfff474
+##   cap_plug: cap_plug.stl 56bd386278ed
+##   hood: hood-no-insert.stl 32cb32dcae7b
+##   pin_r: pin_r.stl 7c20db6a0299
+##   pin_l: pin_l.stl aefcd2178d29
+##   cap_r: cap_r.stl 05dee7e104ed
+##   cap_l: cap_l.stl c7d6a0e6140d
+##   hub_gear: hub_gear.stl db7d2337d5e5
+##   pinion: pinion.stl a85f13c72d97
+##   joint_carrier: joint_carrier.stl 34561ad01bc0
+##   lens_sleeve: lens_sleeve.stl 37e8a076ddea
+##   plug_strip: plug_strip.stl a2c92a3000e7
+##   bench_board_light: bench_board_light.stl c416882a9ef7
+##   bench_board_power: bench_board_power.stl 6d4f702a983e
+##   bench_pi: bench_pi.stl c92ac28a2d90
+##   bench_radar: bench_radar.stl ff3321865d0d
+##   bench_pir: bench_pir.stl 6bb6dd8c33f1
+##   bench_yoke: bench_yoke.stl 6fd1b20e5741
+##   bench_turn: bench_turn.stl 1939b2646ff4
+##   radar_m: radar_m.stl 723447e755d7
+##   radar_shield: radar_shield.stl b608107f91b5
+##   pir_m: pir_m.stl 26154d2d4ea9
+##   speaker_m: speaker_m.stl 4c112f42b52b
+##   mesh: mesh.stl f7eb201a08e9
+##   light_m: light_m.stl d139f063841a
+##   power_m: power_m.stl 282783b68e62
+##   pi_stack_m: pi_stack_m.stl b31382598aa6
+##   mute_m: mute_m.stl 135d0fc952cd
+##   mute_nut: mute_nut.stl 0b98552f46ae
+##   jack_m: jack_m.stl 3c8fea3e336c
+##   mic_seals: mic_seals.stl 06659ee021ab
+##   pad_felt: pad_felt.stl 3f3e7e13d17d
+##   servo_pan: servo_pan.stl 047730c89b19
+##   probe_m: probe_m.stl 7732c3868c1f
+##   probe_lead_m: probe_lead_m.stl 4817beffc15c
+##   felt: felt.stl b00550a58187
+##   drain_mesh: drain_mesh.stl 5e32cf1f5fa1
+##   ball0: ball_front-no-insert.stl 8d36bb6fee71
+##   ball1: ball_back-no-insert.stl 1c42ded73985
+##   ball2: 2.stl a192df0a5ab9
+##   ball3: 3.stl 5f24c9dfcec2
+##   ball4: 4.stl dd5c81c97d3c
+##   ball5: 5.stl e1bfc4090f24
+##   ball6: ball_motor_cradle-no-insert.stl 0680192bfb60
+##   ball7: 7.stl f607ecbd267d
+##   ball8: 8.stl b8d66309dfb0
+##   ball9: 9.stl 0b0ef6a6431f
+##   ball12: 12.stl 9e8151457e81
+##   ball13: 13.stl 9658209f4c87
+##   ball16: 16.stl c4a8ba0ef388
+##   ball17: 17.stl 14882b65e6e5
+##   ball18: 18.stl 75a9015a0d01
+##   joint_board_m: joint_board_m.stl 62e463e58485
+##   ksd_screws: ksd_screws.stl e8154318de3c
+##   ballcam_carrier: ball_camera_carrier-no-insert.stl 7a6d23d54fe3
+##   ballcam_cover: cam_cover.stl 2ceb3a9ba5c2
+##   ballair_holder: air_holder.stl 4b0209258644
+== Each screw: its way through its holes, the hole's depth past its tip, its head, and the driver's way ==
+  seam            M2.5 x 10, own thread in a 2.2 pilot at (-55.5 6.0 110.0): shank clear; own thread 3.8, insert seat 0.0, clearance 6.3, open 0.0; hole past the tip 0.6; wall behind it 1.4 on the axis, 1.4 at the end face's edge; head clear; driver meets the wall (y 92) at 86.5 (with seam_plug off)
+  seam            M2.5 x 10, own thread in a 2.2 pilot at (-55.5 6.0 250.0): shank clear; own thread 3.8, insert seat 0.0, clearance 6.3, open 0.0; hole past the tip 0.6; wall behind it 1.4 on the axis, 1.4 at the end face's edge; head clear; driver meets the wall (y 92) at 86.5 (with seam_plug off)
+  seam            M2.5 x 10, own thread in a 2.2 pilot at (55.5 6.0 110.0): shank clear; own thread 3.8, insert seat 0.0, clearance 6.3, open 0.0; hole past the tip 0.6; wall behind it 1.4 on the axis, 1.4 at the end face's edge; head clear; driver meets the wall (y 92) at 86.5 (with seam_plug off)
+  seam            M2.5 x 10, own thread in a 2.2 pilot at (55.5 6.0 250.0): shank clear; own thread 3.8, insert seat 0.0, clearance 6.3, open 0.0; hole past the tip 0.6; wall behind it 1.4 on the axis, 1.4 at the end face's edge; head clear; driver meets the wall (y 92) at 86.5 (with seam_plug off)
+  cap             M2.5 x 20, own thread in a 2.45 pilot at (0.0 40.0 292.0): shank clear; own thread 5.8, insert seat 0.0, clearance 14.3, open 0.0; hole past the tip 1.6; wall behind it 4.4 on the axis, 4.4 at the end face's edge; head clear; driver clear to 100 (with cap_plug off)
+  cap             M2.5 x 20, own thread in a 2.45 pilot at (-32.8 -22.9 292.0): shank clear; own thread 5.8, insert seat 0.0, clearance 14.3, open 0.0; hole past the tip 1.6; wall behind it 4.4 on the axis, 4.4 at the end face's edge; head clear; driver clear to 100 (with cap_plug off)
+  cap             M2.5 x 20, own thread in a 2.45 pilot at (32.8 -22.9 292.0): shank clear; own thread 5.8, insert seat 0.0, clearance 14.3, open 0.0; hole past the tip 1.6; wall behind it 4.4 on the axis, 4.4 at the end face's edge; head clear; driver clear to 100 (with cap_plug off)
+  collar clamp    M2.5 x 8 into a steel nut            at (-69.5 -4.0 276.0): shank clear; own thread 0.0, insert seat 0.0, clearance 5.0, open 3.0; hole past the tip 2.2, shut 1.4; wall behind it 1.8 on the axis, 1.8 at the end face's edge; head clear; driver clear to 100
+  collar clamp    M2.5 x 8 into a steel nut            at (69.5 -4.0 276.0): shank clear; own thread 0.0, insert seat 0.0, clearance 5.0, open 3.0; hole past the tip 2.2, shut 1.4; wall behind it 1.8 on the axis, 1.8 at the end face's edge; head clear; driver clear to 100
+  wall            4 x 30 into a 6 mm plug              at (-20.0 87.5 242.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (-20.0 87.5 290.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (-20.0 87.5 160.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (20.0 87.5 242.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (20.0 87.5 290.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  wall            4 x 30 into a 6 mm plug              at (20.0 87.5 160.0): shank clear; own thread 0.0, insert seat 0.0, clearance 0.0, open 30.0; hole past the tip into the wall; head clear; driver clear to 100 (with only collar_back on the wall)
+  pin flange      M2.5 x 6, own thread in a 2.2 pilot  at (-63.5 -10.3 12.3): shank clear; own thread 3.3, insert seat 0.0, clearance 2.5, open 0.3; hole past the tip 0.9; wall behind it 1.5 on the axis, 1.3 at the end face's edge; head clear; driver clear to 100 (with cap_l off)
+  pin flange      M2.5 x 6, own thread in a 2.2 pilot  at (-63.5 10.3 12.3): shank clear; own thread 3.3, insert seat 0.0, clearance 2.5, open 0.3; hole past the tip 0.9; wall behind it 1.5 on the axis, 1.3 at the end face's edge; head clear; driver clear to 100 (with cap_l off)
+  pin flange      M2.5 x 6, own thread in a 2.2 pilot  at (63.5 -10.3 12.3): shank clear; own thread 3.3, insert seat 0.0, clearance 2.5, open 0.3; hole past the tip 1.0; wall behind it 1.5 on the axis, 1.3 at the end face's edge; head clear; driver clear to 100 (with cap_r off)
+  pin flange      M2.5 x 6, own thread in a 2.2 pilot  at (63.5 10.3 12.3): shank clear; own thread 3.3, insert seat 0.0, clearance 2.5, open 0.3; hole past the tip 1.0; wall behind it 1.5 on the axis, 1.3 at the end face's edge; head clear; driver clear to 100 (with cap_r off)
+  hub gear        M2.5 x 8, own thread in a 2.2 pilot  at (16.4 -6.0 120.1): shank clear; own thread 3.5, insert seat 0.0, clearance 4.3, open 0.3; hole past the tip 0.5; wall behind it 1.1 on the axis, 1.1 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  hub gear        M2.5 x 8, own thread in a 2.2 pilot  at (-16.4 -6.0 120.1): shank clear; own thread 3.5, insert seat 0.0, clearance 4.3, open 0.3; hole past the tip 0.5; wall behind it 1.1 on the axis, 1.1 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  radar holder    M2.5 x 8, own thread in a 2.2 pilot  at (-42.0 -25.3 146.0): shank clear; own thread 4.8, insert seat 0.0, clearance 3.3, open 0.0; hole past the tip 0.8; wall behind it over 10 on the axis, 8.7 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  radar holder    M2.5 x 8, own thread in a 2.2 pilot  at (42.0 -25.3 146.0): shank clear; own thread 4.8, insert seat 0.0, clearance 3.3, open 0.0; hole past the tip 0.8; wall behind it over 10 on the axis, 8.7 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  PIR holder      M2.5 x 6, own thread in a 2.2 pilot  at (-20.2 -43.0 100.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.6; wall behind it 3.9 on the axis, 3.9 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  PIR holder      M2.5 x 6, own thread in a 2.2 pilot  at (20.2 -43.0 100.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.6; wall behind it 3.9 on the axis, 3.9 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  PIR board       M2 x 6, own thread in a 1.95 pilot   at (-14.0 -41.4 100.0): shank clear; own thread 6.0, insert seat 0.0, clearance 0.0, open 0.0; hole past the tip 0.6; wall behind it 5.4 on the axis, 1.2 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  PIR board       M2 x 6, own thread in a 1.95 pilot   at (14.0 -41.4 100.0): shank clear; own thread 6.0, insert seat 0.0, clearance 0.0, open 0.0; hole past the tip 0.6; wall behind it 5.4 on the axis, 1.2 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  speaker holder  M2.5 x 6, own thread in a 2.2 pilot  at (-28.5 -39.1 200.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.8; wall behind it 7.5 on the axis, 7.5 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  speaker holder  M2.5 x 6, own thread in a 2.2 pilot  at (-28.5 -39.1 250.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.8; wall behind it 7.5 on the axis, 7.5 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  speaker holder  M2.5 x 6, own thread in a 2.2 pilot  at (28.5 -39.1 200.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.8; wall behind it 7.5 on the axis, 7.5 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  speaker holder  M2.5 x 6, own thread in a 2.2 pilot  at (28.5 -39.1 250.0): shank clear; own thread 3.8, insert seat 0.0, clearance 2.3, open 0.0; hole past the tip 0.8; wall behind it 7.5 on the axis, 7.5 at the end face's edge; head clear; driver clear to 100 (with the front shell lying apart)
+  light tray      M2.5 x 6, own thread in a 2.2 pilot  at (-44.0 28.0 253.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it 8.7 on the axis, 5.8 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front power_tray power_m pi_bracket pi_stack_m off)
+  light tray      M2.5 x 6, own thread in a 2.2 pilot  at (44.0 28.0 253.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it 8.7 on the axis, 5.8 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front power_tray power_m pi_bracket pi_stack_m off)
+  light tray      M2.5 x 6, own thread in a 2.2 pilot  at (-44.0 28.0 203.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it 8.7 on the axis, 5.8 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front power_tray power_m pi_bracket pi_stack_m off)
+  light tray      M2.5 x 6, own thread in a 2.2 pilot  at (44.0 28.0 203.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it 8.7 on the axis, 5.8 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front power_tray power_m pi_bracket pi_stack_m off)
+  power tray      M2.5 x 6, own thread in a 2.2 pilot  at (-44.0 -1.0 267.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front pi_bracket pi_stack_m off)
+  power tray      M2.5 x 6, own thread in a 2.2 pilot  at (44.0 -1.0 267.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front pi_bracket pi_stack_m off)
+  power tray      M2.5 x 6, own thread in a 2.2 pilot  at (-44.0 -1.0 193.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front pi_bracket pi_stack_m off)
+  power tray      M2.5 x 6, own thread in a 2.2 pilot  at (44.0 -1.0 193.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front pi_bracket pi_stack_m off)
+  Pi bracket      M2.5 x 6, own thread in a 2.2 pilot  at (-40.0 12.0 176.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  Pi bracket      M2.5 x 6, own thread in a 2.2 pilot  at (40.0 12.0 176.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  Pi bracket      M2.5 x 6, own thread in a 2.2 pilot  at (-40.0 12.0 128.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+  Pi bracket      M2.5 x 6, own thread in a 2.2 pilot  at (40.0 12.0 128.0): shank clear; own thread 3.5, insert seat 0.0, clearance 2.5, open 0.0; hole past the tip 1.0; wall behind it over 10 on the axis, over 10 at the end face's edge; head clear; driver clear to 100 (with shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front off)
+== Every screw's hole, measured in the exports: what holds it, the room past its tip and the plastic round it ==
+  seam                 M2.5 x 10 in shell_front at (-55.5 6.0 110.0): own thread, printed sideways, 2.20 wide, 3.7 of thread, 0.6 past the tip, 1.4 behind its end, thinnest wall 1.9
+  seam                 M2.5 x 10 in shell_front at (-55.5 6.0 250.0): own thread, printed sideways, 2.20 wide, 3.7 of thread, 0.6 past the tip, 1.4 behind its end, thinnest wall 1.9
+  seam                 M2.5 x 10 in shell_front at (55.5 6.0 110.0): own thread, printed sideways, 2.20 wide, 3.7 of thread, 0.6 past the tip, 1.4 behind its end, thinnest wall 1.9
+  seam                 M2.5 x 10 in shell_front at (55.5 6.0 250.0): own thread, printed sideways, 2.20 wide, 3.7 of thread, 0.6 past the tip, 1.4 behind its end, thinnest wall 1.9
+  cap                  M2.5 x 20 in shell_back at (0.0 40.0 292.0): own thread, printed upright, 2.45 wide, 5.7 of thread, 1.6 past the tip, 4.4 behind its end, thinnest wall 2.5
+  cap                  M2.5 x 20 in shell_front at (-32.8 -22.9 292.0): own thread, printed upright, 2.44 wide, 5.7 of thread, 1.6 past the tip, 4.4 behind its end, thinnest wall 2.5
+  cap                  M2.5 x 20 in shell_front at (32.8 -22.9 292.0): own thread, printed upright, 2.47 wide, 5.7 of thread, 1.6 past the tip, 4.4 behind its end, thinnest wall 2.5
+  collar clamp         M2.5 x 8 in collar_back at (-69.5 -4.0 276.0): a nut, its slot 2.3 by 5.3, 2.1 of plastic in front of it, 2.2 past the tip, 1.4 shut, its tip 0.3 past the nut when shut, 1.8 behind its end
+  collar clamp         M2.5 x 8 in collar_back at (69.5 -4.0 276.0): a nut, its slot 2.3 by 5.3, 2.1 of plastic in front of it, 2.2 past the tip, 1.4 shut, its tip 0.3 past the nut when shut, 1.8 behind its end
+  pin flange           M2.5 x 6 in hood at (-63.5 -10.3 12.3): own thread, printed sideways, 2.20 wide, 3.0 of thread, 0.9 past the tip, 1.2 behind its end, thinnest wall 2.2
+  pin flange           M2.5 x 6 in hood at (-63.5 10.3 12.3): own thread, printed sideways, 2.20 wide, 3.0 of thread, 0.9 past the tip, 1.2 behind its end, thinnest wall 2.2
+  pin flange           M2.5 x 6 in hood at (63.5 -10.3 12.3): own thread, printed sideways, 2.20 wide, 3.0 of thread, 0.9 past the tip, 1.2 behind its end, thinnest wall 2.3
+  pin flange           M2.5 x 6 in hood at (63.5 10.3 12.3): own thread, printed sideways, 2.20 wide, 3.0 of thread, 0.9 past the tip, 1.2 behind its end, thinnest wall 2.3
+  hub gear             M2.5 x 8 in hood at (16.4 -6.0 120.1): own thread, printed sideways, 2.19 wide, 3.4 of thread, 0.5 past the tip, 1.0 behind its end, thinnest wall 0.4 (thin)
+  hub gear             M2.5 x 8 in hood at (-16.4 -6.0 120.1): own thread, printed sideways, 2.19 wide, 3.4 of thread, 0.5 past the tip, 1.0 behind its end, thinnest wall 0.4 (thin)
+  radar holder         M2.5 x 8 in shell_front at (-42.0 -25.3 146.0): own thread, printed sideways, 2.20 wide, 4.5 of thread, 0.8 past the tip, 8.7 behind its end, thinnest wall 2.6
+  radar holder         M2.5 x 8 in shell_front at (42.0 -25.3 146.0): own thread, printed sideways, 2.20 wide, 4.5 of thread, 0.8 past the tip, 8.7 behind its end, thinnest wall 2.6
+  PIR holder           M2.5 x 6 in shell_front at (-20.2 -43.0 100.0): own thread, printed sideways, 2.20 wide, 3.5 of thread, 0.5 past the tip, 3.9 behind its end, thinnest wall 2.6
+  PIR holder           M2.5 x 6 in shell_front at (20.2 -43.0 100.0): own thread, printed sideways, 2.20 wide, 3.5 of thread, 0.5 past the tip, 3.9 behind its end, thinnest wall 2.6
+  PIR board            M2 x 6 in pir_holder at (-14.0 -41.4 100.0): own thread, printed upright, 1.95 wide, 4.2 of thread, goes right through, thinnest wall 0.7 (thin)
+  PIR board            M2 x 6 in pir_holder at (14.0 -41.4 100.0): own thread, printed upright, 1.95 wide, 4.2 of thread, goes right through, thinnest wall 0.7 (thin)
+  speaker holder       M2.5 x 6 in shell_front at (-28.5 -39.1 200.0): own thread, printed sideways, 2.20 wide, 3.5 of thread, 0.8 past the tip, 7.5 behind its end, thinnest wall 2.6
+  speaker holder       M2.5 x 6 in shell_front at (-28.5 -39.1 250.0): own thread, printed sideways, 2.20 wide, 3.5 of thread, 0.8 past the tip, 7.5 behind its end, thinnest wall 2.6
+  speaker holder       M2.5 x 6 in shell_front at (28.5 -39.1 200.0): own thread, printed sideways, 2.20 wide, 3.5 of thread, 0.8 past the tip, 7.5 behind its end, thinnest wall 2.6
+  speaker holder       M2.5 x 6 in shell_front at (28.5 -39.1 250.0): own thread, printed sideways, 2.20 wide, 3.5 of thread, 0.8 past the tip, 7.5 behind its end, thinnest wall 2.6
+  light tray           M2.5 x 6 in shell_back at (-44.0 28.0 253.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, 5.7 behind its end, thinnest wall 2.6
+  light tray           M2.5 x 6 in shell_back at (44.0 28.0 253.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, 5.7 behind its end, thinnest wall 2.6
+  light tray           M2.5 x 6 in shell_back at (-44.0 28.0 203.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, 5.7 behind its end, thinnest wall 2.6
+  light tray           M2.5 x 6 in shell_back at (44.0 28.0 203.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, 5.7 behind its end, thinnest wall 2.6
+  power tray           M2.5 x 6 in shell_back at (-44.0 -1.0 267.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, over 20 behind its end, thinnest wall 2.6
+  power tray           M2.5 x 6 in shell_back at (44.0 -1.0 267.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, over 20 behind its end, thinnest wall 2.6
+  power tray           M2.5 x 6 in shell_back at (-44.0 -1.0 193.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, over 20 behind its end, thinnest wall 2.6
+  power tray           M2.5 x 6 in shell_back at (44.0 -1.0 193.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, over 20 behind its end, thinnest wall 2.6
+  Pi bracket           M2.5 x 6 in shell_back at (-40.0 12.0 176.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, over 20 behind its end, thinnest wall 2.6
+  Pi bracket           M2.5 x 6 in shell_back at (40.0 12.0 176.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, over 20 behind its end, thinnest wall 2.6
+  Pi bracket           M2.5 x 6 in shell_back at (-40.0 12.0 128.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, over 20 behind its end, thinnest wall 2.6
+  Pi bracket           M2.5 x 6 in shell_back at (40.0 12.0 128.0): own thread, printed sideways, 2.20 wide, 3.3 of thread, 1.0 past the tip, over 20 behind its end, thinnest wall 2.6
+  light board          M2.5 x 6 in light_tray at (-33.0 23.8 190.0): own thread, printed upright, 2.45 wide, 4.1 of thread, goes right through, thinnest wall 2.1
+  light board          M2.5 x 6 in light_tray at (-33.0 23.8 272.0): own thread, printed upright, 2.45 wide, 4.1 of thread, goes right through, thinnest wall 2.1
+  power board          M2.5 x 6 in power_tray at (-26.0 -5.2 194.0): own thread, printed upright, 2.45 wide, 4.1 of thread, goes right through, thinnest wall 2.1
+  power board          M2.5 x 6 in power_tray at (-26.0 -5.2 266.0): own thread, printed upright, 2.45 wide, 4.1 of thread, goes right through, thinnest wall 2.1
+  Pi standoff          M2.5 x 6 in pi_bracket at (-29.0 22.4 140.5): own thread, printed upright, 2.45 wide, 4.3 of thread, 1.4 past the tip, 3.0 behind its end, thinnest wall 1.8
+  Pi standoff          M2.5 x 6 in pi_bracket at (-29.0 22.4 163.5): own thread, printed upright, 2.45 wide, 4.3 of thread, 1.4 past the tip, 3.0 behind its end, thinnest wall 1.8
+  light board          M2.5 x 6 in light_tray at (33.0 23.8 190.0): own thread, printed upright, 2.45 wide, 4.1 of thread, goes right through, thinnest wall 2.1
+  light board          M2.5 x 6 in light_tray at (33.0 23.8 272.0): own thread, printed upright, 2.45 wide, 4.1 of thread, goes right through, thinnest wall 2.1
+  power board          M2.5 x 6 in power_tray at (26.0 -5.2 194.0): own thread, printed upright, 2.45 wide, 4.1 of thread, goes right through, thinnest wall 2.1
+  power board          M2.5 x 6 in power_tray at (26.0 -5.2 266.0): own thread, printed upright, 2.45 wide, 4.1 of thread, goes right through, thinnest wall 2.1
+  Pi standoff          M2.5 x 6 in pi_bracket at (29.0 22.4 140.5): own thread, printed upright, 2.45 wide, 4.3 of thread, 1.4 past the tip, 3.0 behind its end, thinnest wall 1.8
+  Pi standoff          M2.5 x 6 in pi_bracket at (29.0 22.4 163.5): own thread, printed upright, 2.45 wide, 4.3 of thread, 1.4 past the tip, 3.0 behind its end, thinnest wall 1.8
+  turning motor's ear  M2 x 6 in pan_plate at (30.1 17.9 100.0): own thread, printed upright, 1.70 wide, 3.3 of thread, goes right through, thinnest wall 1.4
+      FAULT  WRONG SIZE: 1.70 wide, and an M2 printed upright takes 1.95
+      FAULT  TOO LITTLE THREAD: 3.3, and it needs 4.0
+  turning motor's ear  M2 x 6 in pan_plate at (10.3 37.7 100.0): own thread, printed upright, 1.70 wide, 3.3 of thread, goes right through, thinnest wall 1.4
+      FAULT  WRONG SIZE: 1.70 wide, and an M2 printed upright takes 1.95
+      FAULT  TOO LITTLE THREAD: 3.3, and it needs 4.0
+  closing the ball     M2.5 x 20 in ball0 at (0.0 48.5 -20.5): own thread, printed upright, 2.45 wide, 4.2 of thread, 1.1 past the tip, 8.4 behind its end, thinnest wall 1.8
+  closing the ball     M2.5 x 20 in ball0 at (33.0 -33.0 -20.5): own thread, printed upright, 2.45 wide, 4.2 of thread, 1.1 past the tip, 8.4 behind its end, thinnest wall 1.8
+  closing the ball     M2.5 x 20 in ball0 at (-22.0 -43.5 -20.5): own thread, printed upright, 2.45 wide, 4.2 of thread, 1.1 past the tip, 8.4 behind its end, thinnest wall 1.8
+  camera carrier       M2.5 x 8 in ball0 at (-43.5 15.5 14.4): own thread, printed upright, 2.45 wide, 4.7 of thread, 0.8 past the tip, 7.0 behind its end, thinnest wall 2.5
+  camera carrier       M2.5 x 8 in ball0 at (-18.5 15.5 14.4): own thread, printed upright, 2.45 wide, 4.7 of thread, 0.8 past the tip, 8.8 behind its end, thinnest wall 2.5
+  camera cover         M2.5 x 6 in ballcam_carrier at (-40.0 -18.5 12.3): own thread, printed upright, 2.45 wide, 3.6 of thread, 0.2 past the tip, 0.6 (thin) behind its end, thinnest wall 2.0
+  camera cover         M2.5 x 6 in ballcam_carrier at (-22.0 -18.5 12.3): own thread, printed upright, 2.45 wide, 3.6 of thread, 0.2 past the tip, 0.6 (thin) behind its end, thinnest wall 2.0
+  thermal holder       M2.5 x 6 in ball0 at (-11.5 43.5 11.5): own thread, printed upright, 2.45 wide, 3.3 of thread, 1.0 past the tip, 13.5 behind its end, thinnest wall 2.5
+  thermal holder       M2.5 x 6 in ball0 at (12.5 43.5 11.5): own thread, printed upright, 2.45 wide, 3.3 of thread, 1.0 past the tip, 13.1 behind its end, thinnest wall 2.5
+  thermal holder       M2.5 x 6 in ball0 at (-6.0 -33.5 11.5): own thread, printed upright, 2.45 wide, 3.3 of thread, 1.0 past the tip, 13.5 behind its end, thinnest wall 2.5
+  thermal holder       M2.5 x 6 in ball0 at (12.5 -33.5 11.5): own thread, printed upright, 2.45 wide, 3.3 of thread, 1.0 past the tip, 13.5 behind its end, thinnest wall 2.5
+  thermal board        M2.5 x 6 in ball13 at (12.4 35.0 19.1): own thread, printed upright, 2.45 wide, 4.1 of thread, 0.7 past the tip, 0.9 (thin) behind its end, thinnest wall 1.9
+  thermal board        M2.5 x 6 in ball13 at (12.4 -23.0 19.1): own thread, printed upright, 2.45 wide, 4.1 of thread, 0.7 past the tip, 0.9 (thin) behind its end, thinnest wall 1.9
+  thermal board        M2.5 x 6 in ball13 at (-11.1 35.0 19.1): own thread, printed upright, 2.45 wide, 4.1 of thread, 0.7 past the tip, 0.9 (thin) behind its end, thinnest wall 1.9
+  thermal board        M2.5 x 6 in ball13 at (-11.1 -23.0 19.1): own thread, printed upright, 2.45 wide, 4.1 of thread, 0.7 past the tip, 0.9 (thin) behind its end, thinnest wall 1.9
+  air sensor           M2.5 x 8 in ball0 at (-38.6 -27.6 12.2): own thread, printed upright, 2.45 wide, 4.9 of thread, 0.6 past the tip, 7.3 behind its end, thinnest wall 2.5
+  cable comb           M2.5 x 8 in ball1 at (38.5 26.5 0.0): own thread, printed upright, 2.45 wide, 4.7 of thread, 0.8 past the tip, 7.6 behind its end, thinnest wall 2.5
+  joint carrier        M2.5 x 6 in ball1 at (-2.5 12.6 -12.4): own thread, printed upright, 2.45 wide, 3.7 of thread, goes right through, thinnest wall 2.5
+  joint carrier        M2.5 x 6 in ball1 at (18.0 12.6 -12.4): own thread, printed upright, 2.45 wide, 3.7 of thread, goes right through, thinnest wall 2.5
+  joint board          M2 x 6 in joint_carrier at (-5.5 29.0 -8.3): own thread, printed upright, 1.95 wide, 4.2 of thread, goes right through, thinnest wall 1.7
+  joint board          M2 x 6 in joint_carrier at (27.5 29.0 -8.3): own thread, printed upright, 1.95 wide, 4.2 of thread, goes right through, thinnest wall 1.7
+  nodding motor        M2.5 x 8 in ball1 at (-22.4 15.4 4.7): own thread, printed sideways, 2.20 wide, 3.9 of thread, goes right through, thinnest wall 2.6
+  nodding motor        M2.5 x 8 in ball1 at (-22.4 -26.2 4.7): own thread, printed sideways, 2.20 wide, 3.9 of thread, goes right through, thinnest wall 2.6
+  nodding motor's ear  M2 x 6 in ball6 at (-41.5 8.6 0.0): own thread, printed upright, 1.60 wide, 3.2 of thread, 7.0 past the tip, 1.2 behind its end, thinnest wall 1.5
+      FAULT  WRONG SIZE: 1.60 wide, and an M2 printed upright takes 1.95
+      FAULT  TOO LITTLE THREAD: 3.2, and it needs 4.0
+  nodding motor's ear  M2 x 6 in ball6 at (-41.5 -19.4 0.0): own thread, printed upright, 1.60 wide, 3.2 of thread, 7.0 past the tip, 1.2 behind its end, thinnest wall 1.5
+      FAULT  WRONG SIZE: 1.60 wide, and an M2 printed upright takes 1.95
+      FAULT  TOO LITTLE THREAD: 3.2, and it needs 4.0
+  bench_board_light    M2.5 x 6 in bench_board_light at (-44.0 22.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 5.0 behind its end, thinnest wall 2.5
+  bench_board_light    M2.5 x 6 in bench_board_light at (-44.0 -28.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_board_light    M2.5 x 6 in bench_board_light at (44.0 22.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 5.0 behind its end, thinnest wall 2.5
+  bench_board_light    M2.5 x 6 in bench_board_light at (44.0 -28.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_board_power    M2.5 x 6 in bench_board_power at (-44.0 37.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_board_power    M2.5 x 6 in bench_board_power at (-44.0 -37.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_board_power    M2.5 x 6 in bench_board_power at (44.0 37.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_board_power    M2.5 x 6 in bench_board_power at (44.0 -37.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_pi             M2.5 x 6 in bench_pi at (-40.0 24.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_pi             M2.5 x 6 in bench_pi at (-40.0 -24.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_pi             M2.5 x 6 in bench_pi at (40.0 24.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_pi             M2.5 x 6 in bench_pi at (40.0 -24.0 17.4): own thread, printed upright, 2.45 wide, 3.3 of thread, 6.4 past the tip, 11.0 behind its end, thinnest wall 2.5
+  bench_radar          M2.5 x 8 in bench_radar at (-42.0 0.0 28.1): own thread, printed sideways, 2.20 wide, 4.5 of thread, 13.2 past the tip, 6.9 behind its end, thinnest wall 2.6
+  bench_pir            M2.5 x 6 in bench_pir at (-20.2 0.0 10.4): own thread, printed sideways, 2.20 wide, 3.5 of thread, 0.5 past the tip, 3.9 behind its end, thinnest wall 2.6
+  bench_yoke           M2.5 x 6 in bench_yoke at (-63.5 -10.3 82.3): own thread, printed sideways, 2.20 wide, 3.3 of thread, 0.5 past the tip, 1.6 behind its end, thinnest wall 2.2
+  bench_yoke           M2.5 x 6 in bench_yoke at (-63.5 10.3 82.3): own thread, printed sideways, 2.20 wide, 3.3 of thread, 0.5 past the tip, 1.6 behind its end, thinnest wall 2.2
+  bench_radar          M2.5 x 8 in bench_radar at (42.0 0.0 28.1): own thread, printed sideways, 2.20 wide, 4.5 of thread, 13.2 past the tip, 6.9 behind its end, thinnest wall 2.6
+  bench_pir            M2.5 x 6 in bench_pir at (20.2 0.0 10.4): own thread, printed sideways, 2.20 wide, 3.5 of thread, 0.5 past the tip, 3.9 behind its end, thinnest wall 2.6
+  bench_yoke           M2.5 x 6 in bench_yoke at (63.5 -10.3 82.3): own thread, printed sideways, 2.20 wide, 3.3 of thread, 0.5 past the tip, 1.6 behind its end, thinnest wall 3.7
+  bench_yoke           M2.5 x 6 in bench_yoke at (63.5 10.3 82.3): own thread, printed sideways, 2.20 wide, 3.3 of thread, 0.5 past the tip, 1.6 behind its end, thinnest wall 3.7
+  96 screws followed. Not followed: the wall's six in their plugs, the motors' horns' screws, whose holes are MEASURE, and the bolts through the ball's metal, which hold no printed thread
+== Each bench stand against what it holds ==
+  bench_board_light: light_tray 0.00, light_m >6
+  bench_board_power: power_tray 0.00, power_m >6
+  bench_pi: pi_bracket INTO 0.00, pi_stack_m >6
+  bench_radar: radar_holder INTO 0.00, radar_m >6, radar_shield 5.26
+  bench_pir: pir_holder INTO 0.00, pir_m 0.43
+  bench_yoke: pin_r 0.20, pin_l 0.20
+  bench_turn: pan_plate 0.10, servo_pan >6, pinion >6, hood 1.50, hub_gear >6, felt soft, squeezed 0.50, pin_r >6, pin_l >6, cap_r >6, cap_l >6
+== 8 FAULTS, counted by fasteners, holes, stands ==
+  nodding motor's ear  M2 x 6 in ball6 at (-41.5 -19.4 0.0): TOO LITTLE THREAD: 3.2, and it needs 4.0
+  nodding motor's ear  M2 x 6 in ball6 at (-41.5 -19.4 0.0): WRONG SIZE: 1.60 wide, and an M2 printed upright takes 1.95
+  nodding motor's ear  M2 x 6 in ball6 at (-41.5 8.6 0.0): TOO LITTLE THREAD: 3.2, and it needs 4.0
+  nodding motor's ear  M2 x 6 in ball6 at (-41.5 8.6 0.0): WRONG SIZE: 1.60 wide, and an M2 printed upright takes 1.95
+  turning motor's ear  M2 x 6 in pan_plate at (10.3 37.7 100.0): TOO LITTLE THREAD: 3.3, and it needs 4.0
+  turning motor's ear  M2 x 6 in pan_plate at (10.3 37.7 100.0): WRONG SIZE: 1.70 wide, and an M2 printed upright takes 1.95
+  turning motor's ear  M2 x 6 in pan_plate at (30.1 17.9 100.0): TOO LITTLE THREAD: 3.3, and it needs 4.0
+  turning motor's ear  M2 x 6 in pan_plate at (30.1 17.9 100.0): WRONG SIZE: 1.70 wide, and an M2 printed upright takes 1.95

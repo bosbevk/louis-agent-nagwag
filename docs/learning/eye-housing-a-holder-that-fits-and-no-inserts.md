@@ -1,6 +1,6 @@
 # The Eye's housing, drafts 0.11 and 0.12 (22 December 2026)
 
-![The two drafts at a glance: a PIR holder redrawn to fit the real sensor, a second version with no brass inserts from one set of sources, every hole measured in the exports, steel nuts where the Eye hangs, and nothing printed yet](diagrams/eye-housing-a-holder-that-fits-and-no-inserts.svg)
+![The two drafts at a glance: a PIR holder redrawn to fit the real sensor, a second version with no brass inserts from one set of sources, every hole measured in the exports, steel nuts where the Eye hangs, and nothing yet proved by a print](diagrams/eye-housing-a-holder-that-fits-and-no-inserts.svg)
 
 The Eye's housing is the thing you print: a pipe on the wall with a ball under it. It is drawn in OpenSCAD, where the
 shapes are code, so you can review it and check it much as you would a program. Draft 0.11 redrew the holder for the
@@ -58,8 +58,8 @@ is still a model and not a print, but it reads the thing the printer will get. T
 
 It turned up three faults in the ball that no check had caught. The screws that close the ball end 0.5 mm short of
 their inserts. The nodding motor's two inserts have no plastic round them. The two screws of the joint board's carrier
-hit the bottom of their holes before they clamp. The version without inserts corrects all three. **The version with
-inserts still has them, and they are open for Louis.**
+hit the bottom of their holes before they clamp. The version without inserts corrected all three. The version with
+inserts kept them until draft 0.13, as [what followed](#what-followed-the-check-failed-first) tells.
 
 The count of inserts was wrong as well: the parts list said 46, and the real number is 58. For the pipe, only the 31 in the screw
 table were counted. It left out 8 for the boards on their trays and 4 in the Pi's bracket. A table of screws is a
@@ -75,15 +75,41 @@ Steel nuts don't settle it on their own. The slot for each nut takes a third of 
 worked out how much pull the ear then holds. Test print S2 has to show it. **Until it does, the Eye must not hang from
 this collar.**
 
+## What followed: the check failed first
+
+Louis picked "fix all three", and for the checker "all of it". So before the ball was touched, the checker was taught
+to measure every screw's hole in the exports. Then it was run on the old files, draft 0.12's.
+
+It failed on the three faults, and on 18 more lines in pieces both versions share. That run is the valuable one. You've
+seen the check fail for the reason you expect, so a later pass means something. It is test first, applied to a printed
+part.
+
+Draft 0.13 then fixed the three faults in the ball, and ten of those 18 lines. The other eight are the screws through
+the two motors' ears. They stay failing until the motors' own screws are measured, since a guessed size would only
+quieten the check.
+
+## What only a print could show
+
+The PIR holder was printed in PLA, the cheaper plastic for a fit test. Its two small holes were off by about 0.25 mm
+in the distance between them.
+
+The drawing put them 28 mm apart, which is what the shop's page says. The holder was drawn to match, so the model
+checks had nothing to disagree with. It is the oracle problem again, and this time only the real parts could answer
+it. **The right distance is not settled yet.**
+
 ## What is not proved
 
-Nothing of draft 0.12 has been printed, sliced or measured. The pilot sizes are worked out from a guide that has no
-sizes for ASA, the plastic the housing is meant for. Every check here ran on a model, and only a printed piece,
-measured, shows that something fits.
+None of what drafts 0.12 and 0.13 added or changed has been printed, sliced or measured. The pilot sizes are worked
+out from a guide that has no sizes for ASA, the plastic the housing is meant for. Every check here ran on a model, and
+only a printed piece, measured, shows that something fits.
 
 ## What to take with you
 
 **Give a check its own source of truth.** A holder checked against the drawing it came from will always fit.
+
+**See a new check fail first.** Run it on the part you know is wrong, before you fix the part.
+
+**A model can't check the world.** A shop's size is a claim until a print meets the real board.
 
 **Look at what comes out, not what went in.** A line that draws a hole is not a hole in the export.
 

@@ -1,4 +1,5 @@
-// Nagwag Eye, the pipe with a ball, DRAFT 0.12, 22 December 2026. A proposal: nothing here is released for printing.
+// Nagwag Eye, the pipe with a ball, DRAFT 0.13, 22 December 2026. A proposal: nothing here is released for printing.
+// 0.13 corrects the ball: its two halves in the version with inserts, and in both versions the thermal holder's and the joint carrier's pilots.
 // 0.12 adds a second version with no brass inserts, chosen by INSERTS below, and corrects four bench stands' screw holes. The version with inserts keeps every shape it had.
 // 0.11 changes the PIR alone: its module at its real size, a holder in front of the board, and shorter posts with no inserts.
 // 0.10 answers the mechanical review of 0.9 (P1 to P6, P8, P9, N6b, N8b, N13, N14b); 0.9 answered the review of 0.8;
@@ -425,9 +426,13 @@ module ball6(){ for(i=[0,1]) color([.13,.13,.15]) import(str(B6,i,".stl"),convex
   joint_board_m(); joint_carrier(); lens_sleeve(); ksd_screws(); plug_strip(); }
 module joint_board_m() translate([jx,jy,zj]){ color("darkcyan") difference(){ translate([-JB[0]/2,-JB[1]/2,0]) cube([JB[0],JB[1],1.6]); for(x=[-16.5,16.5]) translate([x,0,-1]) cylinder(d=2.2,h=4,$fn=16); }
   color("green") for(s=[-1,1]) translate([-15,s*8.5-3.3,1.6]) cube([28,6.6,12]); color("green") translate([-11,-3.5,1.6]) cube([22,7,12]); }   // XH sockets, about 12 tall: MEASURE
+// two M2 x 6 through the 1.6 board. Each pilot goes right through the carrier, so the tip, at z -14.3, clears the ball's wall behind it by 0.3 and the head
+// clamps first. They print upright: 1.95 as the PIR holder's (Bambu Lab's guide, for PETG HF), with a 0.2 lead-in, leaving 4.2 of thread: MEASURE
+JBP=1.95; JBL=0.2;
 module joint_carrier() color("sandybrown") difference(){ union(){ translate([jx-19,jy-6,zw+2]) cube([38,12,2]); for(x=[-16.5,16.5]) translate([jx+x,jy,zw+2]) cylinder(d=5.4,h=zj-zw-2,$fn=24);
     for(q=jb_e) hull(){ translate([q[0],q[1],zw+2]) cylinder(d=7,h=2,$fn=24); translate([q[0],jy,zw+2]) cylinder(d=7,h=2,$fn=24); } }
-  for(x=[-16.5,16.5]) translate([jx+x,jy,zw+3]) cylinder(d=1.7,h=8,$fn=16); for(q=jb_e) translate([q[0],q[1],zw-10]) cylinder(d=2.9,h=20,$fn=16); }
+  for(x=[-16.5,16.5]) translate([jx+x,jy,zj]){ translate([0,0,-8]) cylinder(d=JBP,h=9,$fn=32); translate([0,0,-JBL]) cylinder(d1=JBP,d2=JBP+2*JBL+0.02,h=JBL+0.01,$fn=32); }
+  for(q=jb_e) translate([q[0],q[1],zw-10]) cylinder(d=2.9,h=20,$fn=16); }
 module lens_sleeve() color("dimgray") translate([31,0,7.4+3.2]) difference(){ cylinder(d=23.6,h=15.8,$fn=60); translate([0,0,-1]) cylinder(d=22.3,h=18,$fn=60); }
   // the 45 degree lens (22 across, 14.5 tall, Rabtron's page) sits on the LED; this sleeve, in draft 0.6's 24 mm tube, keeps it centred, and the window's ledge, about 1 mm over the lens (the check), with a 1 mm silicone ring, holds it down: no screw, no glue
 module ksd_screws() color("silver") for(y=[-12,12]) translate([35.1,y,-21.2]) cylinder(d=3,h=8,$fn=16);   // the 60 C switch's two M3 x 8 through its bracket, the strip's foot and the first disc, nuts behind: spacing MEASURE (24 assumed)
