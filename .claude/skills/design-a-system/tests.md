@@ -11,3 +11,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A stored state has a 10 second deadline | Say which clock measures it | measure it by the time of day |
 | A sensor is mounted on the part it steers | Ask what it reports while it moves and how long until its reading is right again | take its reading as true while the part turns |
 | A rule says the radar wakes the Eye | Say what holds while the radar is not fitted | leave the rule to fail silently without it |
+| A motor stops itself when it is too warm | Say which promise that protection breaks, what the Eye says then, and the state each heat sum is for, with what runs in it, read in the code | leave the broken promise unnamed, or sum heat with no state |

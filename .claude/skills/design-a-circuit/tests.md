@@ -13,3 +13,4 @@ These jobs await real work with Louis.
 | A thermal switch on the lights resets itself when it cools | Say what keeps the load off until a new command, and where that is read | assume the driver latches it |
 | Wires cross a moving joint, and two plugs are the same size | Count and bundle the wires, say what a broken one takes down, key or mark the plugs, and list a wire table | call two equal plugs safe, or leave the soldering to hand where a crimp does |
 | A motor is added to the circuit | Ask who builds the board, and say what cuts the motor when it stalls and when the program hangs | leave a stalled motor to the program alone |
+| The ball holds the camera, the light and three temperature probes on one 1-Wire line | Give the ball its heat budget at rest and at worst, the sun counted apart, and say what one fault on the shared line takes down | add one worst figure with the sun mixed in, or call three protections independent on one line |

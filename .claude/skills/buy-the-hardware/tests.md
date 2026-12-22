@@ -20,3 +20,5 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | A crimped cable is on the list | Give a wire-by-wire table and count the plugs, pins and crimp tool | list the cable alone |
 | A sensor needs a driver board that no shop has | Call the sensor not available until the driver is found too | list the sensor as bought |
 | RS refuses our reading with 403 and a search copy says next working day | Take the link, mark price and stock "confirm live" for Louis to read, and make no pick | pick the part from the search copy |
+| A part is on Rabtron, and it is 14 December | Read its closing notice that day, and put the online cut-off and the reopening date beside the part | count it as shipping before the shop reopens |
+| A part is on Builders, and a plain fetch shows no price | Leave price and stock marked for Louis to read in a browser | guess them from a search copy |

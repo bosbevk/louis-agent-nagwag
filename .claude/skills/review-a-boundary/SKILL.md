@@ -54,7 +54,7 @@ electronics reviewer and the boundary reviewer, each on its own layer, plus a qu
 | Record | The guard |
 |---|---|
 | [0004][n0004] | A device enforces its own limits in its own code, on every call, whatever the model asks |
-| [0006][n0006] | The agent first only looks and gives a verdict code checks; it acts in a second turn; the sensors can wake the house and never keep it asleep |
+| [0006][n0006] | The agent first only looks and gives a verdict code checks; it acts in a second turn; the sensors can wake the house and never keep it asleep; while no thermal sensor works, "an animal" leaves an armed area asleep only on two clear pictures, and the "too dark" answer has a setting; both are settings on the siren's board that change when the house is woken |
 | [0007][n0007] | Every tool call to a device carries a short-lived token from the brain's token server, checked before the tool runs |
 | [0008][n0008] | A device proves itself with its own name and key, never in the repository; what it may write follows from who it proved to be |
 | [0009][n0009] | An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again |
