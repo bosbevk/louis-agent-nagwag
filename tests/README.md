@@ -554,9 +554,11 @@ go at once.
 Its `Motors/` and `Adc/` tests hold what the motors' driver will stand on: that the head's limits and each axis's
 calibration hold together or are refused, which volts mean an angle, and that a voltage read always ends in time, with
 no second one started beside one that hangs. Under `Adc/I2c/` they hold the angle chip over `FakeI2cDevice`: the maker's
-bytes, one conversion at a time, and a failure for whatever it can't answer. What these tests, the camera's and the
-presence sensor's hold, file by file, is in [the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run
-them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
+bytes, one conversion at a time, and a failure for whatever it can't answer. Under `Motors/Hardware/Pwm/` they hold a
+motor's pulse over fakes of the library's channel and the kernel's switch: no pulse before one is asked for, and no stop
+believed before it is read back. What these tests, the camera's and the presence sensor's hold, file by file, is in
+[the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with
+`dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 
 The seventh is `Nagwag.Devices.Drivers.IntegrationTests`, which runs the camera's adapter against a real child process,
 so its class carries the `Integration` category too. The child is `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which

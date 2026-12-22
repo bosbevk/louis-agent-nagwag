@@ -7,7 +7,7 @@
 ![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
-It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins and its I2C bus, and
+It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, its I2C bus and its pulses, and
 `System.IO.Ports`, .NET's library for serial ports, and it is the only project that takes either.
 
 ## Purpose
@@ -45,8 +45,9 @@ port, then the pretend hardware that fills it and the contract tests every hardw
 history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the marker, its safety
 loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame
 reader, the heat sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins
-them, the real lines on the board's pins and the real serial port to the radar, and last the camera's port, its adapter
-and the camera's driver. The table after them is the place to look things up.
+them, the real lines on the board's pins and the real serial port to the radar, then the camera's port, its adapter
+and the camera's driver, and last the two adapters the motors' driver will stand on, the angle chip and a motor's pulse.
+The table after them is the place to look things up.
 
 ## How it works
 
@@ -954,6 +955,43 @@ still going on over that bus, and that bus then stays open until the program end
 after that is refused with an `ObjectDisposedException`, and so is one that was still waiting at the gate. Only this
 folder, and its mirror in the tests, names the library in code, which `HardwareLibrariesTests` holds.
 
+### 27. A motor's pulse, and the stop that is read back
+
+A motor stands where its pulse tells it to. It gets one 50 times a second, and how long each one lasts, from 500 to
+2,500 µs, says the angle. `IPulseOutput`, in `Motors/Hardware/`, is that pulse as a port, with two calls: `Set(width)`
+sends this pulse from now on, and `Stop()` ends it, after which the motor is limp. `PwmPulseOutput`, in
+`Motors/Hardware/Pwm/`, fills it. `PwmPulseOutput.Create(chip, channel)` makes it from two numbers, so whatever builds
+it never names the library, and making it touches nothing on the board.
+
+The Pi has a chip of its own for such pulses, and Linux shows it as a folder of small files under `/sys/class/pwm`.
+Writing a channel's number to `export` makes the kernel put a folder there for it, with a `period`, a `duty_cycle` and
+an `enable` file, as [the kernel's page](https://docs.kernel.org/driver-api/pwm.html) tells. The kernel keeps the pulse
+going by itself. **So a pulse outlives the program that started it:** after a kill, `enable` keeps its last value, and
+the motor goes on being told to stand where the dead program left it.
+
+That is why the stop is ours and not the library's. `System.Device.Pwm`, from the same package as the GPIO library, has
+a stop, but nobody reads it back, and it needs a channel made first. Making a channel writes its period and its duty at
+once, so a pulse that is still running would jump. `Stop()` makes no channel. It reads `enable`. Off is done. On means
+we write 0 and read it again, and anything but off is an `IOException`. With nothing running it succeeds, so a start can
+always ask for it first. What it reads is the kernel's last order. The Pi's chip has no way to say what its pin does.
+
+`IPwmEnable` is that one file as a small port, and `SysfsPwmEnable` fills it. It exports the channel only when its folder
+isn't there, since the kernel refuses to do it twice and a dead program's is still there. The files become ours to write
+a moment after the export, by a rule of the board's, so it looks every 10 ms until all three can be written, and gives up
+after a second with a `TimeoutException`. The next call looks again. A chip the board doesn't have fails at once.
+
+The first `Set` makes the library's channel, already at the pulse it was asked for, and then starts it. Just before
+that it stops whatever is running and reads it back, by the same steps as `Stop()`, so an old pulse can never jump to a
+new one, whoever calls first. Later ones set the duty and then start, in that order, so after a stop the motor never
+sees its old pulse again. No angle is a default anywhere here: nothing moves until someone asks for a pulse.
+
+Letting it go stops the pulse it set and gives the channel back to the kernel, which takes its folder away. When it never
+set one there is no channel to give back, so the folder stays as it is, and the next start finds it. No pulse starts after
+that, but a stop still works, because a pulse left on is the one thing nobody else would end. A pulse being
+set and a letting go take turns, under one lock. A call that throws leaves the pulse unknown, and what to do then is the
+motors' driver's to say. Only this folder, and its mirror in the tests, names the library or writes the kernel's path,
+which `HardwareLibrariesTests` and `GuardedStringsTests` hold.
+
 ## Structure
 
 | File | What it holds |
@@ -1036,6 +1074,10 @@ folder, and its mirror in the tests, names the library in code, which `HardwareL
 | `Motors/Hardware/HeadLimits.cs` | The head's limits, refused when they don't hold together, when an axis's calibration can't cover its reach, or when the heat limit, which is what the probe on a motor's case reads, is outside 40 to 50 °C; `Provisional`, the values until the bench measures the head |
 | `Motors/Hardware/MotorCalibration.cs` | One axis's two measured points, its motor's end volts and its home: `PulseAt(degreesFromHome)`, `DegreesAt(pulse)`, `TryReadDegrees(volts, out degreesFromHome)`, `CanRead(reach)` and `CanDrive(reach, degreesBeyond)`; `Provisional`, the maker's sheet for a bare motor |
 | `Motors/Hardware/PulseWidth.cs` | A pulse from 500 to 2,500 µs, one outside refused; `IsPossible(microseconds)` |
+| `Motors/Hardware/IPulseOutput.cs` | One motor's pulse as a port: `Set(width)`, and `Stop()`, which comes back only once the pulse has been read as off |
+| `Motors/Hardware/Pwm/PwmPulseOutput.cs` | That port over the library's channel: `Create(chip, channel)`, `Set(width)`, which makes the channel at the first pulse, once any old one has been read as off, `Stop()` on the kernel's own switch, and `Dispose()` |
+| `Motors/Hardware/Pwm/IPwmEnable.cs` | The kernel's switch for one pulse: `IsOn()` and `TurnOff()` |
+| `Motors/Hardware/Pwm/SysfsPwmEnable.cs` | That switch as the kernel's file: exports a missing channel once, waits up to a second for its files, and takes only 1 and 0 for an answer |
 
 ## Tests
 
@@ -1332,7 +1374,8 @@ The driver also keeps the same contract the pretend camera keeps: `CameraContrac
 pretend devices' tests, run every one of their cases on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
-The motors have no driver yet, so their tests hold the limits, the calibration and the voltage input it will stand on.
+The motors have no driver yet, so their tests hold what it will stand on: the limits, the calibration, the voltage input
+and the pulse.
 `BoundedVoltageInputTests`, in `Adc/`, runs on a fake clock over an input whose reads hang until the test answers them.
 A read that never answers ends at its deadline as a timeout, and its input is told to stop. While it still hangs, the
 next caller starts no read beside it and ends at a deadline of its own; once it has answered, a caller still waiting
@@ -1346,6 +1389,15 @@ another setup read back, a bus that fails and the two codes the chip clips at ar
 after a failed bus. Volts no motor gives still come back. Two reads at once take turns. A conversion that hangs keeps
 the chip from the next reader, never holds up its caller's thread, and is left alone when the chip is let go. A bus
 that can't be opened fails one read and is tried again by the next.
+
+`PwmPulseOutputTests`, in `Motors/Hardware/Pwm/`, runs the pulse over `FakePwmChannel` and `FakePwmEnable`, the library's
+channel and the kernel's switch, which write to one log, so the order between them shows. The channel is made only by the
+first pulse, at that pulse, and only once an old one has been read as off. A stop with nothing running reads the switch
+and does no more, and a stop the switch doesn't show fails. The next pulse sets its length before it starts. Once let go,
+no pulse starts, and one being set just then isn't left on. `SysfsPwmEnableTests` runs the kernel's switch on an ordinary
+folder laid out as the kernel's is, with the test playing the kernel between two looks. A missing channel is exported
+once and waited for, whichever file comes last or can't be written yet, and for a second at most. One already there isn't
+exported again, and only 1 and 0 are an answer.
 
 `MotorCalibrationTests`, in `Motors/Hardware/`, holds which volts are an angle and which mean a loose wire, an axis
 turned through gears, whose volts and pulse fall as its angle rises, every angle counted from home, and what is refused.
@@ -1365,10 +1417,11 @@ both lines and the radar's serial port with its two loops, and answers reads and
 driver takes its stills through its adapter over the still utility.
 
 The two motors that turn the head have no driver here yet. What is here is what one will stand on: the head's limits,
-`HeadLimits`, each axis's calibration, `MotorCalibration`, and the port a motor's angle wire is read through,
-`IVoltageInput`, with its deadline, `BoundedVoltageInput`, and the chip that fills it, `Ads1115`. Nothing makes the chip
-or uses the limits yet, and the chip's code has run only over its fake, never on a real bus. The limits' numbers are the
-makers' and arithmetic, provisional until the bench measures the head.
+`HeadLimits`, each axis's calibration, `MotorCalibration`, the port a motor's angle wire is read through,
+`IVoltageInput`, with its deadline, `BoundedVoltageInput`, and the chip that fills it, `Ads1115`, and the port a motor's
+pulse goes out through, `IPulseOutput`, with the adapter that fills it, `PwmPulseOutput`. Nothing makes the chip or the
+pulse or uses the limits yet, and both adapters have run only over their fakes, never on the board. The limits' numbers
+are the makers' and arithmetic, provisional until the bench measures the head.
 
 The device service makes the presence sensor's driver and the camera's, but only when it is asked to. By default both
 parts are their pretend twins. With `Composition:Presence` set to `Real` it makes `PresenceSensorDriver` over the

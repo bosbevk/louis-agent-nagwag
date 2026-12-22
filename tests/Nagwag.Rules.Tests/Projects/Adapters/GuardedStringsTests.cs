@@ -53,13 +53,21 @@ public sealed class GuardedStringsTests
     public void NoFileOutsideItsFolders_WritesAGuardedString() =>
         Assert.That(FindStringsOutside(CSharpFiles.All), Is.Empty);
 
-    /// <summary>The scan reads the camera adapter's program, so it can't pass by reading nothing.</summary>
+    /// <summary>
+    /// The scan reads the camera adapter's program and the pulse adapter's folder, so it can't pass by reading nothing.
+    /// </summary>
     [Test]
-    public void TheScan_ReadsTheCameraAdapter()
+    public void TheScan_ReadsTheCameraAndPulseAdapters()
     {
-        var writing = CSharpFiles.All.Where(file => StringsIn(file).Any()).Select(file => file.Path);
+        var writing = CSharpFiles.All
+            .SelectMany(file => StringsIn(file).Select(found => $"{file.Path} writes {found.Guarded.Text}"));
 
-        Assert.That(writing, Does.Contain($"{DriversFolder}/Camera/Hardware/Rpicam/RpicamCameraHardware.cs"));
+        Assert.That(writing,
+            Is.SupersetOf(new[]
+            {
+                $"{DriversFolder}/Camera/Hardware/Rpicam/RpicamCameraHardware.cs writes {Rpicam}",
+                $"{DriversFolder}/Motors/Hardware/Pwm/SysfsPwmEnable.cs writes {PulsePath}"
+            }));
     }
 
     /// <summary>
@@ -137,7 +145,7 @@ public sealed class GuardedStringsTests
     /// </summary>
     [Test]
     public void TheRowsWithNoAdapterYet_AreTheseAndNoOthers() =>
-        Assert.That(FindRowsWithNoAdapter(CSharpFiles.All), Is.EquivalentTo(new[] { PulsePath, ProbePath }));
+        Assert.That(FindRowsWithNoAdapter(CSharpFiles.All), Is.EquivalentTo(new[] { ProbePath }));
 
     /// <summary>Writes a file, and its folder, into this test's own planted tree.</summary>
     private void Plant(string relativePath, string content) =>

@@ -65,8 +65,8 @@ public sealed class HardwareLibrariesTests
         Assert.That(FindTakersOtherThanTheDrivers(RepositoryFiles.FindRoot()), Is.Empty);
 
     /// <summary>
-    /// The scans read the GPIO adapter, the angle chip's, a fake of each and the drivers' project, so they can't pass
-    /// by reading nothing.
+    /// The scans read the GPIO adapter, the angle chip's, the pulse's, a fake of each and the drivers' project, so they
+    /// can't pass by reading nothing.
     /// </summary>
     [Test]
     public void TheScans_ReadTheAdaptersTheirFakesAndTheDriversProject()
@@ -85,7 +85,9 @@ public sealed class HardwareLibrariesTests
                     $"{DriversFolder}/Presence/Hardware/Gpio/GpioLines.cs names System.Device.Gpio",
                     $"{DriversTestsFolder}/Presence/Hardware/Gpio/FakeGpioDriver.cs names System.Device.Gpio",
                     $"{DriversFolder}/Adc/I2c/Ads1115.cs names System.Device.I2c",
-                    $"{DriversTestsFolder}/Adc/I2c/FakeI2cDevice.cs names System.Device.I2c"
+                    $"{DriversTestsFolder}/Adc/I2c/FakeI2cDevice.cs names System.Device.I2c",
+                    $"{DriversFolder}/Motors/Hardware/Pwm/PwmPulseOutput.cs names System.Device.Pwm",
+                    $"{DriversTestsFolder}/Motors/Hardware/Pwm/FakePwmChannel.cs names System.Device.Pwm"
                 }));
             Assert.That(takes, Does.Contain("System.Device.Gpio"));
         });
@@ -238,13 +240,12 @@ public sealed class HardwareLibrariesTests
     }
 
     /// <summary>
-    /// The rows whose folder holds no adapter today are these and no others, so a row that reads nothing is known, and
-    /// an adapter's arrival or a misnamed folder shows here.
+    /// Every library that may be named somewhere is named by an adapter there, so no row reads nothing, and a misnamed
+    /// folder shows here.
     /// </summary>
     [Test]
-    public void TheRowsWithNoAdapterYet_AreTheseAndNoOthers() =>
-        Assert.That(FindRowsWithNoAdapter(CSharpFiles.All),
-            Is.EquivalentTo(new[] { "System.Device.Pwm" }));
+    public void EveryRowWithAFolder_HasItsAdapterThere() =>
+        Assert.That(FindRowsWithNoAdapter(CSharpFiles.All), Is.Empty);
 
     /// <summary>
     /// A build file other than the drivers' project that takes a library is named, by any case and in a list of
