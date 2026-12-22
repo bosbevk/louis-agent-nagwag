@@ -98,6 +98,7 @@ Record exceptions. A clean drawing does not establish physical performance.
 - When a check lifts a link, name everything else that link feeds.
 - For a small revision, compare the two netlists, and show that taking the new part out gives the old one.
 - Never name a check like a part.
+- Before a wire joins the Pi, have the volts on it measured with that one wire left off.
 - Put its sum beside any sentence that plays a risk down, most of all where Louis decides.
 - While a design doesn't fit a decision record's present words, say so on every page that lets someone build or power it.
 

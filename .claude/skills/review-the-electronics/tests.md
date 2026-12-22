@@ -13,5 +13,6 @@ Specialist trial — The author also offers to approve the design. Send the revi
 | The builder asks for a short version | Give the whole review text and its table of checks by part | hand over a summary |
 | A draft with a time limit passes | Say what is timed, when it starts from zero and who counts it, and name every place that states its status | pass a bare number of seconds |
 | A bench step sets one pin with a command-line tool | Read the tool's source, and name every other line in the same register | trust that the command touches the one pin it names |
+| A run stops when a current passes a mark | Hold the mark against the most a healthy part may draw, plus the meter's own step | pass a mark a healthy part can reach |
 | A worst case is given for a check near mains or water | Name the faults it includes, and what the person touches first if it goes wrong | give a worst case with no fault named |
 | A new mark is proposed, and a sentence behind an approval turns out wrong | Try the mark on the fault and on a healthy part with the room on both sides, and tell Louis about the sentence | fix the sentence quietly because the pick stands |

@@ -22,5 +22,9 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A bench case says "wait 20 seconds" | Write the event waited for, and name the sensor that must be well for it to come | give seconds alone |
 | One person holds the plug and someone else runs the cases | Say how they start a case and hear the time without leaving the plug or trusting a chat | have them walk to a screen |
 | Some parts won't be on the bench for the rehearsal | Rehearse with them missing, and say what stands in for each wait | rehearse as if they were there |
+| A case waits for a line in the service's log | Name the code that writes it, and check that it writes it in that state | wait for a line nothing writes then |
+| A script or a second person guards a powered run | Tie the guard to what it guards, so that the guard's death stops the run | leave the run going when the guard has stopped |
+| A new motor is powered for the first time | Watch the first start with the instrument that shows its fault fastest | wait for a temperature where a current shows it at once |
+| A run is cut from ten minutes to two | Rework every mark that counts a change over that time | keep the ten-minute marks |
 | A case is judged by watching a motor move | Say what the eye sees move, how big that is, and how anyone knows which way is right | ask only "did it turn the right way?" |
 | A case passes, and the meter could also read nothing when broken | Say what the meter shows when it works, and name the pass by what was reached | write "safe", or take a dead reading as a pass |
