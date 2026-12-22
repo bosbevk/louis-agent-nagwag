@@ -91,6 +91,13 @@ Trace each requirement to a drawing reference and a proposed bench observation w
 Where editable schematic sources exist, request an electrical rules check with the project settings.
 Record exceptions. A clean drawing does not establish physical performance.
 
+- Say of every figure whether it is a least, a most or a typical.
+- Say which check finds a fault that was there from the first day.
+- When a review corrects a figure, rework every row that used it.
+- When a check lifts a link, name everything else that link feeds.
+- For a small revision, compare the two netlists, and show that taking the new part out gives the old one.
+- Never name a check like a part.
+
 Name no signal so that it reads as the farm's armed state, the siren or the house relay. A net called `SIREN_EN` reads
 as the siren's own switch (decision records [0010][n0010] and [0014][n0014]), so call it for what it does on the board.
 A net may say relay where the board's own part is a relay. Grep the schematic for armed, siren, relay and disarm

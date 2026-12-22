@@ -29,6 +29,8 @@ Map an agreed goal to the parts responsible for delivering it.
    power cut mid-save, on a machine that can't save safely, and with a file an older version wrote. Each answer says
    whether the state is kept, reset or refused, who sees it, and what test proves it.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
+   Say from which moment an age counts, before or after the act.
+   When a wait is added, say which check and which act it sits between.
 8. For two sensors on one body, ask whether they disturb each other (the same band, the same power rail, the same
    view), and ask what each sees that the part it helps doesn't, since a sensor that points a part where to look must
    see more than that part already sees before it turns, and needs to reach no further than what wakes the device.
@@ -45,6 +47,7 @@ Map an agreed goal to the parts responsible for delivering it.
     A stored setting that is missing is a first start (step 6), and only a person writes a default that wakes the house
     less.
 11. Every heat sum names the state it is for and what runs in that state, read in the code.
+12. Before the pick, count the code lines of every file the design adds to, and the files in its folder.
 
 ## Checks
 

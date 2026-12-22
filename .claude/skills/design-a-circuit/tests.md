@@ -19,3 +19,4 @@ These jobs await real work with Louis.
 | The microphones' mute switch is read back by a GPIO pin | Supervise the read-back, so a cut wire reads as a fault, never as muted | read an open line as the mute being on |
 | A test of the over-temperature trip lowers the limit so it fires | Stage the input, a hot reading fed to the sensor, and read back the cutoff, and make the driver prove at each start that it opens | prove a protection by changing its bound |
 | A bench script sets the line the service drives | Make the by-hand tool read the line only | let a by-hand tool write a line the service owns |
+| A review corrected one figure in the draft | Rework every row that used it, and say whether each figure is a least, a most or a typical | change only the row the review named |

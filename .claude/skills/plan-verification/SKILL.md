@@ -26,6 +26,10 @@ Choose evidence that could disprove each requirement.
    merge can loosen a clause one draft held.
 7. Check that each test's ports and fakes exist at its own step, in the code or an earlier step. A hand read on the
    bench never asks for a line, port or sound card that the driver under test holds.
+8. When a later step adds a second protection, go through each earlier planted mistake again: the new one may hide it.
+9. Make each limit on time say what it counts: moving, holding, or power on.
+10. Check that a run made to fail on purpose really creates the fault.
+11. Set each mark well under the largest effect the fault could have.
 
 ## Checks
 

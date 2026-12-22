@@ -33,6 +33,13 @@ in from the bench:
 - How it behaves at power-up, before the code has set the pin.
 - What the line reads when the part behind it is dead, and what notices.
 
+## Times and driven lines
+
+- Give each powered case its own time with the power in, worked out from its waits.
+- Check that what an instrument reads exists at the moment the case runs.
+- For each line we drive, write down the shortest high and the shortest low the part behind it needs.
+- Where a protection counts from an act, note the time before the act.
+
 ## Bench and live-driver evidence is committed, one folder per run
 
 Louis, 2026-12-21: "all testting photos and results must be put in a folder structured and commited".

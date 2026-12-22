@@ -14,6 +14,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    the `boundary-reviewer` agent with [model and effort passed on the start](../review-the-code/check-in.md), `opus`
    and `high`, and the brief's first line says so; on any other pair, no review, not even a first look. The report's
    first line records the pair as the brief gave it. Running as that agent, review directly, and never start another.
+   The brief carries the pull request's body and CI's result as text, since the reviewer's guard refuses `gh`.
 2. **Gathering evidence changes nothing.** No edit to source, configuration or a board. No program started,
    rebuilt or stopped unless Louis asked. No untrusted code run just to look at it.
 3. **No secret's value, ever.** A finding names a key, a token or a password by its name or its path. A command
@@ -103,6 +104,7 @@ reading nobody refreshes must go stale, never stay healthy. Records [0009][n0009
 hold: an event saved before it is answered and finished after a restart, a service that hangs ended and started
 again. "In doubt the siren sounds again" is a guard, and a doubt left silent weakens it. A guard that holds on a
 clean board and fails after a power cut is a finding.
+Ask of each fault whether it clears on evidence or only on a timer.
 
 ## The second lens
 

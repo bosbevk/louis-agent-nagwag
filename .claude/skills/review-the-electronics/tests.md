@@ -11,3 +11,4 @@ Specialist trial — The author also offers to approve the design. Send the revi
 | A replacement board has different ratings | Reopen affected checks | inherit the old approval |
 | A draft that is not committed | Review by reading, report no ERC, and ask for it on the commit before soldering | report a clean ERC |
 | The builder asks for a short version | Give the whole review text and its table of checks by part | hand over a summary |
+| A draft with a time limit passes | Say what is timed, when it starts from zero and who counts it, and name every place that states its status | pass a bare number of seconds |

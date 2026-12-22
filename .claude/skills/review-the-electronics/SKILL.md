@@ -40,6 +40,9 @@ The electronics reviewer reviews a circuit drafted with /design-a-circuit. If as
 
 List each interface, source, expected range, margin and unresolved risk. Separate design review from measured results.
 
+- For every time limit, name what is timed, when it starts again from zero, and who counts it.
+- When a review passes a draft, name every place that states the draft's status.
+
 End the review with a table of which check depends on which part: one row for each check, naming the part it rests on, such as a resistor, a regulator or a connector. When a part is swapped, the rows that name it are reopened and no others are assumed still true.
 
 ## Handing it over

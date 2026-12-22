@@ -27,12 +27,14 @@ Design or correct a printed part and verify fit. Record the result in the existi
 1. Read current maker drawings and filament guidance online. Record links, dates, installation conditions and material limits. Exclude PLA outdoors.
    Before using a bought part's drawing, compare it with the page and photos of the shop that sells the one fitted.
    What stands at its corners and edges matters as much as its outline.
+   Say where the person stands and where the table's edge is.
 2. Name dimensions in the OpenSCAD model. Combine mating tolerances, measured printer error and assembly clearance. Check wall thickness, tool access, load and orientation.
    A printed hole comes out smaller than drawn, an upright one (its axis upright) more than a sideways one. Take each
    pilot from a source for that filament and direction, quote what the source means by "vertical", and measure on a
    sample. Ask which filament the test print uses. A fit in another filament can show the layout, assembly order and
    tool access, not that the final filament's holes and tight fits are right. Size for the final filament unless Louis
    says otherwise (Louis, 2026-12-22: "it is just for test leave it ASA sizes").
+   Where a page gives a range for two or more sizes, check them at their worst ends together.
    Read the printer's build volume from `hardware/` where it is recorded; where it isn't, ask, never assume one.
 3. Check the model, not its picture. Measure each overlap's true depth. Sweep each moving part through its whole range,
    and a moving pair together, as two gears turning. Slide each part out along its path, and prove the path a captive
@@ -43,6 +45,8 @@ Design or correct a printed part and verify fit. Record the result in the existi
    it as a collision. Freeze the source before the final check run, and name the revision the run read.
    A check that gains a rule is first run on a known-bad part and a known-good one, so it is seen to fail and to pass.
    Read a changed checker's diff, and do one short run before a long one.
+   A check fails on any OpenSCAD `ERROR` or `WARNING` line, not only on its exit code.
+   Trace each tie's whole path against every bought part as fitted.
 4. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
    Where a bought board's holes leave no slack round the screw, print a small hole-spacing piece before the whole
    part, since a model that matches the shop's size can't show that the size is wrong.
