@@ -191,6 +191,62 @@ public class OverdueCallsTests
         });
     }
 
+    /// <summary>
+    /// A caller let go by a timer that fired a tick early, by the steady time, leaves no gap behind it, whichever way
+    /// it waits: a call for the parts is refused at once without reaching the driver.
+    /// </summary>
+    [TestCase(OnCancellation)]
+    [TestCase(WhenTheCallEnds)]
+    public async Task ACallerLetGoByAnEarlyTimer_LeavesTheCallsPartsFenced(CallerRelease release)
+    {
+        var reached = false;
+        var refused = new CallRefusedWhileOverdueHoles("radar, heat_sensor");
+        _hold.Hold();
+        var running = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, release, CancellationToken.None);
+
+        _clock.Drift(-Tick);
+        _clock.Advance(Deadline);
+        var letGo = await FailureOfAsync(running);
+        var refusal = await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromResult(reached = true), Deadline,
+            release, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(letGo, Is.TypeOf<DriverTimedOutException>());
+            Assert.That(reached, Is.False,
+                "The driver was reached while the call its caller was let go from still ran.");
+            Assert.That(refusal?.Message,
+                Is.EqualTo(MessageText.Format(TimedOutMessage.CallRefusedWhileOverdue, refused)));
+        });
+    }
+
+    /// <summary>
+    /// A timer that hasn't fired yet, though the deadline has passed on the steady time, holds nothing open: the first
+    /// caller still waits, and a call for the parts is refused without reaching the driver.
+    /// </summary>
+    [Test]
+    public async Task ATimerThatFiresLate_StillFencesAtTheDeadline()
+    {
+        var reached = false;
+        var refused = new CallRefusedWhileOverdueHoles("radar, heat_sensor");
+        _hold.Hold();
+        var running = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, OnCancellation,
+            CancellationToken.None);
+
+        _clock.Drift(Deadline);
+        var refusal = await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromResult(reached = true), Deadline,
+            OnCancellation, CancellationToken.None));
+        var stillWaiting = !running.IsCompleted;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stillWaiting, Is.True, "The first caller was let go, so its timer wasn't late.");
+            Assert.That(reached, Is.False, "The driver was reached past the first call's deadline.");
+            Assert.That(refusal?.Message,
+                Is.EqualTo(MessageText.Format(TimedOutMessage.CallRefusedWhileOverdue, refused)));
+        });
+    }
+
     /// <summary>Once the overdue call ends, the next call for its parts reaches the driver again.</summary>
     [Test]
     public async Task OnceTheOverdueCallEnds_TheNextCallReachesTheDriver()

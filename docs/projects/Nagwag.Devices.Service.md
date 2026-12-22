@@ -758,16 +758,22 @@ while the call goes on behind them. A camera call holds the camera itself, throu
 callers, the pan and tilt, the picture, the scene read and the controller's turn, ask `WhenTheCallEnds`: the
 cancellation still reaches the driver, but the caller waits for the driver's call to end, its deadline at most, and
 only then frees the camera. So the camera is never freed, and never taken by the next job, while its driver is still
-inside a call, and a driver's failure as it stops still reaches its caller. A call still running past its deadline
-fences its parts: any other call with a deadline for one of them is refused at once, with the same exception, without
-reaching the driver, while calls for other parts run as usual. Whether a call is past its deadline is measured on the
-clock's steady time, never the time of day, which can jump when the device's clock is set right: a jump forward would
-refuse a call for nothing, and a jump back would let one through to a driver still busy. The call is left to end on
-its own; it is logged once as a warning when it misses its deadline and once when it finally ends, as information or,
-when it ends in a failure, as a warning with its words cleaned by `DiagnosticText`, and a refusal logs nothing. A
-`PartFailedException` it ends in still marks its part down with the driver's own reason, though the caller has long
-left. Once it has ended, its parts are reached again. Calls without a deadline never ask the fence, so the lights'
-inhibit at the stop still runs while a check of the lights is overdue.
+inside a call, and a driver's failure as it stops still reaches its caller.
+
+A call that misses its deadline and still runs fences its parts: any other call with a deadline for one of them is
+refused at once, with the same exception, without reaching the driver, while calls for other parts run as usual. The
+fence closes the moment the call's caller is let go at the deadline, or the moment the deadline has passed on the
+clock's steady time, whichever comes first. It takes both because the caller is let go by a timer, and a timer can
+fire a fraction early or late by the steady time: early, the steady time alone would leave a gap in which a new call
+reaches a driver still busy, and late, the timer alone would. The time of day is never asked, since it can jump when
+the device's clock is set right: a jump forward would refuse a call for nothing, and a jump back would let one through
+to a driver still busy.
+
+The call is left to end on its own; it is logged once as a warning when it misses its deadline and once when it
+finally ends, as information or, when it ends in a failure, as a warning with its words cleaned by `DiagnosticText`,
+and a refusal logs nothing. A `PartFailedException` it ends in still marks its part down with the driver's own reason,
+though the caller has long left. Once it has ended, its parts are reached again. Calls without a deadline never ask
+the fence, so the lights' inhibit at the stop still runs while a check of the lights is overdue.
 
 When a call with a deadline misses it or is refused, `PartCalls` marks each of its parts down, unavailable as
 `driver_timed_out`, and throws the exception on. That is a plain mark-down, versioned like any other, never the hold
@@ -1564,7 +1570,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/Parts/` | `KnownParts`, the register's memory of each part, its health, its version, whether it answered and whether it is held, with `Apply(answers, asked, holding)` answering each `PartChange`; and `PartChange`, a part's health before and after, whose `IsWorthALine` leaves out a part's first ok |
 | `Health/TimedOut/TimedOutParts.cs` | The parts whose driver missed its qualification's deadline, `Hold(part)` and `Holds(part)`, never lifted, and `HealthOf(part)`, unavailable as `driver_timed_out` |
 | `Health/TimedOut/CallerRelease.cs` | When a caller that cancels is let go of a call with a deadline: `OnCancellation`, at once, for presence and health, or `WhenTheCallEnds`, once the driver's call ends, its deadline at most, for the camera's callers, which hold the camera for the call |
-| `Health/TimedOut/OverdueCalls.cs` | Runs a driver's call within a deadline on the device's clock, on a thread of its own with a token cancelled at the deadline or with the caller: the caller let go at the deadline with a `DriverTimedOutException`, and on its own cancellation at once or once the call ends, as its `CallerRelease` asks, a driver's own timeout or fault within it given back as itself, a call still running past its deadline fencing its parts so a call with a deadline for one of them is refused until it ends, and each overdue call logged once at its deadline and once at its end |
+| `Health/TimedOut/OverdueCalls.cs` | Runs a driver's call within a deadline on the device's clock, on a thread of its own with a token cancelled at the deadline or with the caller: the caller let go at the deadline with a `DriverTimedOutException`, and on its own cancellation at once or once the call ends, as its `CallerRelease` asks, a driver's own timeout or fault within it given back as itself, a call still running once its caller was let go at the deadline or the deadline has passed fencing its parts so a call with a deadline for one of them is refused until it ends, and each overdue call logged once at its deadline and once at its end |
 | `Health/TimedOut/BoundedHealthCheck.cs` | A driver's health check held to `Health:CheckDeadline` through `OverdueCalls`, wrapped around each driver only as the builder hands the register its sources, so a driver's qualification is untouched |
 | `Health/Trust/` | `PartTrust`, a part's health, whether its health check sees it and its trust version at one moment, trusted while ok and seen, whose `HeldUntil(after)` says a reading taken between two snapshots counts; and `TrustVersions`, each part's trust as last looked at and a version that rises each time it changes, which only the register calls, under its lock |
 | `Health/Monitoring/MonitoringState.cs` | What each `MonitoringKind` can't see, each part on its own, and each driver's newest health check, by its place in the register's list: `CheckStarted`, `IsNewestCheck`, `Mark(kind, parts, seen)` and `MarkSeenOnly(kind, parts, seen)`, which sees some of a driver's parts and not the rest in one step, each answering whether it changed any, `Sees(kind, part)`, whether one way of watching can see a part now, and `Faults()`, a copy in kind order with the parts in the inventory's; it holds no lock, and only the register calls it, under its own |
@@ -1908,21 +1914,23 @@ comes back; that a hung call lets its caller go at the deadline and not a tick b
 cancelled; that while it runs past it a call for one of its parts is refused without reaching the driver and a call for
 another part runs, while a call still within its deadline fences nothing; that the time of day jumping an hour forward
 fences no call within its deadline, and jumping an hour back keeps an overdue call's parts fenced, on `SteppedClock`,
-in the tests' `Clocks/`, whose time of day jumps while its steady time and its timers run on; that once it ends calls
-reach the driver again; that a driver blocking its caller's thread still lets the caller go; that the caller's
-cancellation, asked to let it go `OnCancellation`, ends its wait at once and the call still fences; that a caller held
-`WhenTheCallEnds` who cancels passes the cancellation on to the driver at once, waits on while a driver deaf to it is
-still in the call and is given its answer, and is let go at the deadline and not a tick before when the driver ignores
-the cancellation; that a driver's own timeout and fault come back as themselves, unfenced; and that an overdue call
-is logged once at its deadline and once at its end, a late failure with its words cleaned, never once per refusal.
-`BoundedHealthCheckTests`, over `HangingDriver`, holds that one hung check ends the refresh at its
-deadline with every other driver answered and its parts as they stood and unseen, that two hung checks end it at one
-deadline, not two, that the abandoned check's late answer changes nothing, and that a driver still overdue isn't asked
-again until its check ends. `HungPresenceTests` runs the whole service as built, with a presence sensor that hangs: the
-presence tool is answered as failed at its deadline, never "ask again" though its sensors bring Fault, the next call is
-refused at the gate naming `driver_timed_out`, and the thermal sensor, the camera and a refresh still answer; a hung
-presence check ends its refresh at the check's deadline; and a deadline of nothing for either setting stops the start,
-naming the key. `CameraDeadlineTests`, in `Camera/`, puts
+in the tests' `Clocks/`, whose time of day jumps while its steady time and its timers run on; that a caller let go by a
+timer a tick early by the steady time, whichever way it waits, leaves the parts fenced behind it, and that a timer that
+hasn't fired though the deadline has passed fences them too while the first caller still waits, both on the same clock,
+whose steady time can drift from its timers; that once it ends calls reach the driver again; that a driver blocking its
+caller's thread still lets the caller go; that the caller's cancellation, asked to let it go `OnCancellation`, ends its
+wait at once and the call still fences; that a caller held `WhenTheCallEnds` who cancels passes the cancellation on to
+the driver at once, waits on while a driver deaf to it is still in the call and is given its answer, and is let go at
+the deadline and not a tick before when the driver ignores the cancellation; that a driver's own timeout and fault come
+back as themselves, unfenced; and that an overdue call is logged once at its deadline and once at its end, a late
+failure with its words cleaned, never once per refusal. `BoundedHealthCheckTests`, over `HangingDriver`, holds that one
+hung check ends the refresh at its deadline with every other driver answered and its parts as they stood and unseen,
+that two hung checks end it at one deadline, not two, that the abandoned check's late answer changes nothing, and that
+a driver still overdue isn't asked again until its check ends. `HungPresenceTests` runs the whole service as built,
+with a presence sensor that hangs: the presence tool is answered as failed at its deadline, never "ask again" though
+its sensors bring Fault, the next call is refused at the gate naming `driver_timed_out`, and the thermal sensor, the
+camera and a refresh still answer; a hung presence check ends its refresh at the check's deadline; and a deadline of
+nothing for either setting stops the start, naming the key. `CameraDeadlineTests`, in `Camera/`, puts
 every caller of the camera together by hand over `HangingCamera`, a camera whose every call hangs deaf to its token
 until the test lets it go, with its health check held to its deadline over the same `OverdueCalls`. It holds that
 each caller, the pan, the picture, the scene read, the controller's turn, the qualification and the stop, answers at

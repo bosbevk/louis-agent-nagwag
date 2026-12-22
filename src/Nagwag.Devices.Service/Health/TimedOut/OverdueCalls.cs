@@ -39,9 +39,9 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
         var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         var running = Task.Run(() => call(linked.Token), CancellationToken.None);
         var watch = running.WaitAsync(deadline, time, CancellationToken.None);
-        var flight = new Flight(parts, startedAt, deadline, running);
+        var flight = new Flight(parts, startedAt, deadline, running, watch);
         Fly(flight);
-        _ = KeepAsync(flight, watch, deadline, [timer, linked]);
+        _ = KeepAsync(flight, [timer, linked]);
 
         // The caller's cancellation reaches the driver through its token either way; a caller held to the call's end
         // waits for the driver to stop, the deadline at the latest, so what it holds for the call is never freed while
@@ -67,17 +67,17 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
     /// Waits out the call behind its caller: logs it once at the deadline it missed and once as it ends, then lets
     /// its parts be reached again and lets its token sources go.
     /// </summary>
-    private async Task KeepAsync(Flight flight, Task watch, TimeSpan deadline, CancellationTokenSource[] sources)
+    private async Task KeepAsync(Flight flight, CancellationTokenSource[] sources)
     {
         try
         {
-            await watch.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            if (watch.Exception?.InnerException is not TimeoutException timeout ||
+            await flight.Watch.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (flight.Watch.Exception?.InnerException is not TimeoutException timeout ||
                 !MissedDeadline(timeout, flight.Running))
                 return;
 
             var named = HealthLines.Named(flight.Parts);
-            var timedOut = new CallTimedOutHoles(named, deadline);
+            var timedOut = new CallTimedOutHoles(named, flight.Deadline);
             logger.LogWarning("{TimedOut}", MessageText.Format(TimedOutMessage.CallTimedOut, timedOut));
             await flight.Running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             LogEnd(flight.Running, named);
@@ -133,12 +133,24 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
     }
 
     /// <summary>
-    /// A call under way: the parts it is for, the clock's timestamp as it started, its deadline, and the driver's work.
+    /// A call under way: the parts it is for, the clock's timestamp as it started, its deadline, the driver's work, and
+    /// the watch that lets its caller go.
     /// </summary>
-    private sealed record Flight(IReadOnlyList<DevicePart> Parts, long StartedAt, TimeSpan Deadline, Task Running)
+    private sealed record Flight(
+        IReadOnlyList<DevicePart> Parts,
+        long StartedAt,
+        TimeSpan Deadline,
+        Task Running,
+        Task Watch)
     {
-        /// <summary>Whether the call still runs with its whole deadline gone.</summary>
-        public bool IsOverdue(TimeProvider time) =>
-            !Running.IsCompleted && time.GetElapsedTime(StartedAt) >= Deadline;
+        /// <summary>Whether the call still runs once its caller was let go, or its whole deadline is gone.</summary>
+        public bool IsOverdue(TimeProvider time)
+        {
+            // The timer behind the watch can fire a little early or late by the steady time, so the first of the two to
+            // say the deadline has come counts. They are asked before the driver's work: a watch that ended because the
+            // work did then finds it ended, so a call that answered in time never fences.
+            var deadlineCame = Watch.IsCompleted || time.GetElapsedTime(StartedAt) >= Deadline;
+            return deadlineCame && !Running.IsCompleted;
+        }
     }
 }
