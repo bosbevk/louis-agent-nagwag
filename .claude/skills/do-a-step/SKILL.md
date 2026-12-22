@@ -74,7 +74,8 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    (N2.2.1.2.4's L1). A check of a guarantee that already holds (a cross-check, a contract, a pin) can't fail against
    today's code: seed the defect in the tree with Edit, name its red output, and revert it, or prove it on a
    changed copy in your own scratchpad folder, made to fail, then remove the copy. Plant and revert a seeded defect
-   as whole lines, mark it with one word, and grep for that word after each revert. A rules test the repository
+   as whole lines, mark it with one word, and grep for that word after each revert. After the last revert, a file you
+   touched only to plant in shows no line in `git status`. A rules test the repository
    already passes is proved red by stubbing its readers to find nothing, so its planted cases and self-check fail;
    with no code to stub, prove each planted case by an exact expected list, a passing case beside each failing one
    (`AgentPointerTests`). Code on its own thread (`Task.Run`): move a `FakeTimeProvider` one tick short of the
