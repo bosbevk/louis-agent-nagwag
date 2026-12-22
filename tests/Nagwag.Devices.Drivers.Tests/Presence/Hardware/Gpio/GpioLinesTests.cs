@@ -229,6 +229,15 @@ public sealed class GpioLinesTests
         });
     }
 
+    /// <summary>The board's lines fill the lines' port, which the pretend lines fill too.</summary>
+    [Test]
+    public void TheBoardsLines_FillTheLinesPort()
+    {
+        using var lines = LinesOn(new FakeGpioDriver());
+
+        Assert.That(lines, Is.InstanceOf<ISensorLines>());
+    }
+
     /// <summary>A read refused, in the library's words, because the pin can't take the pull-up.</summary>
     private static IResolveConstraint Refused() =>
         Throws.InvalidOperationException.With.Message.Contains("does not support mode InputPullUp");

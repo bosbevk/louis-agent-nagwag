@@ -1,6 +1,12 @@
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Control.Presence;
+using Nagwag.Devices.Service.Messages.Control;
+using Nagwag.Devices.Service.Messages.Control.Holes.Presence;
 using Nagwag.Devices.Service.Presence;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
@@ -11,7 +17,7 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence;
 /// The sampler keeps only the halves of presence trusted from before the read to after it. A half that is down is no
 /// evidence either way: what it still says can't wake the camera or keep a visit going, while the other half,
 /// healthy, still can. The heat sensor alone never ends a visit, and presence never finishes an event or ends the
-/// alert.
+/// alert. Each change it hears is one line on the log, naming the change, the state and what each half said.
 /// </summary>
 public class PresenceSamplerTests
 {
@@ -209,6 +215,113 @@ public class PresenceSamplerTests
             Assert.That(_rig.Ledger.Causes.Holds(visit), Is.True);
             Assert.That(_rig.Ledger.Find(visit)!.IsFinished, Is.False);
         });
+    }
+
+    /// <summary>A change travels on the log by its wire name.</summary>
+    [TestCase(PresenceChange.Sensed, "sensed")]
+    [TestCase(PresenceChange.Gone, "gone")]
+    [TestCase(PresenceChange.InZone, "in_zone")]
+    [TestCase(PresenceChange.Left, "left")]
+    public void AChange_HasItsWireName(PresenceChange change, string name) =>
+        Assert.That(change.Wire(), Is.EqualTo(name));
+
+    /// <summary>What a half said travels on the log by its wire name.</summary>
+    [TestCase(HalfEvidence.Seen, "seen")]
+    [TestCase(HalfEvidence.NotSeen, "not_seen")]
+    [TestCase(HalfEvidence.NotCounted, "not_counted")]
+    public void AHalfsWord_HasItsWireName(HalfEvidence said, string name) =>
+        Assert.That(said.Wire(), Is.EqualTo(name));
+
+    /// <summary>A radar that detects is seen, one that doesn't is not seen, and one not kept is not counted.</summary>
+    [TestCase(true, HalfEvidence.Seen)]
+    [TestCase(false, HalfEvidence.NotSeen)]
+    [TestCase(null, HalfEvidence.NotCounted)]
+    public void TheRadarsHalf_SaysWhatItsReadingSaid(bool? detected, HalfEvidence said)
+    {
+        RadarReading? radar = detected is { } sensed ? new RadarReading(sensed, 2) : null;
+
+        Assert.That(HalfEvidences.Of(radar), Is.EqualTo(said));
+    }
+
+    /// <summary>A heat sensor feeling someone is seen, feeling nobody not seen, and not kept not counted.</summary>
+    [TestCase(true, HalfEvidence.Seen)]
+    [TestCase(false, HalfEvidence.NotSeen)]
+    [TestCase(null, HalfEvidence.NotCounted)]
+    public void TheHeatSensorsHalf_SaysWhatItsReadingSaid(bool? detected, HalfEvidence said)
+    {
+        HeatReading? heat = detected is { } felt ? new HeatReading(felt) : null;
+
+        Assert.That(HalfEvidences.Of(heat), Is.EqualTo(said));
+    }
+
+    /// <summary>
+    /// Someone close, sensed in Watching, is two changes in one reading, sensed and in the zone, and each is one line
+    /// naming Watching, the radar seen and the heat sensor not seen.
+    /// </summary>
+    [Test]
+    public async Task ASighting_WritesOneLinePerChange_NamingTheStateAndBothHalves()
+    {
+        await _rig.StartWatchingAsync();
+        var before = _rig.SamplerLogger.Lines.Count;
+
+        await _rig.SenseUntilAsync(Radar(1), Detection);
+        await UntilLinesAsync(before + 2);
+
+        var written = _rig.SamplerLogger.Lines.Skip(before).Select(line => line.Text).Take(2);
+        Assert.That(written,
+            Is.EqualTo(new[]
+            {
+                ChangeLine("sensed", Watching, "seen", "not_seen"),
+                ChangeLine("in_zone", Watching, "seen", "not_seen")
+            }));
+    }
+
+    /// <summary>
+    /// Someone sensed a few metres away is one line in Watching and one in Detection, which hears it again; readings
+    /// that go on saying the same thing there write no more. A quiet case: it holds only while nothing is written.
+    /// </summary>
+    [Test]
+    public async Task ReadingsThatChangeNothing_WriteNoLine()
+    {
+        await _rig.StartWatchingAsync();
+        var before = _rig.SamplerLogger.Lines.Count;
+        await _rig.SenseUntilAsync(Radar(4), Detection);
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+        await UntilLinesAsync(before + 2);
+        var settled = _rig.SamplerLogger.Lines.Count;
+
+        await _rig.PassTimeAsync(TimeSpan.FromSeconds(5));
+
+        Assert.That(_rig.SamplerLogger.Lines.Skip(settled), Is.Empty);
+    }
+
+    /// <summary>A half the register holds down is named as not counted on the line its other half wrote.</summary>
+    [Test]
+    public async Task AHalfDown_IsNamedNotCounted()
+    {
+        await _rig.StartWatchingAsync();
+        _rig.Register.MarkDown(DevicePart.Radar, RadarDown);
+        var before = _rig.SamplerLogger.Lines.Count;
+
+        await _rig.WakeAsync(Warmth());
+        await UntilLinesAsync(before + 1);
+
+        Assert.That(_rig.SamplerLogger.Lines.Skip(before).Select(line => line.Text).FirstOrDefault(),
+            Is.EqualTo(ChangeLine("sensed", Watching, "not_counted", "seen")));
+    }
+
+    /// <summary>
+    /// Waits, in real time and bounded, until the sampler has written this many lines: it queues a change before it
+    /// writes the change's line, so the camera can turn before the line is there.
+    /// </summary>
+    private Task UntilLinesAsync(int count) =>
+        UntilAsync(() => _rig.SamplerLogger.Lines.Count >= count, $"Line {count} of the sampler's log");
+
+    /// <summary>The change line the log should hold for these words.</summary>
+    private static string ChangeLine(string change, OperatingState state, string radar, string heatSensor)
+    {
+        var changed = new PresenceChangedHoles(change, state, radar, heatSensor);
+        return MessageText.Format(ControllerMessage.PresenceChanged, changed);
     }
 
     /// <summary>A visit the board accepted and confirmed, its visitor still a few metres away.</summary>

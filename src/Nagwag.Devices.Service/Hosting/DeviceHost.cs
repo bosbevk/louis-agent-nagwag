@@ -3,6 +3,8 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Nagwag.Devices.Service.Guards;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Hosting.Composition;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Lights;
@@ -19,9 +21,16 @@ namespace Nagwag.Devices.Service.Hosting;
 public sealed class DeviceHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
+    private readonly FittedComposition? _composition;
 
-    /// <summary>The host around the web app its builder made.</summary>
-    internal DeviceHost(WebApplication app) => _app = app;
+    /// <summary>
+    /// The host around the web app its builder made, and how the device was put together, when its builder was told.
+    /// </summary>
+    internal DeviceHost(WebApplication app, FittedComposition? composition)
+    {
+        _app = app;
+        _composition = composition;
+    }
 
     /// <summary>
     /// The service's own container, where a test finds its server. A program using the service can't reach it, so
@@ -48,6 +57,10 @@ public sealed class DeviceHost : IAsyncDisposable
             // a request get past the gate and the camera start its work. A stop of the program ends the wait.
             var stopping = _app.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
             using var start = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stopping);
+            // Whoever runs the device hears which of its parts are pretend before any is qualified; a device put
+            // together by hand, with no composition, says nothing of it.
+            if (_composition is { } composition)
+                LogPretendParts(composition);
             await QualifyAsync(start.Token);
             _app.Services.GetRequiredService<StartupSignal>().Open();
             return;
@@ -92,6 +105,20 @@ public sealed class DeviceHost : IAsyncDisposable
 
     /// <summary>Stops the service if it runs, and lets its server go.</summary>
     public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    /// <summary>Tells whoever runs the device, once, which of its parts are pretend, or that none is.</summary>
+    private void LogPretendParts(FittedComposition composition)
+    {
+        var logger = _app.Services.GetRequiredService<ILogger<DeviceHost>>();
+        if (composition.PretendParts.Count == 0)
+        {
+            logger.LogInformation("{Started}", MessageText.Template(DeviceServiceStartMessage.NoPartsPretend));
+            return;
+        }
+
+        var pretend = new PartsPretendHoles(HealthLines.Named(composition.PretendParts));
+        logger.LogInformation("{Started}", MessageText.Format(DeviceServiceStartMessage.PartsPretend, pretend));
+    }
 
     /// <summary>
     /// Qualifies the drivers. A start that fails here, a stop of the program included, stops the app first and then

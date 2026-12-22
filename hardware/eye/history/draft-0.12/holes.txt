@@ -1,0 +1,35 @@
+The holes of the version without brass inserts, measured by rays in the exported pieces of draft 0.12: a model, not a print.
+Thread is from past the 0.3 lead-in to the listed screw's tip. Every size in mm.
+Pi bracket                 wide 2.20..2.20  deep 4.6  thread 3.30  past the tip 1.0  behind over 20  thinnest round it 2.60
+Pi standoff, 6 long        wide 2.45..2.45  deep 6.0  thread 4.30  past the tip 1.4  behind 3.0  thinnest round it 1.76
+air holder x8              wide 2.45..2.45  deep 5.8  thread 4.90  past the tip 0.6  behind 8.97  thinnest round it 2.47
+camera carrier x8          wide 2.45..2.45  deep 5.8  thread 4.70  past the tip 0.8  behind 8.47  thinnest round it 2.47
+camera carrier x8          wide 2.45..2.45  deep 5.8  thread 4.70  past the tip 0.8  behind 8.8  thinnest round it 2.47
+camera cover on carrier    wide 2.45..2.45  deep 4.1  thread 3.60  past the tip 0.2  behind 0.6  thinnest round it 2.02
+cap                        wide 2.44..2.44  deep 7.6  thread 5.70  past the tip 1.6  behind 4.4  thinnest round it 2.46
+cap                        wide 2.45..2.45  deep 7.6  thread 5.70  past the tip 1.6  behind 4.4  thinnest round it 2.46
+cap                        wide 2.45..2.45  deep 7.6  thread 5.70  past the tip 1.6  behind 4.42  thinnest round it 2.46
+closing the ball x20       wide 2.45..2.45  deep 5.6  thread 4.20  past the tip 1.1  behind 8.4  thinnest round it 1.77
+comb x8                    wide 2.45..2.45  deep 5.8  thread 4.70  past the tip 0.8  behind 7.6  thinnest round it 2.47
+joint carrier              wide 2.45..2.45  deep through  thread 3.70  past the tip open  behind -  thinnest round it 2.47
+light board in its tray    wide 2.45..2.45  deep through  thread 4.10  past the tip open  behind -  thinnest round it 2.06
+light tray                 wide 2.20..2.20  deep 4.6  thread 3.30  past the tip 1.0  behind 8.65  thinnest round it 2.60
+light tray                 wide 2.20..2.20  deep 4.6  thread 3.30  past the tip 1.0  behind 8.7  thinnest round it 2.60
+nodding motor x8           wide 2.20..2.20  deep through  thread 3.90  past the tip open  behind -  thinnest round it 2.60
+pin flange                 wide 2.20..2.20  deep 4.2  thread 3.00  past the tip 0.9  behind 1.49  thinnest round it 2.22
+pin flange                 wide 2.20..2.20  deep 4.2  thread 3.00  past the tip 0.9  behind 1.49  thinnest round it 2.53
+pin flange                 wide 2.20..2.20  deep 4.2  thread 3.00  past the tip 0.9  behind 1.5  thinnest round it 2.23
+pin flange                 wide 2.20..2.20  deep 4.2  thread 3.00  past the tip 0.9  behind 1.5  thinnest round it 2.53
+power board in its tray    wide 2.45..2.45  deep through  thread 4.10  past the tip open  behind -  thinnest round it 2.06
+power tray                 wide 2.20..2.20  deep 4.6  thread 3.30  past the tip 1.0  behind over 20  thinnest round it 2.60
+radar holder x8            wide 2.20..2.20  deep 5.6  thread 4.50  past the tip 0.8  behind 11.47  thinnest round it 2.60
+radar holder x8            wide 2.20..2.20  deep 5.6  thread 4.50  past the tip 0.8  behind 11.52  thinnest round it 2.60
+seam                       wide 2.20..2.20  deep 4.6  thread 3.70  past the tip 0.6  behind 1.4  thinnest round it 1.91
+speaker holder             wide 2.20..2.20  deep 4.6  thread 3.50  past the tip 0.8  behind 7.5  thinnest round it 2.60
+thermal holder             wide 2.45..2.45  deep 4.6  thread 3.30  past the tip 1.0  behind 13.5  thinnest round it 2.47
+Bench stands, the same in both versions:
+bench_board_light x6       wide 2.45..2.45  deep 10.0  thread 3.30  past the tip 6.4  behind 11.0  thinnest round it 2.46
+bench_board_light x6       wide 2.45..2.45  deep 10.0  thread 3.30  past the tip 6.4  behind 5.0  thinnest round it 2.46
+bench_board_power x6       wide 2.45..2.45  deep 10.0  thread 3.30  past the tip 6.4  behind 11.0  thinnest round it 2.46
+bench_pi x6                wide 2.45..2.45  deep 10.0  thread 3.30  past the tip 6.4  behind 11.0  thinnest round it 2.46
+bench_radar x8             wide 2.20..2.20  deep 18.0  thread 4.50  past the tip 13.2  behind over 20  thinnest round it 2.58

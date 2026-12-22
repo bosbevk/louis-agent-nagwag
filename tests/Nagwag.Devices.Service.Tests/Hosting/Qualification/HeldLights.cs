@@ -11,6 +11,10 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Qualification;
 internal sealed class HeldLights : IInfraredLights, IQualifies
 {
     private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private readonly TaskCompletionSource _qualificationBegan =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private readonly Lock _gate = new();
     private readonly List<string> _asked = [];
 
@@ -31,6 +35,12 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
         }
     }
 
+    /// <summary>
+    /// Ends once the lights were asked to qualify, so a test can move the clock only after an attempt the start
+    /// begins on a thread of its own has really begun.
+    /// </summary>
+    public Task QualificationBegan => _qualificationBegan.Task;
+
     /// <summary>The token the last qualification was given.</summary>
     public CancellationToken QualificationToken { get; private set; }
 
@@ -48,6 +58,7 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
     {
         QualificationToken = cancellationToken;
         Note("qualify");
+        _qualificationBegan.TrySetResult();
 
         // A blocking driver gives nothing back to its caller until the test releases it.
         if (BlocksItsThread)

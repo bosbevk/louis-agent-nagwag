@@ -53,7 +53,8 @@ once, or when getting it wrong costs a lot.
      Every `file:line` it names, its example's too, is opened that day, and one that moved is corrected, never copied.
      In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` first, or `git show` turns the path into a Windows one.
    - For a job with its own craft (writing, a printed part, a board, a law), the sources of that craft. A
-     skill's rules come from somewhere a reader can check.
+     skill's rules come from somewhere a reader can check. Before a rule rests on a source, read how that source
+     defines its own terms, and quote its words (one guide's "vertical" hole is a hole printed sideways).
 2. **Write its three test jobs first**, in `tests.md` beside the skill. Each is an ask in Louis's own words, what
    must happen, and what must not. Anthropic's guide asks for three before the skill's text, so the text is
    written to pass them. A skill that is changed gets a job for what the change is for.
@@ -172,7 +173,7 @@ Claude Code reads more fields than `name` and `description`: `paths`, `disable-m
   jobs it was tried on, and not for a nearby job another skill owns?
 - The stops are at the top, and none of them is a hard stop that belongs in `docs/CLAUDE.md`.
 - Nothing in it contradicts the framework's copy of the same skill, or the framework's `CLAUDE.md`.
-- Every command in it was run once, and every path, skill and test it names exists in Nagwag.
+- Each command was run once, or named for the session if you may not run it; each path, skill and test named exists.
 - Every rule names where it comes from: Louis's words, a decision record, or a source on the web.
 - It has `## An example` from real work, and `## References` with every source linked.
 - It has its three jobs in `tests.md`, and says which real work has tried them so far, and which are untried.

@@ -5,7 +5,7 @@ using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Lights.Reporting;
 using Nagwag.Devices.Service.Tools;
 
-namespace Nagwag.Devices.Service.Hosting;
+namespace Nagwag.Devices.Service.Hosting.Fitting;
 
 /// <summary>
 /// What the infrared lights bring to the service once they are fitted: their settings, the log their notes go to,

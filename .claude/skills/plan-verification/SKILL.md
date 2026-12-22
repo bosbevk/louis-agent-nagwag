@@ -23,6 +23,8 @@ Choose evidence that could disprove each requirement.
 5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded defect.
 6. When two owners' words are merged into one rule, each owner re-checks their tests against the merged words, since a
    merge can loosen a clause one draft held.
+7. Check that each test's ports and fakes exist at its own step, in the code or an earlier step. A hand read on the
+   bench never asks for a line, port or sound card that the driver under test holds.
 
 ## Checks
 

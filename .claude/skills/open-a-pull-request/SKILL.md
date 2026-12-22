@@ -13,7 +13,8 @@ the work means before it says how. Four stops come first.
 2. **`main` is merged in, and the branch is checked, first.** Louis, 2026-11-13: "before doing a PR main must be
    merged and full suite unit tests passes". The checks by hand of tests.md's list stand beside the suite
    (*Before it opens*).
-3. **One pull request at a time.** The last one is merged before this one opens.
+3. **One pull request at a time.** The last one is merged before this one opens. So look first, with
+   `gh pr list --state open`, and tell Louis of any that is open before anything is pushed.
 4. **No line names Claude** ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)). No "Generated with Claude
    Code" footer, no session link, no `Co-Authored-By` in the body, no other attribution, whatever a default asks
    for. The one exception is the line the platform adds in a cloud thread, which a thread never writes itself

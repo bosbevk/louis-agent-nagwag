@@ -35,8 +35,8 @@ if(pic=="gears"){ group(TURN); rotate([0,0,-pan]) st("hub_gear","orange"); for(a
   color(GREY) translate([0,0,80]) difference(){ cylinder(r=62,h=2,$fn=192); translate([0,0,-1]) cylinder(r=59.6,h=4,$fn=192); }
   color("black") translate([0,0,130]){ translate([-75,72]) text("from above, the front at the bottom; faint: the hub gear at 35 each way",size=4); translate([-75,-70]) text("motor's pinion, 18 teeth, module 1.25, 20 degree involutes, 0.2 backlash",size=4); translate([-75,-77]) text("hub gear, 36 teeth: 2 to 1, shafts 33.9 apart (33.75 opened 0.15)",size=4);
     translate([-75,64]) text("two stop posts: the tab meets them at 40.25 each way",size=4); translate([-75,-84]) text("SER0047: 180 travel = +-45 here; the driver must hold it to +-35",size=4); } }
-// the printed pieces laid out on 220 squares (draft 0.10) (each square is one bed), with their estimated hours (no slicer: see the hand-back)
-BOX=[["shell_front",0.0,-29.5,76.0],["shell_back",0.0,29.5,76.0],["cap",0.0,0.0,272.0],["pan_plate",0.0,15.5,80.0],["radar_holder",0.0,-32.0,120.0],["pir_holder",0.0,-39.9,85.0],["speaker_holder",0.0,-36.3,183.4],["light_tray",0.0,27.9,184.0],["power_tray",0.0,-1.1,188.0],["pi_bracket",0.0,16.5,124.3],["mute_holder",0.0,57.8,219.0],["gland",-27.2,56.8,246.0],["collar_front",0.0,-33.7,268.0],["collar_back",0.0,46.2,150.0],["seam_plug",55.4,26.5,107.0],["cap_plug",0.0,40.0,299.0],["hood",0.0,0.0,-19.0],["pin_r",57.0,0.0,-15.0],["pin_l",-56.8,0.0,-15.0],["cap_r",65.0,0.0,-19.5],["cap_l",-65.0,0.0,-19.5],["hub_gear",0.0,0.0,103.1],["pinion",24.0,24.0,108.1],["joint_carrier",11.0,22.1,-14.4],["lens_sleeve",31.0,0.0,10.6],["plug_strip",-10.6,8.0,4.5],["bench_board_light",0.0,0.0,-6.0],["bench_board_power",0.0,0.0,-6.0],["bench_pi",0.0,0.0,-6.0],["bench_radar",0.0,-2.0,-40.0],["bench_pir",0.0,-2.0,-30.0],["bench_yoke",0.0,0.0,0.0],["bench_turn",0.0,0.0,0.0]];
+// the printed pieces laid out on 220 squares (draft 0.11) (each square is one bed), with their estimated hours (no slicer: see the hand-back)
+BOX=[["shell_front",0.0,-29.5,76.0],["shell_back",0.0,29.5,76.0],["cap",0.0,0.0,272.0],["pan_plate",0.0,15.5,80.0],["radar_holder",0.0,-32.0,120.0],["pir_holder",0.0,-45.3,85.2],["speaker_holder",0.0,-36.3,183.4],["light_tray",0.0,27.9,184.0],["power_tray",0.0,-1.1,188.0],["pi_bracket",0.0,16.5,124.3],["mute_holder",0.0,57.8,219.0],["gland",-27.2,56.8,246.0],["collar_front",0.0,-33.7,268.0],["collar_back",0.0,46.2,150.0],["seam_plug",55.4,26.5,107.0],["cap_plug",0.0,40.0,299.0],["hood",0.0,0.0,-19.0],["pin_r",57.0,0.0,-15.0],["pin_l",-56.8,0.0,-15.0],["cap_r",65.0,0.0,-19.5],["cap_l",-65.0,0.0,-19.5],["hub_gear",0.0,0.0,103.1],["pinion",24.0,24.0,108.1],["joint_carrier",11.0,22.1,-14.4],["lens_sleeve",31.0,0.0,10.6],["plug_strip",-10.6,8.0,4.5],["bench_board_light",0.0,0.0,-6.0],["bench_board_power",0.0,0.0,-6.0],["bench_pi",0.0,0.0,-6.0],["bench_radar",0.0,-2.0,-40.0],["bench_pir",0.0,-2.0,-30.0],["bench_yoke",0.0,0.0,0.0],["bench_turn",0.0,0.0,0.0]];
 function bx(n)=BOX[search([n],BOX)[0]];
 module onbed(n,c) { b=bx(n); translate([-b[1],-b[2],-b[3]]) st(n,c); }
 LAY=[["shell_front","front shell"],["shell_back","back shell"],["hood","turning end"],["cap","cap"],["collar_back","collar and wall arm"],["pan_plate","turning plate"],
@@ -57,5 +57,23 @@ if(pic=="bench"){ for(i=[0:len(BEN)-1]) translate([(i%4)*260,-floor(i/4)*300,0])
     n=BEN[i][0];
     if(n=="bench_board_light") translate([0,0,15]) rotate([90,0,0]) color("darkcyan") translate([-37,-0.8,-45]) cube([74,1.6,90]);
     if(n=="bench_radar") color([.1,.2,.45]) translate([-7.5,-22,3.9+12.4]) cube([15,44,1.2]);
+    if(n=="bench_pir") multmatrix([[1,0,0,0],[0,0,-1,100],[0,1,0,53.4],[0,0,0,1]]){ st("pir_holder","mediumpurple"); translate([0,0.03,0]) pir_m(); }     // the pots up, away from the foot
     if(n=="bench_yoke") translate([0,0,70]) ballframe(0,0) ballparts();
     if(n=="bench_turn") translate([0,0,70]){ group(TURN); group(PAN); ballframe(0,0) ballparts(); } } }
+// the PIR in its holder, from behind: left pulled apart in the order it goes together, right as fitted, both on a piece of the front shell
+use <pipe.scad>
+module screw_y(d,l,dk,k) color("silver") rotate([90,0,0]){ cylinder(d=d,h=l,$fn=24); translate([0,0,-k]) cylinder(d=dk,h=k,$fn=24); }     // its head's seat at y 0, its tip toward the window
+module pir_bit() color([.8,.85,.9]) intersection(){ st("shell_front",[.8,.85,.9]); translate([-30,-60,82]) cube([60,30,36]); }
+module pir_set(h,m,s25,s2){ pir_bit(); translate([0,h,0]) st("pir_holder","mediumpurple"); translate([0,m+0.03,0]) pir_m();
+  for(s=[-1,1]){ translate([s*20.2,-43+s25,100]) screw_y(2.5,6,4.5,1.6); translate([s*14,-41.4+s2,100]) screw_y(2,6,3.8,1.3); } }
+// the order it goes together: a numbered dot beside each part and a list below, on a flat layer that faces the camera pic.sh sets for this picture,
+// so x and y here are the picture's own pixels, 1800 by 1100 (a view 109.4 high at the camera's 275, drawn 150 nearer)
+module flat_on(x,y) translate([43,-18,93]) rotate([62,0,214]) translate([0,0,150]) scale(125/275*109.4/1100) translate([x-900,550-y,0]) children();
+module say(x,y,t,z=30,a="left") flat_on(x,y) color("black") linear_extrude(1) text(t,size=z,halign=a);
+module dot(x,y,n) flat_on(x,y){ color("firebrick") cylinder(r=24,h=1,$fn=48); translate([0,0,2]) color("white") linear_extrude(1) text(n,size=28,halign="center",valign="center"); }
+DOTS=[[300,312,"1"],[45,548,"2"],[265,760,"2"],[838,478,"3"],[190,430,"4"],[602,600,"4"]];
+if(pic=="pir"){ pir_set(0,0,0,0); translate([80,0,0]) pir_set(26,52,66,88);
+  say(800,75,"pulled apart",42,"center"); say(1475,215,"as fitted",42,"center");
+  LIST=["Board onto the back of the holder, the lens through the frame, the pins up","2 screws M2 x 6 through the board's holes, into the holder's small inner holes","Holder and board onto the shell's two posts, the lens through the hole","2 screws M2.5 x 6 through the holder's outer holes, into the posts"];
+  for(i=[0:3]){ dot(330,830+i*66,str(i+1)); say(375,841+i*66,LIST[i]); }
+  for(d=DOTS) dot(d[0],d[1],d[2]); }

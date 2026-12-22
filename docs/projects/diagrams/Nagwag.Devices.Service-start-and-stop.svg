@@ -225,8 +225,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-line uses" d="M1684 346L1699 346Q1714 346 1714 361L1714 455Q1714 470 1729 470L1744 470" marker-end="url(#open)" />
       <path class="cls-line creates" d="M427 488L475 488Q499 488 499 464L499 83Q499 62 520 62L541 62L898 62L988 62" marker-end="url(#arrow-blue)" />
       <path class="pic-march" d="M427 488L475 488Q499 488 499 464L499 83Q499 62 520 62L541 62L898 62L988 62" />
-      <path class="cls-line creates" d="M427 488L475 488Q499 488 499 512L499 533Q499 554 520 554L541 554L898 554L922 554Q946 554 946 530L946 527Q946 506 967 506L988 506" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M427 488L475 488Q499 488 499 512L499 533Q499 554 520 554L541 554L898 554L922 554Q946 554 946 530L946 527Q946 506 967 506L988 506" />
+      <path class="cls-line creates" d="M427 488L475 488Q499 488 499 512L499 540Q499 561 520 561L541 561L898 561L922 561Q946 561 946 537L946 527Q946 506 967 506L988 506" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M427 488L475 488Q499 488 499 512L499 540Q499 561 520 561L541 561L898 561L922 561Q946 561 946 537L946 527Q946 506 967 506L988 506" />
       <path class="cls-line creates" d="M427 488L541 488" marker-end="url(#arrow-blue)" />
       <path class="pic-march" d="M427 488L541 488" />
       <path class="cls-line holds" d="M1303 488L1383 488L1684 488L1744 488" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
@@ -258,14 +258,15 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="52" y="484" text-anchor="start">static</text>
       <path class="cls-divide" d="M14 504H413" />
       <text class="cls-member" x="14" y="522" text-anchor="start">Register(services, qualifying)</text>
-      <rect class="cls-cover" x="541" y="440" width="357" height="96" rx="14" />
-      <rect class="mrq-glass" x="541" y="440" width="357" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="555" y="458" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="569" y="476.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="593" y="468" text-anchor="start">OrderlyStop</text>
-      <text class="pic-note" x="593" y="484" text-anchor="start">class</text>
-      <path class="cls-divide" d="M555 504H884" />
-      <text class="cls-member" x="555" y="522" text-anchor="start">RunAsync(): logs each failure, hands them back</text>
+      <rect class="cls-cover" x="541" y="433" width="357" height="110" rx="14" />
+      <rect class="mrq-glass" x="541" y="433" width="357" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="555" y="451" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="569" y="469.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="593" y="461" text-anchor="start">OrderlyStop</text>
+      <text class="pic-note" x="593" y="477" text-anchor="start">class</text>
+      <path class="cls-divide" d="M555 497H884" />
+      <text class="cls-member" x="555" y="515" text-anchor="start">RunAsync(): logs each failure, hands them back</text>
+      <text class="cls-member" x="555" y="529" text-anchor="start">stops each StoppingDriver after the lights</text>
       <rect class="cls-cover" x="988" y="0" width="315" height="124" rx="14" />
       <rect class="mrq-glass" x="988" y="0" width="315" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="1002" y="18" width="28" height="28" rx="9" />
@@ -388,9 +389,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
   </text>
   <text class="notes" x="38" y="1038">
     <tspan class="note-head">after the host's stop, failed or not, with OrderlyStop:</tspan>
-    <tspan class="note-rest">the inhibit first, then, only for lights that qualified, their StopAsync through PartCalls, then the abandoned attempts, all within OrderlyStop:Deadline; it logs each failure and hands them back, and the run throws them</tspan>
+    <tspan class="note-rest">the inhibit first, then, only for lights that qualified, their StopAsync through PartCalls, then the StopAsync of every StoppingDriver, a driver that is an IStops, qualified or not, then the abandoned attempts, all</tspan>
   </text>
   <text class="notes" x="38" y="1055">
-    <tspan class="note-rest">beside the host's own.</tspan>
+    <tspan class="note-rest">within OrderlyStop:Deadline; it logs each failure and hands them back, and the run throws them beside the host's own.</tspan>
   </text>
 </svg>

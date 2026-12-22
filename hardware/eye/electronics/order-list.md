@@ -187,8 +187,10 @@ engineer. His list has the foam strip.
 
 ## Every wire, end to end
 
-Lengths were worked out on draft 0.8 of the housing and haven't been checked again against draft 0.10. Draft 0.8's route from the joint board to the sensors' board is about 336 mm with its two slack loops, and I cut at 440: 40 more for slack and 30 at each end for the plug. The runs to the light board and the power board go some 100 mm higher, so they are 560.
+Lengths were worked out on draft 0.8 of the housing and haven't been checked on any later draft. Draft 0.8's route from the joint board to the sensors' board is about 336 mm with its two slack loops, and I cut at 440: 40 more for slack and 30 at each end for the plug. The runs to the light board and the power board go some 100 mm higher, so they are 560.
 The heat sensor's wires start 80 mm further away, so they are 520. All are unproven until the wires are really laid. "Dup" is a DuPont socket on a pin.
+The PIR's run is still open in the housing, where a plug on its pins leaves the wires no room to bend, so
+[the pins page](pins.md#what-is-still-open-on-these-pins) says what has to be settled first.
 
 | Run | Wires | Length | Wire | One end | Other end | XH pins | Dup pins |
 |---|---|---|---|---|---|---|---|

@@ -14,14 +14,16 @@ namespace Nagwag.Devices.Service.Hosting.Stopping;
 
 /// <summary>
 /// The device's own stop, run once the host has stopped, whatever stopped it: the lights held dark first, then the
-/// stop of lights that qualified in this start, which leaves them proved dark and saves the clean off, then the
-/// abandoned attempts waited for, all within one deadline and no longer. It logs what failed, takes every step anyway,
-/// and hands its failures back for the run to throw beside the host's own.
+/// stop of lights that qualified in this start, which leaves them proved dark and saves the clean off, then the stop
+/// of every driver with work of its own, then the abandoned attempts waited for, all within one deadline and no
+/// longer. It logs what failed, takes every step anyway, and hands its failures back for the run to throw beside the
+/// host's own.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class OrderlyStop(
     LightsInhibit inhibit,
     IInfraredLights? lights,
+    IReadOnlyList<StoppingDriver> drivers,
     StartupQualification qualification,
     PartCalls calls,
     IOptions<OrderlyStopOptions> options,
@@ -52,8 +54,13 @@ internal sealed class OrderlyStop(
             failures.Add(failure);
         }
 
-        if (lights is IQualifies driver && qualification.HasQualified(driver))
+        if (lights is IQualifies qualifying && qualification.HasQualified(qualifying))
             await StopLightsAsync(lights, failures, bound.Token);
+
+        // A driver with work of its own is stopped whether or not it qualified, since a late or failed start may
+        // still have left that work running.
+        foreach (var driver in drivers)
+            await StopDriverAsync(driver, failures, bound.Token);
 
         // An attempt still running at the bound is a stop that didn't finish, as the host counts its own stop's.
         try
@@ -84,6 +91,24 @@ internal sealed class OrderlyStop(
         {
             var failed = new LightsStopFailedHoles(DiagnosticText.From(failure));
             logger.LogWarning("{Stop}", MessageText.Format(StopMessage.LightsStopFailed, failed));
+            failures.Add(failure);
+        }
+    }
+
+    /// <summary>
+    /// A driver's own stop, through the part calls with no deadline of their own, so an overdue read of the same parts
+    /// can't refuse it, and walked away from at the bound whether or not it honours it.
+    /// </summary>
+    private async Task StopDriverAsync(StoppingDriver stopping, List<Exception> failures, CancellationToken bound)
+    {
+        try
+        {
+            await calls.RunAsync(stopping.Parts, stopping.Driver.StopAsync, bound).WaitAsync(bound);
+        }
+        catch (Exception failure)
+        {
+            var failed = new DriverStopFailedHoles(HealthLines.Named(stopping.Parts), DiagnosticText.From(failure));
+            logger.LogWarning("{Stop}", MessageText.Format(StopMessage.DriverStopFailed, failed));
             failures.Add(failure);
         }
     }

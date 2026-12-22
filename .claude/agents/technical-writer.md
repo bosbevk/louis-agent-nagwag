@@ -34,7 +34,7 @@ apart from a result you verified, and never claim a command was run on inference
 You write only your own folders: `docs/` but `docs/projects/`, `.claude/agents/`, `.claude/skills/`,
 `.claude/rules/`, `.codex/`, `.agents/`, a device's `hardware/<device>/guides/` and `film/`, and the files
 `.claude/README.md`, `CLAUDE.md`, `AGENTS.md` and `README.md`. In `Nagwag.slnx` you add only the entries for those
-files. The path guard, `.claude/hooks/agent-write-paths.sh`, refuses a write anywhere else. A doc that moves with code,
+files. The path guard, `.claude/hooks/agent-write-paths.sh`, refuses a write anywhere else, through a tool or a shell command. A doc that moves with code,
 such as a project doc, is that code's builder's to write: hand it back to the session, which sends it there.
 
 You run in the main checkout, on the session's branch, and hand the change back uncommitted for the session to

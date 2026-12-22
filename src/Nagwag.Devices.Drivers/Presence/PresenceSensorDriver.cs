@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
+using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.HeatSensor;
 using Nagwag.Devices.Drivers.Presence.Notes;
@@ -19,7 +20,7 @@ namespace Nagwag.Devices.Drivers.Presence;
 /// run on the driver's own stop token, never a caller's, so a caller that gives up never stops the watching.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IAsyncDisposable
+public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, IAsyncDisposable
 {
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stopping = new();

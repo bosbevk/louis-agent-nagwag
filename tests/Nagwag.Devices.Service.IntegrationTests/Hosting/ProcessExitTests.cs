@@ -21,7 +21,7 @@ public class ProcessExitTests
     [Test]
     public async Task AControllerThatFails_EndsTheProgram_WithAFailingExitCode()
     {
-        using var program = Process.Start(FailingHost("--Device:Area=front-yard"))!;
+        using var program = Process.Start(FailingHost("--Device:Area=front-yard", "--Composition:Presence=Pretend"))!;
         var errors = program.StandardError.ReadToEndAsync();
         var output = program.StandardOutput.ReadToEndAsync();
 

@@ -44,7 +44,7 @@ path your brief names; the path guard refuses a write anywhere in the repository
 `git status`, `git log` or `git diff`, and `git fetch origin main`, and refuses every other git. Run git plainly, in the
 main checkout you already stand in, and `git fetch origin main` exactly as written: `git -C <path> fetch origin main`
 is not that command and is refused. The path guard
-judges Write, not a shell, so never write a file through Bash: that is held by your word.
+judges a shell command's writes too, so a file written through Bash or PowerShell outside your own folder is refused.
 
 Do not settle design choices or implement fixes.
 

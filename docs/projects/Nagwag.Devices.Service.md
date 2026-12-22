@@ -52,18 +52,40 @@ lighting in part 16 and their tool in part 18. The types and the settings come a
 
 ### 1. Starting on loopback, and shut until it's checked
 
-![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor, thermal sensor and speaker, and the lights' driver over the pretend lights' hardware, in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
+![Where the device service runs today: one machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, thermal sensor and speaker, and the lights' driver over the pretend lights' hardware, in the same process and no address another machine can reach, and the radar and heat sensor on the pretend presence sensor by default or, under Composition:Presence set to Real, on the real driver over the board's own pins and serial port](diagrams/Nagwag.Devices.Service-deployment.svg)
 
 The camera's service is put together in one place, `CameraComposition.Compose`, which makes the pretend camera,
-presence sensor, thermal sensor and speaker and hands them to `DeviceHostBuilder`, with the lights' protecting
-driver, `InfraredLightsDriver`, over the pretend lights' hardware. An internal overload takes that hardware from its
-caller, so the service's own tests can watch it, while a program can only take the pretend lights. The program gives
-it only the board's flow, then builds and runs what comes back, adding nothing, and so does the failing host the integration
-tests start, with a flow that fails; the two programs differ in that flow alone, so neither can drift from the
-other. Inside it, the service is put together in three moves: `Create` with the device's profile and the
-program's arguments, a `With` for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the
-contract, one object that both turns and takes pictures. `WithPresenceSensor` takes an `IPresenceSensor`, the radar
-and the heat sensor together, `WithThermalSensor` an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`.
+thermal sensor and speaker and hands them to `DeviceHostBuilder`, with the lights' protecting driver,
+`InfraredLightsDriver`, over the pretend lights' hardware. An internal overload takes that hardware from its caller,
+so the service's own tests can watch it, while a program can only take the pretend lights. The radar and the heat
+sensor run on the driver the `Composition:Presence` setting chooses, a `DriverSource`: `Pretend` by default, the
+pretend presence sensor, or `Real`, the real `PresenceSensorDriver` within its provisional limits, made by the
+container as the next paragraphs tell. The composition reads the setting once, through `CompositionOptions.From`, from
+the very settings the builder runs with, bound strictly, so a word that names no driver source, a number among them,
+or a key the section hasn't stops the composition before anything is built, in the configuration binder's own words,
+which name the key. A word left blank, which the binder would quietly take as no word at all, stops it too, in the
+service's own words, which name `Composition:Presence`. When it builds, the builder refuses the real presence driver
+beside any event flow but the pretend one, `PretendEventFlow`, however the parts were given and in whatever order, so
+the real radar only ever runs beside the pretend board, where nothing it says can keep a house asleep, as decision
+record 0004 asks. A real driver chosen never falls back to its twin: one whose lines or port fail leaves the radar and
+the heat sensor down and the device in Fault. The composition also tells the builder which parts it runs as pretend,
+through the internal `WithComposition`, as a `FittedComposition` in `Hosting/Composition/`: under pretend presence
+eight of them, the camera module, the head, the radar, the heat sensor, the thermal sensor, the speaker, the lights,
+whose driver is real but whose hardware is pretend, and the board's link; under real presence the same but the radar
+and the heat sensor, six; and never the frame store, which is the service's own. That record keeps each part once, in
+the order `DevicePart` names them, and refuses a part that isn't one of the contract's. The builder holds it and hands
+its list down to the health resource as a plain value, never through the container, and a device put together by hand,
+with no composition given, runs no part as pretend as far as its health says. The built host gets the composition too,
+and once its addresses have passed the loopback check, before any driver is qualified, it tells whoever runs it at
+Information: "The device service is starting with these parts pretend:" and their wire names, or, for a composition
+with none, that it is starting with no part pretend. A device with no composition logs neither. The program gives
+it only the board's flow, then builds and runs what comes back, adding nothing, and so does the failing host the
+integration tests start, with a flow that fails; the two programs differ in that flow alone, so neither can drift from
+the other. Inside it, the service is put together in three moves: `Create` with the device's profile and the program's
+arguments, a `With` for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the contract, one
+object that both turns and takes pictures. `WithPresenceSensor` takes an `IPresenceSensor`, the radar and the heat
+sensor together, or a factory that makes the real driver for them, as this part tells further on; `WithThermalSensor`
+takes an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`.
 
 The builder keeps the order the service is put together in, and hands each part to `FittedParts`, which holds the
 parts fitted to this device and knows what each one brings: its tools, its settings, its store and its health. So
@@ -165,6 +187,21 @@ the program can't reach it. `Lights:HistoryFolder` is empty in `appsettings.json
 history: the driver asks for no writer, makes no history and locks the lights out, so the camera starts with its
 lights unavailable for `protection_lockout`, which its first check in Boot reads.
 
+The radar and the heat sensor can come in the same way. Besides a sensor given as it is, `WithPresenceSensor` takes
+a factory, and the container calls it with a `PresenceInputs`: the heat sensor's line, the radar's output line, the
+radar's serial port, the service's `PresenceLog` for the driver's notes, and the device's clock. The lines and the port
+are the ones the `PresenceWiring` settings name, pins 23 and 24 and `/dev/serial0` unless set. The wiring is read
+first, so a wiring its check refuses stops the service in its own words before any line is made. The lines come from
+the container too, as one `ISensorLines`, the drivers' port for the board's set of lines, registered by a factory and
+made only when a real driver asks for them, so a pretend sensor never opens a pin. Because the lines are made inside
+the driver's factory, before the driver exists, the container lets the driver go first and the lines after it, since
+.NET disposes what its container made in the reverse order it made them. The program's lines are the board's own,
+`GpioLines.Create`, and its port a `SerialRadarPort` on the named port. `WithPresenceLines` and `WithRadarPort`,
+internal like `WithHistoryWriter`, let a test give the pretend ones instead, so the program can't. A sensor given as it
+is, the pretend one among them, is held as given and never let go by the container, and a driver the factory made is
+let go by it when the service goes. The program fits the factory only under `Composition:Presence=Real`, and every
+test that starts that composition gives the pretend lines and port first.
+
 The service holds that driver as the lights and as a driver to qualify, and nothing more. It never names the
 driver's recommissioning, `IRecommissions`, which is a person's job after looking at the hardware, and it never calls
 the lights' *on* from anywhere but `LightsTurn`, the one way the service switches them. The pretend devices never
@@ -205,7 +242,7 @@ short or swap the refusal for a cancellation. The host's own shutdown timeout st
 stop fails, the caller still gets the refusal, with the failure as its inner exception, or both under an
 `AggregateException`. A refused start qualifies nothing.
 
-![Nagwag.Devices.Service, its start and its stop: StartAndStop registers the start's qualification, the lights' inhibit and the orderly stop, each with its checked deadline; the service runs the qualification, which reaches each driver through the part calls and holds a late one in the health register, asserts the inhibit on a refused or failed start, and ends its run with the orderly stop, which asserts the inhibit, stops lights that qualified and waits for abandoned attempts, in its own messages](diagrams/Nagwag.Devices.Service-start-and-stop.svg)
+![Nagwag.Devices.Service, its start and its stop: StartAndStop registers the start's qualification, the lights' inhibit and the orderly stop, each with its checked deadline; the service runs the qualification, which reaches each driver through the part calls and holds a late one in the health register, asserts the inhibit on a refused or failed start, and ends its run with the orderly stop, which asserts the inhibit, stops lights that qualified, stops each driver with work of its own and waits for abandoned attempts, in its own messages](diagrams/Nagwag.Devices.Service-start-and-stop.svg)
 
 The service's stop has an order of its own too. `RunAsync` waits for the host's shutdown, keeping any failure that
 wait throws instead of throwing it at once, and then runs `OrderlyStop`, so it runs after the host's own stop has
@@ -213,14 +250,22 @@ taken down the web server and the controller, and also when that stop rethrows a
 failure the caller still hears. It asserts the lights'
 inhibit first, through `LightsInhibit`, then, only for lights that qualified in this start, in time or in an attempt
 that finished past its deadline before the stop, since their safety loop may be running, asks for their orderly
-stop through `PartCalls`, which leaves them proved dark with the clean off saved, as the drivers' page tells. Then it
-waits for any abandoned qualification. All of it runs within one bound on the device's clock,
+stop through `PartCalls`, which leaves them proved dark with the clean off saved, as the drivers' page tells. Next it
+stops every driver that runs work of its own, one after another. Such a driver says so through the contract's
+`IStops`, and `FittedParts` finds each one among the parts it was given, as it finds the drivers that must qualify,
+and hands it over as a `StoppingDriver`, the driver with the parts it answers for. Of the drivers built today, only
+the real presence sensor's says so, since its loops watch the radar and the heat sensor; the pretend parts have
+nothing to stop, so a service of pretend parts stops no driver here. This stop
+doesn't wait for the driver to have qualified, since a start that failed or ran late may still have left its loops
+running. It goes through `PartCalls` with no deadline of its own, so a read of the same parts that is still overdue
+can't refuse it. Then it waits for any abandoned qualification. All of it runs within one bound on the device's clock,
 `OrderlyStop:Deadline`, 10 seconds unless set, checked with `WaitLimits` as the service starts, since the host's
 `ShutdownTimeout` has ended by then. A step that fails, or runs past the bound, is walked away from and logged, and
-the next is still taken: a stop of the lights that never finished leaves their marker as found, and an abandoned
-attempt still running is logged as never completed, the process ending anyway. `OrderlyStop` throws nothing
-itself: it hands back what failed, an inhibit that threw, a stop of the lights that failed or ran past the bound,
-and an abandoned attempt still running at the bound, and the run throws them. After a host that stopped cleanly the
+the next is still taken: a stop of the lights that never finished leaves their marker as found, a driver's stop that
+threw or hung is logged naming its parts, such as `radar, heat_sensor`, and an abandoned attempt still running is
+logged as never completed, the process ending anyway. `OrderlyStop` throws nothing itself: it hands back what failed,
+an inhibit that threw, a stop of the lights or of a driver that failed or ran past the bound, and an abandoned attempt
+still running at the bound, and the run throws them. After a host that stopped cleanly the
 run fails with `OrderlyStopFailedException`, what failed beneath it; after a host that failed, an
 `AggregateException` holds the host's failure first and the stop's beside it; with a clean stop the host's own
 failure comes through as it was thrown. So whoever runs the program sees a fault whenever the lights weren't left
@@ -228,7 +273,8 @@ held dark, even when the rest of the service stopped well. The reverse doesn't h
 device couldn't prove its stop, not that the hardware is dark or that the work it walked away from has ended. An
 abandoned qualification or a pass walked away from may still be running when the program ends; what keeps the LEDs
 dark then is the inhibit already asserted and, on the real board, part 7's independent cutoff. The inhibit, once
-asserted, is never released. `StartAndStop` registers the qualification, the inhibit and the stop.
+asserted, is never released. `StartAndStop` registers the qualification, the inhibit and the stop, with the drivers
+to qualify and the drivers to stop, both read from the container once it is built.
 
 A start that fails once qualification has begun, a stop of the program during it included, takes the same road: the
 app is stopped first, as the refusal does, and then `OrderlyStop` runs, so the lights are inhibited and an abandoned
@@ -767,10 +813,12 @@ Anyone outside reads all of this at one address, `nagwag://health`, through MCP'
 serves it, for every device, listed under `health`, the name the contract's `DeviceResource` gives it. A read asks the
 register for its `Report` in the camera's state now: the state, the readiness, every part in the inventory's order,
 the held work, if any, and a `MonitoringFault` for each way of watching that fails, each kind in its own order with
-its parts in the inventory's, all taken in one go under the register's lock. That's the contract's `HealthReply`, and
-the resource writes it as one JSON text, `application/json`, with the MCP SDK's own JSON settings, so every state,
-part, condition and code is written by its wire name, such as `camera_module`, `not_fitted`,
-`camera_operation_failed` and `presence_sampling_failed`. A read only reports what the
+its parts in the inventory's, all taken in one go under the register's lock, and beside them the parts the device
+runs as pretend, the list the resource was made with: empty for a composition with no pretend part, and empty too for
+a device put together by hand, which is given no composition and so names none, whatever it runs. That's the
+contract's `HealthReply`, and the resource writes it as one JSON text, `application/json`, with the MCP SDK's own
+JSON settings, so every state, part, condition and code is written by its wire name, such as `camera_module`,
+`not_fitted`, `camera_operation_failed` and `presence_sampling_failed`. A read only reports what the
 register holds. It asks no driver, so reading the health never reaches the hardware. The read gate lets it through in
 every state, Fault above all, as part 18 tells.
 
@@ -1375,20 +1423,25 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | File | What it is |
 |---|---|
 | `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it, adding nothing |
-| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceHostBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, and the board's flow it is handed; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
-| `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost` and `WithHistoryWriter` for the tests alone: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the fitted parts registered, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
-| `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller; for the sensors the presence sensor itself and their readings' tools; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, and the lights' inhibit |
-| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
+| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, thermal sensor and speaker given to `DeviceHostBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, the board's flow it is handed, and the presence driver `Composition:Presence` chooses, read once from the builder's own settings: the pretend presence sensor with its eight pretend parts, or the real `PresenceSensorDriver` through the factory `WithPresenceSensor` takes, with six, each list a `FittedComposition` given to `WithComposition`, never the frame store; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
+| `Hosting/Composition/FittedComposition.cs` | How a device was put together: `PretendParts`, the parts it runs as pretend, each once in the order `DevicePart` names them, a part that isn't one of the contract's refused |
+| `Hosting/Composition/DriverSource.cs` | Whether a part runs on its pretend twin, `Pretend` (wire `pretend`), the default, or its real driver, `Real` (wire `real`), read from a setting by the framework's `SettingChoiceConverter`, so a number or an unknown word is refused |
+| `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Presence`; `From(configuration)` binds it strictly, so an unknown key or word stops the composition, naming the key |
+| `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, which `CameraComposition` reads its choices from: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and the real `PresenceSensorDriver`, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, the presence sensor kept as a `ServiceDescriptor`, its instance form for a sensor given as it is, which the container never lets go, and its factory form for a driver the container makes and lets go, each noting whether it is the real `PresenceSensorDriver`, `FitEventFlow`, `CameraLacksEventFlow`, `RealPresenceBesideAnotherFlow`, the real presence driver on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, made by a factory with the pretend parts `Register` is given, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
+| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
-| `Hosting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
+| `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource` |
+| `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog` and the `PresenceWiring` settings and their check as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
+| `Hosting/Fitting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
 | `Lights/Reporting/LightsResource.cs` | The lights' latest trusted reading through `resources/read`, at `nagwag://infrared`, listed under the contract's `infrared` with the title `infrared.reading`: the driver's `ReadLatest` through `PartCalls`, as the contract's `LightsReply`, one JSON text written with the MCP SDK's settings; a stale or stopped reading is a failed read that marks the lights down |
 | `Lights/LightsTurn.cs`, `Lights/LightsRequester.cs` | The one way the service switches the lights: one switch at a time, waiting and never refused as busy, an *on* only while its state holds, each through `PartCalls`, each success one line naming who asked, a caller's remembered under the camera's generation for `CallerSwitchedIn`, and the controller's own *on* and read-back, `TryTurnOnAsync` and `TryReadOutputAsync`, held back inside the turn after a caller's switch in that generation, which `SwitchAsync` refuses to stand in for; and who asked, `Caller` or `Controller` |
 | `Tools/LightsTools.cs` | `infrared_set_illumination`, its title, hints and description: a call with no ticket, or let in with no action, or with one that isn't its output, thrown in its own words for the gate to log; an *on* joined to its lease, an *off* on the caller's token; the switch through `LightsTurn`; and the output the lights now have |
 | `Messages/Lights/LightsToolMessage.cs` | What the lights' tool answers a caller in words: the output the lights now have |
 | `Lights/LightsOptions.cs`, `Lights/LightsInputs.cs`, `Lights/LightsInhibit.cs` | The `Lights:HistoryFolder` setting, empty by default; what the lights' factory is given, the journal, the history's location with its writer and the clock; and the inhibit a refused start asserts through `PartCalls`, nothing for a device with no lights |
-| `Hosting/StartAndStop.cs` | Registers the start's qualification with its checked deadline, the lights' inhibit, and the orderly stop with its checked deadline |
-| `Hosting/Stopping/` | `OrderlyStop`, run after the host's stop: the inhibit, then the stop of lights that qualified, then the abandoned attempts, within one bound, each failure logged and handed back for the run to throw; `OrderlyStopFailedException`, the run's failure when only the stop failed; `OrderlyStopOptions`, the `OrderlyStop:Deadline`, and its validator, by `WaitLimits` |
-| `Messages/Stop/` | `StopMessage`: a stop deadline the clock can't make, an inhibit or a lights' stop that failed, and abandoned attempts that never completed; its three holes in `Holes/` |
+| `Hosting/StartAndStop.cs` | Registers the start's qualification with its checked deadline, the lights' inhibit, and the orderly stop with its checked deadline, given the drivers to qualify and the drivers to stop as the container finds them |
+| `Hosting/Stopping/` | `OrderlyStop`, run after the host's stop: the inhibit, then the stop of lights that qualified, then each `StoppingDriver`'s stop through `PartCalls`, qualified or not, then the abandoned attempts, within one bound, each failure logged and handed back for the run to throw; `StoppingDriver`, a driver that is an `IStops` with the parts it answers for; `OrderlyStopFailedException`, the run's failure when only the stop failed; `OrderlyStopOptions`, the `OrderlyStop:Deadline`, and its validator, by `WaitLimits` |
+| `Messages/Stop/` | `StopMessage`: a stop deadline the clock can't make, an inhibit, a lights' stop or a driver's stop that failed, and abandoned attempts that never completed, and the stop that didn't finish cleanly, which the run fails with; its four holes in `Holes/` |
 | `Messages/Qualification/` | `QualificationMessage`: a deadline the clock can't make, an attempt abandoned, and an abandoned attempt that finished or failed; its four holes in `Holes/` |
 | `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, and `ToRange()`, the two as one `AngleRange` |
 | `Settings/CameraOptions.cs` | The camera's ranges from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `ToReach()`, the two as one `AimReach`, and `KeysOf(axis)`, the two keys that set an axis, as an `AxisKeys` nested in it |
@@ -1416,9 +1469,10 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Lights/SceneReads.cs` | The controller's one way to read the scene's light: takes the camera once a caller's job has ended, reads through `PartCalls`, and frees the camera and reports a failure once when the read really ends |
 | `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
-| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and no failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
+| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and no failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in, then writes it as one information line naming the change, that state and what each half said by `HalfEvidences`, so a reading that changes nothing writes none; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
 | `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
-| `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left` |
+| `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left`, written on the log as `sensed`, `gone`, `in_zone` and `left` |
+| `Control/Presence/HalfEvidence.cs`, `Control/Presence/HalfEvidences.cs` | What one half of a presence reading said, as a presence change's log line names it: `seen`, `not_seen`, or `not_counted` for a half that wasn't kept; and `HalfEvidences.Of`, which reads it from the radar's or the heat sensor's kept reading, seen when it detected someone, not seen when it didn't, and not counted when there is no reading |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code and any other cleaned, then `ToolFailedException` |
 | `Gate/Failures/ReadFailedException.cs` | A read's failure as it leaves the device: an `McpException` whose message is the fixed `ReadToolMessage.ReadFailed`, with no inner exception |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateToolMessage.ToolFailed`, with no inner exception and nothing of the failure |
@@ -1439,8 +1493,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Events/FlowReader.cs` | Opens the event flow, then puts each input on the queue; a `FlowLostException` is tried again after one, two, then every four seconds, from one again once it opens, its outage logged once and its end once; any other failure, a flow that ends or a read cancelled by no stop of the service's stops it |
 | `Messages/Events/EventLedgerMessage.cs` | What the ledger logs: an unknown event, another area, a `Confirmed` before its `Accepted`, and a clear of an unknown request |
 | `Messages/Events/Holes/` | One record for each of the ledger's texts' holes, such as `OtherAreaHoles` |
-| `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, the state's work held, presence sampling failed and presence sampling reading again; and the event flow lost, open again, and ended, the last the words of the failure it stops the controller with; and why Verification left its lights as they were: already lit, the scene light enough or not judged, a caller's switch, Verification ending first, an output not read back, lights not ok, the driver's refusal, and lights' work that failed with no part at fault |
-| `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles`, `WorkHeldHoles`, `PresenceSamplingFailedHoles` and `EventFlowLostHoles`; and in `Holes/Lights/`, `LightsNotOkHoles`, `LightsOnRefusedHoles` and `LightsWorkFailedHoles` |
+| `Messages/Control/ControllerMessage.cs` | What the controller logs: an input with no row in the state, an input from a state already left, dropped, the state's work failed, the state's work held, presence sampling failed and presence sampling reading again, a presence change with the state its reading was taken in and what each half said; and the event flow lost, open again, and ended, the last the words of the failure it stops the controller with; and why Verification left its lights as they were: already lit, the scene light enough or not judged, a caller's switch, Verification ending first, an output not read back, lights not ok, the driver's refusal, and lights' work that failed with no part at fault |
+| `Messages/Control/Holes/` | `InputRefusedHoles`, `StaleInputDroppedHoles`, `WorkFailedHoles`, `WorkHeldHoles`, `PresenceSamplingFailedHoles` and `EventFlowLostHoles`; and in `Holes/Lights/`, `LightsNotOkHoles`, `LightsOnRefusedHoles` and `LightsWorkFailedHoles`; and in `Holes/Presence/`, `PresenceChangedHoles`, the change, the radar's word and the heat sensor's word by their wire names, with the state typed |
 | `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, two sample periods not shorter than the window, the observe time not shorter than the clear period, a sweep step wider than the pan's range, naming the pan's two keys, and an interaction distance past the radar's reach |
 | `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles` |
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
@@ -1454,6 +1508,10 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket thrown for the gate, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after, pairs each sensor's two by its part, never by their order, and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
 | `Presence/PresenceOptions.cs`, `Presence/PresenceOptionsValidator.cs` | The `Presence:ReadDeadline` setting, 1 second by default, the deadline of every read of the radar and the heat sensor, and its check as the service starts, a wait within `WaitLimits` |
+| `Presence/Wiring/PresenceWiringOptions.cs`, `Presence/Wiring/PresenceWiringOptionsValidator.cs` | The `PresenceWiring` section: the heat sensor's pin 23, the radar's output pin 24 and the radar's serial port `/dev/serial0`, bound strictly so a key no setting has stops the start, and its check, no pin below zero, the two pins different and a port named, registered whenever a presence sensor is fitted and read by the builder when it makes a real presence driver |
+| `Presence/PresenceInputs.cs` | What a real presence driver's factory is given: the heat sensor's line, the radar's output line and serial port, the `PresenceLog` and the device's clock |
+| `Presence/PresenceLog.cs` | The presence driver's `IPresenceJournal`: each `PresenceNote` written as one line in the program's own words, the heat sensor's lockout an error, a fault of either part a warning, and a recovery, an unreadable radar line not yet a fault, or a lost radar link information, with the note's failure through `DiagnosticText` on the same line, registered whenever a presence sensor is fitted and handed to a real presence driver in its `PresenceInputs` |
+| `Messages/Presence/` | `PresenceMessage`, one line for each `PresenceCause` and `NoteFailed`, the same line with its failure, whose holes are `Holes/NoteFailedHoles` |
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
@@ -1465,7 +1523,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, and `ReadinessOf`, the readiness the parts as they stand give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state, pretendParts)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock, with the pretend parts it is given beside them; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
 | `Health/Parts/` | `KnownParts`, the register's memory of each part, its health, its version, whether it answered and whether it is held, with `Apply(answers, asked, holding)` answering each `PartChange`; and `PartChange`, a part's health before and after, whose `IsWorthALine` leaves out a part's first ok |
 | `Health/TimedOut/TimedOutParts.cs` | The parts whose driver missed its qualification's deadline, `Hold(part)` and `Holds(part)`, never lifted, and `HealthOf(part)`, unavailable as `driver_timed_out` |
 | `Health/TimedOut/OverdueCalls.cs` | Runs a driver's call within a deadline on the device's clock, on a thread of its own with a token cancelled at the deadline or with the caller: the caller let go at the deadline with a `DriverTimedOutException`, a driver's own timeout or fault within it given back as itself, a call still running past its deadline fencing its parts so a call with a deadline for one of them is refused until it ends, and each overdue call logged once at its deadline and once at its end |
@@ -1476,12 +1534,12 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, 30 seconds by default, and how long one driver's check may take, 5 seconds by default, from the `Health` settings |
 | `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period and the check's deadline as the service starts: each a wait within `WaitLimits`, each refused on its own |
 | `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
-| `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, as one JSON text written with the MCP SDK's settings; a read asks no driver |
+| `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, with the pretend parts it was made with, as one JSON text written with the MCP SDK's settings; a read asks no driver |
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException`; and, given a deadline, runs it through `OverdueCalls`, a call that misses it or is refused marking each of its parts down as `driver_timed_out` until a later check answers |
 | `Health/Failures/` | `FaultOwnership`, whether a call's fault was for one of its parts, `OwnedByCall` or `NotInCall`; `MisnamedPartFaultException`, a driver's fault for a part not in the call, its message naming both, the fault inside it for the log alone; and `DriverTimedOutException`, a `TimeoutException` naming the parts of a call that missed its deadline or was refused while an earlier one ran past its own |
 | `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, a check that answers for the wrong parts, naming them, a check that answers only with its own part's fault, naming the parts it left unseen, at its level, and a check that answers again |
-| `Messages/Start/DeviceServiceStartMessage.cs` | Why the service didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
-| `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles` and `AddressNotLoopbackHoles` |
+| `Messages/Start/DeviceServiceStartMessage.cs` | What the service tells whoever runs it as it starts, `PartsPretend` naming its pretend parts or `NoPartsPretend`, and why it didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
+| `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles`, `AddressNotLoopbackHoles` and `PartsPretendHoles`, the pretend parts' wire names joined |
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles` |
 | `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, the state changed since the call was let in, a picture too large, and when and where one was taken |
@@ -1497,6 +1555,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/HealthSettings/HealthSettingsMessage.cs` | Why a health setting was refused: a refresh period or a check's deadline the device's clock can't make, with the range allowed |
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles` and `CheckDeadlineOutsideLimitsHoles`, each the wait and the range |
 | `Messages/PresenceSettings/` | `PresenceSettingsMessage`: a presence read's deadline the clock can't make, with the range allowed; its holes in `Holes/` |
+| `Messages/PresenceWiring/` | `PresenceWiringMessage`: a pin below zero (one line for each pin), two lines set to one pin, and a radar port with no name; its three holes in `Holes/` |
 | `Messages/TimedOut/` | `TimedOutMessage`: a call that missed its deadline, a call refused while an earlier one is overdue, and an overdue call that finished or failed; its four holes in `Holes/` |
 | `Messages/Gate/GateToolMessage.cs` | What a caller hears when the gate doesn't let a call in: not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
 | `Messages/Gate/Holes/` | `StateRefusedHoles`, `NotAToolHoles`, `PartsNotOkHoles`, `PartNotOkHoles` and `ArgumentsUnreadableHoles` |
@@ -1513,7 +1572,7 @@ devices; the contract comes with them.
 
 ## Configuration
 
-`appsettings.json` holds eight sections: `Logging`, .NET's own, and one for each of the seven options types, each
+`appsettings.json` holds eleven sections: `Logging`, .NET's own, and one for each of the ten options types, each
 setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. The first three are
 told here. `Logging:LogLevel` sets `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the
@@ -1525,6 +1584,17 @@ watches, written empty because it has no default, so a camera started with no ar
 `appsettings.Development.json` holds only the
 area a run from Rider uses, `front-yard`. `launchSettings.json` holds one profile, whose `commandName` is `Project`,
 so it runs the program itself, and which sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
+
+The `Composition` section chooses, for each driver, whether its part runs on the pretend twin or the real driver. It
+holds one choice today, `Presence`, for the radar and the heat sensor, read by `CameraComposition` through
+`CompositionOptions.From` before the service is built, never through the container. Its words are `Pretend` and
+`Real`, in any case; a number, another word or a key the section hasn't stops the composition, and the binder's words
+name the key, as `Composition:Presence`, or the unknown key itself. A word left blank stops it as well, in words that
+name `Composition:Presence`; leaving the setting out is how to ask for `Pretend`.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Composition:Presence` | `Pretend` | The driver the radar and the heat sensor run on: `Pretend`, the pretend presence sensor, or `Real`, the real driver over the lines and the port `PresenceWiring` names |
 
 The `Controller` section holds the seven numbers the camera's controller runs by, read as
 `IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7
@@ -1561,6 +1631,18 @@ before its caller is let go and both sensors are marked down as `driver_timed_ou
 |---|---|---|
 | `Presence:ReadDeadline` | `00:00:01` | How long one presence read, the tool's or the sampler's, may take, from 1 millisecond to about 49.7 days |
 
+The `PresenceWiring` section says where the real presence sensors are wired: the board's pins for the heat sensor
+and for the radar's output line, and the radar's serial port. Its check refuses a pin below zero, the same pin for
+both lines, and a blank port name, each naming its setting. It is bound strictly, so a misspelt key stops the start,
+and it is checked as the service starts whenever a presence sensor is fitted, the pretend one too. The builder reads
+it when it makes a real presence driver, which the program fits under `Composition:Presence=Real`.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `PresenceWiring:HeatSensorPin` | `23` | The board's pin the heat sensor's output is wired to |
+| `PresenceWiring:RadarOutPin` | `24` | The board's pin the radar's output line is wired to |
+| `PresenceWiring:RadarPortName` | `/dev/serial0` | The serial port the radar is wired to |
+
 The `Qualification` section holds one number too, `Deadline`, how long the start waits for each driver to prove
 itself before it walks away and holds the driver's parts as timed out, 10 seconds, read as
 `IOptions<QualificationOptions>` and checked the same way.
@@ -1574,7 +1656,7 @@ host has stopped, 10 seconds, read as `IOptions<OrderlyStopOptions>` and checked
 
 | Setting | Default | What it is |
 |---|---|---|
-| `OrderlyStop:Deadline` | `00:00:10` | How long the lights' stop and the abandoned attempts are waited for, together, from 1 millisecond to about 49.7 days |
+| `OrderlyStop:Deadline` | `00:00:10` | How long the lights' stop, the drivers' stops and the abandoned attempts are waited for, together, from 1 millisecond to about 49.7 days |
 
 The `Lights` section holds where the lights keep their protection history, read as `IOptions<LightsOptions>`. It is
 empty by default, which names no folder: the lights are then locked out and unavailable, no history is made, and the
@@ -1734,7 +1816,9 @@ distance past the radar's reach stops the start, naming both. It holds that the 
 one `HealthRefresher` and offers the register as its one health check, named `register`, and that a refresh period of
 nothing stops the start, naming it and the range. Every test's camera watches `front-yard`, which `CompleteCamera` puts
 first among the arguments, so a test that sets an area of its own wins, and `CompleteCamera` gives it the pretend event
-flow. `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on
+flow. It puts `--Composition:Presence=Pretend` there too, so a test that names the real driver still wins, while a
+`Composition__Presence` a shell on the bench left in the environment never does, since the command line outranks it.
+`CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on
 that axis, even beside another part that turns further, registered after the camera, and that each refusal names its
 axis and that axis's keys, a tilt's never the pan's. `CameraOptionsTests` holds that an axis given one key keeps its
 default for the other, and the other axis both. The health tests, in `Health/`, hold the profile and the register on the
@@ -1819,7 +1903,27 @@ folder, the lights turned on through the driver the service made. It holds that 
 on fails the run with its own failure and leaves them dark, their clean off saved, so a new driver over the folder
 qualifies them ok; that a clean stop whose inhibit throws still does the same, the run failing with
 `OrderlyStopFailedException`; and that a stop during a held qualification leaves the folder byte for byte as found, and
-the qualification, finishing after the stop's inhibit, never lights them, an on refused. `TimedOutPartsTests` holds that
+the qualification, finishing after the stop's inhibit, never lights them, an on refused. `DriverStopTests` holds the
+drivers' stop, over `StoppingSensor`, a pretend presence sensor with work of its own that never qualifies, which counts
+its stops and can hang without honouring its token or throw. It holds that a service with such a sensor fitted stops it
+once and ends clean; that the stop runs though the start walked away before anything qualified; that it runs too for
+`HeldSensor`, a sensor like it that must prove itself, whose own qualification hung past `Qualification:Deadline` and
+was walked away from, since that attempt may have left its work running; that a stop that hangs
+is walked away from at `OrderlyStop:Deadline`, one warning naming `radar, heat_sensor`, the run failing with
+`OrderlyStopFailedException`; that a stop that throws is logged naming its parts and handed back, and the wait for the
+abandoned attempts still runs after it; that the drivers are stopped only once the lights were inhibited and stopped;
+and that a service with the pretend presence sensor ends clean, its stop logging nothing. `RealPresenceTests` holds the
+real presence driver as the builder makes it, over the emulators' `PretendSensorLines` and `PretendRadarPort`, never
+the board's own lines or port. It holds that asking for the sensor makes the lines first and the driver after; that
+the pins and the port the `PresenceWiring` settings name are the ones taken and opened; that a run's stop closes the
+radar's link and leaves the lines held, and disposing the service lets them go once with no read after; that a sensor
+given as it is, though it can be let go, is never let go by the service, over `CountedPresence`, a pretend sensor
+shaped like the real driver that counts how often it was let go; that a driver the factory made is let go by the
+container, once; that a service given a sensor as it is never makes the lines; and that lines whose reads fail with a
+radar that sends nothing leave the radar and the heat sensor unavailable for `no_response` and the device in Fault,
+the start going on. It also holds that the real driver given with no composition beside a flow that isn't the pretend
+one, made by the builder or given as it is, stops the build in the words of `RealPresenceWithoutPretendFlow`.
+`TimedOutPartsTests` holds that
 a part held as timed out reads `driver_timed_out` in the reply and in a failed need, that its driver is never asked, and
 that the camera is still ready with its optional lights held; that a check begun before the hold and ending ok
 afterwards marks nothing healthy; that a later fault doesn't replace the hold, and holding again changes nothing; and
@@ -1856,7 +1960,9 @@ the speaker. `HealthResourceTests`, in `Health/Reporting/`, reads the health thr
 memory. The server lists it at `nagwag://health` under `health`, as JSON. A read answers one JSON text of the state, the
 readiness, and every part in the inventory's order by its wire name, an ok camera module with no reason, a thermal
 sensor not fitted, `not_fitted`, and microphones not monitored, `no_driver`, among them, and no held work. Held work is
-read with its state and its code, `controller_work_failed`. `no_response`, `bad_readings`, `position_lost`,
+read with its state and its code, `controller_work_failed`. The pretend parts it was made with are read as given, each
+by its wire name, an empty list is written as `[]`, never left out, and the readiness and every part read the same
+with a list as without one. `no_response`, `bad_readings`, `position_lost`,
 `overheated` and `hardware_fault` are each read as their own code. No
 way of watching fails until one does, and then it is read as `presence_sampling_failed` with its parts, `radar` and
 `heat_sensor`. A read over a driver whose check never answers asks it nothing, and reads waiting, the module not checked
@@ -2072,7 +2178,29 @@ Watching, and stamped Recovery with the generation it was taken under. `CameraCo
 flow it was handed, and that it fits the lights, which, with no history folder named, the camera's first check reads
 unavailable for `protection_lockout` while the camera starts and watches. With a history made by installation in a fake
 folder, the composed camera, its own lights' line over hardware the test watches, qualifies its lights, which answer ok,
-and its pretend hardware is never lit through the start, a refresh and the stop, which leaves it inhibited. `WallsTests`
+and its pretend hardware is never lit through the start, a refresh and the stop, which leaves it inhibited. In
+`Hosting/Composition/`, `CompositionTests` reads the health over MCP, as an agent would: the camera composed as its
+program composes it names its eight pretend parts in the enum's order and never `frame_store`, and a device put
+together by hand with no composition names none, as `[]`. As it starts, the composed camera logs one Information
+line naming the same eight, an empty composition logs that no part is pretend, and a device with no composition logs
+neither, each read from the host's own log through `RecordingLogs`. The same tests hold the presence setting: with
+none, `CompositionOptions.From` chooses the pretend driver, and with `Pretend` in either case the camera's presence is
+the pretend sensor; under `Composition:Presence=Real` it is the real `PresenceSensorDriver` and its health names six
+parts pretend; real presence over the board's own lines and port is made and let go without a start; `Garage`, `1`, a
+blank word and the misspelt key `Composition:Presnce` each stop the composition, naming the key; real presence beside
+a flow that isn't the pretend one, `FlowReaderTests.ScriptedFlow`, stops the build in the words of
+`RealPresenceWithoutPretendFlow`, and so does real presence composed on the pretend flow and given that other flow
+after the composition, while pretend presence beside that same flow still builds; `Composition__Presence` set to
+`Real` in the test's own environment still leaves the camera on the pretend sensor; lines whose reads fail and
+a silent radar leave both sensors `no_response` and the device in Fault, still on the real driver; and, with both
+sensors healthy and the radar heard seeing nobody through `HeardRadar`, the heat sensor alone takes the watching
+camera to Detection, a test that sets no wake rule of its own.
+`BenchPathTests` holds how an agent gets a picture on the bench: under real presence with the radar never heard, a
+capture over MCP is refused in Watching for its state, and once the heat sensor senses someone the camera is in
+Detection and the same capture answers a `nagwag://` address. Every one of these that starts real presence gives the
+pretend lines and port first, through `CompositionTests.RealPresence`. `FittedCompositionTests` holds that a part named twice is
+kept once, that the parts come out in the enum's order, and that a part that isn't one of the contract's is refused,
+naming the list. `WallsTests`
 holds that neither the service nor the pretend devices references `IRecommissions`, that the pretend devices never call
 the lights' *on* and that in the service only `LightsTurn` does, read from each compiled assembly's own metadata, a
 lambda or a method group charged to its outer type, and a caught case in the test's own file shows each scan finding
@@ -2099,7 +2227,8 @@ over HTTP, where a picture is taken and read back at an address with the device'
 that fails stops the whole service, its `StopHost` seen biting: with the builder's line set to `Ignore`, that test
 fails. Its run then fails with that same failure, which a test holds too. `ProcessExitTests`, in the service's own
 `IntegrationTests`, starts `Nagwag.Devices.Service.FailingHost`, the service's own composition built and run as its
-program does, but on a board's flow that fails, as a real process, and holds that it ends with an exit code that isn't
+program does, but on a board's flow that fails, as a real process, given `--Composition:Presence=Pretend` so a shell's
+`Composition__Presence` never turns it into the start's refusal, and holds that it ends with an exit code that isn't
 zero and names the failure; it carries the `Integration` category, so the unit tests' run leaves it out, and the check
 on GitHub runs it in a step of its own, on Linux. Beside it, `KestrelTests` starts the service on Kestrel's real
 loopback sockets at port 5100 and holds that it listens on the two loopback addresses only, and that an address beyond
@@ -2121,7 +2250,8 @@ with `LOUIS_UPDATE_GOLDEN=1`, which on CI fails and writes nothing, as
 ## Limits and plans
 
 It offers seven tools, for one camera, one presence sensor, one thermal sensor, one speaker and the infrared lights, and
-only the pretend parts stand behind them. The speech limits are picked to be safe, not measured on a real speaker, and
+only the pretend parts stand behind them, but for the radar and the heat sensor, which `Composition:Presence=Real`
+runs on the real driver, over the board's own pins and port only on the Pi bench; the unit tests run it over the pretend lines and radar port. The speech limits are picked to be safe, not measured on a real speaker, and
 the 16 MiB for twenty pictures isn't measured on a real camera's pictures either: part 7 measures both on the real
 device. It checks no token and speaks no HTTPS, so it keeps to the loopback address and its port is fixed. Its pictures
 live in memory only, so a restart loses them, and pictures kept on disk wait for N2.5's rules on who may keep them and

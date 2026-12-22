@@ -11,7 +11,8 @@ wc=sqrt(R*R-pow(12.3-c3,2))-win_t; wl=sqrt(R*R-pow(12.3+l3,2))-win_t;
 module motor(){ color("royalblue"){ translate([-6.05,-6.1,0]) cube([22.9,12.2,28.5]); difference(){ translate([-11.3,-6.1,18.3]) cube([33.4,12.2,2.7]); for(x=[-8.6,19.4]) translate([x,0,10]) cylinder(d=2,h=20); } }
   color("gold") translate([0,0,28.5]) cylinder(d=4.8,h=4); color("white") translate([0,0,28.9]) cylinder(d=20,h=2); color("white") translate([0,0,28.9]) cylinder(d=7,h=4); }   // the round horn: MEASURE
 m_e=[[-15.4,4.7],[26.2,4.7]];
-module cradle() color("burlywood") difference(){ union(){ translate([-11.35,-8.2,-1.7]) cube([33.5,16.4,19.9]); translate([0,0,-1.7]) ears(m_e) cylinder(d=7,h=3); translate([-15.4,1.2,-1.7]) cube([41.6,7,3]); }
+module cradle() color("burlywood") difference(){ union(){ translate([-11.35,-8.2,-1.7]) cube([33.5,16.4,19.9]); translate([0,0,-1.7]) ears(m_e) cylinder(d=7,h=inserts?3:3.6);     // without inserts the ears are 0.6 thicker, so an M2.5 x 8 bites 4.2 in the ball's rib and stops 0.6 short of the part behind it
+    translate([-15.4,1.2,-1.7]) cube([41.6,7,3]); }
   translate([-6.35,-6.4,-0.2]) cube([23.5,12.8,30]); for(x=[-8.6,19.4]) translate([x,0,8]) cylinder(d=1.6,h=20); ear_holes(m_e); for(x=[-12,15]) translate([x,-3.5,-0.2]) cube([8,7,7]); translate([0,-10,2]) cube([10,20,9]); }
 module motor_unit(){ motor(); cradle(); }
 
@@ -41,7 +42,7 @@ module air_probe(){ color("black") translate([c3-2.4,-28.6,z3-3]) cube([4.7,3.8,
 module b_cam(){ translate([c3,0,z3-3.5]){ color("forestgreen") translate([-cam_w/2,-cam_low,2.4]) cube([cam_w,cam_h,1.1]); color("dimgray"){ translate([-5.4,-5.4,3.5]) cube([10.8,10.8,cam_body]); translate([0,0,3.5]) cylinder(d=5.75,h=cam_tip); } color("ivory") translate([-9.8,-cam_low+18.15,-0.4]) cube([19.6,5.7,2.75]);
     color("limegreen") cam3_carrier(); color("darkgreen") translate([0,0,-2.1]) cam_cover(); } air_probe(); }
 module cam3_carrier() difference(){ union(){ translate([-14.7,-16.6,0]) cube([29.4,28.26,4.7]); ears(cam_e) cylinder(d=7,h=3); for(s=[-1,1]) translate([s*9,-18.5,0]) cylinder(d=6.5,h=4.7); }
-    translate([-cam_w/2-clear,-cam_low-clear,-0.1]) cube([cam_w+2*clear,cam_h+2*clear,3.6]); translate([-6.7,-14.4,3]) cube([13.4,21,3]); ear_holes(cam_e); for(s=[-1,1]) translate([s*9,-18.5,-0.1]) cylinder(d=ins_d,h=4.2); }
+    translate([-cam_w/2-clear,-cam_low-clear,-0.1]) cube([cam_w+2*clear,cam_h+2*clear,3.6]); translate([-6.7,-14.4,3]) cube([13.4,21,3]); ear_holes(cam_e); for(s=[-1,1]) if(inserts) translate([s*9,-18.5,-0.1]) cylinder(d=ins_d,h=4.2); else translate([s*9,-18.5,0]) own(own_u,6); }
 module b_win() color("lightcyan",0.6){ translate([c3,0,wc]) cylinder(d=win,h=win_t); translate([l3,0,wl]) cylinder(d=win,h=win_t); }
 module ball_all(){ b_front(); b_back(); metal(); b_light(); probe_clip(); b_cam(); b_win(); in_ball_motor() motor_unit(); }
 module ball_pic(){ color(BL) import("stl/b_front.stl",convexity=10); color(BL) import("stl/b_back.stl",convexity=10); metal(); b_win(); b_light(); b_cam(); in_ball_motor() motor_unit(); }

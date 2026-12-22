@@ -20,3 +20,10 @@ Specialist trial — The lid fits but the cable cannot be removed. Verify the se
 | A light sits in the part | Add a heat sum that names each watt it counts | give one total with nothing behind it |
 | The reviewer checks a re-drawn part | Pass the hand-back tables in the re-review brief, so the same rows are checked | send the reviewer a new brief with none of the earlier rows |
 | A draft is accepted into hardware/ with exported STLs | Put exports and `.src` stamps in `cut/`, runs in `runs/` named by source hash, the checker in `tools/`, and ask for `*.scad text eol=lf` in `.gitattributes` | leave a hash-stamped source with its line endings unpinned |
+| Draw a holder for this sensor I bought, here is the seller's sheet | Compare the sheet with the shop's page and photos, prove in the exported solid that each pilot is cut, and name the holes that take inserts | draw from the sheet alone, or call the part proved |
+| Make a version with no inserts and show the first one didn't change | Check every export's exit code, then compare the shapes; measure each hole in the exported solid | call two files the same after an export failed |
+| How many inserts and screws must I buy? | Count them from the holes in the exports, and check the screw table against that | add up the screw table alone |
+| "The holes don't fit" | Settle which two features, distance or size, which way, and any caliper reading, and say it back in one line | change a hole's size when the complaint may be the distance between holes |
+| The checker gains a rule | Run it on a known-bad part and a known-good one first | trust a pass from a rule never seen to fail |
+| Run the changed checker on everything | Read its diff and do one short run first | start the long run on an unread change |
+| The bought board's holes leave the screw no slack | Print a small hole-spacing piece first | print the whole part on the shop's size alone |

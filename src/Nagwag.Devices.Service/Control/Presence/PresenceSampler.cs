@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
@@ -8,6 +9,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
+using Nagwag.Devices.Service.Messages.Control.Holes.Presence;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.State;
 
@@ -15,8 +17,8 @@ namespace Nagwag.Devices.Service.Control.Presence;
 
 /// <summary>
 /// Reads the radar and the heat sensor every sample period, keeps only the halves trusted across the read, and queues
-/// what they say changed, stamped with the state the reading was taken in. A reading that fails is no evidence either
-/// way, and a run of them is reported on the register as sampling failing.
+/// what they say changed, stamped with the state the reading was taken in, each change one line on the log. A reading
+/// that fails is no evidence either way, and a run of them is reported on the register as sampling failing.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceSampler(
@@ -51,8 +53,23 @@ public sealed class PresenceSampler(
             var ticket = states.Ticket;
             var kept = await SampleAsync(cancellationToken);
             foreach (var change in edges.Observe(ticket, clock.GetUtcNow(), kept))
+            {
                 queue.Write(new ControlInput.Sensed(change, ticket));
+                NoteChange(change, ticket, kept);
+            }
         }
+    }
+
+    /// <summary>
+    /// Writes one line for a change the camera heard: the change, the state the reading was taken in, and what each
+    /// half that counted said.
+    /// </summary>
+    private void NoteChange(PresenceChange change, StateTicket ticket, PresenceReply kept)
+    {
+        var radar = HalfEvidences.Of(kept.Radar).Wire();
+        var heatSensor = HalfEvidences.Of(kept.Heat).Wire();
+        var changed = new PresenceChangedHoles(change.Wire(), ticket.State, radar, heatSensor);
+        logger.LogInformation("{Changed}", MessageText.Format(ControllerMessage.PresenceChanged, changed));
     }
 
     /// <summary>The halves of one reading that count, or nothing read when the reading failed.</summary>

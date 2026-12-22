@@ -8,28 +8,15 @@ Console.OutputEncoding = System.Text.Encoding.UTF8;
 Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.Normal;
 var po = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
 string dir = args[0], b6 = args[1]; var jobs = args.Skip(2).ToHashSet();
+// "no-insert" reads the version without brass inserts by its own names; every fault found is kept, and the run ends with 1 if there is one
+var exports = new ExportSet(dir, b6, jobs.Contains("no-insert")); var faults = new System.Collections.Concurrent.ConcurrentBag<string>();
 const float D2R = MathF.PI / 180;
 var M = new Dictionary<string, Mesh>();
-Mesh Get(string n) { if (!M.TryGetValue(n, out var m)) { var p = n.StartsWith("ball") ? Path.Combine(b6, n[4..] + ".stl") : Path.Combine(dir, n + ".stl"); m = Mesh.Load(p, n); M[n] = m; } return m; }
+Mesh Get(string n) { lock (M) { if (!M.TryGetValue(n, out var m)) { m = Mesh.Load(exports.PathOf(n), n); M[n] = m; } return m; } }
 
-// every result carries the source's hash, so a result can always be matched to the model it came from
-{
-    string src = Path.GetFullPath(Path.Combine(dir, "..", "pipe.scad"));
-    string Hash(string p) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(p))).ToLowerInvariant();
-    var st = File.GetLastWriteTimeUtc(src);
-    Console.WriteLine($"## source pipe.scad sha256 {Hash(src)}, written {st:yyyy-MM-dd HH:mm:ss}Z; checker {Hash(typeof(Mesh).Assembly.Location)[..16]}; run {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z; jobs {string.Join(" ", args.Skip(2))}");
-    // N14(a): staleness by content: each export's .src stamp must hold this source's hash; every input's own content hash is listed
-    // N14b: each run keeps the source it read, under runs/, by its hash
-    { var rd = Path.GetFullPath(Path.Combine(dir, "..", "runs")); Directory.CreateDirectory(rd); var kp = Path.Combine(rd, Hash(src)[..16] + ".scad"); if (!File.Exists(kp)) File.Copy(src, kp); }
-    string sh = Hash(src); var inputs = Directory.GetFiles(dir, "*.stl").Append(Path.Combine(dir, "fasteners.echo")).OrderBy(f => f).ToArray();
-    var stale = inputs.Where(f => { var s = Path.ChangeExtension(f, ".src"); return !File.Exists(s) || File.ReadAllText(s).Trim() != sh; }).Select(Path.GetFileName).ToArray();
-    Console.WriteLine(stale.Length == 0 ? $"## every one of {inputs.Length} exports is stamped from this source" : $"## STALE, not stamped from this source: {string.Join(", ", stale)}");
-    var ext = Directory.GetFiles(b6, "*.stl").OrderBy(f => f).ToArray();
-    string Short(string f) => $"{Path.GetFileName(f)} {Hash(f)[..12]}";
-    var all = inputs.Concat(ext).ToArray(); var man = string.Join("\n", all.Select(Short));
-    Console.WriteLine($"## inputs' content: {all.Length} files, together sha256 {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(man))).ToLowerInvariant()[..16]} (draft 0.6's ball, {ext.Length} files, read as it is)");
-    if (jobs.Contains("manifest")) foreach (var f in all) Console.WriteLine($"##   {Short(f)}");
-}
+// every result carries the source's hash, so a result can always be matched to the model it came from; each run keeps the source it read, under runs/, by its hash
+Console.WriteLine($"## source pipe.scad sha256 {exports.PipeHash}, the ball's sources {exports.BallHash}, the version {(exports.NoInsert ? "WITHOUT" : "with")} brass inserts; checker {ExportSet.Short(typeof(Mesh).Assembly.Location)}; run {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z; jobs {string.Join(" ", args.Skip(2))}");
+{ var rd = Path.GetFullPath(Path.Combine(dir, "..", "runs")); Directory.CreateDirectory(rd); var kp = Path.Combine(rd, exports.PipeHash[..16] + ".scad"); if (!File.Exists(kp)) File.Copy(exports.Source, kp); }
 string[] SOFT = { "felt", "mic_seals", "pad_felt", "gland" };    // felt, foam and the TPU gland (N14 d): a squeeze is how they work, never a fault
 bool Soft(string a, string b) => SOFT.Contains(a) || SOFT.Contains(b);
 string[] FIXED_PRINTED = { "shell_front", "shell_back", "cap", "pan_plate", "radar_holder", "pir_holder", "speaker_holder", "light_tray", "power_tray", "pi_bracket", "mute_holder", "gland", "collar_front", "collar_back", "seam_plug", "cap_plug" };
@@ -41,6 +28,15 @@ string[] BALL_NEW = { "joint_carrier", "joint_board_m", "lens_sleeve", "ksd_scre
 string[] BALL = BALL_OLD.Concat(BALL_NEW).ToArray();
 string[] FIXED = FIXED_PRINTED.Concat(FIXED_BOUGHT).ToArray();
 string[] PRINTED = FIXED_PRINTED.Concat(new[] { "hood", "pin_r", "pin_l", "cap_r", "cap_l", "hub_gear", "pinion", "joint_carrier", "lens_sleeve", "plug_strip" }).Concat(BENCH).ToArray();
+
+// a missing export stops the run, and so does one that isn't stamped from the source beside it, since every answer after it would be about another model. "stale-ok" lets a stale one through, for a look while drawing, and says so
+{
+    var pieces = PRINTED.Concat(FIXED_BOUGHT).Concat(PAN).Concat(BALL).Concat(new[] { "ballcam_carrier", "ballcam_cover", "ballair_holder" }).Distinct().ToArray();
+    var (missing, stale) = exports.Faults(pieces);
+    Console.WriteLine(missing.Count + stale.Count == 0 ? $"## every one of {pieces.Length} exports and the screws' list is there and stamped from these sources" : $"## MISSING: {(missing.Count == 0 ? "none" : string.Join(", ", missing))}; STALE: {(stale.Count == 0 ? "none" : string.Join(", ", stale))}");
+    if (missing.Count > 0 || stale.Count > 0 && !jobs.Contains("stale-ok")) { Console.WriteLine("STOPPED: export these again (tools/ex.sh) before checking anything"); return 2; }
+    if (jobs.Contains("manifest")) foreach (var n in pieces) Console.WriteLine($"##   {n}: {Path.GetFileName(exports.PathOf(n))} {ExportSet.Short(exports.PathOf(n))}");
+}
 
 Matrix4x4 PanM(float p) => Matrix4x4.CreateRotationZ(-p * D2R);
 Matrix4x4 BallM(float p, float t) => Matrix4x4.CreateRotationX(90 * D2R) * Matrix4x4.CreateRotationX(-t * D2R) * Matrix4x4.CreateRotationZ(-p * D2R);
@@ -297,7 +293,7 @@ if (jobs.Contains("fasteners"))
     Console.WriteLine("== Each screw: its way through its holes, the hole's depth past its tip, its head, and the driver's way ==");
     var ALL = FIXED.Concat(PAN).ToArray(); var FRONT = new[] { "shell_front", "radar_holder", "radar_m", "radar_shield", "pir_holder", "pir_m", "speaker_holder", "speaker_m", "mesh", "collar_front" };
     string? InAny(Vector3 p, IEnumerable<string> parts) { foreach (var n in parts) { var m = Get(n); if (p.X < m.Min.X || p.Y < m.Min.Y || p.Z < m.Min.Z || p.X > m.Max.X || p.Y > m.Max.Y || p.Z > m.Max.Z) continue; if (m.Inside(p)) return n; } return null; }
-    var lines = File.ReadAllLines(Path.Combine(dir, "fasteners.echo")).Where(l => l.Contains("F = [")).ToArray();
+    var lines = File.ReadAllLines(exports.ScrewList).Where(l => l.Contains("F = [")).ToArray();
     var rows = new string[lines.Length];
     Parallel.For(0, lines.Length, po, k =>
     {
@@ -325,9 +321,33 @@ if (jobs.Contains("fasteners"))
         string drv = "clear to 100"; for (float d = 2f; d <= 100 && drv.StartsWith("clear"); d += 0.5f) for (int a = -1; a < 6; a++) { var o = a < 0 ? Vector3.Zero : (u * MathF.Cos(a * MathF.PI / 3) + v * MathF.Sin(a * MathF.PI / 3)) * 1.5f; var hp = seat - dirv * d + o; var hit = hp.Y > 92f ? "the wall (y 92)" : InAny(hp, present); if (hit != null) { drv = $"meets {hit} at {d:0.0}"; break; } }
         rows[k] = $"  {name,-15} {kind,-36} at ({seat.X:0.0} {seat.Y:0.0} {seat.Z:0.0}): shank {path}; {held}; hole past the tip {spare}; head {head}; driver {drv}{(rem.Length > 0 ? $" (with {(rem == "FRONT_ONLY" ? "the front shell lying apart" : rem.StartsWith("ALL_BUT") ? "only " + rem[8..] + " on the wall" : rem + " off")})" : "")}";
     });
-    foreach (var r in rows) Console.WriteLine(r);
+    foreach (var r in rows) { Console.WriteLine(r); if (r.Contains("RUNS INTO") || r.Contains("CLASHES") || r.Contains("BOTTOMS OUT")) faults.Add(r.Trim()); }
+}
+if (jobs.Contains("holes"))
+{   // every screw of the pipe, the ball and the stands, its hole measured in the exports
+    Console.WriteLine("== Every screw's hole, measured in the exports: what holds it, the room past its tip and the plastic round it ==");
+    var holes = new Holes(Get); var screws = ScrewList.All(exports); var found = new (string Line, List<string> Faults)[screws.Count];
+    Parallel.For(0, screws.Count, po, k => found[k] = holes.Follow(screws[k]));
+    foreach (var (line, wrong) in found) { Console.WriteLine(line); foreach (var w in wrong) { Console.WriteLine($"      FAULT  {w}"); faults.Add($"{line.Split(':')[0].Trim()}: {w}"); } }
+    Console.WriteLine($"  {screws.Count} screws followed. Not followed: the wall's six in their plugs, the motors' horns' screws, whose holes are MEASURE, and the bolts through the ball's metal, which hold no printed thread");
+}
+if (jobs.Contains("stands"))
+{   // each bench stand with what it holds set on it: they must meet, a pin in its pocket with 0.2 of play, and not run into each other
+    Console.WriteLine("== Each bench stand against what it holds ==");
+    foreach (var (stand, holds) in StandList.All)
+    {
+        var gaps = holds.Select(h => (h.Piece, At: Gap(stand, Matrix4x4.Identity, h.Piece, h.At, 6))).ToArray();
+        Console.WriteLine($"  {stand}: {string.Join(", ", gaps.Select(g => $"{g.Piece} {FP(stand, g.Piece, g.At)}"))}");
+        foreach (var g in gaps.Where(g => g.At < -0.02f && !Soft(stand, g.Piece))) faults.Add($"{stand}: runs {-g.At:0.00} into {g.Piece}");
+        if (gaps.All(g => g.At > 0.25f)) faults.Add($"{stand}: nothing it holds comes nearer than 0.25, the most play drawn in a stand");
+    }
 }
 // the least gap between two parts at rest, read up to 6 mm: gap:A:B
 foreach (var j in jobs.Where(j => j.StartsWith("gap:"))) { var ab = j.Split(':'); Console.WriteLine($"  {ab[1]} ~ {ab[2]}: least gap at rest {F(Gap(ab[1], Matrix4x4.Identity, ab[2], Matrix4x4.Identity, 15))} (the gap is read up to 6)"); }
 foreach (var j in jobs.Where(j => j.StartsWith("shells:")))
     foreach (var s in Get(j[7..]).ShellList()) Console.WriteLine($"  {j[7..]}: shell {s.lo.X:0.0},{s.lo.Y:0.0},{s.lo.Z:0.0} to {s.hi.X:0.0},{s.hi.Y:0.0},{s.hi.Z:0.0}, {s.vol / 1000:0.000} cm3");
+// only these three jobs count faults; every other job's lines are for a person to read
+var counted = new[] { "fasteners", "holes", "stands" }.Where(jobs.Contains).ToArray();
+Console.WriteLine(counted.Length == 0 ? "== No job here counts faults: read the lines above ==" : faults.IsEmpty ? $"== No fault counted by {string.Join(", ", counted)} ==" : $"== {faults.Count} FAULTS, counted by {string.Join(", ", counted)} ==");
+foreach (var f in faults.Order()) Console.WriteLine($"  {f}");
+return faults.IsEmpty ? 0 : 1;
