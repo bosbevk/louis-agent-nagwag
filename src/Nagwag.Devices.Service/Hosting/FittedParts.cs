@@ -8,19 +8,14 @@ using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
-using Nagwag.Devices.Service.Camera;
-using Nagwag.Devices.Service.Control;
-using Nagwag.Devices.Service.Control.Events;
-using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Control.Presence;
-using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Health.TimedOut;
+using Nagwag.Devices.Service.Hosting.Fitting;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Presence;
-using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.Tools;
 
@@ -75,9 +70,9 @@ internal sealed class FittedParts
     public void Register(IServiceCollection services, DeviceProfile profile)
     {
         if (_camera is { } camera)
-            AddCamera(services, camera);
+            FittedCamera.AddCamera(services, camera);
         if (_camera is not null && _flow is { } flow)
-            AddController(services, flow);
+            FittedCamera.AddController(services, flow);
         if (_presence is not null || _thermal is not null)
             AddSensors(services);
         if (_speaker is { } speaker)
@@ -97,58 +92,6 @@ internal sealed class FittedParts
                 : null)
             .OfType<QualifyingDriver>()
     ];
-
-    /// <summary>
-    /// Serves the camera: its range checked against its reach, its pictures' store, address and resource, and its
-    /// tools once the range is known.
-    /// </summary>
-    private static void AddCamera(IServiceCollection services, ICamera camera)
-    {
-        // The camera's ranges are an option from its settings, checked against the camera's reach as the service
-        // starts, so a range the camera can't keep stops it before it serves a call; the settings bind themselves,
-        // strictly. The camera is held as a camera, never as a bare aim mount, so another part that turns can't
-        // stand in for it.
-        services.AddSingleton(camera);
-        services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
-        CameraOptions.AddTo(services).ValidateOnStart();
-
-        // The numbers the camera's controller runs by are checked as the service starts too, against the camera's
-        // range and the radar's own reach. A camera's profile always brings the presence sensor.
-        services.AddSingleton<IValidateOptions<ControllerOptions>, ControllerOptionsValidator>();
-        services.AddOptions<ControllerOptions>().BindConfiguration(ControllerOptions.Section).ValidateOnStart();
-
-        // The pictures are kept in one store on the device's clock, and each is read back at an address that carries
-        // the device's id.
-        services.AddSingleton(CreateFrameStore);
-        services.AddSingleton(CreateFrameAddress);
-        services.AddSingleton<FrameResource>();
-        services.AddSingleton<CameraWork>();
-        services.AddSingleton(CreateCameraTools);
-        services.AddOptions<McpServerOptions>()
-            .Configure<CameraTools>((server, cameraTools) => AddTools(server, cameraTools.ServerTools));
-        services.AddOptions<McpServerOptions>().Configure<FrameResource>(AddResource);
-    }
-
-    /// <summary>
-    /// Runs the camera's states: the flow it reads, and opens again when it's lost, what it knows of its events, its
-    /// one queue of inputs, the actions each state takes, the work each state does with the head, the presence it
-    /// samples, and the controller that reads them all once the service has started.
-    /// </summary>
-    private static void AddController(IServiceCollection services, IEventFlow flow)
-    {
-        services.AddSingleton(flow);
-        services.AddSingleton<FlowReader>();
-        services.AddSingleton<ClosedRequests>();
-        services.AddSingleton(CreateEventLedger);
-        services.AddSingleton<ControlQueue>();
-        services.AddSingleton(CreateControllerActions);
-        services.AddSingleton<HeadTurns>();
-        services.AddSingleton<Sweep>();
-        services.AddSingleton<RecoveryReturn>();
-        services.AddSingleton<OngoingWork>();
-        services.AddSingleton<PresenceSampler>();
-        services.AddHostedService<CameraController>();
-    }
 
     /// <summary>Serves the readings of the sensors given, each only when its sensor is there.</summary>
     private void AddSensors(IServiceCollection services)
@@ -239,43 +182,6 @@ internal sealed class FittedParts
                 [DevicePart.InfraredLights])
         ];
         return all.Where(fitting => fitting.IsGiven);
-    }
-
-    /// <summary>The camera's tools, within the ranges its checked settings give.</summary>
-    private static CameraTools CreateCameraTools(IServiceProvider services)
-    {
-        var ranges = services.GetRequiredService<IOptions<CameraOptions>>().Value.ToReach();
-        var camera = services.GetRequiredService<ICamera>();
-        var store = services.GetRequiredService<FrameStore>();
-        var address = services.GetRequiredService<FrameAddress>();
-        var work = services.GetRequiredService<CameraWork>();
-        var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(ranges, camera, store, address, work, calls);
-    }
-
-    /// <summary>
-    /// What the controller does as it enters a state, with the lights' work only when lights are fitted.
-    /// </summary>
-    private static ControllerActions CreateControllerActions(IServiceProvider services) =>
-        new(services.GetRequiredService<HealthRegister>(), services.GetRequiredService<ControlQueue>(),
-            services.GetRequiredService<IOptions<ControllerOptions>>(), services.GetRequiredService<TimeProvider>(),
-            services.GetService<ControllerLights>());
-
-    /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>
-    private static FrameStore CreateFrameStore(IServiceProvider services) =>
-        new(FrameLimits.Default, services.GetRequiredService<TimeProvider>());
-
-    /// <summary>Where this device's pictures are read, under its id from its checked settings.</summary>
-    private static FrameAddress CreateFrameAddress(IServiceProvider services) =>
-        new(services.GetRequiredService<IOptions<DeviceOptions>>().Value.Id);
-
-    /// <summary>What the camera knows of its events, for the area its checked settings say it watches.</summary>
-    private static EventLedger CreateEventLedger(IServiceProvider services)
-    {
-        var area = services.GetRequiredService<IOptions<DeviceOptions>>().Value.Area;
-        var closed = services.GetRequiredService<ClosedRequests>();
-        var logger = services.GetRequiredService<ILogger<EventLedger>>();
-        return new EventLedger(area, closed, logger);
     }
 
     /// <summary>Puts a resource in the list the MCP server offers, beside any other.</summary>
