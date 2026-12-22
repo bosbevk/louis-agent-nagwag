@@ -261,8 +261,10 @@ path or the device's host, and this record leaves the device for the brain, the 
 stays in the device's own log. The record also says which of the device's parts are pretend, in `PretendParts`, each
 by its wire name in the order `DevicePart` names them. A device with no pretend part says so with an empty list,
 never by leaving the list out, so whoever reads it never has to guess whether the device's answers came from real
-hardware. The device service answers this record when its health is read, and the same shape is the one a device's
-health takes wherever it goes.
+hardware. The list is only what put the device together told it: in the device service that is the composition every
+program builds through, so a composed device's empty list says nothing is pretend, while a device a test puts
+together by hand is told of no pretend part and names none, even over pretend parts. The device service answers this
+record when its health is read, and the same shape is the one a device's health takes wherever it goes.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the

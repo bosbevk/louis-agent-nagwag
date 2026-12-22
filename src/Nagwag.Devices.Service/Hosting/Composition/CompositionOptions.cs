@@ -1,3 +1,6 @@
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Service.Messages.Start;
+
 namespace Nagwag.Devices.Service.Hosting.Composition;
 
 /// <summary>
@@ -15,10 +18,19 @@ public sealed record CompositionOptions
     public DriverSource Presence { get; init; } = DriverSource.Pretend;
 
     /// <summary>
-    /// The choices these settings make, read strictly: a key under the section that no choice has, or a word that
-    /// names no driver source, is refused by the binder in words that name the key.
+    /// The choices these settings make, read strictly: a key under the section that no choice has, a word that names no
+    /// driver source, or one left blank, is refused in words that name the key.
     /// </summary>
-    public static CompositionOptions From(IConfiguration configuration) =>
-        configuration.GetSection(Section).Get<CompositionOptions>(binder => binder.ErrorOnUnknownConfiguration = true)
-        ?? new CompositionOptions();
+    public static CompositionOptions From(IConfiguration configuration)
+    {
+        var section = configuration.GetSection(Section);
+
+        // The binder takes a blank word as no word and keeps the default, so a setting exported empty by mistake is
+        // refused here, before a bench run's readings could quietly come from the pretend driver.
+        if (section[nameof(Presence)] is { } presence && string.IsNullOrWhiteSpace(presence))
+            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.PresenceSettingBlank));
+
+        return section.Get<CompositionOptions>(binder => binder.ErrorOnUnknownConfiguration = true)
+               ?? new CompositionOptions();
+    }
 }

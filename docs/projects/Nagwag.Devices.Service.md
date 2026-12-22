@@ -63,10 +63,13 @@ pretend presence sensor, or `Real`, the real `PresenceSensorDriver` within its p
 container as the next paragraphs tell. The composition reads the setting once, through `CompositionOptions.From`, from
 the very settings the builder runs with, bound strictly, so a word that names no driver source, a number among them,
 or a key the section hasn't stops the composition before anything is built, in the configuration binder's own words,
-which name the key. A real driver chosen never falls back to its twin: one whose lines or port fail leaves the radar
-and the heat sensor down and the device in Fault. The composition also tells the builder which parts it runs as
-pretend, through the internal `WithComposition`, as a `FittedComposition` in `Hosting/Composition/`: under pretend
-presence eight of them, the camera module, the head, the radar, the heat sensor, the thermal sensor, the speaker, the
+which name the key. A word left blank, which the binder would quietly take as no word at all, stops it too, in the
+service's own words, which name `Composition:Presence`. Real presence also stops the composition beside any event flow
+but the pretend one, `PretendEventFlow`, so the real radar only ever runs beside the pretend board, where nothing it
+says can keep a house asleep, as decision record 0004 asks. A real driver chosen never falls back to its twin: one
+whose lines or port fail leaves the radar and the heat sensor down and the device in Fault. The composition also
+tells the builder which parts it runs as pretend, through the internal `WithComposition`, as a `FittedComposition`
+in `Hosting/Composition/`: under pretend presence eight of them, the camera module, the head, the radar, the heat sensor, the thermal sensor, the speaker, the
 lights, whose driver is real but whose hardware is pretend, and the board's link; under real presence the same but the
 radar and the heat sensor, six; and never the frame store, which is the service's own. That record keeps each part
 once, in the order `DevicePart` names them, and refuses a part that isn't one of the contract's. The builder holds it
@@ -811,11 +814,11 @@ serves it, for every device, listed under `health`, the name the contract's `Dev
 register for its `Report` in the camera's state now: the state, the readiness, every part in the inventory's order,
 the held work, if any, and a `MonitoringFault` for each way of watching that fails, each kind in its own order with
 its parts in the inventory's, all taken in one go under the register's lock, and beside them the parts the device
-runs as pretend, the list the resource was made with, an empty one for a device with none. That's the contract's
-`HealthReply`, and
-the resource writes it as one JSON text, `application/json`, with the MCP SDK's own JSON settings, so every state,
-part, condition and code is written by its wire name, such as `camera_module`, `not_fitted`,
-`camera_operation_failed` and `presence_sampling_failed`. A read only reports what the
+runs as pretend, the list the resource was made with: empty for a composition with no pretend part, and empty too for
+a device put together by hand, which is given no composition and so names none, whatever it runs. That's the
+contract's `HealthReply`, and the resource writes it as one JSON text, `application/json`, with the MCP SDK's own
+JSON settings, so every state, part, condition and code is written by its wire name, such as `camera_module`,
+`not_fitted`, `camera_operation_failed` and `presence_sampling_failed`. A read only reports what the
 register holds. It asks no driver, so reading the health never reaches the hardware. The read gate lets it through in
 every state, Fault above all, as part 18 tells.
 
@@ -1586,7 +1589,8 @@ The `Composition` section chooses, for each driver, whether its part runs on the
 holds one choice today, `Presence`, for the radar and the heat sensor, read by `CameraComposition` through
 `CompositionOptions.From` before the service is built, never through the container. Its words are `Pretend` and
 `Real`, in any case; a number, another word or a key the section hasn't stops the composition, and the binder's words
-name the key, as `Composition:Presence`, or the unknown key itself.
+name the key, as `Composition:Presence`, or the unknown key itself. A word left blank stops it as well, in words that
+name `Composition:Presence`; leaving the setting out is how to ask for `Pretend`.
 
 | Setting | Default | What it is |
 |---|---|---|
@@ -1812,7 +1816,9 @@ distance past the radar's reach stops the start, naming both. It holds that the 
 one `HealthRefresher` and offers the register as its one health check, named `register`, and that a refresh period of
 nothing stops the start, naming it and the range. Every test's camera watches `front-yard`, which `CompleteCamera` puts
 first among the arguments, so a test that sets an area of its own wins, and `CompleteCamera` gives it the pretend event
-flow. `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on
+flow. It puts `--Composition:Presence=Pretend` there too, so a test that names the real driver still wins, while a
+`Composition__Presence` a shell on the bench left in the environment never does, since the command line outranks it.
+`CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on
 that axis, even beside another part that turns further, registered after the camera, and that each refusal names its
 axis and that axis's keys, a tilt's never the pan's. `CameraOptionsTests` holds that an axis given one key keeps its
 default for the other, and the other axis both. The health tests, in `Health/`, hold the profile and the register on the
@@ -1900,7 +1906,9 @@ qualifies them ok; that a clean stop whose inhibit throws still does the same, t
 the qualification, finishing after the stop's inhibit, never lights them, an on refused. `DriverStopTests` holds the
 drivers' stop, over `StoppingSensor`, a pretend presence sensor with work of its own that never qualifies, which counts
 its stops and can hang without honouring its token or throw. It holds that a service with such a sensor fitted stops it
-once and ends clean; that the stop runs though the start walked away before anything qualified; that a stop that hangs
+once and ends clean; that the stop runs though the start walked away before anything qualified; that it runs too for
+`HeldSensor`, a sensor like it that must prove itself, whose own qualification hung past `Qualification:Deadline` and
+was walked away from, since that attempt may have left its work running; that a stop that hangs
 is walked away from at `OrderlyStop:Deadline`, one warning naming `radar, heat_sensor`, the run failing with
 `OrderlyStopFailedException`; that a stop that throws is logged naming its parts and handed back, and the wait for the
 abandoned attempts still runs after it; that the drivers are stopped only once the lights were inhibited and stopped;
@@ -2174,12 +2182,16 @@ program composes it names its eight pretend parts in the enum's order and never 
 together by hand with no composition names none, as `[]`. As it starts, the composed camera logs one Information
 line naming the same eight, an empty composition logs that no part is pretend, and a device with no composition logs
 neither, each read from the host's own log through `RecordingLogs`. The same tests hold the presence setting: with
-none, or with `Pretend` in either case, the camera's presence is the pretend sensor; under `Composition:Presence=Real`
-it is the real `PresenceSensorDriver` and its health names six parts pretend; real presence over the board's own lines
-and port is made and let go without a start; `Garage`, `1` and the misspelt key `Composition:Presnce` each stop the
-composition, naming the key; lines whose reads fail and a silent radar leave both sensors `no_response` and the device
-in Fault, still on the real driver; and, with both sensors healthy and the radar heard seeing nobody through
-`HeardRadar`, the heat sensor alone takes the watching camera to Detection, a test that sets no wake rule of its own.
+none, `CompositionOptions.From` chooses the pretend driver, and with `Pretend` in either case the camera's presence is
+the pretend sensor; under `Composition:Presence=Real` it is the real `PresenceSensorDriver` and its health names six
+parts pretend; real presence over the board's own lines and port is made and let go without a start; `Garage`, `1`, a
+blank word and the misspelt key `Composition:Presnce` each stop the composition, naming the key; real presence beside
+a flow that isn't the pretend one, `FlowReaderTests.ScriptedFlow`, stops it in the words of
+`RealPresenceWithoutPretendFlow`, while pretend presence beside that same flow still composes; `Composition__Presence`
+set to `Real` in the test's own environment still leaves the camera on the pretend sensor; lines whose reads fail and
+a silent radar leave both sensors `no_response` and the device in Fault, still on the real driver; and, with both
+sensors healthy and the radar heard seeing nobody through `HeardRadar`, the heat sensor alone takes the watching
+camera to Detection, a test that sets no wake rule of its own.
 `BenchPathTests` holds how an agent gets a picture on the bench: under real presence with the radar never heard, a
 capture over MCP is refused in Watching for its state, and once the heat sensor senses someone the camera is in
 Detection and the same capture answers a `nagwag://` address. Every one of these that starts real presence gives the

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
@@ -80,6 +81,23 @@ public sealed class DriverStopTests
     public async Task ADriver_IsStopped_ThoughTheStartNeverQualified()
     {
         var sensor = new StoppingSensor();
+        var stop = await StopAfterQualifyingAsync(new HeldLights(), sensor, walkAway: true);
+
+        var stopping = stop.RunAsync();
+        _time.Advance(Deadline);
+        await stopping.WaitAsync(Wait);
+
+        Assert.That(sensor.Stops, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// A driver that must prove itself is stopped even when its own qualification hung past the deadline and the start
+    /// walked away from it, since that attempt may still have left its work running.
+    /// </summary>
+    [Test]
+    public async Task ADriverWhoseQualificationWasWalkedAwayFrom_IsStopped()
+    {
+        var sensor = new HeldSensor();
         var stop = await StopAfterQualifyingAsync(new HeldLights(), sensor, walkAway: true);
 
         var stopping = stop.RunAsync();
@@ -213,12 +231,21 @@ public sealed class DriverStopTests
         [.. _logs.Entries.Where(entry => entry.Category == typeof(OrderlyStop).FullName)];
 
     /// <summary>
-    /// The stop of a camera with these lights and this sensor, once its start has qualified the lights, or, walking
-    /// away, once the start has walked away from them at its deadline.
+    /// The stop of a camera with these lights and this sensor, once its start has qualified the lights, and the sensor
+    /// when it must prove itself, or, walking away, once the start has walked away from them at its deadline.
     /// </summary>
-    private async Task<OrderlyStop> StopAfterQualifyingAsync(
-        HeldLights lights, StoppingSensor sensor, bool walkAway = false)
+    private async Task<OrderlyStop> StopAfterQualifyingAsync<TSensor>(
+        HeldLights lights, TSensor sensor, bool walkAway = false)
+        where TSensor : IPresenceSensor, IStops
     {
+        List<QualifyingDriver> qualifying = [new(lights, [DevicePart.InfraredLights])];
+        List<Task> began = [lights.QualificationBegan];
+        if (sensor is HeldSensor held)
+        {
+            qualifying.Add(new QualifyingDriver(held, IPresenceSensor.Parts));
+            began.Add(held.QualificationBegan);
+        }
+
         HealthRegister.Source[] sources =
         [
             new(new PretendCamera(), [DevicePart.CameraModule, DevicePart.HeadPosition]),
@@ -229,18 +256,18 @@ public sealed class DriverStopTests
         ];
         var register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
         var calls = new PartCalls(register, new OverdueCalls(_time, NullLogger<OverdueCalls>.Instance));
-        var qualification = new StartupQualification([new QualifyingDriver(lights, [DevicePart.InfraredLights])],
-            calls, register, Options.Create(new QualificationOptions { Deadline = Deadline }), _time,
+        var qualification = new StartupQualification(qualifying, calls, register,
+            Options.Create(new QualificationOptions { Deadline = Deadline }), _time,
             NullLogger<StartupQualification>.Instance);
-        // The attempt begins on a thread of its own, so the clock moves only once the lights were asked to qualify.
-        var qualifying = qualification.RunAsync(CancellationToken.None);
+        // Each attempt begins on a thread of its own, so the clock moves only once every driver was asked to qualify.
+        var start = qualification.RunAsync(CancellationToken.None);
         if (walkAway)
         {
-            await lights.QualificationBegan.WaitAsync(Wait);
+            await Task.WhenAll(began).WaitAsync(Wait);
             _time.Advance(Deadline);
         }
 
-        await qualifying.WaitAsync(Wait);
+        await start.WaitAsync(Wait);
 
         var options = Options.Create(new OrderlyStopOptions { Deadline = Deadline });
         StoppingDriver[] drivers = [new(sensor, IPresenceSensor.Parts)];

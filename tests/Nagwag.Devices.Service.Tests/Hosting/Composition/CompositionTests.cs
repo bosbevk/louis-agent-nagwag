@@ -1,5 +1,7 @@
 using System.Text.Json;
+using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
@@ -15,9 +17,11 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Composition;
+using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Control.Events;
 using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.Health.Reporting;
 using Nagwag.Devices.Service.Tests.Hosting.Fitting;
@@ -27,7 +31,8 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Composition;
 /// <summary>
 /// How the camera is put together: which parts it runs as pretend, read the way an agent reads them, at
 /// nagwag://health over MCP, and told once as the service starts; and which presence driver its setting picks, the
-/// pretend one by default or the real one, refusing a word or a key it doesn't know.
+/// pretend one by default or the real one, refusing a word or a key it doesn't know, a blank word, and the real one
+/// beside any flow but the pretend one.
 /// </summary>
 [NonParallelizable]
 public class CompositionTests
@@ -37,6 +42,9 @@ public class CompositionTests
 
     /// <summary>The setting that composes the camera with its real presence driver.</summary>
     private const string RealPresenceArgument = "--Composition:Presence=Real";
+
+    /// <summary>The environment variable a shell sets the presence driver with.</summary>
+    private const string PresenceVariable = "Composition__Presence";
 
     /// <summary>Where the wiring's own defaults put the two lines.</summary>
     private static readonly PresenceWiringOptions Wiring = new();
@@ -52,16 +60,23 @@ public class CompositionTests
     private static readonly string[] SixPretendParts =
         ["camera_module", "head_position", "thermal_sensor", "infrared_lights", "speaker", "board_link"];
 
-    /// <summary>
-    /// With no setting, or one naming the pretend driver by either spelling, the camera's presence is its pretend
-    /// twin.
-    /// </summary>
-    [TestCase(null)]
+    /// <summary>With no presence setting at all, the composition chooses the pretend driver.</summary>
+    [Test]
+    public void NoSetting_ChoosesThePretendDriver()
+    {
+        var none = new ConfigurationBuilder().Build();
+
+        var composition = CompositionOptions.From(none);
+
+        Assert.That(composition.Presence, Is.EqualTo(DriverSource.Pretend));
+    }
+
+    /// <summary>A setting naming the pretend driver by either spelling gives the camera its pretend twin.</summary>
     [TestCase("Pretend")]
     [TestCase("pretend")]
-    public async Task NoSettingOrPretend_FitsThePretendPresenceSensor(string? source)
+    public async Task PretendByEitherSpelling_FitsThePretendPresenceSensor(string source)
     {
-        string[] args = source is null ? [] : [$"--Composition:Presence={source}"];
+        string[] args = [$"--Composition:Presence={source}"];
         await using var service = Built(
             CameraComposition.Compose(CompleteCamera.Arguments(args), new PretendEventFlow()), out _);
 
@@ -130,6 +145,7 @@ public class CompositionTests
     /// </summary>
     [TestCase("--Composition:Presence=Garage", "Composition:Presence")]
     [TestCase("--Composition:Presence=1", "Composition:Presence")]
+    [TestCase("--Composition:Presence=", "Composition:Presence")]
     [TestCase("--Composition:Presnce=Real", "Presnce")]
     public void AnUnknownWordOrKey_StopsTheComposition_NamingTheKey(string argument, string key)
     {
@@ -137,6 +153,54 @@ public class CompositionTests
             CameraComposition.Compose(CompleteCamera.Arguments([argument]), new PretendEventFlow()));
 
         Assert.That(refusal?.Message, Does.Contain(key));
+    }
+
+    /// <summary>
+    /// Real presence beside a flow that isn't the pretend one stops the composition before anything is built, so the
+    /// real radar never runs beside a real board.
+    /// </summary>
+    [Test]
+    public void RealPresence_OnAFlowThatIsNotPretend_StopsTheComposition()
+    {
+        var refusal = Assert.Throws<InvalidOperationException>(() =>
+            CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument]),
+                new FlowReaderTests.ScriptedFlow()));
+
+        Assert.That(refusal?.Message,
+            Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.RealPresenceWithoutPretendFlow)));
+    }
+
+    /// <summary>Pretend presence composes beside any flow, one that isn't the pretend one too.</summary>
+    [Test]
+    public void PretendPresence_OnAFlowThatIsNotPretend_StillComposes()
+    {
+        string[] args = ["--Composition:Presence=Pretend"];
+
+        Assert.DoesNotThrow(() =>
+            CameraComposition.Compose(CompleteCamera.Arguments(args), new FlowReaderTests.ScriptedFlow()));
+    }
+
+    /// <summary>
+    /// Real presence left in the process's environment, as a shell on the bench may leave it, never reaches a test's
+    /// camera, which still runs on the pretend presence sensor.
+    /// </summary>
+    [Test]
+    public async Task RealPresenceInTheEnvironment_LeavesATestsCameraOnThePretendSensor()
+    {
+        var left = Environment.GetEnvironmentVariable(PresenceVariable);
+        Environment.SetEnvironmentVariable(PresenceVariable, "Real");
+        try
+        {
+            await using var service = Built(
+                CameraComposition.Compose(CompleteCamera.Arguments([]), new PretendEventFlow()), out _);
+
+            Assert.That(service.Services.GetRequiredService<IPresenceSensor>(),
+                Is.InstanceOf<PretendPresenceSensor>());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(PresenceVariable, left);
+        }
     }
 
     /// <summary>

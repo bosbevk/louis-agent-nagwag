@@ -278,7 +278,7 @@ public class PresenceSamplerTests
 
     /// <summary>
     /// Someone sensed a few metres away is one line in Watching and one in Detection, which hears it again; readings
-    /// that go on saying the same thing there write no more.
+    /// that go on saying the same thing there write no more. A quiet case: it holds only while nothing is written.
     /// </summary>
     [Test]
     public async Task ReadingsThatChangeNothing_WriteNoLine()

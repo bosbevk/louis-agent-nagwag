@@ -1,9 +1,9 @@
 using System.Runtime.ExceptionServices;
 using LouisAgent.Abstractions.Messages;
-using LouisAgent.Choices;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Nagwag.Devices.Service.Guards;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting.Composition;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
@@ -116,7 +116,7 @@ public sealed class DeviceHost : IAsyncDisposable
             return;
         }
 
-        var pretend = new PartsPretendHoles(string.Join(", ", composition.PretendParts.Select(part => part.Wire())));
+        var pretend = new PartsPretendHoles(HealthLines.Named(composition.PretendParts));
         logger.LogInformation("{Started}", MessageText.Format(DeviceServiceStartMessage.PartsPretend, pretend));
     }
 

@@ -61,5 +61,18 @@ public enum DeviceServiceStartMessage
     PartsPretend,
 
     [Description("The device service is starting with no part pretend.")]
-    NoPartsPretend
+    NoPartsPretend,
+
+    [Description("""
+        The device service was given the real presence driver with an event flow that isn't the pretend one. Real
+        presence runs only beside the pretend flow, where nothing its radar says can keep a house asleep, so it did not
+        start.
+        """)]
+    RealPresenceWithoutPretendFlow,
+
+    [Description("""
+        The setting Composition:Presence is there but blank, so it names no presence driver and the device service did
+        not start. Give Pretend or Real, or leave the setting out for Pretend.
+        """)]
+    PresenceSettingBlank
 }
