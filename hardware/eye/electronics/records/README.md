@@ -21,6 +21,8 @@ sources read that day. Each pick was taken under Louis's standing rule that a fi
 
 | File | What it settles |
 |---|---|
+| [bench-kit-mg90s-and-switch.md](decisions/bench-kit-mg90s-and-switch.md) | The bench motor kit in three stages, with the MG90S out of its wiring and the SER0047s as the switch's load (22 December 2026) |
+| [drivers-map-a5-a7-a8.md](decisions/drivers-map-a5-a7-a8.md) | The drivers map: how the LEDs' driver proves GPIO8 is free of SPI (A5), the LD2410C and the body's 1-Wire on GPIO24 (A7), and the WM8960's speaker power, heat shutdown and ceiling, with the version PiShop sells (A8) (22 December 2026) |
 | [n7-5-pull-up-pick.md](decisions/n7-5-pull-up-pick.md) | N7.5: GPIO23 and GPIO24 open with the Pi's pull-up, and how the bench proves it by behaviour (21 December 2026) |
 | [n7.5.2-e1.md](decisions/n7.5.2-e1.md) | N7.5.2: whether N7.5's step 1 must run first and how without a scope (E1), the motors' warmth, current and cut (M1), and GPIO12, GPIO13 and the I²C bus (M4) (22 December 2026) |
 | [n7.7-s2-s4.md](decisions/n7.7-s2-s4.md) | N7.7: proving the motors' cut opens (S2), fixing the probes (S4), the switch without solder (S5) and DFRobot's 50 °C, and the divider that freezes the angle for H5 (22 December 2026) |

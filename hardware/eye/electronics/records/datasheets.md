@@ -72,6 +72,10 @@ https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/arch/arm/boot/dts
   - The PWM clock must already be enabled and set up by other means.
 - `disable-bt` gives back the full UART on GPIO14 and 15. `miniuart-bt` does the same but moves Bluetooth to the slower
   mini UART.
+- `spi0-1cs` keeps one chip select, on GPIO8 unless `cs0_pin` moves it, and its source switches spidev 0.1 off. The
+  Zero 2 W's own tree otherwise gives the SPI bus two, GPIO8 and GPIO7 (read again on 22 December 2026, with the
+  overlay sources).
+- `w1-gpio` puts a 1-Wire line on `gpiopin`, GPIO4 by default.
 
 **Broadcom BCM2835 ARM Peripherals, 2012.** Source: not recorded. Raspberry Pi's documentation hosts it. Read
 20 December 2026.
@@ -89,10 +93,34 @@ https://cdn.robotshop.com/media/S/See/RB-See-944/pdf/seeedstudio-respeaker-2-mic
 - Whether a pull resistor sits on GPIO12 or 13 needs the drawing itself, which wasn't read as a picture.
 - Seeed's wiki, https://wiki.seeedstudio.com/ReSpeaker_2_Mics_Pi_HAT/, read the same day, says the same in words.
 
+Read again on 22 December 2026 from Seeed's own copy, https://files.seeedstudio.com/wiki/MIC_HATv1.0_for_raspberrypi/src/ReSpeaker%202-Mics%20Pi%20HAT_SCH.pdf,
+and its Eagle source, the `_SCH.zip` beside it, whose nets name every connection:
+
+- Both speaker supply pins sit on the board's 5 V net, with the Pi's 5 V pins and the board's micro USB socket, and no
+  diode between them.
+- Only the right speaker channel is wired out, through two 120 Ω ferrite beads (L6, L7) to the JST 2.0 socket J2.
+- The codec's ADCLRC/GPIO1 is tied to its DACLRC and through R13, 10 Ω, to the Pi's GPIO19.
+- R4, 10 kΩ, pulls GPIO17 up to 3.3 V, and the button K1 joins it to ground.
+- The three LEDs run from the 5 V net through R7, 0 Ω; R9, to 3.3 V, isn't fitted. Their data and clock come from
+  GPIO10 and GPIO11 through R2 and R3, 10 Ω each.
+
 **Wolfson WM8960, Production Data Rev 4.2, August 2013.** Source:
 https://cdn.sparkfun.com/assets/a/3/a/7/4/WM8960_datasheet_v4.2.pdf. Read 22 December 2026.
 - The codec answers on I²C at address 0x1A, written 0011010 in binary (control interface, page 63). The page shows
   it shifted as the write byte, 0x34.
+
+Read again on 22 December 2026 for [the drivers map's A8](decisions/drivers-map-a5-a7-a8.md):
+
+- Its control port only takes writes: a read request sends it back to idle (page 63).
+- Its class D speaker outputs give 1 W per channel into 8 Ω bridge-tied, at 0.032% distortion with a 5 V speaker
+  supply (page 8), and are 87% efficient at 1 W (page 1).
+- The speaker supply runs from 2.7 to 5.5 V and must never pass 7 V (page 5). The peak, AVDD times the speaker boost,
+  must stay under it (page 5, note 5), and the boost runs from 1.00 to 1.8 times (table 25, page 39).
+- The speaker volume runs from −73 dB to +6 dB in 1 dB steps (table 25, page 39), and the DAC's full scale is AVDD/3.3
+  volts rms (page 8).
+- A thermal shutdown, on by default, switches the speaker and headphone outputs off at about 150 °C (pages 46 and 47,
+  table 31). The sheet doesn't say how it recovers and gives no thermal resistance. Its "Temperature ok" flag can come
+  out only on the ADCLRC/GPIO1 pin (table 32, page 47).
 
 **Texas Instruments INA219, SBOS448G, revised December 2015.** Source: https://www.ti.com/lit/ds/symlink/ina219.pdf.
 Read 22 December 2026.
