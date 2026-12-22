@@ -1,0 +1,93 @@
+== Fixed parts against each other (pairs whose boxes come within 1 mm) ==
+pi_stack_m ~ mic_seals: INTO 0.50
+shell_front ~ shell_back: INTO 0.00
+shell_front ~ radar_holder: INTO 0.00
+pan_plate ~ servo_pan: INTO 0.00
+collar_front ~ collar_back: INTO 0.00
+mute_holder ~ mute_m: INTO 0.00
+servo_pan ~ pinion: INTO 0.00
+shell_front ~ speaker_holder: INTO 0.00
+shell_front ~ pir_holder: INTO 0.00
+shell_front ~ cap: INTO 0.00
+speaker_holder ~ speaker_m: INTO 0.00
+shell_back ~ power_tray: INTO 0.00
+shell_back ~ cap: INTO 0.00
+pi_bracket ~ pi_stack_m: INTO 0.00
+shell_back ~ light_tray: INTO 0.00
+shell_back ~ pi_bracket: INTO 0.00
+shell_back ~ mute_holder: INTO 0.00
+light_tray ~ light_m: INTO 0.00
+power_tray ~ power_m: INTO 0.00
+pir_holder ~ pir_m: INTO 0.00
+radar_holder ~ radar_m: INTO 0.00
+shell_back ~ mic_seals: -0.00
+shell_back ~ gland: 0.00
+shell_front ~ mesh: 0.02
+speaker_holder ~ mesh: 0.03
+shell_front ~ pan_plate: 0.10
+shell_back ~ pan_plate: 0.10
+shell_back ~ collar_back: 0.20
+cap ~ collar_back: 0.20
+shell_front ~ collar_front: 0.20
+cap ~ collar_front: 0.20
+shell_front ~ collar_back: 0.20
+shell_back ~ jack_m: 0.20
+shell_back ~ mute_m: 0.25
+shell_front ~ pir_m: 0.39
+shell_back ~ collar_front: 0.60
+== The turning parts against each other, and the pins against the ball, at rest ==
+hood ~ felt: INTO 0.00
+hood ~ cap_r: INTO 0.00
+hood ~ cap_l: INTO 0.00
+hood ~ hub_gear: 0.14
+hood ~ pin_r: 0.20
+hood ~ pin_l: 0.20
+pin_r ~ cap_r: 0.76
+pin_l ~ cap_l: 0.76
+== Inside the ball: the new pieces against draft 0.6's ==
+ksd_screws ~ ball3: INTO 2.08
+ksd_screws ~ ball2: INTO 1.37
+ball0 ~ ball17: INTO 0.00
+joint_board_m ~ joint_carrier: INTO 0.00
+ball0 ~ ball5: INTO 0.00
+ball0 ~ ball1: INTO 0.00
+plug_strip ~ ball12: INTO 0.00
+joint_carrier ~ ball1: INTO 0.00
+ball0 ~ ball18: INTO 0.00
+ball0 ~ ball13: INTO 0.00
+ball0 ~ ball4: INTO 0.00
+ball2 ~ ball3: INTO 0.00
+ball2 ~ ball8: INTO 0.00
+lens_sleeve ~ ball2: 0.03
+ball2 ~ ball1: 0.10
+ball2 ~ ball16: 0.10
+lens_sleeve ~ ball3: 0.13
+ball0 ~ ball12: 0.18
+lens_sleeve ~ ball0: 0.18
+ball3 ~ ball16: 0.38
+ball2 ~ ball9: 0.40
+ball0 ~ ball2: 0.43
+ball3 ~ ball1: 0.50
+joint_board_m ~ ball12: 0.62
+ball0 ~ ball3: 1.00
+joint_board_m ~ ball3: 1.00
+== Each part slid out along its way in, against what is already there (least gap along the way after the first 0.5 mm) ==
+  mute switch and holder, out of the back shell: BLOCKED, least INTO 1.20 (mute_m ~ shell_back at 3.0 mm)
+  24 V socket, up out of its collar (it goes in from the top, before the cap): free, least 0.20 (jack_m ~ shell_back at 5.0 mm)
+  light tray with its board: free, least 0.50 (light_tray ~ shell_back at 0.5 mm)
+  power tray with its board: free, least 0.50 (power_tray ~ shell_back at 0.5 mm)
+  Pi bracket with its stack: BLOCKED, least INTO 0.50 (pi_stack_m ~ mic_seals at 0.5 mm)
+  plate, motor, gears and turning end as one: BLOCKED, least INTO 0.39 (felt ~ shell_back at 0.5 mm)
+  radar and holder, into the front shell: free, least 0.50 (radar_holder ~ shell_front at 0.5 mm)
+  PIR and holder: free, least 0.39 (pir_m ~ shell_front at 0.5 mm)
+  speaker, holder and mesh: free, least 0.50 (speaker_holder ~ shell_front at 0.5 mm)
+  front shell with all its parts, off the back: BLOCKED, least INTO 0.39 (shell_front ~ felt at 0.5 mm)
+  cap, up: free, least 0.20 (cap ~ shell_front at 5.0 mm)
+  front collar: free, least 0.21 (collar_front ~ shell_front at 0.5 mm)
+  back collar with its wall arm: free, least 0.21 (collar_back ~ shell_front at 0.5 mm)
+  right side cap: free, least 0.50 (cap_r ~ hood at 0.5 mm)
+  left side cap: free, least 0.50 (cap_l ~ hood at 0.5 mm)
+  right pin, out of the ball and arm: free, least 0.20 (pin_r ~ hood at 1.0 mm)
+  left pin: free, least 0.20 (pin_l ~ hood at 1.0 mm)
+  the ball, down out of the turning end, pins out: BLOCKED, least INTO 0.56 (ball1 ~ hood at 15.0 mm)
+  the ball, turned a quarter in the yoke with its pins out, then down: free, least 1.71 (ball0 ~ hood at 0.5 mm)

@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "The Eye's housing at a glance",
+  "caption": "Draft 0.10 of the pipe with a ball: a proposal drawn in OpenSCAD and checked as a model, with nothing printed or measured yet.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "box", "title": "The pipe with a ball", "look": "highlight", "text": "A 124 mm pipe on the wall, a 112 mm ball that turns and nods under it." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "settings", "title": "Fits and printing", "text": "Every gap with the printer's error, and how each piece lies on the bed." },
+        { "id": "c1", "icon": "chip", "title": "Holders and screws", "text": "Each part's holder, spot and bench holder; every screw and insert." },
+        { "id": "c2", "icon": "checks", "title": "Service and test prints", "text": "The way apart, S1 to S9, and every size still to measure." },
+        { "id": "c3", "icon": "folder", "title": "The files", "text": "The source, its STLs and stamps, the checker and its runs." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

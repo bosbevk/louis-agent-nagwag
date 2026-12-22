@@ -1,0 +1,10 @@
+#!/bin/bash
+# the plain pictures of draft 0.9, from the STLs in stl/ (renders only: none proves a fit)
+OS="/c/Program Files/OpenSCAD/openscad.com"; cd "$(dirname "$0")"
+r(){ "$OS" --imgsize=$2 $3 --colorscheme=Tomorrow -D "pic=\"$1\"" -o pictures/$4.png pictures.scad > pictures/$4.log 2>&1; echo "$4 $?"; }
+r cut 2300,1800 "--camera=560,-880,380,0,0,110 --preview" cutaway &
+r explode 1600,2000 "--camera=1050,-1580,470,0,-80,60 --preview" exploded &
+r gears 1400,1400 "--camera=0,0,600,0,0,110 --projection=o --viewall --preview" gears &
+r plate 2000,2200 "--camera=330,-420,1900,330,-420,0 --projection=o --viewall --preview" parts-plate &
+r bench 2400,1500 "--camera=980,-1330,820,390,-150,30 --preview" bench-holders &
+wait

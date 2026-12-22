@@ -1,0 +1,66 @@
+# How the pipe with a ball was drawn
+
+![How the pipe with a ball was drawn: drafts 0.2 to 0.6, the look study, drafts 0.7 to 0.9, draft 0.10's tables and the reviews](diagrams/history-overview.svg)
+
+This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.10, so that
+any number in it can be traced back to the draft and the review it came from. Nothing here is printed, measured or
+proved, and nothing here should be printed: the current files are one folder up. Each draft is in its own folder
+with its OpenSCAD source, its picture source, its export script, its STLs with their stamps, its checker's C# source,
+its check runs and its pictures, and the mechanical reviews that sat between the drafts are in `reviews/`.
+
+**The ball and box, drafts 0.2 to 0.6** (`draft-0.2-to-0.6/`), all drawn on 21 December 2026, came first. Draft
+0.2 was a clean sheet; 0.3 put one strong light inside the ball; 0.4 chose one ordinary 3 W light in an 80 mm ball,
+with a light bar left as an add-on for later; 0.5 drew every board; and 0.6 grew the ball to 112 mm with a flat face for
+the camera, the thermal sensor and the light, and put the radar and the PIR in the body. Each draft builds on the one
+before it, `eye6-draft.scad` including `eye5-draft.scad` and so on down to `eye-draft.scad`, and the `stl` folders and
+pictures beside them are their exports and renders. Draft 0.6's ball, exported piece by piece, is in `work/b6/`, where
+its own pictures look for it. The notes written beside these drafts are in `notes/`: the proposal for the Eye without
+infrared, an earlier heat sum it replaced, the first priced parts list, and `inv.txt`, a list of the bench photos.
+
+**The look study** (`looks/`), on 21 December 2026, drew three outsides round the insides of the ball and box of
+draft 0.6: a round pipe with a ball under it, a bar and a disc. `looks.scad` and `new-shapes.scad` draw them in
+OpenSCAD, and `src/` holds the small C# picture program that rendered the finished look pictures in `pictures/`; the
+plain OpenSCAD renders are in `openscad/` and the first quick previews in `preview/`. Louis picked the pipe with a
+ball, 124 mm round and 360 mm high, that day.
+
+**Draft 0.7** (`draft-0.7/`) was the first pipe drawn in full: two half shells standing on the bed, a cap and a wall
+collar, the radar behind a flat 3.9 mm window, the turning end with its gears under the pipe, and draft 0.6's ball on
+two pins. Its first checker swept the moving parts and slid the parts out, and its runs are `checks.txt` to
+`checks5.txt` and the two sweep files. The review of 0.7 found it not ready for a full print. Its biggest finding was
+that the hub gear's two screws couldn't be fitted, so nothing held the turning end up; it also found the radar board
+not held toward its window and the speaker's posts too shallow.
+
+**Draft 0.8** (`draft-0.8/`) answered that review. The hub gear's screws moved above its teeth; the radar board got
+lips, a slot and a silicone dab; the speaker moved up 6 mm; the cap's and the seam's holes were deepened; the gears
+became true involutes after the checker showed the old teeth overlapping; and the collar got its clamp, the turning
+joint its felt, the joint a 15 mm cable bore and the turning end four drains. The checker began stamping each run
+with its source's hash and gained its screw check. What the engineer handed over is in `handback.txt`. The review of
+0.8 found it much closer and let test prints S1, S4, S5 and S7 go ahead.
+
+**Draft 0.9** (`draft-0.9/`) answered the second review. The collar clamp's holes were deepened, the hub gear came to
+rest on the plate's boss as a thrust face, the pin flanges' pockets were made shallower, both bench stands were
+corrected, the radar's lean dropped to 1.5 degrees, the felt became two 1 mm layers squeezed 0.5 mm, and the body's
+DS18B20 temperature probe joined the plate. The checker began telling a stale STL by content rather than by file time,
+and kept each build's source under `builds/`. Its tables are `handback-tables.md`, and `checks-probe-felt.txt` holds
+the probe's and the felt's sweep. The review of 0.9 found it ready for the bench and most of the test prints.
+
+**Draft 0.10** is the one in use, so its source, exports, checker and runs are one folder up. Only the tables handed
+to the reviewer, `draft-0.10/handback-tables.md`, are kept here, since [the housing doc](../housing.md) grew from
+them. It cut the felt's two layers to their own lengths, clipped the probe's board and tied its lead, set the service
+path for unplugging it, enlarged the drain patches, renamed the pipe's radius so it no longer hid OpenSCAD's circle
+constant, and made the checker keep each run's source under `runs/`.
+
+**The reviews** (`reviews/`) are the mechanical reviewer's three: of drafts 0.7, 0.8 and 0.9, the last with what draft
+0.10 resolved. `reviews/probes/` holds the reviewer's own exports of the hub gear and the radar board, made while
+checking.
+
+A few things were not kept. The checkers' built programs (`bin/`) and build folders (`obj/`) are build output, made
+again from the source. OpenSCAD's render logs are ignored by the repository's `.gitignore`. The checkers' and the
+picture program's project files are kept, though none of them is in the solution. The small Python scripts the early drafts were worked out with are left out too, since no Python may sit
+in a device's folder. The makers' documents and pictures and the copies of the shops' pages are not kept, since they
+are others' work and the repository is public; [sources.md](sources.md) lists each one with its maker, its address and
+the day it was read. Where a file named the machine's own temporary folder, that part of the path now reads
+`<scratchpad>`.
+
+---
+[Docs index](../../../docs/README.md) · Related: [the sources](sources.md), [the housing](../housing.md), [mechanical parts](../parts.md), [the infrared prototype, kept as a record](../archive/infrared-prototype/README.md)

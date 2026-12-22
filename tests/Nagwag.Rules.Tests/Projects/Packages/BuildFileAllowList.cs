@@ -4,8 +4,9 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 
 /// <summary>
 /// Holds an MSBuild file the build allows to what Nagwag's own build files use: a Project of property groups and item
-/// groups, a few properties, a few items each with its own attributes, and nothing inside a property or an item. A
-/// condition and the list's two switches are the content check's, which reads their values; names ignore case.
+/// groups, a few properties (a hardware tool's few more), a few items each with its own attributes, and nothing inside
+/// a property or an item. A condition and the list's two switches are the content check's, which reads their values;
+/// names ignore case.
 /// </summary>
 public static class BuildFileAllowList
 {
@@ -47,6 +48,15 @@ public static class BuildFileAllowList
         "RepositoryUrl", "RepositoryType", "RootNamespace", "OutputType", "IsTestProject", "AllowUnsafeBlocks"
     ];
 
+    /// <summary>The devices' hardware folder, where a tool that checks or draws a printed part is kept.</summary>
+    private const string HardwareFolder = "hardware/";
+
+    /// <summary>
+    /// What a tool kept under hardware/ may also set: how it builds and runs, its collector, its optimiser and the
+    /// Windows screens a drawing tool shows, none of which steers a restore.
+    /// </summary>
+    private static readonly string[] HardwareToolProperties = ["ServerGarbageCollection", "Optimize", "UseWPF"];
+
     /// <summary>The items any build file may hold, each with the attributes it may carry.</summary>
     private static readonly Dictionary<string, string[]> Items = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -84,7 +94,7 @@ public static class BuildFileAllowList
     {
         null => IsNamed(element.Name.LocalName, ProjectElement),
         { Parent: null } => IsOneOf(element.Name.LocalName, Groups),
-        { Parent.Parent: null } group when HoldsProperties(group) => IsAllowedProperty(element.Name.LocalName),
+        { Parent.Parent: null } group when HoldsProperties(group) => IsAllowedProperty(path, element.Name.LocalName),
         { Parent.Parent: null } => ItemAttributesOf(path, element.Name.LocalName) is not null,
         _ => false
     };
@@ -116,9 +126,17 @@ public static class BuildFileAllowList
         _ => null
     };
 
-    /// <summary>A property any file may set, or one of the list's switches, which the content check reads.</summary>
-    private static bool IsAllowedProperty(string name) =>
-        IsOneOf(name, Properties) || BuildFileContentCheck.Switches.ContainsKey(name);
+    /// <summary>
+    /// A property any file may set, one of the list's switches, which the content check reads, or in a hardware tool
+    /// one of its own.
+    /// </summary>
+    private static bool IsAllowedProperty(string path, string name) =>
+        IsOneOf(name, Properties) || BuildFileContentCheck.Switches.ContainsKey(name) ||
+        (IsHardwareTool(path) && IsOneOf(name, HardwareToolProperties));
+
+    /// <summary>A project kept under hardware/: a tool for a printed part, never part of what ships.</summary>
+    private static bool IsHardwareTool(string path) =>
+        BuildFileWalk.IsProjectFile(path) && path.StartsWith(HardwareFolder, StringComparison.Ordinal);
 
     /// <summary>Whether a member of a group is a property or an item, by the group it stands in.</summary>
     private static string KindOf(XElement member) => IsProperty(member) ? "property" : "item";

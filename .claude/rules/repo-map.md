@@ -148,13 +148,19 @@ docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in
                                # diagrams/
-hardware/                      # a folder for each device, eye/ today: its .scad sources, cut/ and
-                               # drawings/ and pictures/, guides/ (its how-tos), bench/ (one folder
-                               # for each bench or live run, yyyy-MM-dd-slug, with its index README),
-                               # electronics/ (its
-                               # wiring guide, pictures and review); and pictures/ (concepts, the
-                               # measured layout); print/ and scripts/, the first housing's files and
-                               # the old Python, kept only as a record, written by nobody
+hardware/                      # a folder for each device, eye/ today, a pipe 124 mm round and 360 high with
+                               # a ball up to 128 mm: housing.md (the housing's reference, draft 0.10),
+                               # pipe.scad (its source) with ball/ (the ball's sources) and b7/ (the ball's
+                               # exported solids, which the pipe imports), cut/ (each piece's STL with its
+                               # .src stamp), runs/ (the checker's runs, each with the copy of the source it
+                               # read) and tools/ (the checker and the export scripts); pictures/ (the
+                               # renders), guides/ (its how-tos), bench/ (one folder for each bench or live
+                               # run, yyyy-MM-dd-slug, with its index README), electronics/ (its wiring
+                               # guide, pins, order list, pictures and review), parts.md (its mechanical
+                               # parts) and archive/infrared-prototype/, the infrared prototype's sources,
+                               # drawings, cut files, docs and assembly guide kept as a record; print/ and
+                               # scripts/, the first housing's files and the old Python, kept only as a
+                               # record, written by nobody
 film/                          # the product film's script, its pages and the scripts that record and cut it
 .claude/                       # rules/ (this map), skills/, agents/ (the craft builders: software
                                # engineer, technical writer, mechanical and electronics

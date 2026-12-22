@@ -1,0 +1,16 @@
+{
+  "kind": "cards",
+  "title": "The sources at a glance",
+  "caption": "Every maker's document and shop page the housing drafts were read from, listed by name and address and not kept as files.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "The sources", "look": "highlight", "text": "Each one by name, maker, address and the day it was read." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "file", "title": "Makers' documents", "text": "Drawings, manuals and data sheets." },
+        { "id": "c1", "icon": "world", "title": "Product pages", "text": "The makers' own pages and pictures." },
+        { "id": "c2", "icon": "tag", "title": "Shops' pages", "text": "Where the parts lists were priced." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]
+  }
+}

@@ -5,11 +5,12 @@ is powered from, how much it draws and its pins on the Pi. Then come the motion 
 checks the white light must pass before it is powered, and what is not yet verified. The four-LED desk demo and the notes
 on the two infrared lights are kept only as a reference: **the Eye has no infrared light, so buy and build nothing
 infrared.** The parts and prices are in
-[the electrical parts list](parts.md). The bench-camera start and the assembly order are in
-[Connect the bench camera](../guides/connect-the-bench-camera.md) and [Assemble the Eye](../guides/assemble-the-eye.md).
-The casing, its print plans and its fit and camera checks are in
-[the mechanical assembly doc](../ir-ring-kit-and-assembly.md), and the mechanical parts are in
-[the mechanical parts list](../parts.md).
+[the electrical parts list](parts.md). The bench-camera start is in
+[Connect the bench camera](../guides/connect-the-bench-camera.md). The first, infrared casing's assembly order is kept,
+retired, in [its archived assembly guide](../archive/infrared-prototype/assemble-the-eye.md).
+The housing, the pipe with a ball, is in [the housing doc](../housing.md), and its mechanical parts are in
+[the mechanical parts list](../parts.md). The first, infrared casing's print plans and its fit and camera checks are
+kept in [its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-and-assembly.md).
 
 ![The wiring and electrical review at a glance: the whole Eye on one page, the PIR and radar pins, the white light's review before power, and the infrared wiring that isn't used](diagrams/wiring-and-electrical-review-overview.svg)
 
@@ -59,7 +60,7 @@ The [picture guide with parts and numbered connections](Eye-one-supply-wiring-gu
 
 Lead handling: point the anode toward the arrow. Support each lead with pliers away from the package while forming it. Insulate joints individually and route wires rearward before turning toward the shell. Keep them clear of screw paths and leave slack for removal.
 
-The carrier prints, the emitter bore and the fit checks for the desk demo are in [the mechanical assembly doc](../ir-ring-kit-and-assembly.md); the wiring and its electrical checks follow here.
+The carrier prints, the emitter bore and the fit checks for the desk demo are in [the mechanical assembly doc](../archive/infrared-prototype/ir-ring-kit-and-assembly.md); the wiring and its electrical checks follow here.
 
 ## Wire four IR LEDs from the Pi's 5 V pins
 
@@ -217,15 +218,15 @@ fit only, and free-air readings or a nearby air probe can't establish case tempe
 
 ## Not verified
 
-- Whether the LD2410C reads through the 3 mm acrylic disc, its window since v0.3: proved on the bench
-  with the dummy out and the real disc in. What the casing does if it fails is in [the mechanical assembly doc](../ir-ring-kit-and-assembly.md).
+- Whether the LD2410C reads through the 3 mm acrylic disc, the first casing's window since v0.3: proved on the bench
+  with the dummy out and the real disc in. What that casing does if it fails is in [its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-and-assembly.md).
 - Whether speech reaches the mics well through the two 2.5 mm wall holes is a bench test.
 
 Delivery charges and the pack's polarity are in [the parts list](parts.md#not-priced-or-not-verified). The pins and
 draws marked above as not found, and everything about the white light, are open until the bench has measured them.
 
-The hole patterns, the camera stack, the star pad extents, the acrylic's transmission and shop, the ReSpeaker's mounting holes and stack height, the speaker's size and the ASA nozzle are in [the mechanical assembly doc](../ir-ring-kit-and-assembly.md#not-verified).
+For the first casing, the hole patterns, the camera stack, the star pad extents, the acrylic's transmission and shop, the ReSpeaker's mounting holes and stack height, the speaker's size and the ASA nozzle are in [its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-and-assembly.md#not-verified).
 
 Sources for the one-page table: the shop and maker pages linked in [the parts list](parts.md); Waveshare's and Seeed's pages for their boards' pins; TI's sheets for the INA219 (SBOS448G) and the ADS1115 (SBAS444E). The temperature probes' draw is a usual figure, since its sheet couldn't be opened. For the rest: [the infrared illuminator](ir-driver/README.md) and the data sheets it links; RS product pages and the ILS PowerStar and Mean Well LDD datasheets linked above, for the held ring; the Mean Well LDD-L spec, the ReSpeaker wiki and schematic, the Raspberry Pi Zero 2 W brief and reduced schematics, and the HLK radar page, all linked above; PiShop product pages (the DS18B20 probe's included); Communica search feed.
 
-[Docs index](../../../docs/README.md) · Related: [electrical parts](parts.md), [the unused infrared illuminator](ir-driver/README.md), [mechanical assembly](../ir-ring-kit-and-assembly.md), [the guides](../guides/README.md)
+[Docs index](../../../docs/README.md) · Related: [electrical parts](parts.md), [the unused infrared illuminator](ir-driver/README.md), [the housing](../housing.md), [the first casing's archived assembly](../archive/infrared-prototype/ir-ring-kit-and-assembly.md), [the guides](../guides/README.md)

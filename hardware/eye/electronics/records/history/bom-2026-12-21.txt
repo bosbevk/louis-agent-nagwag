@@ -1,0 +1,37 @@
+## The parts to buy
+
+This list is a proposal for Louis, never an order. Each line names the schematic references it fills, so it can be
+counted against the netlist. Prices include VAT and were read on Communica's and PiShop's own data on 20 and
+21 December 2026, every line listed as available. Delivery isn't published by either shop and comes on top.
+
+| References | Part | Shop and code | Qty | Inc VAT |
+| --- | --- | --- | --- | --- |
+| D10 to D49 | Kingbright L-53F3BT, 940 nm (40 and 4 spare) | Communica [l-53f3bt](https://www.communica.co.za/products/l-53f3bt) | 44 | R159.39 |
+| U6 to U9 | LM317T (4 and 1 spare) | Communica [lm317t](https://www.communica.co.za/products/lm317t) | 5 | R49.74 |
+| Q1, Q3 | IRF9540 (2 and 1 spare) | Communica [irf9540](https://www.communica.co.za/products/irf9540) | 3 | R77.63 |
+| Q2, Q4, Q5 | 2N7000 (3 and 1 spare) | Communica [2n7000](https://www.communica.co.za/products/2n7000) | 4 | R9.66 |
+| D2, D3 | BZX79C15V zener (2 and 1 spare) | Communica [bzx79c15v](https://www.communica.co.za/products/bzx79c15v) | 3 | R1.90 |
+| D5 | 1,5KE 30CA TVS (1 and 1 spare; P6KE 30CA is the fallback) | Communica [1-5ke-30ca](https://www.communica.co.za/products/1-5ke-30ca) | 2 | R12.08 |
+| C5, C9 to C12 | 2.2 µF 100 V polyester (5 and 1 spare) | Communica [2-2uf-100vpb22-emb](https://www.communica.co.za/products/2-2uf-100vpb22-emb) | 6 | R77.28 |
+| U1 | 74HCT4538E | Communica [74hct4538e](https://www.communica.co.za/products/74hct4538e) | 1 | R8.49 |
+| U2 | 74HCT74E | Communica [74hct74e](https://www.communica.co.za/products/74hct74e) | 1 | R6.84 |
+| U3 | 74HCT32E | Communica [74hct32e](https://www.communica.co.za/products/74hct32e) | 1 | R9.78 |
+| U1 | 16-pin IC socket | Communica [std16p-icsoc](https://www.communica.co.za/products/std16p-icsoc) | 1 | R2.42 |
+| U2, U3 | 14-pin IC sockets | Communica [std14p-icsoc](https://www.communica.co.za/products/std14p-icsoc) | 2 | R4.95 |
+| D1 | 1N5822 | Communica [1n5822](https://www.communica.co.za/products/1n5822) | 1 | R4.26 |
+| D4 | 1N4007 | Communica [1n4007f](https://www.communica.co.za/products/1n4007f) | 1 | R0.46 |
+| D6 | 1N4148 (1 and 1 spare) | Communica [1n4148](https://www.communica.co.za/products/1n4148) | 2 | R1.15 |
+| C2, C3, C6, C7, C8 | 100 nF X7R (5 and 1 spare) | Communica [x7r0104k52t](https://www.communica.co.za/products/x7r0104k52t) | 6 | R12.77 |
+| C1 | 100 µF 63 V | Communica [100uf-63vr](https://www.communica.co.za/products/100uf-63vr) | 1 | R2.74 |
+| C4 | 10 µF 63 V | Communica [10uf-63vr](https://www.communica.co.za/products/10uf-63vr) | 1 | R0.69 |
+| R1 to R13, R15 to R28, spares | MFR25F 1% resistors, listed below | Communica MFR25F, for example [mfr25f-2k7](https://www.communica.co.za/products/mfr25f-2k7) | 31 | R12.48 |
+| F1 | 1 A 5 × 20 mm quick-blow fuse (1 and 1 spare) | Communica [1a-5x20-f-b](https://www.communica.co.za/products/1a-5x20-f-b) | 2 | R4.83 |
+| F1 | In-line 20 mm fuse holder | Communica [fuse-i-l-20mm](https://www.communica.co.za/products/fuse-i-l-20mm) | 1 | R17.76 |
+| J1 | Two-way PCB screw terminal, 5.08 mm, 16 A 300 V | Communica [czm5-08-2e](https://www.communica.co.za/products/czm5-08-2e) | 1 | R3.80 |
+| J2, J4 | 40-way 2.54 mm single-row pin header, cut to 11 and 6 | Communica [708401](https://www.communica.co.za/products/708401) | 1 | R6.90 |
+| The pack | 24 V 2.5 A pack, its plug cut off for J1 | Communica [psu-swmdt-24v-2-5a](https://www.communica.co.za/products/psu-swmdt-24v-2-5a) | 1 | R322.00 |
+| The board | Double-sided protoboard, 9 × 15 cm | Communica [bmt-d-s-protoboard-9x15cm](https://www.communica.co.za/products/bmt-d-s-protoboard-9x15cm) | 1 | R27.00 |
+| J4 | INA219 current sensor breakout | PiShop [INA219 breakout](https://www.pishop.co.za/store/ina219-i2c-interface-high-side-dc-current-sensor-breakout-power) | 1 | R28.90 |
+| U5, R14 | Waterproof DS18B20 probe, with its 4.7 kΩ resistor | PiShop [DS18B20 probe](https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras) | 1 | R34.90 |
+| Bench | Dummy load: 330 Ω 1 W, 5% | Communica [cfr100j-330r](https://www.communica.co.za/products/cfr100j-330r) | 4 | R4.14 |
+| | **Total, before delivery** | | | **R904.94** |

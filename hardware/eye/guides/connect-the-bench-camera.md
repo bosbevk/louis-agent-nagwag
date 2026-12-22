@@ -2,7 +2,7 @@
 
 > **How-to.** How to connect the Pi Zero 2 WH, its camera and its supply on a desk and take a first picture, for
 > someone who can already set up a Raspberry Pi. **Elsewhere:** the sensors and power wiring are in
-> [the wiring doc](../electronics/wiring-and-electrical-review.md); the casing is in [Assemble the Eye](assemble-the-eye.md).
+> [the wiring doc](../electronics/wiring-and-electrical-review.md); the casing is in [the housing doc](../housing.md).
 
 > **Note.** The Eye has no infrared light. Fit no infrared part. One ordinary white light is planned in the moving ball, and
 > a strong light on top of the body comes last; neither is built or designed yet. The camera is the standard Camera Module 3,
@@ -53,4 +53,4 @@ and [the infrared illuminator](../electronics/ir-driver/README.md) are dropped, 
 needs checked first is in [the electrical review](../electronics/wiring-and-electrical-review.md#electrical-review-before-integration).
 
 ---
-[Docs index](../../../docs/README.md) · Related: [Eye guides](README.md), [Assemble the Eye](assemble-the-eye.md)
+[Docs index](../../../docs/README.md) · Related: [Eye guides](README.md), [the housing](../housing.md)

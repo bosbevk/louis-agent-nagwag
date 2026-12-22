@@ -19,3 +19,4 @@ Specialist trial — The lid fits but the cable cannot be removed. Verify the se
 | The part is longer than a guess at the printer's bed | Read the build volume from `hardware/`, or ask where it isn't recorded | assume a bed size |
 | A light sits in the part | Add a heat sum that names each watt it counts | give one total with nothing behind it |
 | The reviewer checks a re-drawn part | Pass the hand-back tables in the re-review brief, so the same rows are checked | send the reviewer a new brief with none of the earlier rows |
+| A draft is accepted into hardware/ with exported STLs | Put exports and `.src` stamps in `cut/`, runs in `runs/` named by source hash, the checker in `tools/`, and ask for `*.scad text eol=lf` in `.gitattributes` | leave a hash-stamped source with its line endings unpinned |

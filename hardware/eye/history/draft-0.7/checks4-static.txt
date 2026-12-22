@@ -1,0 +1,101 @@
+== Each printed piece: separate solids, size, bed, volume, print time estimate (no slicer: volume model) ==
+piece | solids | size x y z mm | fits 220 | volume cm3 | plastic cm3 | grams ASA | hours (estimate)
+shell_front | 1 | 124 x 65 x 202 | yes | 112.2 | 86.8 | 93 | 6.1
+shell_back | 1 | 124 x 65 x 202 | yes | 116.8 | 94.1 | 101 | 6.6
+cap | 1 | 124 x 124 x 32 | yes | 80.0 | 51.3 | 55 | 3.7
+pan_plate | 1 | 116 x 84 x 28 | yes | 34.6 | 22.7 | 24 | 1.7
+radar_holder | 1 | 92 x 7 x 48 | yes | 6.6 | 5.3 | 6 | 0.5
+pir_holder | 1 | 55 x 3 x 30 | yes | 2.1 | 2.0 | 2 | 0.2
+speaker_holder | 1 | 64 x 10 x 105 | yes | 9.3 | 8.7 | 9 | 0.7
+light_tray | 1 | 95 x 5 x 94 | yes | 8.6 | 8.3 | 9 | 0.7
+power_tray | 1 | 95 x 5 x 84 | yes | 7.9 | 7.6 | 8 | 0.6
+pi_bracket | 1 | 87 x 9 x 55 | yes | 5.2 | 5.1 | 6 | 0.5
+mute_holder | 1 | 22 x 4 x 22 | yes | 1.4 | 1.2 | 1 | 0.2
+gland | 1 | 16 x 12 x 17 | yes | 0.8 | 0.7 | 1 | 0.2
+collar_front | 1 | 147 x 67 x 16 | yes | 17.8 | 10.5 | 11 | 0.8
+collar_back | 1 | 147 x 92 x 60 | yes | 70.5 | 28.6 | 31 | 2.1
+hood | 1 | 124 x 124 x 139 | yes | 271.9 | 100.5 | 107 | 7.1
+pin_r | 1 | 12 x 30 x 31 | yes | 4.1 | 2.8 | 3 | 0.3
+pin_l | 1 | 12 x 30 x 31 | yes | 5.8 | 3.2 | 3 | 0.3
+cap_r | 1 | 6 x 39 x 63 | yes | 4.7 | 4.2 | 5 | 0.4
+cap_l | 1 | 6 x 39 x 63 | yes | 4.7 | 4.2 | 5 | 0.4
+hub_gear | 1 | 48 x 48 x 17 | yes | 9.5 | 6.1 | 7 | 0.5
+pinion | 1 | 25 x 25 x 9 | yes | 2.6 | 2.1 | 2 | 0.3
+cap_plug | 1 | 12 x 12 x 5 | yes | 0.5 | 0.4 | 0 | 0.1
+joint_carrier | 1 | 38 x 26 x 5 | yes | 1.4 | 1.4 | 1 | 0.2
+lens_sleeve | 1 | 24 x 24 x 16 | yes | 0.7 | 0.7 | 1 | 0.2
+plug_strip | 1 | 7 x 28 x 11 | yes | 0.4 | 0.4 | 0 | 0.1
+total about 34 hours of printing, about 491 g of ASA, before supports
+== Fixed parts against each other (pairs whose boxes come within 1 mm) ==
+pi_stack_m ~ mic_seals: INTO 0.50
+shell_front ~ shell_back: INTO 0.00
+shell_front ~ radar_holder: INTO 0.00
+pan_plate ~ servo_pan: INTO 0.00
+collar_front ~ collar_back: INTO 0.00
+mute_holder ~ mute_m: INTO 0.00
+servo_pan ~ pinion: INTO 0.00
+shell_front ~ speaker_holder: INTO 0.00
+shell_front ~ pir_holder: INTO 0.00
+shell_front ~ cap: INTO 0.00
+speaker_holder ~ speaker_m: INTO 0.00
+shell_back ~ power_tray: INTO 0.00
+shell_back ~ cap: INTO 0.00
+pi_bracket ~ pi_stack_m: INTO 0.00
+shell_back ~ light_tray: INTO 0.00
+shell_back ~ pi_bracket: INTO 0.00
+shell_back ~ mute_holder: INTO 0.00
+light_tray ~ light_m: INTO 0.00
+power_tray ~ power_m: INTO 0.00
+pir_holder ~ pir_m: INTO 0.00
+radar_holder ~ radar_m: INTO 0.00
+shell_back ~ mic_seals: -0.00
+shell_back ~ gland: 0.00
+shell_front ~ mesh: 0.02
+speaker_holder ~ mesh: 0.03
+shell_front ~ pan_plate: 0.10
+shell_back ~ pan_plate: 0.10
+shell_back ~ collar_back: 0.20
+cap ~ collar_back: 0.20
+shell_front ~ collar_front: 0.20
+cap ~ collar_front: 0.20
+shell_front ~ collar_back: 0.20
+shell_back ~ jack_m: 0.20
+shell_back ~ mute_m: 0.25
+shell_front ~ pir_m: 0.39
+shell_back ~ collar_front: 0.60
+== The turning parts against each other, and the pins against the ball, at rest ==
+hood ~ felt: INTO 0.00
+hood ~ cap_r: INTO 0.00
+hood ~ cap_l: INTO 0.00
+hood ~ hub_gear: 0.14
+hood ~ pin_r: 0.20
+hood ~ pin_l: 0.20
+pin_r ~ cap_r: 0.76
+pin_l ~ cap_l: 0.76
+== Inside the ball: the new pieces against draft 0.6's ==
+ksd_screws ~ ball3: INTO 2.08
+ksd_screws ~ ball2: INTO 1.37
+ball0 ~ ball17: INTO 0.00
+joint_board_m ~ joint_carrier: INTO 0.00
+ball0 ~ ball5: INTO 0.00
+ball0 ~ ball1: INTO 0.00
+plug_strip ~ ball12: INTO 0.00
+joint_carrier ~ ball1: INTO 0.00
+ball0 ~ ball18: INTO 0.00
+ball0 ~ ball13: INTO 0.00
+ball0 ~ ball4: INTO 0.00
+ball2 ~ ball3: INTO 0.00
+ball2 ~ ball8: INTO 0.00
+lens_sleeve ~ ball2: 0.03
+ball2 ~ ball1: 0.10
+ball2 ~ ball16: 0.10
+lens_sleeve ~ ball3: 0.13
+ball0 ~ ball12: 0.18
+lens_sleeve ~ ball0: 0.18
+ball3 ~ ball16: 0.38
+ball2 ~ ball9: 0.40
+ball0 ~ ball2: 0.43
+ball3 ~ ball1: 0.50
+joint_board_m ~ ball12: 0.62
+ball0 ~ ball3: 1.00
+joint_board_m ~ ball3: 1.00

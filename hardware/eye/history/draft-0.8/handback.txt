@@ -1,0 +1,288 @@
+Draft 0.8 of the pipe with a ball is ready for the mechanical reviewer. It is built, exported and checked. Nothing in it reaches the siren, a relay or the armed state. Nothing was printed, measured, bought or committed, and no repository file changed. Every result below comes from the model and my checker. None of it proves a fit.
+
+Draft 0.7 in `looks\\pipe\\` is kept as it was.
+
+**What I could not do: fill the Resolved rows.** The review file is in the mechanical reviewer's folder, outside my write area. The rows are at the end of this report for the session to paste in.
+
+## Files (all under `<scratchpad>\\agents\\mechanical-engineer\\looks\\`)
+
+- **The source:** `pipe8\\pipe.scad`. Final SHA-256 `dfad7c5a292cf8f76d5c2f4c65eb985a3be9f44d545df476b7d83a3894b53f98`.
+- **Export and picture scripts:**
+  - `pipe8\\ex.sh all` exports 50 STLs plus `stl\\fasteners.echo`.
+  - `pipe8\\pic.sh` renders the plain pictures from `pipe8\\pictures.scad`.
+- **The checker:** `pipe8\\src\\Program.cs`, `Mesh.cs`, `Heat.cs` and `Route.cs`, built to `pipe8\\bin\\check.exe`.
+- **Exports:** `pipe8\\stl\\*.stl`. `pipe8\\b7\\` holds draft 0.6's ball, copied.
+- **Check results, all on the final source:**
+  - `pipe8\\checks-final.txt` has every job.
+  - `pipe8\\checks-final-slide2.txt` reruns the slide steps from the cap onward, after a fix to the checker's step list.
+  - `pipe8\\checks-final-quick.txt` has solids, static, fasteners, heat, route and gears.
+- **Pictures:** `pipe8\\pictures\\` holds `cutaway.png`, `exploded.png`, `gears.png`, `parts-plate.png`, the new `bench-holders.png`, `look-pipe8-wall.png` and `look-pipe8-front.png`.
+- **Shared picture program:** I changed `looks\\src\\Shapes.cs` and `looks\\src\\Program.cs` and rebuilt `looks\\bin`. Pipe7 gained an `Eight` flag for the raised speaker and the lower wall plate, and a new `pipe8` name uses it. Pipe7 without the flag is unchanged, so 0.7's pictures still render the same.
+
+The checker now:
+- stamps the source's SHA-256, its own hash and the run time on every result, and names any STL older than the source;
+- reports felt, pad felt and the microphone seals as "soft, squeezed X", never as a fault;
+- has a fasteners job. It follows each screw from `fasteners.echo` from head to tip, measures what holds it (its own thread, an insert seat, a clearance hole or open air) and how much hole is left past the tip, checks the head, and casts a 3 mm driver back 100 mm with the named parts removed and the wall at y 92;
+- tilts the radar's rays 3 degrees with the board;
+- checks the two gears turning together, both in the sweep and in a quick `gears` job.
+
+## Two faults the new checks found during the work, both fixed
+
+1. **The involute teeth were wrong.** In pipe.scad `PI` is the pipe's inside radius (59.6), so the gear maths used 59.6 for pi. The teeth came out about twice as thick at the tip, and the two gears overlapped 0.55 mm at every angle. The 0.7 sweep never compared the hub gear with the pinion, which is why nothing showed it. 0.8 now has its own circle constant (`PIC`) and the pinion turned half a tooth.
+2. **The hub gear's teeth rubbed the pinion's horn plate face to face.** They now start 0.5 mm higher, on a 5.5 mm face.
+
+Result: the gears keep 0.14 to 0.15 mm between the teeth all the way from -40 to 40 degrees. The stop meets its posts at plus and minus 40.25.
+
+## What changed, finding by finding (my pick on each)
+
+**D1, the hub gear's screws.** The gear's 34 mm boss now rises above the teeth to ZG0+16. Two radial M2.5 x 8 screws sit at z 120.1, at -20 and 200 degrees, both reached from the open front. They seat on 6 mm spot faces at r 16.5 and cut their own thread 4.5 mm deep into 2.2 mm pilots in the hub, which is now 26 across. Each tip stops 0.5 mm short of the cable bore, so an M2.5 x 10 must never go in there.
+
+**D2, the radar board.** The board is held by:
+- front lips at its ends and its left edge, with their inner edges bevelled 60 degrees across and 42 degrees up and down so they shade no ray;
+- a slot open to the right with 0.2 mm slip;
+- a dab of neutral-cure silicone at the slot's mouth to stop it sliding out.
+
+I drew a bead first, but the open room behind the board left it nothing to stand on. The crossbar moved behind the board's back parts (YRA+8.6), and the posts were lengthened to match. The board now slides out to the right freely (checked).
+
+**D3, the speaker.** The speaker moved up 6 (ZK0 186). Its holder is deeper, snaps over the speaker's back edge, and has ears that sit on bosses standing 8.2 mm off the window. The inserts are at the bosses' back ends; the screws are M2.5 x 6, driven from the back. The side walls now clear the shell's posts by 0.3 mm (they were 0.3 mm into them).
+
+**D4, the cap.** There is 4 mm more hole under each cap insert. The M2.5 x 20 now has 1.7 mm spare past its tip.
+
+**D5, the seam.** M2.5 x 10 screws, with 0.6 mm spare. The four counterbores are plugged.
+
+**D6, the pin flanges.** M2.5 x 6 screws. The hole runs on past the tip into the ball's room, and the ball is 2.4 mm beyond the tip.
+
+**D7, the gears.** True 20-degree involutes with 0.2 mm backlash, and the shafts opened 0.15 to 33.9 apart. As above, the checker measures 0.14 to 0.15 mm between the teeth. By hand: if the hub's play takes all of it, about 0.06 mm of backlash is left at the minimum.
+
+**C1, the collar.** The band is clamped by two M2.5 x 8 across 0.8 mm split gaps; closing them grips the pipe 0.15 mm. The wall plate is now 8 mm thick and runs down to z 150, with a felt-faced pad at z 176 to 198. Six 4 x 30 wall screws sit in 6 mm plugs, with 4.5 mm of plastic under each head.
+
+**C2, the felt.** It now presses on a 1 mm contact lip at r 48.7, squeezed 0.1 mm nominal (0.11 in the sweep; -0.05 to 0.25 after printer error).
+- At the assumed 5 to 20 kPa (MEASURE) and a friction of 0.3, the drag is 0.02 to 0.09 N·m at the hub, against 0.23 to 0.29 N·m from the motor.
+- Test S3: a tangential pull at r 62 should read 0.97 N (about 99 g) or less.
+- If it fails, change to felt that doesn't touch, with a 0.3 mm gap.
+
+**C4, cables through the joint.** The bore is 15 mm. The ribbon's 22-pin end (about 11.5 to 12 wide, MEASURE) passes flat across the middle. That leaves two half circles 7.5 mm deep, and the 21 wires on bare crimps (a bundle about 5.5 mm round) fit in one; their housings are crimped on afterwards. The arm's channel is 16 mm wide and opens into the cup only above its floor at 66. Ribbon length: 425 of 500 mm used.
+
+**C5, radar height and tilt.** The board leans 3 degrees down in its holder. Its ends sit 11.25 to 13.55 mm from the window, inside the manual's 12.4 ± 1.2.
+
+What the LD2450 manual V1.00 says:
+- section 7: "the recommended installation height range is 1.5~2m";
+- "The detection angle range is ±60° centered normal to the radar antenna plane";
+- 9.3: "12.4 or 18.6mm is recommended", "Error control: ±1.2mm".
+
+What the tilt gains is small:
+- the lower edge of the view moves from -35 to -38 degrees;
+- a 1 m torso comes into view from 2.11 m out instead of 2.36 m;
+- a whole person from 3.52 m instead of 3.93 m;
+- at 6 m the beam's middle is still about 2.44 m up.
+
+At about 2.75 m the Eye still sits above the manual's range. A bigger lean needs the window to lean with it, and that is a change to the look.
+
+**C6, metal and motion near the radar.**
+- 97.6% of rays from the face pass only the flat window; every direction from the face's middle is clear.
+- What's left: 386 rays clip the curved wall near the flat's edge (plastic, but a different thickness), and 28 steep downward rays meet the PIR.
+- The speaker holder no longer crosses any ray.
+- Aluminium tape goes behind the board as the shield the manual's 7.1 suggests.
+- The gears still move behind and below the radar.
+
+**C7, rain and insects:**
+- four 3 mm drains at the cup's floor;
+- the cable channel opens into the cup only above 66;
+- seam plugs (4) and cap plugs (3);
+- a silicone bead in a ring behind the PIR's window;
+- a two-bore TPU gland in a 13 mm hole sloping 15 degrees;
+- a drip loop down the collar's slot to z 228;
+- no open holes left in the cap.
+
+**C8, smaller points.** The stop posts are 9 mm with a foot, about 2.9 MPa at a stall's 13.8 N. The ball's closest approach to the right pin, 0.28 mm at 26.5 degrees of nod, is the pin's running fit in the ball's pole.
+
+**C10, the service path:**
+1. Take the pipe off the wall. The seam screws' driver would meet the wall 86.5 mm out.
+2. Take the front shell off. The speaker, radar and PIR all come out with it, toward the inside.
+3. From the front, take out the light tray, then the power tray, then the Pi bracket.
+4. Take out the two hub gear screws and lift the gear off (checked free). The turning end then drops out of the plate (checked free).
+5. Take off the side caps, then the pin flanges, and take the pins out.
+6. The ball leaves by the quarter turn (1.71 mm clear). Straight down it is blocked, as in 0.7.
+7. The cap comes up once its three plugs and screws are out (checked free).
+8. The back collar goes on the wall first.
+9. The mute switch, at about 2.83 m, needs a ladder.
+
+**C3 and the electronics engineer's points:**
+- no vents, but two 30 x 10 outlines engraved 0.4 deep at z 96 and 252 as the marked place to cut them later;
+- the sensors' board on brass standoffs, on the Pi's 58 x 23 M2.5 pattern;
+- the micro-USB plug goes through the 13 mm hole before the gland closes on both leads (bores 4.2 and 3.7 mm for leads assumed to be 4.0 and 3.5, MEASURE);
+- the second DS18B20 sits at the sensors' board's lower edge, world z about 119.5 to 124.
+
+## Results, all on the final source
+
+**Pieces.** Every printed piece is one solid and fits the 220 bed. About 53 h and 764 g of ASA, by a volume estimate (no slicer): about 37 h for the housing and 16 h for the bench holders.
+
+**Fixed parts against each other.** Only intended contacts are left:
+- the mute switch's own nut on its thread;
+- the TPU gland's 0.1 mm press;
+- soft felt and seals.
+
+Each plug was checked at one position only.
+
+**Sweeps:**
+- the ball reaches 56.0 mm from its middle against 81.1 mm to the nearest fixed part;
+- the turning end clears the fixed parts by 0.19 mm or more within ±35 degrees;
+- every slide step is free except the ball straight down, which is the known one.
+
+**Fasteners.** Every shank passes its holes, every head is clear, and every hole runs past its tip. The insert's 4 mm is only partly filled on some joints: 2.8 mm on the radar holder up to 3.8 mm on the speaker. I assume one diameter (2.5 mm) of thread in brass is enough for these loads. That is unverified, so test S7 covers it.
+
+**Heat in the ball, 3.6 W with the light on.** I counted the LED 2.1 W into its pad, and the camera about 1 W, the thermal sensor 0.3 W and the nodding motor 0.2 W (1.5 W together) into the ball's air.
+- On a 35 C night the camera's air reaches 50 to 57 C. It hits the camera's 48 C stop after 14 to 29 minutes of light on.
+- On a 30 C night: 45 to 52 C.
+- The LED pad stays at 51 to 56 C, under its 60 C switch.
+
+**Heat in the body.** 0.22 W per kelvin, so the 48 C rule for the turning motor is reached on a 35 C night at 2.8 W inside, and on a 30 C night at 3.9 W.
+
+**Views.** Looking up 35 degrees, 11% of the camera's view and 93% of the thermal sensor's is covered, as in 0.7 (C9 was not in the brief). The PIR's view is 0% covered at every pose.
+
+## Tables
+
+**G1, tolerances.** I assume a printer error PE of 0.15 mm on a diameter, so each radial gap is ±0.15 (MEASURE, S1). Each fit, stacked:
+
+| Fit | Radial gap | After PE |
+|---|---|---|
+| Hub in the plate's bearing | 0.2 | 0.05 to 0.35 |
+| Hub gear on the hub's flats (then screwed) | 0.2 | 0.05 to 0.35 |
+| Pins in the ball's poles | 0.2 to 0.28 | 0.05 to 0.43 |
+| Pins in the arms | 0.2 | 0.05 to 0.35 |
+| Collar band before the clamp closes (closing grips 0.15) | 0.1 | -0.05 to 0.25 |
+| Cap spigot | 0.2 | 0.05 to 0.35 |
+| Half-lap seam | 0.3 | 0.15 to 0.45 |
+| Skirt to the shells' bottom ring | 0.89 | 0.74 to 1.04 |
+| Felt (soft) | 0.1 squeeze | -0.05 to 0.25 squeeze |
+| Mute bush: 6.8 hole for 6.35 (0.4 if the bush is 6 mm) | 0.225 | 0.075 to 0.375 |
+| PIR dome in its hole, then a silicone bead | 0.35 | 0.2 to 0.5 |
+| Radar board in its slot, then silicone | 0.2 | 0.05 to 0.35 |
+| Brass inserts: 3.2 hole for a 3.5 knurl (S7) | 0.15 interference | 0.075 to 0.225 |
+| TPU gland | 0.1 press | soft |
+| Seam and cap plugs, bedded in silicone | 0.05 | — |
+| Board trays sliding out | 0.5 | — |
+
+The gears are covered under D7 above.
+
+**G2, orientation and supports (all ASA unless named).**
+- **Shells:** standing, 202 mm tall, seam faces vertical. The horizontal posts, up to 39 mm long, need support under them, or teardrop shapes in 0.9. The 40 mm speaker slots with 30-degree roofs bridge (S8).
+- **Cap:** top on the bed. No supports.
+- **Turning end (hood):** its top ring on the bed. The pin bores and the side caps' pockets need supports or teardrops (S6).
+- **Turning plate:** flat. No supports.
+- **Hub gear:** the tooth ring overhangs whichever way it lies, so it needs tree supports under the teeth, with the faces cleaned after (S4).
+- **Pinion:** horn plate on the bed. No supports.
+- **Pins:** flange down. **Side caps:** inside face down. **Front collar:** flat.
+- **Back collar:** wall face down. Its pad arm has a 45-degree underside; the upper arm's band needs support from the plate.
+- **Trays, Pi bracket, mute plate:** flat.
+- **Radar holder:** crossbar back face down; the box leans 3 degrees and needs no support.
+- **Speaker holder:** front face down.
+- **Radar bench stand:** print it standing on its foot, so the coupon's layers run the same way as the shell's window.
+- **Turning bench stand:** needs supports under one ring whichever way it lies. I'd split it in 0.9.
+
+ASA source: Prusa, https://help.prusa3d.com/article/asa_1809, read 22 December 2026. Nozzle 260 C; bed 105 C for the first layer and 110 C after; it resists up to 93 C. "suitable for outdoor use, due to its high UV light and temperature resistance". It warps significantly, needs an enclosure and no drafts. The page says nothing about supports.
+
+Other outdoor materials:
+- TPU, for the gland (its UV life is unverified);
+- sticky polyester felt;
+- closed-cell foam for the microphone seals (no source checked);
+- neutral-cure silicone;
+- stainless steel mesh from a splatter screen (grade unverified);
+- brass inserts M2.5 x 4, 3.5 across;
+- stainless 304 screws;
+- aluminium tape (where to buy it is open).
+
+**G3, part, board, holder, spot and bench holder:**
+
+| Part | Holder | Spot | Bench holder |
+|---|---|---|---|
+| Pi stack (sensors' board on 11 mm standoffs) | Pi bracket | back shell, z 128 to 176 | bench_pi |
+| Light board 90 x 74 | light tray | back shell, z 203 to 253 | bench_board_light |
+| Power board 80 x 60 | power tray | z 193 to 267 | bench_board_power |
+| LD2450 15 x 44 | radar holder | behind the flat, z 124 to 168 | bench_radar (the S5 coupon) |
+| HC-SR501 32 x 24 | PIR holder | z 100 | bench_pir |
+| Speaker 100 x 45 x 21 | speaker holder | z 186 to 250 | its own holder stands on the bench |
+| Mute switch | mute plate | z 219 | its own plate |
+| Turning motor and gears | plate | z 86 to 125 | bench_turn, with the ball turning |
+| Ball (camera, LED, thermal, nodding motor, joint board) | — | — | bench_yoke, with both pins and flanges |
+
+The bench holders are drawn and exported. Each is one solid and fits the bed, but none was checked against the part it holds.
+
+**Fasteners.** South African stock is PiShop, read 22 December 2026, cheese-head slotted M2.5 stainless 304, minimum 10 each: x 6 R0.90 (524 in stock), x 8 R0.81 (939), x 10 R0.81 (944), x 20 R1.10 (548).
+
+| Joint | Screw | What holds it | Spare past the tip | Driver access |
+|---|---|---|---|---|
+| Seam x4 | M2.5 x 10 | insert 4.0 | 0.6 | pipe off the wall, plug out |
+| Cap x3 | M2.5 x 20 | insert 4 (+0.5) | 1.7 | from above, plug out |
+| Collar clamp x2 | M2.5 x 8 | insert 3.5 | 0.6 | from the front |
+| Wall x6 | 4 x 30 in 6 mm plugs | 4.5 plastic, 25.5 in the wall | — | back collar alone on the wall |
+| Pin flange x4 | M2.5 x 6 | insert 3.3 | hole open into the ball's room, ball 2.4 beyond | side caps off |
+| Hub gear x2 | M2.5 x 8, own thread | 4.5 in a 2.2 pilot | 0.5 short of the cable bore | front shell off |
+| Radar holder x2 | M2.5 x 6 | insert 2.8 | 1.8 | front shell apart |
+| PIR holder x2 | M2.5 x 6 | insert 3.0 | 1.6 | front shell apart |
+| Speaker x4 | M2.5 x 6 | insert 3.8 | 0.8 | front shell apart |
+| Light tray, power tray, Pi bracket, x4 each | M2.5 x 6 | insert 3.5 | 1.0 | parts in front taken off first |
+
+Not in the table:
+- the Pi stack's brass standoffs, M2.5 x 11 male-female, from PiShop;
+- the PIR board on M2 x 6 into 1.7 pilots (stock not checked);
+- the servos' own screws (MEASURE).
+
+Totals: 24 of M2.5 x 6, 4 of x 8, 4 of x 10, 3 of x 20, and 33 inserts. This is a proposal, not an order.
+
+## Resolved rows for the review file (please paste in)
+
+| Finding | Fixed by | How | Checked |
+|---|---|---|---|
+| D1 | hub_gear, hood | boss raised, 2 radial M2.5 x 8 at z 120.1 into 2.2 pilots, 4.5 thread | fasteners, slide (gear lifts free) |
+| D2 | radar_holder | bevelled lips, slot open right, silicone dab, crossbar moved behind the board | static, slide (board out free), rays |
+| D3 | speaker_holder, posts | bosses 8.2 off the window, inserts at their backs, snap walls, 0.3 clear of posts | static, fasteners 3.8 |
+| D4 | cap posts | 4 mm more hole | fasteners 1.7 spare |
+| D5 | seam | M2.5 x 10, plugs | fasteners 0.6 spare |
+| D6 | flanges | M2.5 x 6 | fasteners |
+| D7 | gear2d, CD, PIC | involutes, 0.2 backlash, 33.9 centres | gears 0.14 to 0.15 over ±40 |
+| G1 | PE, gap constants | tolerance table, each fit stacked | — |
+| G2 | — | orientation and materials list, Prusa ASA link | supports not sliced |
+| G3 | bench_* | seven holders drawn | solids and bed only |
+| C1 | collar | clamp, lower pad with felt, six wall screws | static, slide |
+| C2 | bottom_ring | 1 mm lip, 0.1 squeeze | soft 0.11; torque test S3 |
+| C4 | pin and hub bores | 15 mm bore, the ribbon and the wires on separate sides of the bore | route |
+| C5 | on_rd | 3-degree tilt, gain stated | rays |
+| C6 | speaker up 6, shield | 97.6% of rays clear, shield tape | rays |
+| C7 | drains, plugs, gland, PIR ring | as listed above | static |
+| C8 | posts | 9 mm with foot | sweep, stop at 40.25 |
+| C10 | — | service path written | slide |
+
+## Still needs a test print
+
+- S1: seam slice. This also measures PE.
+- S2: collar band and clamp.
+- S3: bottom ring, felt and skirt, with the pull test.
+- S4: gear pair with the plate's bore and hub, the tree-supported tooth ring, and the ribbon and wires pulled through the 15 mm bore.
+- S5: radar coupon on bench_radar.
+- S6: a pin with the ball's pole, printed the way the hood is printed.
+- S7: the mute bush hole, and an insert in a horizontal post with its engagement.
+- S8: speaker slots.
+- New, S9: the radar holder's bevelled lips and silicone dab.
+
+## Open, for their owners
+
+- **Louis (a look change):** the radar's height against the manual, if more lean is wanted.
+- **Buying:** a South African source for the aluminium tape. Only RS pages turned up, and whether they ship from here is not confirmed.
+- **Electronics engineer:**
+  - the ball reaches the camera's 48 C stop on 35 C nights with the light on all the time;
+  - the body's real watts against the 2.8 W limit;
+  - the joint's wires need about 336 mm by this route, but the order list cuts them at 320;
+  - check the gland bores against the real leads.
+- **Software engineer:** hold the turning command to ±35 degrees (the stop is at 40.25), and stop new turns at 48 C in the body's air.
+- **Unchecked or MEASURE:** which LD2450 board axis is azimuth (U1); the felt pressure; every MEASURE size; the mute switch at about 2.83 m (record 0018).
+- **Hash note:** the long run in checks-final.txt stamps the checker's launcher hash (cfc287d9); after my fix, the quick and slide reruns stamp the checker's own hash (6378ad6d). All three runs are on the same source.
+
+## What I found lacking
+
+- **design-a-printed-part skill:** it doesn't ask for moving pairs to be checked turning together. My 0.7 sweep skipped hub gear against pinion, which hid a 0.55 mm overlap. It also doesn't warn that a variable named `PI` overrides OpenSCAD's own constant. Proposed change: add a "mating moving parts, swept together" acceptance check and a line on reserved names.
+- **The agent file's write rules:** the reviewer's file is outside my paths, so a brief that asks me to fill its rows can't be done. Proposed change: the brief names a path in my folder for the rows, or the session pastes them in.
+- **Tools:** there is no slicer, so print times are guesses and supports are unchecked. Proposed change: a slicer command-line tool, if Louis agrees. There is also still no PDF figure reader for U1.
+- **Long checks:** the checker took 27 minutes, and the shell has no way to wait except sleeping in 170-second steps. Proposed change: a cheaper sweep, or a wait-until tool for background jobs.
+- **My own checker:** it hashed the launcher instead of its code (fixed), and it checks each plug at one position only.
+

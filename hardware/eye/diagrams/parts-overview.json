@@ -1,16 +1,17 @@
 {
   "kind": "cards",
   "title": "The mechanical parts list at a glance",
-  "caption": "The first casing's printer, cooling, screws, glue and cut acrylic, kept as a reference; the electrical parts are in their own list.",
+  "caption": "What the pipe and the ball need besides the printed pieces, priced at South African shops: a proposal, never an order.",
   "cards": {
     "rows": [
-      { "cards": [ { "id": "top", "icon": "book", "title": "Mechanical parts", "look": "highlight", "text": "Reference: what goes into or onto the casing." } ] },
+      { "cards": [ { "id": "top", "icon": "book", "title": "Mechanical parts", "look": "highlight", "text": "Screws, inserts, glue, seals and tools, each with its shop and the day it was read." } ] },
       { "cards": [
-        { "id": "c0", "icon": "box", "title": "Printer and cooling", "text": "Flashforge, ASA and PETG, heatsink; the plates are not used." },
-        { "id": "c1", "icon": "chip", "title": "Screws and glue", "text": "Six screw sizes and four glued joints." },
-        { "id": "c2", "icon": "home", "title": "Cut acrylic", "text": "The disc and the window, from the DXF files." }
+        { "id": "c0", "icon": "box", "title": "Useful whatever the look", "text": "Inserts, screws, glue, mesh and filament." },
+        { "id": "c1", "icon": "home", "title": "The pipe's own", "text": "Felt, copper tape and the longer screws the pipe adds." },
+        { "id": "c2", "icon": "clock", "title": "Still waiting", "text": "Windows, metal and spacers, each with what it waits for." },
+        { "id": "c3", "icon": "settings", "title": "Tools", "text": "Only what he hasn't got, ticked off by him." }
       ] }
     ],
-    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
   }
 }

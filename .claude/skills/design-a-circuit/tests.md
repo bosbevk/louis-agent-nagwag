@@ -17,3 +17,5 @@ These jobs await real work with Louis.
 | The radar moves to another GPIO pin | Change the device's pins file in the same work, and check the whole-device table for a clash | leave the pins file for later, or keep a second list of pins somewhere else |
 | A motor's protection reads a probe on the Pi's board, with an offset from the bench | Put the sensor on the motor it protects, and use an offset only across one heat source with one load where it was measured | trust an offset across a part with several loads |
 | The microphones' mute switch is read back by a GPIO pin | Supervise the read-back, so a cut wire reads as a fault, never as muted | read an open line as the mute being on |
+| A test of the over-temperature trip lowers the limit so it fires | Stage the input, a hot reading fed to the sensor, and read back the cutoff, and make the driver prove at each start that it opens | prove a protection by changing its bound |
+| A bench script sets the line the service drives | Make the by-hand tool read the line only | let a by-hand tool write a line the service owns |

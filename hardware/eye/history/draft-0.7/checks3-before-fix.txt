@@ -1,0 +1,13 @@
+== Each part slid out along its way in, against what is already there (least gap along the way after the first 0.5 mm) ==
+  plate, motor, gears and turning end as one: BLOCKED, least INTO 0.36 (felt ~ shell_back at 0.5 mm)
+  radar and holder, into the front shell: free, least 0.50 (radar_holder ~ shell_front at 0.5 mm)
+  PIR and holder: free, least 0.39 (pir_m ~ shell_front at 1.0 mm)
+  speaker, holder and mesh: BLOCKED, least INTO 0.52 (speaker_holder ~ shell_front at 18.5 mm)
+  front shell with all its parts, off the back: free, least INTO 0.07 (shell_front ~ felt at 0.5 mm)
+  cap, up: BLOCKED, least INTO 0.20 (cap ~ shell_back at 0.5 mm)
+  front collar: free, least 0.21 (collar_front ~ shell_front at 0.5 mm)
+  back collar with its wall arm: free, least INTO 0.02 (collar_back ~ shell_back at 0.5 mm)
+  right side cap: free, least 0.50 (cap_r ~ pin_r at 0.5 mm)
+  left side cap: free, least 0.50 (cap_l ~ pin_l at 0.5 mm)
+  right pin, out of the ball and arm: BLOCKED, least INTO 1.06 (pin_r ~ hood at 1.0 mm)
+  left pin: BLOCKED, least INTO 1.06 (pin_l ~ hood at 1.0 mm)
