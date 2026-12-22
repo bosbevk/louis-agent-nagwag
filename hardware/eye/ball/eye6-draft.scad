@@ -14,7 +14,7 @@ module hat6_mock(){ color("royalblue") difference(){ translate([0,0,ht-1.6]) hul
   translate([tx,ty,0]){ color("darkgreen") translate([-5.95,-11.275,ht]) cube([11.9,16.475,1.2]); color([.12,.12,.14]){ translate([-6.5,-7.25,ht+1.2]) cube([13,13,3.7]); translate([0,0,ht+4.8]) cylinder(d=10.5,h=2.6); translate([0,0,ht+7.3]) cylinder(d=10,h=3.6); } color("goldenrod") translate([0,0,zt]) cylinder(d=7.6,h=0.05); color("gold") for(s=[-1,1]) translate([s*8.2-1.75,-2.5,ht]) cube([3.5,4,3.4]); }
   color("goldenrod") translate([tx-2.5,-13,ht+0.9]) cube([5,26,0.4]); color("ivory") translate([tx-3.4,-16,ht]) cube([6.8,3.2,1.2]); color("black") translate([-9,-8,ht]) cube([5,5,1]); color("goldenrod") translate([ux-29.7,-18,ht]) cube([5,50,0.8]); color([.2,.2,.2]) translate([ux-29.7,-5,ht-1.6-30]) cube([5.2,26,30]); }   // the last box: ten crimped plugs behind the board, 30 mm deep, the worse of the two cases
 module hat6_carrier() color("mediumseagreen") difference(){ union(){ disc6(hh,11.5,6,6.2); for(k=[[0,1],[2,3],[0,2]]) hull(){ disc6([hh[k[0]]],11.5,2.4,6); disc6([hh[k[1]]],11.5,2.4,6); } for(k=[[1,0],[0,1],[3,2],[2,3]]) hull(){ disc6([hh[k[0]]],11.5,2.4,6); disc6([hb_e[k[1]]],11.5,2.4,7); } }
-  disc6(hh,12.4,8,2.1); ear_holes3(hb_e,10); }
+  for(q=hh) translate([q[0],q[1],17.5]) rotate([180,0,0]) own(own_u,5.1); ear_holes3(hb_e,10); }     // the board's four M2.5 x 6 cut 4.1 of thread; a 2.1 pilot, as it was, comes out too tight
 module head_blank() color("dimgray") translate([tx,ty,0]) difference(){ union(){ translate([0,0,F-face-1.2]) cylinder(d=16,h=1.2); translate([0,0,F-face-0.2]) cylinder(d=11,h=face); } translate([0,0,F-face-2]) cylinder(d=6,h=3.6); }   // glued from inside with neutral silicone until the sensor comes
 /* ---- the air sensor's 12 x 10 board, just under the camera's ---- */
 ax=-26.5; ay=-30.6; za=12.2; ab_e=[[-38.6,-27.6]];
@@ -29,29 +29,31 @@ module bb_carrier() color("sandybrown") difference(){ union(){ translate([jx-17,
 cb_e=[[38.5,26.5]];
 module comb() color("khaki") difference(){ union(){ disc6(cb_e,-3,3,7); translate([33.5,13.5,-3]) cube([10,13,3]); translate([33.5,12.6,-3]) cube([10,11.6,11]); } ear_holes3(cb_e,-3); translate([32,18.2,3.6]) rotate([0,90,0]) cylinder(d=8,h=14); translate([32,16.6,3.6]) cube([14,3.2,8]); }
 /* ---- the ball ---- */
-// Without inserts the ball closes with the listed M2.5 x 20, whose head sits on the first metal disc at z -20.5, so its tip ends at z -0.5. Each front post
-// therefore goes on 5 past the joint, 6 across, into a 6.4 bore in the back's post, so the screw has 4.2 of thread. (With inserts the thread starts at z 0, 0.5 past that tip: it needs an M2.5 x 25.)
+// The ball closes with the listed M2.5 x 20 in both versions. Its head sits on the first metal disc at z -20.5, so its tip ends at z -0.5. Each front post
+// therefore goes on 5 past the joint, 6 across, into a 6.4 bore in the back's post. An insert goes into the post's lower end, z -5 to -1, so the screw runs right
+// through it, with 1.4 of post round its hole; without inserts the screw has 4.2 of its own thread there.
 spg=5; spd=6;
 module in_ball_motor() multmatrix([[0,0,-1,-20.5],[-1,0,0,0],[0,1,0,0],[0,0,0,1]]) children();
 module post6(p,z,d=7.4) for(q=p) translate([q[0],q[1],z]) cylinder(d=d,h=60);
 module flat() intersection(){ sphere(R,$fn=140); translate([-80,-80,-80]) cube([160,160,80+F]); }
 module b6_front() color(BL) difference(){ union(){ intersection(){ shell(0,60); flat(); } intersection(){ flat(); translate([0,0,F-face]) cylinder(r=80,h=10); } intersection(){ collars(); cylinder(r=80,h=F-1); }
     intersection(){ sphere(R-0.3,$fn=100); flat(); union(){ difference(){ translate([l3,0,pad+3.6]) cylinder(d=tube+3,h=40); } translate([c3,0,0]) post6(cam_e,z3-0.5); disc6(bs,0,9,9); post6(hb_e,13.9); post6(ab_e,za+2.8); } }
-    if(!inserts) disc6(bs,-spg,spg+1,spd); }     // without inserts the three closing posts reach down into the back's posts
+    disc6(bs,-spg,spg+1,spd); }     // the three closing posts reach down into the back's posts
   poles(); translate([c3,0,F-5]) cylinder(d=win-2.8,h=14); translate([c3,0,wc]) cylinder(d=win+0.6,h=30); translate([l3,0,0]) cylinder(d=tube,h=F-face); translate([l3,0,wl-3]) cylinder(d=win-2.4,h=40); translate([l3,0,wl]) cylinder(d=win+0.6,h=30);
   translate([tx,ty,20]) cylinder(d=11.4,h=30); translate([tx,ty,zt]) cylinder(d1=11.4,d2=14,h=2.1);            // the thermal lens looks out through a bare hole; a foam ring seals round the lens
-  if(inserts){ translate([c3,0,z3-0.6]) ears(cam_e) cylinder(d=ins_d,h=4.7); disc6(bs,-0.1,4.8,ins_d);
+  if(inserts){ translate([c3,0,z3-0.6]) ears(cam_e) cylinder(d=ins_d,h=4.7); disc6(bs,-spg-0.1,4.9,ins_d); disc6(bs,-spg,spg+1,2.9);
   for(g=[[hb_e,13.9],[ab_e,za+2.8]]) disc6(g[0],g[1]-0.1,4.7,ins_d); }
   else { translate([c3,0,z3-0.5]) ears(cam_e) own(own_u,5.8); ears(bs) translate([0,0,-spg]) own(own_u,spg+0.6); ears(hb_e) translate([0,0,13.9]) own(own_u,4.6); ears(ab_e) translate([0,0,za+2.8]) own(own_u,5.8); }
   translate([0,-R-1,14]) rotate([-90,0,0]) cylinder(d=3,h=10); }
 module b6_back() color(BL) difference(){ union(){ shell(-18.4,0); intersection(){ collars(); translate([0,0,-18.4]) cylinder(r=80,h=18.4); }
     intersection(){ sphere(R-0.6,$fn=80); union(){ translate([0,0,zw]) cylinder(r=80,h=1.8); difference(){ translate([0,0,-18.4]) cylinder(r=80,h=3); translate([0,0,-19]) cylinder(r=R-8,h=6); } disc6(bs,-18.4,18.4,9);
       translate([-18.6,-31,zw+0.2]) cube([4.6,51,-zw-1]); disc6(cb_e,zw+0.2,-3-zw-0.2,7.4); disc6(jb_e,zw+0.2,1.8,7.4); disc6(jb_e,-18.4,3,7.4); } }
-    // the rib above ends at z -0.8 and the motor's screws are at z 4.7, so with inserts they still have nothing to hold: an open finding. Without inserts two bosses carry the rib up round them
-    if(!inserts) in_ball_motor() ears(m_e) hull(){ translate([0,0,-6.1]) cylinder(d=7.4,h=4.2); translate([-3.7,-5.7,-6.1]) cube([7.4,5,4.2]); } }
+    // the rib above ends at z -0.8 and the motor's screws are at z 4.7, so two bosses carry the rib up round them, for an insert or for the screw's own thread
+    in_ball_motor() ears(m_e) hull(){ translate([0,0,-6.1]) cylinder(d=7.4,h=4.2); translate([-3.7,-5.7,-6.1]) cube([7.4,5,4.2]); } }
   poles(); translate([sx-1.2,-15.6,-22]) cube([20.6,31.2,20]); disc6(bs,-60,70,2.9);
-  if(inserts){ in_ball_motor() ears(m_e) translate([0,0,-6.5]) cylinder(d=ins_d,h=5); disc6(cb_e,-7.6,4.8,ins_d); disc6(jb_e,-18,3.7,2.1); }
-  else { disc6(bs,-spg-0.2,spg+1,spd+0.4); in_ball_motor() ears(m_e) translate([0,0,-1.9]) rotate([180,0,0]) own(own_s,6); ears(cb_e) translate([0,0,-3]) rotate([180,0,0]) own(own_u,5.8); ears(jb_e) translate([0,0,zw+2]) rotate([180,0,0]) own(own_u,6); }
+  if(inserts){ in_ball_motor() ears(m_e) translate([0,0,-6.5]) cylinder(d=ins_d,h=5); disc6(cb_e,-7.6,4.8,ins_d); }
+  else { in_ball_motor() ears(m_e) translate([0,0,-1.9]) rotate([180,0,0]) own(own_s,6); ears(cb_e) translate([0,0,-3]) rotate([180,0,0]) own(own_u,5.8); }
+  disc6(bs,-spg-0.2,spg+1,spd+0.4); ears(jb_e) translate([0,0,zw+2]) rotate([180,0,0]) own(own_u,6);
   translate([0,-R-1,-9]) rotate([-90,0,0]) cylinder(d=3,h=10); }
 module metal6() color("silver") difference(){ union(){ translate([l3-9.75,-12.5,pad]) cube([19.5,25,3.17]); translate([sx,-12.5,-18.45]) cube([3.17,25,pad+19.5]); translate([sx,-12.5,-18.45]) cube([17,25,3.17]);
     intersection(){ sphere(R,$fn=140); for(z=fin) translate([0,0,z[0]-z[1]]) cylinder(r=80,h=z[1]); } disc6(fp,-29,10,8); }

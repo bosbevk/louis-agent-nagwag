@@ -134,7 +134,7 @@ far below the sheet's 10 mA, and with the 100 nF it smooths the line in under a 
   driver expects it, and it counts as unreadable, which counts as too warm: safe, but the turning stops.
 
 The body probe sits on its own small board, in a clip on the plate beside the turning motor, and its lead plugs into a
-3-way socket on the sensors' board's lower edge, as [the housing](../housing.md) draws it in draft 0.12.
+3-way socket on the sensors' board's lower edge, as [the housing](../housing.md) draws it.
 
 The PIR's three wires have no way off it in the housing yet. It goes in with its pins up, and the turning gear passes
 0.73 mm behind a straight plug 14 mm long on those pins, so the wires can't bend there. With the pins down, the plug
