@@ -60,8 +60,8 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # port ICameraHardware, one CameraStill a call (the JPEG and the sensor's time, when
                                # given), with CameraCause and CaptureFailedException, and in Rpicam/ the adapter
                                # RpicamCameraHardware, one child of rpicam-still for each still with its metadata after
-                               # it, bounded, drained, killed and reaped, with RpicamLimits, StillSettings and the
-                               # child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
+                               # it, bounded and drained, ended or kept by ChildReaper, with RpicamLimits, StillSettings
+                               # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
                                # StillOutput, which splits the output at the JPEG's last end marker and reads the
                                # sensor's time; and InfraredLights/Hardware/, the lights' port ILightsHardware with its
                                # LightsLimits, over the contract's LightsReading and LightsOutput; and the lights'
@@ -127,16 +127,17 @@ tests/                         # one test project per project in src/, and Nagwa
                                # HardwareLibrariesTests, in Rules.Tests, keeps System.Device.Gpio and System.IO.Ports in
                                # their adapters' folders (Presence/Hardware/Gpio and Serial) and their packages in the
                                # drivers' project alone, and the text rpicam- in the camera's adapter folder and its two
-                               # test mirrors; and the three device projects' .Tests: the contract's names, range,
+                               # test mirrors; DriverPlacementTests, in Rules.Tests too, keeps each part's driver in the
+                               # contract, the drivers or the emulators, and the lights' hardware pretend; and the three
+                               # device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event flow and the pictures'
                                # manifest, the emulators' tests also running the presence contract on the real driver,
                                # in three scenes, and the camera's contracts (Camera/Contract/), all but the aim
                                # mount's on its real driver too, and the service's tools, guards, hosting over MCP,
                                # health, state table, ledger, controller and its own work, the gate, the start and
                                # stop, both composition settings, the real camera's deadlines, settings and log, the
-                               # bench path over MCP, and the
-                               # lights' walls, with two golden files, the tools' texts and the device's listing, its
-                               # .Tests also taking Nagwag.Storage.Testing; and the service's .IntegrationTests, which
+                               # bench path over MCP, and the lights' walls, with two golden files, the tools' texts and the
+                               # device's listing, its .Tests also taking Nagwag.Storage.Testing; and the service's .IntegrationTests, which
                                # start FailingHost, a test's own program, and read its exit code when its controller
                                # fails; and the drivers' .IntegrationTests, which start
                                # Nagwag.Devices.Drivers.ScriptedRpicamStill, a test's own program that plays the still

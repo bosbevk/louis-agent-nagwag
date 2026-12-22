@@ -105,6 +105,8 @@ that brings a test for one takes it off the list in the same commit.
   `$"{"rpicam"}-still"`, or a name joined at run time.
 - A child process started outside an adapter's folder: no test finds a `Process` or `ProcessStartInfo` in the drivers
   outside `Camera/Hardware/Rpicam/`.
+- A real driver, or real lights hardware, written inside `Nagwag.Devices.Emulators`, which `DriverPlacementTests`
+  takes for a pretend one.
 - An agent's tools and its preloaded skills match the work its file names, and its Bash runs under the guard for its
   kind (`.claude/README.md`).
 - No unit test starts a real camera or presence composition over the board's own hardware: `Composition:Camera` or
@@ -160,6 +162,11 @@ that brings a test for one takes it off the list in the same commit.
   camera's program. `HardwareLibrariesTests` holds it, with a table where each guarded string and each library has its
   own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an interpolation's
   text, so a comment or a name never counts.
+- **A part's driver lives where the device can tell it is real.** The device knows a real driver by its project, so any
+  type in `src/` that takes one of the contract's parts, an interface too, lives in the contract, the drivers or the
+  pretend devices, and every `ILightsHardware` in the pretend devices. `DriverPlacementTests`, in
+  `tests/Nagwag.Rules.Tests`, holds both over the compiled types. A part is each interface of the contract that extends
+  `IReportsHealth`, worked out and never listed.
 
 [guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
 [f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md
