@@ -139,6 +139,10 @@ the records, links, and how big a file that Claude loads may be.
   such as what a check covers, it points at the rule ("every condition of the point above") and names only what it
   adds, never a copied list, since a copy drifts when the rule gains a condition (record 0006's board check,
   2026-12-22). An exclusion ("all but …") names an act, never a word the record already uses as a noun.
+- **An exception says what may happen, and its conditions follow "while"**, so it reads as a permission, never as a
+  fact that clashes with the rule before it. It ends at a named merge or commit anyone can see, never when another
+  part "replaces" it. A pointer to another rule's conditions names each of them it doesn't take (record 0004's
+  radar and motors, 2026-12-22).
 - **A record's shape** (`docs/adr/`): Nagwag's own, numbered next free from 0001, with *Context*, *Decision* as a
   rule, *What it costs* and *Links*. [Its README](../../docs/adr/README.md) lists every one. A lasting decision
   gets its record in the same PR as the work.
