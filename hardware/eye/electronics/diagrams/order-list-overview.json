@@ -8,7 +8,7 @@
       { "cards": [
         { "id": "c0", "icon": "box", "title": "Order now", "text": "The camera cable, the crimp tool and the plugs and pins, which no drawing can change." },
         { "id": "c1", "icon": "book", "title": "Ordered for the bench", "text": "The bench parts Louis ordered on 22 December 2026, left out of the totals." },
-        { "id": "c2", "icon": "clock", "title": "Order later", "text": "Parts that wait for the ball, the boards or the bench, each saying what for." },
+        { "id": "c2", "icon": "clock", "title": "The bench next, and later", "text": "What the motors' bench still needs, then the parts that wait, each saying what for." },
         { "id": "c3", "icon": "info", "title": "Wires and delivery", "text": "Every wire end to end, its plugs and length, and each shop's delivery." }
       ] }
     ],

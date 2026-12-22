@@ -1,0 +1,34 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "The radar's four wires, each on its own line",
+  "caption": "Four wires, and none of them touches another: the radar's RX and the Pi's pin 8 stay empty. The wire from row 31 to pin 10 is the last of all.",
+  "flow": {
+    "direction": "right",
+    "nodes": [
+      { "id": "p2", "label": "Pi pin 2\n5 V", "icon": "chip", "tone": "plain", "column": 0, "group": "pi" },
+      { "id": "p9", "label": "Pi pin 9\nground", "icon": "chip", "tone": "plain", "column": 0, "group": "pi" },
+      { "id": "p18", "label": "Pi pin 18\nin step 16", "icon": "chip", "tone": "plain", "column": 0, "group": "pi" },
+      { "id": "p10", "label": "Pi pin 10\nlast, step 17", "icon": "chip", "tone": "plain", "column": 0, "group": "pi" },
+      { "id": "r12", "label": "Breadboard\nrow 12", "icon": "box", "tone": "plain", "column": 1 },
+      { "id": "r17", "label": "Breadboard\nrow 17", "icon": "box", "tone": "plain", "column": 1 },
+      { "id": "k", "label": "1 kilohm,\nin the wire", "icon": "box", "tone": "plain", "column": 1 },
+      { "id": "r31", "label": "Row 31, 1 kilohm,\nrow 25", "icon": "box", "tone": "plain", "column": 1 },
+      { "id": "vcc", "label": "Radar\nVCC", "icon": "search", "tone": "plain", "column": 2, "group": "radar" },
+      { "id": "gnd", "label": "Radar\nGND", "icon": "search", "tone": "plain", "column": 2, "group": "radar" },
+      { "id": "out", "label": "Radar\nOUT", "icon": "search", "tone": "plain", "column": 2, "group": "radar" },
+      { "id": "tx", "label": "Radar\nTX", "icon": "search", "tone": "plain", "column": 2, "group": "radar" }
+    ],
+    "edges": [
+      { "from": "p2", "to": "r12", "word": "5 V" },
+      { "from": "p9", "to": "r17", "word": "ground" },
+      { "from": "p18", "to": "k", "word": "OUT" },
+      { "from": "p10", "to": "r31", "word": "TX" },
+      { "from": "r12", "to": "vcc", "word": "5 V" },
+      { "from": "r17", "to": "gnd", "word": "ground" },
+      { "from": "k", "to": "out", "word": "OUT" },
+      { "from": "r31", "to": "tx", "word": "TX" }
+    ],
+    "groups": [ { "id": "pi", "label": "Raspberry Pi" }, { "id": "radar", "label": "Radar, LD2410C" } ]
+  }
+}

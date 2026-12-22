@@ -17,7 +17,8 @@ record forbids. Nothing was drawn, wired, measured or bought.
 - The kit said the motors move without the angle reader on the first day: **true**, and under the record the head's
   driver refuses every move without angle readings, so no software could move them that way.
 - The MG90S was needed to stand in until the SER0047s came: **doubtful**. The SER0047s shipped on 22 December, and
-  the MG90S's delivery is expected on 31 December, by the order list.
+  the MG90S's delivery is expected on 31 December, by the order list. *(Corrected 22 December, in the evening: it is now
+  expected on 28 December.)*
 
 ## The three options
 

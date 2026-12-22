@@ -1,0 +1,99 @@
+{
+  "kind": "flow",
+  "type": "component",
+  "title": "The Pi's four wires, each on its own line",
+  "caption": "Four wires, and no two of them join: they go on last of all, in this order from the top, with both plugs out.",
+  "flow": {
+    "direction": "right",
+    "nodes": [
+      {
+        "id": "r0c0",
+        "label": "Pi pin 34,\nground",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0,
+        "group": "g0"
+      },
+      {
+        "id": "r1c0",
+        "label": "Pi pin 25,\nground",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0,
+        "group": "g0"
+      },
+      {
+        "id": "r2c0",
+        "label": "Pi pin 24,\nGPIO8, the taps",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0,
+        "group": "g0"
+      },
+      {
+        "id": "r3c0",
+        "label": "Pi pin 22,\nGPIO25, the sense",
+        "icon": "box",
+        "tone": "plain",
+        "column": 0,
+        "group": "g0"
+      },
+      {
+        "id": "r0c1",
+        "label": "Motors' board,\nblue rail",
+        "icon": "box",
+        "tone": "plain",
+        "column": 1
+      },
+      {
+        "id": "r1c1",
+        "label": "Switch board,\nright blue",
+        "icon": "box",
+        "tone": "plain",
+        "column": 1
+      },
+      {
+        "id": "r2c1",
+        "label": "Switch board,\nleft 15",
+        "icon": "box",
+        "tone": "plain",
+        "column": 1
+      },
+      {
+        "id": "r3c1",
+        "label": "Switch board,\nleft 17",
+        "icon": "box",
+        "tone": "plain",
+        "column": 1
+      }
+    ],
+    "edges": [
+      {
+        "from": "r0c0",
+        "to": "r0c1",
+        "word": "1st"
+      },
+      {
+        "from": "r1c0",
+        "to": "r1c1",
+        "word": "2nd"
+      },
+      {
+        "from": "r2c0",
+        "to": "r2c1",
+        "word": "3rd"
+      },
+      {
+        "from": "r3c0",
+        "to": "r3c1",
+        "word": "4th"
+      }
+    ],
+    "groups": [
+      {
+        "id": "g0",
+        "label": "Raspberry Pi"
+      }
+    ]
+  }
+}

@@ -33,3 +33,6 @@ Open, after E3: whether "PIR supply lost reads undefined, and a short to ground 
 beside the radar's limits (embedded engineer and the plan's owner).
 Found on the way: `hardware/eye/electronics/wiring-and-electrical-review.md` lines 64 and 96 are out of date (TX/RX
 now connected; name the pull-up; say what a cut wire reads) — the electronics engineer's to update.
+
+*Corrected 22 December 2026 by the electronics engineer: "TX/RX now connected" was wrong. TX is joined only after its level
+is checked, and RX stays empty ([the bench page](../../connect-the-pir-and-radar.md)). The wiring review is up to date.*

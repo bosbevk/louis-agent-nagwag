@@ -1,0 +1,161 @@
+# Connect the motion sensor and the radar on the bench
+
+> **How-to.** It joins the radar's one missing wire, TX, to the bench Pi, and checks the PIR's and radar's other wires on
+> the way, without risking the Pi. **Elsewhere:** why each wire goes where it does is in
+> [the pick](records/decisions/n7.5.2-e1.md) and [its review](records/reviews/n7.5.2-e1-review.md); every pin is in
+> [the pins](pins.md).
+
+![Connecting the PIR and the radar at a glance: both OUT wires off and software first, wires with the plug out, a meter check, then the signal wires joined with TX last](diagrams/connect-the-pir-and-radar-overview.svg)
+
+A Pi's pins work at 3.3 V, and 5 V can kill one. Nobody has measured the three signal wires: the PIR's OUT, the radar's
+OUT and the radar's TX. So the two OUT wires come off the Pi first. With a meter, all three are measured before they touch it.
+
+This is for the Pi Zero 2 WH and the LD2410C radar. Keep the other radar, the LD2450, and both motors off the bench.
+
+**You need** one 1 kΩ resistor, tape, a phone for photos, and a multimeter if there is one. The two 1 kΩ already in the
+PIR's and radar's OUT wires stay where they are. The jumper wires are:
+
+- two **pin-to-socket** wires, a pin at one end and a socket at the other: one for the radar's TX, one for the Pi's pin 10;
+- up to seven **pin-to-pin** wires: five to touch the meter to, and two more if your OUT wires end in sockets.
+
+**"Off" on this page means the Pi's power plug is out**, and the USB devices and HDMI cable are off too. After a shutdown
+with the plug still in, both sensors still have 5 V.
+
+## A. Software first, with both OUT wires off the Pi
+
+1. **Louis**, with the plug out:
+   - Take the PIR's OUT wire off Pi pin 16 and the radar's OUT wire off pin 18. They stay off until step 16.
+   - Park each one: the **PIR's in row 3** of the breadboard, the **radar's in row 7**. Nothing else may be in those two
+     rows. Everything on this page goes on the same side of the breadboard's middle gap as the wires already in rows 12 and
+     17. The two sides of a row aren't joined. If a wire ends in a pin, push it in. If it ends in a socket, push a pin-to-pin
+     wire into the socket and the wire's other end into the row.
+   - Look at the radar. If a wire is on its TX or RX, take it off.
+2. **The session:** power the Pi. Write down its model, `tr -d '\0' < /proc/device-tree/model`, and what the supply's
+   label says it gives. The Zero 2 WH can't detect a weak supply, so a clean `vcgencmd get_throttled` proves nothing.
+3. **The session:** set the radar's port, then reboot.
+   - In `/boot/firmware/config.txt`, under `[all]`, add `enable_uart=1`. No other line is needed.
+   - In `/boot/firmware/cmdline.txt`, remove `console=serial0,115200` and its space. Leave the rest on its one line.
+4. **The session:** check it. Every one must hold before TX is wired.
+
+   | Type | It must say |
+   |---|---|
+   | `readlink -f /dev/serial0` | `/dev/ttyS0` |
+   | `grep -c 'console=\(serial0\|ttyS0\)' /proc/cmdline` | `0` |
+   | `systemctl is-active serial-getty@ttyS0` | anything but `active` |
+   | `vcgencmd measure_clock core` | about `250000000` |
+   | `pinctrl get 14,15` | `TXD1` and `RXD1` |
+   | `pinctrl get 15` | `hi`, and `pu` if it prints the pull. This chip may print `--` there |
+
+   If pin 15 reads `lo` with nothing on it, stop and ask the embedded engineer.
+5. Shut down, wait for the green light to stop, and **pull the plug**.
+
+## B. The wires, with the plug out
+
+These two pictures show how it all ends up. Each line is one wire's own path, and no two paths join. The wires to pins 16,
+18 and 10 go on only in part D.
+
+![The PIR's three wires, each on its own line: Pi pin 2 to row 12 to VCC, pin 9 to row 17 to GND, and pin 16 through 1 kilohm to OUT](diagrams/connect-the-pir-and-radar-pir-wiring.svg)
+
+![The radar's four wires, each on its own line: Pi pin 2 to row 12 to VCC, pin 9 to row 17 to GND, pin 18 through 1 kilohm to OUT, and pin 10 to row 31, 1 kilohm, row 25 and TX](diagrams/connect-the-pir-and-radar-radar-wiring.svg)
+
+6. Look at the PIR. Its little yellow cap must sit on **L**. If there is no cap to move, stop here. Look at the radar too:
+   if it has no pins soldered in, stop here.
+7. Hold the Pi with its header along the top edge and the SD card on the left. The pins you need are near that left end:
+
+   | | | | | | | | | | |
+   |---|---|---|---|---|---|---|---|---|---|
+   | **Edge row** | **2** | 4 | 6 | 8, empty | **10** | 12 | 14 | **16** | **18** |
+   | **Inner row** | 1 | 3 | 5 | 7 | **9** | 11 | 13 | 15 | 17 |
+
+8. Check the wires that should be there now.
+
+   | From | Goes to |
+   |---|---|
+   | Pi pin 2, 5 V | breadboard row 12, then PIR VCC and radar VCC |
+   | Pi pin 9, ground | breadboard row 17, then PIR GND and radar GND |
+   | Pi pins 8, 10, 16 and 18 | nothing |
+
+   Rows 11, 13, 16 and 18 are empty. With a meter on beep, row 12 and row 17 must not beep together. One short chirp is
+   fine, a steady beep isn't.
+9. Check the two OUT wires are still parked, the PIR's in row 3 and the radar's in row 7, each through its own 1 kΩ.
+10. Check the new resistor is 1 kΩ. A meter says 950 to 1050 Ω. By its bands it is **brown, black, red** on a four-band
+    one, or **brown, black, black, brown** on a five-band one.
+11. Find the radar's **TX**. Read the labels on its flat antenna side. They run TX, RX, OUT, GND, VCC, so TX is the end pin
+    **furthest from VCC**. Seen from the pins' side the order is the other way round. Don't go by wire colour: the maker's
+    own picture draws TX red and VCC black.
+12. Run a pin-to-socket wire from TX, its socket on the radar, to row 25. Put the 1 kΩ from row 25 to row 31. **Nothing
+    goes from row 31 to the Pi yet.** The radar's RX stays empty, and so does Pi pin 8.
+
+    *If your breadboard stops at row 30,* use row 30 wherever this page says 31.
+
+    *Without a spare 1 kΩ:* the two 330 Ω do instead, one from row 25 to row 28 and one from row 28 to row 31. Check each
+    one first: 313 to 347 Ω on a meter, or orange, orange, brown on a four-band one, or orange, orange, black, black on a
+    five-band one. Their bare legs must not touch each other except in row 28. They stay in for as long as TX is joined.
+13. Photograph the radar's both sides, the breadboard and the header. Somebody else compares them with this page.
+
+## C. Measure
+
+14. The meter's tips don't fit the breadboard's holes, so give them something to touch.
+    - With the plug still out, push one end of a pin-to-pin wire into each of rows 3, 7, 12, 17 and 25. **Tape the five
+      free ends to the table, well apart,** so that none can touch another.
+    - Black probe in COM, red in V, dial on **20 V DC**, never on a current setting.
+    - Plug the Pi in and wait a minute, so the PIR settles.
+    - Hold the black probe on row 17's wire. Touch the red probe to one other wire at a time. For the PIR, wave first and
+      then touch, or let somebody else wave.
+
+    | Red probe on the wire from | It must read |
+    |---|---|
+    | row 12, the 5 V | 4.75 to 5.25 V |
+    | row 25, the radar's TX | 3.0 to 3.6 V |
+    | row 3, the PIR's OUT, just after you wave at it | 3.0 to 3.6 V |
+    | row 7, the radar's OUT, with you near it | 3.0 to 3.6 V |
+
+    Write the four numbers down.
+
+15. **When to stop.** Row 12 is meant to read about 5 V. The other three never are.
+
+    | You read | Do this |
+    |---|---|
+    | row 3, 7 or 25 **over 3.6 V** | **pull the plug and stop.** That wire never meets the Pi |
+    | row 12 outside 4.75 to 5.25 V | pull the plug and stop |
+    | row 25, TX, under 3.0 V | pull the plug and stop: it is probably on the wrong radar pin |
+    | row 3 or 7 under 3.0 V | it may just see nobody, so wave or step closer and read again. If it stays under 3.0 V, pull the plug and stop |
+
+**With no meter,** skip this part and check the photos twice. Step 16 waits until somebody else has compared the photos
+and Louis has said yes to going on without a meter. That yes is for this bench only, and it is written down as "TX and both
+OUT levels not measured".
+
+## D. Join them
+
+16. Shut down and **pull the plug**. Take the five test wires out. If you parked an OUT wire with a pin-to-pin wire, pull that
+    out of its socket too. Then move the PIR's OUT wire from row 3 to Pi **pin 16**, and the radar's from row 7 to
+    **pin 18**.
+17. Last of all, run a pin-to-socket wire from row 31 to **pin 10**, its socket on the Pi. Pin 8 stays empty.
+18. Plug in. Pull the plug at once if anything is warm or smells, or the Pi doesn't start.
+
+## E. The checks, by the session
+
+19. With the service stopped, set the pull on 23 and 24 and read them. Read only the `hi` or `lo`.
+
+    | Pin set to | Its wire | Reads |
+    |---|---|---|
+    | `ip pu` | on, nobody near | `lo` |
+    | `ip pu` | off | `hi` |
+    | `ip pd` | off | `lo` |
+
+    Everybody leaves the room for the first row, because the radar sees whoever sits at the bench. Pull the plug each time a
+    wire is moved, and leave both pins on `ip pu`. **Never use `pinctrl set` on 14 or 15**, and never set any of these pins
+    as an output.
+20. Wait out the settling time the plan gives, then start the service. Good frames from the radar prove TX is right.
+21. For the plan's cases that lift TX or an OUT, pull the plug first. Lift the wire at the **sensor's side** of its
+    resistor, and park it in row 3 or row 7, never beside row 12 or 17. A socket end needs a pin-to-pin wire, as in step 1.
+
+## What is still not proved
+
+A meter misses a spike of a few millionths of a second, and the oscilloscope check in
+[the wiring review](wiring-and-electrical-review.md#pir-and-radar-pin-plan) isn't done. The 1 kΩ holds a fault to about
+1.2 mA if TX were at 5 V, and to 3.3 mA if TX landed on pin 8. Raspberry Pi publishes no limit for the first, so it is small, not
+proved harmless.
+
+---
+[Docs index](../../../docs/README.md) · Related: [the pins](pins.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the bench motor kit](bench-motor-kit.md), [the guides](../guides/README.md)

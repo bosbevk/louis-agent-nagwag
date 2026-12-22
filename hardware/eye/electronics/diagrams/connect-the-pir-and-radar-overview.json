@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "Connecting the PIR and the radar at a glance",
+  "caption": "The radar's TX is the only new wire. Every wire moves with the plug out, and no signal wire meets the Pi before its level is read when there is a meter. TX goes on last.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "The PIR and the radar", "look": "highlight", "text": "How-to: one new wire, joined last, without risking the Pi." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "terminal", "title": "A. Software first", "text": "Both OUT wires come off the Pi. Then its serial port is set for the radar and its console turned off." },
+        { "id": "c1", "icon": "chip", "title": "B. Wires, plug out", "text": "TX to row 25, its own 1 kilohm to row 31. Radar RX and Pi pin 8 stay empty." },
+        { "id": "c2", "icon": "search", "title": "C. Measure", "text": "TX and both OUTs must read 3.0 to 3.6 V. Outside that, stop." },
+        { "id": "c3", "icon": "checks", "title": "D and E. Join, check", "text": "The OUTs to pins 16 and 18, then row 31 to pin 10 last. Good radar frames prove it." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

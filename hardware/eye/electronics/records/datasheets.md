@@ -186,6 +186,7 @@ https://www.dfrobot.com/product-1971.html. Read 22 December 2026. It is a web pa
 - Its angle wire gives 0 to 3.3 V.
 - It works from −10 to 50 °C, and doesn't say whether that is the case or the air.
 - It warns that holding it blocked damages it for good.
+- Its wires: red plus, black ground, brown feedback, white signal. To be compared with the motors in hand.
 
 Read again on 22 December 2026, the same figures, with the SKU SER0047 on the page.
 
@@ -196,6 +197,42 @@ https://towerpro.com.tw/product/mg90s-3/. Read 22 December 2026. It is a web pag
 - It works from 0 to 55 °C.
 - It names no position output and gives no current at rest, so the bench motor kit never lets Nagwag's software drive
   it and never uses it as a load.
+
+## The motors' switch
+
+Read on 22 December 2026 for [the motors' switch](../motor-switch/README.md), a draft.
+
+**Texas Instruments CD54/74HC(T)4538, SCHS123E, revised October 2003.** Source:
+https://www.ti.com/lit/ds/symlink/cd74hct4538.pdf.
+- On power-up the chip resets itself (page 1), so Q starts low.
+- An HCT input reads low up to 0.8 V and high from 2 V, on a 4.5 to 5.5 V supply.
+- The time is K × R × C. At 5 V, K is 0.63 to 0.77 at 25 °C and 0.602 to 0.798 from −40 to 85 °C.
+- With a timing capacitor of 0.5 µF or more, a 1 A diode goes from the timing pin to the supply (page 10, figure 12).
+
+**Raspberry Pi's kernel device tree for the Zero 2 W, `bcm2710-rpi-zero-2-w.dts`, branch rpi-6.12.y.** Source:
+https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/arch/arm/boot/dts/broadcom/bcm2710-rpi-zero-2-w.dts.
+- With SPI on, GPIO8 and GPIO7 are its chip selects, set as plain outputs that the kernel drives. So `pinctrl` shows an
+  output there, and never a chip-select function.
+
+**onsemi MC74HC4538A, 17 July 2026.** Source: https://www.onsemi.com/pdf/datasheet/mc74hc4538a-d.pdf.
+- Pins 1 and 15 must be wired to ground. Used as a second opinion on the same chip.
+
+**Vishay IRFZ44, 91291, Rev. C, 25 October 2021**, and **Infineon IRFZ44N, Rev. 2.1.** Source: vishay.com and
+infineon.com.
+- 20 V at most between gate and source. Vishay's is at most 0.028 Ω with 10 V on the gate; its threshold is 2 to 4 V.
+
+**Infineon IRF4905.** Source: infineon.com. The P-MOSFET not picked.
+- Its low resistance is promised only at 10 V on the gate, and its threshold is 2 to 4 V.
+
+**onsemi 2N7000, NDS7002A/D, Rev. 11, March 2025**, and **onsemi BC327, Rev. 2, January 2024.** Source: onsemi.com.
+- The BC327 holds 45 V, and its leakage and gain set the two resistors at its base.
+
+**Vishay BZX55, 85604, Rev. 2.0, 7 November 2024.** Source: vishay.com. Read in place of the BZX83 and BZX79, whose
+own sheets weren't found.
+- The 12 V part holds 11.4 to 12.7 V, and the 5.6 V part 5.2 to 6.0 V.
+
+**Texas Instruments LM2596, SNVS124G, March 2023.** Source: ti.com. The converter's chip.
+- It gives up to 3 A.
 
 ## The infrared parts, not used
 
