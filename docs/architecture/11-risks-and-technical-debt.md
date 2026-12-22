@@ -2,7 +2,7 @@
 
 ![Four of the risks: the pace, the small boards, the first real night and a dead wall disc](diagrams/11-risks-and-technical-debt.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 These are the risks the plan names. Each says how it would show early. The full list, with the ones about the market and the law, is in [the plan](../plans/nagwag-plan.md#what-can-go-wrong).
 
@@ -14,7 +14,7 @@ These are the risks the plan names. Each says how it would show early. The full 
 
 **The model's cost and speed.** Neither is known until real pictures are replayed. The deadline in the siren's board depends on the speed.
 
-**The framework's own queue.** Nagwag needs the framework's MCP client, F36, which is not built. It is part 1 of the plan and is built in the framework's repository.
+**The framework's own queue.** Nagwag needs the framework's MCP client, F36. It is part 1 of the plan and is built in the framework's repository, where it now exists as the package `LouisAgent.Core.Mcp`. Nagwag doesn't take that package yet.
 
 **Faults nobody has designed for.** The safety promise covers the failures the runtime view lists. It does not cover a sensor that reads wrongly or a siren that switches on and stays silent, because nothing in the design notices either yet. The promise is kept that narrow until it does.
 
@@ -28,7 +28,7 @@ These are the risks the plan names. Each says how it would show early. The full 
 
 ## Debt
 
-There is no code, so there is no debt in code. The debt today is in the docs: `docs/build.md` on the main branch still describes an earlier design with two units, and the fourteen questions under the plan's [Waiting for you](../plans/nagwag-plan.md#waiting-for-you) are open.
+Some of the debt is in the docs. `docs/build.md` still describes an earlier design with two units, and says at its top that it is superseded. The questions the plan lists under [Waiting for you](../plans/nagwag-plan.md#waiting-for-you) were not taken as picks.
 
 ---
 [Architecture](README.md) · Previous: [Quality requirements](10-quality-requirements.md) · Next: [Glossary](12-glossary.md)

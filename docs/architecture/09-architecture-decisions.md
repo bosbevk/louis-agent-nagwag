@@ -2,7 +2,7 @@
 
 ![Eighteen decision records in three groups: how it is built, what it may do, and what must hold](diagrams/09-architecture-decisions.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 Every lasting decision has its own record in [docs/adr/](../adr/README.md), with what forced the choice, what was decided and what it costs. This page only groups them.
 

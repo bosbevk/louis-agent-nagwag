@@ -2,7 +2,7 @@
 
 ![Four of the qualities, each with a test: safe, in time, affordable and provable](diagrams/10-quality-requirements.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 A quality only counts when a test can fail on it. These are the ones the plan names, with how each is proved. The numbers are not set yet. Each is measured in the part named, and Louis sets it.
 

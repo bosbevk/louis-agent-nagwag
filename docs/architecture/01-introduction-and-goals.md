@@ -2,7 +2,7 @@
 
 ![Nagwag watches, judges and acts within limits](diagrams/01-introduction-and-goals.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 Nagwag is a night watcher for a home, a farm or a business. Cameras outside notice movement. An AI agent in a disc on a wall indoors looks at what a camera saw and decides what it is. A cat is written down. A person waiting at the gate gets a light, a spoken question, and a message to the owner. A person climbing over the gate gets the siren, and the house is woken.
 

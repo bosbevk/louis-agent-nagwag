@@ -2,7 +2,7 @@
 
 ![Three standing rules, the framework's rules and the limits of small boards](diagrams/02-constraints.svg)
 
-> This page describes the design the plan approved on 5 December 2026. None of it is built yet. As each part is built, its page here is checked against the code and this note goes.
+> This page describes the design the plan approved on 5 December 2026. Only a first part of it is built yet, and [the projects](../projects/README.md) say which projects hold code. As each part is built, its page here is checked against the code and this note goes.
 
 Three rules stood before the design did, and [record 0001](../adr/0001-three-standing-rules.md) holds them: all the code we write is C#, every part is printed at home or bought in South Africa, and every device tool has a pretend twin.
 
