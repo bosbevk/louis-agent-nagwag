@@ -9,6 +9,11 @@ the bench, how it goes on, how to print it, and what to measure before trusting 
 drawing and photos, and the pictures are renders of the model. A render can't prove a fit. Draft 0.1 must not be
 printed: its two ties ran straight through the probe.
 
+| Piece | Print now? | On a motor with power? |
+|---|---|---|
+| **The clip** | **Yes, one piece, in PETG, as a fit test on a cold motor.** If the motor is already here, take measures 1 to 9 first | **Not yet.** It waits for a printed clip that passes measures 11 to 14, [the bench holder](../motor-bench-holder/README.md), and the warm-water test passed on that motor in its holder. The motors' switch and its checks come first too |
+| **The second clip** | **Not yet.** It waits until the first one fits | the same |
+
 The probe is there to tell the software how warm the motor is, so that it can hold the motor still when it gets too
 warm. That code isn't written yet. The clip's own job is only that the probe stays on the motor.
 
@@ -17,9 +22,11 @@ warm. That code isn't written yet. The clip's own job is only that the probe sta
 ## What it can guard against, and what it can't
 
 **The clip guards only against a motor that warms up slowly. It never guards against a stall.** The probe sits on the
-outside of a plastic case, so it warms up minutes after the motor inside does. A stalled motor takes about 4 W, and by
-the reviewer's estimate that could cook its winding in tens of seconds, before the probe has moved at all. A stall has
-to be caught by the angle check and by cutting the motors' supply.
+outside of a plastic case, so it warms up minutes after the motor inside does. A jam is far quicker. By the electronics
+reviewer's sums a stalled motor takes about 4.4 W. If that heat stays in half a gram of copper, the winding warms by
+80 °C in about 3.5 s; if it spreads at once through the metal can, in about a minute. Nobody has measured which, so plan
+for a few seconds, long before the probe has moved at all. A stall has to be caught by the angle check and by cutting the
+motors' supply.
 
 Even when the motor warms slowly, the metal can inside is hotter than the reading. The reviewer puts it at some 20 to
 60 °C hotter, also an estimate. So [the electronics engineer's pick](../electronics/records/decisions/n7.7-h1-switch.md#the-probes-hold-and-what-it-is-worth)
@@ -38,13 +45,22 @@ photo before each run, as [the switch's picks](../electronics/records/decisions/
 
 | Look at | It is right when | If not |
 |---|---|---|
+| The gap between the clip's flat face and the case, seen from the base, at both ends | a 2 mm drill's plain shank won't go in | the pad isn't pressed. No run |
 | The two long ties | both are there, and neither turns when you push it with a finger | no run. Cut them off and fit new ones |
-| The pad | it is squeezed, and bulges a little along its whole length | no run. Fit the clip again with a new pad |
-| The lift notch, in the lower edge of the clip next to the motor's wires | the flat face of the case shows inside the notch | the clip has lifted. No run |
+| The pad. Look from the base side, with a torch | it is squeezed, and bulges a little along its whole length | no run. Fit the clip again with a new pad |
+| The lift notch, in the lower edge of the clip next to the motor's wires | the flat face of the case shows inside the notch. A clip that only lies loose shows this too, so the drill comes first | the clip has lifted. No run |
 | The lip under the base | it touches the base | the clip has slid down. No run |
 | The pen line, drawn across the clip and the case when you fitted it | it is still one straight line | something has moved. No run |
 | The gap at the probe's tip, and the 3 mm hole in the end | the steel touches the end of the groove, and a toothpick meets it 4.9 mm in | the probe has slid. No run |
 | The two notches on the tail | the end of the steel tube lines up with them | the same |
+| The roots of the two cheeks | no white line or crack | no run |
+
+**Where the drill goes.** Push the shank in from the base side, next to the case. Try it near the wires, and again just
+before the sight gap, the opening where you see the probe's tip. Inside the sight gap it always goes in, and past it the
+lip is in the way. The 2 mm shank works for a pad of 0.9 to 1.1 mm. For any other, the shank is 1.0 mm plus the pad's
+measured thickness. A probe that isn't quite 6 mm wide moves the gap too: one of 5.5 mm would pass this check with
+nothing pressed. So measure the loose gap once while fitting, as step 6 says. If it isn't between 2.1 and 2.3, use a
+shank 0.2 mm thinner than the loose gap you found.
 
 **One tie missing means no run.** Nobody has shown that one tie is enough. By the reviewer's estimate a single tie
 tilts the clip over until its edge meets the case, and presses the probe with far less than half the force.
@@ -75,13 +91,18 @@ and the horn aren't touched. One tie runs above the probe and the other below it
 | Printed clip | 45.3 x 19.4 x 13.2 mm, about 5 g | `cut/motor_probe_clip.stl` |
 | DS18B20 probe with a steel tip | 6 across, 30 long, on a 91 cm lead 4 thick | PiShop, the electronics engineer's pick |
 | Thermal pad | a strip 20 x 6 mm, 1 mm thick | the electronics engineer's pick; not bought |
-| Cable ties round the case | 2, **2.5 mm wide and 140 mm or longer** | see below |
+| Cable ties round the case | 2, **2.5 mm wide and 150 to 200 mm long** | 14 for both motors, with the spares; see below |
 | Cable tie on the lead | 1, 100 x 2.5 | |
 
 **A 100 mm tie is too short to go round the case, and a 3.6 mm one is too wide.** The way round the motor and the clip
 is about 93 mm on the inside, and the tie also needs its head and a tail to pull. The wider tie doesn't fit between
-the probe and the edge of the clip. RS South Africa lists 2.5 mm ties at 140 and 150 mm. Two 100 mm ties joined head to
-tail also reach, with both heads on the label's side.
+the probe and the edge of the clip. Buy 14: each of the two clips is fitted three times for the warm-water test, which
+uses 12, and measure 14 cuts up to 2 more.
+
+**Two 100 x 2.5 mm ties, joined, may stand in for each long one**, so 28 of them. Put both heads on the label side,
+thread the plain strap through the window first, and pull tight with the second tie. Put one head near each end of the
+case. All four heads fit there in the model, but the longer strap then has to hold at about 80 mm from head to head, and
+no page says a 100 mm tie does. Try one pair on the table first: it must click, and hold when you pull it.
 
 [The picks](../electronics/records/decisions/n7.7-s2-s4.md) first described a clip that presses by itself, with a tie as
 backup. Here the ties do all the pressing. A clip's own spring would depend on the exact size of a motor nobody has
@@ -93,8 +114,8 @@ A probe 35 mm long fits too, and only the tail grows: set `PROBE_L` to 35 in the
 
 ## Putting it on and taking it off
 
-Do this with the motors' supply off. If the motor goes in the bench holder, screw it in first, because the ties cover
-the way to one ear screw.
+Do this with the motors' supply off. For the first cold fit the motor can be loose. For a test or a run, screw it into
+[its holder](../motor-bench-holder/README.md) first, because the ties cover the way to one ear screw.
 
 1. Stick the pad on the side without the label, level with the middle of the can and centred along the case.
 2. Lay the probe in the groove and push its tip against the end of the groove.
@@ -102,11 +123,13 @@ the way to one ear screw.
 4. Bring the clip to the motor from the side, with its small lip under the case's base.
 5. Pass the two long ties through the windows in the tail, one above the probe and one below, along the grooves and
    round the case, with their heads on the label's side.
-6. Push the clip up until the lip touches the base. Pull both ties by hand, a little at a time, until the pad bulges
-   along its whole length. Never use a tie gun: the case and the clip's cheeks are thin plastic.
-7. Check that there is a gap between the clip's flat face and the case. By design it can't close, even with the pad
-   squeezed flat. **If the clip does touch, cut the ties and take it off.** The pad is missing, or the probe isn't
-   home in its groove or is thinner than 5.5 mm. Put that right and use new ties.
+6. Push the clip up until the lip touches the base. Draw both ties up only until the clip stops rattling, and measure
+   the gap between its flat face and the case, near the wires and just before the sight gap. This is the loose gap, drawn
+   as 2.2 mm. Write it down. Then pull both ties by hand, a little at a time, until the pad bulges along its whole length.
+   Never use a tie gun: the case and the clip's cheeks are thin plastic.
+7. Measure the gap again, as measure 13 says. It can't close: 1.2 mm is left even with the pad squeezed flat. **If the
+   clip does touch, or the gap is under 1.2, cut the ties and take it off.** The pad is missing, or the probe isn't home
+   in its groove or is too thin. Put that right and use new ties.
 8. Draw a thin pen line across the clip's lip and the motor's base, and another across the cheek by the wires and the
    case.
 9. Label the lead at both ends with its motor and the probe's id, and take the photo.
@@ -115,11 +138,11 @@ To take it off, cut the two long ties. The motor, the probe and the clip are all
 
 ## Printing it
 
-Print two, in **PETG**. The clip stands beside a case held at about 50 °C, and it is planned for 60 °C. That isn't much
-room: makers' sheets give 64 to 76 °C as the point where PETG starts to bend under load, and the reviewer read 68 °C
-on Prusa's own, from garbled text. So the margin is about 8 °C. ASA has more, since Prusa puts its use up to 93 °C, and
-Louis has both. Use ASA if the warm run in the list below marks the PETG. **Don't use PLA for a clip that goes on a
-running motor:** it goes soft over 60 °C. A PLA print is fine for trying the fit on a cold motor.
+Print one in **PETG** first, and the second when that one fits. The clip stands beside a case held at about 50 °C, and it
+is planned for 60 °C. That isn't much room: makers' sheets give 64 to 76 °C as the point where PETG starts to bend under
+load, and the reviewer read 68 °C on Prusa's own, from garbled text. So the margin is about 8 °C. ASA has more, since
+Prusa puts its use up to 93 °C, and Louis has both. Use ASA if the warm run in the list below marks the PETG. **Don't use
+PLA for a clip that goes on a running motor:** it goes soft over 60 °C.
 
 | Setting | Value |
 |---|---|
@@ -145,19 +168,20 @@ on A4, landscape, check that its line is 50 mm long, and hold the motor against 
 |---|---|---|---|
 | Case, 22.9 long, between the cheeks | 23.7 | 0.4 each end | takes a case up to 23.5 |
 | Case, 12.2 wide | open, held by the ties | any width | — |
-| Probe, 6 across, in the groove | a V that touches it along two lines, 6.8 wide at the mouth | 0.4 each side | takes 5.5 to 6.5 |
+| Probe, 6 across, in the groove | a V that touches it along two lines, 6.8 wide at the mouth | 0.4 each side | 5.5 to 6.5 goes in; the gap's numbers hold for 5.9 to 6.1 |
 | Tie, 2.5 wide and about 1.1 thick, in its groove and window | groove 2.9 wide; window 2.9 x 2.6 | 0.2 each side; 1.5 in thickness | 0.05 each side |
 | Tie to the steel probe | nearest edge of the groove 3.3 from the probe's middle | 0.3 | 0.15 |
 | Lower tie to the motor's wires | groove from 3.8 above the base | 0.6, with the wires taken as ending at 3.2 | the wires' height is off a photo |
 | Upper tie to the ear screws' heads | groove to 16.2 above the base | 0.5, for a head 1.6 high | the head is assumed |
-| Clip's face to the case | 2.2, with the pad 1.0 | 1.2, and 0.2 with the pad squeezed flat | just clear |
+| Clip's face to the case | 2.2, with the pad 1.0 | 1.2 left even with the pad squeezed flat | 1.05 |
 | Clip's top to the ears | 0.9 | nothing thicker goes under the ears beside the clip | 0.75 |
 | Lip to the case's base | 0.2 as drawn; pushed up to touch when fitted | | |
 
 ## What to measure on Monday, and what to do when it's wrong
 
-Do these before trusting the fit. Measure 1 to 9 before printing, since a wrong one means a number in the source
-changes first. "Send me the number" means the mechanical engineer changes the clip.
+Do these before trusting the fit. One test print may come first, but if the motor is already here, take measures 1 to 9
+before printing, since a wrong one means a number in the source changes. "Send me the number" means the mechanical
+engineer changes the clip.
 
 | # | Measure | Drawn for | If it fails |
 |---|---|---|---|
@@ -165,23 +189,24 @@ changes first. "Send me the number" means the mechanical engineer changes the cl
 | 2 | The can's middle from the end away from the shaft | 5.4, up to 1.5 out | send me the number, `CAN_X` |
 | 3 | The case's length below the ears | 22.9, up to 23.5 | longer won't go between the cheeks: send me the number, `SV` |
 | 4 | The case's width | 12.2, between 11.5 and 13 | the ties' path changes: send me the number |
-| 5 | The base to the underside of the ears | 18.3, at least 17.8 | send me the number, `EAR_Z` |
-| 6 | The top of the four wires where they leave the case, above the base | 3.2, at most 3.7 | the lower tie would press on them: send me the number, `WIRE_Z` |
+| 5 | The base to the underside of the ears, and to the underside of the ear screws' heads once they are in | 18.3, at least 17.8; and 16.7, at least 16.5 | the upper tie would sit on a screw's head: send me both, `EAR_Z` |
+| 6 | The top of the four wires where they leave the case, above the base | 3.2, at most 3.7. Added to measure 7 it is at most 3.9 | the lower tie would press on them: send me the number, `WIRE_Z` |
 | 7 | The base's corner screws and notches: how far any metal stands out | flat, at most 0.5 | the lip would sit lower: send me the number, `LIPG` |
 | 8 | The seam round the case: its height above the base, and whether it stands out | about 5, flat | a tie pulls on a raised seam: send me both |
-| 9 | The probe's width and length, a tie's width and thickness, and the pad's thickness | 6 and 30; 2.5 and 1.1; 1.0 | probe 5.5 to 6.5 fits, else set `PROBE_D` and `PROBE_L`; a tie over 2.7 wide is the wrong tie; a pad outside 0.8 to 1.2 changes `PAD` |
+| 9 | The probe's width and length, a tie's width and thickness, and the pad's thickness | 6 and 30; 2.5 and 1.1; 1.0 | a probe outside 5.9 to 6.1: set `PROBE_D` and `PROBE_L` and export again before any power; a tie over 2.7 wide is the wrong tie; a pad outside 0.8 to 1.2 changes `PAD` |
 | 10 | Where the sensor sits in the probe: warm only the tip with two fingers, then only the middle | 4 from the tip | if the middle moves the reading faster, set `PROBE_CHIP` and export again |
 | 11 | On the printed clip: between the cheeks, the groove's width, a tie groove's width | 23.7, 6.8, 2.9, each within 0.15 | tune the slicer's flow, then print again |
 | 12 | Thread both long ties with the probe already in place | each slides through freely, beside the steel | don't force them. Stop and send me a photo |
-| 13 | With the ties tight, the gap between the clip's flat face and the case, at both ends | over 0.2 | step 7 above |
+| 13 | With the ties tight, the gap at both ends | 1.2 to 1.9, and the same at both ends within 0.3. It is also at least 0.3 less than the loose gap of step 6 | over 1.9 the pad isn't pressed: new ties. Under 1.2 the pad is missing or the probe is too thin: step 7. Write both gaps down |
 | 14 | On a cold motor, cut one tie and tug the lead | is the pad still squeezed? | either way a missing tie still means no run. Write down what happened |
 | 15 | After the first warm run: both ties, and the roots of the cheeks | no slack, no white marks, no bend | stop, and print it in ASA |
 
 Then pull on the lead by hand, turn the horn by hand through its range, and go through the slip table again. Whether the
-reading really follows the motor is shown by [the electronics engineer's test with a warm mug](../electronics/records/decisions/n7.7-h1-switch.md#the-clip-and-a-test-that-can-fail),
-which compares a pressed probe with one lifted 1 mm on purpose. No run may count on the probe until a motor has passed
-it. Bear in mind that the two ties stand about 1 mm off the label's side, and their heads about 5, so the mug can't lie
-flat on it.
+reading really follows the motor is shown by [the electronics engineer's warm-water test](../electronics/records/decisions/n7.7-h1-switch.md#the-clip-and-a-test-that-can-fail).
+The motor is already in its holder, and a soft bag of warm water lies on the holder's foot, pressed against the case all
+along the label side, where it moulds round the ties and their heads. The test compares a pressed probe with one lifted
+1 mm on purpose. The lifted run comes second and the pressed run last, so the clip that passed stays on. If its ties are
+ever cut, do the test again. No run may count on the probe until a motor has passed it.
 
 ## What holds the motor itself
 
@@ -196,7 +221,7 @@ a place of their own.
 
 | Path | What it is |
 |---|---|
-| `motor-probe-clip.scad` | the source, with the probe's size at its top |
+| `motor-probe-clip.scad` | the source, with the probe's size at its top. Its comment on `AIR` still says 0.2 mm is left with the pad flat; the right figure is 1.2, and the comment is put right at the next export |
 | `cut/motor_probe_clip.stl`, `.src` | the print file, and the SHA-256 of the source it came from |
 | `drawing.scad`, `drawings/` | the sheet at its real size |
 | `pictures/` | renders of the model |
@@ -222,8 +247,8 @@ the one [the housing](../housing.md#printing) gives from Prusa's page.
 
 Some numbers came only from a search's own summary, and the pages themselves weren't opened: the range for other
 makers' PETG, and RS South Africa's 2.5 mm ties, https://za.rs-online.com/web/p/cable-ties/2879481 at 150 mm and
-https://za.rs-online.com/web/p/cable-ties/8111704 at 140 mm, whose stock wasn't checked. The ties' heat limit wasn't
-found.
+https://za.rs-online.com/web/p/cable-ties/2856236 at 200 mm. Nobody has confirmed that a shop here has them in stock. The
+ties' heat limit wasn't found.
 
 ---
 [Docs index](../../../docs/README.md) · Related: [the housing](../housing.md), [the bench holder](../motor-bench-holder/README.md), [mechanical parts](../parts.md), [the bench motor kit](../electronics/bench-motor-kit.md)

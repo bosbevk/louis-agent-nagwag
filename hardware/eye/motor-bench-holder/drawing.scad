@@ -20,6 +20,6 @@ if(sheet=="views") {
     dimh(0,FOOT[0],-6,str("foot ",FOOT[0]),0); dimh(60,FOOT[0],30,str(FOOT[0]-60," clear for a clamp"),5); dimv(0,ZF*S+C0,-16,str("shaft ",round((ZF*S+C0)*10)/10),0); }
   t("From the side: the front is on the left",[205,113],"center",3.4);
   translate([200,128]) check_line();
-  t("Motor bench holder, draft 0.1. A drawing of the model; nothing here has been printed or measured.",[95,128]); }
+  t("Motor bench holder, draft 0.2. A drawing of the model; nothing here has been printed or measured.",[95,128]); }
 if(sheet=="faces") { for(x=[62,175]) translate([x,30]) paper();
   translate([93,5]) check_line(); t("Cut along the thin line. One for each motor.",[118,88],"center",3); }
