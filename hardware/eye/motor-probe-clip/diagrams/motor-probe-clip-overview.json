@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "The motor probe clip at a glance",
+  "caption": "A printed clip that holds a temperature probe against each SER0047 motor on the bench: a draft, not yet printed or measured.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "box", "title": "Motor probe clip, draft 0.2", "look": "highlight", "text": "One for each motor, in PETG. No glue, no solder." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "search", "title": "Where it sits", "text": "On the broad side without the label, over the motor's metal can." },
+        { "id": "c1", "icon": "settings", "title": "What holds it", "text": "Two cable ties round the case, clear of the probe, and one on the lead." },
+        { "id": "c2", "icon": "checks", "title": "Seeing a slip", "text": "The ties, the pad, a notch, the lip and a pen line, looked at before each run." },
+        { "id": "c3", "icon": "info", "title": "Still open", "text": "It warns of slow warming, never a stall. Nothing is measured yet." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

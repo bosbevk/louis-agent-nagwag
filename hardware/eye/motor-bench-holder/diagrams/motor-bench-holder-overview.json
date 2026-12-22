@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "The motor bench holder at a glance",
+  "caption": "A printed holder for one bare SER0047 motor, with a pointer and a scale of degrees: a draft, not yet printed or measured.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "box", "title": "Motor bench holder, draft 0.1", "look": "highlight", "text": "One for each motor, in PETG. Clamped down before any power." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "settings", "title": "The motor", "text": "Screwed by its two ears to a leaning plate, with room for the probe's clip." },
+        { "id": "c1", "icon": "chart", "title": "The scale", "text": "0 in the middle, 90 each way, with thick lines at 35 and 70." },
+        { "id": "c2", "icon": "checks", "title": "The pointer", "text": "Tied to the motor's own horn. In the model it turns all the way round clear." },
+        { "id": "c3", "icon": "info", "title": "Still open", "text": "The horn's sizes, the ear screws and where you stand." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}
