@@ -247,16 +247,13 @@ the real one.
 ## Tests
 
 `tests/Nagwag.Devices.Emulators.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
-`PretendCameraTests` holds that a new camera faces home, and that aimed at pan 30, at each opposite corner, or at a
-tilt of -10 it faces exactly that, a tilt of -10 reported as -10. It holds that an aim changes both axes as one: a
-reader, reading while the camera is aimed twenty thousand times between two aims, never sees the pan of one with the
-tilt of the other. It also holds the refusals, where the call throws and neither axis moves from where a test first
-aimed it: an aim already cancelled, and an aim one degree past each of the four ends or far past one, the refusal
-naming `aim`. With its head failed, an aim fails naming the head and its reason, a lost position as `PositionLost` for
-home and for an aim past either axis's reach alike, and the camera goes on answering that health after the failed aim, while a failed camera module alone still aims. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its own, and holds that a capture
-answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that `missing.jpg`, `../a.jpg` and `A.JPG` are
-refused while `a.jpg` stays shown. It holds that a picture is stamped with the camera's clock, that a capture already
-cancelled throws, that an empty folder is refused, and that a camera given no settings takes its own `night-001.jpg`.
+`PretendCameraTests` holds what only the pretend camera does, beside the contract it keeps, which the camera's
+contract tests below hold. Aimed at a tilt of -10, it reports -10, the direction and not only the range. An aim
+changes both axes as one: a reader, reading while the camera is aimed twenty thousand times between two aims, never
+sees the pan of one with the tilt of the other. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its
+own, and holds that a capture answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that `missing.jpg`,
+`../a.jpg` and `A.JPG` are refused while `a.jpg` stays shown. It holds that an empty folder is refused, and that a
+camera given no settings takes its own `night-001.jpg`.
 
 `PicturesManifestTests` reads `pictures.json` through records of its own, from the copy beside the tests. It holds
 that every picture has exactly one entry and every entry its picture, that each entry names its scene, author,
@@ -270,14 +267,12 @@ caller that has already given up, the presence sensor's being held by its contra
 also holds that a test's list changed afterwards changes nothing, and the speaker's that a cancelled utterance isn't
 kept.
 
-For health, `PretendCameraTests` holds that a new camera answers its camera module and head's position ok, that a
-failure set for the head is answered while the camera module stays ok, that the radar's health given to the camera is
-refused naming `health`, and that a check already cancelled throws. It holds too that with its head failed a pan fails
-naming the head and the camera doesn't move, and that with only its module failed a pan still turns. With its module
-failed a picture fails naming the module and the reason, while a camera with only its head failed still takes one.
-`PretendCameraSceneTests` holds the scene's light: a new camera can't judge it, a scene set is what a read answers and
-changes the next answer when set again, each read is counted, with its module failed a read fails naming the module
-while a failed head alone does not, and a read already cancelled throws and isn't counted. `PretendPresenceSensorTests`
+For health, `PretendCameraTests` holds that a failure set for the head is answered while the camera module stays ok,
+and that the radar's health given to the camera is refused naming `health`. With only its module failed an aim still
+turns, and with only its head failed a picture is still taken. `PretendCameraSceneTests` holds the scene's light: a
+new camera can't judge it, a scene set is what a read answers and changes the next answer when set again, each read is
+counted, a read already cancelled isn't counted, and with only its head failed a read still answers.
+`PretendPresenceSensorTests`
 holds that a new sensor answers the radar and the heat sensor ok, that the radar failed leaves the heat sensor ok, and
 that the speaker's health is refused. It also holds that a reading past the radar's reach is still read as it was set.
 The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set,
@@ -307,6 +302,33 @@ deadline by default, for the radar and then the heat sensor, each once, whatever
 caller has already given up checks nothing and ends as a cancellation, and the next check still answers. And the
 radar's reach is 5 metres, the farthest Hi-Link declares the LD2410C senses, which the pretend radar and the real one
 both are.
+
+The camera has a contract of its own, in `Camera/Contract/`, written against the contract's `ICamera` and `IAimMount`
+alone. It is split into three generic fixtures, because not every camera can do everything, and each fixture asks for
+a rig in the role it needs. The rigs, in `Camera/Rigs/`, say which roles they can play. An `ICameraRig` gives the
+camera, the clock it stamps its pictures with, and the light of the scene in front of it. An `ICameraFaultRig` can also
+make the camera module stop giving frames. An `IAimMountRig` gives a mount with a head that turns, which it can make
+fail or lose where it is. A rig is listed only on the fixtures it can serve, so no case is ever skipped. Today there is
+one rig, `PretendCameraRig`: the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15
+UTC on 6 December 2026. It plays every role, failing its module as not answering, its head as a hardware fault and its
+position as lost, each through the health a test sets.
+
+`CameraContract` holds, for every camera, that a capture answers within ten seconds, the start's qualification
+deadline by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's
+clock between asking and answering. A capture whose caller has already given up ends as a cancellation, and the next
+capture still answers. A scene read answers the rig's scene, and one already cancelled ends as a cancellation. A
+health check answers within five seconds for exactly the parts `ICamera.Parts` names, each once and in that order. It
+never says a part is not fitted or not monitored, nor gives a reason only the device's health register may give, and a
+new camera's module is ok. A check already cancelled ends as a cancellation. `CameraFaultContract` holds that, with its
+module failed, a capture and a scene read each fail naming the module, for the reason its health gives, which isn't
+ok.
+
+`AimMountContract` takes every angle from the mount's own reach. It holds that a new mount faces home, can move on both
+axes and answers its head ok, and that aimed at each corner of its reach and at a point inside it, the mount faces each
+exactly. One degree past each of its four ends, or far past one, it refuses naming `aim`, and neither axis moves. An aim
+already cancelled moves neither axis either. With its head failed, an aim inside the reach and one past it each fail
+naming the head, for the reason its health gives, and neither axis moves. A head that lost its position fails every
+aim as `PositionLost`, at home, inside the reach and past it, moves neither axis, and goes on answering `PositionLost`.
 
 `PretendSensorLineTests`, in `Presence/`, holds that a held read blocks its thread until it is let go and then answers
 the line's level, and that reads after that pass at once.

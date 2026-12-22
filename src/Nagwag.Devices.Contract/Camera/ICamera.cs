@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Contract.Camera;
 
@@ -9,6 +10,9 @@ namespace Nagwag.Devices.Contract.Camera;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public interface ICamera : IAimMount
 {
+    /// <summary>The parts a camera answers for, its module and its head's position, in that order.</summary>
+    static IReadOnlyList<DevicePart> Parts { get; } = [DevicePart.CameraModule, DevicePart.HeadPosition];
+
     /// <summary>
     /// Takes one picture, while the caller waits. It completes only once the picture is taken, as an aim completes
     /// only once the motor has stopped.

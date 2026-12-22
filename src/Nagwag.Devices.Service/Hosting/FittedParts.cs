@@ -230,7 +230,7 @@ internal sealed class FittedParts
     {
         Fitting[] all =
         [
-            new(_camera is not null, _ => _camera!, [DevicePart.CameraModule, DevicePart.HeadPosition]),
+            new(_camera is not null, _ => _camera!, ICamera.Parts),
             new(_camera is not null, services => services.GetRequiredService<FrameStore>(), [DevicePart.FrameStore]),
             new(_presence is not null, _ => _presence!, IPresenceSensor.Parts),
             new(_thermal is not null, _ => _thermal!, [DevicePart.ThermalSensor]),
