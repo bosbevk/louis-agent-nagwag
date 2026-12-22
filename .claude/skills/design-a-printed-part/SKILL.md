@@ -34,7 +34,8 @@ Design or correct a printed part and verify fit. Record the result in the existi
    sample. Ask which filament the test print uses. A fit in another filament can show the layout, assembly order and
    tool access, not that the final filament's holes and tight fits are right. Size for the final filament unless Louis
    says otherwise (Louis, 2026-12-22: "it is just for test leave it ASA sizes").
-   Where a page gives a range for two or more sizes, check them at their worst ends together.
+   Check every allowed size at its worst end together with the others, a page's ranges too, and check that each pass
+   mark still fails a part that is wrong.
    Read the printer's build volume from `hardware/` where it is recorded; where it isn't, ask, never assume one.
 3. Check the model, not its picture. Measure each overlap's true depth. Sweep each moving part through its whole range,
    and a moving pair together, as two gears turning. Slide each part out along its path, and prove the path a captive
@@ -87,7 +88,8 @@ of the source it read, named by its hash, and the checker's own code goes in `to
 exports carry. A hash only matches on every machine when the line endings are the same, so a source that is stamped
 by hash needs `*.scad text eol=lf` in `.gitattributes`, as the shell scripts and C# files have there; without it a
 Windows checkout can change the hash and every stamp reads stale. `.gitattributes` is the software engineer's file, so
-ask the session for it.
+ask the session for it. When a print file's hash changes but its shape shouldn't, compare corners, facets and volume
+before you replace it.
 
 A few more rules keep that folder repeatable. The `.stl`, `.echo` and `.src` files are `-text` in `.gitattributes`, byte
 for byte, since the checker lists their hashes; `*.scad` is `eol=lf`; and `history/` is kept byte for byte. The

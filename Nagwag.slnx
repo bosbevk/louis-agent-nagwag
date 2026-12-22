@@ -117,6 +117,7 @@
   </Folder>
   <Folder Name="/.claude/skills/review-a-plan/">
     <File Path=".claude/skills/review-a-plan/SKILL.md" />
+    <File Path=".claude/skills/review-a-plan/starting-the-plan-reviewer.md" />
     <File Path=".claude/skills/review-a-plan/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/review-the-code/">

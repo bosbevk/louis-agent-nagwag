@@ -58,7 +58,8 @@ Louis's machine, the step numbers a child already uses, and a long plan or Verif
 When a pick lands in one draft of a family, sweep its sibling drafts for the same point. Each draft's header carries
 a one-line review ledger. A step's tests are listed in the plan or a committed picks file, never only in a scratchpad.
 When a child's plan is saved, search its unapproved sister plans for the numbers and states it changed, and fix them in
-the same go. Just before you hand a plan back, list the picks again and fold what is newer.
+the same go. Before a fold starts, name the owners' files and commits it takes. Just before you hand a plan back, list
+the picks again: a later pick goes into the next fold, unless it changes safety.
 
 ## Research before you write it
 
@@ -77,7 +78,8 @@ Do this first, and write the plan from what you found. Each writer does it for i
   will hold against `csharp.md`'s six, which `FolderSizeTests` holds, listing them from the tree with `ls <folder>`,
   never from memory. Count the code lines of each file the plan grows against its 200 (a test file 400), which
   `FileSizeTests` holds. For a new project ask what the docs' rules want: its design doc in `docs/projects/`,
-  which `DesignDocTests` holds once the project has code.
+  which `DesignDocTests` holds once the project has code. For each rule the plan leans on, name the part that built
+  it, or the one that will.
 - **Nagwag's own questions**, each answered in the plan. Read [questions.md](questions.md) before you write the
   steps, and answer every one that reaches the work.
 - **The patterns that fit**, read on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's
