@@ -1,0 +1,46 @@
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Options;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Messages.Settings;
+using Nagwag.Devices.Service.Messages.Settings.Holes.Stills;
+using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Stills;
+
+namespace Nagwag.Devices.Service.Hosting.Fitting;
+
+/// <summary>
+/// Holds the two deadlines a real camera's stills run under above the longest a still may take, so a working camera is
+/// never marked down for being slow.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+internal sealed class RealCameraDeadlinesValidator(IOptions<CameraStillOptions> still, RpicamLimits limits)
+    : IValidateOptions<CameraOptions>, IValidateOptions<QualificationOptions>
+{
+    /// <summary>
+    /// Passes a capture's deadline longer than a warm still, the only kind a caller's capture ever runs, since the
+    /// start's own still has warmed the camera before any is let in.
+    /// </summary>
+    public ValidateOptionsResult Validate(string? name, CameraOptions options) =>
+        ResultOf(CameraOptions.CaptureDeadlineKey, options.CaptureDeadline, nameof(CameraStillOptions.WarmTimeout),
+            still.Value.WarmTimeout);
+
+    /// <summary>Passes a qualification's deadline longer than the cold still the start takes under it.</summary>
+    public ValidateOptionsResult Validate(string? name, QualificationOptions options) =>
+        ResultOf(QualificationOptions.DeadlineKey, options.Deadline, nameof(CameraStillOptions.ColdTimeout),
+            still.Value.ColdTimeout);
+
+    /// <summary>Passes a deadline longer than this still may ever take, or names both settings.</summary>
+    private ValidateOptionsResult ResultOf(string deadlineKey, TimeSpan deadline, string timeoutSetting,
+        TimeSpan timeout)
+    {
+        // Longer, never equal: at the same moment two clocks race, and a camera just being cleaned up could be blamed.
+        var longest = limits.LongestCapture(timeout);
+        if (longest < deadline)
+            return ValidateOptionsResult.Success;
+
+        var outlasts = new StillOutlastsDeadlineHoles(deadlineKey, deadline, CameraStillOptions.KeyOf(timeoutSetting),
+            timeout, longest);
+        return ValidateOptionsResult.Fail(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts));
+    }
+}

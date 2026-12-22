@@ -64,11 +64,18 @@ public enum DeviceServiceStartMessage
     NoPartsPretend,
 
     [Description("""
-        The device service was given the real presence driver with an event flow that isn't the pretend one. Real
-        presence runs only beside the pretend flow, where nothing its radar says can keep a house asleep, so it did not
-        start.
+        The device service was given real drivers for these parts: {Parts}, with an event flow that isn't the pretend
+        one. Until N2.2.1.8, a real part runs only beside the pretend flow, where nothing it says, or fails to say,
+        reaches a house, so it did not start.
         """)]
-    RealPresenceWithoutPretendFlow,
+    [Holes(typeof(RealPartsWithoutPretendFlowHoles))]
+    RealPartsWithoutPretendFlow,
+
+    [Description("""
+        The setting Composition:Camera is there but blank, so it names no camera driver and the device service did not
+        start. Give Pretend or Real, or leave the setting out for Pretend.
+        """)]
+    CameraSettingBlank,
 
     [Description("""
         The setting Composition:Presence is there but blank, so it names no presence driver and the device service did

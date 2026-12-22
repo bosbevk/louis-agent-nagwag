@@ -1,5 +1,4 @@
 using System.Text.Json;
-using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,11 +16,9 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Composition;
-using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control;
-using Nagwag.Devices.Service.Tests.Control.Events;
 using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.Health.Reporting;
 using Nagwag.Devices.Service.Tests.Hosting.Fitting;
@@ -31,8 +28,7 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Composition;
 /// <summary>
 /// How the camera is put together: which parts it runs as pretend, read the way an agent reads them, at
 /// nagwag://health over MCP, and told once as the service starts; and which presence driver its setting picks, the
-/// pretend one by default or the real one, refusing a word or a key it doesn't know and a blank word; and the real one
-/// beside any flow but the pretend one refused when it is built.
+/// pretend one by default or the real one. A word or a key the settings don't know, or a blank word, is refused.
 /// </summary>
 [NonParallelizable]
 public class CompositionTests
@@ -140,9 +136,13 @@ public class CompositionTests
     }
 
     /// <summary>
-    /// A presence setting that names no driver source, a number among them, or a key the composition hasn't, stops
-    /// the composition before anything is built, naming the key.
+    /// A setting that names no driver source, a number among them, or a key the composition hasn't, stops the
+    /// composition before anything is built, naming the key.
     /// </summary>
+    [TestCase("--Composition:Camera=Garage", "Composition:Camera")]
+    [TestCase("--Composition:Camera=1", "Composition:Camera")]
+    [TestCase("--Composition:Camera=", "Composition:Camera")]
+    [TestCase("--Composition:Camra=Real", "Camra")]
     [TestCase("--Composition:Presence=Garage", "Composition:Presence")]
     [TestCase("--Composition:Presence=1", "Composition:Presence")]
     [TestCase("--Composition:Presence=", "Composition:Presence")]
@@ -153,52 +153,6 @@ public class CompositionTests
             CameraComposition.Compose(CompleteCamera.Arguments([argument]), new PretendEventFlow()));
 
         Assert.That(refusal?.Message, Does.Contain(key));
-    }
-
-    /// <summary>
-    /// Real presence beside a flow that isn't the pretend one stops the build before anything is built, so the real
-    /// radar never runs beside a real board.
-    /// </summary>
-    [Test]
-    public void RealPresence_OnAFlowThatIsNotPretend_StopsTheBuild()
-    {
-        var refusal = Assert.Throws<InvalidOperationException>(() =>
-            CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument]),
-                    new FlowReaderTests.ScriptedFlow())
-                .Build());
-
-        Assert.That(refusal?.Message,
-            Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.RealPresenceWithoutPretendFlow)));
-    }
-
-    /// <summary>
-    /// Real presence composed on the pretend flow, then given another flow before it is built, still stops the build.
-    /// </summary>
-    [Test]
-    public void RealPresence_WithAnotherFlowGivenAfterTheComposition_StopsTheBuild()
-    {
-        var builder = CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument]),
-                new PretendEventFlow())
-            .WithEventFlow(new FlowReaderTests.ScriptedFlow());
-
-        var refusal = Assert.Throws<InvalidOperationException>(() => builder.Build());
-
-        Assert.That(refusal?.Message,
-            Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.RealPresenceWithoutPretendFlow)));
-    }
-
-    /// <summary>Pretend presence builds beside any flow, one that isn't the pretend one too.</summary>
-    [Test]
-    public async Task PretendPresence_OnAFlowThatIsNotPretend_StillBuilds()
-    {
-        string[] args = ["--Composition:Presence=Pretend"];
-        var builder = CameraComposition.Compose(CompleteCamera.Arguments(args), new FlowReaderTests.ScriptedFlow());
-
-        DeviceHost? service = null;
-        Assert.DoesNotThrow(() => service = Built(builder, out _));
-
-        if (service is not null)
-            await service.DisposeAsync();
     }
 
     /// <summary>
@@ -409,7 +363,7 @@ public class CompositionTests
         [.. register.Parts.Where(health => IPresenceSensor.Parts.Contains(health.Part))];
 
     /// <summary>Reads the device's health over MCP, and the pretend parts it names.</summary>
-    private static async Task<string?[]?> PretendPartsAsync(McpClient client)
+    internal static async Task<string?[]?> PretendPartsAsync(McpClient client)
     {
         var read = await client.ReadResourceAsync(HealthResource.Address).AsTask().WaitAsync(Patience);
         var health = (TextResourceContents)read.Contents.Single();

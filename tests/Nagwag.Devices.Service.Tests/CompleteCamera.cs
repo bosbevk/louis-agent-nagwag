@@ -25,10 +25,11 @@ internal static class CompleteCamera
     private const string AreaArgument = "--Device:Area=front-yard";
 
     /// <summary>
-    /// The pretend presence driver, named on every test's command line, which outranks the environment, so a presence
-    /// setting a shell on the bench left behind never puts a test's camera on the board's own pins and port.
+    /// The pretend drivers, named on every test's command line, which outranks the environment, so a setting a shell on
+    /// the bench left behind never puts a test's device on the board's own camera, pins or port.
     /// </summary>
-    private const string PretendPresenceArgument = "--Composition:Presence=Pretend";
+    private static readonly string[] PretendArguments =
+        ["--Composition:Camera=Pretend", "--Composition:Presence=Pretend"];
 
     /// <summary>
     /// A builder for the camera's profile, with these arguments, given this camera and the other parts.
@@ -47,10 +48,10 @@ internal static class CompleteCamera
             flow);
 
     /// <summary>
-    /// The program's arguments with the test's area and the pretend presence driver first, so an argument of the
-    /// test's own that sets either wins.
+    /// The program's arguments with the test's area and the pretend drivers first, so an argument of the test's own
+    /// that sets any of them wins.
     /// </summary>
-    public static string[] Arguments(string[] args) => [AreaArgument, PretendPresenceArgument, .. args];
+    public static string[] Arguments(string[] args) => [AreaArgument, .. PretendArguments, .. args];
 
     /// <summary>
     /// Gives a builder this camera, a pretend presence sensor, thermal sensor and speaker, and a pretend event flow.

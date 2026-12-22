@@ -2,13 +2,15 @@
   "kind": "flow",
   "type": "deployment",
   "title": "Nagwag.Devices.Service: where it runs today",
-  "caption": "One machine. The service listens on the loopback address only, so a client on the same machine reaches it and no other machine can. The camera, the thermal sensor and the speaker are the pretend ones, in the same process, and so is the lights' hardware, behind the lights' protecting driver. The radar and the heat sensor run on the pretend presence sensor by default, or, with Composition:Presence set to Real, on the real driver over the board's own pins and serial port.",
+  "caption": "One machine. The service listens on the loopback address only, so a client on the same machine reaches it and no other machine can. The thermal sensor and the speaker are the pretend ones, in the same process, and so is the lights' hardware, behind the lights' protecting driver. The camera is the pretend one by default, or, with Composition:Camera set to Real, the real driver over the board's own camera, one child of the still utility for each picture. The radar and the heat sensor run on the pretend presence sensor by default, or, with Composition:Presence set to Real, on the real driver over the board's own pins and serial port.",
   "flow": {
     "direction": "down",
     "nodes": [
       { "id": "client", "label": "An MCP client\na test, or the MCP Inspector", "icon": "user", "tone": "blue" },
       { "id": "service", "label": "Nagwag.Devices.Service\n127.0.0.1:5100 and [::1]:5100", "icon": "server", "tone": "green" },
-      { "id": "camera", "label": "PretendCamera\nin the same process", "icon": "box", "tone": "green" },
+      { "id": "camera", "label": "PretendCamera\nComposition:Camera=Pretend\nin the same process", "icon": "box", "tone": "green" },
+      { "id": "realCamera", "label": "CameraDriver\nComposition:Camera=Real\nin the same process", "icon": "chip", "tone": "green" },
+      { "id": "boardCamera", "label": "The board's own camera\none child of rpicam-still\nfor each picture", "icon": "chip", "tone": "red" },
       { "id": "presence", "label": "PretendPresenceSensor\nComposition:Presence=Pretend\nin the same process", "icon": "box", "tone": "green" },
       { "id": "real", "label": "PresenceSensorDriver\nComposition:Presence=Real\nin the same process", "icon": "chip", "tone": "green" },
       { "id": "board", "label": "The board's own pins\nand serial port\nthe real radar and heat sensor", "icon": "chip", "tone": "red" },
@@ -20,6 +22,8 @@
     "edges": [
       { "from": "client", "to": "service", "word": "MCP at /mcp, loopback" },
       { "from": "service", "to": "camera", "word": "ICamera" },
+      { "from": "service", "to": "realCamera", "word": "ICamera", "style": "dashed" },
+      { "from": "realCamera", "to": "boardCamera", "word": "RpicamCameraHardware" },
       { "from": "service", "to": "presence", "word": "IPresenceSensor" },
       { "from": "service", "to": "real", "word": "IPresenceSensor", "style": "dashed" },
       { "from": "real", "to": "board", "word": "GpioLines, SerialRadarPort" },

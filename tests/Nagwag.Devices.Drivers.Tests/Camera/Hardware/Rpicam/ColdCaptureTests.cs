@@ -72,6 +72,26 @@ public sealed class ColdCaptureTests
     }
 
     /// <summary>
+    /// A capture that fails after a still came back leaves the camera warm, so the next that hangs is still killed at
+    /// the warm time.
+    /// </summary>
+    [Test]
+    public async Task AfterAStill_AFailedOne_LeavesTheCameraWarm()
+    {
+        await TakeAStillAsync();
+        var failed = _camera.CaptureStillAsync(CancellationToken.None);
+        _started[1].Exit(255, []);
+        Assert.That(await FakeStillChild.OutcomeOfAsync(failed), Is.TypeOf<CaptureFailedException>());
+
+        var hanging = _camera.CaptureStillAsync(CancellationToken.None);
+        _clock.Advance(Settings.WarmTimeout);
+
+        // Killed at the warm time: a camera gone cold again would leave this one running for the cold time.
+        Assert.That(await FakeStillChild.OutcomeOfAsync(hanging), Is.TypeOf<CaptureFailedException>()
+            .With.Property(nameof(CaptureFailedException.Cause)).EqualTo(CameraCause.TimedOut));
+    }
+
+    /// <summary>
     /// Captures refused by a held camera leave it cold, so a 6 s still after three of them comes back, and the
     /// capture after that has the warm time.
     /// </summary>

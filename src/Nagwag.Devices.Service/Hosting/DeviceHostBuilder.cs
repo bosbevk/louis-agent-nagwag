@@ -12,10 +12,12 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.Hardware.Gpio;
 using Nagwag.Devices.Drivers.Presence.Hardware.Serial;
+using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
@@ -79,11 +81,22 @@ public sealed class DeviceHostBuilder
     internal IConfiguration Configuration => _web.Configuration;
 
     /// <summary>
-    /// The camera the service turns and takes pictures with: the pretend one, or later a real one's driver.
+    /// The camera the service turns and takes pictures with: the pretend one, or a real one's driver.
     /// </summary>
     public DeviceHostBuilder WithCamera(ICamera camera)
     {
         _parts.FitCamera(camera);
+        return this;
+    }
+
+    /// <summary>
+    /// The camera behind a real one's driver, made by this once the service's log, settings and clock exist, over the
+    /// board's camera. The driver takes no picture until it is qualified, and the device's stop ends its work.
+    /// </summary>
+    public DeviceHostBuilder WithCamera<TCamera>(Func<CameraInputs, TCamera> make)
+        where TCamera : ICamera, IQualifies, IStops
+    {
+        _parts.FitCamera(make);
         return this;
     }
 
@@ -162,6 +175,16 @@ public sealed class DeviceHostBuilder
     }
 
     /// <summary>
+    /// Gives the camera's driver other hardware, such as a test's pretend one. Only this project and its tests can
+    /// call it, so the program always takes pictures with the board's own camera.
+    /// </summary>
+    internal DeviceHostBuilder WithCameraHardware(Func<ICameraHardware> hardware)
+    {
+        _web.Services.AddSingleton<ICameraHardware>(_ => hardware());
+        return this;
+    }
+
+    /// <summary>
     /// Gives the presence driver other lines, such as a test's pretend ones. Only this project and its tests can call
     /// it, so the program always reads the board's own pins.
     /// </summary>
@@ -205,11 +228,10 @@ public sealed class DeviceHostBuilder
         if (_parts.CameraLacksEventFlow)
             throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.EventFlowMissing));
 
-        // Decision record 0004 lets the real presence driver run only when the run's event flow is pretend, so it is
-        // checked here, on the parts the builder ends with, whatever order they were given in.
-        if (_parts.RealPresenceBesideAnotherFlow)
-            throw new InvalidOperationException(
-                MessageText.Template(DeviceServiceStartMessage.RealPresenceWithoutPretendFlow));
+        // Until N2.2.1.8, decision record 0004 lets a real driver run only by its exceptions, each beside the pretend
+        // event flow, so it is checked here, on the parts the builder ends with, whatever order they were given in.
+        if (_parts.TryFindRealPartsBesideAnotherFlow(out var realParts))
+            throw new InvalidOperationException(realParts);
 
         foreach (var change in _webHostChanges)
             change(_web.WebHost);

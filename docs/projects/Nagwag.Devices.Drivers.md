@@ -787,8 +787,9 @@ text, one name and value a line (`--metadata - --metadata-format txt`). No autof
 The adapter's limits are `RpicamLimits`, and no setting reaches them: the heaviest still it will hold, what makes a
 still whole, how much of the utility's errors it keeps, how long a killed child may take to go, and the range each
 working number may be tuned in. `StillSettings` holds those working numbers, and the adapter refuses settings outside
-the limits when it is made, naming the one it refused. Both sets of numbers are provisional until the bench measures
-the Camera Module 3.
+the limits when it is made, naming the one it refused. `LongestCapture` says how long a capture on a given timeout may
+take at most, the timeout and then the time a killed child may take to go, so whoever waits for a still can set a
+deadline longer than that. Both sets of numbers are provisional until the bench measures the Camera Module 3.
 
 A capture reads the child's output and its errors apart from the wait for its end, so a full pipe never stalls the
 child. Everything on the output, the still and its metadata together, is read up to the still's working cap, and as
@@ -952,7 +953,7 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
 | `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
-| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg` and `Provisional`, the values until the bench |
+| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end |
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
@@ -1217,7 +1218,9 @@ room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.m
 The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera/Hardware/Rpicam/`, runs every rule
 of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments and the
 cold first capture each in their own file, and the stderr tail and the output's split in `Output/`, where
-`StillOutputTests` holds the split at the last end marker and every way a time line can be missing or bad.
+`StillOutputTests` holds the split at the last end marker and every way a time line can be missing or bad. The cold
+first capture's file also holds that a still that fails after a good one leaves the camera warm, its next capture still on
+the warm timeout.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
 `Nagwag.Devices.Drivers.IntegrationTests` runs the real adapter against a real child,
 `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays the utility's scenarios: a still,

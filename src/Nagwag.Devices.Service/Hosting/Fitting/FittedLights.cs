@@ -1,5 +1,4 @@
 using ModelContextProtocol.Server;
-using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Lights.Reporting;
@@ -17,15 +16,15 @@ namespace Nagwag.Devices.Service.Hosting.Fitting;
 internal static class FittedLights
 {
     /// <summary>
-    /// Holds the lights, made by the factory given, with the settings that say where their history lives and the log
-    /// their notes go to; their turn, with the camera's scene reads and the controller's lights beside it; and their
-    /// tool and reading, served beside the other parts'.
+    /// Holds the lights as they were fitted, with the settings that say where their history lives and the log their
+    /// notes go to; their turn, with the camera's scene reads and the controller's lights beside it; and their tool and
+    /// reading, served beside the other parts'.
     /// </summary>
-    public static void Register(IServiceCollection services, Func<IServiceProvider, IInfraredLights> lights)
+    public static void Register(IServiceCollection services, ServiceDescriptor lights)
     {
         services.AddOptions<LightsOptions>().BindConfiguration(LightsOptions.Section);
         services.AddSingleton<ProtectionLog>();
-        services.AddSingleton(lights);
+        services.Add(lights);
         services.AddSingleton<LightsTurn>();
         services.AddSingleton<SceneReads>();
         services.AddSingleton<ControllerLights>();

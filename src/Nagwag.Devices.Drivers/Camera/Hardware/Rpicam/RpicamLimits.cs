@@ -133,6 +133,11 @@ public sealed record RpicamLimits
     public bool IsWholeJpeg(ReadOnlySpan<byte> bytes) =>
         bytes.Length >= SmallestJpegBytes && bytes.StartsWith(JpegStart) && bytes.EndsWith(JpegEnd);
 
+    /// <summary>
+    /// The longest a capture allowed this long may hold its caller: its time, then the time a killed child may take.
+    /// </summary>
+    public TimeSpan LongestCapture(TimeSpan timeout) => timeout + ReapBound;
+
     /// <summary>Whether a capture may be allowed this long after this settle.</summary>
     private bool AllowsTimeout(TimeSpan timeout, TimeSpan settle) =>
         timeout >= settle + TimeoutMargin && timeout <= LongestTimeout;
