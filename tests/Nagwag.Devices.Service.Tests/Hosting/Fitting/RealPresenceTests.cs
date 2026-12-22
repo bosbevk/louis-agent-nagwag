@@ -228,7 +228,7 @@ public sealed class RealPresenceTests
     /// Runs the service, waits until its start has qualified its drivers and opened its gate and this has happened,
     /// asks it to stop, and gives what the run threw, or nothing for a clean end.
     /// </summary>
-    private static async Task<Exception?> RunThenStopAsync(DeviceHost service, Func<Task>? meanwhile = null)
+    internal static async Task<Exception?> RunThenStopAsync(DeviceHost service, Func<Task>? meanwhile = null)
     {
         var started = service.Services.GetRequiredService<StartupSignal>().WaitUntilOpenAsync(CancellationToken.None);
 

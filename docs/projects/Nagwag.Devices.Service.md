@@ -55,15 +55,23 @@ lighting in part 16 and their tool in part 18. The types and the settings come a
 ![Where the device service runs today: a developer's machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend camera, presence sensor, thermal sensor and speaker, and the lights' driver over the pretend lights' hardware, in the same process and no address another machine can reach](diagrams/Nagwag.Devices.Service-deployment.svg)
 
 The camera's service is put together in one place, `CameraComposition.Compose`, which makes the pretend camera,
-presence sensor, thermal sensor and speaker and hands them to `DeviceHostBuilder`, with the lights' protecting
-driver, `InfraredLightsDriver`, over the pretend lights' hardware. An internal overload takes that hardware from its
-caller, so the service's own tests can watch it, while a program can only take the pretend lights. The composition
-also tells the builder which parts it runs as pretend, through the internal `WithComposition`, as a
-`FittedComposition` in `Hosting/Composition/`: eight of them, the camera module, the head, the radar, the heat sensor,
-the thermal sensor, the speaker, the lights, whose driver is real but whose hardware is pretend, and the board's link,
-and never the frame store, which is the service's own. That record keeps each part once, in the order `DevicePart`
-names them, and refuses a part that isn't one of the contract's. The builder holds it and hands its list down to the
-health resource as a plain value, never through the container, and a device put together by hand, with no
+thermal sensor and speaker and hands them to `DeviceHostBuilder`, with the lights' protecting driver,
+`InfraredLightsDriver`, over the pretend lights' hardware. An internal overload takes that hardware from its caller,
+so the service's own tests can watch it, while a program can only take the pretend lights. The radar and the heat
+sensor run on the driver the `Composition:Presence` setting chooses, a `DriverSource`: `Pretend` by default, the
+pretend presence sensor, or `Real`, the real `PresenceSensorDriver` within its provisional limits, made by the
+container as the next paragraphs tell. The composition reads the setting once, through `CompositionOptions.From`, from
+the very settings the builder runs with, bound strictly, so a word that names no driver source, a number among them,
+or a key the section hasn't stops the composition before anything is built, in the configuration binder's own words,
+which name the key. A real driver chosen never falls back to its twin: one whose lines or port fail leaves the radar
+and the heat sensor down and the device in Fault. The composition also tells the builder which parts it runs as
+pretend, through the internal `WithComposition`, as a `FittedComposition` in `Hosting/Composition/`: under pretend
+presence eight of them, the camera module, the head, the radar, the heat sensor, the thermal sensor, the speaker, the
+lights, whose driver is real but whose hardware is pretend, and the board's link; under real presence the same but the
+radar and the heat sensor, six; and never the frame store, which is the service's own. That record keeps each part
+once, in the order `DevicePart` names them, and refuses a part that isn't one of the contract's. The builder holds it
+and hands its list down to the health resource as a plain value, never through the container, and a device put
+together by hand, with no
 composition given, runs no part as pretend as far as its health says. The built host gets the composition too, and
 once its addresses have passed the loopback check, before any driver is qualified, it tells whoever runs it at
 Information: "The device service is starting with these parts pretend:" and their wire names, or, for a composition
@@ -188,8 +196,8 @@ the driver's factory, before the driver exists, the container lets the driver go
 `GpioLines.Create`, and its port a `SerialRadarPort` on the named port. `WithPresenceLines` and `WithRadarPort`,
 internal like `WithHistoryWriter`, let a test give the pretend ones instead, so the program can't. A sensor given as it
 is, the pretend one among them, is held as given and never let go by the container, and a driver the factory made is
-let go by it when the service goes. Today the program still fits the pretend presence sensor; nothing it builds fits
-the factory yet.
+let go by it when the service goes. The program fits the factory only under `Composition:Presence=Real`, and every
+test that starts that composition gives the pretend lines and port first.
 
 The service holds that driver as the lights and as a driver to qualify, and nothing more. It never names the
 driver's recommissioning, `IRecommissions`, which is a person's job after looking at the hardware, and it never calls
@@ -1412,9 +1420,11 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | File | What it is |
 |---|---|
 | `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it, adding nothing |
-| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, presence sensor, thermal sensor and speaker given to `DeviceHostBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, and the board's flow it is handed, and its eight pretend parts as a `FittedComposition` given to `WithComposition`, never the frame store; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
+| `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend camera, thermal sensor and speaker given to `DeviceHostBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, the board's flow it is handed, and the presence driver `Composition:Presence` chooses, read once from the builder's own settings: the pretend presence sensor with its eight pretend parts, or the real `PresenceSensorDriver` through the factory `WithPresenceSensor` takes, with six, each list a `FittedComposition` given to `WithComposition`, never the frame store; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
 | `Hosting/Composition/FittedComposition.cs` | How a device was put together: `PretendParts`, the parts it runs as pretend, each once in the order `DevicePart` names them, a part that isn't one of the contract's refused |
-| `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/Composition/DriverSource.cs` | Whether a part runs on its pretend twin, `Pretend` (wire `pretend`), the default, or its real driver, `Real` (wire `real`), read from a setting by the framework's `SettingChoiceConverter`, so a number or an unknown word is refused |
+| `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Presence`; `From(configuration)` binds it strictly, so an unknown key or word stops the composition, naming the key |
+| `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, `WithCamera`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, which `CameraComposition` reads its choices from: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, the presence sensor kept as a `ServiceDescriptor`, its instance form for a sensor given as it is, which the container never lets go, and its factory form for a driver the container makes and lets go, `FitEventFlow`, `CameraLacksEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls and the health's resource, made by a factory with the pretend parts `Register` is given, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
 | `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
@@ -1559,7 +1569,7 @@ devices; the contract comes with them.
 
 ## Configuration
 
-`appsettings.json` holds eight sections: `Logging`, .NET's own, and one for each of the seven options types, each
+`appsettings.json` holds eleven sections: `Logging`, .NET's own, and one for each of the ten options types, each
 setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. The first three are
 told here. `Logging:LogLevel` sets `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the
@@ -1571,6 +1581,16 @@ watches, written empty because it has no default, so a camera started with no ar
 `appsettings.Development.json` holds only the
 area a run from Rider uses, `front-yard`. `launchSettings.json` holds one profile, whose `commandName` is `Project`,
 so it runs the program itself, and which sets only `ASPNETCORE_ENVIRONMENT` to `Development`.
+
+The `Composition` section chooses, for each driver, whether its part runs on the pretend twin or the real driver. It
+holds one choice today, `Presence`, for the radar and the heat sensor, read by `CameraComposition` through
+`CompositionOptions.From` before the service is built, never through the container. Its words are `Pretend` and
+`Real`, in any case; a number, another word or a key the section hasn't stops the composition, and the binder's words
+name the key, as `Composition:Presence`, or the unknown key itself.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Composition:Presence` | `Pretend` | The driver the radar and the heat sensor run on: `Pretend`, the pretend presence sensor, or `Real`, the real driver over the lines and the port `PresenceWiring` names |
 
 The `Controller` section holds the seven numbers the camera's controller runs by, read as
 `IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7
@@ -1611,7 +1631,7 @@ The `PresenceWiring` section says where the real presence sensors are wired: the
 and for the radar's output line, and the radar's serial port. Its check refuses a pin below zero, the same pin for
 both lines, and a blank port name, each naming its setting. It is bound strictly, so a misspelt key stops the start,
 and it is checked as the service starts whenever a presence sensor is fitted, the pretend one too. The builder reads
-it when it makes a real presence driver, which the program doesn't fit yet.
+it when it makes a real presence driver, which the program fits under `Composition:Presence=Real`.
 
 | Setting | Default | What it is |
 |---|---|---|
@@ -2153,7 +2173,17 @@ and its pretend hardware is never lit through the start, a refresh and the stop,
 program composes it names its eight pretend parts in the enum's order and never `frame_store`, and a device put
 together by hand with no composition names none, as `[]`. As it starts, the composed camera logs one Information
 line naming the same eight, an empty composition logs that no part is pretend, and a device with no composition logs
-neither, each read from the host's own log through `RecordingLogs`. `FittedCompositionTests` holds that a part named twice is
+neither, each read from the host's own log through `RecordingLogs`. The same tests hold the presence setting: with
+none, or with `Pretend` in either case, the camera's presence is the pretend sensor; under `Composition:Presence=Real`
+it is the real `PresenceSensorDriver` and its health names six parts pretend; real presence over the board's own lines
+and port is made and let go without a start; `Garage`, `1` and the misspelt key `Composition:Presnce` each stop the
+composition, naming the key; lines whose reads fail and a silent radar leave both sensors `no_response` and the device
+in Fault, still on the real driver; and, with both sensors healthy and the radar heard seeing nobody through
+`HeardRadar`, the heat sensor alone takes the watching camera to Detection, a test that sets no wake rule of its own.
+`BenchPathTests` holds how an agent gets a picture on the bench: under real presence with the radar never heard, a
+capture over MCP is refused in Watching for its state, and once the heat sensor senses someone the camera is in
+Detection and the same capture answers a `nagwag://` address. Every one of these that starts real presence gives the
+pretend lines and port first, through `CompositionTests.RealPresence`. `FittedCompositionTests` holds that a part named twice is
 kept once, that the parts come out in the enum's order, and that a part that isn't one of the contract's is refused,
 naming the list. `WallsTests`
 holds that neither the service nor the pretend devices references `IRecommissions`, that the pretend devices never call

@@ -75,6 +75,9 @@ public sealed class DeviceHostBuilder
     public static DeviceHostBuilder Create(DeviceProfile profile, string[] args) =>
         new(WebApplication.CreateBuilder(args), profile);
 
+    /// <summary>The settings the service will run with, for its composition to choose its parts from.</summary>
+    internal IConfiguration Configuration => _web.Configuration;
+
     /// <summary>
     /// The camera the service turns and takes pictures with: the pretend one, or later a real one's driver.
     /// </summary>
