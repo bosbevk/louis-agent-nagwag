@@ -760,12 +760,14 @@ cancellation still reaches the driver, but the caller waits for the driver's cal
 only then frees the camera. So the camera is never freed, and never taken by the next job, while its driver is still
 inside a call, and a driver's failure as it stops still reaches its caller. A call still running past its deadline
 fences its parts: any other call with a deadline for one of them is refused at once, with the same exception, without
-reaching the driver, while calls for other parts run as usual. The call is left to end on its own; it is logged once
-as a warning when it misses its deadline and once when it finally ends, as information or, when it ends in a failure,
-as a warning with its words cleaned by `DiagnosticText`, and a refusal logs nothing. A `PartFailedException` it ends
-in still marks its part down with the driver's own reason, though the caller has long left. Once it has ended, its
-parts are reached again. Calls without a deadline never ask the fence, so the lights' inhibit at the stop still runs
-while a check of the lights is overdue.
+reaching the driver, while calls for other parts run as usual. Whether a call is past its deadline is measured on the
+clock's steady time, never the time of day, which can jump when the device's clock is set right: a jump forward would
+refuse a call for nothing, and a jump back would let one through to a driver still busy. The call is left to end on
+its own; it is logged once as a warning when it misses its deadline and once when it finally ends, as information or,
+when it ends in a failure, as a warning with its words cleaned by `DiagnosticText`, and a refusal logs nothing. A
+`PartFailedException` it ends in still marks its part down with the driver's own reason, though the caller has long
+left. Once it has ended, its parts are reached again. Calls without a deadline never ask the fence, so the lights'
+inhibit at the stop still runs while a check of the lights is overdue.
 
 When a call with a deadline misses it or is refused, `PartCalls` marks each of its parts down, unavailable as
 `driver_timed_out`, and throws the exception on. That is a plain mark-down, versioned like any other, never the hold
@@ -1888,14 +1890,16 @@ The deadlines have tests of their own, in `Health/TimedOut/`, on a fake clock an
 a driver at, deaf to its token or blocking its thread. `OverdueCallsTests` holds that an answer within the deadline
 comes back; that a hung call lets its caller go at the deadline and not a tick before, naming its parts, its token
 cancelled; that while it runs past it a call for one of its parts is refused without reaching the driver and a call for
-another part runs, while a call still within its deadline fences nothing; that once it ends calls reach the driver
-again; that a driver blocking its caller's thread still lets the caller go; that the caller's cancellation, asked to
-let it go `OnCancellation`, ends its wait at once and the call still fences; that a caller held `WhenTheCallEnds` who
-cancels passes the cancellation on to the driver at once, waits on while a driver deaf to it is still in the call and
-is given its answer, and is let go at the deadline and not a tick before when the driver ignores the cancellation;
-that a driver's own timeout and fault come back as themselves, unfenced; and
-that an overdue call is logged once at its deadline and once at its end, a late failure with its words cleaned, never
-once per refusal. `BoundedHealthCheckTests`, over `HangingDriver`, holds that one hung check ends the refresh at its
+another part runs, while a call still within its deadline fences nothing; that the time of day jumping an hour forward
+fences no call within its deadline, and jumping an hour back keeps an overdue call's parts fenced, on `SteppedClock`,
+in the tests' `Clocks/`, whose time of day jumps while its steady time and its timers run on; that once it ends calls
+reach the driver again; that a driver blocking its caller's thread still lets the caller go; that the caller's
+cancellation, asked to let it go `OnCancellation`, ends its wait at once and the call still fences; that a caller held
+`WhenTheCallEnds` who cancels passes the cancellation on to the driver at once, waits on while a driver deaf to it is
+still in the call and is given its answer, and is let go at the deadline and not a tick before when the driver ignores
+the cancellation; that a driver's own timeout and fault come back as themselves, unfenced; and that an overdue call
+is logged once at its deadline and once at its end, a late failure with its words cleaned, never once per refusal.
+`BoundedHealthCheckTests`, over `HangingDriver`, holds that one hung check ends the refresh at its
 deadline with every other driver answered and its parts as they stood and unseen, that two hung checks end it at one
 deadline, not two, that the abandoned check's late answer changes nothing, and that a driver still overdue isn't asked
 again until its check ends. `HungPresenceTests` runs the whole service as built, with a presence sensor that hangs: the

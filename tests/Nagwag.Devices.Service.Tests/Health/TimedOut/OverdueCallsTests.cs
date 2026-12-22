@@ -1,12 +1,12 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.TimedOut;
 using Nagwag.Devices.Service.Messages.TimedOut.Holes;
+using Nagwag.Devices.Service.Tests.Clocks;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using static Nagwag.Devices.Service.Health.TimedOut.CallerRelease;
 
@@ -15,7 +15,8 @@ namespace Nagwag.Devices.Service.Tests.Health.TimedOut;
 /// <summary>
 /// A call with a deadline lets its caller go at the deadline, and not a tick before, whatever its driver does; while
 /// the call still runs past it, a call for any of its parts is refused without reaching the driver, and once it ends,
-/// calls reach the driver again. Each overdue call is logged once at its deadline and once at its end.
+/// calls reach the driver again, wherever the time of day jumps meanwhile. Each overdue call is logged once at its
+/// deadline and once at its end.
 /// </summary>
 public class OverdueCallsTests
 {
@@ -24,6 +25,9 @@ public class OverdueCallsTests
 
     /// <summary>The smallest step the clock can take.</summary>
     private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
+
+    /// <summary>How far the time of day jumps when a device's clock is set right, well past any deadline.</summary>
+    private static readonly TimeSpan Jump = TimeSpan.FromHours(1);
 
     /// <summary>How long a test waits, in real time, for what happens off its own thread.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -34,7 +38,7 @@ public class OverdueCallsTests
     /// <summary>The parts a presence read is for.</summary>
     private static readonly DevicePart[] Presence = [DevicePart.Radar, DevicePart.HeatSensor];
 
-    private FakeTimeProvider _clock = null!;
+    private SteppedClock _clock = null!;
     private RecordingLogger<OverdueCalls> _log = null!;
     private OverdueCalls _overdue = null!;
     private DriverHold _hold = null!;
@@ -43,7 +47,7 @@ public class OverdueCallsTests
     [SetUp]
     public void SetUp()
     {
-        _clock = new FakeTimeProvider();
+        _clock = new SteppedClock();
         _log = new RecordingLogger<OverdueCalls>();
         _overdue = new OverdueCalls(_clock, _log);
         _hold = new DriverHold();
@@ -140,6 +144,51 @@ public class OverdueCallsTests
             CancellationToken.None);
 
         Assert.That(second, Is.EqualTo(3));
+    }
+
+    /// <summary>
+    /// The time of day jumping forward past the deadline, with no time passing, fences nothing: a call still within
+    /// its deadline lets a second call for its parts reach the driver.
+    /// </summary>
+    [Test]
+    public async Task TheTimeOfDayJumpingForward_FencesNoCallStillWithinItsDeadline()
+    {
+        var reached = false;
+        _hold.Hold();
+        _ = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, OnCancellation, CancellationToken.None);
+
+        _clock.Jump(Jump);
+        var refusal = await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromResult(reached = true), Deadline,
+            OnCancellation, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal, Is.Null, "The call within its deadline was counted as overdue.");
+            Assert.That(reached, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// The time of day jumping back to before the deadline lets nothing past an overdue call: a call for its parts is
+    /// still refused without reaching the driver.
+    /// </summary>
+    [Test]
+    public async Task TheTimeOfDayJumpingBack_KeepsAnOverdueCallsPartsFenced()
+    {
+        var reached = false;
+        var refused = new CallRefusedWhileOverdueHoles("radar, heat_sensor");
+        await OverdueCallAsync();
+
+        _clock.Jump(-Jump);
+        var refusal = await FailureOfAsync(_overdue.RunAsync(Presence, _ => Task.FromResult(reached = true), Deadline,
+            OnCancellation, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reached, Is.False, "The driver was reached while its overdue call still ran.");
+            Assert.That(refusal?.Message,
+                Is.EqualTo(MessageText.Format(TimedOutMessage.CallRefusedWhileOverdue, refused)));
+        });
     }
 
     /// <summary>Once the overdue call ends, the next call for its parts reaches the driver again.</summary>

@@ -27,7 +27,8 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
         CallerRelease release, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var due = time.GetUtcNow() + deadline;
+        // The steady time, which runs on when the time of day is set right.
+        var startedAt = time.GetTimestamp();
         if (Overdue(parts))
             throw new DriverTimedOutException(parts);
 
@@ -38,7 +39,7 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
         var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         var running = Task.Run(() => call(linked.Token), CancellationToken.None);
         var watch = running.WaitAsync(deadline, time, CancellationToken.None);
-        var flight = new Flight(parts, due, running);
+        var flight = new Flight(parts, startedAt, deadline, running);
         Fly(flight);
         _ = KeepAsync(flight, watch, deadline, [timer, linked]);
 
@@ -113,10 +114,8 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
     /// <summary>Whether a call to any of these parts still runs past its deadline now.</summary>
     private bool Overdue(IReadOnlyList<DevicePart> parts)
     {
-        var now = time.GetUtcNow();
         lock (_gate)
-            return _flights.Any(flight =>
-                flight.Due <= now && !flight.Running.IsCompleted && flight.Parts.Intersect(parts).Any());
+            return _flights.Any(flight => flight.IsOverdue(time) && flight.Parts.Intersect(parts).Any());
     }
 
     /// <summary>Counts a call as running.</summary>
@@ -133,6 +132,13 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
             _flights.Remove(flight);
     }
 
-    /// <summary>A call under way: the parts it is for, the instant it is due, and the driver's work.</summary>
-    private sealed record Flight(IReadOnlyList<DevicePart> Parts, DateTimeOffset Due, Task Running);
+    /// <summary>
+    /// A call under way: the parts it is for, the clock's timestamp as it started, its deadline, and the driver's work.
+    /// </summary>
+    private sealed record Flight(IReadOnlyList<DevicePart> Parts, long StartedAt, TimeSpan Deadline, Task Running)
+    {
+        /// <summary>Whether the call still runs with its whole deadline gone.</summary>
+        public bool IsOverdue(TimeProvider time) =>
+            !Running.IsCompleted && time.GetElapsedTime(StartedAt) >= Deadline;
+    }
 }
