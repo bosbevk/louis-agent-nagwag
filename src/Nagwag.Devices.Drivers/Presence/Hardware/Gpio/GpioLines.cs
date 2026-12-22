@@ -12,7 +12,7 @@ namespace Nagwag.Devices.Drivers.Presence.Hardware.Gpio;
 /// library picks its board's driver as the controller is made, and that fails on a machine that isn't the board.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed class GpioLines : IDisposable
+public sealed class GpioLines : ISensorLines
 {
     private readonly Func<GpioController> _makeController;
     private readonly Lock _gate = new();
@@ -27,7 +27,7 @@ public sealed class GpioLines : IDisposable
     /// <summary>The lines on the board's own controller.</summary>
     public static GpioLines Create() => new(() => new GpioController());
 
-    /// <summary>Gives the line on this pin, its BCM GPIO number, opening nothing yet.</summary>
+    /// <inheritdoc />
     public ISensorLine TakeLine(int pin)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(pin);

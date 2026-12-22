@@ -208,6 +208,13 @@ After `HoldReads`, a read blocks its thread, as a pin that never answers, until 
 waiting there. `Reads` counts every read that ended, the failed ones included, so a test can wait for the driver's loop
 to have read it.
 
+The set of lines is pretended too. The drivers' `ISensorLines` hands out the line on each pin, and
+`PretendSensorLines`, in `Presence/`, fills it with one `PretendSensorLine` a pin, which a test reaches with
+`Line(pin)` whether or not the driver has taken the pin yet. It keeps the board's rules: a negative pin and a pin
+already given are refused, and once the lines are disposed a read throws an `ObjectDisposedException`. `Taken` names
+the pins given in order, `Disposals` counts each dispose, and `ReadsAfterDisposal` counts the reads that came too
+late, so a test can show that the driver was let go before its lines.
+
 ## Structure
 
 This is the place to look things up.
@@ -223,6 +230,7 @@ This is the place to look things up.
 | `Presence/PretendRadarConnection.cs` | One pretend link, filling `IRadarConnection`: `Send(bytes)`, one send to a read; `FailRead()` and `Close()` after the bytes sent; `IgnoreCancellation()`; `Waiting` and `IsDisposed`; closing it fails a waiting read |
 | `Presence/PretendRadarFrames.cs` | The radar's basic report frame as bytes: `Of(report)` and `Garbled(report)`, its check byte wrong |
 | `Presence/PretendSensorLine.cs` | One output line with no sensor, filling the drivers' `ISensorLine`: low at first; `Set(high)`, `FailReads()`, `HoldReads()`, `LetGo()`, `HeldReads` and `Reads` |
+| `Presence/PretendSensorLines.cs` | The set of lines with no board, filling the drivers' `ISensorLines`: one `PretendSensorLine` a pin through `Line(pin)`; refuses a negative pin and a pin already taken; a read after `Dispose` throws; `Taken`, `Disposals` and `ReadsAfterDisposal` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
 | `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)`, and failed, an utterance fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
@@ -310,6 +318,10 @@ both are.
 
 `PretendSensorLineTests`, in `Presence/`, holds that a held read blocks its thread until it is let go and then answers
 the line's level, and that reads after that pass at once.
+
+`PretendSensorLinesTests`, in `Presence/`, holds that a taken line reads what the test set on its pin, that a pin
+taken twice and a negative pin are refused while a free pin and pin zero are not, that `Taken` keeps the order and
+leaves a refused pin out, that a read after disposal throws and is counted, and that each dispose is counted.
 
 `PretendRadarFramesTests`, in `Presence/`, reads the pretend radar's frames back with the drivers' own
 `RadarFrameReader`. It holds that two reports built into frames are read back whole and in order with nothing refused,

@@ -706,7 +706,9 @@ On the board, each sensor's output line reaches one of the Pi's GPIO pins, and `
 for a board's GPIO pins, and its `GpioController`. One `GpioLines` holds one controller, which every line it gives
 shares. `TakeLine(pin)` gives the line on a pin, by its BCM GPIO number, as a `GpioSensorLine`, whose `Read` asks the
 lines for that pin. It refuses a negative pin, and a pin it has already given, since two lines on one pin would each
-read the other's sensor. Giving a line opens nothing.
+read the other's sensor. Giving a line opens nothing. `GpioLines` fills a small port of its own, `ISensorLines`, in
+`Presence/Hardware/`: `TakeLine(pin)` and `Dispose()`, so whatever builds the driver can hold the lines without naming
+the library. The pretend lines in [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fill the same port.
 
 Nothing is made or opened until a line is first read. The library picks the board's driver as its controller is made,
 and that fails on a machine that isn't the board, so `Create` only says how to make the controller, and the first read
@@ -802,7 +804,8 @@ project takes the package, which `HardwareLibrariesTests` holds as it does for t
 | `Presence/PresenceSensorDriver.cs` | The presence sensor, watched: `QualifyAsync`, which reads both lines once and starts the loops, `ReadAsync`, which throws a part's onset once, `CheckHealthAsync`, `StopAsync`, its `IStops`, and `DisposeAsync`; `RadarReachMetres` |
 | `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
-| `Presence/Hardware/Gpio/GpioLines.cs` | The board's lines on one shared GPIO controller: `Create()`, the board's own controller made at the first read, `TakeLine(pin)`, each pin opened with the pull-up at its first read, and `Dispose()`, which closes the pins and the controller's driver |
+| `Presence/Hardware/ISensorLines.cs` | The set of lines as a port: `TakeLine(pin)`, one line a pin, and `Dispose()`, which lets every pin go |
+| `Presence/Hardware/Gpio/GpioLines.cs` | The board's lines, filling `ISensorLines`, on one shared GPIO controller: `Create()`, the board's own controller made at the first read, `TakeLine(pin)`, each pin opened with the pull-up at its first read, and `Dispose()`, which closes the pins and the controller's driver |
 | `Presence/Hardware/Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
 | `Presence/Hardware/Serial/SerialRadarPort.cs` | The board's serial port to the radar, made from its name, a blank one refused: `OpenAsync(token)`, a new port at 256000 baud, eight data bits, no parity, one stop bit and no flow control, opened for each link |
 | `Presence/Hardware/Serial/SerialRadarConnection.cs` | One link that owns its port: `ReadAsync(buffer, token)`, the port's stream read, and `DisposeAsync()`, which disposes the port once |
