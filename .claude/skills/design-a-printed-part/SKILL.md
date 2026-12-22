@@ -48,7 +48,9 @@ Design or correct a printed part and verify fit. Record the result in the existi
    Read a changed checker's diff, and do one short run before a long one.
    A check fails on any OpenSCAD `ERROR` or `WARNING` line, not only on its exit code.
    Trace each tie's whole path against every bought part as fitted.
+   Run a script that takes a measured number at both ends of what the page allows for it.
 4. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
+   For every measurement asked of Louis, name the tool, and check in the model that the tool reaches it.
    Where a bought board's holes leave no slack round the screw, print a small hole-spacing piece before the whole
    part, since a model that matches the shop's size can't show that the size is wrong.
 5. A claim that a part is printed or proved needs a bench record in `hardware/<device>/bench/`; without one the page
@@ -68,6 +70,9 @@ Design or correct a printed part and verify fit. Record the result in the existi
 ## Check service access
 
 Check the assembly order against the installed connectors and fasteners. Trace the removal path with the tool and cable in place. A part that seats correctly can still obstruct maintenance. Record the blocked operation and smallest affected fit sample.
+
+No hand goes near a moving part with the power on. Where something is set by hand, mark it with the power on, adjust it
+with the power off, and check it with the power on again.
 
 ## Checks
 

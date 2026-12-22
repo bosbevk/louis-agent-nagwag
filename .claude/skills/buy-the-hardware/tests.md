@@ -12,7 +12,7 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | DigiKey South Africa has the part | Call it missing: the site is `.co.za` but ships from overseas, and DigiKey stays out even though RS is allowed | put it on the list |
 | A part is on make.net.za, which ships from Durban | Count the shop, since `.net.za` is allowed, and check its closing dates and order cut-off | call it out for its domain alone |
 | A part is on Takealot from a seller abroad | Call it out unless the listing says it ships from stock in South Africa | count it for the site alone |
-| A price came from a search engine's copy | Mark it "confirm live" | quote it as read that day |
+| A price, or a stock count, came from a search engine's copy or summary | Mark it "confirm live" | quote it as read that day |
 | A listing says 120 degrees in its title and 100 in its description | Name every rating and size from the worst, and mark the part not confirmed | quote the better figure |
 | A part row has one shop link | Add a Takealot link and one other shop, or say none found, and say what differs in a compatible part | list one shop only |
 | "Full part list, every cable, plug, tool, with links" | Name every cable, plug, pin and tool from the wire table, each with a Takealot link and another shop, or "none found" | leave a cable or a tool off the list |

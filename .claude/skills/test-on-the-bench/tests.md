@@ -15,4 +15,6 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | Plan the powered cases for a driven line | Give each case its powered time from its waits, and write the shortest high and low the part needs | give one time for the whole session |
 | A case reads a paper scale | Name the step that sets its zero, ahead of the case | read a scale nobody has zeroed |
 | One case takes a fitting apart that later cases rest on | Run it before them | run it in the middle and trust the fitting after |
-| Prove a lost sensor is noticed on the bench | Name a safe way first, with the electronics engineer's yes | unplug it with the power on |
+| Prove a lost sensor is noticed on the bench | Look first in its maker's schematic for a supply or enable line the system already switches, and name a safe way with the electronics engineer's yes | unplug it with the power on |
+| A case is judged by watching a motor move | Say what the eye sees move, how big that is, and how anyone knows which way is right | ask only "did it turn the right way?" |
+| A case passes, and the meter could also read nothing when broken | Say what the meter shows when it works, and name the pass by what was reached | write "safe", or take a dead reading as a pass |

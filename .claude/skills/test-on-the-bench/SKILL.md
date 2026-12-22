@@ -41,7 +41,9 @@ in from the bench:
 - Where a protection counts from an act, note the time before the act.
 - For each scale or mark, name the step that sets its zero, and check that it comes before the case.
 - If a case takes a fitting apart, run it before the cases that rest on that fitting.
-- Never unplug a part with the power on to prove a fault. Name the safe way first, with the electronics engineer's yes.
+- To prove a lost part is noticed, first look in its maker's schematic for a supply or enable line the system already
+  switches. Unplug only with the power off, never with it on. Name the safe way first, with the electronics
+  engineer's yes.
 
 ## Bench and live-driver evidence is committed, one folder per run
 
@@ -91,6 +93,9 @@ So a still is published, which is why a stranger's face stays out. The visibilit
 ## Checks
 
 If uncertainty crosses the limit, mark inconclusive. Explain every twin mismatch or leave a linked investigation. Keep adverse results.
+
+For a case judged by eye, say what the eye sees move, how big that is, and how anyone knows which way is right. Name a
+pass by what was reached, never "safe". Say what the meter must show when it works, so a dead reading ends the case.
 
 ## Handing it over
 

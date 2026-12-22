@@ -35,6 +35,10 @@ Choose evidence that could disprove each requirement.
 14. When a mark rests on a sum, write down the case it was worked out for, and check it against its other cases.
 15. When a direction can flip, find every place that adds a correction, and give each its own case.
 16. For each part that reads ok, say what last proved it, and how long ago that may be.
+17. Before you write a planted mistake down, follow it to the assert, and name anything on the way that gives the same
+    result.
+18. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
+    happening.
 
 ## Checks
 

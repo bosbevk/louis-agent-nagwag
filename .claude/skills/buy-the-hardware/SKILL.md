@@ -16,8 +16,8 @@ Check South African parts, availability and delivered cost. Record the result in
    from stock in South Africa; the 2026-12-20 "no RS" is replaced. DigiKey South Africa (digikey.co.za) stays out: a
    `.co.za` site that ships from overseas is out, since the domain alone isn't enough and where the shop ships from
    counts too. A part no such shop stocks is missing, and the design changes before anything is priced.
-4. A price taken from a search engine's copy of a page, not read on the shop's own page that day, is marked
-   "confirm live".
+4. A price or a stock count taken from a search engine's copy or summary of a page, not read on the shop's own site
+   that day, is marked "confirm live".
 
 ## Steps
 
