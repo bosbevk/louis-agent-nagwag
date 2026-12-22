@@ -1,13 +1,13 @@
-# The Eye's housing: the pipe with a ball, draft 0.13
+# The Eye's housing: the pipe with a ball, draft 0.14
 
 ![The Eye's housing at a glance: its fits and printing, its holders and screws, its service path and test prints, and its files](diagrams/housing-overview.svg)
 
-This is a reference for the Eye's housing as it is drawn today, draft 0.13 of the pipe with a ball. It answers what
+This is a reference for the Eye's housing as it is drawn today, draft 0.14 of the pipe with a ball. It answers what
 the housing is, how every piece fits and is held, how it comes apart for service, which small test prints prove each
-fit, and which sizes are still to be measured. It is a proposal. Nothing in it is printed, measured or bought yet, and
-no fit below is proved: a check of the model only shows that the model agrees with itself, and the test prints S1 to
-S9 are what will show whether a printed part fits. When one is printed and measured, its record goes in [the bench
-folder](bench/README.md), and this page changes to match.
+fit, and which sizes are still to be measured. It is a proposal. Three pieces have been printed in PLA and found right, and [the table of them](#printed-and-validated)
+says which. No other fit below is proved: a check of the model only shows that the model agrees with itself, and the
+test prints S1 to S9 are what will show whether a printed part fits. Nothing has been measured with a caliper. When a
+piece is printed and tried, its record goes in [the bench folder](bench/README.md), and this page changes to match.
 
 The page first tells the story of the housing from the wall down to the ball, then how it was checked and what that
 check can and can't say. After that come the tables you look things up in: the fits, the printing, each part's holder,
@@ -21,6 +21,18 @@ they show the look and not the exact shape: they draw the PIR's dome 8.6 mm out 
 expected to stand about 4.6 mm out. The other pictures on this page are rendered from the exports of the version with
 brass inserts, as they were in draft 0.11; since then only the screw holes of four bench stands have changed in it.
 None of them proves a fit.
+
+## Printed and validated
+
+Validated means that Louis printed the piece in PLA, fitted it and found it right. It is no proof for ASA, which the
+housing is meant for and which still needs its own print. A row holds only for the file it names: if that file's shape
+changes, the row no longer holds. The eight characters are the start of the STL's SHA-256.
+
+| Part | File | STL | Plastic | Date | Verdict | Record |
+|---|---|---|---|---|---|---|
+| PIR holder, inner holes 28.4 apart | `cut/pir_holder.stl` | `53ff916a` | PLA | 2026-12-22 | Passed | [bench run](bench/2026-12-22-pir-holder-pla/README.md) |
+| Pi bracket, without inserts | `no-insert/pi_bracket-no-insert.stl` | `74add900` | PLA | 2026-12-22 | Passed | [bench run](bench/2026-12-22-pi-bracket-and-stand-pla/README.md) |
+| Pi's bench stand | `cut/bench_pi.stl` | `c92ac28a` | PLA | 2026-12-22 | Passed | [bench run](bench/2026-12-22-pi-bracket-and-stand-pla/README.md) |
 
 ## What the housing is
 
@@ -68,6 +80,13 @@ face, and a bead of silicone on it seals the dome.
 It goes together in four steps, as the picture numbers them. Set the board on the back of the holder, with the lens
 through the frame, and turn the two M2 x 6 through the board into the holder's small inner holes. Then set both on the
 shell's two posts and turn the two M2.5 x 6 through the outer holes into them.
+
+The two inner holes are drawn 28.4 mm apart, centre to centre, and 1.95 mm wide. PiShop's page puts the board's holes
+28 apart, and the holder first printed, drawn that way, didn't line up with the board. Louis first asked for 28.2, then
+for 28.4, and the holder printed at 28.4 was right on the real board in PLA. It is their fit and not a measured size,
+and it is not known whether it still lines up in ASA. ASA shrinks more than PLA as it cools, which would draw the two holes closer together
+than a PLA print of the same file, by an amount no source read here gives. The holder is small enough to be its own
+test piece. At 28.4 the M2's head, 3.8 across, also ends only 0.07 mm inside the board's edge.
 
 Fit the board with its pins up. The two pots are then at the bottom, where a small screwdriver reaches them from below
 once the front shell is off, and the wires leave upward, toward the sensors' board. The turning gear passes 0.73 mm
@@ -119,7 +138,7 @@ earlier servo's 50 °C limit; the MG90S's own page gives 0 to 55 °C.
 
 Every number on this page is read from the model, `pipe.scad`, from the checker's runs in `runs/`, or from a named
 source. Each exported STL in `cut/` has a stamp beside it, a `.src` file holding the SHA-256 of the `pipe.scad` it
-came from, and every one of the 54 exports is stamped from the source here, whose hash starts `9fb3d281`. The ball's
+came from, and every one of the 54 exports is stamped from the source here, whose hash starts `aba4f30d`. The ball's
 exports in `b7/` are stamped the same way, with one hash over the ball's five sources joined together, which starts
 `f69b79e7`.
 
@@ -154,7 +173,9 @@ measured, or the bolts through the ball's metal, which hold no printed thread. T
 wrong drawing of a bought part: a holder that fits the drawing passes, whatever the real part's size. So the PIR, its
 holder and its bench stand were checked again with overlaps worked out in OpenSCAD, by
 `history/draft-0.11/pir-overlaps.scad`, on a drawing of the module at its real size. The module touches the holder
-only at its two screw holes and nothing else.
+only at its two screw holes and nothing else. Draft 0.14 ran the same overlaps again with the M2 screws 14.2 out each
+side in place of 14, and found nothing new. The module drawing's two holes are at 28.4 too, so this shows the holder
+against that drawing, and not against the real board.
 
 **What it still finds.** Eight faults are open, the same ones in both versions. They are all in the screws through the
 two motors' ears, and they stay open, and keep failing, until those screws are measured.
@@ -168,17 +189,18 @@ A servo's screws are often made for plastic, and then these sizes don't apply to
 of the two screws that go through its ears, not the small one that holds the horn: across the outside of its thread,
 its length under the head, and whether its tip is pointed or flat.
 
-**The runs.** `runs/checks-0.13-holes.txt` and `runs/checks-0.13-no-insert-holes.txt` ran on the sources as they stand,
-one for each version. They hold every export's hash, the screws, their holes and the stands. The full runs,
+**The runs.** `runs/checks-0.14-holes.txt` and `runs/checks-0.14-no-insert-holes.txt` ran on the sources as they stand,
+one for each version. They hold every export's hash, the screws, their holes and the stands. Draft 0.14 changed the
+shape of only the PIR holder and the module's drawing, so the other runs are draft 0.13's. The full runs,
 `runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`, add the pieces, the fixed parts against each other, the way
 each part slides out, the radar's and the PIR's views and the heat, and `runs/checks-0.13-sweep.txt` and
 `runs/checks-0.13-no-insert-sweep.txt` have the turning sweep. Those four ran before the pilots in the thermal holder and
-the joint board's carrier were redrawn, on sources whose hashes start `552b18bb` and `384a26c9`. No other shape has
-changed since. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
+the joint board's carrier were redrawn, on sources whose hashes start `552b18bb` and `384a26c9`. Apart from those
+pilots and the PIR's two holes, no shape has changed since. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
 source, `6725b6d4`. The probe's lead, its board and the turning parts haven't changed since, so it still holds.
 
 Each run names the build of the checker that made it, by the first digits of its dll's SHA-256: `2aae01dd` for draft
-0.10's runs, `9a9f46df` for draft 0.11's and 0.12's, `9c428e48` for the two that end in `holes` on draft 0.13, and
+0.10's runs, `9a9f46df` for draft 0.11's and 0.12's, `9c428e48` for the two that end in `holes` on drafts 0.13 and 0.14, and
 `acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
 read draft 0.12's holes with a newer checker. The source of each build is in `tools/builds/`. The dll's hash holds the
 path of the folder it was built in, so the same source built in another folder or on another machine gives another
@@ -300,7 +322,7 @@ its outline is a placeholder.
 | Light board | 90 x 74, tallest part 24.6 (ours) | light tray | back shell, z 186 to 276, the tray's screws at z 203 and 253 | bench_board_light |
 | Power board | 80 x 60, tallest part 21.6 (ours) | power tray | z 190 to 270, the tray's screws at z 193 and 267 | bench_board_power |
 | LD2450, with its copper tape behind | 15 x 44 (Hi-Link's manual V1.00); its thickness and back parts MEASURE | radar holder | behind the flat, z 124 to 168 | bench_radar, the S5 coupon |
-| HC-SR501 | 32.34 x 24.03, 24.66 high with its lens, lens 23 across, two 2 mm holes 28 apart (PiShop's page); the lens's base 24 square and 3.4 thick and the dome 15 off the board, scaled off a drawing without those figures, MEASURE; its back parts placed from photos, MEASURE | PIR holder, 47.8 x 29.6 x 4.6, in front of the board | the dome's middle at z 100, the part z 88 to 112, the holder's screws at z 100 | bench_pir, its window, hole, ring and posts the shell's own |
+| HC-SR501 | 32.34 x 24.03, 24.66 high with its lens, lens 23 across, two 2 mm holes, drawn 28.4 apart (PiShop's page says 28; 28.4 is Louis's fit, right in PLA; MEASURE in ASA); the lens's base 24 square and 3.4 thick and the dome 15 off the board, scaled off a drawing without those figures, MEASURE; its back parts placed from photos, MEASURE | PIR holder, 47.8 x 29.6 x 4.6, in front of the board | the dome's middle at z 100, the part z 88 to 112, the holder's screws at z 100 | bench_pir, its window, hole, ring and posts the shell's own |
 | Speaker | 100 x 45 x 21 (PiShop's page) | speaker holder | z 186 to 286, the holder's ears at z 200 and 250 | its own holder stands on the bench |
 | Mute switch, 8011PCB-SH toggle | body 12.7 x 11.43, nut 9.5, bush 6 (Communica's listing); every size MEASURE | mute plate | centred at z 230, the plate z 219 to 241, lever to the wall | its own plate |
 | 24 V socket, 2.1 mm with screw terminals, Communica CCTV-ADPT-MJ077 | 12 x 12 x 36 drawn; every size MEASURE | a collar from the back shell's wall, and a cable tie round its lower end | back shell, upright behind the light board, z 180 to 216, the collar z 190 to 204 | none |
@@ -446,7 +468,7 @@ their own.
 | Hub gear x2 | M2.5 x 8, own thread | 3.5 in a 2.2 pilot | 0.5 | — | 1.1 to the cable bore | front shell off |
 | Radar holder x2 | M2.5 x 6 | insert 2.8 | 1.8 | — | over 10 on the axis, 9.7 at the end face's edge | front shell apart |
 | PIR holder x2 | M2.5 x 6, own thread | 3.5 in a 2.2 pilot, past a 0.3 lead-in; it prints sideways | 0.5 | — | 3.9 to the outside, 2.6 round it | front shell apart |
-| PIR board x2 | M2 x 6, own thread | 4.2 in a 1.95 pilot in the holder, past a 0.2 lead-in; it prints upright | 0.6 to the silicone ring | — | 0.73 to the boss's inner face, 1.03 to its outer | front shell apart, from behind the board |
+| PIR board x2 | M2 x 6, own thread | 4.2 in a 1.95 pilot in the holder, past a 0.2 lead-in; it prints upright | 0.6 to the silicone ring | — | 0.93 to the boss's inner face, 0.83 to its outer | front shell apart, from behind the board |
 | Speaker x4 | M2.5 x 6 | insert 3.8 | 0.8 | — | 7.5 | front shell apart |
 | Light tray x4 | M2.5 x 6 | insert 3.5 | 1.0 | — | 8.7 on the axis, 5.8 at the end face's edge | parts in front off first |
 | Power tray, Pi bracket, x4 each | M2.5 x 6 | insert 3.5 | 1.0 | — | over 10 | parts in front off first |
@@ -478,7 +500,7 @@ Rigid Prints, adds 0.4 mm to a hole in ASA, which would bring the M2's 1.56 to 1
 Bambu's guide asks for at least 4 mm of thread for an M2 and 3 for an M2.5, and the PIR's have 4.2 and 3.5. Its
 table of tightening torques is for 4 and 5 mm, so the M2.5 screws are turned in lightly. The M2's boss is the weak spot.
 TR Fastenings' table has 2.00 beside ASA in the column taken here as the boss's width in screw widths, 4 mm for an M2. This
-boss is 6.4 mm one way but 3.7 the other, and only 0.73 mm of it stands between the pilot and the lens's base. It
+boss is 6.4 mm one way but 3.7 the other, and only 0.93 mm of it stands between the pilot and the lens's base, and 0.83 mm between the pilot and its outer face. It
 can't grow that way, since the base starts 0.3 mm further on. If it splits, the base is there to lean on, and the
 holder is a gram of plastic to print again.
 
@@ -567,7 +589,8 @@ page, as that list says. Each is measured on the real part, and the model change
 | The HC-SR501's lens base, 24 square and 3.4 thick assumed | the base goes between the holder's bosses, 24.6 apart, and clears the silicone ring if it is no thicker than 5.0 |
 | The HC-SR501's dome, 23 across and 15 off the board assumed | the PIR's hole and bead, and how far the dome shows |
 | The PIR's four pilots as they print, 1.95 upright in the holder and 2.2 sideways in the posts | whether each screw grips without cracking its boss, in ASA |
-| The bare board round each of the HC-SR501's two holes, front and back | in front the holder's pad needs 3.2 up and down from the hole's middle; behind, the M2 head is 3.8 across |
+| The bare board round each of the HC-SR501's two holes, front and back | in front the holder's pad needs 3.2 up and down from the hole's middle; behind, the M2 head is 3.8 across and, drawn at 28.4, ends 0.07 inside the board's edge |
+| The space between the HC-SR501's two holes, drawn 28.4 | whether both M2 screws go in square; the page's 28 didn't fit a PLA print and 28.4 did; ASA is not yet printed |
 | The speaker's fixing holes | its holder |
 | The ReSpeaker's microphones' places | the microphone seals |
 | The 40-pin socket's height | the standoffs' 11 mm |
@@ -614,13 +637,13 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 
 | Path | What it is |
 |---|---|
-| `pipe.scad` | the housing's OpenSCAD source, draft 0.13, both versions; its SHA-256 starts `9fb3d281`, and every stamp in `cut/` holds it |
+| `pipe.scad` | the housing's OpenSCAD source, draft 0.14, both versions; its SHA-256 starts `aba4f30d`, and every stamp in `cut/` holds it |
 | `pictures.scad` | the plain pictures, from the STLs in `cut/` and the ball's in `b7/` |
 | `cut/` | each piece's STL, its `.src` stamp, and `fasteners.echo`, the screws' list the checker reads |
 | `no-insert/` | the eleven pieces that differ in the version without brass inserts, each with its stamp, and that version's screws' list |
 | `b7/` | the ball, each piece by its number with its stamp, exported with its aluminium pad 2 mm lower (`pad=7.4`), which `pipe.scad` imports |
 | `ball/` | the ball's OpenSCAD sources, `eye6-draft.scad` and the four files it builds on; `b7/` is exported from it with `part="p6"`, `item` set to the piece's number and `pad=7.4`. Only that part renders from here: the files' other parts import solids from `stl/`, `stl3/`, `stl4/` and `../work/b6/`, which are not beside them, so they are kept to be read, not run |
-| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.13/` holds a copy of this source, the ball's and the four pieces that changed, and `history/draft-0.12/` every other piece, still the one in use |
+| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.14/` holds a copy of this source and the two pieces that changed, `history/draft-0.13/` draft 0.13's four and the ball's sources, and `history/draft-0.12/` the pieces older than that |
 | `runs/` | the checker's runs, each with the copy of the source it read, named by its hash |
 | `tools/ex.sh` | `all` exports every piece to `cut/` with its stamp, `no-insert` the other version's to `no-insert/`, and `ball` the ball's pieces to `b7/`; it runs OpenSCAD at `C:\Program Files\OpenSCAD` |
 | `tools/pic.sh` | renders the plain pictures to `pictures/` |

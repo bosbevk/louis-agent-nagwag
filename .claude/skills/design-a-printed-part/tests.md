@@ -27,3 +27,5 @@ Specialist trial — The lid fits but the cable cannot be removed. Verify the se
 | The checker gains a rule | Run it on a known-bad part and a known-good one first | trust a pass from a rule never seen to fail |
 | Run the changed checker on everything | Read its diff and do one short run first | start the long run on an unread change |
 | The bought board's holes leave the screw no slack | Print a small hole-spacing piece first | print the whole part on the shop's size alone |
+| "This holder is 100%, on to the next" | Record it as validated in `housing.md` with its bench record, and ask to commit and merge before the next part | start the next part with the last one unrecorded, or merge without their word |
+| "Give me the file to print" | Save it in the project and give its full path | leave it only in a scratchpad |

@@ -1,4 +1,5 @@
-// Nagwag Eye, the pipe with a ball, DRAFT 0.13, 22 December 2026. A proposal: nothing here is released for printing.
+// Nagwag Eye, the pipe with a ball, DRAFT 0.14, 22 December 2026. A proposal: nothing here is released for printing.
+// 0.14 changes the PIR alone: its board's two holes, and the holder's M2 pilots with them, 28.4 apart instead of 28.
 // 0.13 corrects the ball: its two halves in the version with inserts, and in both versions the thermal holder's and the joint carrier's pilots.
 // 0.12 adds a second version with no brass inserts, chosen by INSERTS below, and corrects four bench stands' screw holes. The version with inserts keeps every shape it had.
 // 0.11 changes the PIR alone: its module at its real size, a holder in front of the board, and shorter posts with no inserts.
@@ -35,7 +36,7 @@ SG=57.4;                    // the ball's room inside the turning end: 1.4 mm ro
 /* bought parts, each with its source (read 21 and 22 December 2026) */
 SV=[22.9,12.2,28.5]; SV_E=[-8.6,19.4]; SV_EZ=18.3; SV_ET=2.7;    // DFRobot SER0047 sheet: case, ear holes 28 apart, 8.6 and 19.4 from the shaft, ears at 18.3, 2.7 thick
 LD=[15,44,1.2];             // HLK-LD2450 manual V1.00: 15 x 44; board thickness and its back parts MEASURE
-PIRB=[32.34,24.03,1.6]; PIRD=23; PIRH=28; PIRHD=2;   // HC-SR501, PiShop's page: 24.03 x 32.34, lens 23, two 2 mm holes 28 apart, for M2; board thickness MEASURE
+PIRB=[32.34,24.03,1.6]; PIRD=23; PIRH=28.4; PIRHD=2;   // HC-SR501, PiShop's page: 24.03 x 32.34, lens 23, two 2 mm holes, for M2, which the page puts 28 apart; 28.4 is Louis's fit, asked after a PLA print of 0.13 (28.2 first, then 28.4), no caliper reading, MEASURE; board thickness MEASURE
 PIRT=24.66;                 // PiShop's page: its height with the lens, read as the dome's top to the end of its longest back part (MEASURE)
 PIRL=[24,3.4]; PIRDT=15;    // the lens's square base, 24 across and 3.4 thick, and the dome's top 15 off the board: scaled off the unlabelled side view in the manual PiShop links (Cytron, PIR sensor module, V1.1, 3.1). MEASURE all three
 SPK=[100,45,21];            // PiShop's speaker page: 100 x 45 x 21; its fixing holes MEASURE

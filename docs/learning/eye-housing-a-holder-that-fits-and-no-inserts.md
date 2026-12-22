@@ -1,6 +1,6 @@
 # The Eye's housing, drafts 0.11 and 0.12 (22 December 2026)
 
-![The two drafts at a glance: a PIR holder redrawn to fit the real sensor, a second version with no brass inserts from one set of sources, every hole measured in the exports, steel nuts where the Eye hangs, and nothing yet proved by a print](diagrams/eye-housing-a-holder-that-fits-and-no-inserts.svg)
+![The two drafts at a glance: a PIR holder redrawn to fit the real sensor, a second version with no brass inserts from one set of sources, every hole measured in the exports, steel nuts where the Eye hangs, and only three pieces yet shown to fit, in PLA](diagrams/eye-housing-a-holder-that-fits-and-no-inserts.svg)
 
 The Eye's housing is the thing you print: a pipe on the wall with a ball under it. It is drawn in OpenSCAD, where the
 shapes are code, so you can review it and check it much as you would a program. Draft 0.11 redrew the holder for the
@@ -90,18 +90,23 @@ quieten the check.
 
 ## What only a print could show
 
-The PIR holder was printed in PLA, the cheaper plastic for a fit test. Its two small holes were off by about 0.25 mm
-in the distance between them.
+The PIR holder was printed in PLA, the cheaper plastic for a fit test. Its two inner holes didn't line up with the real
+board. The drawing put them 28.0 mm apart, as the shop's page says, so the model checks had nothing to disagree with.
+It is the oracle problem again, and this time only the real parts could answer it.
 
-The drawing put them 28 mm apart, which is what the shop's page says. The holder was drawn to match, so the model
-checks had nothing to disagree with. It is the oracle problem again, and this time only the real parts could answer
-it. **The right distance is not settled yet.**
+Louis first judged the holes about 0.25 mm off, by eye. They asked for 28.2 mm between them, then 28.4, and the 28.4
+holder fits. The Pi's bracket without inserts and the Pi's bench stand were printed in PLA too, and both fit as drawn.
+All three are in the housing page's [table of validated prints](../../hardware/eye/housing.md#printed-and-validated).
+
+The talking went wrong once as well. "Increase each hole by 0.1" was heard as a wider hole, when Louis meant the
+distance between the two. That cost a wrong file. So before a print changes, say back what you'll change: which two
+things, their size or the distance between them, and which way.
 
 ## What is not proved
 
-None of what drafts 0.12 and 0.13 added or changed has been printed, sliced or measured. The pilot sizes are worked
-out from a guide that has no sizes for ASA, the plastic the housing is meant for. Every check here ran on a model, and
-only a printed piece, measured, shows that something fits.
+The 28.4 is settled for PLA. ASA, the plastic the housing is meant for, is still unproved, and it shrinks differently.
+So is everything else in drafts 0.12 to 0.14 that hasn't been printed. The pilot sizes are worked out from a guide that
+has no sizes for ASA. The checks in this story ran on a model, and only a print shows that something fits.
 
 ## What to take with you
 
@@ -110,6 +115,8 @@ only a printed piece, measured, shows that something fits.
 **See a new check fail first.** Run it on the part you know is wrong, before you fix the part.
 
 **A model can't check the world.** A shop's size is a claim until a print meets the real board.
+
+**Say a fix back before making it.** "A bigger hole" and "holes further apart" are two different files.
 
 **Look at what comes out, not what went in.** A line that draws a hole is not a hole in the export.
 

@@ -2,9 +2,10 @@
 
 ![How the pipe with a ball was drawn: drafts 0.2 to 0.6, the look study, drafts 0.7 to 0.9, draft 0.10's tables and the reviews](diagrams/history-overview.svg)
 
-This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.13, so that
-any number in it can be traced back to the draft and the review it came from. Nothing here is printed, measured or
-proved, and nothing here should be printed: the current files are one folder up. Each draft is in its own folder
+This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.14, so that
+any number in it can be traced back to the draft and the review it came from. Nothing here is measured or
+proved, and nothing here should be printed: the current files are one folder up. Two shapes in here were printed, in PLA, on 22 December 2026: the
+PIR holder of drafts 0.11 to 0.13, whose holes didn't line up with the board, and draft 0.14's, which was right. Each draft is in its own folder
 with its OpenSCAD source, its picture source, its export script, its STLs with their stamps, its checker's C# source,
 its check runs and its pictures, and the mechanical reviews that sat between the drafts are in `reviews/`.
 
@@ -67,7 +68,7 @@ a screw that cuts its own thread. Measuring the holes also showed three faults i
 screws that bottom. The version without inserts corrected them, and the version with inserts kept them until draft
 0.13.
 
-**Draft 0.13** is the one in use, so its files are one folder up. It changed only the ball: its two halves in the
+**Draft 0.13** changed only the ball: its two halves in the
 version with inserts, and in both versions the thermal holder and the joint board's carrier. `draft-0.13/` keeps
 `pipe.scad`, the ball's sources and those four pieces, and every other piece is draft 0.12's. Draft 0.12's two halves
 are beside its own source, in `draft-0.12/b7/`. The checker came first. It learned to measure every screw's hole in
@@ -85,6 +86,13 @@ early, so its pilots now go right through the carrier, 1.95 wide. The thermal bo
 2.45, the size every other M2.5 that prints upright has here. The other two ways were to leave 2.1 until a print
 showed how tight it is, or an insert, which the version without them couldn't use. The last eight, in the motors'
 ears, wait for the motors' own screws to be measured.
+
+**Draft 0.14** is the one in use, so its files are one folder up. It changed the PIR alone. The holder was printed in
+PLA from draft 0.13's files, and its two inner holes didn't line up with the real board ([the
+record](../bench/2026-12-22-pir-holder-pla/README.md)). Louis first asked for them 28.2 apart, then 28.4, so they are
+drawn 28.4 apart in place of the 28 on the shop's page, still 1.95 wide, and nothing else on the holder moved.
+`draft-0.14/` keeps `pipe.scad` and the two pieces that changed shape, the holder and the module's drawing. No caliper
+reading stands behind the 28.4; the holder printed at that size was right in PLA, and ASA is not yet printed.
 
 **The reviews** (`reviews/`) are the mechanical reviewer's three: of drafts 0.7, 0.8 and 0.9, the last with what draft
 0.10 resolved. `reviews/probes/` holds the reviewer's own exports of the hub gear and the radar board, made while

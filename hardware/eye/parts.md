@@ -3,7 +3,7 @@
 ![The mechanical parts list at a glance: what is useful whatever the look, the pipe's own parts, what still waits, and the tools](diagrams/parts-overview.svg)
 
 This is a reference for the mechanical side of the Eye's parts: the screws, inserts, glue, seals, metal and tools that
-the housing needs besides the pieces Louis prints. The housing is [the pipe with a ball](housing.md), draft 0.13. **It
+the housing needs besides the pieces Louis prints. The housing is [the pipe with a ball](housing.md), draft 0.14. **It
 is a proposal, and nothing is ordered.** Louis buys, every part ships from South Africa, and a price here is what a
 shop's own page said on the day beside it. Prices include VAT and are for the whole quantity in the row.
 
