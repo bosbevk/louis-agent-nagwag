@@ -29,7 +29,7 @@ Check South African parts, availability and delivered cost. Record the result in
 
 ## The shops, and how each can be read
 
-What the electronics engineer found on 2026-12-20 and 2026-12-21. A shop's site changes, so try it again and write
+What the engineers found from 2026-12-20 to 2026-12-22. A shop's site changes, so try it again and write
 down what you saw today. Check a shop's domain against the rule above before its stock counts: the domain is `.co.za` or
 `.net.za`, or it is Takealot or RS South Africa, or the shop is out. Check the shop's December closing dates and its order cut-off too, and put them on the list beside it, since
 they decide when a part ships.
@@ -42,10 +42,12 @@ they decide when a part ships.
 | Botshop, Bobshop | Their searches return the same page for any word, so a result there proves nothing. Take their domains only if confirmed |
 | A marketplace such as Fruugo | It may ship from overseas. Read the shipping origin on the listing, and a part that ships from abroad is out under [decision record 0001][n0001] |
 | DIYElectronics (diyelectronics.co.za) | Refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. Its search page showed prices, not stock |
-| Rabtron (www.rabtron.co.za) | Search was refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. A product page opened and showed price ("Tax included") and stock wording. Its stock is on its product page, and the source carries a stock count which the rendered page may hide. Its home page, read on 2026-12-22, says it is closed from 15 December to 4 January, with the online cut-off on 11 December, so a page can be stale |
-| Make Electronics, Durban (make.net.za) | A product page opened on 2026-12-21 and showed the price including VAT, a stock count and "Durban Stock". It closes for the year on 22 December and reopens on 6 January. An order after its cut-off holds the stock and ships from 6 January. Its home page carries more than one closing notice, so read the one not marked hidden |
+| Rabtron (www.rabtron.co.za) | Search was refused with a 403 earlier on 2026-12-21 and opened later that day, so try again. A product page opened and showed price ("Tax included") and stock wording. Its stock is on its product page, and the source carries a stock count which the rendered page may hide. Its closing notice is on its home page, and a product page can still show stock while it is closed |
+| Make Electronics, Durban (make.net.za) | A product page opened on 2026-12-21 and showed the price including VAT, a stock count and "Durban Stock". An order after its cut-off holds the stock and ships when it reopens. Its home page carries more than one closing notice, so read the one not marked hidden |
 | Hobbytronics (www.hobbytronics.co.za), Netram (www.netram.co.za) | Pages and searches opened. Hobbytronics' prices carry no VAT words, so their VAT basis is "not stated". Netram showed no wavelength, maker or data sheet for its 5 mm IR LED |
 | Builders (www.builders.co.za) | Its pages need a browser to show price or stock: a plain fetch got only an "Are you a human?" check on 2026-12-22. Leave both marked for Louis to read |
+| Buco (buco.co.za), a hardware chain | For felt, foam and tape. Its pages answered 403 on 2026-12-22, so try again, and leave price and stock for Louis to read if they stay refused |
+| Leroy Merlin South Africa (leroymerlin.co.za) | For felt, foam and tape. Its `/search` returned 404 on 2026-12-22, and its home page links searches as `/catalogsearch/result/?q=`, which answered 403 that day, so try that one again |
 | ACDC (acdc.co.za) | Search opened, product pages answered 403. Prices there were ex VAT |
 | MiRO (www.miro.co.za) | Search opened, but price and stock are hidden from guests |
 | Micro Robotics (robotics.org.za) | Not a `.co.za` or `.net.za` domain, so out under [decision record 0001][n0001]. It also answered 403 |
@@ -54,13 +56,15 @@ they decide when a part ships.
 | Takealot (takealot.com) | Allowed by name, though its domain is neither (Louis, 2026-12-21: "takealot is also fine I see they have"). A plain page fetch can come back empty. Read the price, the stock and the warehouse where they can be read. If a read is refused, stop there and leave them marked for Louis to read, never another way round. One page can mix a local and an overseas offer, and each offer's delivery estimate tells them apart, so take the offer that says "In stock" with a local centre (CPT, JHB or DBN). "Ships in 14 - 16 work days from global seller" is from overseas and out. "Ships in 4 - 6 work days" names no warehouse, so it is not proof of local stock |
 | RS South Africa (za.rs-online.com) | Allowed by name (Louis, 2026-12-21: "we can also look for parts at za.rs"), only for a part that ships from stock in South Africa, read on the listing. It shows a price without VAT and one with it, so take the one with VAT, and add VAT only where just the price without it can be read (Communica's search prices leave it out). A listing on back order is not stock. Its delivery page, read on 2026-12-21: delivery is R130 without VAT on online orders under R1,500 without VAT, "next working day" means stock here, and "4 to 6 working days" means an item not held locally, so no pick. Guest checkout by card is from a search engine's copy, so "confirm live". It refused our reading of a product page with 403 that day |
 
-A shop other than Takealot that answers 403 or 429 is tried again and said to be unread, never guessed at. A wavelength or a maker
-missing from a listing is "not stated", and the part is not counted as the one wanted.
+A shop other than Takealot that answers 403 or 429 is tried again and said to be unread, never guessed at. When a
+product page answers 429 but the shop's search feed works, the feed is the read, and the write-up names it as the
+source. A wavelength or a maker missing from a listing is "not stated", and the part is not counted as the one wanted.
 
 When one shop page gives two figures for a part, name both and use the lower. When a listing contradicts itself in
-its title, its description or its address, that sentence is overruled for the part's ratings and sizes: name every one
-from the worst case, the higher for a drop or an outside size, and mark the part "not confirmed" until the maker's
-sheet settles it.
+its title, its description, its fields or its address, that sentence is overruled for the part's ratings and sizes:
+name every one from the worst case, the higher for a drop or an outside size, and mark the part "not confirmed" until
+the maker's sheet settles it. A Takealot listing titled "felt" whose fields say "Materials: Plastic" is such a listing:
+its material is not confirmed.
 
 A shop that can't be read or opened is said so in the write-up, never priced from memory. A search engine's copy may give a link and never a pick, and Louis reads the price and stock himself.
 

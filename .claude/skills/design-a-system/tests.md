@@ -12,3 +12,6 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A sensor is mounted on the part it steers | Ask what it reports while it moves and how long until its reading is right again | take its reading as true while the part turns |
 | A rule says the radar wakes the Eye | Say what holds while the radar is not fitted | leave the rule to fail silently without it |
 | A motor stops itself when it is too warm | Say which promise that protection breaks, what the Eye says then, and the state each heat sum is for, with what runs in it, read in the code | leave the broken promise unnamed, or sum heat with no state |
+| A rule lets "an animal" leave an armed area asleep when pictures cover every place the radar pointed | Name every sensor that can start the event, the PIR too, and what holds while one's reading can't be counted | cover only the sensor the rule leans on |
+| Two clear pictures cleared a cat, and something moves a few seconds later | Say that anything noticed after the last picture is judged again as new evidence | let the old pictures cover what came after them |
+| The siren's board finds no settings file at start | Treat it as a first start, give each setting the value that wakes the house, and leave the default that wakes it less for a person to write | let the board write that default by itself |

@@ -36,7 +36,12 @@ Map an agreed goal to the parts responsible for delivering it.
    For a state that runs long, such as a visit, say how it ends, and what happens when the ending can't be observed.
    When a part stops to protect itself, say which promise each protection breaks, what the Eye says then, what goes
    on, and which pages name that promise.
-10. For every rule that names a sensor, say what holds while that sensor isn't fitted.
+10. For every rule that names a sensor, say what holds while that sensor isn't fitted. A rule that grants a permissive
+    outcome, such as leaving an armed area asleep, names every sensor that can start the event, not only the one it
+    leans on, and says what holds while each one's reading can't be counted.
+    Evidence holds only for the time it was taken, so say what happens to anything noticed after it.
+    A stored setting that is missing is a first start (step 6), and only a person writes a default that wakes the house
+    less.
 11. Every heat sum names the state it is for and what runs in that state, read in the code.
 
 ## Checks

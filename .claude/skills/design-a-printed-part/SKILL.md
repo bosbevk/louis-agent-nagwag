@@ -18,10 +18,12 @@ Design or correct a printed part and verify fit. Record the result in the existi
 
 1. Read current maker drawings and filament guidance online. Record links, dates, installation conditions and material limits. Exclude PLA outdoors.
 2. Name dimensions in the OpenSCAD model. Combine mating tolerances, measured printer error and assembly clearance. Check wall thickness, tool access, load and orientation.
+   Read the printer's build volume from `hardware/` where it is recorded; where it isn't, ask, never assume one.
 3. Check the model, not its picture. Measure each overlap's true depth. Sweep each moving part through its whole range,
    and a moving pair together, as two gears turning. Slide each part out along its path, and prove the path a captive
    part goes in by. Render it as one solid, every post cut to the wall's inside. Never name a variable after an
-   OpenSCAD constant such as `PI`.
+   OpenSCAD constant such as `PI`. Name each contact the design means, such as a thrust face, so a check doesn't read
+   it as a collision. Freeze the source before the final check run, and name the revision the run read.
 4. Isolate the tightest fit in a small sample. Ask for mating sizes, printer settings and measured gaps before committing to a full print.
 5. A claim that a part is printed or proved needs a bench record in `hardware/<device>/bench/`; without one the page
    says it is a plan. A part that is replaced is marked retired on its page, with what replaced it, never deleted.
@@ -32,7 +34,8 @@ Design or correct a printed part and verify fit. Record the result in the existi
    boards"). A table of part, size, board, holder, spot and bench holder shows any gap.
 6. Add a heat sum for what sits in the part, naming each watt it counts.
 7. For screws and inserts use only sizes a South African shop has in stock. List them in a fastener table, each screw
-   checked in its tightened state too, where a clamp closes, with a margin to any cavity where something moves.
+   checked in its tightened state too, where a clamp closes, with a margin to any cavity where something moves and
+   the wall left behind a blind hole's end.
 8. Put no metal and no metallic or conductive paint in front of a radar. The Hi-Link HLK-LD2450 manual V1.00 says so of its cover on page 15 (7.1) and of its coating on page 18 (9.2). Read the fitted radar's own manual.
 
 ## Check service access

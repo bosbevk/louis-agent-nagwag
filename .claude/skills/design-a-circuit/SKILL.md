@@ -25,6 +25,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
    Show startup and disconnected states. Flag any unsupported pairing before selecting it.
    Before one circuit is drawn, make a whole-device table of every part: its supply, its peak draw, its pins and its
    bus address. Check it for clashes (a pin used twice, two parts on one address, a supply over budget).
+   Keep one pins file per device in `hardware/<device>/electronics/`, and change it in the same work as any pin.
 3. Draw the proposed connections in the handover. Label supply, reference, connector orientation and test
    points. Give each component a reference, value, tolerance, source and purpose.
 4. For each supply tabulate simultaneous worst-case demand and available capacity under the intended conditions.
@@ -42,6 +43,9 @@ The electronics engineer drafts a circuit proposal for the approved part.
    the load off until a new command, and where it is read. If nothing does, the load comes back on its own, which
    breaks [decision record 0004][n0004], so the design is changed.
    Say what a single fault takes down, such as one shared 1-Wire line that three protections read.
+   A protection's temperature sensor reads the part it protects. A bench offset from a sensor elsewhere is used only
+   across a heat source with one load, where the offset was measured.
+   A safety or privacy switch, such as a mute, is read back supervised, so a cut wire never reads as the safe state.
    For each digital input, name its bias and what an open wire, a short to ground and a lost sensor supply each
    read, and how the bench proves the bias. On BCM2835-family chips the pull is write-only (`pinctrl` prints `--`),
    so never propose `pinctrl get` as the proof.

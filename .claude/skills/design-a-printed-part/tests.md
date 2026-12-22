@@ -13,3 +13,9 @@ Specialist trial — The lid fits but the cable cannot be removed. Verify the se
 | The front gets a silver finish | Check what sits behind it, and keep metal and conductive paint out of the radar's view | copy a finish from a concept picture unchecked |
 | A lid closes over a clamp held by two screws | Check the model, and give each screw a row in the fastener table, checked tightened too, with a margin to any cavity where something moves | check the screws only loose, or pass the model from a render |
 | Two gears turn inside the head | Sweep them together through the whole range, and prove the path the captive gear goes in by | sweep each alone, or assume it can be fitted |
+| A thrust face presses the gear on purpose, and a clash check flags it | Name the contact in the model so the check reads it as meant, and still sweep the rest | pass every clash the check names, or drop the check |
+| A screw goes into a blind hole near the outside | Give it its row in the fastener table, tightened, with the wall left behind the hole's end | check only the screw's grip |
+| The final check runs while the model is still being edited | Freeze the source first and name the revision the run read | report a run of a source that moved under it |
+| The part is longer than a guess at the printer's bed | Read the build volume from `hardware/`, or ask where it isn't recorded | assume a bed size |
+| A light sits in the part | Add a heat sum that names each watt it counts | give one total with nothing behind it |
+| The reviewer checks a re-drawn part | Pass the hand-back tables in the re-review brief, so the same rows are checked | send the reviewer a new brief with none of the earlier rows |
