@@ -31,7 +31,7 @@ namespace Nagwag.Devices.Service.Hosting;
 internal sealed class FittedParts
 {
     private ICamera? _camera;
-    private IPresenceSensor? _presence;
+    private ServiceDescriptor? _presence;
     private IThermalSensor? _thermal;
     private ISpeaker? _speaker;
     private IEventFlow? _flow;
@@ -50,8 +50,16 @@ internal sealed class FittedParts
     /// </summary>
     public void FitCamera(ICamera camera) => _camera = camera;
 
-    /// <summary>Fits the radar and the heat sensor.</summary>
-    public void FitPresenceSensor(IPresenceSensor presence) => _presence = presence;
+    /// <summary>Fits the radar and the heat sensor as they were given, which the container never lets go.</summary>
+    public void FitPresenceSensor(IPresenceSensor presence) =>
+        _presence = ServiceDescriptor.Singleton(presence);
+
+    /// <summary>
+    /// Fits the radar and the heat sensor behind a driver the container makes once the service's log, settings and
+    /// clock exist, and lets go when it is disposed.
+    /// </summary>
+    public void FitPresenceSensor(Func<IServiceProvider, IPresenceSensor> make) =>
+        _presence = ServiceDescriptor.Singleton(make);
 
     /// <summary>Fits the thermal sensor.</summary>
     public void FitThermalSensor(IThermalSensor thermal) => _thermal = thermal;
@@ -76,7 +84,7 @@ internal sealed class FittedParts
         if (_camera is not null && _flow is { } flow)
             FittedCamera.AddController(services, flow);
         if (_presence is not null || _thermal is not null)
-            AddSensors(services);
+            FittedSensors.Register(services, _presence, _thermal);
         if (_speaker is { } speaker)
             AddSpeaker(services, speaker);
         if (_lights is { } lights)
@@ -104,24 +112,6 @@ internal sealed class FittedParts
                 : null)
             .OfType<StoppingDriver>()
     ];
-
-    /// <summary>Serves the readings of the sensors given, each only when its sensor is there.</summary>
-    private void AddSensors(IServiceCollection services)
-    {
-        // The presence sensor is held for whoever else reads it: the controller's numbers are checked against its
-        // reach, and its sampler reads it.
-        if (_presence is { } presence)
-            services.AddSingleton(presence);
-
-        // Each half of presence is answered as the register holds its sensor, through the one filter the controller's
-        // sampler reads by too, so the tools are built once it exists.
-        services.AddSingleton<PresenceEvidence>();
-        services.AddSingleton(provider =>
-            new SensorTools(_presence, _thermal, provider.GetRequiredService<PresenceEvidence>(),
-                provider.GetRequiredService<PartCalls>(), provider.GetRequiredService<IOptions<PresenceOptions>>()));
-        services.AddOptions<McpServerOptions>()
-            .Configure<SensorTools>((server, sensorTools) => AddTools(server, sensorTools.ServerTools));
-    }
 
     /// <summary>
     /// Serves the speaker: its limits held in code, one turn for it on the device's clock, and its tool.
@@ -188,7 +178,8 @@ internal sealed class FittedParts
         [
             new(_camera is not null, _ => _camera!, [DevicePart.CameraModule, DevicePart.HeadPosition]),
             new(_camera is not null, services => services.GetRequiredService<FrameStore>(), [DevicePart.FrameStore]),
-            new(_presence is not null, _ => _presence!, IPresenceSensor.Parts),
+            new(_presence is not null, services => services.GetRequiredService<IPresenceSensor>(),
+                IPresenceSensor.Parts),
             new(_thermal is not null, _ => _thermal!, [DevicePart.ThermalSensor]),
             new(_speaker is not null, _ => _speaker!, [DevicePart.Speaker]),
             new(_lights is not null, services => services.GetRequiredService<IInfraredLights>(),

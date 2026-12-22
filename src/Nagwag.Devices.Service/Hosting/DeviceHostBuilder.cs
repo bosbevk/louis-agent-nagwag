@@ -10,8 +10,12 @@ using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
+using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Drivers.InfraredLights;
+using Nagwag.Devices.Drivers.Presence.Hardware;
+using Nagwag.Devices.Drivers.Presence.Hardware.Gpio;
+using Nagwag.Devices.Drivers.Presence.Hardware.Serial;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
@@ -20,6 +24,8 @@ using Nagwag.Devices.Service.Hosting.Composition;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
+using Nagwag.Devices.Service.Presence;
+using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Storage;
@@ -54,6 +60,8 @@ public sealed class DeviceHostBuilder
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
     private readonly FittedParts _parts = new();
     private Func<DurableWriter> _historyWriter = DurableWriter.Create;
+    private Func<ISensorLines> _presenceLines = GpioLines.Create;
+    private Func<string, IRadarSerialPort> _radarPort = name => new SerialRadarPort(name);
     private FittedComposition? _composition;
 
     /// <summary>A builder for a device of this profile, reading the program's settings.</summary>
@@ -80,6 +88,18 @@ public sealed class DeviceHostBuilder
     public DeviceHostBuilder WithPresenceSensor(IPresenceSensor presence)
     {
         _parts.FitPresenceSensor(presence);
+        return this;
+    }
+
+    /// <summary>
+    /// The radar and heat sensor behind the driver that watches them, made by this once the service's log, settings
+    /// and clock exist, over the lines and the serial port the wiring settings name. The driver touches nothing until
+    /// it is qualified, and the device's stop ends its work.
+    /// </summary>
+    public DeviceHostBuilder WithPresenceSensor<TPresence>(Func<PresenceInputs, TPresence> make)
+        where TPresence : IPresenceSensor, IQualifies, IStops
+    {
+        _parts.FitPresenceSensor(services => make(PresenceInputsIn(services)));
         return this;
     }
 
@@ -135,6 +155,26 @@ public sealed class DeviceHostBuilder
     internal DeviceHostBuilder WithHistoryWriter(Func<DurableWriter> writer)
     {
         _historyWriter = writer;
+        return this;
+    }
+
+    /// <summary>
+    /// Gives the presence driver other lines, such as a test's pretend ones. Only this project and its tests can call
+    /// it, so the program always reads the board's own pins.
+    /// </summary>
+    internal DeviceHostBuilder WithPresenceLines(Func<ISensorLines> lines)
+    {
+        _presenceLines = lines;
+        return this;
+    }
+
+    /// <summary>
+    /// Gives the presence driver another serial port for the radar, such as a test's pretend one. Only this project and
+    /// its tests can call it, so the program always talks to the port its wiring names.
+    /// </summary>
+    internal DeviceHostBuilder WithRadarPort(Func<string, IRadarSerialPort> port)
+    {
+        _radarPort = port;
         return this;
     }
 
@@ -203,6 +243,10 @@ public sealed class DeviceHostBuilder
 
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();
+        // The presence lines are the container's, made only when a real presence driver asks for them, so nothing
+        // opens a pin for a pretend sensor, and the container lets them go.
+        var presenceLines = _presenceLines;
+        _web.Services.AddSingleton<ISensorLines>(_ => presenceLines());
         // The composition is handed down as a value, never put in the container: health serves its pretend parts, and
         // a device put together by hand has none.
         _parts.Register(_web.Services, _profile, _composition?.PretendParts ?? []);
@@ -247,6 +291,23 @@ public sealed class DeviceHostBuilder
         var folder = services.GetRequiredService<IOptions<LightsOptions>>().Value.HistoryFolder;
         var history = new HistoryLocation(folder, _historyWriter);
         return new LightsInputs(services.GetRequiredService<ProtectionLog>(), history,
+            services.GetRequiredService<TimeProvider>());
+    }
+
+    /// <summary>
+    /// What the presence driver is made with: the lines on the pins its wiring names and the port it names, the
+    /// service's log for its notes, and the device's clock.
+    /// </summary>
+    private PresenceInputs PresenceInputsIn(IServiceProvider services)
+    {
+        // The wiring is read first, so a bad one is refused in its own words before a line is made. The lines are
+        // asked of the container before the driver exists, so the container lets them go after it.
+        var wiring = services.GetRequiredService<IOptions<PresenceWiringOptions>>().Value;
+        var lines = services.GetRequiredService<ISensorLines>();
+        var heatSensorLine = lines.TakeLine(wiring.HeatSensorPin);
+        var radarOutLine = lines.TakeLine(wiring.RadarOutPin);
+        var radarPort = _radarPort(wiring.RadarPortName);
+        return new PresenceInputs(heatSensorLine, radarOutLine, radarPort, services.GetRequiredService<PresenceLog>(),
             services.GetRequiredService<TimeProvider>());
     }
 }
