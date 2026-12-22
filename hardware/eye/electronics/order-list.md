@@ -125,10 +125,12 @@ A proposal, not ordered. It is what the head's two SER0047s still need before th
 | Cable ties, 100 × 2.5 mm, black, 100 | 1 | 28 joined in pairs round the motors' clips, one on each probe's lead, three on each bench holder, and the Eye's bundles later | R89, CPT, DBN and JHB https://www.takealot.com/x/PLID96306535 | Communica https://www.communica.co.za/products/cbtss25100blk | **Communica**, R18.00 | available |
 | Crocodile-clip leads | 2 (one set) | hold the meter in the motors' 5 V for one reading, their current at rest (CR-1 in N7.7.2's plan), so nobody holds its tips there. He has none | a set, R119, DBN and JHB, how many not read https://www.takealot.com/x/PLID99277035 ; 20 leads, R179, CPT, DBN and JHB https://www.takealot.com/x/PLID100882697 | PiShop, 10 leads of 250 mm https://www.pishop.co.za/store/set-with-10-cables-25cm-5-colours-with-booted-crocodile-clips | **PiShop**, R28.90 | 230, read on 22 December. The page gives no current rating |
 
-**The switch's parts may be bought on Louis's word.** The electronics reviewer found [the circuit](motor-switch/README.md) sound,
-and has let it gain one part, the 1 nF. He has passed it for building, and for power with no motor joined. No motor is joined until C1 to C7 have
-passed, C6a among them. Louis approved record 0004's new words for the switch's time on 22 December 2026, and that is no yes to
-powering a motor: turning one waits for his word that day.
+**The switch's parts may be bought on Louis's word.** The electronics reviewer found [the circuit](motor-switch/README.md)
+sound, and has let it gain one part, the 1 nF. He has passed it for building, and for power with no motor joined. No motor
+is joined until C1 to C7 have passed, C6a among them. Joining one also waits for Louis's answer on [the switch's
+time](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8). Record 0004 says about half a second, and the drawn
+circuit takes about 0.6 s in the middle and 0.92 s at the extremes. One second is proposed. He is asked again on 23
+December, because the heat was corrected after his yes of 22 December 2026.
 
 | Part | How many | For | Takealot | Other shop | My pick | Stock on 22 December 2026 |
 |---|---|---|---|---|---|---|

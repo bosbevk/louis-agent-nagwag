@@ -9,8 +9,11 @@
 
 > **Revision C.** The electronics reviewer found the circuit of revision A sound, and its parts may be bought on
 > Louis's word. **He has passed it for building, and for power with no motor joined. No motor is joined until C1 to C7 have
-> passed, C6a among them, and turning one waits for Louis's word that day.** He approved record 0004's new words for the switch's
-> time on 22 December 2026, and that is no yes to powering a motor. Nothing here has been built or measured.
+> passed, C6a among them, and turning one waits for Louis's word that day.** Record 0004 says that the switch opens
+> "within about half a second", and the drawn circuit, about 0.6 s in the middle and 0.92 s at the extremes, doesn't fit
+> those words. One second is proposed. He said yes to it on 22 December 2026, before
+> [the heat](../records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) was corrected, and he is asked again on 23 December.
+> **No motor is joined before he has answered.** Nothing here has been built or measured.
 
 The head's driver taps GPIO8 at the end of every pass of its loop. Each tap restarts a timer. While the timer runs, the
 motors have power. When the taps stop, because the program died, hung or lost its Pi, the timer runs out in about half a
@@ -179,7 +182,8 @@ one in the wrong row, and read again. Still wrong: stop and ask. Don't go on.
    isn't used. Read the letters on C3 and C6, and the print on D1 and D2.
 4. **Build the switch board** from the two tables, all but **the chip**, R14 and R15. No wire leaves the board yet. Keep the
    middle of rows 5 to 12 clear, since the chip goes there in step 7. The three wires that cross it, right 5 and right 10 to
-   left red and left 10 to right 17, are jumper wires laid round that place.
+   left red and left 10 to right 17, are jumper wires laid round that place. R3 and R4 each keep their own two holes. **One trap:**
+   don't move both resistors into a screw terminal with one wire. If that wire came loose, the switch would stay shut.
 5. **The diodes, with the meter on its diode mark.** The chip isn't in yet, because it would hide D4. This is the
    only time a meter can see D2 the wrong way round, because R14 hides it later.
 
@@ -310,6 +314,9 @@ as well.
 1. Stop the service.
 2. **Watch the LED go dark within 1 s.**
 3. Only then take the 24 V out of the wall.
+
+Once a motor's signal wire is on the Pi, [the kit's stage 3](../bench-motor-kit.md#stage-3-the-ser0047s-on-the-device-service) also
+says how long the 24 V may stay in, and when both probes are read after the stop, after C9's pulled plugs too.
 
 A switch that is stuck closed looks just like a good one while the driver taps, and this is the one moment that shows it. If the
 LED stays lit, pull the 24 V at once. Nothing runs again until the switch is mended and C1 to C7 have passed once more.

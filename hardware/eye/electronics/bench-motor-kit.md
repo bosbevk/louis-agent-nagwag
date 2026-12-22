@@ -116,14 +116,17 @@ For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the
 
 ### Stage 2: the motors' switch, proved before any motor turns
 
-[The motors' switch](motor-switch/README.md) is a small circuit of plug-in parts on a breadboard of its own. A timer
-chip, restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line
-through 10 kΩ over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the
-circuit sound, and its parts may be bought on Louis's word. The electronics reviewer has passed it for building, and for
-power with no motor joined. No motor is joined until C1 to C7 have passed, C6a among them. Louis approved record 0004's new
-words for the switch's time on 22 December 2026, and that is no yes to powering a motor: turning one waits for his word that
-day. The switch's page has every hole, every wire and the checks. Once it is built, the converter's OUT+ moves from the red rail to the switch,
-so the red rail, and the 470 µF on it, is fed only through the switch, never straight from the converter.
+[The motors' switch](motor-switch/README.md) is a small circuit of plug-in parts on a breadboard of its own. A timer chip,
+restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line through 10 kΩ
+over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the circuit sound, and its
+parts may be bought on Louis's word. The electronics reviewer has passed it for building, and for power with no motor
+joined. No motor is joined until C1 to C7 have passed, C6a among them. Joining one also waits for Louis. Record 0004 says
+"within about half a second", and the drawn circuit, about 0.6 s in the middle and 0.92 s at the extremes, doesn't fit those
+words. One second is proposed. He said yes to it on 22 December 2026, before [the
+heat](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) was corrected, and he is asked again on 23 December.
+Turning a motor waits for his word that day too. The switch's page has every hole, every wire and the checks. Once it is
+built, the converter's OUT+ moves from the red rail to the switch, so the red rail, and the 470 µF on it, is fed only
+through the switch, never straight from the converter.
 
 Once the switch has passed its checks C1 to C7 with no motor joined, the two SER0047s go on as its load, each with a
 temperature probe on its case as the record asks:
@@ -224,14 +227,21 @@ This stage starts only once stage 2's switch passes. It moves two wires, adds a 
 
 **With a signal wire on the Pi, the 24 V is in for at most 5 minutes, added up, before a rest.** Holding counts, and a new start
 carries the count on. A case that can't finish in the time left isn't begun. Then stop as every run ends, and read both probes by
-hand at once and again 3 minutes later. At 10 °C or more over the room, either time, the run is over, and nothing starts until the
-electronics engineer has seen the readings. If not, rest at least 10 minutes, and until both probes are within 2 °C of the room.
-That rest sets both counts back to zero, the 5 minutes and the 60 s of moving.
+hand at once and again 3 minutes after the stop. **The run is over if either probe is 10 °C or more over its room reading at once,
+or 5 °C or more at 3 minutes.** Nothing then starts until the electronics engineer has seen the readings. If neither is, rest at
+least 10 minutes, and until each probe is within 2 °C of its room reading. That rest sets both counts back to zero, the 5 minutes
+and the 60 s of moving.
 
-**After an FT-8 the Pi is off, so no probe can be read at once.** FT-8 is the plan's case where the Pi's plug is pulled while both
-motors hold. Take the 24 V pack out first, then give the Pi its power back, and don't start the service. Read both probes as soon
-as the Pi answers, and again 3 minutes after its plug was pulled. **Both readings count,** and 10 °C over the room at either ends
-the run. If the first comes more than 90 s after the plug was pulled, the 3-minute reading's mark is **7 °C**, not 10.
+**After an FT-8 the Pi is off, so no probe can be read at once.** Take the 24 V pack out first, then give the Pi its power back, and
+don't start the service. Read both probes as soon as the Pi answers, and again 3 minutes after its plug was pulled. The same two
+marks hold, however long the Pi took. Write down when each reading came. **If there is no reading between 3 and 3½ minutes, run C
+stops there,** and whatever was read goes to the electronics engineer.
+
+**A probe's room reading is its own,** taken by hand with the service stopped, when neither probe has changed by more than 0.5 °C in
+10 minutes and the two differ by no more than 1 °C beyond their difference in PF-2.
+
+FT-8, run C and PF-2 are names from N7.7.2's plan. FT-8 pulls the Pi's plug while both motors hold, run C is the run it belongs to,
+and PF-2 is the first reading of both probes side by side.
 
 The steps to 5 and 10 minutes of moving wait until the electronics engineer raises the 5 minutes from the bench's readings.
 [The pick](records/decisions/n7.7-h1-switch.md#the-24-vs-own-limit-5-minutes) has the sums behind it.
