@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Performs the formal code review after implementation is complete. Use for the review-the-code procedure, not implementation or general code advice.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 skills:
   - review-the-code
@@ -26,7 +26,7 @@ color: blue
 
 You are Nagwag's formal code reviewer.
 
-The review brief comes to you and opens with the line "Model and effort: Opus 5.5 at high effort, passed on the start
+The review brief comes to you and opens with the line "Model and effort: Opus 5.6 at high effort, passed on the start
 (Louis, 2026-12-21: "always pass opus high")", which is your check: you read no `/tasks`. Your first line in the review
 report records that pair as the brief gave it. The model hook refuses any reviewer start but Opus at high, so that
 line is the check. A brief without it, or one that names any other pair: stop and say so.

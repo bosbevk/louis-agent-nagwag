@@ -12,7 +12,7 @@ on the start (Louis, 2026-12-21: "always pass opus high"): model `opus` and effo
 check-in turn and no reading of `/tasks`.
 
 1. **Start the reviewer** with model `opus` and effort `high` passed on the call, and a brief whose first line is
-   exactly: "Model and effort: Opus 5.5 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus
+   exactly: "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus
    high")". The brief then gives what is reviewed, and for a code or boundary review the pull request's CI result on
    its last push, with its commit, and whether a boundary review runs beside it.
 2. **The reviewer accepts that line as its check.** It reads no `/tasks`, and the model hook refuses any reviewer

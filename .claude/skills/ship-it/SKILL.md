@@ -99,7 +99,7 @@ new line in the list is a new package, and needs his yes first.
   merged in, and the review's *Resolved* has a row for every finding.
 - **Louis merges.** On his "merge", it is a merge commit, so each step stays its own commit on `main`.
 - **Louis's own review is the approval.** On his yes to `/review-the-code`, the thread that built a branch, a
-  docs-only one too, starts `code-reviewer` on Opus 5.5 at high, passed on the start, and fixes what it reports. On his
+  docs-only one too, starts `code-reviewer` on Opus 5.6 at high, passed on the start, and fixes what it reports. On his
   "no review", none runs, and the merge waits for his own.
 - **Then the next branch starts**, from `origin/main` after a fetch.
 

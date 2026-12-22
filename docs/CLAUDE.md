@@ -179,7 +179,7 @@ Use [the index](../.claude/README.md) for scoped rules.
 | Write | A doc is written, rewritten or reviewed for how it reads | `/write-the-docs` |
 | Write | A doc is checked claim by claim against the code, a test or the bench | `/check-a-doc` |
 | Write | A picture in the docs is drawn or changed from its JSON, with Nagwag's own tool | `/draw-a-diagram` |
-| Ship | Code is reviewed against Nagwag's rules and records before a merge, on Opus 5.5 at high | `/review-the-code` |
+| Ship | Code is reviewed against Nagwag's rules and records before a merge, on Opus 5.6 at high | `/review-the-code` |
 | Ship | A change that reaches the siren, a relay, the armed state, a key or a tool is followed across every layer | `/review-a-boundary` |
 | Ship | A pull request's title and body are written, and it is opened | `/open-a-pull-request` |
 | Ship | A commit, a push or a merge, on Louis's word, authored as him | `/ship-it` |

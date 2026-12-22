@@ -150,7 +150,7 @@ limits*, and *Could not check*.
 
 ## Checks before it is shown
 
-- The first line names Opus 5.5 at high, as the brief's first line gave it.
+- The first line names Opus 5.6 at high, as the brief's first line gave it.
 - No secret's value anywhere in it, nothing changed to gather it, and nothing tried on a real siren, relay, camera,
   lamp or armed state.
 - Every confirmed finding has its evidence; every other is marked a hypothesis.

@@ -26,7 +26,7 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    required skill and evidence to return. Provide only the context needed. Specialists report to this session.
    Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:
    "always pass opus high"). Every brief's first line names the model and the effort, and why; a reviewer's is
-   "Model and effort: Opus 5.5 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
+   "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
    and the model hook refuses a reviewer started on any other pair. A
    review brief also gives the pull request's CI result on its last push, and whether a boundary review runs
    beside it. Ask

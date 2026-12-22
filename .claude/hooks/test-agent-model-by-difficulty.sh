@@ -24,7 +24,7 @@ show_errors() {
 trap 'show_errors' EXIT
 exec 3>&2 2>"$errors"
 
-pairs_words='Give it no model and no effort, for its own Opus 5.5 at high, or model "sonnet" with effort "medium".'
+pairs_words='Give it no model and no effort, for its own Opus 5.6 at high, or model "sonnet" with effort "medium".'
 owner_pairs_words='Give it model "opus" with effort "high", or model "sonnet" with effort "medium", since its own file pins neither.'
 reviewer_pairs_words='Give it model "opus" with effort "high", since the session'"'"'s effort can beat its own file'"'"'s pin.'
 fable_words="Fable runs only on Louis's word, and Louis starts it himself."
@@ -34,7 +34,7 @@ fable_words="Fable runs only on Louis's word, and Louis starts it himself."
 owners="product-manager systems-architect software-architect software-engineer ai-engineer test-engineer
 technical-writer electronics-engineer mechanical-engineer embedded-engineer field-engineer"
 
-# The five reviewers, whose own files pin Opus 5.5 at high, a pin the session's effort can beat.
+# The five reviewers, whose own files pin Opus 5.6 at high, a pin the session's effort can beat.
 reviewers="code-reviewer boundary-reviewer plan-reviewer mechanical-reviewer electronics-reviewer"
 
 # A start as Claude Code hands it over: the session's own effort at the top, then the Agent tool's input. A field
@@ -79,7 +79,7 @@ reviewer() {
         "one pair"
 }
 
-# The two pairs the investigator starts on: its own Opus 5.5 at high, and Sonnet at medium.
+# The two pairs the investigator starts on: its own Opus 5.6 at high, and Sonnet at medium.
 expect 0 investigator - -
 expect 0 investigator sonnet medium
 
@@ -101,7 +101,7 @@ expect 2 investigator - high 'this start gives no model and effort "high"'
 expect 2 investigator Sonnet medium 'this start gives model "Sonnet" and effort "medium"'
 expect 2 investigator sonnet Medium 'this start gives model "sonnet" and effort "Medium"'
 expect 2 investigator claude-sonnet-4-6 medium 'this start gives model "claude-sonnet-4-6" and effort "medium"'
-expect 2 investigator claude-opus-5-5 high 'this start gives model "claude-opus-5-5" and effort "high"'
+expect 2 investigator claude-opus-5-6 high 'this start gives model "claude-opus-5-6" and effort "high"'
 expect 2 investigator inherit - 'this start gives model "inherit" and no effort'
 expect 2 investigator '' - 'this start gives model "" and no effort'
 
@@ -168,7 +168,7 @@ for name in technical-writer embedded-engineer; do
     owner 2 "$name" fable high 'this start gives model "fable" and effort "high"'
     owner 2 "$name" Opus high 'this start gives model "Opus" and effort "high"'
     owner 2 "$name" opus High 'this start gives model "opus" and effort "High"'
-    owner 2 "$name" claude-opus-5-5 high 'this start gives model "claude-opus-5-5" and effort "high"'
+    owner 2 "$name" claude-opus-5-6 high 'this start gives model "claude-opus-5-6" and effort "high"'
     owner 2 "$name" claude-sonnet-4-6 medium 'this start gives model "claude-sonnet-4-6" and effort "medium"'
     owner 2 "$name" inherit high 'this start gives model "inherit" and effort "high"'
 done
@@ -204,7 +204,7 @@ for name in $reviewers; do
     reviewer 2 "$name" - - 'this start gives no model and no effort'
     reviewer 2 "$name" opus medium 'this start gives model "opus" and effort "medium"'
     reviewer 2 "$name" sonnet medium 'this start gives model "sonnet" and effort "medium"'
-    reviewer 2 "$name" claude-opus-5-5 high 'this start gives model "claude-opus-5-5" and effort "high"'
+    reviewer 2 "$name" claude-opus-5-6 high 'this start gives model "claude-opus-5-6" and effort "high"'
     reviewer 2 "$name" opus - 'this start gives model "opus" and no effort'
     reviewer 2 "$name" - high 'this start gives no model and effort "high"'
     reviewer 2 "$name" fable - 'this start gives model "fable" and no effort'
