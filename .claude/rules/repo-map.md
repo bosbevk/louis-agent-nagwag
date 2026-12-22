@@ -162,7 +162,8 @@ hardware/                      # a folder for each device, eye/ today, a pipe 12
                                # cut files, docs and assembly guide kept as a record; and, beside eye/,
                                # pictures/ (concepts of earlier designs, among them the flat disc, and the
                                # measured layout), print/ and scripts/, the first housing's files and the
-                               # old Python, kept only as a record, written by nobody
+                               # old Python, kept only as a record, written by nobody. eye/ also holds motor-bench-holder/
+                               # and motor-probe-clip/ (two bench prints) and electronics/motor-switch/ (the motors' switch)
 film/                          # the product film's script, its pages and the scripts that record and cut it
 .claude/                       # rules/ (this map), skills/, agents/ (the craft builders: software
                                # engineer, technical writer, mechanical and electronics
