@@ -562,8 +562,10 @@ is killed and really gone. No test runs the real utility, which waits for the be
 tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
 One of the rules in `Nagwag.Rules.Tests` holds up what the device says of itself. The service tells a real driver from a
-pretend one by the project it lives in, so `DriverPlacementTests` holds that every part's driver lives in the contract,
-the drivers or the pretend devices, and that the lights' hardware is pretend. A driver written anywhere else would count
-as pretend.
+pretend one by the project it lives in, so `DriverPlacementTests` holds that every part's driver lives in the
+drivers or the pretend devices, that the contract holds only the parts' interfaces, and that the lights' hardware is
+pretend. A driver written anywhere else, in the contract too, would count as pretend. The case for the contract puts the
+tests' own project in the contract's place, since the contract can't keep a stray driver just to be caught. So it shows
+that a class there is named and an interface isn't, and the rule read over `src/` holds the contract itself.
 
 The other projects get theirs as their parts fill them.

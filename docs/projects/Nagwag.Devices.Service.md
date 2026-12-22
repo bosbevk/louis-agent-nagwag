@@ -80,11 +80,12 @@ it is pretend.
 
 The builder knows a real driver by the project it is from, so one written anywhere else would pass for pretend.
 `DriverPlacementTests`, in `tests/Nagwag.Rules.Tests`, closes that gap. It reads every compiled type in `src/` and
-fails when one that is a part of the device, a driver or an interface of its own for one, lives outside the contract,
-the drivers and the pretend devices. It works the parts out from the contract, each interface that reports a health and
-does more, so a new part is held the day it is added. It also fails the day any hardware for the lights' driver lives
-outside the pretend devices, since the lights are let off only until then. What it can't see is a real driver written
-inside the pretend devices' own project, so a review looks for that.
+fails when one that is a part of the device, a driver or an interface of its own for one, lives outside the drivers and
+the pretend devices. The contract may hold a part's interface, but never a driver: a class there would pass for pretend
+too. It works the parts out from the contract, each interface that reports a health and does more, so a new part is held
+the day it is added. It also fails the day any hardware for the lights' driver lives outside the pretend devices, since
+the lights are let off only until then. What it can't see is a real driver written inside the pretend devices' own
+project, so a review looks for that.
 
 A real driver chosen never falls back to its twin. One whose lines or port fail leaves the radar and the heat sensor
 down and the device in Fault, and a camera whose first still fails leaves its module down for that reason. The real

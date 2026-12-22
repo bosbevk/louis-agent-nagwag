@@ -39,10 +39,12 @@ public sealed class DriverPlacementTests
     /// <summary>The pretend devices' project.</summary>
     private static readonly Assembly Emulators = typeof(PretendCamera).Assembly;
 
-    /// <summary>No type outside the contract, the drivers and the pretend devices is a part of the device.</summary>
+    /// <summary>
+    /// Every part's driver in src/ is with the real ones or the pretend ones, and the contract holds interfaces alone.
+    /// </summary>
     [Test]
     public void EveryPartsDriver_LivesInTheDriversOrTheEmulators() =>
-        Assert.That(PartsOutsideTheirProjects(SourceTypes()), Is.Empty, PartHint);
+        Assert.That(PartsOutsideTheirProjects(SourceTypes(), Contract), Is.Empty, PartHint);
 
     /// <summary>Every hardware the lights' driver can run on is a pretend one.</summary>
     [Test]
@@ -60,10 +62,23 @@ public sealed class DriverPlacementTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(PartsOutsideTheirProjects(planted),
+            Assert.That(PartsOutsideTheirProjects(planted, Contract),
                 Is.EquivalentTo(new[] { typeof(StraySpeaker), typeof(IStrayCamera) }));
             Assert.That(LightsHardwareThatIsNotPretend(planted), Is.EqualTo(new[] { typeof(StrayLightsHardware) }));
         });
+    }
+
+    /// <summary>
+    /// A driver written in the contract's project is named, and an interface there isn't. This project stands in for
+    /// the contract's, which can't keep a stray of its own.
+    /// </summary>
+    [Test]
+    public void ADriverWrittenInTheContract_IsNamed_AndAnInterfaceThereIsNot()
+    {
+        var standIn = typeof(DriverPlacementTests).Assembly;
+
+        Assert.That(PartsOutsideTheirProjects(standIn.GetTypes(), standIn),
+            Is.EqualTo(new[] { typeof(StraySpeaker) }));
     }
 
     /// <summary>
@@ -89,10 +104,14 @@ public sealed class DriverPlacementTests
         });
     }
 
-    /// <summary>The parts' drivers among these types that live in none of the three projects they may.</summary>
-    private static List<Type> PartsOutsideTheirProjects(IEnumerable<Type> types) =>
+    /// <summary>
+    /// The parts among these types that live where they mayn't, given the project that holds the contract. A driver
+    /// may live with the real ones or the pretend ones, and an interface in the contract too.
+    /// </summary>
+    private static List<Type> PartsOutsideTheirProjects(IEnumerable<Type> types, Assembly contract) =>
         TypesTaking(PartInterfaces(), types)
-            .Where(type => type.Assembly != Contract && type.Assembly != Drivers && type.Assembly != Emulators)
+            .Where(type => type.Assembly != Drivers && type.Assembly != Emulators)
+            .Where(type => type.Assembly != contract || !type.IsInterface)
             .ToList();
 
     /// <summary>The lights' hardware among these types that lives outside the pretend devices.</summary>
