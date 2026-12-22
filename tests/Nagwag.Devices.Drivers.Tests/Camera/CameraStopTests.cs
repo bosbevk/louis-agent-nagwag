@@ -1,0 +1,176 @@
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Notes;
+
+namespace Nagwag.Devices.Drivers.Tests.Camera;
+
+/// <summary>
+/// The camera driver's stop over the pretend hardware, its deadline on the fake clock: it calls off a still in flight
+/// and waits for its child to be gone, a child it can't see gone is the module's fault, and nothing is taken after.
+/// </summary>
+public sealed class CameraStopTests
+{
+    /// <summary>How long the stop is given, on the bench's clock.</summary>
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// A stop while a still is taken calls it off, and ends well once its child is reaped, inside its deadline, with
+    /// the capture ending as a cancellation.
+    /// </summary>
+    [Test]
+    public async Task AStopMidCapture_ReapsTheChild_WithinItsDeadline()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        var held = bench.Hardware.Hold();
+        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        await CameraBench.ReachedAsync(held);
+        using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
+
+        var stop = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(deadline.Token));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(stop, Is.Null);
+            Assert.That(deadline.IsCancellationRequested, Is.False);
+            Assert.That(await CameraBench.OutcomeOfAsync(capture), Is.InstanceOf<OperationCanceledException>());
+        });
+    }
+
+    /// <summary>
+    /// A stop whose child won't end waits until its deadline and no longer, then fails as the module's hardware fault,
+    /// and the module's health says so.
+    /// </summary>
+    [Test]
+    public async Task AStopWhoseChildCannotBeReaped_EndsAtItsDeadline_WithTheModuleDown()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        var held = bench.Hardware.HoldPastItsCallOff();
+        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        await CameraBench.ReachedAsync(held);
+        using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
+        var stopping = bench.Driver.StopAsync(deadline.Token);
+        var waitedBeforeTheDeadline = await CameraBench.IsStillWaitingAsync(stopping);
+
+        bench.Clock.Advance(Deadline);
+        var stop = await CameraBench.OutcomeOfAsync(stopping);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(waitedBeforeTheDeadline, Is.True);
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason,
+                Is.EqualTo(PartReason.HardwareFault));
+        });
+        held.Fail(CameraCause.Unreapable);
+        await CameraBench.OutcomeOfAsync(capture);
+    }
+
+    /// <summary>A stop that reaches its deadline with a still's child not seen gone notes it, once.</summary>
+    [Test]
+    public async Task AStopPastItsDeadline_NotesChildOutlivedStop()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        var held = bench.Hardware.HoldPastItsCallOff();
+        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        await CameraBench.ReachedAsync(held);
+        using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
+        var stopping = bench.Driver.StopAsync(deadline.Token);
+
+        bench.Clock.Advance(Deadline);
+        await CameraBench.OutcomeOfAsync(stopping);
+
+        Assert.That(bench.Journal.Notes.Where(note => note.Finding == CameraFinding.ChildOutlivedStop),
+            Is.EqualTo(new[] { new CameraNote(DevicePart.CameraModule, CameraFinding.ChildOutlivedStop) }));
+        held.Fail(CameraCause.Unreapable);
+        await CameraBench.OutcomeOfAsync(capture);
+    }
+
+    /// <summary>A stop holds the module locked out even once a failure's hold-off has ended.</summary>
+    [Test]
+    public async Task TheStop_OutranksTheHoldOffsEnd()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        bench.Hardware.Fail(CameraCause.ExitFailed);
+        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        await bench.Driver.StopAsync(CancellationToken.None);
+
+        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
+
+        Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason,
+            Is.EqualTo(PartReason.ProtectionLockout));
+    }
+
+    /// <summary>
+    /// A stop whose port says the child couldn't be reaped fails as the module's hardware fault at once, before its
+    /// deadline.
+    /// </summary>
+    [Test]
+    public async Task AStopWhosePortSaysUnreapable_FailsAsTheModule_BeforeItsDeadline()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        var held = bench.Hardware.HoldPastItsCallOff();
+        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        await CameraBench.ReachedAsync(held);
+        using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
+        var stopping = bench.Driver.StopAsync(deadline.Token);
+
+        held.Fail(CameraCause.Unreapable);
+        var stop = await CameraBench.OutcomeOfAsync(stopping);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(deadline.IsCancellationRequested, Is.False);
+            Assert.That(await CameraBench.OutcomeOfAsync(capture),
+                CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+        });
+    }
+
+    /// <summary>
+    /// A second stop does nothing more: it neither waits for the child the first couldn't reap nor fails again.
+    /// </summary>
+    [Test]
+    public async Task ASecondStop_DoesNothingMore()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        var held = bench.Hardware.HoldPastItsCallOff();
+        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        await CameraBench.ReachedAsync(held);
+        using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
+        var first = bench.Driver.StopAsync(deadline.Token);
+        bench.Clock.Advance(Deadline);
+        await CameraBench.OutcomeOfAsync(first);
+
+        var second = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(second, Is.Null);
+            Assert.That(capture.IsCompleted, Is.False);
+            Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(2));
+        });
+        held.Fail(CameraCause.Unreapable);
+        await CameraBench.OutcomeOfAsync(capture);
+    }
+
+    /// <summary>
+    /// After a stop, a capture and a scene read are refused as the module locked out by the stop, and take no still.
+    /// </summary>
+    [Test]
+    public async Task ACaptureAfterAStop_IsRefused_AndTakesNoStill()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        await bench.Driver.StopAsync(CancellationToken.None);
+
+        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.ProtectionLockout));
+            Assert.That(scene, CameraBench.FailedAsTheModule(PartReason.ProtectionLockout));
+            Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(1));
+        });
+    }
+}

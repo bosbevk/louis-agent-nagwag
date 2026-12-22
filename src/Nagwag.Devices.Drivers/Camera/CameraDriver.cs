@@ -1,0 +1,224 @@
+using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Qualification;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Notes;
+
+namespace Nagwag.Devices.Drivers.Camera;
+
+/// <summary>
+/// The camera module on a head with no motor: stills through the camera's port, taken only once a still at the start
+/// has proved the module, and a head that stays at home. A failed still holds the module down for a while, and its
+/// stop calls off a still in flight and waits, within its deadline, for the child behind it to be gone.
+/// </summary>
+/// <remarks>
+/// Ports and Adapters: the driver is written once over <see cref="ICameraHardware"/>, so the pretend hardware and the
+/// still utility on the board run the very same code, and a port's failure reaches the device as the module's fault.
+/// </remarks>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+public sealed class CameraDriver : ICamera, IQualifies
+{
+    /// <summary>A head with no motor can face only its home.</summary>
+    private static readonly AimReach HomeAlone = new(new AngleRange(0, 0), new AngleRange(0, 0));
+
+    /// <summary>The head's health while it has no motor to turn it.</summary>
+    private static readonly PartHealth HeadWithoutMotor =
+        new(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault);
+
+    private readonly CancellationTokenSource _stopping = new();
+    private readonly CameraModuleState _state;
+    private readonly ICameraHardware _hardware;
+    private readonly ICameraJournal _journal;
+    private readonly TimeProvider _clock;
+
+    /// <summary>A driver over this camera hardware, noting what it finds here and timing by this clock.</summary>
+    public CameraDriver(ICameraHardware hardware, ICameraJournal journal, TimeProvider clock)
+    {
+        _state = new CameraModuleState(clock);
+        _hardware = hardware;
+        _journal = journal;
+        _clock = clock;
+    }
+
+    /// <summary>The head never moves, so it always faces home.</summary>
+    public AimAngles Aim => AimAngles.Home;
+
+    /// <summary>Home alone, on both axes.</summary>
+    public AimReach Reach => HomeAlone;
+
+    /// <summary>
+    /// Takes one still and lets it go, proving the module; a still that fails leaves the module down for its reason
+    /// until the device starts again.
+    /// </summary>
+    public async Task QualifyAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Said once a start, before the still, so the log tells why the head refuses whether or not the still works.
+        Note(new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor));
+        await TakeStillAsync(cancellationToken);
+
+        // A still that came back after the caller gave up counts for nothing, so no capture is let in on it.
+        cancellationToken.ThrowIfCancellationRequested();
+        _state.MarkQualified();
+    }
+
+    /// <inheritdoc />
+    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _state.ThrowUnlessOk();
+        var before = _clock.GetUtcNow();
+        var still = await TakeStillAsync(cancellationToken);
+
+        // A caller who gave up while the still was taken gets no picture, and nothing is noted of its time.
+        cancellationToken.ThrowIfCancellationRequested();
+        var after = _clock.GetUtcNow();
+        return new CameraFrame(still.Jpeg, StampOf(still.SensorTimeUtc, before, after));
+    }
+
+    /// <summary>
+    /// Takes one still, as a capture does, and answers that it can't judge it: no way of judging this camera's frames
+    /// has been measured, so a level is never guessed.
+    /// </summary>
+    public async Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _state.ThrowUnlessOk();
+        await TakeStillAsync(cancellationToken);
+        return SceneLight.Unknown;
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+            return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
+
+        IReadOnlyList<PartHealth> health = [_state.Health(), HeadWithoutMotor];
+        return Task.FromResult(health);
+    }
+
+    /// <summary>
+    /// The head has no motor and stays at home, so every aim fails as its hardware fault, as its health says.
+    /// </summary>
+    public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+            return Task.FromCanceled(cancellationToken);
+
+        // Before the reach is asked, as for any head that can't move, so even home is never said to be reached.
+        return Task.FromException(new PartFailedException(DevicePart.HeadPosition, PartReason.HardwareFault));
+    }
+
+    /// <summary>
+    /// Refuses every still from now on, calls off any still in flight and waits, until its deadline, for its child to
+    /// be gone; a child it can't see gone fails the stop as the module's hardware fault. A second stop does nothing.
+    /// </summary>
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        if (_state.TakeTheStop() is not { } inFlight)
+            return;
+
+        await _stopping.CancelAsync();
+        if (await AllGoneAsync(inFlight, cancellationToken))
+            return;
+
+        _state.MarkUnreaped();
+        Note(new CameraNote(DevicePart.CameraModule, CameraFinding.ChildOutlivedStop));
+        throw new PartFailedException(DevicePart.CameraModule, PartReason.HardwareFault);
+    }
+
+    /// <summary>
+    /// Takes one still through the port, called off by the caller or the stop, and keeps what it shows of the module;
+    /// a failure the port names reaches the caller as the module's fault.
+    /// </summary>
+    private async Task<CameraStill> TakeStillAsync(CancellationToken cancellationToken)
+    {
+        var gone = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _state.Enter(gone.Task);
+        var childGone = true;
+        try
+        {
+            using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
+            var still = await _hardware.CaptureStillAsync(bounded.Token);
+            if (_state.KeepStill())
+                Note(new CameraNote(DevicePart.CameraModule, CameraFinding.ModuleProvedAgain));
+            return still;
+        }
+        catch (CaptureFailedException failed)
+        {
+            // Kept, then noted, then thrown, so a journal that goes wrong can never stand in for the failure.
+            childGone = failed.Cause != CameraCause.Unreapable;
+            _state.KeepFailure(failed.Reason);
+            Note(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, failed));
+            throw new PartFailedException(DevicePart.CameraModule, failed.Reason, failed.Detail);
+        }
+        finally
+        {
+            _state.Leave(gone.Task);
+            gone.SetResult(childGone);
+        }
+    }
+
+    /// <summary>
+    /// When the picture was taken: the sensor's own time when it falls within the call, else the reading before the
+    /// still, the earliest the exposure could be, noting why.
+    /// </summary>
+    private DateTimeOffset StampOf(DateTimeOffset? sensorTime, DateTimeOffset before, DateTimeOffset after)
+    {
+        // The reading after is always late, by the encode, the write and the exit, so it is never the stamp; the one
+        // before errs early, which makes movement after the picture a new event rather than one it covered.
+        if (sensorTime is not { } exposed)
+            return MissingSensorTime(before);
+        if (exposed < before || exposed > after)
+            return OutsideTheCall(exposed, before);
+
+        _state.MarkSensorTimeSeen();
+        return exposed;
+    }
+
+    /// <summary>The reading before the still, noting the sensor time only when it has just gone missing.</summary>
+    private DateTimeOffset MissingSensorTime(DateTimeOffset before)
+    {
+        if (_state.TakeMissingSensorTime())
+            Note(new CameraNote(DevicePart.CameraModule, CameraFinding.SensorTimeMissing));
+        return before;
+    }
+
+    /// <summary>The reading before the still, noting the sensor time that fell outside the call, every time.</summary>
+    private DateTimeOffset OutsideTheCall(DateTimeOffset exposed, DateTimeOffset before)
+    {
+        Note(new CameraNote(DevicePart.CameraModule, CameraFinding.SensorTimeOutsideCall, SensorTimeUtc: exposed));
+        return before;
+    }
+
+    /// <summary>Sends the journal a note, outside the state's lock; what the journal does wrong is its own.</summary>
+    private void Note(CameraNote note)
+    {
+        try
+        {
+            _journal.Write(note);
+        }
+        catch (Exception)
+        {
+            // The journal is the program's; a failure to write a note never changes what the camera does.
+        }
+    }
+
+    /// <summary>Whether every still in flight ended with its child gone before the deadline.</summary>
+    private static async Task<bool> AllGoneAsync(Task<bool[]> inFlight, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var gone = await inFlight.WaitAsync(cancellationToken);
+            return gone.All(childGone => childGone);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The deadline came first: the child may still hold the camera, so it is never taken as gone.
+            return false;
+        }
+    }
+}

@@ -208,6 +208,25 @@ After `HoldReads`, a read blocks its thread, as a pin that never answers, until 
 waiting there. `Reads` counts every read that ended, the failed ones included, so a test can wait for the driver's loop
 to have read it.
 
+### 11. The camera's hardware, under the real driver
+
+The camera can be pretended one level lower as well, at its port. The camera's driver in
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) takes its stills through a small port, so `PretendCameraHardware`,
+in `Camera/`, fills that port, and the driver runs over it unchanged before the camera is on the bench. Each still it
+gives is a copy of the first of the pretend camera's night pictures, by name, which the caller owns. It carries no
+sensor time, unless a test sets one with `SetSensorTime` for the stills after it, so a test can stage a time inside
+the call, outside it or missing. The real driver holds a failed still's module down for a hold-off, and the pretend
+camera of part 1 has none, which is one of the differences between the two. A still asked
+with a token already cancelled starts nothing, as the real port's doesn't, and `StillsStarted` counts the ones that
+started. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work
+again.
+
+`Hold` makes the next still wait until the test ends it, with the still by `Release` or a failure by `Fail`. Called
+off while it waits, it ends at once as a cancellation, as a child that was killed and reaped does. `HoldPastItsCallOff`
+waits for the test whatever its call-off, as a child stuck in the kernel would, so a test can stage a still that comes
+back after its call-off, or a child the port says it couldn't reap. A second hold before the first is reached is
+refused. The pretend camera itself, in part 1, stays the camera the device service fits today.
+
 ## Structure
 
 This is the place to look things up.
@@ -231,6 +250,8 @@ This is the place to look things up.
 | `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `Limits`, the drivers' `LightsLimits.Provisional` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
+| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted` |
+| `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
 
 ## Configuration
 
@@ -308,10 +329,16 @@ alone. It is split into three generic fixtures, because not every camera can do 
 a rig in the role it needs. The rigs, in `Camera/Rigs/`, say which roles they can play. An `ICameraRig` gives the
 camera, the clock it stamps its pictures with, and the light of the scene in front of it. An `ICameraFaultRig` can also
 make the camera module stop giving frames. An `IAimMountRig` gives a mount with a head that turns, which it can make
-fail or lose where it is. A rig is listed only on the fixtures it can serve, so no case is ever skipped. Today there is
-one rig, `PretendCameraRig`: the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15
+fail or lose where it is. A rig is listed only on the fixtures it can serve, so no case is ever skipped. There are two
+rigs. `PretendCameraRig` is the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15
 UTC on 6 December 2026. It plays every role, failing its module as not answering, its head as a hardware fault and its
-position as lost, each through the health a test sets.
+position as lost, each through the health a test sets. `CameraDriverRig` is the real camera driver from
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) over `PretendCameraHardware`, qualified as the device service
+qualifies it, on a clock fixed at 21:00 UTC on 22 December 2026, with a journal nobody reads, since the contract asks
+nothing of what the driver notes. It judges no scene, so its scene is `Unknown`, and it fails its module as a port
+that stopped answering in time. Its head has no motor, so it is a camera rig and a fault rig, but never an aim rig.
+Only the clock's time of day is fixed: its monotonic clock runs in real time, so the driver's hold-off after a failed
+still would pass there in real time, and the fault contract reads the module's health at once, well inside it.
 
 `CameraContract` holds, for every camera, that a capture answers within ten seconds, the start's qualification
 deadline by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's

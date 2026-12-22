@@ -8,9 +8,11 @@ namespace Nagwag.Devices.Emulators.Tests.Camera.Contract;
 /// <summary>
 /// What every camera keeps, whatever its head: a whole JPEG in time, stamped within the call, nothing taken for a
 /// caller that gave up and still taking after, the scene judged as it is, and health for its own parts in order,
-/// saying nothing only the device may say. It runs on the pretend camera; a real driver joins as another rig.
+/// saying nothing only the device may say. It runs on the pretend camera and on the real driver over the pretend
+/// hardware.
 /// </summary>
 [TestFixture(typeof(PretendCameraRig))]
+[TestFixture(typeof(CameraDriverRig))]
 public sealed class CameraContract<TRig> where TRig : ICameraRig, new()
 {
     /// <summary>

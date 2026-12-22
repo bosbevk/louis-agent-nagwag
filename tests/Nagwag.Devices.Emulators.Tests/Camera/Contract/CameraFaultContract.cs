@@ -9,6 +9,7 @@ namespace Nagwag.Devices.Emulators.Tests.Camera.Contract;
 /// stop the module.
 /// </summary>
 [TestFixture(typeof(PretendCameraRig))]
+[TestFixture(typeof(CameraDriverRig))]
 public sealed class CameraFaultContract<TRig> where TRig : ICameraFaultRig, new()
 {
     /// <summary>

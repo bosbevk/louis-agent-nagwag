@@ -29,7 +29,8 @@ lines and the radar's frames all the time, so whoever asks gets an answer from m
 The camera module takes its pictures through a program of Raspberry Pi's, its still utility, which runs as a child
 process of ours for each still. A child that hangs, writes without end or stays behind after a capture would hold the
 camera from the next one, so the library holds the camera's port and its adapter, which bounds each child and sees it
-gone before a capture ends.
+gone before a capture ends. Above that port sits the camera's driver, which lets a capture in only once a still at the
+start has proved the module, and whose stop sees the last child gone before it ends.
 
 Today the library holds the lights' hardware port, its limits and its readings, and the lights' driver,
 `InfraredLightsDriver`, with the history it keeps; the radar's frame reader, `RadarFrameReader`; the presence sensor's
@@ -38,13 +39,14 @@ serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`;
 `PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`; the board's
 real lines on its GPIO pins, `GpioLines`, which fill that port; and the board's real serial port to the radar,
 `SerialRadarPort`, which fills the radar's; and the camera's hardware port, `ICameraHardware`, with its one adapter,
-`RpicamCameraHardware`, over Raspberry Pi's still utility. The story below walks through the port, then the pretend
+`RpicamCameraHardware`, over Raspberry Pi's still utility, and the camera's driver over that port, `CameraDriver`. The
+story below walks through the port, then the pretend
 hardware that fills it and the contract tests every hardware must pass, then the driver: its history on the disk, how
 it qualifies at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the
 trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame reader, the heat
 sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins them, the real
-lines on the board's pins and the real serial port to the radar, and last the camera's port and its adapter. The
-table after them is the place to look things up.
+lines on the board's pins and the real serial port to the radar, and last the camera's port, its adapter and the
+camera's driver. The table after them is the place to look things up.
 
 ## How it works
 
@@ -764,8 +766,9 @@ project takes the package, which `HardwareLibrariesTests` holds as it does for t
 ### 24. The camera's still, one child at a time
 
 The camera module takes its pictures through Raspberry Pi's still utility, and `ICameraHardware`, in
-`Camera/Hardware/`, is everything the rest of the drivers may ask of it: one call, `CaptureJpegAsync`, which takes a
-still and hands back its JPEG's bytes. A capture that fails throws a `CaptureFailedException`. It carries a
+`Camera/Hardware/`, is everything the rest of the drivers may ask of it: one call, `CaptureStillAsync`, which takes a
+still and hands back a `CameraStill`. That holds the JPEG's bytes and, when the sensor said, the moment its first row
+was exposed, in UTC. A capture that fails throws a `CaptureFailedException`. It carries a
 `CameraCause`, a code for why it failed, with what the utility said, which is for the device's own log alone, and it
 knows the health its cause gives the camera module. A capture that can't start, ends badly, finds the camera held or
 can't be reaped gives a hardware fault; a still that is invalid or too big gives bad readings; one out of time gives
@@ -775,7 +778,8 @@ no response.
 utility at its fixed path on the board, `/usr/bin/rpicam-still`. The path is never a setting, since a setting could
 name any program, and the arguments go to the child one by one as data and never through a shell. They ask for no
 preview, the still's size and quality, a settle time or, with none, the first frame, the lens held at a position, by
-default its own hyperfocal one, and the still on standard output. No autofocus cycle is ever asked for.
+default its own hyperfocal one, and the still on standard output, with its metadata after it on the same output as
+text, one name and value a line (`--metadata - --metadata-format txt`). No autofocus cycle is ever asked for.
 
 The adapter's limits are `RpicamLimits`, and no setting reaches them: the heaviest still it will hold, what makes a
 still whole, how much of the utility's errors it keeps, how long a killed child may take to go, and the range each
@@ -783,9 +787,10 @@ working number may be tuned in. `StillSettings` holds those working numbers, and
 the limits when it is made, naming the one it refused. Both sets of numbers are provisional until the bench measures
 the Camera Module 3.
 
-A capture reads the child's still and its errors apart from the wait for its end, so a full pipe never stalls the
-child. The still is read up to its working cap, and as soon as more comes the child is killed. The errors are
-drained to their end by `StderrTail`, which keeps only the last part and counts the rest. All of it runs inside the
+A capture reads the child's output and its errors apart from the wait for its end, so a full pipe never stalls the
+child. Everything on the output, the still and its metadata together, is read up to the still's working cap, and as
+soon as more comes the child is killed. The errors are drained to their end by `StderrTail`, in
+`Camera/Hardware/Rpicam/Output/`, which keeps only the last part and counts the rest. All of it runs inside the
 capture's time, which is longer until the first good still, since that one pays for loading the camera's stack. A
 child that runs past its time or its cap, or whose capture is called off, is killed and waited for within the reap
 bound, and a capture called off throws only once its child is gone. One that can't be reaped is kept, and every
@@ -793,13 +798,81 @@ capture fails as unreapable at once until it is gone, so no second child ever me
 one capture runs at a time, and a second is refused while it runs.
 
 What comes back is judged last. A failing exit code is a held camera when the utility's words say it failed to
-acquire the camera, and an exit failure otherwise. An exit of zero proves nothing until the still itself is checked:
-it must be at least the smallest still's length and start and end as a JPEG does, or the cause is an invalid JPEG.
+acquire the camera, and an exit failure otherwise. An exit of zero proves nothing until the still itself is checked.
+First `StillOutput`, beside `StderrTail`, splits the output at the JPEG's last end marker, `FF D9`: the metadata is
+plain ASCII, which never holds the byte `FF`, so a thumbnail's own end marker inside the JPEG comes earlier and never
+splits it, and output with no end marker at all is kept whole as the JPEG. Only the JPEG part is checked: it must be
+at least the smallest still's length and start and end as a JPEG does, or the cause is an invalid JPEG.
+
+From the text after it, `StillOutput` reads the line that starts `FrameWallClock=`, a whole number of nanoseconds
+since 1970, into a time at offset zero. A line that is missing, empty, signed, spaced, fractional or too big for a
+long, or text after the JPEG that isn't ASCII, gives no time, and the still still comes back: a sensor time never fails
+a capture. It reads with plain string methods, never a regular expression.
 
 The child itself sits behind `IStillChild`, and `ProcessStillChild` is its only real implementation, a thin wrapper
 over a process. So every rule above is tested on a double, among them a child no kill ends and an output that stays
 open after its child has gone. Only this folder, and its two mirrors in the tests, writes the utilities' name,
 `rpicam-`, in a string, which `HardwareLibrariesTests` holds.
+
+### 25. The camera's driver, over its port
+
+`CameraDriver`, in `Camera/`, is the camera the rest of the device sees: it keeps the contract's `ICamera`, as the
+pretend camera does, and proves itself at the start through `IQualifies`. It is written once over `ICameraHardware`,
+so the pretend camera hardware and the still utility on the board run the same driver. What it holds about the module,
+whether it qualified or stopped, the stills in flight, the last failure and when it came, and whether the sensor's
+time was last seen, lives in `CameraModuleState`, beside it, under one lock, and the driver keeps the flow.
+
+Nothing is let in before the module has proved itself. Its qualification first notes that the head has no motor,
+once, before its still, so the log says why the head refuses whether or not the still works. Then it takes one still
+through the port and lets it go. Only a qualification that ends in time lets a capture in: one whose caller gave up
+first takes no still, one called off while its still is taken ends as a cancellation, and a still that comes back only
+after the call-off counts for nothing. Until then a capture and a scene read are refused as the camera module's fault,
+with no response as the reason, and take no still. A qualification whose still fails names the module for the reason its cause gives, and the
+module stays down for that reason, refusing every capture without a still, until the device starts again; no hold-off
+ends that.
+
+Once it has qualified, a capture reads the clock, takes one still and reads the clock again, and hands the still back
+as the contract's `CameraFrame`, which keeps its own copy of the bytes. The picture is stamped with the sensor's own
+time when the port gave one that falls between those two readings, both ends counted. Otherwise it is stamped with the
+reading before, the earliest the exposure could have been. The reading after is always late, by the encode, the
+write and the exit, and an early stamp errs the safe way: movement after the picture counts as a new event, never as
+one the picture covered. A sensor time that goes missing is noted once, and noted again only after a good one has
+come; one outside the call is noted every time, with the time it gave, so a wrong unit or a clock that jumped shows in
+the log. A caller who gave up while the still was taken gets no picture, even when the port gave the still, and
+nothing is noted of its time.
+
+A failure the port names reaches the caller as the camera module's `PartFailedException`, for the reason its cause
+gives, with what the utility said as the detail for the device's own log. Then the module is held down, as a circuit
+breaker opens: for `FailureHoldOff`, 30 s on the monotonic clock, provisional until the bench measures it, the
+module's health says that reason, and a capture or a scene read is refused at once for it, starting no still. A
+refused call doesn't start the hold-off again. When the hold-off ends the health reads ok, and the next request is the
+trial: a still that comes back clears the failure and is noted as the module proving itself again, and one that fails
+starts a new hold-off from its own failure. A caller's cancellation is no failure and starts no hold-off. The driver
+never takes a still of its own to try the module, and a health check never takes one either.
+
+A scene read takes one still as a capture does and answers `Unknown`. No way of judging this camera's frames has been
+measured, so the driver never guesses a light level. A module that can't give a still fails the read the same way it
+fails a capture.
+
+The head has no motor yet, so its reach is home alone on both axes and it always faces home. Its health is always
+the head's hardware fault, before qualification and after it, and every aim, even one at home, fails as that fault
+before its reach is asked, so the driver never says the head moved. An aim whose caller already gave up ends as a
+cancellation. A health check answers both parts from what the driver holds, at once, and never takes a still.
+
+The stop refuses every still from then on, calls off any still in flight and waits, until the stop's own deadline,
+for the child behind it to be gone. A stop that sees every child gone ends well. When the port says a child couldn't
+be reaped, or the deadline comes first, the child may still hold the camera, so the stop fails as the camera module's
+hardware fault and the module's health says so from then on. A stop with no still in flight ends at once, and a second
+stop does nothing more, neither waiting nor failing again. After a stop, a capture and a scene read are refused as
+the module locked out by the stop, and the module's health says that too, even once a failure's hold-off has ended. A
+stop whose deadline passes with a child not seen gone notes that the child outlived the stop.
+
+The driver logs nothing itself and holds no message text. It sends what it finds to the `ICameraJournal` it was given,
+in `Camera/Notes/`, as a `CameraNote`: the part, a `CameraFinding`, and for a failed still the port's own failure, or
+for a sensor time outside the call that time. There are six findings: a still that failed, the module proved again,
+the head with no motor, a child that outlived the stop, a sensor time missing and a sensor time outside the call. Each
+note goes out after the state's lock is let go, and a journal that throws is ignored. On a failed still the failure is
+kept first, then noted, then thrown, so a journal that goes wrong never stands in for it. No aim writes a note.
 
 ## Structure
 
@@ -858,15 +931,22 @@ open after its child has gone. Only this folder, and its two mirrors in the test
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
-| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `CaptureJpegAsync(token)`, one still's JPEG bytes, which the caller owns |
+| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `CaptureStillAsync(token)`, one still as a `CameraStill`; a missing or unreadable sensor time never fails it |
+| `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, and `SensorTimeUtc`, when its sensor says the first row was exposed, if it said |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
-| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureJpegAsync`, one child for each still, bounded, drained, killed and reaped; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg` and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
-| `Camera/Hardware/Rpicam/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end |
+| `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end |
+| `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `CheckHealthAsync`, the module and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, which calls off a still in flight and fails as the module's fault for a child it can't see gone; `Reach`, home alone, and `Aim`, home |
+| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health()` and `ThrowUnlessOk()`, one rule; the stills in flight, the failure and its time, the qualification, the stop and the unreaped child; whether a sensor time was last seen; `FailureHoldOff`, 30 s |
+| `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
+| `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
+| `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
 
 ## Tests
 
@@ -1119,14 +1199,36 @@ in the pretend devices' tests, runs every one of its cases on this driver in thr
 room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
 The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera/Hardware/Rpicam/`, runs every rule
-of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments, the
-stderr tail and the cold first capture each in their own file, and `CaptureFailedExceptionTests`, in
-`Camera/Hardware/`, holds the health each cause gives. `Nagwag.Devices.Drivers.IntegrationTests` runs the real
-adapter against a real child, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays
-the utility's scenarios: a still, a failing exit, a camera another process holds, no output, junk, too much, a hang
-and a flood of errors. Those tests see the child killed and gone, which a double can't show, and each fails naming
-its scenario if a child it started is still running after it. No test runs the real utility, so its words for a held
-camera and its timings are proved only on the bench.
+of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments and the
+cold first capture each in their own file, and the stderr tail and the output's split in `Output/`, where
+`StillOutputTests` holds the split at the last end marker and every way a time line can be missing or bad.
+`CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
+`Nagwag.Devices.Drivers.IntegrationTests` runs the real adapter against a real child,
+`Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays the utility's scenarios: a still,
+a failing exit, a camera another process holds, no output, junk, too much, a hang, a flood of errors, and a still
+followed by its metadata, with a good time, a junk one, a thumbnail's end marker inside the JPEG, and more metadata
+than a pipe holds, which is read whole under a roomy cap and killed as oversized under a tight one. Those tests see
+the child killed and gone, which a double can't show, and each fails naming its scenario if a child it started is
+still running after it. No test runs the real utility, so its words for a held camera, its timings, the order of the
+still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in which unit, are
+proved only on the bench.
+
+The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
+`CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw.
+`CameraDriverTests` holds each cause's reason, the scene read, the fixed reach, the head's fault and that no aim
+writes a note. `CameraStampTests` holds the stamp: the sensor's time within the call, the reading before without one,
+a missing time noted once and again after a good one, a time before, after or a thousand times off noted every time,
+and a caller who gave up after the port gave its still getting no picture and no note. `CameraRecoveryTests` holds
+the hold-off: down a tick before its end and ok at it, refusals in it with no still, the trial after it, a failed
+trial's new hold-off, a cancelled capture's none, and the notes of a failed still and of the module proved again,
+with a journal that throws. `CameraQualificationTests` holds what a qualification lets in: one finished in time, and
+none that failed, was called off before or during its still, or whose still came back after its call-off; a failed
+one stays down past the hold-off, and each notes the head first. `CameraStopTests` holds the stop: a still in flight
+reaped within the deadline, a child that won't end held until the deadline and no longer and noted, a port that says
+a child couldn't be reaped, a second stop, the refusals after a stop, and the stop outranking the hold-off's end.
+The driver also keeps the same contract the pretend camera keeps: `CameraContract` and `CameraFaultContract`, in the
+pretend devices' tests, run every one of their cases on it through `CameraDriverRig`, as
+[the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
 and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
@@ -1142,8 +1244,10 @@ lines, `GpioLines`, and the real serial port, `SerialRadarPort`, are here, but n
 and nothing makes them yet; and the device service doesn't make the driver yet,
 so nothing in the device starts it. Their numbers are provisional until the
 bench times the PIR and measures the radar, the radar's no-one duration among them, which stays the maker's default until it is
-read back from the radar. The camera's adapter, `RpicamCameraHardware`, is here too, but nothing makes it yet, and
-every number in its limits and settings is provisional until the bench measures the Camera Module 3. What comes next
+read back from the radar. The camera's adapter, `RpicamCameraHardware`, and its driver, `CameraDriver`, are here too,
+but nothing in the device makes either yet, and every number in the adapter's limits and settings, and the driver's
+hold-off, is provisional until the bench measures the Camera Module 3. The driver sends its notes to a journal, but no
+journal of the device's writes them to its log yet. What comes next
 is in [the work log](../work-log.md).
 
 ## Related docs

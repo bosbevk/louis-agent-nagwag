@@ -1,0 +1,113 @@
+using Nagwag.Devices.Drivers.Camera.Hardware;
+
+namespace Nagwag.Devices.Emulators.Camera;
+
+/// <summary>
+/// The camera module's hardware with no camera behind it: each still is the first of the pretend camera's own night
+/// pictures, given as a copy the caller owns, with no sensor time unless a test sets one. A test fails every still from
+/// a moment on with a cause, mends them, holds the next still so it won't end, and counts the stills that were started.
+/// </summary>
+/// <remarks>
+/// Fowler's fake, at the camera driver's port: the driver that will run on the bench runs over it unchanged, so its
+/// qualification, its failures and its stop are proved before the camera arrives. Like the real port, a still asked
+/// with a token already cancelled starts nothing, and one called off ends only once nothing is left running.
+/// </remarks>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0001-three-standing-rules.md">decision record 0001: every device tool has a pretend twin, built first</seealso>
+public sealed class PretendCameraHardware : ICameraHardware
+{
+    private readonly Lock _gate = new();
+    private readonly Lazy<byte[]> _still = new(ReadFirstPicture);
+    private CameraCause? _failing;
+    private HeldCapture? _hold;
+    private DateTimeOffset? _sensorTime;
+    private int _stillsStarted;
+
+    /// <summary>How many stills were started, each asked with a token not yet cancelled.</summary>
+    public int StillsStarted
+    {
+        get
+        {
+            lock (_gate)
+                return _stillsStarted;
+        }
+    }
+
+    /// <summary>Makes every still from now on fail with this cause, until the stills are mended.</summary>
+    public void Fail(CameraCause cause)
+    {
+        lock (_gate)
+            _failing = cause;
+    }
+
+    /// <summary>Makes the stills work again from now on.</summary>
+    public void Mend()
+    {
+        lock (_gate)
+            _failing = null;
+    }
+
+    /// <summary>
+    /// Holds the next still until the test ends it; called off, it ends at once as a killed and reaped child does.
+    /// </summary>
+    public HeldCapture Hold() => SetHold(new HeldCapture(heedsCallOff: true));
+
+    /// <summary>
+    /// Holds the next still until the test ends it, whatever its call-off, as a child stuck in the kernel would.
+    /// </summary>
+    public HeldCapture HoldPastItsCallOff() => SetHold(new HeldCapture(heedsCallOff: false));
+
+    /// <summary>Makes every still from now on carry this sensor time, or none.</summary>
+    public void SetSensorTime(DateTimeOffset? at)
+    {
+        lock (_gate)
+            _sensorTime = at;
+    }
+
+    /// <inheritdoc />
+    public async Task<CameraStill> CaptureStillAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var (hold, failing, sensorTime) = Start();
+        if (hold is not null)
+            await hold.WaitAsync(cancellationToken);
+        if (failing is { } cause)
+            throw new CaptureFailedException(cause);
+
+        return new CameraStill([.. _still.Value], sensorTime);
+    }
+
+    /// <summary>Sets the hold the next still takes; a second before the first is reached is refused.</summary>
+    private HeldCapture SetHold(HeldCapture held)
+    {
+        lock (_gate)
+        {
+            if (_hold is not null)
+                throw new InvalidOperationException();
+            _hold = held;
+        }
+
+        return held;
+    }
+
+    /// <summary>
+    /// Counts a still started, and takes the hold set on it, the failure that holds now and the sensor time it carries.
+    /// </summary>
+    private (HeldCapture? Hold, CameraCause? Failing, DateTimeOffset? SensorTime) Start()
+    {
+        lock (_gate)
+        {
+            _stillsStarted++;
+            var hold = _hold;
+            _hold = null;
+            return (hold, _failing, _sensorTime);
+        }
+    }
+
+    /// <summary>The first of the pretend camera's night pictures, by name, read once.</summary>
+    private static byte[] ReadFirstPicture()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures");
+        var first = Directory.EnumerateFiles(folder, "*.jpg").Order(StringComparer.Ordinal).First();
+        return File.ReadAllBytes(first);
+    }
+}

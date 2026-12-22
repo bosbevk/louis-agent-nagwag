@@ -43,43 +43,39 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # FlowLostException, the one loss a reader tries again;
                                # Qualification/IQualifies, a driver's proof at the start; and
                                # Time/UtcTimeConverter, which every time carries, written Z
-src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hardware (part 2);
-                               # today the pretend camera, PretendCamera, which aims at once,
-                               # refuses past its reach of -35 to 35 on each axis, and takes the picture a
-                               # test shows from Camera/Pictures, ten night pictures with
-                               # their manifest, and answers the scene's light a test sets;
-                               # the pretend presence sensor, thermal
-                               # sensor and speaker, in their own folders; in Presence/
-                               # the pretend radar port and its link, PretendRadarPort
-                               # and PretendRadarConnection, the radar's frames as bytes,
-                               # PretendRadarFrames, and PretendSensorLine, which fill
-                               # the presence driver's ports; and
-                               # Events/PretendEventFlow, the board's word as a test sends it,
-                               # with a connection a test can drop or hold down; and
-                               # Lights/PretendLightsHardware, which fills the lights'
-                               # driver's port, any call held or failed by a test
-src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a
-                               # small port, referencing the contract and Nagwag.Storage
-                               # (N2.2.1.2.3); today Presence/, the presence sensors' drivers:
-                               # PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch and
-                               # fault window), Radar/ (its watch, Loop/ with the reader loop and
-                               # reopen backoff, Reports/ with the frame reader and its
-                               # reports), Notes/ (the journal and its notes), and Hardware/,
-                               # the ports ISensorLine, IRadarConnection and IRadarSerialPort
-                               # with PresenceLimits, in Gpio/ the adapter over
-                               # System.Device.Gpio, and in Serial/ SerialRadarPort and its
-                               # connection, over System.IO.Ports; Camera/Hardware/, the camera's port
-                               # ICameraHardware, one JPEG a call, with CameraCause and CaptureFailedException,
-                               # and in Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still
-                               # for each still, bounded, drained, killed and reaped, with RpicamLimits,
-                               # StillSettings, StderrTail and the child's port IStillChild over
-                               # ProcessStillChild; and InfraredLights/Hardware/, the lights' port
-                               # ILightsHardware with its LightsLimits, over the contract's
-                               # LightsReading and LightsOutput; and the lights' driver,
-                               # InfraredLightsDriver (the Eye's lights are only proposals, and the
-                               # code still has this infrared one), with its sealed history
-                               # (History/), its notes (Notes/), its safety loop and watchdog
-                               # (Loop/), the time the loop watched (Time/), its trips
+src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hardware (part 2); today the pretend camera,
+                               # PretendCamera, which aims at once, refuses past its reach of -35 to 35 on each axis,
+                               # and takes the picture a test shows from Camera/Pictures, ten night pictures with their
+                               # manifest, and answers the scene's light a test sets; the pretend presence sensor,
+                               # thermal sensor and speaker, in their own folders; in Presence/ the pretend radar port
+                               # and its link, PretendRadarPort and PretendRadarConnection, the radar's frames as bytes,
+                               # PretendRadarFrames, and PretendSensorLine, which fill the presence driver's ports; and
+                               # Events/PretendEventFlow, the board's word as a test sends it, with a connection a test
+                               # can drop or hold down; and Lights/PretendLightsHardware, which fills the lights'
+                               # driver's port, any call held or failed by a test; and Camera/PretendCameraHardware with
+                               # HeldCapture, which fill the camera driver's port, a still held, failed or given a
+                               # sensor time by a test
+src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
+                               # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors'
+                               # drivers: PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch and fault window),
+                               # Radar/ (its watch, Loop/ with the reader loop and reopen backoff, Reports/ with the
+                               # frame reader and its reports), Notes/ (the journal and its notes), and Hardware/, the
+                               # ports ISensorLine, IRadarConnection and IRadarSerialPort with PresenceLimits, in Gpio/
+                               # the adapter over System.Device.Gpio, and in Serial/ SerialRadarPort and its connection,
+                               # over System.IO.Ports; Camera/, the camera's driver CameraDriver, with what it holds of
+                               # the module in CameraModuleState (its 30 s hold-off after a failed still) and its notes
+                               # in Notes/ (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, the camera's
+                               # port ICameraHardware, one CameraStill a call (the JPEG and the sensor's time, when
+                               # given), with CameraCause and CaptureFailedException, and in Rpicam/ the adapter
+                               # RpicamCameraHardware, one child of rpicam-still for each still with its metadata after
+                               # it, bounded, drained, killed and reaped, with RpicamLimits, StillSettings and the
+                               # child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
+                               # StillOutput, which splits the output at the JPEG's last end marker and reads the
+                               # sensor's time; and InfraredLights/Hardware/, the lights' port ILightsHardware with its
+                               # LightsLimits, over the contract's LightsReading and LightsOutput; and the lights'
+                               # driver, InfraredLightsDriver (the Eye's lights are only proposals, and the code still
+                               # has this infrared one), with its sealed history (History/), its notes (Notes/), its
+                               # safety loop and watchdog (Loop/), the time the loop watched (Time/), its trips
                                # (Protection/) and its recommissioning (Commissioning/)
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
@@ -122,34 +118,29 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
                                # or, given --docs <folder>, that folder's, as a plan's in
                                # the planning repository; its .Tests, the folder it draws
-tests/                         # one test project per project in src/, and Nagwag.Rules.Tests,
-                               # the rules that read the whole repository, run whole on every
-                               # step, over RepositoryFiles' walk from Nagwag.slnx, which
-                               # skips bin, obj and any folder holding .git; today the storage's
-                               # .Tests, its Linux calls and folder against the kernel's own
-                               # answers and the journal_task table, and each replace stage
-                               # on the fake, Nagwag.Storage.Testing's FolderPlatform, a
-                               # library that holds no tests, which fails a chosen n-th call;
-                               # the drivers' .Tests, the lights' port's values and the presence
-                               # drivers, whose Gpio folder's mirror holds the fake of the pins;
-                               # HardwareLibrariesTests, in Rules.Tests, keeps System.Device.Gpio and
-                               # System.IO.Ports in their adapters' folders (Presence/Hardware/Gpio and
-                               # Serial) and their packages in the drivers' project alone, and the text
-                               # rpicam- in the camera's adapter folder and its two test mirrors;
-                               # and the three device projects' .Tests: the contract's names, range,
-                               # readings and event ids, the pretend devices, their event flow and
-                               # the pictures' manifest, the emulators' tests also running the
-                               # presence contract on the real driver, in three scenes, and the
-                               # service's tools, guards, hosting over MCP, health, state table,
-                               # ledger, controller and its own work, the gate, the start and stop,
-                               # and the lights' walls, with two golden files, the tools' texts and
-                               # the device's listing, its .Tests also taking Nagwag.Storage.Testing;
-                               # and the service's .IntegrationTests, which
-                               # start FailingHost, a test's own program, and read its exit code when
-                               # its controller fails; and the drivers' .IntegrationTests, which start
-                               # Nagwag.Devices.Drivers.ScriptedRpicamStill, a test's own program that
-                               # plays the still utility's scenarios (a still, a failing exit, a held
-                               # camera, no output, junk, too much, a hang, a flood of errors)
+tests/                         # one test project per project in src/, and Nagwag.Rules.Tests, the rules that read the
+                               # whole repository, run whole on every step, over RepositoryFiles' walk from Nagwag.slnx,
+                               # which skips bin, obj and any folder holding .git; today the storage's .Tests, its Linux
+                               # calls and folder against the kernel's own answers and the journal_task table, and each
+                               # replace stage on the fake, Nagwag.Storage.Testing's FolderPlatform, a library that
+                               # holds no tests, which fails a chosen n-th call; the drivers' .Tests, the lights' port's
+                               # values and the presence drivers, and the camera's driver over the pretend camera
+                               # hardware, whose Gpio folder's mirror holds the fake of the pins;
+                               # HardwareLibrariesTests, in Rules.Tests, keeps System.Device.Gpio and System.IO.Ports in
+                               # their adapters' folders (Presence/Hardware/Gpio and Serial) and their packages in the
+                               # drivers' project alone, and the text rpicam- in the camera's adapter folder and its two
+                               # test mirrors; and the three device projects' .Tests: the contract's names, range,
+                               # readings and event ids, the pretend devices, their event flow and the pictures'
+                               # manifest, the emulators' tests also running the presence contract on the real driver,
+                               # in three scenes, and the service's tools, guards, hosting over MCP, health, state
+                               # table, ledger, controller and its own work, the gate, the start and stop, and the
+                               # lights' walls, with two golden files, the tools' texts and the device's listing, its
+                               # .Tests also taking Nagwag.Storage.Testing; and the service's .IntegrationTests, which
+                               # start FailingHost, a test's own program, and read its exit code when its controller
+                               # fails; and the drivers' .IntegrationTests, which start
+                               # Nagwag.Devices.Drivers.ScriptedRpicamStill, a test's own program that plays the still
+                               # utility's scenarios (a still, a failing exit, a held camera, no output, junk, too much,
+                               # a hang, a flood of errors, and a still with its metadata)
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in
