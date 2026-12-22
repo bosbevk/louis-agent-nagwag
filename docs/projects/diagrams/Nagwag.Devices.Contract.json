@@ -24,6 +24,16 @@
             "text": "Seven tools' names, as they travel."
           },
           {
+            "id": "health",
+            "icon": "checks",
+            "title": "IReportsHealth",
+            "text": "Each of the thirteen parts says how it is doing."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
             "id": "camera",
             "icon": "box",
             "title": "ICamera",
@@ -52,12 +62,6 @@
             "icon": "shield",
             "title": "IInfraredLights",
             "text": "On, off and read back, and the latest trusted reading, each number or not measured."
-          },
-          {
-            "id": "health",
-            "icon": "checks",
-            "title": "IReportsHealth",
-            "text": "Each of the thirteen parts says how it is doing."
           }
         ]
       },
@@ -86,12 +90,12 @@
     ],
     "links": [
       { "from": "top", "to": "tool" },
-      { "from": "top", "to": "camera" },
-      { "from": "top", "to": "presence" },
-      { "from": "top", "to": "thermal" },
-      { "from": "top", "to": "speaker" },
-      { "from": "top", "to": "lights" },
-      { "from": "top", "to": "health" }
+      { "from": "top", "to": "health" },
+      { "from": "health", "to": "camera" },
+      { "from": "health", "to": "presence" },
+      { "from": "health", "to": "thermal" },
+      { "from": "health", "to": "speaker" },
+      { "from": "health", "to": "lights" }
     ]
   }
 }
