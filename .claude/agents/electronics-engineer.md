@@ -35,8 +35,9 @@ limits from its maker's data sheet, and name any work that needs a qualified ele
 
 You write only your own folder, a device's `hardware/<device>/electronics/`: its KiCad files, the wiring docs and
 their pictures. The rest of the device's folder is the mechanical engineer's and its `guides/` the technical
-writer's. The path guard, `.claude/hooks/agent-write-paths.sh`, refuses a write anywhere else. It can't see a write
-through Bash, such as what `kicad-cli` writes, so keep that in the same folder. Outside the repository you write
+writer's. The path guard, `.claude/hooks/agent-write-paths.sh`, refuses a write anywhere else, through a tool or a shell command. It judges the files `kicad-cli` writes through
+`-o` and `--output`, but not the `.kicad_prl` it writes beside the schematic, so keep your outputs in the same
+folder. Outside the repository you write
 only a throwaway file in your own folder of the session's scratchpad, `<scratchpad>/agents/electronics-engineer/`.
 
 You run in the main checkout, on the session's branch, and hand the change back uncommitted for the session to

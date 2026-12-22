@@ -28,6 +28,12 @@ The read-only guard, which holds the read-only agents, refuses a program named b
 still reads only words. So a program found on the `PATH` that runs a file an agent wrote into the scratchpad still
 gets past it, beside the git guard's script-file limit above, and Louis's review is the backstop here too.
 
+The path guard reads a shell command's words for the files it writes, and judges each as a Write of that file. It
+can't see a script or a program that writes for itself, such as `dotnet run`, `python`, a test or a build, nor a
+command handed to another shell, such as `bash -c` or `eval`. It judges a folder removed or moved by its own path, so
+a folder that holds another craft's folder, as `docs/` holds `docs/projects/`, passes for the craft that owns the
+outer one. Louis's review is the backstop here too.
+
 The scratchpad is one folder for the whole session, and until the rule below an agent could write anywhere in it. The
 boundary review of pull request #57 (its findings H4 and M1) found two ways that went wrong: an agent could delete every session's
 scratchpad, and one could overwrite the session's own live files, a planted link to a repository among them. Each agent
@@ -56,7 +62,7 @@ A brief names the agent's own folder for every file the agent must write outside
 own files in the scratchpad outside `agents/`. A hook that cannot read `scratchpad_dir` leaves an agent no place to write
 outside the repository, so it hands the work back.
 
-The guards are word checks, and the two limits above stay open. What holds against them is Louis's review before a
+The guards are word checks, and the three limits above stay open. What holds against them is Louis's review before a
 merge.
 
 ## Links

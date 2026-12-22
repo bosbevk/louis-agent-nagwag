@@ -4,9 +4,10 @@
 # naming the agent and the reason, so a call refused for another reason, such as the hook failing, doesn't pass as
 # one. Run it from Git Bash, from anywhere:
 # bash .claude/hooks/test-agent-write-paths.sh
-# It prints every case that answers wrongly and ends with code 1 if there is one.
+# It prints every case that answers wrongly and ends with code 1 if there is one. WRITE_PATHS_HOOK, when set, names
+# another copy of the hook to judge, so a change can be proved on a copy before it replaces the live one.
 
-hook="$(cd "$(dirname "$0")" && pwd)/agent-write-paths.sh"
+hook="${WRITE_PATHS_HOOK:-$(cd "$(dirname "$0")" && pwd)/agent-write-paths.sh}"
 wrong=0
 total=0
 
