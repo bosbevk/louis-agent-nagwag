@@ -111,6 +111,21 @@ public sealed class HeadLimitsTests
                     HeadSamples.GearedAxis(homeDegrees: 3)), Throws.Nothing);
         });
 
+    /// <summary>A heat limit a step of the probe outside 40 to 50 °C is refused, as is one that isn't finite.</summary>
+    [TestCase(39.9375)]
+    [TestCase(50.0625)]
+    [TestCase(double.NaN)]
+    [TestCase(double.PositiveInfinity)]
+    [TestCase(double.NegativeInfinity)]
+    public void AHeatLimitOutsideItsBounds_IsRefused(double celsius) =>
+        Assert.That(() => HeadSamples.Limits(tooWarmCelsius: celsius), Refuses("tooWarmCelsius"));
+
+    /// <summary>A heat limit at either bound is kept as it was given.</summary>
+    [TestCase(40)]
+    [TestCase(50)]
+    public void AHeatLimitAtItsBounds_IsKept(double celsius) =>
+        Assert.That(HeadSamples.Limits(tooWarmCelsius: celsius).TooWarmCelsius, Is.EqualTo(celsius));
+
     /// <summary>No time, count or band of nothing, and no number that isn't one.</summary>
     [Test]
     public void ANumberOfNothing_IsRefused() =>
@@ -131,8 +146,6 @@ public sealed class HeadLimitsTests
             Assert.That(() => HeadSamples.Limits(stallTime: TimeSpan.Zero), Refuses("stallTime"));
             Assert.That(() => HeadSamples.Limits(stallsToLockout: 0), Refuses("stallsToLockout"));
             Assert.That(() => HeadSamples.Limits(stallWindow: TimeSpan.Zero), Refuses("stallWindow"));
-            Assert.That(() => HeadSamples.Limits(tooWarmCelsius: double.NaN), Refuses("tooWarmCelsius"));
-            Assert.That(() => HeadSamples.Limits(tooWarmCelsius: double.PositiveInfinity), Refuses("tooWarmCelsius"));
             Assert.That(() => HeadSamples.Limits(sampleReadPeriod: TimeSpan.Zero), Refuses("sampleReadPeriod"));
             Assert.That(() => HeadSamples.Limits(sampleReadDeadline: TimeSpan.Zero), Refuses("sampleReadDeadline"));
             Assert.That(() => HeadSamples.Limits(supplyCloseTime: TimeSpan.Zero), Refuses("supplyCloseTime"));

@@ -4,39 +4,21 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Nagwag.Rules.Tests.Layout;
 using Nagwag.Rules.Tests.Projects.Packages;
+using static Nagwag.Rules.Tests.Projects.Adapters.AdapterFolders;
 
-namespace Nagwag.Rules.Tests.Projects;
+namespace Nagwag.Rules.Tests.Projects.Adapters;
 
 /// <summary>
-/// Keeps what reaches a board's pins, buses, pulses, ports and outside tools in one place each: only the drivers'
-/// project takes the packages, and only an adapter's own folder, or its tests' mirrors of it, names its library in code
-/// or writes its guarded string, the camera utilities' name or one of the kernel's paths.
+/// Keeps what reaches a board's pins, buses, pulses and ports in one place each: only the drivers' project takes the
+/// packages, and only an adapter's own folder, or its tests' mirror of it, names its library in code.
 /// </summary>
 public sealed class HardwareLibrariesTests
 {
     /// <summary>The one project that may take the libraries.</summary>
     private const string DriversProject = "src/Nagwag.Devices.Drivers/Nagwag.Devices.Drivers.csproj";
 
-    /// <summary>The drivers' folder, where each library's adapter lives.</summary>
-    private const string DriversFolder = "src/Nagwag.Devices.Drivers";
-
-    /// <summary>The drivers' unit tests' folder, which mirrors it.</summary>
-    private const string DriversTestsFolder = "tests/Nagwag.Devices.Drivers.Tests";
-
-    /// <summary>The drivers' integration tests' folder, which mirrors it too.</summary>
-    private const string DriversIntegrationTestsFolder = "tests/Nagwag.Devices.Drivers.IntegrationTests";
-
     /// <summary>The item by which a build file takes a package.</summary>
     private const string PackageReference = "PackageReference";
-
-    /// <summary>The start of the camera utilities' names, built in pieces so this file never writes it whole.</summary>
-    private const string Rpicam = $"{"rpicam"}-";
-
-    /// <summary>The kernel's folder for a board's pulses, built in pieces as the camera's name is.</summary>
-    private const string PulsePath = $"{"/sys/class"}/pwm";
-
-    /// <summary>The kernel's folder for the temperature probes' wire, built in pieces too.</summary>
-    private const string ProbePath = $"{"/sys/bus"}/w1";
 
     /// <summary>The packages the libraries come in; the GPIO one holds every library under System.Device.</summary>
     private static readonly string[] Packages = ["System.Device.Gpio", "System.IO.Ports"];
@@ -62,25 +44,6 @@ public sealed class HardwareLibrariesTests
             .Select(found => library.Name[..found.at]))
         .ToHashSet();
 
-    /// <summary>
-    /// Each guarded string, with the folders where it may be written: the camera's utilities only in their adapter's
-    /// folder and both its tests' mirrors, and each of the kernel's paths in its adapter's folder and its mirror.
-    /// </summary>
-    private static readonly GuardedString[] Strings =
-    [
-        new(Rpicam, [.. Mirrored("Camera/Hardware/Rpicam"), $"{DriversIntegrationTestsFolder}/Camera/Hardware/Rpicam"]),
-        new(PulsePath, Mirrored("Motors/Hardware/Pwm")),
-        new(ProbePath, Mirrored("Motors/Hardware/OneWire"))
-    ];
-
-    /// <summary>The kinds of token that hold a string's text: every literal, and an interpolation's text.</summary>
-    private static readonly SyntaxKind[] StringTokens =
-    [
-        SyntaxKind.StringLiteralToken, SyntaxKind.Utf8StringLiteralToken, SyntaxKind.SingleLineRawStringLiteralToken,
-        SyntaxKind.MultiLineRawStringLiteralToken, SyntaxKind.Utf8SingleLineRawStringLiteralToken,
-        SyntaxKind.Utf8MultiLineRawStringLiteralToken, SyntaxKind.InterpolatedStringTextToken
-    ];
-
     private string _base = "";
 
     /// <summary>A temporary folder for a planted tree, taken away after each test.</summary>
@@ -101,23 +64,17 @@ public sealed class HardwareLibrariesTests
     public void OnlyTheDriversProject_TakesAHardwareLibrary() =>
         Assert.That(FindTakersOtherThanTheDrivers(RepositoryFiles.FindRoot()), Is.Empty);
 
-    /// <summary>No C# file outside a guarded string's folders writes it.</summary>
-    [Test]
-    public void NoFileOutsideItsFolders_WritesAGuardedString() =>
-        Assert.That(FindStringsOutside(CSharpFiles.All), Is.Empty);
-
     /// <summary>
-    /// The scans read the GPIO adapter, its tests, the camera adapter's program and the drivers' project, so they
-    /// can't pass by reading nothing.
+    /// The scans read the GPIO adapter, the angle chip's, a fake of each and the drivers' project, so they can't pass
+    /// by reading nothing.
     /// </summary>
     [Test]
-    public void TheScans_ReadTheGpioAdapterItsTestsTheCameraAdapterAndTheDriversProject()
+    public void TheScans_ReadTheAdaptersTheirFakesAndTheDriversProject()
     {
         string root = RepositoryFiles.FindRoot();
 
-        var naming = CSharpFiles.All.Where(file => NamesIn(file).Any(name => name.Library == "System.Device.Gpio"))
-            .Select(file => file.Path);
-        var writing = CSharpFiles.All.Where(file => StringsIn(file).Any()).Select(file => file.Path);
+        var naming = CSharpFiles.All
+            .SelectMany(file => NamesIn(file).Select(name => $"{file.Path} names {name.Library}")).Distinct();
         var takes = ProjectFile.Read(Path.Combine(root, DriversProject)).PackageNames();
 
         Assert.Multiple(() =>
@@ -125,10 +82,11 @@ public sealed class HardwareLibrariesTests
             Assert.That(naming,
                 Is.SupersetOf(new[]
                 {
-                    $"{DriversFolder}/Presence/Hardware/Gpio/GpioLines.cs",
-                    $"{DriversTestsFolder}/Presence/Hardware/Gpio/FakeGpioDriver.cs"
+                    $"{DriversFolder}/Presence/Hardware/Gpio/GpioLines.cs names System.Device.Gpio",
+                    $"{DriversTestsFolder}/Presence/Hardware/Gpio/FakeGpioDriver.cs names System.Device.Gpio",
+                    $"{DriversFolder}/Adc/I2c/Ads1115.cs names System.Device.I2c",
+                    $"{DriversTestsFolder}/Adc/I2c/FakeI2cDevice.cs names System.Device.I2c"
                 }));
-            Assert.That(writing, Does.Contain($"{DriversFolder}/Camera/Hardware/Rpicam/RpicamCameraHardware.cs"));
             Assert.That(takes, Does.Contain("System.Device.Gpio"));
         });
     }
@@ -169,64 +127,21 @@ public sealed class HardwareLibrariesTests
     }
 
     /// <summary>
-    /// A file that writes a guarded string outside its folders is named with its line, in a plain, verbatim, raw,
-    /// UTF-8 or interpolated string, at any place in it; one inside the folders or a subfolder of them, the name in a
-    /// comment or an identifier, a near name and another path aren't.
+    /// A library named in the integration tests' mirror is named: no library may go there, though the camera's utility
+    /// may.
     /// </summary>
     [Test]
-    public void AFileWritingAGuardedStringOutsideItsFolders_IsNamed()
-    {
-        Plant("src/Nagwag.Devices.Service/Settings/X.cs", $"class X {{ string p = \"/usr/bin/{Rpicam}still\"; }}");
-        Plant($"{DriversFolder}/Camera/Live.cs",
-            $"class L\n{{\n    string M(string bin) => $\"{{bin}}/{Rpicam}vid\";\n}}");
-        Plant("src/Nagwag.A/Raw.cs", $"class R {{ string s = \"\"\"{Rpicam}hello\"\"\"; }}");
-        Plant("src/Nagwag.A/RawHole.cs", $"class H {{ string M(int x) => $\"\"\"{{x}}{Rpicam}jpeg\"\"\"; }}");
-        Plant("tests/Nagwag.A.Tests/Bytes.cs",
-            $"class B\n{{\n    byte[] u = \"{Rpicam}still\"u8.ToArray();\n    string v = @\"{Rpicam}still\";\n}}");
-        Plant($"{DriversFolder}/Camera/Hardware/Rpicam/Still.cs",
-            $"class S {{ string p = \"/usr/bin/{Rpicam}still\"; }}");
-        Plant($"{DriversFolder}/Camera/Hardware/Rpicam/Deep/Vid.cs", $"class V {{ string p = \"{Rpicam}vid\"; }}");
-        Plant($"{DriversTestsFolder}/Camera/Hardware/Rpicam/T.cs", $"class T {{ string p = \"{Rpicam}still\"; }}");
-        Plant($"{DriversIntegrationTestsFolder}/Camera/Hardware/Rpicam/I.cs",
-            $"class I {{ string p = \"{Rpicam}still\"; }}");
-        Plant("src/Nagwag.A/Quiet.cs", $"// {Rpicam}still\nclass RpicamCameraHardware {{ string s = \"rpicamera\"; }}");
-        Plant("src/Nagwag.Storage/Block.cs", "class K { string p = \"/sys/dev/block\"; }");
-
-        var written = FindStringsOutside(CSharpFiles.In(_base));
-
-        Assert.That(written,
-            Is.EqualTo(new[]
-            {
-                $"src/Nagwag.A/Raw.cs:1 writes {Rpicam}", $"src/Nagwag.A/RawHole.cs:1 writes {Rpicam}",
-                $"{DriversFolder}/Camera/Live.cs:3 writes {Rpicam}",
-                $"src/Nagwag.Devices.Service/Settings/X.cs:1 writes {Rpicam}",
-                $"tests/Nagwag.A.Tests/Bytes.cs:3 writes {Rpicam}",
-                $"tests/Nagwag.A.Tests/Bytes.cs:4 writes {Rpicam}"
-            }));
-    }
-
-    /// <summary>
-    /// Each row keeps its own folders: a library named in the integration tests' mirror is named, though the camera's
-    /// utility written in the same project's camera mirror isn't.
-    /// </summary>
-    [Test]
-    public void ALibraryInTheIntegrationTestsMirror_IsNamed_WhereAGuardedStringIsNot()
+    public void ALibraryInTheIntegrationTestsMirror_IsNamed()
     {
         Plant($"{DriversIntegrationTestsFolder}/Presence/Hardware/Gpio/X.cs", "using System.Device.Gpio;\nclass X { }");
-        Plant($"{DriversIntegrationTestsFolder}/Camera/Hardware/Rpicam/Y.cs",
-            $"class Y {{ string p = \"{Rpicam}still\"; }}");
 
         var files = CSharpFiles.In(_base);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(FindNamesOutside(files),
-                Is.EqualTo(new[]
-                {
-                    $"{DriversIntegrationTestsFolder}/Presence/Hardware/Gpio/X.cs:1 names System.Device.Gpio"
-                }));
-            Assert.That(FindStringsOutside(files), Is.Empty);
-        });
+        Assert.That(FindNamesOutside(files),
+            Is.EqualTo(new[]
+            {
+                $"{DriversIntegrationTestsFolder}/Presence/Hardware/Gpio/X.cs:1 names System.Device.Gpio"
+            }));
     }
 
     /// <summary>
@@ -323,45 +238,13 @@ public sealed class HardwareLibrariesTests
     }
 
     /// <summary>
-    /// Each of the kernel's paths keeps to its own adapter's folder and its tests' mirror, plain or interpolated: one
-    /// written in the other's folder is named, and a path in a comment or another of the kernel's isn't.
-    /// </summary>
-    [Test]
-    public void AKernelPathOutsideItsFolder_IsNamed()
-    {
-        string enable = $"class E {{ string p = \"{PulsePath}/pwmchip0/pwm0/enable\"; }}";
-        string slave = $"class W\n{{\n    string M(string rom) => $\"{ProbePath}/devices/{{rom}}/w1_slave\";\n}}";
-        Plant($"{DriversFolder}/Motors/Hardware/Pwm/Enable.cs", enable);
-        Plant($"{DriversTestsFolder}/Motors/Hardware/Pwm/EnableTests.cs", enable);
-        Plant($"{DriversFolder}/Motors/Hardware/OneWire/Probe.cs", slave);
-        Plant($"{DriversTestsFolder}/Motors/Hardware/OneWire/ProbeTests.cs", slave);
-        Plant($"{DriversFolder}/Motors/Quiet.cs", $"// {PulsePath} and {ProbePath}\nclass Q {{ }}");
-        Plant("src/Nagwag.Storage/Block.cs", "class K { string p = \"/sys/dev/block\"; }");
-        Plant("src/Nagwag.Devices.Service/Enable.cs", enable);
-        Plant($"{DriversFolder}/Motors/Probe.cs", slave);
-        Plant($"{DriversFolder}/Motors/Hardware/OneWire/Wrong.cs", enable);
-        Plant($"{DriversFolder}/Motors/Hardware/Pwm/Wrong.cs", slave);
-
-        var written = FindStringsOutside(CSharpFiles.In(_base));
-
-        Assert.That(written,
-            Is.EqualTo(new[]
-            {
-                $"{DriversFolder}/Motors/Hardware/OneWire/Wrong.cs:1 writes {PulsePath}",
-                $"{DriversFolder}/Motors/Hardware/Pwm/Wrong.cs:3 writes {ProbePath}",
-                $"{DriversFolder}/Motors/Probe.cs:3 writes {ProbePath}",
-                $"src/Nagwag.Devices.Service/Enable.cs:1 writes {PulsePath}"
-            }));
-    }
-
-    /// <summary>
     /// The rows whose folder holds no adapter today are these and no others, so a row that reads nothing is known, and
     /// an adapter's arrival or a misnamed folder shows here.
     /// </summary>
     [Test]
     public void TheRowsWithNoAdapterYet_AreTheseAndNoOthers() =>
         Assert.That(FindRowsWithNoAdapter(CSharpFiles.All),
-            Is.EquivalentTo(new[] { "System.Device.I2c", "System.Device.Pwm", PulsePath, ProbePath }));
+            Is.EquivalentTo(new[] { "System.Device.Pwm" }));
 
     /// <summary>
     /// A build file other than the drivers' project that takes a library is named, by any case and in a list of
@@ -484,13 +367,16 @@ public sealed class HardwareLibrariesTests
             .SelectMany(element => ((string?)element.Attribute(BuildFileAllowList.Include) ?? "")
                 .Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
 
-    /// <summary>Writes a file, and its folder, into the planted tree.</summary>
-    private void Plant(string relativePath, string content)
+    /// <summary>Writes a file, and its folder, into this test's own planted tree.</summary>
+    private void Plant(string relativePath, string content) => Plant(_base, relativePath, content);
+
+    /// <summary>Writes a file, and its folder, into the planted tree at this root.</summary>
+    internal static void Plant(string root, string relativePath, string content)
     {
-        string path = Path.Combine(_base, relativePath);
+        string path = Path.Combine(root, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, content);
-        File.WriteAllText(Path.Combine(_base, RepositoryFiles.SolutionFile), "");
+        File.WriteAllText(Path.Combine(root, RepositoryFiles.SolutionFile), "");
     }
 
     /// <summary>A project file that takes each of these packages, one item to each.</summary>
@@ -505,49 +391,16 @@ public sealed class HardwareLibrariesTests
                 """;
     }
 
-    /// <summary>Each guarded string a file writes outside the string's folders, with its line.</summary>
-    private static List<string> FindStringsOutside(IEnumerable<CSharpFiles.CSharpFile> files) =>
-        files.SelectMany(file => StringsIn(file)
-                .Where(found => !found.Guarded.Allows(file.Path))
-                .Select(found => $"{file.Path}:{found.Line} writes {found.Guarded.Text}"))
-            .Distinct().Order(StringComparer.Ordinal).ToList();
-
-    /// <summary>
-    /// Each guarded string a file writes, with its line: read from the text of every string token, so a comment or an
-    /// identifier never counts, and a string built from pieces can't be seen.
-    /// </summary>
-    private static IEnumerable<(GuardedString Guarded, int Line)> StringsIn(CSharpFiles.CSharpFile file) =>
-        file.Root.DescendantTokens()
-            .Where(token => StringTokens.Contains(token.Kind()))
-            .SelectMany(token => Strings
-                .Where(guarded => token.Text.Contains(guarded.Text, StringComparison.Ordinal))
-                .Select(guarded => (guarded, token.GetLocation().GetLineSpan().StartLinePosition.Line + 1)));
-
     /// <summary>
     /// Each row with a folder whose adapter these files don't hold: no file in the adapter's own folder, its first,
-    /// names the row's library or writes its string.
+    /// names the row's library.
     /// </summary>
-    private static List<string> FindRowsWithNoAdapter(IReadOnlyList<CSharpFiles.CSharpFile> files)
-    {
-        var libraries = Libraries.Where(library => library.Folders.Length > 0)
+    private static List<string> FindRowsWithNoAdapter(IReadOnlyList<CSharpFiles.CSharpFile> files) =>
+        Libraries.Where(library => library.Folders.Length > 0)
             .Where(library => !files.Any(file => IsInsideAny(file.Path, library.Folders[..1]) &&
                                                  NamesIn(file).Any(name => name.Library == library.Name)))
-            .Select(library => library.Name);
-        var strings = Strings
-            .Where(guarded => !files.Any(file => IsInsideAny(file.Path, guarded.Folders[..1]) &&
-                                                 StringsIn(file).Any(found => found.Guarded == guarded)))
-            .Select(guarded => guarded.Text);
-
-        return [.. libraries, .. strings];
-    }
-
-    /// <summary>An adapter's folder in the drivers and its mirror in the drivers' unit tests.</summary>
-    private static string[] Mirrored(string adapterFolder) =>
-        [$"{DriversFolder}/{adapterFolder}", $"{DriversTestsFolder}/{adapterFolder}"];
-
-    /// <summary>Whether the path is inside one of these folders, a subfolder counting as inside.</summary>
-    private static bool IsInsideAny(string path, string[] folders) =>
-        folders.Any(folder => path.StartsWith($"{folder}/", StringComparison.Ordinal));
+            .Select(library => library.Name)
+            .ToList();
 
     /// <summary>One library that reaches the board, with the folders where it may be named.</summary>
     private sealed record HardwareLibrary(string Name, string[] Folders)
@@ -557,13 +410,6 @@ public sealed class HardwareLibrariesTests
             dotted == Name || dotted.StartsWith($"{Name}.", StringComparison.Ordinal);
 
         /// <summary>A file at this path may name the library.</summary>
-        public bool Allows(string path) => IsInsideAny(path, Folders);
-    }
-
-    /// <summary>One string that reaches an outside tool, found anywhere in a string, and where it may be.</summary>
-    private sealed record GuardedString(string Text, string[] Folders)
-    {
-        /// <summary>A file at this path may write the string.</summary>
         public bool Allows(string path) => IsInsideAny(path, Folders);
     }
 }

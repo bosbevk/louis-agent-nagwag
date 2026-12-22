@@ -127,10 +127,10 @@ tests/                         # one test project per project in src/, and Nagwa
                                # pins;
                                # HardwareLibrariesTests, in Rules.Tests, keeps System.Device.Gpio and System.IO.Ports in
                                # their adapters' folders (Presence/Hardware/Gpio and Serial) and their packages in the
-                               # drivers' project alone, and the text rpicam- in the camera's adapter folder and its two
-                               # test mirrors; DriverPlacementTests, in Rules.Tests too, keeps each part's driver in the
-                               # drivers or the emulators, only an interface in the contract, and the lights' hardware
-                               # pretend; and the three
+                               # drivers' project alone; GuardedStringsTests keeps the text rpicam- in the camera's
+                               # adapter folder and its two test mirrors; DriverPlacementTests, in Rules.Tests too, keeps
+                               # each part's driver in the drivers or the emulators, only an interface in the contract,
+                               # and the lights' hardware pretend; and the three
                                # device projects' .Tests: the contract's names, range,
                                # readings and event ids, the pretend devices, their event flow and the pictures'
                                # manifest, the emulators' tests also running the presence contract on the real driver,

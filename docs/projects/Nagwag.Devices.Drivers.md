@@ -7,8 +7,8 @@
 ![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
-It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, and `System.IO.Ports`, .NET's
-library for serial ports, and it is the only project that takes either.
+It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins and its I2C bus, and
+`System.IO.Ports`, .NET's library for serial ports, and it is the only project that takes either.
 
 ## Purpose
 
@@ -841,7 +841,7 @@ a capture. It reads with plain string methods, never a regular expression.
 The child itself sits behind `IStillChild`, and `ProcessStillChild` is its only real implementation, a thin wrapper
 over a process. So every rule above is tested on a double, among them a child no kill ends and an output that stays
 open after its child has gone. Only this folder, and its two mirrors in the tests, writes the utilities' name,
-`rpicam-`, in a string, which `HardwareLibrariesTests` holds.
+`rpicam-`, in a string, which `GuardedStringsTests`, in `Nagwag.Rules.Tests`, holds.
 
 ### 25. The camera's driver, over its port
 
@@ -917,6 +917,42 @@ for a sensor time outside the call that time. There are six findings: a still th
 the head with no motor, a child that outlived the stop, a sensor time missing and a sensor time outside the call. Each
 note goes out after the state's lock is let go, and a journal that throws is ignored. On a failed still the failure is
 kept first, then noted, then thrown, so a journal that goes wrong never stands in for it. No aim writes a note.
+
+### 26. The angle chip, one wire at a time
+
+Each of the two motors that will turn the head has a wire of its own that says where it stands, by its voltage. The Pi
+can't read a voltage, so a small chip does it: the ADS1115, with four inputs, on the board's I2C bus, two wires that
+several parts can share. `Ads1115`, in `Adc/I2c/`, is what talks to it. It reaches the bus through `System.Device.I2c`,
+which comes in the same package as the GPIO library. `Ads1115.Create(busId, address)` makes it from two numbers, so
+whatever builds it never names the library, and `Input(channel)` gives one of its four inputs as an `IVoltageInput`, a
+wire that can be read. An input the chip doesn't have is refused.
+
+One read is one conversation with the chip, in [the maker's own bytes](https://www.ti.com/lit/ds/symlink/ads1115.pdf).
+We write its setup: which input, a range of 4.096 V each way, and one conversion before it rests again. One conversion
+takes about 1.3 ms at its slowest, so we wait 2 ms, since a sleep counts in whole milliseconds. Then we ask whether it
+is done, three times at most. Each answer also carries the setup the chip has now, and we check that its input, its range
+and its mode are still the ones we gave. A chip that lost its power for a moment goes back to a setup of its own, and
+its answer would then be about another wire. Only then do we read the answer, in steps of 0.000125 V.
+
+Whatever the chip can't answer for is a failure, never a number. A bus that fails passes its own `IOException` on. A
+chip that is never done, a setup that isn't ours, and the first and the last code, where the chip only says that the
+wire is past its range, are an `IOException` too. Everything between those two codes comes back as volts, even volts no
+motor gives, because what they mean is for whoever asked. The next read always starts afresh.
+
+The chip can do one conversion at a time, and several readers will share it. So there is a gate, and one read goes
+through it at a time. The conversion runs on a thread of its own, and whoever asked has its own thread back at once,
+with a read to wait for. A transfer on the bus can't be stopped halfway, so a bus that hangs keeps the gate shut until
+the transfer really ends, even when its caller has long given up. A read still waiting at the gate leaves the queue as
+soon as its caller gives up, and never reaches the chip. How long a caller waits isn't the chip's to say:
+`BoundedVoltageInput`, wrapped round an input, ends each read at its owner's deadline.
+
+The bus is opened by the first read, not when the chip is made, and one opening serves all four inputs. The library
+opens the bus's file as it makes its device, and that fails on a board that can't reach it. So a bus that can't be
+opened fails that one read, the next read tries again, and the program that holds the chip never stops for it. Letting
+the chip go closes the bus. While a conversion hangs it returns at once and closes nothing, since a conversation is
+still going on over that bus, and that bus then stays open until the program ends or the chip is let go again. A read
+after that is refused with an `ObjectDisposedException`, and so is one that was still waiting at the gate. Only this
+folder, and its mirror in the tests, names the library in code, which `HardwareLibrariesTests` holds.
 
 ## Structure
 
@@ -995,7 +1031,9 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
 | `Adc/IVoltageInput.cs` | One wire's voltage as a port: `ReadVoltsAsync(token)`, which throws when the wire can't be read |
 | `Adc/BoundedVoltageInput.cs` | A voltage input with its owner's deadline: each read ends in time, by volts, the input's own failure or a timeout, and while a read it gave up on still hangs it starts no other |
-| `Motors/Hardware/HeadLimits.cs` | The head's limits, refused when they don't hold together or when an axis's calibration can't cover its reach; `Provisional`, the values until the bench measures the head |
+| `Adc/I2c/Ads1115.cs` | The angle chip on the I2C bus, one conversion at a time: `Create(busId, address)`, `Input(channel)`, which gives an `IVoltageInput`, and `Dispose()`, which closes the bus unless a conversion still hangs |
+| `Adc/I2c/AdcChannel.cs` | The chip's four inputs, `Ain0` to `Ain3` |
+| `Motors/Hardware/HeadLimits.cs` | The head's limits, refused when they don't hold together, when an axis's calibration can't cover its reach, or when the heat limit, which is what the probe on a motor's case reads, is outside 40 to 50 °C; `Provisional`, the values until the bench measures the head |
 | `Motors/Hardware/MotorCalibration.cs` | One axis's two measured points, its motor's end volts and its home: `PulseAt(degreesFromHome)`, `DegreesAt(pulse)`, `TryReadDegrees(volts, out degreesFromHome)`, `CanRead(reach)` and `CanDrive(reach, degreesBeyond)`; `Provisional`, the maker's sheet for a bare motor |
 | `Motors/Hardware/PulseWidth.cs` | A pulse from 500 to 2,500 µs, one outside refused; `IsPossible(microseconds)` |
 
@@ -1300,10 +1338,19 @@ A read that never answers ends at its deadline as a timeout, and its input is to
 next caller starts no read beside it and ends at a deadline of its own; once it has answered, a caller still waiting
 gets a fresh read in what is left of its time. Two callers in the same instant start one read between them. A caller
 that gives up gets its own cancellation, never a timeout, and an input's own failure is passed on, or seen to have
-happened when its caller has already left. `MotorCalibrationTests`, in `Motors/Hardware/`, holds which volts are an
-angle and which mean a loose wire, an axis turned through gears, whose volts and pulse fall as its angle rises, every
-angle counted from home, and what is refused. `HeadLimitsTests` holds each relation between the limits, broken and just
-kept, a reach past the motor's ends or its pulses, and the provisional numbers.
+happened when its caller has already left.
+
+`Ads1115Tests`, in `Adc/I2c/`, runs the angle chip over `FakeI2cDevice`, the chip's two registers with no bus beneath
+them, and holds every byte written against the maker's sheet, for each of the four inputs. A chip that is never done,
+another setup read back, a bus that fails and the two codes the chip clips at are each a failure, and readings resume
+after a failed bus. Volts no motor gives still come back. Two reads at once take turns. A conversion that hangs keeps
+the chip from the next reader, never holds up its caller's thread, and is left alone when the chip is let go. A bus
+that can't be opened fails one read and is tried again by the next.
+
+`MotorCalibrationTests`, in `Motors/Hardware/`, holds which volts are an angle and which mean a loose wire, an axis
+turned through gears, whose volts and pulse fall as its angle rises, every angle counted from home, and what is refused.
+`HeadLimitsTests` holds each relation between the limits, broken and just kept, a reach past the motor's ends or its
+pulses, a heat limit at each of its bounds and one step of the probe outside them, and the provisional numbers.
 
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
 and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
@@ -1319,8 +1366,9 @@ driver takes its stills through its adapter over the still utility.
 
 The two motors that turn the head have no driver here yet. What is here is what one will stand on: the head's limits,
 `HeadLimits`, each axis's calibration, `MotorCalibration`, and the port a motor's angle wire is read through,
-`IVoltageInput`, with its deadline, `BoundedVoltageInput`. Nothing fills that port yet, and nothing uses the limits.
-Their numbers are the makers' and arithmetic, provisional until the bench measures the head.
+`IVoltageInput`, with its deadline, `BoundedVoltageInput`, and the chip that fills it, `Ads1115`. Nothing makes the chip
+or uses the limits yet, and the chip's code has run only over its fake, never on a real bus. The limits' numbers are the
+makers' and arithmetic, provisional until the bench measures the head.
 
 The device service makes the presence sensor's driver and the camera's, but only when it is asked to. By default both
 parts are their pretend twins. With `Composition:Presence` set to `Real` it makes `PresenceSensorDriver` over the

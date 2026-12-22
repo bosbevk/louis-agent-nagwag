@@ -99,7 +99,7 @@ that brings a test for one takes it off the list in the same commit.
   namespace (`Loop.RunningTime` inside a sibling namespace), and a `global using` of a Nagwag namespace.
 - A hardware library's type used in a file that never names the library, which `HardwareLibrariesTests` can't read,
   since it reads names: one reached through `var`, or through a member of an adapter's own type.
-- A guarded string built from pieces, which `HardwareLibrariesTests` can't read, since it reads one token's text:
+- A guarded string built from pieces, which `GuardedStringsTests` can't read, since it reads one token's text:
   `$"{"rpicam"}-still"`, or a name joined at run time.
 - A child process started outside an adapter's folder: no test finds a `Process` or `ProcessStartInfo` in the drivers
   outside `Camera/Hardware/Rpicam/`.
@@ -162,8 +162,8 @@ that brings a test for one takes it off the list in the same commit.
   utilities' names, is written only in `Camera/Hardware/Rpicam/`, its unit mirror and its mirror in
   `tests/Nagwag.Devices.Drivers.IntegrationTests`. The kernel's path for the pulses, `/sys/class/pwm`, is written only
   in `Motors/Hardware/Pwm/` and its mirror, and the path for the 1-Wire probes, `/sys/bus/w1`, only in
-  `Motors/Hardware/OneWire/` and its mirror. `HardwareLibrariesTests` holds these too, in a table where each string
-  has its own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an
+  `Motors/Hardware/OneWire/` and its mirror. `GuardedStringsTests` holds these, in a table where each string has its
+  own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an
   interpolation's text, so a comment or a name never counts.
 - **A part's driver lives where the device can tell it is real.** The device knows a real driver by its project, so any
   type in `src/` that takes one of the contract's parts lives in the drivers or the pretend devices, only an interface

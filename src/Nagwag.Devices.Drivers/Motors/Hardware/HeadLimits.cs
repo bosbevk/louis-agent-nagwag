@@ -10,6 +10,9 @@ namespace Nagwag.Devices.Drivers.Motors.Hardware;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed record HeadLimits
 {
+    private const double LowestTooWarmCelsius = 40;
+    private const double HighestTooWarmCelsius = 50;
+
     /// <summary>
     /// The provisional limits, from the makers' sheets and arithmetic, until the bench measures the head's own.
     /// </summary>
@@ -55,7 +58,11 @@ public sealed record HeadLimits
             throw new ArgumentOutOfRangeException(nameof(steadyBandDegrees));
         if (!double.IsFinite(smallestTrimMicroseconds) || smallestTrimMicroseconds <= 0)
             throw new ArgumentOutOfRangeException(nameof(smallestTrimMicroseconds));
-        if (!double.IsFinite(tooWarmCelsius)) throw new ArgumentOutOfRangeException(nameof(tooWarmCelsius));
+
+        // The probe reads a little less than the motor's case, so its limit never goes above the maker's 50 °C. Under
+        // 40 °C, a healthy motor in a warm room would be stopped.
+        if (tooWarmCelsius is not (>= LowestTooWarmCelsius and <= HighestTooWarmCelsius))
+            throw new ArgumentOutOfRangeException(nameof(tooWarmCelsius));
 
         // A head must be able to stand steady before it is called unsettled.
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(settleBound, steadyTime);
@@ -160,7 +167,7 @@ public sealed record HeadLimits
     /// <summary>The window a stall counts in.</summary>
     public TimeSpan StallWindow { get; }
 
-    /// <summary>The temperature on a motor's case at which that motor is let go.</summary>
+    /// <summary>What the probe on a motor's case reads when that motor is let go.</summary>
     public double TooWarmCelsius { get; }
 
     /// <summary>How often both motors' temperatures are read.</summary>
