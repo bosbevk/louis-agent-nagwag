@@ -125,7 +125,8 @@ For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the
    motors' 5 V never touches the Pi's 5 V pins.
 5. The angle reader, once soldered, sits in the breadboard: VDD to the Pi's 3.3 V (pin 1), GND to the breadboard's blue
    ground row or Pi pin 6, 14 or 20 (never pin 9, which the bench already uses), SDA to pin 3, SCL to pin 5, ADDR left
-   as the module has it (0x48, check). Then plug the Pi in, with the pack still out of the wall. `i2cdetect -y 1` only reads, so it may
+   as the module has it (0x48, check). Then plug the Pi in, with the pack still out of the wall. The Pi's I2C is off until it is turned
+   on: `sudo raspi-config nonint do_i2c 0`, once. `i2cdetect -y 1` only reads, so it may
    show the reader at its address. Its A0 and A1 stay empty until stage 2.
 6. In the Pi's `/boot/firmware/config.txt`, add `dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4` and
    `dtparam=audio=off`, so GPIO12 and GPIO13 carry hardware PWM. Nothing may be plugged into the ReSpeaker's Grove

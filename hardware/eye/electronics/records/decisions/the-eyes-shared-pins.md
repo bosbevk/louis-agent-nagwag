@@ -4,8 +4,10 @@
 /buy-the-hardware.*
 
 **Nothing here is drawn, bought, built or measured.** Nothing in it reaches the siren, a relay or the armed state. It does set the
-pins of two protections, the motors' switch and the lights' read-backs, so the electronics reviewer reads it before a circuit
-rests on it.
+pins of two protections, the motors' switch and the lights' read-backs, so the electronics reviewer read it on 23 December 2026.
+[His review][review]: "the pick is sound, and N7.4 may be drawn on this pin map", under conditions. They are in the table of
+[what each step must do](#what-each-step-must-do), with their values in
+[the pins page](../../pins.md#what-the-lights-drawings-must-hold).
 
 The finding: some header pins of the Pi had two users. The bench's motors' switch taps GPIO8 and reads GPIO25, while the finished
 Eye's page gave GPIO8 to the top light's command and GPIO25 to the ball light's latch.
@@ -52,9 +54,12 @@ shared bus.*
   the edges from a completed pass of the head's driver's own loop. The lights' loop would keep the motors powered after the head's
   loop hangs.
 
-**A variant of A, for the reviewer:** swap GPIO6 and GPIO8, so that SPI could never reach the heartbeat. I don't pick it. It moves a
-wire that is planned and reviewed, and N7.7.2 is to refuse in code when SPI holds that pin. If the reviewer wants the hazard designed
-out, it costs one setting, one wire and a new proof.
+**A variant of A, turned down: swapping GPIO6 and GPIO8.** SPI could then never reach the heartbeat, and it would cost one setting, one
+wire and a new proof. I didn't pick it, but left it to the reviewer, and he advises against it. It would put the heartbeat on header
+pin 31, beside pin 33 and opposite pin 32, the two motors' pulse pins. The Pi's hardware goes on making those pulses after the program
+has died. So one slipped plug or one bridge of solder could feed the heartbeat with nobody driving, which is the very thing the switch
+must catch. GPIO8 is header pin 24, and its neighbours there go quiet when the program that uses them stops. So GPIO8 stays, and
+N7.7.2's check keeps SPI off it.
 
 ## Does the light still need its latch's read-back?
 
@@ -69,11 +74,12 @@ drawing may still show that the latch's read-back can go.
 
 | Step | What it must do |
 |---|---|
-| **N7.4**, before its review and before a light's wire meets the Pi | Both read-backs on 0x49, and GPIO25 left alone. It also checks that the motors' readings still come in time, if the light's two probes join the motors' two on GPIO4 |
-| **N7.7.3**, before the power board is drawn or its tray printed | The switch drawn for the finished Eye, with its place, its wires and its plug |
+| **N7.7.2**, before a motor first runs | The driver refuses to start while SPI holds GPIO8. Nothing in the code checks it yet, so until then only the three commands of [the switch's page](../../motor-switch/README.md#build-it-in-this-order) guard the pin. It is shown by turning SPI on without the overlay: the driver must refuse |
+| **N7.4**, before its review and before a light's wire meets the Pi | Both read-backs on 0x49, and GPIO25 left alone. Its drawing holds [the read-backs' values](../../pins.md#what-the-lights-drawings-must-hold): 150 kΩ over 10 kΩ for the 24 V, 10 kΩ over 10 kΩ for the latch, both on the light's board, 10 kΩ in series at the reader's end, and a reader fed from 3.3 V. Its probes measure at 10 bits, and its own time limits are set anew, since today's were the infrared light's |
+| **N7.7.3**, before the power board is drawn or its tray printed | The switch drawn for the finished Eye, with its place, its wires and its plug, and the heartbeat's track kept away from both pulse tracks. The motors' probes at [10 bits, saved and checked at each start](../../pins.md#the-1-wire-lines-and-their-probes), and where they sit |
 | The first of N7.12.3 and N7.8, which turn SPI on | The overlay goes in first. Step 1 of [the switch's page](../../motor-switch/README.md#build-it-in-this-order) then expects one chip select, on GPIO7, and not `disabled` |
-| **N7.10** | The top light's command on GPIO6, and a pull-down on its board, since the Pi pulls that pin high as it starts |
-| **N7.11** | GPIO24 changes from the LD2410C's OUT to the body's 1-Wire |
+| **N7.10** | The top light's command on GPIO6, and a pull-down of 4.7 kΩ, never more than 10 kΩ, at its board's end of the wire, since the Pi pulls that pin high as it starts |
+| **N7.11** | GPIO24 changes from the LD2410C's OUT to the body's 1-Wire, and the turning motor's probe moves to it |
 
 ## The claims checked
 
@@ -90,14 +96,13 @@ drawing may still show that the latch's read-back can go.
 - **Where the switch goes in the finished Eye.** The power board is drawn at 80 × 60 mm without it. Its plug to the sensors' board
   has five wires. I take those to be two pulses, two angles and ground, though no page says so. The switch needs two more, and its
   heartbeat should run beside a ground.
-- **The I2C pull-ups.** Six boards could end up on the bus, and [the pins file](../../pins.md#the-i2c-bus) warns past three.
-- **Four probes on GPIO4.** The kernel holds the line for a whole reading, about 750 ms. A motor's reading that waits behind the light's
-  could reach the head's 1.5 s limit. That is a sum, not measured.
-- **The second reader's inputs** may never go above its own supply by more than 0.3 V. How the light's drawing holds them under that
-  waits for N7.4.
-- **The motors' own probes in the finished Eye.** Its page has a body probe beside the turning motor, and none on either motor's case.
-  Record 0004's bench exception asks for one on each case. They fit on 1-Wire with no new pin, but nobody has drawn them. That is
-  N7.7.3's.
+- **The I2C pull-ups.** Six boards could end up on the bus. [The pins page](../../pins.md#the-i2c-bus) now allows four 10 kΩ pairs, and
+  [a meter check](../../pins.md#when-the-boards-arrive) settles what the real boards bring.
+- **Four probes at 10 bits.** At 12 bits they don't fit on one line, by the kernel's source and by sums: a motor's reading could wait
+  up to 2.3 s, and the head allows 1.5 s. The embedded engineer picked [10 bits, saved in each probe][probes], and two lines once
+  GPIO24 is free. Whether PiShop's probes take 10 bits and keep them, and the real times, are the bench's to show.
+- **The motors' own probes in the finished Eye.** Record 0004's bench exception asks for one on each motor's case. Their lines are
+  settled now, the nodding motor's on GPIO4 and the turning motor's on GPIO24. Where they sit isn't drawn. That is N7.7.3's.
 
 ## Sources, read 23 December 2026
 
@@ -114,3 +119,6 @@ drawing may still show that the latch's read-back can go.
 ---
 
 [Docs index](../../../../../docs/README.md) · Related: [the pins](../../pins.md), [the motors' switch](../../motor-switch/README.md), [the wiring and electrical review](../../wiring-and-electrical-review.md), [the records](../README.md)
+
+[review]: https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/reviews/electronics/the-eyes-shared-pins-review-1.md
+[probes]: https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/picks/embedded-engineer/n7.7.2-four-probes-and-the-watchdogs-words.md

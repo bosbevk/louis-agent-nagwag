@@ -66,6 +66,10 @@ rules checks on revisions A, B and C of [the motors' switch](../motor-switch/REA
 revision A, and [the decision file](decisions/n7.7-h1-switch.md#the-first-review-answered) answers him. He has passed revision B
 for building, and for power with no motor joined, and by his word that holds for revision C.
 
+[His review of the shared pins](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/reviews/electronics/the-eyes-shared-pins-review-1.md),
+23 December 2026, is kept with the plans. [The decision file](decisions/the-eyes-shared-pins.md) and [the pins](../pins.md) hold his
+conditions.
+
 The electronics reviewer's findings on the infrared illuminator came back as messages, so no written review of those
 was kept as a file. What was kept is the checks run on each revision: KiCad's electrical rules check on the illuminator
 at revisions B, B.1, B.2 and B.2 final (`ir-illuminator-*-erc.rpt`), and the electrical and design rules checks on the

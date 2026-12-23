@@ -1,17 +1,21 @@
 {
   "kind": "cards",
   "title": "The Eye's pins at a glance",
-  "caption": "Every GPIO pin of the Pi Zero 2 W has a job, so a new signal goes on the I2C bus or on an input of one of the two analogue readers. A draft for review, not built or measured.",
+  "caption": "Every GPIO pin of the Pi Zero 2 W has a job, so a new signal goes on the I2C bus or on an input of one of the two analogue readers. Reviewed on 23 December 2026, not built or measured.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "Pins", "look": "highlight", "text": "Reference: every pin, address and input, for the finished Eye and the bench today." } ] },
       { "cards": [
-        { "id": "c0", "icon": "info", "title": "The 40-pin header", "text": "Each GPIO's job, and the bench's own wiring, joined or only planned." },
-        { "id": "c1", "icon": "tag", "title": "The I2C bus", "text": "Every part on its own address, with no clash." },
-        { "id": "c2", "icon": "search", "title": "The two readers", "text": "The first reads both motors' angles and the mute. The second, later, reads the lights' latches and switches." },
-        { "id": "c3", "icon": "shield", "title": "Still open", "text": "What isn't drawn or proved yet on these pins." }
+        { "id": "c0", "icon": "info", "title": "The 40-pin header", "text": "Each GPIO's job, the bench's own wiring, and every line the Pi's settings need." },
+        { "id": "c1", "icon": "tag", "title": "The two buses", "text": "I2C, each part on its own address, and the temperature probes' 1-Wire lines." },
+        { "id": "c2", "icon": "search", "title": "The two readers", "text": "The first reads both motors' angles and the mute. The second, later, reads the lights' latches and switches." }
+      ] },
+      { "cards": [
+        { "id": "c5", "icon": "clock", "title": "Still open", "text": "What isn't drawn or proved yet on these pins." },
+        { "id": "c4", "icon": "box", "title": "When the boards arrive", "text": "Four things to look at or measure as the boards come." },
+        { "id": "c3", "icon": "shield", "title": "The lights' drawings", "text": "The values the review asks for, and how each is proved." }
       ] }
     ],
-    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "c0", "to": "c5" }, { "from": "c1", "to": "c4" }, { "from": "c2", "to": "c3" } ]
   }
 }

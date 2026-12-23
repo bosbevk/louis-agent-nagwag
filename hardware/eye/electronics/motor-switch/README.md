@@ -372,6 +372,7 @@ capacitor, but for "C6's cold reading", which is the check.
 3. The Pi on, then the 24 V in, then start the service once.
 4. **It passes when the note gives a time of 0.20 s or more, and that time is at least 0.15 s shorter than the cold one just before
    it.**
+   Under 0.35 s the start also says that the power went too soon, and `servo_supply` is down. That is expected with the link lifted.
 5. If it is less than 0.15 s shorter, C6 or one of its links is loose. If there is no time, or it is under 0.20 s, look at C3 and its
    links. Either way it is `Failed`, and no motor is joined until it is mended and C6's cold reading and this one have been done
    again.

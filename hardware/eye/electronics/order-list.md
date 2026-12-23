@@ -8,7 +8,7 @@ row is still a proposal, and as far as anyone here knows it isn't bought.
 
 ![The order list at a glance: order now, the parts ordered for the bench, order later, the wires end to end, and delivery](diagrams/order-list-overview.svg)
 
-Every price was read on the shop's own page, or on Communica's search, on 21 and 22 December 2026, but for the speaker's terminal blocks and the second analogue reader, read on 23 December. Prices include VAT
+Every price was read on the shop's own page, or on Communica's search, on 21 and 22 December 2026, but for the second analogue reader and the speaker's screw terminal, read on 23 December. Prices include VAT
 and are for the whole quantity in the row. The list is kept by hand, so a price or a count is only as fresh as that
 date, and it is read again before paying. Screws, printing, foam, tape and heat paste are on the mechanical engineer's
 list.
@@ -17,10 +17,10 @@ list.
 |---|---|---|---|---|---|---|---|
 | Order now | R59.90 | R638.10 | | | | | **R698.00** |
 | The motors' bench, next | R0.00 | | R97.00 | R170.68 | | | **R267.68** |
-| Order later | R1865.31 | | | R151.48 | R213.75 | R0.00 | **R2230.54** |
+| Order later | R1853.92 | | | R159.07 | R213.75 | R0.00 | **R2226.74** |
 | Small parts for the boards, later | | | | R345.93 | | | **R345.93** |
 | Tools, only if he has none | R188.69 | | | | | | **R188.69** |
-| **All of it** | R2113.90 | R638.10 | R97.00 | R668.09 | R213.75 | R0.00 | **R3730.84** |
+| **All of it** | R2102.51 | R638.10 | R97.00 | R675.68 | R213.75 | R0.00 | **R3727.04** |
 
 **This is what isn't known to be bought yet.** Each amount adds up the rows of that section whose pick is that shop, without the
 rows marked as ordered or bought.
@@ -35,7 +35,8 @@ diyelectronics and takealot". This is what follows from that, shop by shop:
 - **Takealot.** His order page has four parts, and the thermal pad, R97.00, isn't one of them. Whether he bought it since isn't
   confirmed, so it still counts above.
 - **Communica, Make and Rabtron.** He didn't name them, so every row with one of them as its pick isn't bought. **At Communica that
-  is every part of the motors' switch but its box of links.** Without them the switch can't be built, and no motor may turn on the bench before
+  is every part of the motors' switch but its box of links.** Louis has that list to order from now, with the short ties and the two terminals for the
+  speaker, and nothing on it is ordered until he says so. Without the switch's parts it can't be built, and no motor may turn on the bench before
   the switch works.
 
 **What the totals leave out:**
@@ -58,7 +59,10 @@ diyelectronics and takealot". This is what follows from that, shop by shop:
   Takealot's product data. Some of Communica's single pages refused.
 - **The long ties and the 3-way screw terminals:** read on the night of 22 December 2026.
 - **The second analogue reader:** read on PiShop's own page on 23 December 2026.
-- **The speaker's terminal blocks:** read on PiShop's own page on 23 December 2026.
+- **Communica, read again on 23 December 2026** by the session on Louis's computer, from the shop's own search feed: every row of the
+  motors' switch and the short ties, at the same prices and "available". The feed comes to R170.65 for them, against R170.68 here, which is
+  only rounding.
+- **The speaker's screw terminal:** read in Communica's product data on 23 December 2026, by the electronics reviewer.
 - **DIYElectronics:** refused reads on the evening of 21 December 2026. The motors' price and stock are from earlier that day.
 
 ## Order now
@@ -297,7 +301,7 @@ done with this meter, and no motor is joined, since CR-1 is the motors' first st
 | Hookup wire 0.22 mm², 5 m each of black, red, yellow, brown, grey | 25 m | 17.65 m needed, from the wire table; the rest is spare and practice | 22 AWG silicone†, price not read https://www.takealot.com/x/PLID100616169 | Communica https://www.communica.co.za/products/cab01-22mbk https://www.communica.co.za/products/cab01-22mrd https://www.communica.co.za/products/cab01-22myl https://www.communica.co.za/products/cab01-22mbr https://www.communica.co.za/products/cab01-22mgy | **Communica**, R61.75 | available | the drawing: lengths. He has some wire, thickness not recorded |
 | Two-core wire 0.5 mm², red and black | 1 m | 24 V, socket to power board to light board | not searched there on 21 December 2026 | Communica https://www.communica.co.za/products/cab02-50riprdbk | **Communica**, R5.69 | available | the drawing |
 | Spiral wrap 6.4 mm, black | 1 m | the bundles in the body | 2 m†, width not given https://www.takealot.com/x/PLID90816217 | Communica https://www.communica.co.za/products/spiroband-6-4mm-blk | **Communica**, R6.88 | available | comes with the wire |
-| Screw terminal blocks that unplug, 2-pin, 5.08 mm, pack of 5 | 1 pack | join the speaker lead's bare wires to one speaker box | none that fits: 20 for R238 don't unplug https://www.takealot.com/x/PLID100834541 | PiShop https://www.pishop.co.za/store/2-pin-plug-in-screw-terminal-block-connector-508mm-pitchpack-of-5 | **PiShop**, R11.39 | 197, read on 23 December. The page gives 16 A and no wire thickness | the speaker: how thin its wires are, and whether a screw grips them |
+| Screw terminal, 2-way, 5.08 mm, CZM5,08-2E | 1 + 1 spare | joins the speaker lead's two bare wires to one speaker box, [as the parts list says](parts.md#audio-prices-read-2026-12-16) | none that fits: 20 for R238 https://www.takealot.com/x/PLID100834541 | Communica https://www.communica.co.za/products/czm5-08-2e ; PiShop's unplug, 5 for R11.39, 197 in stock on 23 December, and give no wire thickness https://www.pishop.co.za/store/2-pin-plug-in-screw-terminal-block-connector-508mm-pitchpack-of-5 | **Communica**, R7.59 | available, read on 23 December | nothing: it can go with the switch's order. Its grip on wires this thin isn't proved |
 | 330 ohm 1 W resistor | 4 | bench: stands in for the light | none found | Communica https://www.communica.co.za/products/cfr100j-330r | **Communica**, R4.14 | available | the light's bench test |
 
 ### Small parts for the boards
@@ -410,7 +414,7 @@ The PIR's run is still open in the housing, where a plug on its pins leaves the 
 | PiShop | a flat rate, shown only in the cart. 1 to 3 working days, more for farms. Its [blog of 3 December 2026](https://blog.pishop.co.za/maker-gift-guide-2026-top-starter-kits-stocking-stuffers-under-r500/) says "PiShop will stop shipping on the 24th of December." It doesn't say whether orders still leave on the 24th. Its [Shipment Times page](https://www.pishop.co.za/store/shipment-times) says the courier collects at "12 midday", its [FAQ](https://www.pishop.co.za/store/faqs) "usually before 15:00". **So pay before 12:00 on 23 December, the safe day.** Its [post on paying](https://blog.pishop.co.za/navigating-pishop-online-store/), from 19 November 2021 and so perhaps out of date, says an order paid through PayFast before 12:00 leaves the same day, and that a bank transfer takes about 12 hours to clear, and up to 48. The FAQ also says it is closed between Christmas and New Year, and that couriers run 3 to 5 working days late in this season. All read on 23 December |
 | Make | worked out in the cart. Closed from 12:30 on 22 December to 6 January |
 | Takealot | not read |
-| Communica | by courier, price and days not stated. Closed only on 25 and 26 December and 1 and 2 January, read on 21 December. On 22 December its hours page said only "Sunday & Public Holidays: Closed", and **gave no last sending date** |
+| Communica | by courier, price not stated. **It closes at 15:30 on 24 December,** and an old banner gives 2 to 4 working days, both read on 23 December by the session on Louis's computer. Closed on 25 and 26 December and 1 and 2 January, read on 21 December. It **gives no last sending date** |
 | Social Media Guru, only the long ties' fallback | R119, "typically 3–7 working days nationwide". No closing dates shown. It isn't registered for VAT, so it charges none |
 | Netram, RS South Africa and Mantech | closed until 4 January. RS's home page, read on 22 December: it closes on 23 December, and local stock ordered by then comes the following week. The 17:00 cut-off noted here before isn't on that page |
 | Rabtron | 2 to 3 working days, more for farms, price not stated. Closed until 4 January |

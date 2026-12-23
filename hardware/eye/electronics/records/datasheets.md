@@ -5,7 +5,7 @@ its maker and revision, where it was read and when, and the figures the work rel
 section or page to find them. The makers' documents themselves are not copied here. Open the source to check a figure
 before anything rests on it, and read a plot as a picture on the maker's page, never from extracted text.
 
-![The data sheets at a glance: the sensors and radars, the Pi and its bus, the motors, and the infrared parts that are not used](diagrams/datasheets-overview.svg)
+![The data sheets at a glance: the sensors and radars, the Pi and its bus, the probes and terminals, the motors, and the infrared parts that are not used](diagrams/datasheets-overview.svg)
 
 Page numbers count the PDF's pages from its cover as page 1. Where a source wasn't written down at the time, the entry
 says "not recorded", and the maker's own site is the place to look for the document by its title.
@@ -113,8 +113,9 @@ https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/arch/arm/boot/dts
   mini UART.
 - `spi0-1cs` keeps one chip select, on GPIO8 unless `cs0_pin` moves it, and its source switches spidev 0.1 off. The
   Zero 2 W's own tree otherwise gives the SPI bus two, GPIO8 and GPIO7 (read again on 22 December 2026, with the
-  overlay sources).
+  overlay sources). The overlay turns SPI on by itself (its source, read 23 December 2026).
 - `w1-gpio` puts a 1-Wire line on `gpiopin`, GPIO4 by default.
+- `i2c_arm` turns the Pi's I2C bus on, and it is off unless `config.txt` says otherwise (read 23 December 2026).
 
 **Broadcom BCM2835 ARM Peripherals, 2012.** Source: not recorded. Raspberry Pi's documentation hosts it. Read
 20 December 2026.
@@ -161,6 +162,9 @@ Read again on 22 December 2026 for [the drivers map's A8](decisions/drivers-map-
   table 31). The sheet doesn't say how it recovers and gives no thermal resistance. Its "Temperature ok" flag can come
   out only on the ADCLRC/GPIO1 pin (table 32, page 47).
 
+Read again on 23 December 2026 for [the shared pins](decisions/the-eyes-shared-pins.md): an output's low level is promised for 1 mA, at
+a tenth of its digital buffer supply (DBVDD) or less, which is 0.33 V at 3.3 V.
+
 **Texas Instruments INA219, SBOS448G, revised December 2015.** Source: https://www.ti.com/lit/ds/symlink/ina219.pdf.
 Read 22 December 2026.
 - It measures a bus from 0 to 26 V (page 1) and runs from a 3 to 5.5 V supply (page 3).
@@ -175,6 +179,47 @@ Read 22 December 2026.
 - Its inputs may sit from ground to its supply in use, and at most 0.3 V beyond either.
 - On its ±4.096 V range one step is 125 µV.
 - Its address pin to ground gives 0x48, and to the supply 0x49 (Table 7-2).
+- Its low level is promised for 3 mA, at 0.4 V or less. An input stands up to 10 mA continuously if a resistor limits it. Read
+  23 December 2026.
+
+**Raspberry Pi, "Using I2C on Raspberry Pi SBCs", white paper RP-010076-WP, release 2, 8 June 2026.** Read 23 December 2026 by the
+electronics reviewer, whose copy these figures come from.
+- GPIO2 and GPIO3 have 1.8 kΩ pull-ups soldered to the Pi (page 10).
+
+## The temperature probes, the thermal board and the screw terminals
+
+**Dallas Semiconductor DS18B20, "Programmable Resolution 1-Wire Digital Thermometer", marked preliminary, footer 050400.** Source: an old
+copy at SparkFun, https://cdn.sparkfun.com/datasheets/Sensors/Temp/DS18B20.pdf. Read 23 December 2026. Analog Devices, which owns the part
+now, didn't answer, so **its newest sheet isn't read**.
+- Its supply is 3.0 to 5.5 V, and it draws at most 1.5 mA while it measures (page 24).
+- It is right to ±0.5 °C from −10 to 85 °C (page 1).
+- A measurement takes at most 750 ms at 12 bits and 187.5 ms at 10 bits (page 9). A step at 10 bits is 0.25 °C.
+- When it gets power it shows 85 °C until it has measured (page 5).
+- Its own memory takes at least 50,000 writes (page 8), so 10 bits is saved once and not at every start.
+- PiShop's probes may be copies. The kernel's own notes say that some of those stay at 12 bits.
+
+**Raspberry Pi's kernel driver for it, `w1_therm.c`, branch rpi-6.12.y.** Source:
+https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/drivers/w1/slaves/w1_therm.c. Read 23 December 2026.
+- It holds the line while a probe measures: 750 ms at 12 bits and 190 ms at 10 bits. Then it lets go, and takes the line again
+  to fetch the result.
+
+**Waveshare Thermal Camera HAT, schematic, no revision or date.** Source:
+https://files.waveshare.com/wiki/Thermal-Camera-HAT/Thermal_Camera_HAT_Sch.pdf, linked from
+https://www.waveshare.com/wiki/Thermal_Camera_HAT. Read 23 December 2026, as page images. Page 1 is the schematic, page 2 the board's
+print and page 3 a photo with its sizes.
+- Its chip is the MI48A0. It makes its own 3.3 V from the Pi's 5 V, with an RT9193-33.
+- **It has no pull-ups on the I2C bus.** Its reset line has one, 10 kΩ to its own 3.3 V, with a push button to ground.
+- The link H1 sets the address: to ground is 0x40, to 3.3 V is 0x41. The photo shows it as a tiny soldered part on the 0x40 side.
+- Its own header would put reset on pin 16, GPIO23, and data-ready on pin 18, GPIO24. The PIR and the radar have those, so our loose
+  wires take them to GPIO16 and GPIO5 instead. Its chip select is on pin 26, GPIO7.
+
+**Screw terminals CZM5,08-2E and CZM5,08-3E, a one-page drawing with no maker, revision or date.** Source: the sheet Communica links for the
+CZM5,08-2E, http://archive.communica.co.za/Content/Catalog/Documents/D1862696808.pdf. Read 23 December 2026, as a page image. It
+covers the kind with two ways and with three.
+- 16 A, 300 V, and wire up to 1.5 mm². **It doesn't say how thin a wire may be.** Communica's page gives 22 to 14 AWG.
+- Its pins are 1.0 mm, 4.2 ± 0.2 mm long and 5.0 or 5.08 mm apart. The block is 7.6 mm deep and 10.1 mm high without them, and
+  5.08 mm wide for each way.
+- The screw is M2.6, and it presses on a thin bronze leaf that protects the wire.
 
 ## The motors
 
