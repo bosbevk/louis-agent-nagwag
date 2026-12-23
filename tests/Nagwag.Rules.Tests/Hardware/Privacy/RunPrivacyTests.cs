@@ -35,8 +35,16 @@ public sealed class RunPrivacyTests
         ($"api_key={NotReal}", "a secret's setting"),
         ($$"""{ "x-api-key": "{{NotReal}}" }""", "a secret's setting"),
         ("""{ "serial": "deadbeef" }""", "a board's serial number"),
+        ("usb 1-1: SerialNumber: deadbeef", "a board's serial number"),
+        ("Serial number: deadbeef", "a board's serial number"),
+        ("""{ "serialNumber": "deadbeef" }""", "a board's serial number"),
         ("HLK-LD2410_0000", "a radar's name"),
-        ("HLK-LD2410C-0A1B", "a radar's name")
+        ("HLK-LD2410C-0A1B", "a radar's name"),
+        ("psk=\"not a real pass phrase\"", "a secret's setting"),
+        ("psk='not a real pass phrase'", "a secret's setting"),
+        ("psk=\"a b c d e", "a secret's setting"),
+        ($"PublicKeyToken=b77a5c561934e089 Token={NotReal}", "a secret's setting"),
+        ("RefreshPublicKeyToken=b77a5c561934e089", "a secret's setting")
     ];
 
     private string _base = "";
@@ -103,6 +111,10 @@ public sealed class RunPrivacyTests
     [TestCase("an api-key: it grants nothing")]
     [TestCase("""{ "serial": "[removed]" }""")]
     [TestCase("""{ "serial": "3f980000.usb" }""")]
+    [TestCase("Mfr=3, Product=2, SerialNumber=1")]
+    [TestCase("SerialNumber: [removed]")]
+    [TestCase("psk=\"[removed]\"")]
+    [TestCase("System.Runtime, Version=10.0.0.0, PublicKeyToken=b77a5c561934e089")]
     public void ALineThatOnlyLooksLikeOne_Passes(string line)
     {
         Plant(Log, line);
@@ -164,12 +176,13 @@ public sealed class RunPrivacyTests
     }
 
     /// <summary>
-    /// A name that holds an address or a radar's name is one finding, which stops at the last clean part and so
-    /// never prints the name. Its lines are not read, since each finding there would print the path.
+    /// A name that holds a private number is one finding, which stops at the last clean part and so never prints the
+    /// name. Its lines are not read, since each finding there would print the path.
     /// </summary>
     [TestCase("photos/HLK-LD2410_0000.jpg", "photos", "a radar's name", "HLK-LD2410_0000")]
     [TestCase("logs/00-00-5E-00-53-01.log", "logs", "an address", "00-00-5E-00-53-01")]
     [TestCase("logs/00-00-5E-00-53-01/show.txt", "logs", "an address", "00-00-5E-00-53-01")]
+    [TestCase("logs/10000000deadbeef.log", "logs", "a board's serial number", "10000000deadbeef")]
     public void ANameThatHoldsOne_IsNamedWithoutBeingPrinted(string path, string clean, string kind, string name)
     {
         Plant(path, Address);

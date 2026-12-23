@@ -32,6 +32,7 @@ internal static class RunPrivacyRules
             .SelectMany(bench => RepositoryFiles.EnumerateFiles(bench, "*"));
     }
 
+    /// <summary>A picture's bytes are chance, so only its name is judged.</summary>
     private static bool IsPicture(string file) =>
         Pictures.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
 

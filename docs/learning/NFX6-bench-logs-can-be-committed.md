@@ -25,19 +25,28 @@ folder is left out. Each exception also stands after the line it undoes. The evi
 
 The price is that anything put in a run's `logs/` is now one `git add` away from a public repository. So the bench skill
 says what never goes in, what may be taken out of a log, and that a filter called `hide` runs on the Pi, proved first
-with a line that prints only a count. The part of it that reads the Pi's number hasn't been run on a Pi yet. The skill
-also says to run
-`git add --dry-run` on the run folder, which shows what git would take without taking it.
+with a line that prints only a count. The skill also says to run `git add --dry-run` on the run folder, which shows what
+git would take without taking it.
 
 ## A check that reads what the files hold
 
 `RunPrivacyTests` reads every file in the run folders but the pictures, opening each `.gz`, and the names of files and
-folders. It looks for an address, a board's serial number, a private key, a secret beside its name, a tell-tale file
-name and a radar's Bluetooth name. A finding says where and what kind, never the text.
+folders. It looks for an address, a board's serial number (after `SerialNumber:` too), a private key, a secret beside
+its name, a tell-tale file name and a radar's Bluetooth name, and it judges a name for every kind a line is judged for.
+It lets `PublicKeyToken=` pass, which .NET prints in an error and is no secret. A finding says where and what kind,
+never the text.
 
-It can't see inside a picture, a secret with no name beside it or after a plain colon, a serial number that isn't 8 to
-16 hex digits, an address with no separators, a home network address or a Wi-Fi name. So a person still looks. It helps
-only before the push, because GitHub's check runs once the text is public.
+It can't see a picture; a secret with no name beside it, under another name such as `passphrase`, `pwd` or `key`, or
+after a plain colon or only a space; the later words of a secret without quotes; a secret in escaped JSON, or one of
+under eight characters; another part's serial number, unless it is 8 to 16 hex digits straight after `serial` or
+`serial number`; an address with its pairs joined by anything but `:` or `-`, or by nothing; a home network address; a
+Wi-Fi name; or the name of any device but a Hi-Link radar. So a person still looks. The test helps only before the push,
+because GitHub's check runs once the text is public.
+
+The filter can take too much. A frame joined by `-` or `:` loses its first six bytes, and six numbers joined by `-`, such
+as `10-30-05-10-31-05`, go too. After a secret's name, `macaddr` or `serial` and an `=`, everything to the next space
+goes, so `serial=deadbeef,pan=12.5` loses the angle. The unfiltered log on the Pi still has it. The patterns have been
+tried on made-up lines, and the part that reads the Pi's number hasn't been run on a Pi yet.
 
 ## What was measured
 
@@ -45,9 +54,9 @@ No model was called and no eval measured this fix. Before it, `git check-ignore 
 would leave a path out, named three bench paths. After it, it named none of them. `logs/chat.log`, `*.env`, `*.key`
 and `*.pem` are still left out. No bench log has been committed yet, so no real run has been through it.
 
-Two tests stand for the fix. `ARunsTextFile_Passes` holds that a run may keep a `.txt` log.
+Tests stand for each half of the fix. `ARunsTextFile_Passes` holds that a run may keep a `.txt` log.
 `TheIgnoreList_LetsARunsLogsThrough` reads `.gitignore` and holds that each exception comes after its rule. It never
-asks git, so `--dry-run` stays the check by hand.
+asks git, so `--dry-run` stays the check by hand. `RunPrivacyTests` holds what a run's files and names may not say.
 
 ## What didn't work
 
@@ -57,6 +66,9 @@ on disk doesn't say whether those files get committed.
 The first review then found that the fix leaned on a person's look alone, which is why the check above came in. The
 skill also asked for filtered logs without saying what may be filtered, and the list checked by hand didn't ask for the
 look. The ignore test's summary claimed more than the test holds, and two sentences here were off.
+
+The second review found that a quoted passphrase passed the test, and lost only its first word in the filter. The filter
+could also take out a time range, because its address pattern let `:` and `-` mix.
 
 ## For the framework
 

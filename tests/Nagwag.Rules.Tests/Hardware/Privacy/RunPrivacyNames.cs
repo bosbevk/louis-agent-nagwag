@@ -17,8 +17,8 @@ internal static class RunPrivacyNames
     }
 
     /// <summary>
-    /// The finding for the first part of a path that holds an address or a radar's name, which gives the path only
-    /// up to the part before it.
+    /// The finding for the first part of a path that holds a private number or secret, which gives the path only up to
+    /// the part before it.
     /// </summary>
     public static string? FindPrivateName(string path)
     {
@@ -32,9 +32,6 @@ internal static class RunPrivacyNames
         return null;
     }
 
-    private static string? KindIn(string name)
-    {
-        if (RunPrivacyLines.HoldsAddress(name)) return RunPrivacyLines.Address;
-        return RunPrivacyLines.HoldsRadarName(name) ? RunPrivacyLines.RadarName : null;
-    }
+    /// <summary>A name is judged like a line, and the first kind it holds is enough.</summary>
+    private static string? KindIn(string name) => RunPrivacyLines.FindKinds(name).FirstOrDefault();
 }
