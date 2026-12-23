@@ -1,0 +1,129 @@
+using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Drivers.Motors.Hardware;
+
+namespace Nagwag.Devices.Drivers.Motors.Loop;
+
+/// <summary>
+/// Tells the head's two motors where to stand, and lets them go. A motor that throws becomes the head's fault, and
+/// never an exception here.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+internal sealed class HeadPulses(
+    IPulseOutput panPulse,
+    IPulseOutput tiltPulse,
+    SteadyRun run,
+    HeadState state,
+    HeadLimits limits)
+{
+    private readonly Motor _pan = new(AimAxis.Pan, panPulse);
+    private readonly Motor _tilt = new(AimAxis.Tilt, tiltPulse);
+    private readonly ReadingFit _fit = new(limits);
+
+    /// <summary>Both motors, in the order they are told anything.</summary>
+    private Motor[] Both => [_pan, _tilt];
+
+    /// <summary>
+    /// Sends both motors to these angles, and says no when that can't be. A motor with no pulse is first given the one
+    /// for where it stands, so it never starts from anywhere else.
+    /// </summary>
+    public bool TryTurn(SteadyRun.Reading settled, SteadyRun.Reading asked) =>
+        Both.All(motor => motor.SentTo is not null || TrySend(motor, settled.DegreesOf(motor.Axis))) &&
+        Both.All(motor => TrySend(motor, asked.DegreesOf(motor.Axis)));
+
+    /// <summary>
+    /// Holds each motor that has a pulse where it was last read, and says no when that can't be. A reading that can't
+    /// be true, or lies past the reach, loses the position, and then no motor is sent anything.
+    /// </summary>
+    public bool TryHold()
+    {
+        var driven = Both.Where(motor => motor.SentTo is not null).ToArray();
+
+        // All are judged before any is sent a pulse, so one wrong reading moves neither.
+        if (run.Latest is { } latest && run.Before is { } before &&
+            driven.All(motor => MayHoldAt(motor, latest, before)))
+            return driven.All(motor => TrySend(motor, latest.DegreesOf(motor.Axis)));
+
+        state.LosePosition();
+        return false;
+    }
+
+    /// <summary>
+    /// Whether each motor stands about where its pulse asks. One that stands further off hasn't landed beside its aim,
+    /// however still it is.
+    /// </summary>
+    public bool AreFollowed(SteadyRun.Reading settled) => Both.All(motor =>
+        motor.SentTo is { } asked && Math.Abs(settled.DegreesOf(motor.Axis) - asked) <= limits.StallBandDegrees);
+
+    /// <summary>Tells both motors to stop, the second even when the first can't be.</summary>
+    public void StopBoth()
+    {
+        foreach (var motor in Both) Stop(motor);
+    }
+
+    /// <summary>Tells this axis's motor to stop, and keeps whether it did.</summary>
+    public void Stop(AimAxis axis) => Stop(Both.Single(motor => motor.Axis == axis));
+
+    /// <summary>Whether this motor may be held where it was last read, given the reading before that.</summary>
+    private bool MayHoldAt(Motor motor, SteadyRun.Reading latest, SteadyRun.Reading before) =>
+        motor.SentTo is { } asked &&
+        _fit.Fits(motor.Axis, latest.DegreesOf(motor.Axis), before.DegreesOf(motor.Axis), asked);
+
+    /// <summary>Tells one motor to stop, and keeps whether it did.</summary>
+    private void Stop(Motor motor)
+    {
+        var before = state.PulseOf(motor.Axis);
+        motor.SentTo = null;
+
+        try
+        {
+            motor.Output.StopPulse();
+            state.KeepOff(motor.Axis);
+        }
+        catch (Exception)
+        {
+            state.KeepFailedCall(motor.Axis);
+        }
+
+        // Letting go of a motor can move it, so what was read before no longer counts. A stop that changed nothing
+        // moved nothing.
+        if (state.PulseOf(motor.Axis) != before) run.StartAgain();
+    }
+
+    /// <summary>
+    /// Sends one motor the pulse for this angle, and says no when it couldn't, or when the head may not turn now.
+    /// </summary>
+    private bool TrySend(Motor motor, double degrees)
+    {
+        // Asked before every pulse, since a fault may have come after the caller asked, or with the pulse before.
+        if (state.CheckPosition().Reason is not null) return false;
+
+        // The same pulse once more moves nothing, so what was read before it still counts.
+        if (!degrees.Equals(motor.SentTo)) run.StartAgain();
+        motor.SentTo = degrees;
+
+        try
+        {
+            motor.Output.SendPulse(limits.CalibrationOf(motor.Axis).PulseAt(degrees));
+            state.KeepDriving(motor.Axis);
+            return true;
+        }
+        catch (Exception)
+        {
+            state.KeepFailedCall(motor.Axis);
+            return false;
+        }
+    }
+
+    /// <summary>One motor, and the angle its pulse now asks for, or none.</summary>
+    private sealed class Motor(AimAxis axis, IPulseOutput output)
+    {
+        /// <summary>Which way it turns the head.</summary>
+        public AimAxis Axis => axis;
+
+        /// <summary>Where its pulses go.</summary>
+        public IPulseOutput Output => output;
+
+        /// <summary>The angle its pulse asks for, or none while it has no pulse.</summary>
+        public double? SentTo { get; set; }
+    }
+}

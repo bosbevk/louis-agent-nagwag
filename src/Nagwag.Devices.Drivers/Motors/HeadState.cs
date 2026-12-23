@@ -65,6 +65,16 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         }
     }
 
+    /// <summary>Whether each motor's pulse is known, off or on, since its last call came back well.</summary>
+    public bool AreBothKnown
+    {
+        get
+        {
+            lock (_gate)
+                return !_pulses.ContainsValue(PulseState.Unknown);
+        }
+    }
+
     /// <summary>Keeps that the head stands steady here, which ends a lost position and no other fault.</summary>
     public void Settle(AimAngles aim)
     {

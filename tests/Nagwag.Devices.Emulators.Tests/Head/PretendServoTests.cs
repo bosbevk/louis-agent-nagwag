@@ -160,6 +160,83 @@ public sealed class PretendServoTests
         Assert.That(servo.Degrees, Is.EqualTo(35).Within(0.001));
     }
 
+    /// <summary>
+    /// A jammed motor turns as far as its jam and no further, however its pulse is changed. Freed with its pulse on, it
+    /// turns on to that pulse's angle.
+    /// </summary>
+    [Test]
+    public void AJammedMotor_StopsAtTheJam_AndTurnsOnOnceFreed()
+    {
+        var servo = Resting(0);
+        servo.JamAt(28);
+
+        servo.SendPulse(Bare.PulseAt(30));
+        _clock.Advance(OnePass * 4);
+        Assert.That(servo.Degrees, Is.EqualTo(28).Within(0.001));
+
+        servo.SendPulse(Bare.PulseAt(35));
+        _clock.Advance(OnePass * 4);
+        Assert.That(servo.Degrees, Is.EqualTo(28).Within(0.001), "with a pulse that asks for more");
+
+        servo.Mend();
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(35).Within(0.001), "once freed");
+    }
+
+    /// <summary>A motor freed from its jam with its pulse off stays where the jam held it.</summary>
+    [Test]
+    public void AJammedMotor_FreedWithNoPulse_StaysWhereItStands()
+    {
+        var servo = Resting(0);
+        servo.JamAt(28);
+        servo.SendPulse(Bare.PulseAt(30));
+        _clock.Advance(OnePass * 4);
+
+        servo.StopPulse();
+        servo.Mend();
+        _clock.Advance(OnePass * 10);
+
+        Assert.That(servo.Degrees, Is.EqualTo(28).Within(0.001));
+    }
+
+    /// <summary>
+    /// A slow starter stands still for its delay after each new pulse, the second as much as the first, and turns at
+    /// its usual speed after that.
+    /// </summary>
+    [Test]
+    public void AMotorThatStartsLate_WaitsAfterEachNewPulse()
+    {
+        var servo = Resting(0);
+        servo.StartLateBy(OnePass * 2);
+
+        servo.SendPulse(Bare.PulseAt(35));
+        _clock.Advance(OnePass * 2);
+        Assert.That(servo.Degrees, Is.Zero);
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(DegreesInOnePass).Within(0.001));
+
+        servo.SendPulse(Bare.PulseAt(0));
+        _clock.Advance(OnePass * 2);
+        Assert.That(servo.Degrees, Is.EqualTo(DegreesInOnePass).Within(0.001), "after the second pulse");
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.Zero.Within(0.001));
+    }
+
+    /// <summary>
+    /// One wrong reading says the angle the test chose, while the motor stands still, and the next is true.
+    /// </summary>
+    [Test]
+    public async Task AMisreadWire_IsWrongOnce_ThenTrueAgain()
+    {
+        var servo = Resting(35);
+
+        servo.MisreadOnceAs(41);
+
+        double[] read = [await DegreesReadAsync(servo), await DegreesReadAsync(servo)];
+        Assert.That(read, Is.EqualTo(new[] { 41.0, 35.0 }).Within(0.001));
+        Assert.That(servo.Degrees, Is.EqualTo(35));
+    }
+
     /// <summary>A wire that can't be read throws, and never gives a number, until it is mended.</summary>
     [Test]
     public async Task AnUnreadableWire_Throws_UntilItIsMended()
@@ -260,6 +337,26 @@ public sealed class PretendServoTests
         servo.Mend();
         Assert.That(servo.StopPulse, Throws.Nothing);
         Assert.That(servo.Pulse, Is.Null);
+    }
+
+    /// <summary>
+    /// While only its pulses fail, each one throws and leaves the motor on its old pulse, and a stop still works.
+    /// </summary>
+    [Test]
+    public void AMotorWhosePulsesFail_CanStillBeStopped()
+    {
+        var servo = Resting(0);
+        servo.SendPulse(Bare.PulseAt(10));
+
+        servo.FailPulses();
+        Assert.That(() => servo.SendPulse(Bare.PulseAt(35)), Throws.TypeOf<IOException>());
+        Assert.That(servo.Pulse, Is.EqualTo(Bare.PulseAt(10)));
+
+        Assert.That(servo.StopPulse, Throws.Nothing);
+        Assert.That(servo.Pulse, Is.Null);
+
+        servo.Mend();
+        Assert.That(() => servo.SendPulse(Bare.PulseAt(35)), Throws.Nothing);
     }
 
     /// <summary>

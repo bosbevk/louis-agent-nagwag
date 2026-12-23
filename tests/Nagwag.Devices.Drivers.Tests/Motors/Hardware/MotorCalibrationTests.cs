@@ -95,6 +95,27 @@ public sealed class MotorCalibrationTests
     }
 
     /// <summary>
+    /// A motor can be driven to an angle only when its own pulse for it exists, the longest and the shortest counted. A
+    /// geared axis runs out of pulses sooner than a bare one.
+    /// </summary>
+    [Test]
+    public void AnAngleNoPulseStandsFor_CantBeDrivenTo()
+    {
+        var bare = MotorCalibration.Provisional;
+        var geared = HeadSamples.GearedAxis();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bare.CanDriveAt(90), Is.True);
+            Assert.That(bare.CanDriveAt(90.1), Is.False);
+            Assert.That(bare.CanDriveAt(-90), Is.True);
+            Assert.That(bare.CanDriveAt(-90.1), Is.False);
+            Assert.That(geared.CanDriveAt(44.9), Is.True);
+            Assert.That(geared.CanDriveAt(45.1), Is.False);
+        });
+    }
+
+    /// <summary>
     /// A calibration that can't be is refused, naming what is wrong: volts no motor gives, a pulse no motor takes, or
     /// two points too close to tell one degree from the next.
     /// </summary>

@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Emulators.Head;
 
 /// <summary>
 /// One pretend motor of the head, with its angle wire: it turns to where its pulse stands for as the test's clock
-/// moves, and stays put with no pulse. A test can freeze it, make it miss, make its wire wander or stick, and hang or
-/// fail its calls.
+/// moves, and stays put with no pulse. A test can freeze or jam it, make it start late or miss, make its wire wander,
+/// stick or be wrong once, and hang or fail its calls.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the motor's two ports, so the driver that will turn the real head runs over it unchanged. One is
@@ -24,9 +24,11 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     private int _answeredReads;
     private bool _readsFail;
     private bool _writesFail;
+    private bool _pulsesFail;
     private double _wanderDegrees;
     private bool _isAstray;
     private double? _stuckVolts;
+    private double? _misreadDegrees;
     private HungCall? _hungRead;
     private HungCall? _hungWrite;
 
@@ -122,6 +124,21 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     /// <summary>Makes the motor come to rest this many degrees from its pulse's angle, until it is mended.</summary>
     public void LandOffBy(double degrees) => Change(() => _shaft.LandOffBy(degrees));
 
+    /// <summary>
+    /// Makes the motor come to a stop at this one angle, whatever its pulse asks, until it is mended.
+    /// </summary>
+    public void JamAt(double degrees) => Change(() => _shaft.JamAt(degrees));
+
+    /// <summary>
+    /// Makes the motor wait this long after each new pulse before it starts to turn, until it is mended.
+    /// </summary>
+    public void StartLateBy(TimeSpan delay) => Change(() => _shaft.StartLateBy(delay));
+
+    /// <summary>
+    /// Makes the next reading say this angle, wherever the motor stands, and the readings after it true ones.
+    /// </summary>
+    public void MisreadOnceAs(double degrees) => Change(() => _misreadDegrees = degrees);
+
     /// <summary>Makes every read of the angle wire fail, until it is mended.</summary>
     public void FailReads() => Change(() => _readsFail = true);
 
@@ -129,14 +146,19 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     public void FailWrites() => Change(() => _writesFail = true);
 
     /// <summary>
+    /// Makes every pulse fail and leave the old one as it was, while a stop still works, until it is mended.
+    /// </summary>
+    public void FailPulses() => Change(() => _pulsesFail = true);
+
+    /// <summary>
     /// Makes the motor and its wire work as they should again. A call that hangs still waits for its test.
     /// </summary>
     public void Mend() => Change(() =>
     {
         _shaft.Mend();
-        _readsFail = _writesFail = false;
+        _readsFail = _writesFail = _pulsesFail = false;
         _wanderDegrees = 0;
-        _stuckVolts = null;
+        _stuckVolts = _misreadDegrees = null;
     });
 
     /// <summary>
@@ -179,11 +201,12 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
 
         lock (_gate)
         {
-            if (_writesFail) throw new IOException();
+            if (_writesFail || (_pulsesFail && pulse is not null)) throw new IOException();
 
             // It turned by its old pulse until this moment.
             _shaft.Turn(_pulse);
             _pulse = pulse;
+            _shaft.TakeANewPulse();
         }
     }
 
@@ -208,6 +231,11 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
             _answeredReads++;
             if (_readsFail) throw new IOException();
             if (_stuckVolts is { } stuck) return stuck;
+            if (_misreadDegrees is { } misread)
+            {
+                _misreadDegrees = null;
+                return calibration.VoltsAt(misread);
+            }
 
             double astray = _isAstray ? _wanderDegrees : 0;
             _isAstray = !_isAstray;

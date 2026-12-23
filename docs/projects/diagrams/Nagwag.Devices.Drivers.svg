@@ -349,10 +349,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="crd-name" x="752.5" y="246" text-anchor="start">HeadDriver</text>
       <text class="pic-text" x="706.5" y="281" text-anchor="start">The head on its two motors:</text>
       <text class="pic-text" x="706.5" y="299" text-anchor="start">says where it stands from</text>
-      <text class="pic-text" x="706.5" y="317" text-anchor="start">steady readings, lets both</text>
-      <text class="pic-text" x="706.5" y="335" text-anchor="start">go whenever it can't, and</text>
-      <text class="pic-text" x="706.5" y="353" text-anchor="start">refuses every aim, since it</text>
-      <text class="pic-text" x="706.5" y="371" text-anchor="start">can't turn it yet.</text>
+      <text class="pic-text" x="706.5" y="317" text-anchor="start">steady readings, turns it</text>
+      <text class="pic-text" x="706.5" y="335" text-anchor="start">one aim at a time from</text>
+      <text class="pic-text" x="706.5" y="353" text-anchor="start">there, holds it when a turn</text>
+      <text class="pic-text" x="706.5" y="371" text-anchor="start">is cut short, and lets both</text>
+      <text class="pic-text" x="706.5" y="389" text-anchor="start">go whenever nobody can say.</text>
       <rect class="mrq-glass" x="0" y="489" width="161.6" height="286" rx="14" />
       <rect class="mrq-edge" x="28" y="488.5" width="105.6" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="507" width="34" height="34" rx="10" />
@@ -429,13 +430,14 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="752.4" y="565" text-anchor="start">On a thread of its</text>
       <text class="pic-text" x="752.4" y="583" text-anchor="start">own, the only one</text>
       <text class="pic-text" x="752.4" y="601" text-anchor="start">that tells a motor</text>
-      <text class="pic-text" x="752.4" y="619" text-anchor="start">anything: reads and</text>
-      <text class="pic-text" x="752.4" y="637" text-anchor="start">judges both angles</text>
-      <text class="pic-text" x="752.4" y="655" text-anchor="start">once a period, and</text>
-      <text class="pic-text" x="752.4" y="673" text-anchor="start">stops both at its</text>
-      <text class="pic-text" x="752.4" y="691" text-anchor="start">start, its end and</text>
-      <text class="pic-text" x="752.4" y="709" text-anchor="start">while the head is</text>
-      <text class="pic-text" x="752.4" y="727" text-anchor="start">lost.</text>
+      <text class="pic-text" x="752.4" y="619" text-anchor="start">anything: judges</text>
+      <text class="pic-text" x="752.4" y="637" text-anchor="start">both angles once a</text>
+      <text class="pic-text" x="752.4" y="655" text-anchor="start">period, carries a</text>
+      <text class="pic-text" x="752.4" y="673" text-anchor="start">turn to its end, and</text>
+      <text class="pic-text" x="752.4" y="691" text-anchor="start">stops both at its</text>
+      <text class="pic-text" x="752.4" y="709" text-anchor="start">start, its end and</text>
+      <text class="pic-text" x="752.4" y="727" text-anchor="start">while the head is</text>
+      <text class="pic-text" x="752.4" y="745" text-anchor="start">lost.</text>
       <rect class="mrq-glass" x="0" y="827" width="207.5" height="232" rx="14" />
       <rect class="mrq-edge" x="28" y="826.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="845" width="34" height="34" rx="10" />

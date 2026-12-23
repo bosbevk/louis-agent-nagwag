@@ -12,8 +12,11 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
     private const double DegreesPerSecond = 60 / 0.13;
 
     private long _turnedAt = clock.GetTimestamp();
+    private long _pulsedAt = clock.GetTimestamp();
+    private TimeSpan _startsLateBy;
     private bool _frozen;
     private double _missDegrees;
+    private double? _jamDegrees;
 
     /// <summary>Where it stood when it last turned, in the head's degrees from home.</summary>
     public double Degrees { get; private set; } = restDegrees;
@@ -24,13 +27,19 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
     public void Turn(PulseWidth? pulse)
     {
         long now = clock.GetTimestamp();
-        double furthest = clock.GetElapsedTime(_turnedAt, now).TotalSeconds * DegreesPerSecond;
+        var sinceTheLastLook = clock.GetElapsedTime(_turnedAt, now);
+        var sinceItStarted = clock.GetElapsedTime(_pulsedAt, now) - _startsLateBy;
         _turnedAt = now;
-        if (pulse is null || _frozen) return;
+        if (pulse is null || _frozen || sinceItStarted < TimeSpan.Zero) return;
 
-        double left = calibration.DegreesAt(pulse) + _missDegrees - Degrees;
+        // It has turned since the last look, or only since it started, when that came later.
+        double furthest = Math.Min(sinceTheLastLook.TotalSeconds, sinceItStarted.TotalSeconds) * DegreesPerSecond;
+        double left = (_jamDegrees ?? calibration.DegreesAt(pulse) + _missDegrees) - Degrees;
         Degrees += Math.Clamp(left, -furthest, furthest);
     }
+
+    /// <summary>Notes that it was given a new pulse just now, which a slow starter waits after.</summary>
+    public void TakeANewPulse() => _pulsedAt = clock.GetTimestamp();
 
     /// <summary>Holds it where it stands, whatever its pulse asks.</summary>
     public void Freeze() => _frozen = true;
@@ -38,10 +47,18 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
     /// <summary>Makes it come to rest this many degrees from its pulse's angle.</summary>
     public void LandOffBy(double degrees) => _missDegrees = degrees;
 
+    /// <summary>Makes it come to a stop at this angle, whichever pulse it has.</summary>
+    public void JamAt(double degrees) => _jamDegrees = degrees;
+
+    /// <summary>Makes it wait this long after each new pulse before it turns.</summary>
+    public void StartLateBy(TimeSpan delay) => _startsLateBy = delay;
+
     /// <summary>Makes it follow its pulse as it should again.</summary>
     public void Mend()
     {
         _frozen = false;
         _missDegrees = 0;
+        _jamDegrees = null;
+        _startsLateBy = TimeSpan.Zero;
     }
 }

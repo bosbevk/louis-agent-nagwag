@@ -197,4 +197,18 @@ public sealed record HeadLimits
 
     /// <summary>How long the power must have been back before an angle wire's reading counts.</summary>
     public TimeSpan SupplySettleTime { get; }
+
+    /// <summary>
+    /// The longest a caller waits for its turn to end, whatever the loop does: a little more than the longest turn
+    /// takes.
+    /// </summary>
+    public TimeSpan LongestCall => MoveBound + SettleBound + 2 * LongestEdgeGap;
+
+    /// <summary>How this axis's motor speaks.</summary>
+    public MotorCalibration CalibrationOf(AimAxis axis) => axis switch
+    {
+        AimAxis.Pan => PanCalibration,
+        AimAxis.Tilt => TiltCalibration,
+        _ => throw new ArgumentOutOfRangeException(nameof(axis), axis, null)
+    };
 }

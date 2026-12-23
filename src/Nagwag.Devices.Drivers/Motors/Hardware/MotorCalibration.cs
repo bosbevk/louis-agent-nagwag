@@ -96,10 +96,12 @@ public sealed record MotorCalibration
         VoltsPastTheEnds(VoltsAt(reach.MinDegrees)) <= -MarginVolts &&
         VoltsPastTheEnds(VoltsAt(reach.MaxDegrees)) <= -MarginVolts;
 
+    /// <summary>Whether a pulse exists that turns the head this many degrees from home.</summary>
+    public bool CanDriveAt(double degreesFromHome) => PulseWidth.IsPossible(MicrosecondsAt(degreesFromHome));
+
     /// <summary>Whether a pulse exists for every angle of the reach and this many degrees beyond it.</summary>
     public bool CanDrive(AngleRange reach, double degreesBeyond) =>
-        PulseWidth.IsPossible(MicrosecondsAt(reach.MinDegrees - degreesBeyond)) &&
-        PulseWidth.IsPossible(MicrosecondsAt(reach.MaxDegrees + degreesBeyond));
+        CanDriveAt(reach.MinDegrees - degreesBeyond) && CanDriveAt(reach.MaxDegrees + degreesBeyond);
 
     /// <summary>Whether these are volts a motor's wire can give.</summary>
     private static bool AreAMotors(double volts) => volts is >= 0 and <= HighestVolts;

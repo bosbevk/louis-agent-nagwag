@@ -116,8 +116,8 @@ public sealed class HeadDriverTests
     }
 
     /// <summary>
-    /// A start's stop that throws leaves nobody sure of that motor's pulse, which fails the start and stays held. The
-    /// other motor is stopped all the same.
+    /// A start's stop that throws leaves nobody sure of that motor's pulse, which fails the start and stays held. Both
+    /// motors are asked again in every pass, and the other one is off all the same.
     /// </summary>
     [TestCase(AimAxis.Pan, AimAxis.Tilt)]
     [TestCase(AimAxis.Tilt, AimAxis.Pan)]
@@ -126,7 +126,8 @@ public sealed class HeadDriverTests
         _rig.MotorOf(failing).FailWrites();
 
         Assert.That(await _rig.StartAsync(), Is.EqualTo(PartReason.HardwareFault));
-        Assert.That(_rig.Stops, Is.EqualTo((1, 1)));
+        Assert.That(_rig.MotorOf(failing).Stops, Is.GreaterThan(1));
+        Assert.That(_rig.MotorOf(other).Stops, Is.AtLeast(1));
         Assert.That(_rig.Driver.State.PulseOf(failing), Is.EqualTo(PulseState.Unknown));
         Assert.That(_rig.Driver.State.PulseOf(other), Is.EqualTo(PulseState.Off));
 
@@ -172,6 +173,28 @@ public sealed class HeadDriverTests
             Assert.That(_rig.Stops, Is.EqualTo((pan + 1, tilt + 1)));
             Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
             Assert.That(_rig.Writes, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A head that holds its last aim is let go when it stops: neither motor has a pulse any more, and neither turns.
+    /// </summary>
+    [Test]
+    public async Task TheHeadsStop_DisablesBothThroughTheLoop_OfAHeadThatHolds()
+    {
+        await _rig.StartAsync();
+        Assert.That(await _rig.TurnAsync(30, 10), Is.Null);
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Driving, PulseState.Driving)));
+        var stood = (_rig.Pan.Degrees, _rig.Tilt.Degrees);
+
+        await StopWithinItsBoundAsync();
+        _rig.Clock.Advance(Limits.LoopPeriod * 10);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((_rig.Pan.Pulse, _rig.Tilt.Pulse), Is.EqualTo(((PulseWidth?)null, (PulseWidth?)null)));
+            Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
+            Assert.That((_rig.Pan.Degrees, _rig.Tilt.Degrees), Is.EqualTo(stood));
         });
     }
 
@@ -269,19 +292,19 @@ public sealed class HeadDriverTests
     }
 
     /// <summary>
-    /// A stopped head refuses an aim for being stopped, and one that runs refuses it for not being able to turn.
-    /// Neither sends a pulse.
+    /// A stopped head refuses an aim that would have landed before, and sends no pulse for it.
     /// </summary>
     [Test]
     public async Task AnAimAfterTheStop_IsRefused()
     {
         await _rig.StartAsync();
-        Assert.That(await _rig.ReasonOfAimAsync(10, 0), Is.EqualTo(PartReason.HardwareFault), "before the stop");
+        Assert.That(await _rig.TurnAsync(10, 0), Is.Null, "before the stop");
+        int writes = _rig.Writes.Count();
 
         await StopWithinItsBoundAsync();
 
-        Assert.That(await _rig.ReasonOfAimAsync(10, 0), Is.EqualTo(PartReason.ProtectionLockout), "after it");
-        Assert.That(_rig.Writes, Is.Empty);
+        Assert.That(await _rig.ReasonOfAimAsync(20, 0), Is.EqualTo(PartReason.ProtectionLockout), "after it");
+        Assert.That(_rig.Writes.Count(), Is.EqualTo(writes));
     }
 
     /// <summary>

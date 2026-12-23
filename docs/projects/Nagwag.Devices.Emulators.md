@@ -253,10 +253,16 @@ maker's slowest figure for a motor with nothing on its shaft. It never jumps the
 does would never see a turn halfway. With no pulse it stays where it stands. A real limp motor may sag, and nobody has
 measured that yet. How the shaft moves is a part of its own, `PretendShaft`, which a test reaches only through the motor.
 
-A test can make it go wrong. `Freeze` holds it still whatever its pulse asks. `LandOffBy` makes it come to rest a little
-beside its angle. `Wander` makes every second reading that far off while the motor itself stands still, and `StickWireAt`
-makes every reading the same voltage whatever the motor does, one past its own ends too. `FailReads` makes its wire
-unreadable, and `FailWrites` makes every pulse and every stop throw, with the pulse left as it was. `Mend` ends them all.
+A test can make it go wrong. `Freeze` holds it still whatever its pulse asks. `JamAt` puts something in its way at one
+angle: it turns that far and stops, however its pulse is changed. Freed, it turns on if its pulse is still on and stays
+where it is if not, so a test sees whether the driver let it go. `StartLateBy` makes it wait after each new pulse before
+it turns, and `LandOffBy` makes it come to rest a little beside its angle.
+
+Its wire can lie too. `Wander` makes every second reading that far off while the motor itself stands still, and
+`StickWireAt` makes every reading the same voltage whatever the motor does, one past its own ends too. `MisreadOnceAs`
+makes only the next reading wrong, by the angle the test chose. `FailReads` makes the wire unreadable. `FailWrites` makes
+every pulse and every stop throw, with the pulse left as it was, and `FailPulses` does so for the pulses alone, so the
+motor can still be stopped. `Mend` ends them all.
 `HangRead` makes the next read hang, and hands the test a `HungCall`: `Reached` is done once the read is
 in, and `LetGo` lets it answer. A read that hangs ignores its caller's token, as a stuck bus would. `HangWrite` does the
 same to the next pulse or stop, and that one holds its caller's very thread, as a call stuck in the kernel would. So a
@@ -292,8 +298,8 @@ This is the place to look things up.
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 | `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted` |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
-| `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `Freeze()`, `Wander(degrees)`, `StickWireAt(volts)`, `LandOffBy(degrees)`, `FailReads()` and `FailWrites()` until `Mend()`; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
-| `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock allows, `Degrees`, `Freeze()`, `LandOffBy(degrees)` and `Mend()`; reached only through its motor, which holds the lock |
+| `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
+| `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock allows, `TakeANewPulse()`, `Degrees`, `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)` and `Mend()`; reached only through its motor, which holds the lock |
 | `Head/HungCall.cs` | One call that hangs: `Reached`, once it is in, and `LetGo()` |
 
 ## Configuration

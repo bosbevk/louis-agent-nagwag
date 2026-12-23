@@ -17,6 +17,7 @@ public sealed class HeadPositionTests
     [
         new(servo => servo.FailReads()) { TestName = "ALostPosition_StopsBothMotors(unreadable)" },
         new(servo => servo.StickWireAt(3.41)) { TestName = "ALostPosition_StopsBothMotors(out of range)" },
+        new(servo => servo.StickWireAt(3.355)) { TestName = "ALostPosition_StopsBothMotors(past any pulse)" },
         new(servo => servo.Wander(2)) { TestName = "ALostPosition_StopsBothMotors(never steady)" }
     ];
 
@@ -45,8 +46,8 @@ public sealed class HeadPositionTests
     }
 
     /// <summary>
-    /// An aim past either end of either axis's reach is refused as out of reach. One on its corners isn't, and fails
-    /// only because nothing can turn the head yet. Neither sends a pulse.
+    /// An aim past either end of either axis's reach is refused as out of reach, and no pulse is sent for it. One on
+    /// its corners lands.
     /// </summary>
     [Test]
     public async Task AnAimPastTheReach_IsRefused_AndTurnsNothing()
@@ -60,14 +61,16 @@ public sealed class HeadPositionTests
                 Throws.InstanceOf<ArgumentOutOfRangeException>(), aim.ToString());
         }
 
-        Assert.That(await _rig.ReasonOfAimAsync(35, -35), Is.EqualTo(PartReason.HardwareFault));
-        Assert.That(await _rig.ReasonOfAimAsync(-35, 35), Is.EqualTo(PartReason.HardwareFault));
+        await _rig.PassAsync(3);
         Assert.That(_rig.Writes, Is.Empty);
+        Assert.That(await _rig.TurnAsync(35, -35), Is.Null);
+        Assert.That(await _rig.TurnAsync(-35, 35), Is.Null);
     }
 
     /// <summary>
-    /// A settled head whose wire can't be read, reads past its motor's own ends, or never settles again, is lost: both
-    /// motors are told to stop, and the next aim is refused. The aim stays where the head was last known to stand.
+    /// A settled head whose wire can't be read, reads past its motor's own ends, reads an angle no pulse stands for, or
+    /// never settles again, is lost: both motors are told to stop, and the next aim is refused. The aim stays where the
+    /// head was last known to stand.
     /// </summary>
     [TestCaseSource(nameof(BadWires))]
     public async Task ALostPosition_StopsBothMotors_AndRefusesTheNextAim(Action<PretendServo> goWrong)
@@ -86,6 +89,17 @@ public sealed class HeadPositionTests
         Assert.That(await _rig.ReasonOfAimAsync(36, 0), Is.EqualTo(PartReason.PositionLost));
         Assert.That(_rig.Driver.Aim, Is.EqualTo(HeadRig.Resting));
         Assert.That(_rig.Writes, Is.Empty);
+    }
+
+    /// <summary>A wire that says the last angle a pulse still stands for says where the head is.</summary>
+    [Test]
+    public async Task AWireAtTheLongestPulsesAngle_IsAKnownPosition()
+    {
+        _rig.Pan.StickWireAt(3.3);
+
+        Assert.That(await _rig.StartAsync(), Is.Null);
+
+        Assert.That(_rig.Driver.Aim, Is.EqualTo(HeadRig.Resting with { PanDegrees = 90 }));
     }
 
     /// <summary>
@@ -176,7 +190,7 @@ public sealed class HeadPositionTests
 
     /// <summary>
     /// A lost head is told to stop in every pass, and those stops don't hold it back: one steady run of readings finds
-    /// it, not one good reading, and no pulse is sent.
+    /// it, not one good reading, and no pulse is sent. The next aim then lands.
     /// </summary>
     [Test]
     public async Task ALostPosition_ClearsOnASteadyReading_WithNoPulseWritten()
@@ -199,6 +213,8 @@ public sealed class HeadPositionTests
         await _rig.PassAsync(2);
         Assert.That(_rig.Stops, Is.EqualTo((pan + passesLost, tilt + passesLost)), "none once it is found");
         Assert.That(_rig.Writes, Is.Empty);
+
+        Assert.That(await _rig.TurnAsync(30, 10), Is.Null, "the next aim");
     }
 
     /// <summary>

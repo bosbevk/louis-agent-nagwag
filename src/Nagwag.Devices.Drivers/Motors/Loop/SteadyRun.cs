@@ -5,13 +5,14 @@ namespace Nagwag.Devices.Drivers.Motors.Loop;
 
 /// <summary>
 /// Says when the head stands steady, and where: once enough readings in a row have agreed on both axes for long
-/// enough.
+/// enough. It also keeps how long the head has not been steady.
 /// </summary>
 internal sealed class SteadyRun(HeadLimits limits, TimeProvider clock)
 {
     private int _readings;
     private long _beganAt;
     private long _lastAt;
+    private long _unsettledSince;
     private Spread _pan;
     private Spread _tilt;
 
@@ -20,6 +21,18 @@ internal sealed class SteadyRun(HeadLimits limits, TimeProvider clock)
     /// don't move it.
     /// </summary>
     public Reading? Settled { get; private set; }
+
+    /// <summary>The last reading counted, whether or not a new run has begun since.</summary>
+    public Reading? Latest { get; private set; }
+
+    /// <summary>The reading counted before the last one.</summary>
+    public Reading? Before { get; private set; }
+
+    /// <summary>Whether the head has had all its time to stand steady, and doesn't.</summary>
+    public bool IsOverdue => clock.GetElapsedTime(_unsettledSince) >= limits.SettleBound;
+
+    /// <summary>Gives the head its whole time to stand steady, from now.</summary>
+    public void AllowItsWholeTime() => _unsettledSince = clock.GetTimestamp();
 
     /// <summary>
     /// Counts one pass's reading. One too far from the run's others, or too long after the last of them, begins a new
@@ -30,6 +43,7 @@ internal sealed class SteadyRun(HeadLimits limits, TimeProvider clock)
         long now = clock.GetTimestamp();
         if (ComesTooLate(now) || !Agrees(reading)) StartAgain();
 
+        (Before, Latest) = (Latest, reading);
         _lastAt = now;
         if (_readings == 0)
         {
@@ -46,6 +60,7 @@ internal sealed class SteadyRun(HeadLimits limits, TimeProvider clock)
         bool isSteady = _readings >= limits.SteadyReadings &&
                         clock.GetElapsedTime(_beganAt, now) >= limits.SteadyTime;
         if (isSteady) Settled ??= reading;
+        if (Settled is not null) _unsettledSince = now;
     }
 
     /// <summary>Forgets the run, after a reading that didn't count or a pulse that changed.</summary>
@@ -72,6 +87,17 @@ internal sealed class SteadyRun(HeadLimits limits, TimeProvider clock)
     {
         /// <summary>The nearest whole degrees, a half going away from home.</summary>
         public AimAngles ToAim() => new(Whole(PanDegrees), Whole(TiltDegrees));
+
+        /// <summary>The angles this aim asks for.</summary>
+        public static Reading Of(AimAngles aim) => new(aim.PanDegrees, aim.TiltDegrees);
+
+        /// <summary>This axis's angle.</summary>
+        public double DegreesOf(AimAxis axis) => axis switch
+        {
+            AimAxis.Pan => PanDegrees,
+            AimAxis.Tilt => TiltDegrees,
+            _ => throw new ArgumentOutOfRangeException(nameof(axis), axis, null)
+        };
 
         /// <summary>One angle's nearest whole degree.</summary>
         private static int Whole(double degrees) => (int)Math.Round(degrees, MidpointRounding.AwayFromZero);

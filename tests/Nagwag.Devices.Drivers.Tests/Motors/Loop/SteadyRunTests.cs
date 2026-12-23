@@ -84,6 +84,26 @@ public sealed class SteadyRunTests
         Assert.That(_run.Settled, Is.Null, "refused once more");
     }
 
+    /// <summary>
+    /// The last two readings are kept through a restart, so a turn given up on just after a new pulse can still be
+    /// judged by the reading from before it.
+    /// </summary>
+    [Test]
+    public void TheLastTwoReadings_OutliveARestart()
+    {
+        Assert.That((_run.Before, _run.Latest), Is.EqualTo(((SteadyRun.Reading?)null, (SteadyRun.Reading?)null)));
+
+        Count(10);
+        CountAfter(50, 11);
+        _run.StartAgain();
+        Assert.That(_run.Before, Is.EqualTo(new SteadyRun.Reading(10, 0)));
+        Assert.That(_run.Latest, Is.EqualTo(new SteadyRun.Reading(11, 0)));
+
+        CountAfter(50, 25);
+        Assert.That(_run.Before, Is.EqualTo(new SteadyRun.Reading(11, 0)), "across the restart");
+        Assert.That(_run.Latest, Is.EqualTo(new SteadyRun.Reading(25, 0)), "across the restart");
+    }
+
     /// <summary>The head settles at the last reading of its run, which is where the motors are now.</summary>
     [Test]
     public void TheSettledReading_IsTheLastOfTheRun()

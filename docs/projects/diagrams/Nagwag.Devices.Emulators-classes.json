@@ -213,8 +213,10 @@
         "name": "PretendServo",
         "kind": "class",
         "members": [
-          "+Freeze(), Wander(degrees), LandOffBy(degrees)",
-          "+StickWireAt(volts), FailReads(), FailWrites(), Mend()",
+          "+Freeze(), JamAt(degrees), StartLateBy(delay)",
+          "+LandOffBy(degrees), Wander(degrees)",
+          "+StickWireAt(volts), MisreadOnceAs(degrees)",
+          "+FailReads(), FailWrites(), FailPulses(), Mend()",
           "+HangRead(), HangWrite(): HungCall",
           "+Degrees, Pulse, Writes, Stops, AnsweredReads"
         ]

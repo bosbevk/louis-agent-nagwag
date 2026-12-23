@@ -15,22 +15,29 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>The most real time a test waits for the loop, far past what it needs.</summary>
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
-    /// <summary>Where both motors rest, in whole degrees.</summary>
+    /// <summary>Where both motors rest unless a test says otherwise, in whole degrees.</summary>
     public static readonly AimAngles Resting = new(7, -4);
 
-    private static readonly HeadLimits Limits = HeadLimits.Provisional;
+    private static readonly HeadLimits Usual = HeadLimits.Provisional;
 
     /// <summary>How many passes after its first one a quiet head takes to be steady.</summary>
-    public static readonly int PassesToSettle = (int)(Limits.SteadyTime / Limits.LoopPeriod);
+    public static readonly int PassesToSettle = (int)(Usual.SteadyTime / Usual.LoopPeriod);
 
     /// <summary>How many passes after its first one a start has to settle the head.</summary>
-    public static readonly int PassesToTheBound = (int)(Limits.SettleBound / Limits.LoopPeriod);
+    public static readonly int PassesToTheBound = (int)(Usual.SettleBound / Usual.LoopPeriod);
 
-    /// <summary>Two motors at rest, and a driver that hasn't started.</summary>
-    public HeadRig()
+    /// <summary>How many passes a turn has to land, from the one that takes it.</summary>
+    public static readonly int PassesToTheMoveBound = (int)(Usual.MoveBound / Usual.LoopPeriod);
+
+    private readonly HeadLimits _limits;
+
+    /// <summary>Two motors at rest, here or where they usually do, and a driver that hasn't started.</summary>
+    public HeadRig(AimAngles? resting = null, HeadLimits? limits = null)
     {
-        Pan = new PretendServo(Clock, Limits.PanCalibration, Resting.PanDegrees);
-        Tilt = new PretendServo(Clock, Limits.TiltCalibration, Resting.TiltDegrees);
+        _limits = limits ?? HeadLimits.Provisional;
+        var rest = resting ?? Resting;
+        Pan = new PretendServo(Clock, _limits.PanCalibration, rest.PanDegrees);
+        Tilt = new PretendServo(Clock, _limits.TiltCalibration, rest.TiltDegrees);
         Driver = DriverOn(Clock);
     }
 
@@ -60,7 +67,7 @@ internal sealed class HeadRig : IAsyncDisposable
     public PretendServo MotorOf(AimAxis axis) => axis is AimAxis.Pan ? Pan : Tilt;
 
     /// <summary>Another driver on the same two motors, on this clock.</summary>
-    public HeadDriver DriverOn(TimeProvider clock) => new(Pan, Pan, Tilt, Tilt, Limits, clock);
+    public HeadDriver DriverOn(TimeProvider clock) => new(Pan, Pan, Tilt, Tilt, _limits, clock);
 
     /// <summary>Starts the head, and gives why it failed, or none when it came up.</summary>
     public Task<PartReason?> StartAsync() => FinishAsync(Driver.QualifyAsync(CancellationToken.None));
@@ -84,9 +91,23 @@ internal sealed class HeadRig : IAsyncDisposable
         for (int pass = 0; pass < passes; pass++)
         {
             int answered = Tilt.AnsweredReads;
-            Clock.Advance(Limits.LoopPeriod);
+            Clock.Advance(_limits.LoopPeriod);
             await ReadPastAsync(answered);
         }
+    }
+
+    /// <summary>Lets passes go by until each motor was sent this many pulses, which a steady head takes soon.</summary>
+    public async Task PassUntilSentAsync((int Pan, int Tilt) writes)
+    {
+        for (int pass = 0; pass <= PassesToTheBound && (Pan.Writes.Count, Tilt.Writes.Count) != writes; pass++)
+        {
+            await PassAsync(1);
+
+            // A pass sends its pulses a moment after its reads.
+            await Task.Delay(5);
+        }
+
+        WaitForWrites(writes);
     }
 
     /// <summary>
@@ -100,9 +121,49 @@ internal sealed class HeadRig : IAsyncDisposable
     public void WaitForStops((int Pan, int Tilt) stops) =>
         Assert.That(() => Stops, Is.EqualTo(stops).After(Patience.Seconds).Seconds.PollEvery(1).MilliSeconds);
 
-    /// <summary>Why the head refuses this aim, or none when it lands.</summary>
+    /// <summary>Waits until each motor was sent this many pulses, failed ones too.</summary>
+    public void WaitForWrites((int Pan, int Tilt) writes) =>
+        Assert.That(() => (Pan.Writes.Count, Tilt.Writes.Count),
+            Is.EqualTo(writes).After(Patience.Seconds).Seconds.PollEvery(1).MilliSeconds);
+
+    /// <summary>Asks for this aim, and gives the call, still under way unless the head refused it.</summary>
+    public Task AimAsync(int panDegrees, int tiltDegrees, CancellationToken cancellationToken = default) =>
+        Driver.AimAtAsync(new AimAngles(panDegrees, tiltDegrees), cancellationToken);
+
+    /// <summary>Why the head refuses this aim, with no pass going by.</summary>
     public Task<PartReason?> ReasonOfAimAsync(int panDegrees, int tiltDegrees) =>
-        ReasonOfAsync(Driver.AimAtAsync(new AimAngles(panDegrees, tiltDegrees), CancellationToken.None));
+        ReasonOfAsync(AimAsync(panDegrees, tiltDegrees));
+
+    /// <summary>Turns the head to this aim, and gives why that failed, or none when it landed.</summary>
+    public Task<PartReason?> TurnAsync(int panDegrees, int tiltDegrees) =>
+        FinishTurnAsync(AimAsync(panDegrees, tiltDegrees));
+
+    /// <summary>
+    /// Lets passes go by until this turn ends, and gives why it failed, or none when it landed.
+    /// </summary>
+    public async Task<PartReason?> FinishTurnAsync(Task turn)
+    {
+        for (int pass = 0; pass <= PassesToTheMoveBound + PassesToTheBound && !turn.IsCompleted; pass++)
+        {
+            await PassAsync(1);
+
+            // A turn ends a moment after the pass that ends it.
+            await Task.WhenAny(turn, Task.Delay(5));
+        }
+
+        return await ReasonOfAsync(turn);
+    }
+
+    /// <summary>Every pulse this motor was sent, to the nearest microsecond.</summary>
+    public static int[] Microseconds(PretendServo servo) =>
+        [.. servo.Writes.Select(pulse => (int)Math.Round(pulse.Microseconds))];
+
+    /// <summary>Holds that this call hasn't ended, given a moment in which a wrong one would.</summary>
+    public static async Task StaysOpenAsync(Task call, string when)
+    {
+        await Task.WhenAny(call, Task.Delay(50));
+        Assert.That(call.IsCompleted, Is.False, when);
+    }
 
     /// <summary>Why the head failed this call, or none when it ended well.</summary>
     public static async Task<PartReason?> ReasonOfAsync(Task call)

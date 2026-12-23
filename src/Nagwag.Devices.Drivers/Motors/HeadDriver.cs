@@ -1,6 +1,5 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Contract.Health.Reasons;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.Adc;
@@ -10,8 +9,8 @@ using Nagwag.Devices.Drivers.Motors.Loop;
 namespace Nagwag.Devices.Drivers.Motors;
 
 /// <summary>
-/// The head's driver, over its two motors and their angle wires. It knows where the head stands from steady readings,
-/// stops both motors whenever it doesn't, and refuses every aim, since it can't turn the head yet.
+/// The head's driver, over its two motors and their angle wires. It turns the head one aim at a time, from where steady
+/// readings say it stands, and stops both motors whenever nobody can say.
 /// </summary>
 /// <remarks>
 /// Ports and Adapters: the loop is written once, over <see cref="IPulseOutput"/> and <see cref="IVoltageInput"/>, so
@@ -23,8 +22,11 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
 {
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stopping = new();
+    private readonly CancellationToken _stopped;
+    private readonly SemaphoreSlim _turns = new(1, 1);
     private readonly HeadLoop _loop;
     private readonly HeadLimits _limits;
+    private readonly TimeProvider _clock;
     private Task? _running;
     private Task? _ending;
 
@@ -32,7 +34,10 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     public HeadDriver(IPulseOutput panPulse, IVoltageInput panAngle, IPulseOutput tiltPulse, IVoltageInput tiltAngle,
         HeadLimits limits, TimeProvider clock)
     {
+        // Kept apart from its source, which the stop lets go of while a late aim may still ask.
+        _stopped = _stopping.Token;
         _limits = limits;
+        _clock = clock;
         State = new HeadState(limits, clock);
         _loop = new HeadLoop(panPulse, panAngle, tiltPulse, tiltAngle, State, limits, clock);
     }
@@ -75,18 +80,26 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
             ? Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken)
             : Task.FromResult<IReadOnlyList<PartHealth>>([State.CheckPosition()]);
 
-    /// <summary>
-    /// Refuses every aim at once and turns nothing: with the first reason the head may not turn, then as past the
-    /// reach.
-    /// </summary>
-    public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
-        if (cancellationToken.IsCancellationRequested) return Task.FromCanceled(cancellationToken);
-        if (State.CheckPosition().Reason is { } reason) return Task.FromException(Failure(reason));
-        if (!Reach.Allows(aim)) return Task.FromException(new ArgumentOutOfRangeException(nameof(aim), aim, null));
+        cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfRefused(aim);
 
-        // Nothing here can turn the head, so an aim it could reach fails too, never as a turn that landed.
-        return Task.FromException(Failure(PartReason.HardwareFault));
+        // One turn at a time. The caller's token and the head's stop both end the wait.
+        using var givenUp = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopped);
+        await _turns.WaitAsync(givenUp.Token);
+        try
+        {
+            // Looked at again, since the turn before this one may have ended in a fault, or in the head's stop.
+            _stopped.ThrowIfCancellationRequested();
+            ThrowIfRefused(aim);
+            await TurnAsync(aim, cancellationToken);
+        }
+        finally
+        {
+            _turns.Release();
+        }
     }
 
     /// <summary>
@@ -100,6 +113,43 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     {
         SignalTheStop();
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    /// Refuses an aim with the first reason the head may not turn, and only then as past its reach.
+    /// </summary>
+    private void ThrowIfRefused(AimAngles aim)
+    {
+        if (State.CheckPosition().Reason is { } reason) throw Failure(reason);
+        if (!Reach.Allows(aim)) throw new ArgumentOutOfRangeException(nameof(aim), aim, null);
+    }
+
+    /// <summary>
+    /// Hands the loop one turn and waits for its end, or for the loop's. It never waits longer than a turn can take.
+    /// </summary>
+    private async Task TurnAsync(AimAngles aim, CancellationToken cancellationToken)
+    {
+        var turn = _loop.Ask(aim, cancellationToken);
+        try
+        {
+            await Task.WhenAny(turn.End, _loop.End).WaitAsync(_limits.LongestCall, _clock);
+        }
+        catch (TimeoutException)
+        {
+            // Told below, since a turn that ended at the last moment still counts.
+        }
+
+        if (turn.End.IsCompleted)
+        {
+            await turn.End;
+            return;
+        }
+
+        // A loop that has ended told both motors to stop first, so the call can say it was the head's stop.
+        if (_loop.End.IsCompleted) _stopped.ThrowIfCancellationRequested();
+
+        State.LosePosition();
+        throw Failure(PartReason.PositionLost);
     }
 
     /// <summary>Starts the loop the first time it is asked, and says no once the driver was stopped.</summary>
