@@ -21,10 +21,11 @@ Eye's page gave GPIO8 to the top light's command and GPIO25 to the ball light's 
    - The top light's command takes GPIO6.
 3. **N7.4, the light's circuit, holds to this before its drawing goes to review.**
 
-This replaces part of three earlier files. [n7.7-s2-s4.md](n7.7-s2-s4.md)'s R2 put the switch's sense on the second ADS1115 and left the
+This replaces part of four earlier files, and each says so at its top. [n7.7-s2-s4.md](n7.7-s2-s4.md)'s R2 put the switch's sense on the second ADS1115 and left the
 finished Eye's heartbeat open. [two-lights-and-boards.md](two-lights-and-boards.md) gave GPIO8 to the top light's command and
 GPIO25 and GPIO6 to the ball light's read-backs. [drivers-map-a5-a7-a8.md](drivers-map-a5-a7-a8.md) names GPIO8 as the top light's in the
-finished Eye. Its check that SPI doesn't hold GPIO8 still stands, now for the motors.
+finished Eye. Its check that SPI doesn't hold GPIO8 still stands, now for the motors. [n7.5.2-e1.md](n7.5.2-e1.md) left the
+finished Eye's heartbeat open too, and lists GPIO6 and GPIO25 as the light's.
 
 ## Three options
 
@@ -75,6 +76,7 @@ drawing may still show that the latch's read-back can go.
 | Step | What it must do |
 |---|---|
 | **N7.7.2**, before a motor first runs | The driver refuses to start while SPI holds GPIO8. Nothing in the code checks it yet, so until then only the three commands of [the switch's page](../../motor-switch/README.md#build-it-in-this-order) guard the pin. It is shown by turning SPI on without the overlay: the driver must refuse |
+| **N7.7.5**, once, on the two real probes | Tries each at 10 bits, since some copies of the DS18B20 stay at 12. **The 24 V is out and the service is stopped.** Each probe is set to 10 bits and saved with `echo save > eeprom_cmd`, loses its power for 10 s, and must still say 10. An error on setting it means a copy that stays at 12. Then each is put back to 12 bits, saved and read again, since the bench runs at 12. **Never save by writing `0` to `w1_slave`:** the kernel then waits 750 ms again. The typed lines are in [the embedded engineer's pick][probes], in the private planning repository |
 | **N7.4**, before its review and before a light's wire meets the Pi | Both read-backs on 0x49, and GPIO25 left alone. Its drawing holds [the read-backs' values](../../pins.md#what-the-lights-drawings-must-hold): 150 kΩ over 10 kΩ for the 24 V, 10 kΩ over 10 kΩ for the latch, both on the light's board, 10 kΩ in series at the reader's end, and a reader fed from 3.3 V. Its probes measure at 10 bits, and its own time limits are set anew, since today's were the infrared light's |
 | **N7.7.3**, before the power board is drawn or its tray printed | The switch drawn for the finished Eye, with its place, its wires and its plug, and the heartbeat's track kept away from both pulse tracks. The motors' probes at [10 bits, saved and checked at each start](../../pins.md#the-1-wire-lines-and-their-probes), and where they sit |
 | The first of N7.12.3 and N7.8, which turn SPI on | The overlay goes in first. Step 1 of [the switch's page](../../motor-switch/README.md#build-it-in-this-order) then expects one chip select, on GPIO7, and not `disabled` |

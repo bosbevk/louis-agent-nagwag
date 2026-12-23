@@ -11,7 +11,7 @@ doc is the one that holds today.
 
 Each file below is kept as it was written, on the day it names. Paths on the machine it was written on were taken out
 before it came here, and a mention of a working file a reader can't open was reworded to say so or to point at the
-file kept here. Nothing else was changed. So a file may name a step, a pin or a part that has moved on since,
+file kept here. Nothing else was changed, but for dated lines in italics that say what replaced a part. So a file may name a step, a pin or a part that has moved on since,
 and a later file, or the live doc, says where.
 
 ## Decisions
