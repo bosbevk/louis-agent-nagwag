@@ -449,6 +449,15 @@ the test, on an axis whose volts and pulse fall as its angle rises too. Each way
 and so has each of the three things it counts. All but the two hung calls, which their tests let go, are mended there
 too.
 
+A head with a motor takes time to turn, and the shared tests know no clock. So `Clocks/` holds something that moves it for
+them. `ClockPump` runs a call and moves the test's clock on one pass of the driver's loop at a time, each only once the
+loop has read again. A call that has ended moves it no further. `PumpedMount` wraps a mount so that every aim goes through
+the pump. A call that takes longer than the time it was given fails by its name, after a last wait in real time, since a
+call that has ended may be slow to say so. `ClockPumpTests` holds this over `ScriptedMount`, a mount with no head that does
+what each test says: it lands in its third pass, never lands, refuses at once, is held up in a pass, lands late, or stops
+reading. It also holds that the pump never needs its caller's own thread, which a test may be blocking. Only
+this mount goes through it today.
+
 ## Limits and plans
 
 Almost everything here happens at once: the camera turns at once and the speaker plays at once. Only the pretend motor

@@ -42,8 +42,9 @@ contracts run here too, on the pretend parts and on the real drivers over preten
 can't drift apart. Only the aim mount's part of the camera's contract is the pretend camera's alone, since the real head
 has no motor. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is held, and
 every still refused for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to its pulse
-as the test's clock moves, never at once, and each way a test can make it go wrong. Run them with
-`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+as the test's clock moves, never at once, and each way a test can make it go wrong. `ClockPumpTests` holds that the pump,
+which moves a test's clock while a call needs time to go by, moves it no further than the call needs and never ahead of
+the loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
