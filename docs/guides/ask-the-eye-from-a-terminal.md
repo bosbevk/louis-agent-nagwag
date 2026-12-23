@@ -225,7 +225,8 @@ Remove-Item Env:Agent__LogContent
 
 ## The Eye on the bench
 
-The Eye on the bench is reached through an SSH tunnel to its Pi:
+[Start the Eye on the Pi](start-the-eye-on-the-pi.md) says how to start the Eye on the bench. It is reached through an
+SSH tunnel to its Pi:
 
 ```powershell
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local

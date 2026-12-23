@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "Start the Eye on the Pi, at a glance",
+  "caption": "The PC builds one folder with .NET inside, and the Pi runs it. Each real part is chosen on the start line, and the log and one question show that it runs.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "chip", "title": "The device service on the Pi", "look": "highlight", "text": "Built on the PC, run on the Pi Zero 2 WH." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "Build and copy", "text": "One folder of about 122 MB, with .NET inside." },
+        { "id": "c1", "icon": "settings", "title": "Choose the parts", "text": "Each is pretend unless the start line says Real." },
+        { "id": "c2", "icon": "search", "title": "See it run", "text": "The log's lines, and one question on the Pi." },
+        { "id": "c3", "icon": "terminal", "title": "Stop it", "text": "Ctrl+C in its own window." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}
