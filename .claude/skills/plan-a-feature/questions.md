@@ -42,6 +42,8 @@ steps of a plan, and answer every question that reaches the work, in the plan.
   question that outlives the plan goes in the row of the later part that must answer it.
 - Does it ask Louis something? Each question names what rests on it and when it is needed. One that nothing rests on yet
   goes in a later list.
+- Does it put work or files on a device? Then its *Design* names each loop with a deadline that shares the machine, and
+  who makes each folder, with which rights ([`/design-a-system`](../design-a-system/SKILL.md), steps 25 and 6).
 - Is there a date the work is counted against, such as a demo? Look in that count before his first page is written, and
   say on the page whether these steps are in it.
 - Does a page need another owner's words, such as a record's new text? Link the one source, never a copy, and say in the

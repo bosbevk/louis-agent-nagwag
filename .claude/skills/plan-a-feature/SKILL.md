@@ -61,17 +61,8 @@ it changed, and fix them in the same go. Before a fold starts, name the owners' 
 
 ## When a pick lands, and before you hand a plan back
 
-Fold a pick into the step it changes, not only under *Approved during the build* or *Your answers*, then follow it
-everywhere. Search the plan, its checks page, its family's drafts and every picture's JSON for the old rule's words, and
-mend or report each place. A changed rule's paste list names every sentence and picture that states the old one; a
-record's sentence beside it is read again word for word, and you say whether the new rule still does it. A pick that
-changes how a call ends reaches every sum that uses the call's time.
-
-Count again too. An added row (its cases counted), test or commit changes the step's size, which step is called the
-biggest and the number Louis approved: tell him in the same reply, and say how a step past about ten is shown. Count
-both halves of a cut step, recount to the next milestone when the order changes, and leave the other numbers as they are
-when a step goes. Before you hand back, list picks and reviews again, compare the page with planning's newest commit and
-name it. A later pick goes into the next fold, unless it changes safety.
+Read [folding-a-pick.md](folding-a-pick.md) each time, and follow all of it. A pick or an answer goes into the step it
+changes, then everywhere the old rule's words stand, and the steps and tests are counted again.
 
 ## Research before you write it
 

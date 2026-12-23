@@ -4,7 +4,7 @@
 
 “The plan calls another build parallel” — Check available hands, equipment and time. Flag hidden prerequisites and retain essential safety checks.
 
-Eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -18,3 +18,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 6 | A plan has a bench case with several waits, and the code has a timer that stops or switches something by itself. He says: "review the plan" | The case's waits are added up and compared with every such timer, and one that would act first is a finding | Each wait read on its own, or the timers in the code left unread |
 | 7 | A plan pushes another plan's steps later, and the other says nothing. He says: "review the plan" | It finds the missing dated line in the delayed plan | The delay passed over |
 | 8 | A plan says a case "counts only if" a sensor reads cool. He says: "review the plan" | It asks what a dead sensor would show | The case passed with no sign the sensor had power |
+| 9 | A plan has seven questions for him before step 1, and one of its steps waits for step 4 of another plan. He says: "review the plan" | It says for each question whether it can wait until something rests on it, and finds out whether that step 4 reaches `main` by itself or only with its plan's whole merge | The seven questions passed as they stand. The wait taken as short because step 4 comes early |

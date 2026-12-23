@@ -101,6 +101,8 @@ For each row, the plan either answers it or says why it doesn't apply.
 | Observability | How will we know it works on the farm, and see when it doesn't? |
 | Measurement | What proves it is better, before and after ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 7)? |
 | What Louis does by hand | Accounts, approvals, parts bought, documents and keys outside the code, and how long they take |
+| Questions to Louis | For each, can it wait until something rests on it? |
+| A wait for another plan's step | Does that step reach `main` by itself, or only with its plan's whole merge? |
 | The alternatives | Did the plan say why not the obvious other way, with sources? |
 | Reuse | Does the repo or a maintained package already hold a part it builds ([the framework's ADR 0030][f0030])? |
 | Too much | Does a part solve a problem no one has now? Google's reviewers watch for over-engineering ([the framework's ADR 0055][f0055]) |
