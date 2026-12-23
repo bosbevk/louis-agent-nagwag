@@ -233,6 +233,9 @@ own sheets weren't found.
 
 **Texas Instruments LM2596, SNVS124G, March 2023.** Source: ti.com. The converter's chip.
 - It gives up to 3 A.
+- Its efficiency, both typical at 25 °C, 12 V in and 3 A: 80% for the fixed 5 V version (section 7.6), and 73% for the
+  adjustable version set to 3 V out (section 7.8). The adjustable one is ours. No row is given for 24 V in and 5 V out.
+  Read 23 December 2026.
 
 ## The infrared parts, not used
 

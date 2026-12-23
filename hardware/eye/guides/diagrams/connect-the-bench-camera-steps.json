@@ -2,16 +2,16 @@
   "kind": "flow",
   "type": "activity",
   "title": "Connect the bench camera: the steps",
-  "caption": "Unplug the Pi and seat the card, plug the ribbon into the camera and then the Pi, power it through PWR IN and list the cameras. If none appears, shut down, unplug and reseat both ribbon ends.",
+  "caption": "Unplug the Pi, take any sensor wires off and seat the card, plug the ribbon into the camera and then the Pi, power it through PWR IN and check the list shows plain imx708. If no camera appears, shut down, unplug and reseat both ribbon ends.",
   "flow": {
     "direction": "down",
     "nodes": [
-      { "id": "start", "label": "Unplug the Pi,\nseat the card", "icon": "chip", "tone": "blue", "shape": "terminal" },
+      { "id": "start", "label": "Unplug the Pi, take\nsensor wires off,\nseat the card", "icon": "chip", "tone": "blue", "shape": "terminal" },
       { "id": "cam", "label": "Wide ribbon end\ninto the camera", "icon": "box", "tone": "green" },
       { "id": "pi", "label": "Narrow ribbon end\ninto the Pi (CSI)", "icon": "chip", "tone": "green" },
       { "id": "pwr", "label": "Supply into PWR IN,\nswitch on", "icon": "settings", "tone": "green" },
-      { "id": "list", "label": "Run rpicam-hello\n--list-cameras:\nis the camera listed?", "icon": "terminal", "tone": "green", "shape": "decision" },
-      { "id": "still", "label": "Run rpicam-still\nand open test.jpg", "icon": "file", "tone": "amber", "shape": "terminal" },
+      { "id": "list", "label": "Run rpicam-hello\n--list-cameras:\nis imx708 listed?", "icon": "terminal", "tone": "green", "shape": "decision" },
+      { "id": "still", "label": "Not wide or noir:\nrpicam-still -n,\nopen test.jpg", "icon": "file", "tone": "amber", "shape": "terminal" },
       { "id": "off", "label": "Shut down, unplug,\nreseat both ends", "icon": "search", "tone": "green" }
     ],
     "edges": [

@@ -70,7 +70,7 @@ fallback, at a cost to the clean face.
 **The audio layout.** The layout reserves room for the ReSpeaker 2-Mics Pi pHAT on the Pi, an 8 ohm 5 W speaker over
 the bottom vents, a JST-PH lead and two quick-connect terminal blocks by the cable entry. Two
 mic holes line up with the planned pHAT position. Measure the pHAT stack and speaker before drawing the cradle.
-The audio parts and their wiring are in [the electrical parts list](../../electronics/parts.md#audio-still-to-buy-prices-read-2026-12-16).
+The audio parts and their wiring are in [the electrical parts list](../../electronics/parts.md#audio-prices-read-2026-12-16).
 
 **Not priced:** M2, M2.5 and M3 self-tapping screws, M3 machine screws and nuts (hardware store, or Riaan's
 quote), the dome, the acrylic disc and its cutting, foam tape for under the disc.
