@@ -15,7 +15,12 @@ public sealed class WallsTests
     private const string IntegrationTests = "Nagwag.Devices.Service.IntegrationTests";
     private const string BenchTesting = "Nagwag.Bench.Testing";
     private const string Solution = "Nagwag.slnx";
-    private const string FailingHost = "Nagwag.Devices.Service.FailingHost";
+
+    /// <summary>
+    /// The tests' own programs that reach the service: the one that fails on purpose, and the one a person starts to
+    /// play the evals.
+    /// </summary>
+    private static readonly string[] TestPrograms = ["Nagwag.Devices.Service.FailingHost", "Nagwag.Bench.Checks"];
 
     private static readonly string[] Friends = [Tests, IntegrationTests, BenchTesting];
     private static readonly string[] BuildFileKinds = ["*.csproj", "*.props", "*.targets"];
@@ -31,8 +36,8 @@ public sealed class WallsTests
     }
 
     /// <summary>
-    /// No project in src, and not the test program that fails on purpose, is called one of the friends: neither by its
-    /// project file's name nor by an assembly name it sets.
+    /// No project in src, and none of the tests' own programs that reach the service, is called one of the friends:
+    /// neither by its project file's name nor by an assembly name it sets.
     /// </summary>
     [Test]
     public void NoOtherProject_TakesAFriendsName()
@@ -41,13 +46,14 @@ public sealed class WallsTests
         var buildFiles = BuildFileKinds
             .SelectMany(kind => Directory.GetFiles(Path.Combine(root, "src"), kind, SearchOption.AllDirectories))
             .Concat(BuildFileKinds.SelectMany(kind => Directory.GetFiles(root, kind)))
-            .Concat(Directory.GetFiles(Path.Combine(root, "tests", FailingHost), "*.csproj"))
+            .Concat(TestPrograms.SelectMany(program =>
+                Directory.GetFiles(Path.Combine(root, "tests", program), "*.csproj")))
             .ToList();
         var taken = buildFiles.SelectMany(file => Takes(file, XDocument.Load(file)));
 
         Assert.Multiple(() =>
         {
-            Assert.That(buildFiles, Is.Not.Empty);
+            Assert.That(buildFiles.Select(Path.GetFileNameWithoutExtension), Is.SupersetOf(TestPrograms));
             Assert.That(taken, Is.Empty);
         });
     }

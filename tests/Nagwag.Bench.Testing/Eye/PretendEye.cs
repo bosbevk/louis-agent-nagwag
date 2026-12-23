@@ -1,4 +1,6 @@
 using LouisAgent.Core.Mcp.Listing;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using Nagwag.Devices.Contract.Events;
@@ -24,15 +26,21 @@ public sealed class PretendEye : IAsyncDisposable
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Its area, a sweep that rests far longer than any test, so every order its head gets is a caller's, and every
-    /// part pretend, whatever the terminal the tests run in still has set.
+    /// The service's own settings file, which is built beside the program that holds the Eye, its area, a sweep that
+    /// rests far longer than any test, so every order its head gets is a caller's, and every part pretend, whatever
+    /// the terminal the program was started in still has set.
     /// </summary>
     private static readonly string[] Settings =
     [
+        $"--contentRoot={AppContext.BaseDirectory}",
         "--Device:Area=front-yard",
         "--Controller:SweepDwell=01:00:00",
         "--Composition:Camera=Pretend",
-        "--Composition:Presence=Pretend"
+        "--Composition:Presence=Pretend",
+        // Only what is wrong with it is worth a line among those of whoever holds it, and a start that failed is told
+        // in plain words below, not in the host's own.
+        "--Logging:LogLevel:Default=Warning",
+        "--Logging:LogLevel:Microsoft.Extensions.Hosting.Internal.Host=None"
     ];
 
     private readonly PretendPresenceSensor _presence = new();
@@ -62,6 +70,9 @@ public sealed class PretendEye : IAsyncDisposable
     /// <summary>Its lights, unless it keeps its own.</summary>
     public CountedLights Lights { get; } = new();
 
+    /// <summary>Where it serves its tools, read from the port it really listens on.</summary>
+    public Uri Address { get; private set; } = null!;
+
     /// <summary>The state the camera is in now.</summary>
     public OperatingState State => _service.Services.GetRequiredService<CameraStates>().Current;
 
@@ -84,6 +95,10 @@ public sealed class PretendEye : IAsyncDisposable
             await eye.DisposeAsync();
             Assert.Fail($"Port 5100 is taken: close your service or tunnel. {taken.Message}");
         }
+
+        var listens = eye._service.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!;
+        // It listens on the loopback address twice, once for each version of IP; either one is this Eye.
+        eye.Address = new Uri(new Uri(listens.Addresses.First()), "mcp");
 
         await UntilAsync(eye.IsWatchingWithEveryPartChecked, "The Eye's first health check, with its lights put out,");
         return eye;

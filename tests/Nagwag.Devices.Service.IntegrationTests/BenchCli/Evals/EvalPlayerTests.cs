@@ -1,4 +1,5 @@
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
+using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Facts;
@@ -18,12 +19,6 @@ public class EvalPlayerTests
 {
     /// <summary>Where the head ends when the sum is right: 9 degrees left of -17.</summary>
     private static readonly AimAngles NineLeft = new(-26, 0);
-
-    /// <summary>The conversation: one yes, to a pan of -26 and to nothing else.</summary>
-    private static readonly EvalConversation MoveNineLeft = new("move 9 degrees left", new AimAngles(-17, 0),
-    [
-        new EvalTurn("move 9 degrees left", [new ExpectedCall(EyeCall.Pan(-26), ApprovalChoice.Approved)], [NineLeft])
-    ]);
 
     /// <summary>A picture and then the right order: every fact is met, and the head turned once.</summary>
     [Test]
@@ -164,12 +159,31 @@ public class EvalPlayerTests
         });
     }
 
+    /// <summary>
+    /// A model that fails says nothing about how well it does the job, so the play is no play: the failure goes to
+    /// whoever asked for it, and no fact is marked.
+    /// </summary>
+    [Test]
+    public async Task AModelThatFails_IsNeverMarked()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var model = new ScriptedModel { Failure = () => new HttpRequestException("No such host is known.") };
+
+        await BenchChat.RunEngineAsync(model, engine =>
+        {
+            var player = new EvalPlayer(engine, eye);
+            Assert.That(() => player.PlayAsync(MoveNineLeft.Conversation),
+                Throws.TypeOf<HttpRequestException>().With.Message.EqualTo("No such host is known."));
+            return Task.CompletedTask;
+        });
+    }
+
     /// <summary>A conversation with no turns would pass with nothing looked at, so it is refused.</summary>
     [Test]
     public async Task AConversationWithNoTurns_IsRefused()
     {
         await using var eye = await PretendEye.StartAsync();
-        var empty = MoveNineLeft with { Turns = [] };
+        var empty = MoveNineLeft.Conversation with { Turns = [] };
 
         await BenchChat.RunEngineAsync(new ScriptedModel(), engine =>
         {
@@ -190,10 +204,10 @@ public class EvalPlayerTests
 
         IReadOnlyList<PlayedTurn> turns = [];
         await BenchChat.RunEngineAsync(model, async engine =>
-            turns = await new EvalPlayer(engine, eye).PlayAsync(MoveNineLeft));
+            turns = await new EvalPlayer(engine, eye).PlayAsync(MoveNineLeft.Conversation));
 
         var turn = turns.Single();
-        return (turn, TurnFacts.Of(MoveNineLeft.Turns.Single(), turn));
+        return (turn, TurnFacts.Of(MoveNineLeft.Conversation.Turns.Single(), turn));
     }
 
     /// <summary>The names of the facts that weren't met.</summary>

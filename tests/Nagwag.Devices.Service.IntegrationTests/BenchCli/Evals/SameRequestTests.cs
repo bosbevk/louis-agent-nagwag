@@ -1,5 +1,6 @@
 using LouisAgent.Core.Agent;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
+using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Evals;
@@ -67,6 +68,28 @@ public class SameRequestTests
             Assert.That(last, Does.Contain("audio_speak isn't allowed while the camera is in Detection"));
             Assert.That(played.All[0].Parts["settings"], Does.Contain("maxOutputTokens"));
         });
+    }
+
+    /// <summary>
+    /// The host a real eval runs on sends the same as the terminal too, so what it measures is the agent a person
+    /// talks to.
+    /// </summary>
+    [Test]
+    public async Task TheRealEvalsHost_SendsWhatTheTerminalSends()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        using var settings = new PersonsSettings(new Dictionary<string, string?>
+        {
+            [PersonsSettings.HashSetting] = await PersonsSettings.HashOfAsync(eye)
+        });
+        var model = Scripted();
+        var script = new EvalConversation("the script", AimAngles.Home, [Pan, Tilt, Speak]);
+
+        await new LiveBench(new ScriptedProvider(model)).RunAsync(eye,
+            (engine, _, stopping) => new EvalPlayer(engine, eye).PlayAsync(script, stopping));
+
+        AssertPlayedOut(eye);
+        Assert.That(_typed.FindDifferences(model.Requests), Is.Empty);
     }
 
     /// <summary>A toolset the bench doesn't name brings its tools with it, and is seen.</summary>

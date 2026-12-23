@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Devices.Service\Nagwag.Devices.Service.csproj" />
+    <ProjectReference Include="..\Nagwag.Bench.Checks\Nagwag.Bench.Checks.csproj" />
     <ProjectReference Include="..\Nagwag.Bench.Testing\Nagwag.Bench.Testing.csproj" />
     <ProjectReference Include="..\Nagwag.Devices.Service.FailingHost\Nagwag.Devices.Service.FailingHost.csproj" />
   </ItemGroup>

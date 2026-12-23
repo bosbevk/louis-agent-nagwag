@@ -1,10 +1,11 @@
 # The tests
 
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test
-that starts a process or binds a real socket. Beside them are six more: `Nagwag.Rules.Tests`, which holds the rules
+that starts a process or binds a real socket. Beside them are seven more: `Nagwag.Rules.Tests`, which holds the rules
 that read the whole repository and runs whole on every step, three shared test libraries, `Nagwag.Storage.Testing`,
-`Nagwag.Testing` and `Nagwag.Bench.Testing`, and two programs of the tests' own, `Nagwag.Devices.Service.FailingHost`
-and `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still utility.
+`Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the tests' own:
+`Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
+utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
@@ -518,14 +519,21 @@ its own, and holds what it says with something missing or nothing missing. In `O
 Eye how it is, and in `Typing/`, `TypedAnswerTests` types the answer at the framework's own question. In `Evals/`,
 `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and `TurnFactsTests`,
 in `Evals/Facts/`, holds what the facts say of turns written by hand. `SameRequestTests` holds that the eval's player
-sends the model the same requests as the terminal's own chat, and that a planted difference is seen. `HeldEyeTests` is
-no check: it holds a pretend Eye for you to order by hand, and runs only when a filter picks it. A pretend Eye takes
-port 5100 too.
+sends the model the same requests as the terminal's own chat, on the host a real eval runs on too, and that a planted
+difference is seen. `EvalRunTests` plays whole runs of ten on a scripted model: what is counted, kept and said, and when
+a run stops. `LiveBenchTests` holds that the real eval's host takes its settings and key from the command line's own and
+orders only a pretend Eye, and `ChecksStartTests` starts the program as a process with something missing.
+`PersonsSettings` stands in there for a person's user secrets, so nobody's own are read. In `Eye/`, `PretendEyeTests`
+holds that the pretend Eye reads its own settings file, wherever it is started. `HeldEyeTests` is no check: it holds a
+pretend Eye for you to order by hand, and runs only when a filter picks it. A pretend Eye takes port 5100 too.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself: the pretend Eye,
 which is the device service on its own port with pretend parts that count what reaches them, the bench's own agent on a
 scripted model that keeps every request it is sent, an eval's conversation, its player and its facts, and the built
 command line. It is one of the service's three friends, and a friend of the bench's command line too.
+`Nagwag.Bench.Checks`, the program that asks the real model, uses it and is a friend of neither. It costs money, so
+nothing here and nothing on GitHub runs it live. How it works is in
+[Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model).
 
 The fifth is `Nagwag.Storage.Tests`, the durable state storage's. Its `LibCTests` run on Linux only, against the
 kernel's own answers, and skip on Windows saying why. They hold that a file sync on `/dev/null` and a folder sync on

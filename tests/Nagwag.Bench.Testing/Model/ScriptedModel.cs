@@ -5,7 +5,7 @@ namespace Nagwag.Bench.Testing.Model;
 
 /// <summary>
 /// A model that thinks nothing: each time it is asked it gives the next reply the test wrote for it, and once those are
-/// used up it says it is done. It keeps every request, the tools it was offered and the last result it read.
+/// used up it says it is done, or fails. It keeps every request, the tools it was offered and the last result it read.
 /// </summary>
 public sealed class ScriptedModel : IChatClient
 {
@@ -25,6 +25,15 @@ public sealed class ScriptedModel : IChatClient
 
     /// <summary>Every request it was sent, and the settings its provider was handed.</summary>
     public KeptRequests Requests { get; } = new();
+
+    /// <summary>The name it answers under, which is what its replies are priced by; its provider gives it.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>The tokens it says each reply took; none, and what a request cost can't be known.</summary>
+    public UsageDetails? Usage { get; init; }
+
+    /// <summary>What goes wrong when it is asked and its script is used up; none, and it says it is done.</summary>
+    public Func<Exception>? Failure { get; init; }
 
     /// <summary>
     /// Adds a reply to its script, one that makes these calls together. Each call gets the next number as its id, so
@@ -50,9 +59,16 @@ public sealed class ScriptedModel : IChatClient
         var result = sent.Last().Contents.OfType<FunctionResultContent>().LastOrDefault();
         LastRead = result?.Result?.ToString() ?? LastRead;
 
-        var said = _replies.TryDequeue(out var next) ? next : [Done];
-        var reply = new ChatMessage(ChatRole.Assistant, [.. said]);
-        return Task.FromResult(new ChatResponse(reply));
+        var scripted = _replies.TryDequeue(out var next);
+        if (!scripted && Failure is not null) throw Failure();
+
+        var reply = new ChatMessage(ChatRole.Assistant, [.. next ?? [Done]]);
+        var response = new ChatResponse(reply)
+        {
+            ModelId = Name,
+            Usage = Usage
+        };
+        return Task.FromResult(response);
     }
 
     /// <inheritdoc />

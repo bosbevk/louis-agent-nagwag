@@ -299,6 +299,7 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/README.md" />
+    <Project Path="tests/Nagwag.Bench.Checks/Nagwag.Bench.Checks.csproj" />
     <Project Path="tests/Nagwag.Bench.Cli.Tests/Nagwag.Bench.Cli.Tests.csproj" />
     <Project Path="tests/Nagwag.Bench.Testing/Nagwag.Bench.Testing.csproj" />
     <Project Path="tests/Nagwag.Devices.Contract.Tests/Nagwag.Devices.Contract.Tests.csproj" />
