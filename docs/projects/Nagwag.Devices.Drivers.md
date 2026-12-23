@@ -1918,9 +1918,9 @@ refused; that an open already given up ends as a cancellation for a port that is
 that a port that isn't there fails to open with one of the failures the library's open documents. No test opens a
 real port, so the radar's speed on the board's kernel and the UART's name are proved only on the bench.
 
-The presence sensor's driver also keeps the same contract the pretend presence sensor keeps. `PresenceSensorContract`,
-in the pretend devices' tests, runs every one of its cases on this driver in three scenes, an unheard radar, an empty
-room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
+The presence sensor's driver also keeps the same contract the pretend presence sensor keeps. The pretend devices' tests
+run every check of `PresenceSensorContract`, from `Nagwag.Devices.Contract.Testing`, on this driver in three scenes, an
+unheard radar, an empty room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
 The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera/Hardware/Rpicam/`, runs every rule
 of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments and the

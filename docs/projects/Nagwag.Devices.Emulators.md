@@ -394,11 +394,16 @@ The thermal sensor's and the speaker's tests hold that each answers ok, then the
 and that once failed each fails its call naming itself and the reason: the thermal sensor though a test had it sense
 someone and set it only degraded, and the speaker keeping nothing as said.
 
-`PresenceSensorContract`, in `Presence/`, is what every presence sensor keeps, written against the contract's
-`IPresenceSensor` alone, so the same tests run on the pretend sensor and on the real driver. It is one generic fixture
-over a rig that gives it the sensor, and every test lets its rig go when it ends, so a driver's loops stop. The rigs
-live in `Presence/Rigs/`, and there are five. `PretendEmptyRoomRig` is the pretend sensor as it is made, and
-`PretendSomeoneThereRig` the pretend sensor sensing someone three and a half metres off and warm.
+`PresenceSensorContract` is what every presence sensor keeps, written against the contract's `IPresenceSensor` alone, so
+the same checks run on the pretend sensor and on the real driver. It lives in `Presence/` of
+`tests/Nagwag.Devices.Contract.Testing`, a library that holds no tests. No test project references another, so a project
+with a device to check takes the checks from there. The contract is a class of checks with its list of them, `Cases`,
+and each check asks for an `IPresenceRig`, which gives it the sensor and says whether the radar's frames reach it.
+
+Here, in `Presence/`, one generic fixture, `PresenceSensorContractTests`, runs that list on a new rig for every check,
+and lets the rig go when the check ends, so a driver's loops stop. The rigs live in `Presence/Rigs/`, and there are
+five. `PretendEmptyRoomRig` is the pretend sensor as it is made, and `PretendSomeoneThereRig` the pretend sensor sensing
+someone three and a half metres off and warm.
 
 The other three are the drivers' real `PresenceSensorDriver`, each in a `PresenceSensorDriverScene`: the driver over
 two pretend lines and the pretend radar port, started as the device service starts it, within the provisional limits
@@ -408,21 +413,23 @@ nobody and both lines are low. In `PresenceSensorDriverSomeoneThereRig` the fram
 half off and both lines are high. Those last two send their frame ten times a second, and the scene is given to the
 test only once the radar answers ok.
 
-Whatever is in front of the sensor, the contract holds that a read answers within a second, the device service's
-presence read deadline by default, with both the radar's and the heat sensor's reading. It holds that a radar's
-distance is only what its frames measured: exactly 0 metres when nobody is there, a number when its frames see
-someone, and none at all when only its line does. A read whose caller has already given up reads nothing and ends as a
-cancellation, and the next read still answers in time. A health check answers within five seconds, the service's check
-deadline by default, for the radar and then the heat sensor, each once, whatever each one's condition; one whose
-caller has already given up checks nothing and ends as a cancellation, and the next check still answers. And the
-radar's reach is 5 metres, the farthest Hi-Link declares the LD2410C senses, which the pretend radar and the real one
-both are.
+Whatever is in front of the sensor, the contract holds that a read answers within a second, its `ReadDeadline`, with
+both the radar's and the heat sensor's reading. It holds that a radar's distance is only what its frames measured:
+exactly 0 metres when nobody is there, a number when its frames see someone, and none at all when only its line does. A
+read whose caller has already given up reads nothing and ends as a cancellation, and the next read still answers in
+time. A health check answers within five seconds, its `CheckDeadline`, for the radar and then the heat sensor, each
+once, whatever each one's condition; one whose caller has already given up checks nothing and ends as a cancellation,
+and the next check still answers. And the radar's reach is 5 metres, the farthest Hi-Link declares the LD2410C senses,
+which the pretend radar and the real one both are.
 
-The camera has a contract of its own, written against the contract's `ICamera` and `IAimMount` alone. Its checks live in
-`tests/Nagwag.Devices.Contract.Testing`, a library that holds no tests. No test project references another, so a project
-with a device to check takes them from there. It is split into three, `CameraContract`, `CameraFaultContract` and
-`AimMountContract`, because not every camera can do everything. Each is a class of checks in `Camera/Contract/`, with its
-list of them, `Cases`, and each asks for a rig in the role it needs.
+Those two waits are the contract's own, the same for every presence sensor, pretend or real. The device service waits
+just as long by default, and a test of its own keeps it from waiting any less, as
+[its doc](Nagwag.Devices.Service.md) tells.
+
+The camera has a contract of its own, written against the contract's `ICamera` and `IAimMount` alone, and its checks
+live in the same library. It is split into three, `CameraContract`, `CameraFaultContract` and `AimMountContract`,
+because not every camera can do everything. Each is a class of checks in `Camera/Contract/`, with its list of them,
+`Cases`, and each asks for a rig in the role it needs.
 
 The roles are interfaces in the library's `Camera/Rigs/`. An `ICameraRig` gives the camera, the clock it stamps its
 pictures with, and the light of the scene in front of it. An `ICameraFaultRig` can also make the camera module stop
@@ -430,9 +437,9 @@ giving frames. An `IAimMountRig` gives a mount with a head that turns and says w
 head fail or lose where it is.
 
 Here, in `Camera/Contract/`, one generic fixture for each contract runs its list on a new rig for every check. A rig is
-listed only on the fixtures it can serve, so no case is ever skipped. `ContractCasesTests` holds that each list has every
-check of its contract once, under the check's own name, since a check left out would compile and never run. There are
-three rigs, in `Camera/Rigs/`.
+listed only on the fixtures it can serve, so no case is ever skipped. `ContractCasesTests` holds that each list, the
+presence sensor's too, has every check of its contract once, under the check's own name, since a check left out would
+compile and never run. There are three rigs, in `Camera/Rigs/`.
 
 `PretendCameraRig` is the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15 UTC on
 6 December 2026. It plays every role, failing its module as not answering, its head as a hardware fault and its position

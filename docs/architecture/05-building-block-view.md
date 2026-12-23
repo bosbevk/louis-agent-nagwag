@@ -9,7 +9,8 @@ that has code, with the integration tests of the device service and of the drive
 start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`. Four more are libraries
 that hold no tests: `Nagwag.Storage.Testing`, the durable write's fake, `Nagwag.Testing`, the golden-file helper and
 the climb to the repository's root, `Nagwag.Bench.Testing`, the pretend Eye and the bench's chat, and
-`Nagwag.Devices.Contract.Testing`, the camera's contracts as checks a test project runs on its own rigs. One more program,
+`Nagwag.Devices.Contract.Testing`, the camera's and presence sensor's contracts as checks a test project runs on its own
+rigs. One more program,
 `Nagwag.Bench.Checks`, is started by hand to play an eval with the real model. The last is `Nagwag.Rules.Tests`, the
 rules that read the whole repository. The
 other seven projects in `src/` are empty today, and each is filled by the part of the plan that the table names. Their

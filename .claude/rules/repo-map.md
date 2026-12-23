@@ -135,7 +135,7 @@ tests/                         # one test project per project in src/ (.Integrat
                                # any folder holding .git; the shared libraries Nagwag.Storage.Testing, Nagwag.Testing
                                # (the golden-file helper and the climb to the root), Nagwag.Bench.Testing (Eye/,
                                # Chat/, Model/, Evals/, Messages/ and BenchProgram) and
-                               # Nagwag.Devices.Contract.Testing (the camera's contracts); the tests' own programs
+                               # Nagwag.Devices.Contract.Testing (camera and presence contracts); the tests' own programs
                                # FailingHost, ScriptedRpicamStill and Nagwag.Bench.Checks, run by hand on the paid model
                                # (Evals/, Records/, Stops/, Typed/, Pretend/); Clocks/ holds test clocks. What each holds is in
                                # tests/README.md, and the walls on hardware libraries and strings in rules/tests.md

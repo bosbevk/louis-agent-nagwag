@@ -1,6 +1,6 @@
 using Nagwag.Devices.Contract.Presence;
 
-namespace Nagwag.Devices.Emulators.Tests.Presence.Rigs;
+namespace Nagwag.Devices.Contract.Testing.Presence.Rigs;
 
 /// <summary>
 /// A presence sensor set up on a bench for the contract's tests, whatever it senses: the pretend sensor in a scene a

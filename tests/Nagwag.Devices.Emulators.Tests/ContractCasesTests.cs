@@ -1,5 +1,6 @@
 using System.Reflection;
 using Nagwag.Devices.Contract.Testing.Camera.Contract;
+using Nagwag.Devices.Contract.Testing.Presence;
 
 namespace Nagwag.Devices.Emulators.Tests;
 
@@ -12,6 +13,7 @@ public sealed class ContractCasesTests
     [TestCase(typeof(CameraContract))]
     [TestCase(typeof(CameraFaultContract))]
     [TestCase(typeof(AimMountContract))]
+    [TestCase(typeof(PresenceSensorContract))]
     public void TheCases_NameEveryCheck(Type contract)
     {
         var cases = CasesOf(contract).Select(each => (Runs: CheckOf(each).Name, As: each.TestName));
