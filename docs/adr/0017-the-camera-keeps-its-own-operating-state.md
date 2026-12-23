@@ -75,7 +75,7 @@ Louis, 22 December 2026, "yes", to these exact words, after his pick the same da
 > always. When Watching ends, whatever a caller began there stops, the light too, before the event decides on its
 > own light.
 >
-> It ends with [record 0007's bench exception](0007-a-tool-call-carries-a-short-lived-token.md#exception), in the commit that lands N2.4, which takes the switch out. Not built
+> It ends with [record 0007's bench exception](0007-a-tool-call-carries-a-short-lived-token.md#exceptions), in the commit that lands N2.4, which takes the switch out. Not built
 > yet: none of it comes before the sweep is gone (N2.6 step 2), and the light only once it ends by itself (NCL7 step 3).
 
 ## What it costs

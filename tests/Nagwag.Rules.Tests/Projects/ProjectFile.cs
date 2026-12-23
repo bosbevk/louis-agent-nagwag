@@ -51,20 +51,34 @@ public sealed class ProjectFile
         _project.Descendants("OutputType").Select(element => element.Value.Trim()).FirstOrDefault();
 
     /// <summary>The names of the packages the project takes.</summary>
-    public IEnumerable<string> PackageNames() =>
-        _project.Descendants("PackageReference").Select(element => (string?)element.Attribute("Include") ?? "");
+    public IEnumerable<string> PackageNames() => IncludedBy("PackageReference");
 
     /// <summary>The full paths of the projects it references, whichever slashes each was written with.</summary>
     public IEnumerable<string> ReferencedPaths() =>
-        _project.Descendants("ProjectReference")
-            .Select(element => (string?)element.Attribute("Include") ?? "")
+        IncludedBy("ProjectReference")
             .Select(include => Path.GetFullPath(Path.Combine(Folder, include.Replace('\\', '/'))));
 
     /// <summary>Whether the project is a test project, which it is by taking the test SDK.</summary>
-    public bool IsTestProject() => PackageNames().Contains(TestSdk);
+    public bool IsTestProject() => PackageNames().Contains(TestSdk, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether the project file sets IsTestProject to false.</summary>
     public bool SetsIsTestProjectToFalse() =>
         _project.Descendants("IsTestProject")
             .Any(element => string.Equals(element.Value.Trim(), "false", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// What the items of this name include, each part of a list on its own. MSBuild ignores the case of an item's and
+    /// an attribute's name, so this does too.
+    /// </summary>
+    private IEnumerable<string> IncludedBy(string item) =>
+        _project.Descendants()
+            .Where(element => IsNamed(element.Name, item))
+            .SelectMany(element => element.Attributes())
+            .Where(attribute => IsNamed(attribute.Name, "Include"))
+            .SelectMany(include => include.Value.Split(';',
+                StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>The element or attribute has this name, whatever its case.</summary>
+    private static bool IsNamed(XName name, string other) =>
+        string.Equals(name.LocalName, other, StringComparison.OrdinalIgnoreCase);
 }

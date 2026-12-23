@@ -280,6 +280,7 @@
   <Folder Name="/src/">
     <File Path="src/README.md" />
     <Project Path="src/Nagwag.Adapter/Nagwag.Adapter.csproj" />
+    <Project Path="src/Nagwag.Bench.Cli/Nagwag.Bench.Cli.csproj" />
     <Project Path="src/Nagwag.Brain/Nagwag.Brain.csproj" />
     <Project Path="src/Nagwag.Devices.Contract/Nagwag.Devices.Contract.csproj" />
     <Project Path="src/Nagwag.Devices.Drivers/Nagwag.Devices.Drivers.csproj" />
@@ -295,6 +296,7 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/README.md" />
+    <Project Path="tests/Nagwag.Bench.Cli.Tests/Nagwag.Bench.Cli.Tests.csproj" />
     <Project Path="tests/Nagwag.Devices.Contract.Tests/Nagwag.Devices.Contract.Tests.csproj" />
     <Project Path="tests/Nagwag.Devices.Drivers.IntegrationTests/Nagwag.Devices.Drivers.IntegrationTests.csproj" />
     <Project Path="tests/Nagwag.Devices.Drivers.ScriptedRpicamStill/Nagwag.Devices.Drivers.ScriptedRpicamStill.csproj" />

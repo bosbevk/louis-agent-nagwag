@@ -6,8 +6,8 @@ A project's page is written in the pull request that puts the first code in the 
 code. Three of them are a device's tools: the contract every device agrees on, the pretend devices, and the program that
 serves a device's tools over MCP. The fourth is the drivers, which protect a device's hardware over a small port, the
 fifth the durable state storage, which keeps state whole through a power cut, and the sixth the tool that draws the
-docs' pictures. What each of the others is for is in [the building block view](../architecture/05-building-block-view.md) and in
-[the way of working](../plans/nagwag-way-of-working.md#the-solution-and-its-projects).
+docs' pictures. What each of the others is for is in
+[the building block view](../architecture/05-building-block-view.md).
 
 | Project | Kind | What it is for |
 |---|---|---|
