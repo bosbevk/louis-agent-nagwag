@@ -36,13 +36,10 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
     private const string PricesFile = "Agent:PricesFile";
 
     /// <summary>
-    /// The parts no Eye calls pretend: the service's own store of pictures, and those that no driver, real or pretend,
-    /// answers for yet.
+    /// The parts no Eye calls pretend, since no driver, real or pretend, answers for them yet.
     /// </summary>
-    private static readonly DevicePart[] NeverPretend =
-    [
-        DevicePart.FrameStore, DevicePart.ServoSupply, DevicePart.CoreSupply, DevicePart.Sonar, DevicePart.Microphones
-    ];
+    private static readonly DevicePart[] NoDriverYet =
+        [DevicePart.ServoSupply, DevicePart.CoreSupply, DevicePart.Sonar, DevicePart.Microphones];
 
     /// <summary>
     /// The folder a run is kept in, with its logs: the evals' own, in the command line's logs folder.
@@ -86,21 +83,26 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
 
     /// <summary>
     /// Makes the agent, hands it over with its host's context, and lets it go again. It throws when what answers at the
-    /// Eye's address isn't all pretend, when the agent can't use its tools, and when a person stops the program.
+    /// Eye's address isn't all pretend, when the agent can't use its tools, and when this stop comes before the end.
     /// </summary>
-    public async Task RunAsync(PretendEye eye, Func<AgentEngine, AgentHostContext, CancellationToken, Task> run)
+    public async Task RunAsync(PretendEye eye, Func<AgentEngine, AgentHostContext, CancellationToken, Task> run,
+        CancellationToken stopping = default)
     {
         // Before there is an agent at all, so nothing real can be ordered by one.
         var health = (await EyeHealthReader.ReadAsync(eye.Address)).Health;
         if (health is null || !IsAllPretend(health)) throw new NotPretendException(eye.Address);
 
+        // No agent is made for a run that was stopped while its Eye started.
+        stopping.ThrowIfCancellationRequested();
+
         var workspace = Directory.CreateTempSubdirectory("nagwag-evals-").FullName;
         var ended = false;
         try
         {
-            await Build(workspace, eye).RunAgentAsync(async (context, stopping) =>
+            await Build(workspace, eye).RunAgentAsync(async (context, hostStopping) =>
             {
-                await run(context.Engines.GetOrCreate(BenchComposition.Toolsets), context, stopping);
+                using var ending = CancellationTokenSource.CreateLinkedTokenSource(stopping, hostStopping);
+                await run(context.Engines.GetOrCreate(BenchComposition.Toolsets), context, ending.Token);
                 ended = true;
             });
         }
@@ -147,9 +149,21 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         Path.GetFullPath(Path.Combine(settings[name] ?? "", beneath), BenchProgram.Folder);
 
     /// <summary>
-    /// Whether this Eye says of every part it could have that it is pretend. A part the device gains later counts too,
-    /// until it is named among those that have no pretend one.
+    /// Whether nothing real is behind this Eye. It must say of every part it could have that it is pretend, or of one
+    /// with no driver yet that nobody watches it; a part the device gains later counts as real until it says so too.
     /// </summary>
-    private static bool IsAllPretend(HealthReply health) =>
-        Enum.GetValues<DevicePart>().Except(NeverPretend).All(health.PretendParts.Contains);
+    private static bool IsAllPretend(HealthReply health) => Enum.GetValues<DevicePart>().All(part => part switch
+    {
+        _ when health.PretendParts.Contains(part) => true,
+        // The service's own memory for its pictures, the same on every Eye, with no hardware behind it.
+        DevicePart.FrameStore => true,
+        _ => NoDriverYet.Contains(part) && !IsAnswered(health, part)
+    });
+
+    /// <summary>
+    /// Whether something answers for this part, well or badly. Of one with nothing behind it an Eye says that it isn't
+    /// fitted or watched, or it says nothing.
+    /// </summary>
+    private static bool IsAnswered(HealthReply health, DevicePart part) => health.Parts.Any(known =>
+        known.Part == part && known.Condition is not (PartCondition.NotFitted or PartCondition.NotMonitored));
 }

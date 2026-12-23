@@ -31,6 +31,28 @@ public class LiveBenchTests
         "infrared_lights","speaker","board_link"]}
         """;
 
+    /// <summary>
+    /// What an Eye says when a part that has no pretend one, and so is never listed as pretend, has a real one working
+    /// in it.
+    /// </summary>
+    private const string RealMicrophones = """
+        {"state":"watching","readiness":"ready",
+        "parts":[{"part":"speaker","condition":"ok","reason":null},
+        {"part":"servo_supply","condition":"not_monitored","reason":"no_driver"},
+        {"part":"microphones","condition":"ok","reason":null}],
+        "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
+        "thermal_sensor","infrared_lights","speaker","board_link"]}
+        """;
+
+    /// <summary>The same with a real supply for its motors, one that is failing.</summary>
+    private const string RealSupply = """
+        {"state":"watching","readiness":"ready",
+        "parts":[{"part":"speaker","condition":"ok","reason":null},
+        {"part":"servo_supply","condition":"unavailable","reason":"not_checked_yet"}],
+        "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
+        "thermal_sensor","infrared_lights","speaker","board_link"]}
+        """;
+
     /// <summary>What says nothing of its parts at all, which proves none of them pretend.</summary>
     private const string EmptyHealth = """
         {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}
@@ -55,6 +77,29 @@ public class LiveBenchTests
 
         using (var _ = new PersonsSettings([]))
             Assert.That(new LiveBench().FindWhatIsMissing(), Does.Contain(PersonsSettings.KeySetting));
+    }
+
+    /// <summary>
+    /// A setting this machine holds as a variable is out of the way while the stand-in stands, whichever of the two
+    /// ways .NET reads it is written, and is back afterwards.
+    /// </summary>
+    [TestCase("Llm:Profiles:anthropic:Model")]
+    [TestCase("Llm__Profiles__anthropic__Model")]
+    public void ThisMachinesOwnSetting_IsOutOfTheWay(string name)
+    {
+        Environment.SetEnvironmentVariable(name, "a-model-of-this-machine");
+        try
+        {
+            using (var _ = new PersonsSettings([]))
+                Assert.That(LiveBench.CreateBuilder().Configuration["Llm:Profiles:anthropic:Model"],
+                    Is.EqualTo("claude-haiku-5-5"));
+
+            Assert.That(Environment.GetEnvironmentVariable(name), Is.EqualTo("a-model-of-this-machine"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(name, null);
+        }
     }
 
     /// <summary>The committed settings are the command line's, wherever the program was started.</summary>
@@ -102,6 +147,8 @@ public class LiveBenchTests
     /// When what answers at the Eye's address isn't all pretend, or doesn't say, no agent is made for it at all.
     /// </summary>
     [TestCase(RealHealth)]
+    [TestCase(RealMicrophones)]
+    [TestCase(RealSupply)]
     [TestCase(EmptyHealth)]
     public async Task AnEyeThatIsntAllPretend_GetsNoAgent(string health)
     {

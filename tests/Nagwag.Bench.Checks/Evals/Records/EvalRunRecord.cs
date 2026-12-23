@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using LouisAgent.Core.Config.Choices;
 using LouisAgent.Core.Pricing.Rates;
 using LouisAgent.Core.Usage.Reports;
 using Nagwag.Devices.Contract.Time;
@@ -18,8 +19,20 @@ public sealed record EvalRunRecord(
     [property: JsonConverter(typeof(UtcTimeConverter))]
     DateTimeOffset StartedAt)
 {
-    /// <summary>The model that was asked; none while no host was made.</summary>
+    /// <summary>Whose model was asked; none while no host was made, as with the two after it.</summary>
+    public string? Provider { get; init; }
+
+    /// <summary>The model that was asked.</summary>
     public string? Model { get; init; }
+
+    /// <summary>How hard it was told to think before it answers.</summary>
+    public ThinkingEffort? Thinking { get; init; }
+
+    /// <summary>
+    /// The hash of the prompt and the tools it was sent, so two runs can be told apart by them; none while nothing was
+    /// answered.
+    /// </summary>
+    public string? PromptHash { get; init; }
 
     /// <summary>The plays that were measured, whole.</summary>
     public IReadOnlyList<EvalPlay> Plays { get; init; } = [];
@@ -29,6 +42,11 @@ public sealed record EvalRunRecord(
 
     /// <summary>The tokens and the cost in US dollars. A cost of none is an unknown one, never nothing.</summary>
     public UsageTotal? Usage { get; init; }
+
+    /// <summary>
+    /// How many requests failed after they were asked. With any, the run cost at least what its usage says.
+    /// </summary>
+    public int FailedRequests { get; init; }
 
     /// <summary>The currency the person is shown the cost in, with its rate and that rate's day.</summary>
     public DisplayCurrency? ShownIn { get; init; }

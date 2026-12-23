@@ -120,6 +120,23 @@ public class SameRequestTests
         });
     }
 
+    /// <summary>
+    /// Another model, or the same one at another address, is seen in what its provider is handed. The requests
+    /// themselves say neither.
+    /// </summary>
+    [TestCase("Model", "claude-another-one")]
+    [TestCase("Endpoint", "http://127.0.0.1:1")]
+    public async Task AnotherModel_IsSeen(string setting, string value)
+    {
+        var other = new Dictionary<string, string?> { [$"Llm:Profiles:anthropic:{setting}"] = value };
+
+        var (_, played) = await PlayAsync(
+            (model, run) => BenchChat.RunEngineAsync(model, other, BenchComposition.Toolsets, run), Pan, Tilt, Speak);
+
+        Assert.That(_typed.FindDifferences(played),
+            Has.Some.StartsWith("the provider's settings:").And.Some.Contains(value));
+    }
+
     /// <summary>One other word in what he types is seen, in his own message.</summary>
     [Test]
     public async Task AnotherWord_IsSeen()

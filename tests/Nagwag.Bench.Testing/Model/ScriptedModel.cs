@@ -9,7 +9,7 @@ namespace Nagwag.Bench.Testing.Model;
 /// </summary>
 public sealed class ScriptedModel : IChatClient
 {
-    private readonly Queue<IReadOnlyList<AIContent>> _replies = [];
+    private readonly Queue<ChatResponse> _replies = [];
 
     /// <summary>How many calls its script holds so far.</summary>
     private int _calls;
@@ -39,11 +39,14 @@ public sealed class ScriptedModel : IChatClient
     /// Adds a reply to its script, one that makes these calls together. Each call gets the next number as its id, so
     /// two models with the same script write the same words.
     /// </summary>
-    public void AddReply(params IEnumerable<FunctionCallContent> calls) => _replies.Enqueue(
-        [.. calls.Select(call => new FunctionCallContent($"call_{++_calls}", call.Name, call.Arguments))]);
+    public void AddReply(params IEnumerable<FunctionCallContent> calls) => _replies.Enqueue(Reply(
+        [.. calls.Select(call => new FunctionCallContent($"call_{++_calls}", call.Name, call.Arguments))]));
 
-    /// <summary>Adds a reply to its script that makes no call, and says it is done.</summary>
-    public void AddDone() => _replies.Enqueue([Done]);
+    /// <summary>
+    /// Adds a reply to its script that makes no call, and says it is done. It may give a reason why it ended there,
+    /// such as that it had no room for more.
+    /// </summary>
+    public void AddDone(ChatFinishReason? because = null) => _replies.Enqueue(Reply([Done], because));
 
     /// <summary>Forgets the last result, so an old one is never taken for a new one.</summary>
     public void ForgetLastRead() => LastRead = "";
@@ -62,12 +65,9 @@ public sealed class ScriptedModel : IChatClient
         var scripted = _replies.TryDequeue(out var next);
         if (!scripted && Failure is not null) throw Failure();
 
-        var reply = new ChatMessage(ChatRole.Assistant, [.. next ?? [Done]]);
-        var response = new ChatResponse(reply)
-        {
-            ModelId = Name,
-            Usage = Usage
-        };
+        var response = next ?? Reply([Done]);
+        response.ModelId = Name;
+        response.Usage = Usage;
         return Task.FromResult(response);
     }
 
@@ -87,4 +87,8 @@ public sealed class ScriptedModel : IChatClient
     public void Dispose()
     {
     }
+
+    /// <summary>One reply that holds this, and why it ended when it says so.</summary>
+    private static ChatResponse Reply(IList<AIContent> contents, ChatFinishReason? because = null) =>
+        new(new ChatMessage(ChatRole.Assistant, contents)) { FinishReason = because };
 }

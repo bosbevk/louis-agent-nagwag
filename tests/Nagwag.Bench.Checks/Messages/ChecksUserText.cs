@@ -30,11 +30,15 @@ public enum ChecksUserText
     NoKey,
 
     [Description("""
-        About to ask {Model} "{Conversation}" {Plays} times, each in a new chat with a pretend Eye of its own.
-        It stops by itself once it has spent {Limit}.
+        About to ask {Model} (provider {Provider}, thinking {Thinking}) "{Conversation}" {Plays} times.
+        Each time is a new chat with a pretend Eye of its own. It stops by itself once it has spent {Limit}.
         """)]
     [Holes(typeof(StartingHoles))]
     Starting,
+
+    [Description("{Dollars}, about {Converted}")]
+    [Holes(typeof(LimitInBothHoles))]
+    LimitInBoth,
 
     [Description("Play {Play} of {Plays}: every fact met.")]
     [Holes(typeof(PlayPassedHoles))]
@@ -75,6 +79,20 @@ public enum ChecksUserText
     [Holes(typeof(KeptInHoles))]
     KeptIn,
 
+    [Description("""
+        The run couldn't be saved ({Failure}), so nothing more was asked.
+        If any of it was saved before, that is still whole in {File}
+        """)]
+    [Holes(typeof(NotSavedHoles))]
+    NotSaved,
+
+    [Description("""
+        Requests that failed after they were asked: {Failed}.
+        What they cost isn't known, so the run cost at least the amount above.
+        """)]
+    [Holes(typeof(RequestsFailedHoles))]
+    RequestsFailed,
+
     [Description("It reached its spending limit, {Limit}, so nothing more was asked.")]
     [Holes(typeof(LimitReachedHoles))]
     LimitReached,
@@ -94,8 +112,8 @@ public enum ChecksUserText
     ModelNotReached,
 
     [Description("""
-        A play broke off before it could be measured. {Failure}
-        If the model refused, check the key and the account.
+        A play broke off before it could be measured ({Failure}).
+        If the model refused, check the key and the account. Its own words aren't shown, since they can repeat the key.
         """)]
     [Holes(typeof(PlayBrokeOffHoles))]
     PlayBrokeOff,

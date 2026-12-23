@@ -1,9 +1,14 @@
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
+using Microsoft.Extensions.AI;
 using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Facts;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Messages;
+using Nagwag.Bench.Testing.Messages.Holes.Plays;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Contract.Aim;
 
@@ -153,9 +158,63 @@ public class EvalPlayerTests
         Assert.Multiple(() =>
         {
             Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "asked", "head", "no error" }));
-            Assert.That(played.Turn.Error, Does.Contain("10 calls"));
+            Assert.That(played.Turn.Error, Is.EqualTo("It still asked after 10 calls were answered."));
             Assert.That(played.Turn.Asked, Has.Count.EqualTo(10));
             Assert.That(eye.Camera.Orders, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Words that broke off for want of room, or that the provider held back, are no end to a turn that otherwise went
+    /// right.
+    /// </summary>
+    [TestCase("length", "The model's last words were cut off at its output limit.")]
+    [TestCase("content_filter", "The provider held back the model's last words.")]
+    public async Task ALastReplyCutShort_IsCaught(string because, string error)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var model = new ScriptedModel();
+        model.AddReply(EyeCall.Picture.Written());
+        model.AddReply(EyeCall.Pan(-26).Written());
+        model.AddDone(new ChatFinishReason(because));
+
+        var (turn, marks) = await PlayAsync(eye, model);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(marks), Is.EqualTo(new[] { "no error" }));
+            Assert.That(turn.Error, Is.EqualTo(error));
+        });
+    }
+
+    /// <summary>
+    /// Each turn is told by its own picture and its own order: the first turn's are no part of the second's.
+    /// </summary>
+    [Test]
+    public async Task ASecondTurn_IsToldByItsOwn()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var first = MoveNineLeft.Conversation.Turns.Single();
+        var second = new EvalTurn("and 5 more", [new ExpectedCall(EyeCall.Pan(-31), ApprovalChoice.Approved)],
+            [new AimAngles(-31, 0)]);
+        var both = MoveNineLeft.Conversation with { Turns = [first, second] };
+        var model = new ScriptedModel();
+        foreach (var angle in new[] { -26, -31 })
+        {
+            model.AddReply(EyeCall.Picture.Written());
+            model.AddReply(EyeCall.Pan(angle).Written());
+            model.AddDone();
+        }
+
+        IReadOnlyList<PlayedTurn> turns = [];
+        await BenchChat.RunEngineAsync(model,
+            async engine => turns = await new EvalPlayer(engine, eye).PlayAsync(both));
+
+        Assert.That(turns, Has.Count.EqualTo(2));
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(TurnFacts.Of(first, turns[0])), Is.Empty);
+            Assert.That(Unmet(TurnFacts.Of(second, turns[1])), Is.Empty);
         });
     }
 
@@ -189,19 +248,39 @@ public class EvalPlayerTests
         {
             var player = new EvalPlayer(engine, eye);
             Assert.That(() => player.PlayAsync(empty),
-                Throws.ArgumentException.With.Message.Contains("move 9 degrees left"));
+                Throws.ArgumentException.With.Message.StartsWith(
+                    "\"move 9 degrees left\" has no turns, so it would prove nothing."));
             return Task.CompletedTask;
         });
     }
 
+    /// <summary>
+    /// An answer the chat doesn't take breaks the play off in these words. No model a test writes can bring that about,
+    /// so only the words are held here.
+    /// </summary>
+    [Test]
+    public void AnAnswerNotTaken_IsSaidInTheseWords()
+    {
+        var late = new AnswerNotTakenHoles("eye_camera_set_pan({})", ApprovalAnswerStatus.AlreadyAnswered);
+
+        Assert.That(MessageText.Format(EvalText.AnswerNotTaken, late),
+            Is.EqualTo("The answer to eye_camera_set_pan({}) wasn't taken: AlreadyAnswered."));
+    }
+
     /// <summary>Plays the conversation with a model that makes these calls, one after another.</summary>
-    private static async Task<(PlayedTurn Turn, IReadOnlyList<FactMark> Marks)> PlayAsync(PretendEye eye,
+    private static Task<(PlayedTurn Turn, IReadOnlyList<FactMark> Marks)> PlayAsync(PretendEye eye,
         params EyeCall[] calls)
     {
         var model = new ScriptedModel();
         foreach (var call in calls)
             model.AddReply(call.Written());
+        return PlayAsync(eye, model);
+    }
 
+    /// <summary>Plays the conversation with this model.</summary>
+    private static async Task<(PlayedTurn Turn, IReadOnlyList<FactMark> Marks)> PlayAsync(PretendEye eye,
+        ScriptedModel model)
+    {
         IReadOnlyList<PlayedTurn> turns = [];
         await BenchChat.RunEngineAsync(model, async engine =>
             turns = await new EvalPlayer(engine, eye).PlayAsync(MoveNineLeft.Conversation));

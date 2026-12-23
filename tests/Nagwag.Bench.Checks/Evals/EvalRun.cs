@@ -23,19 +23,29 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
 
     private readonly EvalReport _report = new(screen);
 
-    /// <summary>Plays the conversation, keeps the run in its file after every play, and gives it back.</summary>
-    public async Task<EvalRunRecord> RunAsync(EvalConversation conversation)
+    /// <summary>
+    /// Plays the conversation, keeps the run in its file after every play, and gives it back. Once this stop comes
+    /// nothing more is asked, and the run ends with what it has.
+    /// </summary>
+    public async Task<EvalRunRecord> RunAsync(EvalConversation conversation, CancellationToken stopping = default)
     {
         var run = new EvalRunRecord(conversation.Name, Plays, TimeProvider.System.GetUtcNow());
-        // Written before anything is asked: a folder that can't be written to is found while nothing is spent.
+        // Saved before anything is asked: a folder that can't be written to is found while nothing is spent.
         var file = new EvalRunFile(bench.Folder, run);
-        file.Write(run);
+        run = file.Save(run);
 
         using var spent = UsageScope.Begin(host: HostName);
+        var limit = new SpendingLimit(spent);
         while (run.Stopped is null && run.Plays.Count < Plays)
         {
-            run = await PlayOnceAsync(run, conversation, spent);
-            file.Write(run);
+            run = await PlayOnceAsync(run, conversation, limit, stopping);
+            if (spent.Records.Count > 0)
+                run = run with
+                {
+                    Usage = spent.Total(),
+                    PromptHash = spent.Records[0].PromptHash
+                };
+            run = file.Save(run with { FailedRequests = limit.Failed });
         }
 
         _report.TellEnd(run, spent.Records, file);
@@ -43,25 +53,29 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
     }
 
     /// <summary>The run with one more play in it, or with why there is none.</summary>
-    private async Task<EvalRunRecord> PlayOnceAsync(EvalRunRecord run, EvalConversation conversation, UsageScope spent)
+    private async Task<EvalRunRecord> PlayOnceAsync(EvalRunRecord run, EvalConversation conversation,
+        SpendingLimit limit, CancellationToken stopping)
     {
-        var limit = new SpendingLimit(spent);
         try
         {
+            // A stop may have come since the last play, when no host was up to hear it.
+            stopping.ThrowIfCancellationRequested();
             IReadOnlyList<PlayedTurn> played = [];
             await using (var eye = await PretendEye.StartAsync())
-                await bench.RunAsync(eye, async (engine, context, stopping) =>
+                await bench.RunAsync(eye, async (engine, context, ending) =>
                 {
                     run = run with
                     {
+                        Provider = context.Llm.Provider,
                         Model = context.Llm.Model,
+                        Thinking = context.Llm.ResolveEffort(),
                         ShownIn = context.Display
                     };
-                    if (run.Plays.Count == 0) _report.TellStart(run, context.Llm.Model);
+                    if (run.Plays.Count == 0) _report.TellStart(run);
 
                     using var _ = UsageScope.Begin(session: $"play-{run.Plays.Count + 1}", check: limit);
-                    played = await new EvalPlayer(engine, eye).PlayAsync(conversation, stopping);
-                });
+                    played = await new EvalPlayer(engine, eye).PlayAsync(conversation, ending);
+                }, stopping);
 
             run = run with { Plays = [.. run.Plays, EvalPlay.Of(conversation, played)] };
             _report.TellLastPlay(run);
@@ -70,9 +84,9 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
         // paid for before it still counts.
         catch (Exception broken)
         {
-            run = run with { Stopped = StopReason.Of(broken, run, limit) };
+            run = run with { Stopped = StopReason.Of(broken, run, limit, stopping) };
         }
 
-        return spent.Records.Count == 0 ? run : run with { Usage = spent.Total() };
+        return run;
     }
 }

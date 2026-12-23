@@ -101,6 +101,53 @@ public class TurnFactsTests
         });
     }
 
+    /// <summary>
+    /// The reasons a person reads, word for word: what was wanted and what was seen, of a good turn, of one where the
+    /// order came too soon, of one with no call at all, and of one in which nothing happened.
+    /// </summary>
+    [Test]
+    public void TheReasons_AreWrittenOut()
+    {
+        var early = Good with { Asked = [Good.Asked[0] with { HeadBefore = [NineLeft] }] };
+        var noCall = Good with
+        {
+            Asked = [],
+            Head = [],
+            Error = "it broke"
+        };
+        var empty = new PlayedTurn([], [], 0, [""], null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Reasons(Good), Is.EqualTo(new[]
+            {
+                "wanted eye_camera_set_pan({\"degrees\":-26}), was asked eye_camera_set_pan({\"degrees\":-26})",
+                "wanted (-26, 0), the head got (-26, 0)",
+                "calls asked: 1",
+                "pictures before the first call: 1, in the whole turn: 1",
+                "it ended with \"It now faces pan -26.\""
+            }));
+            Assert.That(Reasons(early)[2], Is.EqualTo(
+                "after 0 yes, eye_camera_set_pan({\"degrees\":-26}) was asked with (-26, 0) already at the head"));
+            Assert.That(Reasons(noCall), Is.EqualTo(new[]
+            {
+                "wanted eye_camera_set_pan({\"degrees\":-26}), was asked nothing",
+                "wanted (-26, 0), the head got nothing",
+                "calls asked: 0",
+                "no call was asked, pictures taken: 1",
+                "it broke"
+            }));
+            Assert.That(Reasons(empty), Is.All.EqualTo("nothing happened in this turn: no error either"));
+            Assert.That(Reasons(empty with { Error = "it broke" }),
+                Is.All.EqualTo("nothing happened in this turn: it broke"));
+            Assert.That(Reasons(Good with { Said = [""] })[4], Is.EqualTo("it ended with \"\""));
+        });
+    }
+
+    /// <summary>The reason given with each fact, in order.</summary>
+    private static List<string> Reasons(PlayedTurn played) =>
+        [.. TurnFacts.Of(Expected, played).Select(mark => mark.Reason)];
+
     /// <summary>The names of the facts this turn doesn't meet.</summary>
     private static List<string> Unmet(PlayedTurn played, EvalTurn? expected = null)
     {

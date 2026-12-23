@@ -13,6 +13,11 @@ public sealed record EvalPlay(IReadOnlyList<MarkedTurn> Turns)
     internal IEnumerable<FactMark> Missed => Turns.SelectMany(turn => turn.Marks).Where(mark => !mark.Met);
 
     /// <summary>The play of this conversation in which this happened, turn by turn.</summary>
-    public static EvalPlay Of(EvalConversation conversation, IReadOnlyList<PlayedTurn> played) =>
-        new([.. conversation.Turns.Zip(played, MarkedTurn.Of)]);
+    public static EvalPlay Of(EvalConversation conversation, IReadOnlyList<PlayedTurn> played)
+    {
+        // A turn with no other half would drop out of the pairs below without a word.
+        if (played.Count != conversation.Turns.Count) throw new ArgumentException(null, nameof(played));
+
+        return new EvalPlay([.. conversation.Turns.Zip(played, MarkedTurn.Of)]);
+    }
 }

@@ -30,8 +30,11 @@ internal sealed class PersonsSettings : IDisposable
     /// <summary>The name the command line's secrets are kept under.</summary>
     private const string SecretsName = "nagwag-bench-cli";
 
-    /// <summary>The settings a machine may hold for a real run, by how their variables start.</summary>
-    private static readonly string[] SettingPrefixes = ["Agent__", "Llm__", "McpServers__"];
+    /// <summary>
+    /// The settings a machine may hold for a real run, by how their variables start. .NET reads either form of a name.
+    /// </summary>
+    private static readonly string[] SettingPrefixes =
+        ["Agent__", "Agent:", "Llm__", "Llm:", "McpServers__", "McpServers:"];
 
     private readonly Dictionary<string, string?> _before = [];
 

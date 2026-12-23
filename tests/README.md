@@ -521,9 +521,10 @@ Eye how it is, and in `Typing/`, `TypedAnswerTests` types the answer at the fram
 in `Evals/Facts/`, holds what the facts say of turns written by hand. `SameRequestTests` holds that the eval's player
 sends the model the same requests as the terminal's own chat, on the host a real eval runs on too, and that a planted
 difference is seen. `EvalRunTests` plays whole runs of ten on a scripted model: what is counted, kept and said, and when
-a run stops. `LiveBenchTests` holds that the real eval's host takes its settings and key from the command line's own and
-orders only a pretend Eye, and `ChecksStartTests` starts the program as a process with something missing.
-`PersonsSettings` stands in there for a person's user secrets, so nobody's own are read. In `Eye/`, `PretendEyeTests`
+a run stops, by itself or by a person's hand. `EvalPlayTests`, in `Evals/Records/`, holds that a play with a turn
+missing is refused. `LiveBenchTests` holds that the real eval's host takes its settings and key from the command line's
+own and orders only a pretend Eye, and `ChecksStartTests` starts the program as a process with something missing, against
+a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in there for a person's user secrets, so nobody's own are read. In `Eye/`, `PretendEyeTests`
 holds that the pretend Eye reads its own settings file, wherever it is started. `HeldEyeTests` is no check: it holds a
 pretend Eye for you to order by hand, and runs only when a filter picks it. A pretend Eye takes port 5100 too.
 

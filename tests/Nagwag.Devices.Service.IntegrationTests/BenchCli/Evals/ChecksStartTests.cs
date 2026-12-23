@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
@@ -79,11 +80,8 @@ public class ChecksStartTests
     [Test]
     public async Task WithNoModelToReach_ItSaysSo_AndNeverShowsTheKey()
     {
-        string hash;
-        await using (var eye = await PretendEye.StartAsync())
-            hash = await PersonsSettings.HashOfAsync(eye);
         using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey),
-            (PersonsSettings.HashSetting, hash));
+            (PersonsSettings.HashSetting, await AcceptedHashAsync()));
 
         var written = await RunToItsEndAsync(settings, Evals);
 
@@ -93,48 +91,101 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("The model couldn't be reached"));
             Assert.That(written, Does.Contain("Measured: 0 of 10 plays."));
             Assert.That(settings.FindRecords(), Has.Length.EqualTo(1));
-            Assert.That(written, Does.Not.Contain(PersonsSettings.StandInKey));
         });
-        foreach (var file in Directory.GetFiles(settings.Logs, "*", SearchOption.AllDirectories))
-            Assert.That(await File.ReadAllTextAsync(file), Does.Not.Contain(PersonsSettings.StandInKey), file);
+        await AssertTheKeyIsNowhereAsync(settings, written);
     }
 
     /// <summary>
-    /// A model that answers but refuses the key was reached, so the person is told to look at the key. The key it was
-    /// sent is the one in the command line's user secrets, and it is asked only once.
+    /// A model that answers but refuses was reached, so the person is told to look at the key. The key it was sent is
+    /// the one in the command line's user secrets, and though its answer repeats that key, as a gateway in between may
+    /// do, it is on no line and in no file, the log's included.
     /// </summary>
-    [Test]
-    public async Task WithAKeyTheModelRefuses_ItSaysToCheckTheKey()
+    [TestCase(StatusCodes.Status401Unauthorized, 1)]
+    [TestCase(StatusCodes.Status500InternalServerError, 3)]
+    public async Task WithAModelThatRefuses_ItSaysToCheckTheKey_AndNeverShowsIt(int status, int asked)
     {
         var keys = new ConcurrentQueue<string>();
-        var builder = WebApplication.CreateSlimBuilder();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        await using var model = builder.Build();
-        model.MapFallback(request =>
-        {
-            keys.Enqueue(request.Request.Headers["x-api-key"].ToString());
-            request.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return request.Response.WriteAsync(
-                """{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}""");
-        });
-        await model.StartAsync();
-        string hash;
-        await using (var eye = await PretendEye.StartAsync())
-            hash = await PersonsSettings.HashOfAsync(eye);
+        await using var model = await StartRefusingModelAsync(status, keys);
         using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey),
-            (PersonsSettings.HashSetting, hash), ("Llm:Profiles:anthropic:Endpoint", model.Urls.Single()));
+            (PersonsSettings.HashSetting, await AcceptedHashAsync()),
+            ("Llm:Profiles:anthropic:Endpoint", model.Urls.Single()));
 
         var written = await RunToItsEndAsync(settings, Evals);
 
         Assert.Multiple(() =>
         {
-            Assert.That(keys, Is.EqualTo(new[] { PersonsSettings.StandInKey }));
-            Assert.That(written, Does.Contain("A play broke off before it could be measured."));
+            Assert.That(keys, Is.EqualTo(Enumerable.Repeat(PersonsSettings.StandInKey, asked)));
+            Assert.That(written, Does.Contain("A play broke off before it could be measured"));
+            Assert.That(written, Does.Contain($"HTTP status {status}"));
             Assert.That(written, Does.Contain("If the model refused, check the key and the account."));
             Assert.That(written, Does.Contain("Measured: 0 of 10 plays."));
             Assert.That(written, Does.Not.Contain("couldn't be reached"));
-            Assert.That(written, Does.Not.Contain(PersonsSettings.StandInKey));
         });
+        await AssertTheKeyIsNowhereAsync(settings, written);
+    }
+
+    /// <summary>
+    /// A stop key pressed while the Eye still starts, when the agent's own host isn't there to hear it, ends the
+    /// program with the model never asked.
+    /// </summary>
+    [Test]
+    public async Task AStopKeyWhileTheEyeStarts_IsHeard()
+    {
+        var keys = new ConcurrentQueue<string>();
+        await using var model = await StartRefusingModelAsync(StatusCodes.Status401Unauthorized, keys);
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey),
+            (PersonsSettings.HashSetting, await AcceptedHashAsync()),
+            ("Llm:Profiles:anthropic:Endpoint", model.Urls.Single()));
+
+        var written = await RunToItsEndAsync(settings, async program =>
+        {
+            await StopMoment.WaitUntilTheEyeListensAsync();
+            await StopMoment.PressAsync(program);
+        }, Evals);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("You stopped it."));
+            Assert.That(keys, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A model on this machine that refuses every request with this status, keeps the key each came with, and repeats
+    /// it in its answer.
+    /// </summary>
+    private static async Task<WebApplication> StartRefusingModelAsync(int status, ConcurrentQueue<string> keys)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var model = builder.Build();
+        model.MapFallback(request =>
+        {
+            var key = request.Request.Headers["x-api-key"].ToString();
+            keys.Enqueue(key);
+            request.Response.StatusCode = status;
+            return request.Response.WriteAsync(
+                $$$"""{"type":"error","error":{"type":"api_error","message":"refused, x-api-key: {{{key}}}"}}""");
+        });
+        await model.StartAsync();
+        return model;
+    }
+
+    /// <summary>The hash a person accepted for the pretend Eye's tools, as it words them now.</summary>
+    private static async Task<string> AcceptedHashAsync()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        return await PersonsSettings.HashOfAsync(eye);
+    }
+
+    /// <summary>The key is on no line the program wrote, and in none of the files it left.</summary>
+    private static async Task AssertTheKeyIsNowhereAsync(PersonsSettings settings, string written)
+    {
+        Assert.That(written, Does.Not.Contain(PersonsSettings.StandInKey));
+        var files = Directory.GetFiles(settings.Logs, "*", SearchOption.AllDirectories);
+        Assert.That(files, Has.Some.EndsWith(".json").And.Some.EndsWith(".log"), "The run's file and its log.");
+        foreach (var file in files)
+            Assert.That(await File.ReadAllTextAsync(file), Does.Not.Contain(PersonsSettings.StandInKey), file);
     }
 
     /// <summary>
@@ -156,7 +207,12 @@ public class ChecksStartTests
     /// Starts the program with these words after its name, in the settings' own folder, and gives back all it wrote. It
     /// fails when the program doesn't end, ends as a pass or a fail, or shows a stack trace.
     /// </summary>
-    private static async Task<string> RunToItsEndAsync(PersonsSettings settings, params string[] args)
+    private static Task<string> RunToItsEndAsync(PersonsSettings settings, params string[] args) =>
+        RunToItsEndAsync(settings, _ => Task.CompletedTask, args);
+
+    /// <summary>The same, doing this to the program while it runs.</summary>
+    private static async Task<string> RunToItsEndAsync(PersonsSettings settings, Func<Process, Task> meanwhile,
+        params string[] args)
     {
         // The child is started with this process's variables, which the settings already cleaned.
         var start = new ProcessStartInfo("dotnet")
@@ -169,6 +225,7 @@ public class ChecksStartTests
         start.ArgumentList.Add(typeof(LiveBench).Assembly.Location);
         foreach (var arg in args)
             start.ArgumentList.Add(arg);
+        StopMoment.Prepare(start);
 
         using var program = Process.Start(start)!;
         var errors = program.StandardError.ReadToEndAsync();
@@ -177,12 +234,17 @@ public class ChecksStartTests
         using var patience = new CancellationTokenSource(Patience);
         try
         {
+            await meanwhile(program);
             await program.WaitForExitAsync(patience.Token);
         }
         catch (OperationCanceledException)
         {
-            program.Kill(entireProcessTree: true);
             Assert.Fail($"The program was still running after {Patience}.");
+        }
+        finally
+        {
+            // Nothing of it is left behind, however the test ended.
+            if (!program.HasExited) program.Kill(entireProcessTree: true);
         }
 
         var written = $"{await output}{await errors}";

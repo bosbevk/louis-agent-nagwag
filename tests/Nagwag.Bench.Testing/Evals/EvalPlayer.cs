@@ -1,9 +1,12 @@
+using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Agent;
 using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Messages;
+using Nagwag.Bench.Testing.Messages.Holes.Plays;
 
 namespace Nagwag.Bench.Testing.Evals;
 
@@ -25,8 +28,10 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
         CancellationToken cancellationToken = default)
     {
         if (conversation.Turns.Count == 0)
-            throw new ArgumentException($"\"{conversation.Name}\" has no turns, so it would prove nothing.",
-                nameof(conversation));
+        {
+            var noTurns = new NoTurnsHoles(conversation.Name);
+            throw new ArgumentException(MessageText.Format(EvalText.NoTurns, noTurns), nameof(conversation));
+        }
 
         await eye.NoticeSomeoneAsync();
         await eye.Camera.FaceAsync(conversation.Facing);
@@ -50,7 +55,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
         List<AnsweredCall> asked = [];
         List<string> said = [""];
 
-        var waiting = await ReadAsync(engine.StreamPromptAsync(chat, turn.Says, cancellationToken), said);
+        var (waiting, end) = await ReadAsync(engine.StreamPromptAsync(chat, turn.Says, cancellationToken), said);
         while (waiting.Count > 0 && asked.Count + waiting.Count <= MostAnswers)
         {
             foreach (var call in waiting)
@@ -62,13 +67,27 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
                 Answer(chat, call, answered.Answer);
             }
 
-            waiting = await ReadAsync(engine.StreamAnswersAsync(chat, cancellationToken), said);
+            (waiting, end) = await ReadAsync(engine.StreamAnswersAsync(chat, cancellationToken), said);
         }
 
-        // Asking without end is something the model did, so it is kept and marked like the rest of the turn.
-        var error = waiting.Count > 0 ? $"It still asked after {asked.Count} calls were answered." : null;
         return new PlayedTurn(asked, [.. eye.Camera.Orders.Skip(ordersBefore)],
-            eye.Camera.Taken.Count - picturesBefore, said, error);
+            eye.Camera.Taken.Count - picturesBefore, said, TellBadEnd(waiting.Count > 0, asked.Count, end));
+    }
+
+    /// <summary>
+    /// Why this is no proper end to a turn, or none when it is one. It is something the model did, so it is kept and
+    /// marked like the rest of the turn.
+    /// </summary>
+    private static string? TellBadEnd(bool stillAsks, int answered, ChatFinishReason? end)
+    {
+        if (stillAsks)
+        {
+            var calls = new StillAskedHoles(answered);
+            return MessageText.Format(EvalText.StillAsked, calls);
+        }
+
+        if (end == ChatFinishReason.Length) return MessageText.Format(EvalText.CutOff);
+        return end == ChatFinishReason.ContentFilter ? MessageText.Format(EvalText.HeldBack) : null;
     }
 
     /// <summary>The answer the conversation has for the call it expects next, and a no to any other call.</summary>
@@ -83,19 +102,24 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
     private void Answer(Conversation chat, AskedCall call, ApprovalChoice choice)
     {
         var receipt = engine.AnswerApproval(chat, call.RequestId, choice);
-        if (receipt.Status != ApprovalAnswerStatus.Recorded)
-            throw new InvalidOperationException($"The answer to {call.Call} wasn't taken: {receipt.Status}.");
+        if (receipt.Status == ApprovalAnswerStatus.Recorded) return;
+
+        var notTaken = new AnswerNotTakenHoles(call.Call, receipt.Status);
+        throw new InvalidOperationException(MessageText.Format(EvalText.AnswerNotTaken, notTaken));
     }
 
     /// <summary>
     /// Follows the turn until it stops, adding what the model writes to its last piece, and gives back the calls that
-    /// now wait.
+    /// now wait and why its last reply ended.
     /// </summary>
-    private static async Task<IReadOnlyList<AskedCall>> ReadAsync(IAsyncEnumerable<ChatResponseUpdate> turn,
-        List<string> said)
+    private static async Task<(IReadOnlyList<AskedCall> Waiting, ChatFinishReason? End)> ReadAsync(
+        IAsyncEnumerable<ChatResponseUpdate> turn, List<string> said)
     {
         List<AskedCall> waiting = [];
+        ChatFinishReason? end = null;
         await foreach (var update in turn)
+        {
+            end = update.FinishReason ?? end;
             foreach (var content in update.Contents)
             {
                 if (content is ToolApprovalRequestContent request) waiting.Add(AskedCall.Of(request));
@@ -105,7 +129,8 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
                 else if (content is FunctionCallContent or ToolApprovalRequestContent && said[^1].Length > 0)
                     said.Add("");
             }
+        }
 
-        return waiting;
+        return (waiting, end);
     }
 }

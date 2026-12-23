@@ -1,4 +1,4 @@
 namespace Nagwag.Bench.Checks.Messages.Holes.Stops;
 
-/// <summary>What the network said.</summary>
-public sealed record ModelNotReachedHoles(string Failure);
+/// <summary>What kind of failure the network met.</summary>
+public sealed record ModelNotReachedHoles(HttpRequestError Failure);

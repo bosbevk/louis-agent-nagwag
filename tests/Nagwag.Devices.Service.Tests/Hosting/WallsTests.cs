@@ -7,7 +7,7 @@ namespace Nagwag.Devices.Service.Tests.Hosting;
 
 /// <summary>
 /// The walls around what the service lets its tests see: its insides are open to its two test projects and the
-/// library that holds the pretend Eye, and no shipping project or test program can pass itself off as one of them.
+/// library that holds the pretend Eye, and no other project can pass itself off as one of them.
 /// </summary>
 public sealed class WallsTests
 {
@@ -15,12 +15,6 @@ public sealed class WallsTests
     private const string IntegrationTests = "Nagwag.Devices.Service.IntegrationTests";
     private const string BenchTesting = "Nagwag.Bench.Testing";
     private const string Solution = "Nagwag.slnx";
-
-    /// <summary>
-    /// The tests' own programs that reach the service: the one that fails on purpose, and the one a person starts to
-    /// play the evals.
-    /// </summary>
-    private static readonly string[] TestPrograms = ["Nagwag.Devices.Service.FailingHost", "Nagwag.Bench.Checks"];
 
     private static readonly string[] Friends = [Tests, IntegrationTests, BenchTesting];
     private static readonly string[] BuildFileKinds = ["*.csproj", "*.props", "*.targets"];
@@ -36,27 +30,34 @@ public sealed class WallsTests
     }
 
     /// <summary>
-    /// No project in src, and none of the tests' own programs that reach the service, is called one of the friends:
-    /// neither by its project file's name nor by an assembly name it sets.
+    /// No other project, in src or in tests, is called one of the friends: neither by its project file's name nor by an
+    /// assembly name it sets. Each one in tests is found by looking, so a new one is held too.
     /// </summary>
     [Test]
     public void NoOtherProject_TakesAFriendsName()
     {
         var root = RepositoryRoot();
-        var buildFiles = BuildFileKinds
-            .SelectMany(kind => Directory.GetFiles(Path.Combine(root, "src"), kind, SearchOption.AllDirectories))
+        var friends = Friends.Select(name => Path.Combine(root, "tests", name, $"{name}.csproj")).ToList();
+        var inTests = FindBuildFiles(Path.Combine(root, "tests")).ToList();
+        var buildFiles = FindBuildFiles(Path.Combine(root, "src"))
             .Concat(BuildFileKinds.SelectMany(kind => Directory.GetFiles(root, kind)))
-            .Concat(TestPrograms.SelectMany(program =>
-                Directory.GetFiles(Path.Combine(root, "tests", program), "*.csproj")))
-            .ToList();
+            .Concat(inTests.Except(friends));
         var taken = buildFiles.SelectMany(file => Takes(file, XDocument.Load(file)));
 
         Assert.Multiple(() =>
         {
-            Assert.That(buildFiles.Select(Path.GetFileNameWithoutExtension), Is.SupersetOf(TestPrograms));
+            Assert.That(inTests, Is.SupersetOf(friends), "The three are looked for where they are.");
             Assert.That(taken, Is.Empty);
         });
     }
+
+    /// <summary>Every file in this folder that steers a build, but those a build wrote itself.</summary>
+    private static IEnumerable<string> FindBuildFiles(string folder) => BuildFileKinds
+        .SelectMany(kind => Directory.GetFiles(folder, kind, SearchOption.AllDirectories))
+        .Where(file => !Path.GetRelativePath(folder, file).Split(Path.DirectorySeparatorChar).Any(IsBuildOutput));
+
+    /// <summary>Whether a build writes in this folder.</summary>
+    private static bool IsBuildOutput(string folder) => folder is "bin" or "obj";
 
     /// <summary>Each way a build file could take a friend's name as its assembly's is caught.</summary>
     [TestCase("""<PropertyGroup><AssemblyName>Nagwag.Devices.Service.Tests</AssemblyName></PropertyGroup>""")]
