@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "component",
   "title": "The projects, and what each is built on",
-  "caption": "Green is a program that runs on a board. Teal is a library they share. Violet is the framework. Amber proves the watcher. Built so far: the contract, the pretend devices, the drivers, the device service, the durable state storage and the drawing tool.",
+  "caption": "Green is a program. Teal is a library they share. Violet is the framework. Amber proves the watcher. Built so far: the contract, the pretend devices, the drivers, the device service, the durable state storage and the drawing tool.",
   "flow": {
     "direction": "right",
     "nodes": [
@@ -16,6 +16,12 @@
         "id": "brain",
         "label": "Nagwag.Brain\nthe main board's program",
         "icon": "chip",
+        "tone": "green"
+      },
+      {
+        "id": "bench",
+        "label": "Nagwag.Bench.Cli\nthe bench's command line",
+        "icon": "terminal",
         "tone": "green"
       },
       {
@@ -149,6 +155,14 @@
       },
       {
         "from": "adapter",
+        "to": "contract"
+      },
+      {
+        "from": "bench",
+        "to": "fw"
+      },
+      {
+        "from": "bench",
         "to": "contract"
       }
     ]

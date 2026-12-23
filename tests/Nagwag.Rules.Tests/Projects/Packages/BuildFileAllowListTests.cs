@@ -41,11 +41,14 @@ public sealed class BuildFileAllowListTests
             <PropertyGroup>
               <OutputType>Exe</OutputType><RootNamespace>Nagwag.A</RootNamespace>
               <IsTestProject>false</IsTestProject><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+              <UserSecretsId>nagwag-a</UserSecretsId>
+              <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
             </PropertyGroup>
             <ItemGroup>
               <projectreference include="../Nagwag.Web/Nagwag.Web.csproj" />
               <Using Include="NUnit.Framework" /><InternalsVisibleTo Include="Nagwag.A.Tests" />
               <None Update="Pictures\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+              <EmbeddedResource Include="agents\**\*.md" />
             </ItemGroup>
             """));
 
@@ -90,6 +93,8 @@ public sealed class BuildFileAllowListTests
     [TestCase(Project, "CscToolPath")]
     [TestCase(Project, "BaseIntermediateOutputPath")]
     [TestCase(Project, "PackageVersion")]
+    [TestCase(Project, "GenerateUserSecretsAttribute")]
+    [TestCase(Project, "EmbeddedFilesManifestFileName")]
     [TestCase(BuildPropsPath, "prebuildevent")]
     [TestCase(PackageListPath, "TreatWarningsAsErrors")]
     public void APropertyOutsideTheAllowList_IsNamed(string path, string name)
@@ -140,6 +145,7 @@ public sealed class BuildFileAllowListTests
     [TestCase(Project, "<Reference Include=\"lib/x.dll\" />", "Reference")]
     [TestCase(Project, "<Reference Include=\"X\"><HintPath>lib/x.dll</HintPath></Reference>", "Reference")]
     [TestCase(Project, "<Analyzer Include=\"x.dll\" />", "Analyzer")]
+    [TestCase(Project, "<Content Include=\"x.md\" />", "Content")]
     [TestCase(PackageListPath, "<GlobalPackageReference Include=\"NUnit\" Version=\"@(V)\" />",
         "GlobalPackageReference")]
     [TestCase(BuildPropsPath, "<ProjectReference Include=\"src/Nagwag.A/Nagwag.A.csproj\" />", Item)]
@@ -160,6 +166,9 @@ public sealed class BuildFileAllowListTests
     [TestCase(Project, "<ItemGroup><Using Include=\"X\" Alias=\"Y\" /></ItemGroup>", "Alias", "Using")]
     [TestCase(Project, "<ItemGroup><None Update=\"x.txt\" Link=\"y.txt\" /></ItemGroup>", "Link", "None")]
     [TestCase(Project, "<ItemGroup><None Include=\"x\" /></ItemGroup>", "Include", "None")]
+    [TestCase(Project, "<ItemGroup><EmbeddedResource Update=\"x.md\" /></ItemGroup>", "Update", "EmbeddedResource")]
+    [TestCase(Project, "<ItemGroup><EmbeddedResource Include=\"x.md\" LogicalName=\"y\" /></ItemGroup>", "LogicalName",
+        "EmbeddedResource")]
     [TestCase(PackageListPath, "<ItemGroup><PackageVersion Update=\"%(Name)\" Version=\"1.0.0\" /></ItemGroup>",
         "Update", "PackageVersion")]
     [TestCase(BuildPropsPath, "<PropertyGroup><Nullable Label=\"x\">enable</Nullable></PropertyGroup>", "Label",

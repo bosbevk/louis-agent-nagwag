@@ -116,6 +116,7 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
                                # or, given --docs <folder>, that folder's, as a plan's in
                                # the planning repository; its .Tests, the folder it draws
+src/Nagwag.Bench.Cli           # the bench's command line, a console tool: order the Eye in plain words (N1.1)
 tests/                         # one test project per project in src/, and Nagwag.Rules.Tests, the rules that read the
                                # whole repository, run whole on every step, over RepositoryFiles' walk from Nagwag.slnx,
                                # which skips bin, obj and any folder holding .git; today the storage's .Tests, its Linux
@@ -193,5 +194,5 @@ its secrets are in `hosts.md`, and they load by those five folders' names, so a 
 none of them and nothing says so. That is why a step that adds, removes or renames
 a program changes `hosts.md`'s paths in the same commit (Louis, 5 December 2026: "make updating hosts.md a required
 step whenever a host program is added, removed or renamed"), and `ProgramsTests` checks that every program's folder is
-named there and every folder named there exists, and that no other project in `src/` starts as a program but the
-docs' tool.
+named there and every folder named there exists, and that no other project in `src/` starts as a program but two
+console tools, `Nagwag.DocDiagrams` and `Nagwag.Bench.Cli`.

@@ -45,7 +45,8 @@ public static class BuildFileAllowList
     private static readonly string[] Properties =
     [
         "TargetFramework", "Nullable", "ImplicitUsings", "IsPackable", "Authors", "Company", "Copyright",
-        "RepositoryUrl", "RepositoryType", "RootNamespace", "OutputType", "IsTestProject", "AllowUnsafeBlocks"
+        "RepositoryUrl", "RepositoryType", "RootNamespace", "OutputType", "IsTestProject", "AllowUnsafeBlocks",
+        "UserSecretsId", "GenerateEmbeddedFilesManifest"
     ];
 
     /// <summary>The devices' hardware folder, where a tool that checks or draws a printed part is kept.</summary>
@@ -63,7 +64,8 @@ public static class BuildFileAllowList
         ["PackageReference"] = [Include],
         ["Using"] = [Include],
         ["InternalsVisibleTo"] = [Include],
-        ["None"] = ["Update", "CopyToOutputDirectory"]
+        ["None"] = ["Update", "CopyToOutputDirectory"],
+        ["EmbeddedResource"] = [Include]
     };
 
     /// <summary>What in the file at this path the allow-list doesn't hold, each as its path and the fault.</summary>

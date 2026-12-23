@@ -2,8 +2,8 @@ namespace Nagwag.Rules.Tests.Programs;
 
 /// <summary>
 /// Keeps the five programs said the same way in <c>hosts.md</c> and <c>repo-map.md</c>, each one a project in src/,
-/// and every project that starts as a program one of the five, bar the docs' tool. Each rule is proved on a planted
-/// tree that breaks only it.
+/// and every project that starts as a program one of the five, bar the two console tools. Each rule is proved on a
+/// planted tree that breaks only it.
 /// </summary>
 public sealed class ProgramsTests
 {
@@ -94,18 +94,22 @@ public sealed class ProgramsTests
             Is.EqualTo(new[] { "Nagwag.A: no src/Nagwag.A/Nagwag.A.csproj" }));
     }
 
-    /// <summary>A project that starts as a program in any case of Exe or WinExe, and isn't named, is named.</summary>
+    /// <summary>
+    /// A project that starts as a program and is on neither list is named, whatever the case of its Exe or WinExe, and
+    /// so is a third console tool.
+    /// </summary>
     [Test]
-    [TestCase("Exe")]
-    [TestCase("winexe")]
-    public void AnUnnamedRunnableProject_IsNamed(string outputType)
+    [TestCase("Nagwag.Z", "Exe")]
+    [TestCase("Nagwag.Z", "winexe")]
+    [TestCase("Nagwag.Bench.Other", "Exe")]
+    public void AnUnnamedRunnableProject_IsNamed(string name, string outputType)
     {
         PlantRules("\"src/Nagwag.A/**\"", "`Nagwag.A`");
         PlantProject("Nagwag.A", "Microsoft.NET.Sdk", "Exe");
-        PlantProject("Nagwag.Z", "Microsoft.NET.Sdk", outputType);
+        PlantProject(name, "Microsoft.NET.Sdk", outputType);
 
         Assert.That(ProgramScan.FindProblems(_base),
-            Is.EqualTo(new[] { "src/Nagwag.Z/Nagwag.Z.csproj: starts as a program but is not one of the five" }));
+            Is.EqualTo(new[] { $"src/{name}/{name}.csproj: starts as a program but is not one of the five" }));
     }
 
     /// <summary>A web project that is not named is named.</summary>
@@ -120,12 +124,13 @@ public sealed class ProgramsTests
             Is.EqualTo(new[] { "src/Nagwag.Z/Nagwag.Z.csproj: starts as a program but is not one of the five" }));
     }
 
-    /// <summary>The docs' tool is an Exe and no program, and passes unnamed.</summary>
+    /// <summary>The two console tools start by hand and are no programs, so they pass unnamed.</summary>
     [Test]
-    public void TheDocsTool_Passes()
+    public void TheTwoConsoleTools_Pass()
     {
         PlantRules("\"src/Nagwag.A/**\"", "`Nagwag.A`");
         PlantProject("Nagwag.A", "Microsoft.NET.Sdk", "Exe");
+        PlantProject("Nagwag.Bench.Cli", "Microsoft.NET.Sdk", "Exe");
         PlantProject("Nagwag.DocDiagrams", "Microsoft.NET.Sdk", "Exe");
 
         Assert.That(ProgramScan.FindProblems(_base), Is.Empty);

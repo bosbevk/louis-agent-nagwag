@@ -4,12 +4,12 @@ namespace Nagwag.Rules.Tests.Programs;
 
 /// <summary>
 /// Finds what is wrong with the five programs: a name only one of the two rules files has, a program with no
-/// project, or a project in src/ that starts as a program and is not one of the five.
+/// project, or a project in src/ that starts as a program and is neither one of the five nor a console tool.
 /// </summary>
 public static class ProgramScan
 {
-    /// <summary>The docs' tool is a console tool that draws pictures: it starts, but is not one of the five.</summary>
-    private const string DocsTool = "Nagwag.DocDiagrams";
+    /// <summary>The console tools, started by hand on a developer's machine, so none is one of the five.</summary>
+    private static readonly string[] ConsoleTools = ["Nagwag.Bench.Cli", "Nagwag.DocDiagrams"];
 
     /// <summary>Each fault in how the programs are named and found, as a line saying what is wrong.</summary>
     public static List<string> FindProblems(string root)
@@ -36,7 +36,7 @@ public static class ProgramScan
             .Concat(mapped.Except(hosts)
                 .Select(name => $"repo-map.md names {name} as a program, which hosts.md does not name"));
 
-    /// <summary>The projects in src/ that start as a program, other than the named ones and the docs' tool.</summary>
+    /// <summary>The projects in src/ that start as a program, bar the named ones and the console tools.</summary>
     private static IEnumerable<string> FindUnnamedPrograms(string root, List<string> named)
     {
         string source = Path.Combine(root, RepositoryFiles.SourceFolder);
@@ -46,7 +46,7 @@ public static class ProgramScan
             .Where(StartsAsAProgram)
             .Select(project => (Path: RepositoryFiles.PathFromRoot(root, project.FullPath),
                 Name: Path.GetFileNameWithoutExtension(project.FullPath)))
-            .Where(found => found.Name != DocsTool && !named.Contains(found.Name))
+            .Where(found => !named.Concat(ConsoleTools).Contains(found.Name))
             .OrderBy(found => found.Path, StringComparer.Ordinal)
             .Select(found => $"{found.Path}: starts as a program but is not one of the five");
     }
