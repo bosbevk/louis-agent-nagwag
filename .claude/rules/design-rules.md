@@ -103,7 +103,7 @@ join this list when Louis picks what the app and the wall display show.
   only Louis changes the PIR's field; a board setting, on once his set-up writes it, off and said while missing or
   unreadable, set-up and changes his alone too: [record 0006][n0006].
 - Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
-  calls: [record 0007][n0007].
+  calls, but for two exceptions, on loopback only, until N2.4: [record 0007][n0007].
 - A device proves itself to the broker by its own name and key; no key is ever in the repository: [record 0008][n0008].
 - An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again:
   [record 0009][n0009].

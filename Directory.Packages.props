@@ -14,6 +14,9 @@
     <PackageVersion Include="LouisAgent.Abstractions" Version="0.2.0" />
     <PackageVersion Include="LouisAgent.Abstractions.Testing" Version="0.1.0" />
     <PackageVersion Include="LouisAgent.Choices" Version="0.3.0" />
+    <PackageVersion Include="LouisAgent.Cli" Version="0.1.0" />
+    <PackageVersion Include="LouisAgent.Core.Anthropic" Version="0.3.0" />
+    <PackageVersion Include="LouisAgent.Core.Mcp" Version="0.2.1" />
     <PackageVersion Include="LouisAgent.Diagrams" Version="0.2.0" />
     <PackageVersion Include="LouisAgent.Diagrams.Engine" Version="0.2.0" />
   </ItemGroup>
@@ -22,6 +25,7 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.Extensions.FileProviders.Embedded" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
     <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />

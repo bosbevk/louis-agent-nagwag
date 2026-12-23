@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The bench's command line: you order the Eye in plain words from a terminal, and a small agent turns each order
+       into a call to the device service over MCP. It references the contract, never the service, the drivers or the
+       pretend devices. Empty until its part of the plan is built, and no program until then. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Bench.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LouisAgent.Cli" />
+    <PackageReference Include="LouisAgent.Core.Anthropic" />
+    <PackageReference Include="LouisAgent.Core.Mcp" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+  </ItemGroup>
+
+</Project>
