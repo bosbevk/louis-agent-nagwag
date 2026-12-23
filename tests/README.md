@@ -794,6 +794,44 @@ The tests of all this need no Pi: they run over a pretend tree of the kernel's f
 All but one run on Windows too. `AWatchedProcess_IsFoundByItsExe_NeverByItsComm` makes a symbolic link, so it runs only
 on Linux.
 
+Before a test may drive a real part, somebody has to make sure that nothing else is using it. A device on the Pi is a
+file, called a node, such as `/dev/gpiomem` for the pins, and the pins turn nobody away, so a second program on them
+would go unnoticed. `Bench/Ownership/` finds that out, and **nothing asks it yet**. `DeviceNodeReader` is given the
+nodes a test will open and looks through the files the kernel keeps on every process, under `/proc`. A process holds a
+node when it has the node's file open, or has it mapped into its memory. It looks for both, since a program on the pins
+may show only the second. The serial port also goes by a second name, a link, so the reader first follows a link to its
+end, as the kernel only tells a file's own name. When a node was taken away while a process had it, say because a USB plug
+was pulled, the kernel writes ` (deleted)` behind its name, and that process still counts as its holder. A node that
+isn't there is held by nobody, and whoever opens it finds it missing. One thing can't be seen: once the link itself is
+gone, nothing tells where it led, so nobody is found holding the file behind it.
+
+What it finds is a `NodeHolders`, and `NodeHolderCheck` says what that means at three moments. Before a test, `Judge` says
+it may go on only when no other process holds a node. While the test runs, `JudgeDuring` says the same, but lets a process
+the runner started hold one, since that is the test's own. After the test, `JudgeLeftBehind` counts the runner too: a node
+that the runner, or a process it started, still holds was left behind. A process is the runner's when its parents lead back
+to the runner within 32 steps, since the name a process goes by doesn't tell whose it is. The answer, a `HolderVerdict`,
+names each holder by its pid, its short name and the program it runs, as far as they can be read.
+
+**What can't be read is never taken for a free node.** If the processes can't be listed, or one that acts as the runner's
+own user won't say what it holds, the answer is the same as for a holder, and says what couldn't be read. A process has
+four users, and the one that counts here is its effective user, the one it acts as. A process whose user can't be told
+counts as the runner's, and so does the runner itself when it can't be found. A node whose link can't be followed, because
+it leads round in a circle or through a folder the runner may not enter, is named as well.
+
+Four things that went unread stop nothing. A process that ended while it was being read holds nothing any more. Neither
+does one that is dead and only waits for its parent's notice. It still stands in the list, so the reader looks at its
+status again, and takes it for dead only when no other thread of it lives. The processes of other users, root's among
+them, can never all be read by the runner, so they are only counted. And a login over SSH leaves three processes that act
+as the person who logged in and yet are expected to refuse, `(sd-pam)`, `sshd-session` and `systemd`. The check lets those
+pass by their exact names. That three is read from the source of those programs, and hasn't been seen on the Pi yet.
+Another process can borrow such a name, so a person looks at everything with `sudo lsof`. A hold that was seen always
+counts, whoever's it is.
+
+`DeviceNodeReaderTests` plays all of this on a pretend `/proc`, and `NodeHolderCheckTests` holds the answers. Five of the
+reader's tests run only on Linux: `AnOpenNode_IsHeld_WithNothingMapped`, `ANodeIsMatchedByItsFinalTarget`,
+`ANodeWhoseLinkCantBeFollowed_IsNamed` and `AHoldersProgram_IsNamedWhereItCanBeRead` make a symbolic link, and
+`AProcessWhoseOpenFilesAreRefused_IsNamed` takes a folder's permissions away.
+
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with
 `--filter "Category!=Bench"`.
