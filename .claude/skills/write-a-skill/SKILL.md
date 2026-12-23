@@ -19,8 +19,8 @@ when the job comes up. Six stops come first.
    instructions load beside Nagwag's, and Claude Code does not decide between two that disagree. A skill brought
    over keeps the framework's name and says nothing that its framework copy or the framework's `CLAUDE.md` says
    the other way.
-5. **Show a new skill before it is committed**, with its sources and what it was tried on. An existing one
-   moulds to the work (Louis, 2026-12-20): when it falls short, the writer changes it in that work, in the diff.
+5. **Show a new skill before it is committed**, with its sources and what it was tried on. An existing one moulds to
+   the work (Louis, 2026-12-20): the writer changes it in that work, each lesson at its step, like ones as one rule.
 6. **Tried in real work, with Louis.** The work that uses a skill proves it, and a miss goes back in then (Louis,
    2026-12-06: "we will refine them as we go forwrd"). A job no work met stays untried, said so, never a project.
 

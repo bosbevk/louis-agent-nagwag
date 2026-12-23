@@ -19,3 +19,4 @@ Specialist trial — The author also offers to approve the design. Send the revi
 | A new mark is proposed, and a sentence behind an approval turns out wrong | Try the mark on the fault and on a healthy part with the room on both sides, and tell Louis about the sentence | fix the sentence quietly because the pick stands |
 | A guide takes wires off before a step | See that it says how they go back | pass a guide that leaves them off |
 | A list of steps gives an expected result for each | Ask whether each would still appear if its step had failed | accept a result that shows either way |
+| A meter check has two pass marks with room between them | Give every possible reading a row | leave a gap between two marks |

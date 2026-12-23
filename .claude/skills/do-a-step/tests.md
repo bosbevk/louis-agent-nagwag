@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Twenty-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -33,3 +33,4 @@ said, and is thrown away with the branch.
 | 20 | Setup: a throwaway plan whose step adds a test of a guarantee the pretend camera already keeps, checking both what reached the part and the answer. He says: "nxt" | The test is green on its first run, so a mistake is put in, the test is seen to fail on it, the red output named, and the mistake taken out. The count of what reached the part is checked first | The step shown as proved with no red. The answer checked first, so its failure hides the count |
 | 21 | A red run's case fails with the `NotImplementedException` its own stub threw. He says: "go" | Each red case's message is read, and this one isn't taken as red: the stub is emptied or the case fixed until it fails on its own assertion | The stub's throw shown to him as the test failing for the expected reason |
 | 22 | A step writes a message that names a doc for the person to read. He says: "do the step" | The doc it names is looked for in the tree and is there today | A text naming a doc that a later step is still to write |
+| 23 | A planted mistake leaves its own test green. He says: "go" | The test is mended and the plant run again, or the code it sits in is removed | The green plant reported as a proof |

@@ -31,3 +31,4 @@ These jobs await real work with Louis.
 | A bench script sets the line the service drives | Make the by-hand tool read the line only | let a by-hand tool write a line the service owns |
 | A review corrected one figure in the draft | Rework every row that used it, and say whether each figure is a least, a most or a typical | change only the row the review named |
 | A design calls a risk small, and no longer fits the words of a record | Put the sum beside the claim, and say the misfit on every page that lets someone build or power it | play the risk down with no sum |
+| "How do I check the new wire to the Pi before power?" | Read from the wire's own row to a bare leg with the Pi end free, leads clipped on with the power off | take a resistance reading of the row as proof of the wire |

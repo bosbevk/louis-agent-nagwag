@@ -85,10 +85,12 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    walk: every check but one read only `src/` or `tests/`). An option that sends work to finish-a-feature's *For the
    framework* fits only Nagwag code to move out; a defect in the framework is a framework item.
 6. **Recommend one**, or a better one the research turned up, or the recommended one with corrections. Say why
-   it fits here and why each other option doesn't, each reason tied to something read.
+   it fits here and why each other option doesn't, each reason tied to something read. When a protection can't tell a
+   fault from normal, first ask whether the part needs power at that moment at all.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
    the building session needs, in its own words, so nothing depends on this thread. For a plan not yet built, it
-   says what the plan's step must hold. It names the commit it read ([answering.md](answering.md)).
+   says what the plan's step must hold. It names the commit it read ([answering.md](answering.md)). When the pick
+   changes what a record's sentence describes, quote the sentence and say whether it still holds.
 8. **Read again before the answer.** When the branch moves during the run, read what the pick rests on again at the
    new commit, and name both commits in the answer.
 9. **Post the answer, and a card only for a hard stop** (*Handing it over*).

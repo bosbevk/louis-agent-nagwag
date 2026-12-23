@@ -31,16 +31,26 @@ jumper kit, the 120-piece one in 10 cm rather than 20 cm. The converter and the 
 two MG90S motors, delivery
 expected on 28 December 2026. The MG90S report no angle, so they never turn the head under Nagwag's software and have no
 place in this kit's wiring: they are never joined to the rails or to a Pi pin. The 24 V pack has a European 2-pin mains plug, so it needs a
-2-pin socket, or an adapter, to go into a South African 3-pin wall socket. The plug adapter below wasn't ordered, so it
-is still a proposal. [The order list's section on them](order-list.md#ordered-for-the-bench) gives each order and its
+2-pin socket, or an adapter, to go into a South African 3-pin wall socket. [The order list's section on them](order-list.md#ordered-for-the-bench) gives each order and its
 prices. The prices and stock below were read on each shop's own page on 22 December 2026 unless a row says otherwise.
+
+The plug adapter below isn't on those order pages. It is on
+[the PiShop list kept for Louis](order-list.md#the-pishop-list-kept-for-louis), and so are the two temperature probes, the
+crocodile-clip leads and the box of breadboard links. That list is bought, by his word on 23 December 2026. No order page confirms
+it, and nobody has said it has arrived.
+
+> **The switch can't be built yet, and no motor may turn on this bench before it works.** Louis named the shops he bought from as
+> "PiShop and diyelectronics and takealot". Communica isn't one of them, so its part of
+> [the bench's list](order-list.md#the-benchs-parts), R170.68, isn't bought: every part of the switch but its box of links, and the
+> short cable ties. The thermal pad at Takealot isn't confirmed either. Stage 1 needs none of these but the 470 µF capacitor in its
+> step 3.
 
 | Part | Qty | Takealot | Other shop | Pick, price with VAT | Stock |
 |---|---|---|---|---|---|
 | Motor with angle feedback, SER0047 | 2 | none that reports its angle | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **DIYElectronics**, R284.00 for both | ordered, and shipped on 22 December 2026 |
 | Angle reader, ADS1115 | 1 | overseas only https://www.takealot.com/x/PLID102732581 | Make R68.00, 21 in Durban https://make.net.za/product/ads1115-adc-module-16-bit/ | **PiShop**, R48.90 https://www.pishop.co.za/store/4-channels-ads1115-adc-module | 40 |
 | 24 V 1.5 A pack | 1 | 2.5 A, R473, DBN and JHB https://www.takealot.com/x/PLID102727192 | PiShop https://www.pishop.co.za/store/power-supply-power-adapter-24v--15a-dc-jack-output-od-55mm-id-21mm-available-in-eu-plug | **PiShop**, R189.90 | 4 |
-| Euro to SA plug adapter | 1 | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 73 |
+| Euro to SA plug adapter | 1 | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 73. Bought, by his word |
 | 24 V to 5 V converter with screw terminals and a voltmeter, LM2596S | 1 | https://www.takealot.com/x/PLID97549182 | PiShop's fixed 5 V buck, R162.90, stops at 27 V in, not picked https://www.pishop.co.za/store/5v-25a-buck-converter-65-27vdc-input | **Takealot**, R128.00 | JHB |
 | Socket for the pack's 5.5 × 2.1 plug, on red and black wire tails, pack of 10 | 1 | https://www.takealot.com/x/PLID68092032 | Communica, one for R5.98 https://www.communica.co.za/products/cctv-adpt-mj077 | **Takealot**, R89.00 | CPT, JHB |
 | Breadboard, 830 points | 1 | R89, CPT and DBN https://www.takealot.com/x/PLID72549016 | PiShop https://www.pishop.co.za/store/830-point-solderless-breadboard | **PiShop**, R19.90 | 98 |
@@ -48,7 +58,7 @@ prices. The prices and stock below were read on each shop's own page on 22 Decem
 | **Total** | | | | **R850.50** | |
 
 The table leaves out what stage 2 adds: the switch's parts, the two temperature probes, the thermal pad and the cable
-ties. They are priced, as a proposal, in [the order list](order-list.md#the-motors-bench-next). A 470 µF 16 V goes across
+ties. They are priced in [the order list](order-list.md#the-motors-bench-next), which also says which of them are bought. A 470 µF 16 V goes across
 the motors' 5 V, and it is required now, since the switch's timing counts on it.
 
 Two 1 kΩ resistors guard the angle reader's inputs. They are required once the angle wires are joined in stage 2, since
@@ -125,13 +135,19 @@ For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the
 
 [The motors' switch](motor-switch/README.md) is a small circuit of plug-in parts on a breadboard of its own. A timer chip,
 restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line through 10 kΩ
-over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the circuit sound, and its
-parts may be bought on Louis's word. The electronics reviewer has passed it for building, and for power with no motor
-joined. No motor is joined until C1 to C7 have passed, C6a among them. Joining one also waits for Louis. Record 0004 says
-"within about half a second", and the drawn circuit, about 0.6 s in the middle and 0.92 s at the extremes, doesn't fit those
-words. One second is proposed. He said yes to it on 22 December 2026, before [the
-heat](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) was corrected, and he is asked again on 23 December.
-Turning a motor waits for his word that day too. The switch's page has every hole, every wire and the checks. Once it is
+over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the circuit sound. The
+electronics reviewer has passed it for building, and for power with no motor joined.
+[Its parts from Communica aren't bought yet](#the-parts). No motor is joined until C1 to C7 have passed, C6a among them, and
+powering or turning one waits for Louis's word that day.
+
+**Its time fits [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions).** The record says
+that the switch opens by itself within one second of the last edge, and as a rule in about half a second. The drawn circuit takes
+about 0.6 s in the middle and 0.92 s at the extremes. Louis said on 23 December 2026: "yes, one second is fine". That is no yes
+to powering a motor. It also holds only for a healthy board: one loose timing resistor can take the opening to about one and a
+half seconds, and only the next start shows that. [The pick](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) has
+the sums and what a jam does in that time.
+
+The switch's page has every hole, every wire and the checks. Once it is
 built, the converter's OUT+ moves from the red rail to the switch, so the red rail, and the 470 µF on it, is fed only
 through the switch, never straight from the converter.
 
@@ -149,8 +165,10 @@ temperature probe on its case as the record asks:
    black, yellow on a five-band one. Brown, black, yellow on a four-band one is the 100 kΩ, not this. The feedback is 0 to
    3.3 V by DFRobot's sheet, so it suits the reader on 3.3 V.
 
-The edges come only from a completed pass of the head's driver's loop in the device service, which is N7.7's and has no
-code yet. The switch is proved by stopping those edges and by killing the service, never by changing its time. The
+The edges come only from a completed pass of the head's driver's loop in the device service. **That driver, `HeadDriver`, is
+written, but it has run on pretend motors only, and the device service has no way to pick it yet.** The code that reaches a real
+part is written for the motors' pulse and for the angle reader, and both have run only over fakes. There is none yet for the
+switch or for the probes. So the checks that need the driver's taps, C5 on, wait for that. The switch is proved by stopping those edges and by killing the service, never by changing its time. The
 checks and their pass marks are on [the switch's page](motor-switch/README.md#the-checks-with-power-in-order), worked out for these
 two motors and the 470 µF, and timed by hand with `gpiomon` on the sense line alone, never on GPIO8. A person stands at the
 24 V plug throughout, as the record asks of every run that powers a motor.

@@ -47,10 +47,14 @@ List each interface, source, expected range, margin and unresolved risk. Separat
 - Read a pasted check against the step before it, so its heading and its rows agree on what is already joined.
 - When a test is done near water or mains, check what the person touches first if it goes wrong.
 - Try each new mark on the fault it is for and on a healthy part, and give the room on both sides. Test each stop mark
-  against the most a healthy part may draw, plus the meter's own step.
+  against the most a healthy part may draw, plus the meter's own step. Every possible reading of a check has a row, with
+  no gap between two marks.
+- For each wire to a part, ask what its current does when the ground wire alone is loose, and which other wire could
+  carry it home.
 - When you correct a sentence that Louis's yes rested on, say so to him, even if the pick stands.
 - When a guide takes something off, see that it says how it goes back.
-- For each expected result in a list of steps, ask whether it would still appear if that step had failed.
+- For each expected result and pass mark, ask whether it would still appear if the step had failed: the part dead, the
+  fuse blown or the lead off.
 
 End the review with a table of which check depends on which part: one row for each check, naming the part it rests on, such as a resistor, a regulator or a connector. When a part is swapped, the rows that name it are reopened and no others are assumed still true.
 

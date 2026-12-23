@@ -39,6 +39,8 @@ Nagwag's docs are in `docs/`. Six stops come first.
 5. **Edit** it against the sentence rules, one pass for each column of the table. Read it aloud.
 6. **Check** it (the list below): facts, pictures, links and anchors, by hand.
    Beside each sentence of a decision record that runs ahead of the code, write "Not built yet" and what builds it.
+   When the thing is built, delete that note first, and write new words only if something is left; a note that stays
+   names who builds the rest. When a rule's wording changes, search for its test's name and change every copy.
    When words Louis approved collide with a sentence already in a record, keep the approved words exactly, fit the
    old sentence only as far as it must change to read with them, and list each fit, before and after, in the hand-back.
    Prove the words exact: join each from its source and find it with `grep -F` in the record, byte for byte. When
@@ -98,6 +100,7 @@ doesn't compare the kind with the code, so a review checks that and the pictures
 | Lead with what matters | The point first, the detail after; no warm-up, no "this section describes" | Microsoft, *Top 10 tips*; Google, "don't pre-announce" |
 | Conditions before instructions | "To redraw a picture, change its JSON", not the other way round | Google |
 | Short sentences | Split a sentence with many commas, or over 25 words | Microsoft; GOV.UK |
+| A tool's answer reads alone | A sentence that can follow another in a tool's answer never opens with "they" or "it" | Nagwag's tools' answers |
 | One term per concept | A step is never also a stage or a task, across the whole doc | Microsoft, *Writing tips* |
 | A term explained the first time | Say what "pretend twin" means where it first appears | Our docs rules |
 | Code in code font | Every type, file, command, setting and topic in backticks | Google |
@@ -123,7 +126,17 @@ What no test holds is checked by hand, and the review says each holds
   which you could not confirm.
 - The opening line names the kind and the question, and nothing of another kind is left in the body.
 - The overview picture stands under the opening line, the kind's other pictures are there, and none was lost.
-- No sentence over 25 words; name the longest.
+- No sentence over 25 words; name the longest. This lists each longer one in Git Bash, as file, the paragraph's first
+  line and the word count. It skips headings, tables, pictures and fenced code, and an odd abbreviation can split a sentence.
+
+  ```bash
+  awk 'function check(   n,i,c,s,w){gsub(/\]\([^)]*\)/,"]",text); gsub(/[.!?]["*)`]* /,"&\n",text); n=split(text,s,"\n"); for(i=1;i<=n;i++){c=split(s[i],w," "); if(c>25) print FILENAME ":" start ": " c " words: " substr(s[i],1,60)} text=""}
+  /^ *```/{check(); code=!code; next} code{next}
+  /^ *$|^#|^\||^!\[|^\[[^]]*\]:|^---/{check(); next}
+  /^ *([-*]|[0-9]+\.) /{check(); sub(/^ *([-*]|[0-9]+\.) /,"")}
+  {sub(/^ *>? */,""); if(text=="") start=FNR; text=text $0 " "}
+  ENDFILE{check(); code=0}' docs/path/to/doc.md
+  ```
 - No bulleted list where it explains; no bold label followed by type names in brackets.
 - No build history: no "Claude picked", no "unattended", no dates of how the work went.
 - Every framework decision is "the framework's ADR 00xx" with its link, and every Nagwag record is linked.

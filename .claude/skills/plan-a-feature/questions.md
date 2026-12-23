@@ -19,6 +19,19 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - Does a motor work through gears? Then say whether each angle is the motor's or the part's.
 - Does it copy a helper, such as a test project's own? Then the plan lists every copy there is, on `main` and on each
   open branch too, found with `git grep -l <its name> <branch>`, one branch at a time, and says whether they become one.
+- What does it change on the real device on the day it merges?
+- Which record sentences does it make true, and which "Not built yet" does it make untrue? Each sentence gets the step
+  that makes it true, and that step lists each place in `docs/architecture/` and `.claude/` that makes the same claim.
+- Does a sentence say that something is let go? Look up who holds it, and give the step that makes the holder the test.
+- Does a case end "like another"? Read that other ending in full, and check that the step has all it needs.
+- Does it add a lock or a switch? Search the later plans for "anything else" rules that would fall under it.
+- Does it buy something? Each buy says whether it is already in an order, and which, so nothing is paid for twice.
+- Does it change what a number in a log means? Then say whether earlier measurements that use it come first, or the log
+  keeps the old number too.
+- Does it split a part? Search for every plan that waits for one of its steps, every test that assumed the order, and the
+  repository for its cases' names as well as its number. Before a review, search the plans for this part's id, list what
+  each page expects of which step, and read each *Done when* line against the table it sums up.
+- Does it carry work to a later part? Put the words on that part's issue in the same fold, not only in this plan.
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
 [n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md

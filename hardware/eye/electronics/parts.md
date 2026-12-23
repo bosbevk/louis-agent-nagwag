@@ -161,8 +161,8 @@ protection never restarts anything by itself. So the drawing has to hold these:
 A latch in the hardware does this with no software running. A latch in our C# driver alone wouldn't hold if the service
 had stopped, and a one-time heat fuse never relights but says nothing about a hang and ends the light for good. The
 driver still keeps its own record of a trip, as it does for the lights today. One double fault stays open: a latch stuck
-on together with a plate too hot would let the light come and go with the 60 °C switch. The latch's read-back on GPIO25
-is how the software sees that and pulls the inhibit.
+on together with a plate too hot would let the light come and go with the 60 °C switch. The latch's read-back, on the
+second analogue reader, is how the software sees that and pulls the inhibit.
 
 None of this is drawn yet, so nothing here shows that the light keeps record 0004. The drawing and the bench have to.
 
@@ -343,7 +343,8 @@ speaker is in [the housing](../housing.md). How the first, infrared casing held 
 The steel probe is used in two places. Two go on the motors' cases on the bench, which
 [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions) requires. One goes on the
 white light's plate, to tell the software how warm it is, and two bare ones read the air at the camera and by the turning
-motor. None is ordered; all are in [the order list](order-list.md).
+motor. The motors' two are bought, by Louis's word on 23 December 2026. No order page confirms that, and nobody has said they
+have arrived. The other three aren't known to be bought. All are in [the order list](order-list.md).
 
 The first casing's housing items (the disc, the screws, glue and foam) are kept in
 [its archived parts list](../archive/infrared-prototype/parts.md), and the pipe's own are in

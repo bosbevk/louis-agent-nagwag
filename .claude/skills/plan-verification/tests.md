@@ -23,3 +23,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A case expects nothing to happen | Look only after the time when it would have happened, and end with the thing happening | look at once, or never show that it could happen |
 | A test expects the newest of two answers from a fake | Check first that the fake can give two different answers | lean on a fake that only ever answers one way |
 | Planted mistakes for a test that runs on Windows and Linux | Follow each one to its check on both systems | take a red on one system as a red on both |
+| A case passes when the light is dark | Add one sign that the light had power | pass what a part without power would also show |

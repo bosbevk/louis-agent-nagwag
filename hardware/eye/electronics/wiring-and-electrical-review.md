@@ -29,16 +29,18 @@ given as GPIO numbers. "Not found" means no maker's figure was found, so it is m
 | LD2410C radar | the Pi's 5 V | about 80 mA on average, by the shop | GPIO24 for its output; GPIO14 and 15 planned for its serial line, of which [only TX is joined, once checked](#pir-and-radar-pin-plan) |
 | Thermal camera, 80 by 62 | the Pi's 5 V | 61 mA | GPIO7, 9, 10 and 11 for its data, GPIO2 and 3, reset on GPIO16, ready on GPIO5 |
 | Microphone board and speaker | the Pi's 5 V | not found | GPIO18 to 21 for sound, GPIO2 and 3, its button on GPIO17, its own lamps on GPIO10 and 11 |
-| White light, one 3 W LED on its driver | the 24 V pack | not worked out again for one LED | command on GPIO27, heartbeat on GPIO22, inhibit on GPIO26, the switch's read-back on GPIO6, the latch's read-back on GPIO25 |
+| White light, one 3 W LED on its driver | the 24 V pack | not worked out again for one LED | command on GPIO27, heartbeat on GPIO22, inhibit on GPIO26; the switch's and the latch's read-backs on a second analogue reader at 0x49 |
 | Current sensor, in the light driver's minus wire | the Pi's 3.3 V | about 1 mA | GPIO2 and 3, address 0x41 |
 | Two temperature probes, one on the LED plate and one beside the camera | the Pi's 3.3 V | about 1.5 mA each | GPIO4, shared, each by its own number |
 | Two motors | the 24 V pack, through their own 5 V converter | 0.8 A each when stuck at 4.8 V, about 1.76 A for both at 5 V | GPIO12 and 13 |
 | Motor angle reader | the Pi's 3.3 V | under 1 mA | GPIO2 and 3, address 0x48 |
+| [Motors' switch](motor-switch/README.md) | the motors' 5 V converter, and the 24 V through 10 kΩ | about 0.04 A, by calculation | GPIO8 for its heartbeat, GPIO25 for its sense |
 
 **No two parts want the same pin**, except where sharing is meant to work. GPIO2 and 3 are one shared line where each
-part answers to its own address: 0x40 for the thermal camera, 0x41 for the current sensor and 0x48 for the angle reader.
-The microphone board has an address there too, which is read off the board first. No GPIO pin stays free: GPIO8 is kept for
-the top light's command, later, and on the bench it is planned for the motors' switch, as [the pins](pins.md) show.
+part answers to its own address: 0x40 for the thermal camera, 0x41 for the current sensor, 0x48 for the angle reader
+and 0x49 for the second reader, which reads the lights back. The microphone board has an address there too, which is read off
+the board first. No GPIO pin stays free. GPIO8 and GPIO25 belong to the motors' switch, on the bench and in the finished Eye,
+and GPIO6 is kept for the top light's command, later, as [the pins](pins.md) show.
 
 Two things are still to be checked. The microphone board's own little lamps sit on the thermal camera's data line and
 may flicker while it is read. And that board offers GPIO12 and 13 on a spare plug, so nothing goes into that plug once
@@ -170,7 +172,7 @@ cutoff, the heat and the brightness for people's eyes. Then the bench works on a
 each result down. It shows the light dark through start-up, a stopped heartbeat, a broken wire, the Pi's power lost, an
 overvoltage and a plate at 60 °C, and dark still after each of those ends, until a new command.
 
-**The pins.** The light uses GPIO4, 6, 22, 25, 26 and 27, and GPIO2 and 3 for its current sensor. None of them is GPIO18,
+**The pins.** The light uses GPIO4, 22, 26 and 27, and GPIO2 and 3 for its current sensor and its read-backs. None of them is GPIO18,
 which stays reserved for the [ReSpeaker](https://wiki.seeedstudio.com/ReSpeaker_2_Mics_Pi_HAT/)'s I²S bit clock. Check
 its [schematic](https://cdn.robotshop.com/media/S/See/RB-See-944/pdf/seeedstudio-respeaker-2-mics-pi-hat-schematics.pdf)
 against the actual board revision and enabled overlays. None of them is GPIO23 or GPIO24 either, the PIR's and the

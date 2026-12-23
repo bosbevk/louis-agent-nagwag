@@ -39,7 +39,8 @@ in from the bench:
 In the order you meet the questions, from what the case does to how it is judged.
 
 - If a case takes a fitting apart, run it before the cases that rest on that fitting.
-- A case that sends two parts to the same place can't show that their wires are crossed. Move one alone.
+- A case that sends two parts to the same place can't show that their wires are crossed. Move one alone, or give two
+  parts of one kind different inputs, and say which reading would swap.
 - To prove a lost part is noticed, first look in its maker's schematic for a supply or enable line the system already
   switches. Unplug only with the power off, never with it on. Name the safe way first, with the electronics
   engineer's yes.
@@ -56,9 +57,20 @@ In the order you meet the questions, from what the case does to how it is judged
 - Give each powered case its own time with the power in, worked out from its waits. When a test's time is shortened,
   rework every mark that counts a change over that time.
 - Where a protection counts from an act, note the time before the act.
+- A mark counted from a baseline says when the baseline is taken, and that it isn't taken again. Say how old a room
+  reading may be before a mark is counted from it.
+- A case that times how soon something becomes true first makes it untrue, and its log shows that it was.
+- A log read after a second start begins at that start's own time, so the first one's words can't answer for it.
+- When a setting is added to a start, ask which older builds are still started that way, and whether they refuse it.
+- When a part's resting state changes, go through every case and script for the state it starts from, not only the one
+  it ends in. When a new protection stops something by itself, list every watchdog and case that reads that stop as a
+  fault.
 - Check that what an instrument reads exists at the moment the case runs.
 - For each scale or mark, name the step that sets its zero, and check that it comes before the case.
 - For a case judged by eye, say what the eye sees move, how big that is, and how anyone knows which way is right.
+- Say for each reading whether it shows what was asked for or what the hardware did.
+- For a reading that should be about zero, first prove that both leads touch.
+- For each clip, name what is one slip away and what that does.
 - Name a pass by what was reached, never "safe". Say what the meter must show when it works, so a dead reading ends the
   case.
 
@@ -70,6 +82,26 @@ In the order you meet the questions, from what the case does to how it is judged
   so that the guard's death stops the run. Give the person at the plug no other job.
 - Try a guard on what the last case left behind, such as a pulse left on by a kill, or a failed unit still in memory.
 - The first start of a new part is watched by the instrument that shows its fault fastest.
+
+## Guards, stand-ins and scripts
+
+A bench script and its guards are code that can fail too, so they are tried before they are trusted.
+
+- A stand-in behaves as the real thing is documented to, never as the script expects. It can also ignore a stop or give
+  no answer, so try both: a stop tried only on something that ends at once is half proved.
+- Run each safety trial once against the text without its mend, and see it fail.
+- Interrupt a start and an end halfway, and look 5 s later at what still runs. Try each clean-up in every state the case
+  can be in, a frozen one too. To try a leftover process, start it in a session of its own, or it may end with the script
+  that made it.
+- A guard's helper ends with the thing it guards, not with the script, and a lock shows there is only one. A script that
+  notes when something ended also notes when it last saw it alive. Before a guard gets another rule, ask which of its
+  rules the system's own supervisor can hold.
+- Never excuse a missing guard with the thing the case is there to prove. When a guard is left out of a case, list what
+  else it wrote or timed, and say what does that now.
+- When two programs start together, write down which must be ready first, by how much, and what shows it.
+- Before a script reads a part the driver also reads, find out whether they share a wire or a lock, and what a late
+  answer does to the driver. For a chip several readers share, ask what each failed call may have left running, and what
+  the next reader would then take as its own.
 
 ## Bench and live-driver evidence is committed, one folder per run
 

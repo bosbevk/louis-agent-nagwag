@@ -57,6 +57,14 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   continuation on the thread that fires the timer, and under `FakeTimeProvider` that is the thread calling `Advance`.
   So a fake that blocks inside the loop blocks that `Advance`. Run it inside `Task.Run`; a second `Advance` from
   another thread still moves time and returns.
+- **A test judges a jump of the clock by the clock's time**, since one `Advance` over many periods gives a
+  `PeriodicTimer` loop only a few passes. A test that moves a fake clock waits for the code's whole round to end.
+- **A fake that holds a call holds it far longer than any wait in the test**, so nothing passes because the hold ran
+  out. A fake of a chip also does what the sheet says of a call at the wrong moment, or it hides that fault.
+- **A test helper that waits uses `ConfigureAwait(false)` on every await**, held by a test with a counting
+  `SynchronizationContext`, since `Assert.ThrowsAsync` blocks its caller's thread.
+- **Nothing hangs the run.** A shared contract test bounds each call it awaits in real time, and a planted mistake
+  that would hang is swapped for one with the same effect that ends, which the report says.
 - **A test of a child process's output writes more than one pipe's worth** (64 KiB), or a defect that reads only
   after the child exits stays hidden.
 - **A watch judges the time that passed with its last known input before it takes the new one.** A test that
@@ -80,6 +88,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **While a step is built**: the tests of what the step touched, and `Nagwag.Rules.Tests` whole.
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) says how, and *Run them* has the commands.
 - **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
+- **An aborted run still prints `Passed!`**: look for `Test Run Aborted`, or compare the count with the last one.
 - **On GitHub**, the check in `.github/workflows/ci.yml` runs on every push to a pull request and every push to
   `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Before the
   restore it fails when git tracks a file under a folder named `bin` or `obj`, in any case. Then it
@@ -110,7 +119,8 @@ that brings a test for one takes it off the list in the same commit.
 - A hardware library's type used in a file that never names the library, which `HardwareLibrariesTests` can't read,
   since it reads names: one reached through `var`, or through a member of an adapter's own type.
 - A guarded string built from pieces, which `GuardedStringsTests` can't read, since it reads one token's text:
-  `$"{"rpicam"}-still"`, or a name joined at run time.
+  `$"{"rpicam"}-still"`, a sysfs path built from pieces (`Path.Combine`, `+`), or a name joined at run time.
+- A motor's pulse or a heartbeat's edge made by reflection, which `PulseWritersTests` can't see, since it reads names.
 - A child process started outside an adapter's folder: no test finds a `Process` or `ProcessStartInfo` in the drivers
   outside `Camera/Hardware/Rpicam/`.
 - A real driver, or real lights hardware, written inside `Nagwag.Devices.Emulators`, which `DriverPlacementTests`
@@ -180,6 +190,11 @@ that brings a test for one takes it off the list in the same commit.
   may live in the contract too, and every `ILightsHardware` lives in the pretend devices. `DriverPlacementTests`, in
   `tests/Nagwag.Rules.Tests`, holds both over the compiled types. A part is each interface of the contract that extends
   `IReportsHealth`, worked out and never listed.
+- **The head's motors stay with its loop.** In `src/` only a file in the drivers' `Motors/Loop/` calls the pulse port
+  or the heartbeat's, so it alone keeps pulses and edges. `PulseWritersTests` holds it.
+- **The bench's command line reaches the device service only through the contract.** Of our projects it references
+  that one alone, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
+  inside its project, and only `Nagwag.Bench.Cli` names a user secrets store (`BuildFileAllowListTests`).
 
 [guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
 [f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md

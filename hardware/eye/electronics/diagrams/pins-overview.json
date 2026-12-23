@@ -1,14 +1,14 @@
 {
   "kind": "cards",
   "title": "The Eye's pins at a glance",
-  "caption": "Every GPIO pin of the Pi Zero 2 W has a job, so a new signal goes on the I2C bus or on the angle reader's inputs. A draft for review, not built or measured.",
+  "caption": "Every GPIO pin of the Pi Zero 2 W has a job, so a new signal goes on the I2C bus or on an input of one of the two analogue readers. A draft for review, not built or measured.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "Pins", "look": "highlight", "text": "Reference: every pin, address and input, for the finished Eye and the bench today." } ] },
       { "cards": [
         { "id": "c0", "icon": "info", "title": "The 40-pin header", "text": "Each GPIO's job, and the bench's own wiring, joined or only planned." },
         { "id": "c1", "icon": "tag", "title": "The I2C bus", "text": "Every part on its own address, with no clash." },
-        { "id": "c2", "icon": "search", "title": "The angle reader", "text": "Its four inputs: the two motors' angles, the mute's three levels and the top light's read-backs." },
+        { "id": "c2", "icon": "search", "title": "The two readers", "text": "The first reads both motors' angles and the mute. The second, later, reads the lights' latches and switches." },
         { "id": "c3", "icon": "shield", "title": "Still open", "text": "What isn't drawn or proved yet on these pins." }
       ] }
     ],

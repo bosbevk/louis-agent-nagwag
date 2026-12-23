@@ -4,8 +4,10 @@
 
 This is a reference for the mechanical side of the Eye's parts: the screws, inserts, glue, seals, metal and tools that
 the housing needs besides the pieces Louis prints. The housing is [the pipe with a ball](housing.md), draft 0.14. **It
-is a proposal, and nothing is ordered.** Louis buys, every part ships from South Africa, and a price here is what a
-shop's own page said on the day beside it. Prices include VAT and are for the whole quantity in the row.
+is a proposal, never an order, but for the screws and nuts on [the PiShop list kept for
+Louis](electronics/order-list.md#the-pishop-list-kept-for-louis), which are bought by his word.** Louis buys, every part
+ships from South Africa, and a price here is what a shop's own page said on the day beside it. Prices include VAT and
+are for the whole quantity in the row.
 
 The boards, sensors, motors, wire, plugs, cable ties, side cutters and the small screwdriver set are the electronics
 engineer's, in [the electrical order list](electronics/order-list.md). The first, infrared casing's own list is kept
@@ -26,6 +28,12 @@ how a screw's thread grips in ASA, and [the housing doc](housing.md#printing) sa
 may have gone into the first housing. Draft 0.6 needed about 0.9 kg; the checker puts the pipe's printed pieces at
 about 530 g before supports, and with the radar's stand about 567 g of ASA, so one more kilogram is on the list.
 
+He has said he bought some of the screws and nuts too. Of [the PiShop list kept for
+him](electronics/order-list.md#the-pishop-list-kept-for-louis) he said "I'll pay it now", then "I bought the stuff", and
+on 23 December 2026 he named PiShop among the shops. So they are bought, by his word on 23 December, not confirmed by
+an order page and not confirmed as arrived. They are 60 screws M2.5 x 6, 20 of M2.5 x 8, 10 of M2.5 x 10, 10 of
+M2.5 x 20, 20 of M2 x 6 and 4 nuts M2.5, R106.06 before delivery. No other row on this page was on that list.
+
 ## What it all comes to
 
 The groups were summed on 21 December 2026, when the counts came from draft 0.6's box and ball, before the pipe
@@ -33,16 +41,20 @@ replaced the box; the pipe's own additions, read on 22 December, follow after th
 spacers and the M3 screws and nuts were counted and priced again on 23 December. Delivery comes on top, and so do the
 aluminium pieces, which have no price yet.
 
+The totals leave out the rows that are bought, by his word. In the first group that is the M2.5 x 6 row, R72.00, and the
+M2 x 6 row, R14.00. The list took 60 of M2.5 x 6 rather than the row's 80, which is still more than the 54 the pipe and
+the ball use. In *Waiting* it is the old M2.5 x 20 row, R5.50, which the pipe's own row replaced.
+
 | | PiShop | Make | Takealot | Communica | Toolcraft | TRS-TM | Total |
 |---|---|---|---|---|---|---|---|
-| Useful whatever the look | R373.80 | R12.50 | R828.00 | R157.55 |  |  | **R1371.85** |
-| Waiting | R97.50 |  | R358.00 | R2.14 |  | R29.50 | **R487.14** |
+| Useful whatever the look | R287.80 | R12.50 | R828.00 | R157.55 |  |  | **R1285.85** |
+| Waiting | R92.00 |  | R358.00 | R2.14 |  | R29.50 | **R481.64** |
 | Tools, only what he hasn't got | R243.20 |  | R1218.00 |  | R311.00 |  | **R1772.20** |
 | Metalwork tools, only if he cuts metal himself |  |  | R218.00 |  | R207.00 |  | **R425.00** |
-| **All of it** | R714.50 | R12.50 | R2622.00 | R159.69 | R518.00 | R29.50 | **R4056.19** |
+| **All of it** | R623.00 | R12.50 | R2622.00 | R159.69 | R518.00 | R29.50 | **R3964.69** |
 
-What the pipe adds comes to R154.00 at Hobbytronics, R246.00 at Takealot and R27.20 at PiShop, R427.20 in all, before
-delivery. The pipe also leaves some *Waiting* rows unused, as that table says, so the *Waiting* total above is higher
+What the pipe adds comes to R154.00 at Hobbytronics and R246.00 at Takealot, R400.00 in all, before delivery. Its
+PiShop screws, R27.20 for one ten each of M2.5 x 8, x 10 and x 20, are bought, by his word, so they are left out. The pipe also leaves some *Waiting* rows unused, as that table says, so the *Waiting* total above is higher
 than the pipe needs.
 
 PiShop and Communica are on the electronics order list too, so each can be one delivery. Make said it closes for the
@@ -63,8 +75,8 @@ These are what the housing needs whatever its outside, so they were the first gr
 | Part | How many | For | Takealot | Other shop | Pick | Stock that day |
 |---|---|---|---|---|---|---|
 | Brass inserts M2.5, 4 mm long, 3.5 mm wide | 70 | metal threads for the holders: 58 with the pipe and the ball, 43 and 15; 5 to practise on, the rest spare. The version without inserts takes none | 420-piece M2 to M5 kit, R959, CPT and JHB; its number of M2.5 isn't given https://www.takealot.com/x/PLID103206818 | PiShop https://www.pishop.co.za/store/brass-heat-threaded-inserts-embedment-nut-m25xl4xod35loose | **PiShop**, R245.00 | 80 |
-| Screws M2.5 x 6, steel, slotted | 80 | every holder to its spot and the boards to their trays: 54 with the pipe (its 32, the ball's 18 and the ball's bench stand's 4), and 46 without inserts (30, 12 and 4); the rest spare | 300-piece laptop screw kit, R149, DBN; lengths not given https://www.takealot.com/x/PLID95276149 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x6-stst-304 | **PiShop**, R72.00 | 524 |
-| Screws M2 x 6, steel, slotted | 20 | the PIR's board 2, the joint board 2, the motors' ears 4 and the turning motor's horn into its gear 2; 10 spare. The nodding motor's horn has only its own centre screw in the model. The horns' real holes are MEASURE, so M2 may not fit them | in the M2, M3, M4 kit, R359, CPT, DBN and JHB; lengths not given https://www.takealot.com/x/PLID99944408 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m2x6-stst-304 | **PiShop**, R14.00 | 686 |
+| Screws M2.5 x 6, steel, slotted | 80 | every holder to its spot and the boards to their trays: 54 with the pipe (its 32, the ball's 18 and the ball's bench stand's 4), and 46 without inserts (30, 12 and 4); the rest spare | 300-piece laptop screw kit, R149, DBN; lengths not given https://www.takealot.com/x/PLID95276149 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x6-stst-304 | **PiShop**, R72.00. Bought, by his word: 60 of them, R54.00 | 524 |
+| Screws M2 x 6, steel, slotted | 20 | the PIR's board 2, the joint board 2, the motors' ears 4 and the turning motor's horn into its gear 2; 10 spare. The nodding motor's horn has only its own centre screw in the model. The horns' real holes are MEASURE, so M2 may not fit them | in the M2, M3, M4 kit, R359, CPT, DBN and JHB; lengths not given https://www.takealot.com/x/PLID99944408 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m2x6-stst-304 | **PiShop**, R14.00. Bought, by his word | 686 |
 | Plastic screws M3 x 15, pack of 10 | 1 | 2 hold the LED to its metal without touching its copper | none found in stock | Make https://make.net.za/product/9me6300/ | **Make**, R6.90 | 11 |
 | Plastic nuts M3, pack of 10 | 1 | the same 2 screws | none found in stock | Make https://make.net.za/product/9me6600/ | **Make**, R5.60 | 13 |
 | Heat paste, 10 g | 1 | LED to metal, and the 60 °C switch to metal | HY510 10 g, R119, JHB https://www.takealot.com/x/PLID70980349 | Communica WLP10G https://www.communica.co.za/products/wlp10g | **Communica**, R36.80 | available |
@@ -91,17 +103,18 @@ bench stands or the test prints S1 to S9 need it, or **Housing only** when it wa
 | Self-adhesive acrylic felt, about 1 mm, roll 124 x 42 cm, black | 1 | **Bench and test prints:** the felt ring on the turning end's skirt, two layers, the inner strip 300.3 long and the outer 306.6, their joints at the front and the back; S3 and the turning bench stand. One layer's thickness is MEASURE: the lip of the bottom ring is set from it. An A4 sheet is 297 long, too short for one ring | from R246; with no colour chosen the product reads not in stock, so check "In stock" on the colour before paying https://www.takealot.com/x/PLID94925105 | none found at a shop that ships from here | **Takealot**, R246.00 | not confirmed |
 | Fine metal mesh for the four drains | 4 patches, 12 x 4.5 | **Housing only:** over each drain's slot in the turning end's cup, in silicone. Cut from the splatter screen already on the list, so nothing more to buy | the same screen, R98, JHB https://www.takealot.com/x/PLID90460356 | none found | **from the screen above**, R0 | — |
 | Brass inserts M2.5 x 4, 3.5 wide | 43 in the pipe, 58 with the ball; none in the version without inserts | **Bench and test prints:** 10 (S2 collar 2, S6 pin flange 2, S9 radar holder 2, S7 and practice 4). **Housing only:** the rest. The 70 above already cover all 58. **The page's specification lists M3 and 5 mm across, against M2.5 x 4 x 3.5 in its title:** the holes are drawn 3.2 for a 3.5 knurl, so measure one before printing (S7) | 420-piece kit, R959 https://www.takealot.com/x/PLID103206818 | PiShop https://www.pishop.co.za/store/brass-heat-threaded-inserts-embedment-nut-m25xl4xod35loose | **PiShop**, R3.50 each, already in the 70 | 80 |
-| Screws M2.5 x 6, steel, slotted | 36 (32 in the pipe, 4 in the ball's bench stand); 34 without inserts | **Bench and test prints:** 10 (the ball's stand 4, radar holder 2, pin flanges for S6 2, spare 2). **Housing only:** 26. The 80 above cover these and the ball's 18 | in the laptop kit, lengths not given https://www.takealot.com/x/PLID95276149 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x6-stst-304 | **PiShop**, already in the 80 | 524 |
-| Screws M2.5 x 8, steel, slotted | 4 with inserts, 12 without, sold in tens | **Bench and test prints:** the collar clamp's 2 (S2), the hub gear's 2 (S4), and 2 on the radar's stand, which go on into the housing without inserts. **Housing only, without inserts:** the ball's 6 and the radar holder's 2 | none found | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x8-stst-304 | **PiShop**, R8.10 for 10; two tens without inserts | 939 |
-| Nuts M2.5, steel | 2, only without inserts | **Bench and test prints:** the collar's clamp (S2), where a thread in plastic isn't good enough. The shop's page gives no size: the slot is drawn for DIN 934, 5.0 across the flats and 2.0 high, so measure one | none found | PiShop https://www.pishop.co.za/store/hex-nuts-m25-stst | **PiShop**, R0.69 each | 1003 |
-| Screws M2.5 x 10, steel, slotted | 4, sold in tens | **Housing only:** the seam's 4 | none found | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x10-stst-304 | **PiShop**, R8.10 for 10 | 944 |
-| Screws M2.5 x 20, steel, slotted | 6 (the pipe's cap 3, the ball 3), sold in tens | **Housing only.** This replaces the "3 + 2 spare" row under *Waiting*, whose R5.50 is under PiShop's minimum of 10 | none found | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x20-stst-304 | **PiShop**, R11.00 for 10 | 548 (read earlier that day, not again) |
+| Screws M2.5 x 6, steel, slotted | 36 (32 in the pipe, 4 in the ball's bench stand); 34 without inserts | **Bench and test prints:** 10 (the ball's stand 4, radar holder 2, pin flanges for S6 2, spare 2). **Housing only:** 26. The 80 above cover these and the ball's 18 | in the laptop kit, lengths not given https://www.takealot.com/x/PLID95276149 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x6-stst-304 | **PiShop**, already in the 80. Bought with the 60, by his word | 524 |
+| Screws M2.5 x 8, steel, slotted | 4 with inserts, 12 without, sold in tens | **Bench and test prints:** the collar clamp's 2 (S2), the hub gear's 2 (S4), and 2 on the radar's stand, which go on into the housing without inserts. **Housing only, without inserts:** the ball's 6 and the radar holder's 2 | none found | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x8-stst-304 | **PiShop**, R8.10 for 10; two tens without inserts. Bought, by his word: 20, R16.20 | 939 |
+| Nuts M2.5, steel | 2, only without inserts | **Bench and test prints:** the collar's clamp (S2), where a thread in plastic isn't good enough. The shop's page gives no size: the slot is drawn for DIN 934, 5.0 across the flats and 2.0 high, so measure one | none found | PiShop https://www.pishop.co.za/store/hex-nuts-m25-stst | **PiShop**, R0.69 each. Bought, by his word: 4, R2.76 | 1003 |
+| Screws M2.5 x 10, steel, slotted | 4, sold in tens | **Housing only:** the seam's 4 | none found | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x10-stst-304 | **PiShop**, R8.10 for 10. Bought, by his word | 944 |
+| Screws M2.5 x 20, steel, slotted | 6 (the pipe's cap 3, the ball 3), sold in tens | **Housing only.** This replaces the "3 + 2 spare" row under *Waiting*, whose R5.50 is under PiShop's minimum of 10 | none found | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x20-stst-304 | **PiShop**, R11.00 for 10. Bought, by his word | 548 (read earlier that day, not again) |
 
-The inserts, the M2.5 x 6 and the mesh are already counted in the first group. Hobbytronics would be one more delivery,
+The inserts and the mesh are already counted in the first group, and the M2.5 x 6 are bought. Hobbytronics would be one more delivery,
 and PiShop's 5 mm roll would avoid that.
 
-[The PiShop list kept for Louis](electronics/order-list.md#the-pishop-list-kept-for-louis) is for the version without
-inserts, so it takes 60 of M2.5 x 6, where 46 are used, and 20 of x 8, where 12 are. Its nuts are 4, where 2 are used.
+[The PiShop list kept for Louis](electronics/order-list.md#the-pishop-list-kept-for-louis) was made for the version
+without inserts, so it took 60 of M2.5 x 6, where 46 are used, and 20 of x 8, where 12 are. Its nuts are 4, where 2 are
+used. The version with inserts uses fewer of x 8 and no nuts, and its 54 of x 6 are within the 60.
 
 ## For the motors' bench holders
 
@@ -125,7 +138,7 @@ the last column says where each stands with the pipe and the ball.
 
 | Part | How many | For | Takealot | Other shop | Pick | Stock that day | Where it stands |
 |---|---|---|---|---|---|---|---|
-| Screws M2.5 x 20, steel, slotted | 3 + 2 spare | close the ball from behind | none found | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x20-stst-304 | **PiShop**, R5.50 | 548 | replaced by the pipe's M2.5 x 20 row |
+| Screws M2.5 x 20, steel, slotted | 3 + 2 spare | close the ball from behind | none found | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x20-stst-304 | **PiShop**, R5.50 | 548 | replaced by the pipe's M2.5 x 20 row, which is bought, by his word |
 | Screws M2.5 x 12, steel, slotted | 4 + 2 spare | the ring that carried draft 0.6's ball | none found | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x12-stst-304 | **PiShop**, R4.86 | 788 | not used by the pipe |
 | Nuts M2.5, steel | 4 + 2 spare | the same 4 screws | none found | PiShop https://www.pishop.co.za/store/hex-nuts-m25-stst | **PiShop**, R4.14 | 1003 | the pipe uses two, only without inserts: see its own row |
 | Screws M3 x 10, steel, slotted | 10 (6 used) | the 60 °C switch and the metal pieces to one another | in the kit, R359 https://www.takealot.com/x/PLID99944408 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-and-nuts-m3x10-stst-304-2993 | **PiShop**, R8.20 | 315 on 23 December; sold from 10 up | waits for the ball's metal. M3 x 10 is the length for all six, the 60 °C switch's two included: the model draws those two as M3 x 8, whose tip ends only 2.08 mm past the strip's foot (the checker's run), too little room to be sure of the switch's bracket and a nut, whose heights are MEASURE (PiShop's nut page gives none); M3 x 10 leaves 4.08 mm. The model is corrected in its next draft |
@@ -141,7 +154,7 @@ the last column says where each stands with the pipe and the ball.
 | Small stick-on heat sink 14 x 14 x 7 | 1 | the Pi's chip | not searched there | PiShop https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm | **PiShop**, R5.90 | 2106 | waits for the same height: it needs more than 8 mm |
 | The light's metal: two aluminium discs and one bent strip | 1 set | carries the light's heat out of the ball | none found | Sheetmetal Solutions, below | **no price yet** | by quote | waits for his yes to a quote |
 
-The PiShop screws, nuts and washers in this table come to about R44 together. ASA in another colour
+The PiShop screws, nuts and washers in this table that aren't bought come to about R38 together. ASA in another colour
 would be one more row, if the colour he picks isn't black.
 
 ## Tools: tick off what he has

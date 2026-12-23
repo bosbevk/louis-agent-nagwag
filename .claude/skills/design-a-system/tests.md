@@ -26,3 +26,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design adds a self-test that latches a part off | Say what one false failure switches off, for how long, what still watches, and weigh a wait that does not grow | describe only the failure the test catches |
 | A design remembers a person's yes for the rest of a chat with a device at an address | Say what the yes is bound to, whether another device can answer at that address, and what notices it and ends the yes | bind the yes to the address alone, or leave its end unsaid |
 | A real part may run only on one board | Say what in the code keeps it there | rest on a guide or on how it is usually started |
+| A design has a driver call a part to stop, and the call may never come back | Say what ends the wait, what stays on, what the caller hears and who counts the part as down | assume the call returns |

@@ -43,7 +43,8 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
 6. **Hold every list to its own parser.** A list of what is allowed or refused, such as a topic's writers or a
    tool's options, is checked against the broker or the tool as it runs, not its docs (*The list it keeps*).
 7. **Gather the evidence** for each finding, within the stops: read files with their lines, run `git ls-files`, or
-   run a test against a pretend device, as stop 4 allows.
+   run a test against a pretend device, as stop 4 allows. When a sentence says "the file", check that only one file fits.
+   A rule you propose that measures from the last value is repeated ten times with one small error, to see where it ends.
 8. **Write the report** (*The report*), rank each finding, and hand it over.
 
 ## The guards
@@ -107,6 +108,8 @@ hold: an event saved before it is answered and finished after a restart, a servi
 again. "In doubt the siren sounds again" is a guard, and a doubt left silent weakens it. A guard that holds on a
 clean board and fails after a power cut is a finding.
 Ask of each fault whether it clears on evidence or only on a timer.
+For a watchdog ask three things: what shows it can see, what stops the thing it watches when the watchdog is gone, and
+how long that takes when the thing is slow to stop. For every way a script can end, name what runs its clean-up.
 
 ## The second lens
 

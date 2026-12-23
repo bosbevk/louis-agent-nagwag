@@ -12,8 +12,8 @@ It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO p
 
 ## Purpose
 
-Some of the camera's hardware can hurt itself. The 940 nm lights can draw too much current or run too hot, and the
-code that stops them must be the code that runs on the farm, not a copy that only the tests see. So a driver here is
+Some of the camera's hardware can hurt itself. Its lights can draw too much current or run too hot, and the code
+that stops them must be the code that runs on the farm, not a copy that only the tests see. So a driver here is
 written once, against a small port for its hardware, and the pretend hardware and the real board each fill that port.
 The tests run the very driver that will ship, on Windows and in CI, long before the real board is on the bench.
 
@@ -49,6 +49,25 @@ them, the real lines on the board's pins and the real serial port to the radar, 
 and the camera's driver, then the two adapters the head's driver stands on, the angle chip and a motor's pulse, then the
 parts of that driver that only think, then how it starts, turns the head and stops, then how warm its motors are, and last
 the heartbeat that keeps the motors' power on. The table after them is the place to look things up.
+
+### Which part each driver runs
+
+Each driver here is written for a part you can hold. This table goes from the driver to that part, as it was bought, and
+to the papers that belong to it. Not all of them are here yet: the light and its current sensor aren't bought, and the
+motors' switch isn't built. Louis says he bought the two probes for the motors' cases. How far each part is, and what
+stands in for it until then, is on [the page of the Eye's parts](the-eyes-parts.md).
+
+| Driver | The part, as bought | Its data sheet | Its pins | How to wire it |
+|---|---|---|---|---|
+| `CameraDriver` | [Raspberry Pi Camera Module 3, standard, 76°][see] | none listed yet | the camera's ribbon, no header pin | [connect the bench camera][cam] |
+| `PresenceSensorDriver` | [HC-SR501 PIR][see] | [the motion sensor and the radars][ds-r] | [GPIO23][pins] | [connect the PIR and the radar][pir] |
+| `PresenceSensorDriver` | [Hi-Link LD2410C radar][see] | [the motion sensor and the radars][ds-r] | [GPIO24 for its OUT line, GPIO15 for its reports][pins] | [connect the PIR and the radar][pir] |
+| `InfraredLightsDriver`, named for the infrared light the Eye no longer has | [the white light in the ball: one 3 W LED, its LDD-700H driver and its KSD-60 heat switch][heat] | none listed yet | [GPIO27, 22 and 26][pins] | no guide yet |
+| `InfraredLightsDriver` | [INA219 current sensor for that light][heat] | [the sound board and the bus][ds-b] | [I2C 0x41][i2c] | no guide yet |
+| `HeadDriver` | [DFRobot SER0047 servo with angle feedback, two][turn] | [the motors][ds-m] | [GPIO12 turns, GPIO13 nods][pins] | [the motor kit][kit] |
+| `HeadDriver` | [ADS1115 angle reader][turn] | [the sound board and the bus][ds-b] | [I2C 0x48][i2c], [the angles on AIN0 and AIN1][ain] | [the motor kit][kit] |
+| `HeadDriver` | [the motors' switch, our own circuit][turn] | [the motors' switch][ds-s] | [GPIO8 taps it, GPIO25 reads it back][pins] | [the switch's page][sw] |
+| `HeadDriver` | [DS18B20 temperature probe, one on each motor's case][heat] | none listed yet | [1-Wire on GPIO4][pins] | [the motor kit, joining the two probes][kit-probes] |
 
 ## How it works
 
@@ -1050,10 +1069,10 @@ One thing it can't see. A wrong reading that fits still passes, so the head may 
 than 1 degree past its reach.
 
 The third question is whether the head may turn at all. `HeadState`, in `Motors/`, holds what the driver knows, under
-one short lock: where the head last settled, what each motor's pulse does, when the last pass ended, and every reason
-against a turn. A pulse is unknown until a call to its motor returns, since a program that died may have left it running,
-and unknown again after a call that throws. That failed call is a fault only a new driver clears, even when a later stop
-works.
+one short lock: where the head last settled, what each motor's pulse does, when the loop was last through its angle
+reads, and every reason against a turn. A pulse is unknown until a call to its motor returns, since a program that died
+may have left it running, and unknown again after a call that throws. That failed call is a fault only a new driver
+clears, even when a later stop works.
 
 Its health is the first reason in a fixed order. **What only a new start ends comes before what can end by itself**, so
 health never sounds milder than it is. A driver that was stopped, or whose motors stalled too often, says
@@ -1076,10 +1095,9 @@ motor's stalls locked the head out, the other still holds it, and then nobody kn
 `protection_lockout`, and that alone would leave the motor its pulse. So the loop never lets go by health's first reason.
 It asks whether the position is lost, whatever else is held. A stopped head says no, since its loop is ending anyway.
 
-A loop that finishes no pass for longer than a second counts as a lost position too. That second is `SupplyOpenTime`,
-within which the switch in the motors' supply opens by itself once the driver falls silent, so by then the motors have
-no power. How the driver keeps that switch closed is part 32. The next pass doesn't end the lost position. Only a steady
-run does.
+A loop that hasn't come through its angle reads for longer than a second counts as a lost position too. By then the switch
+in the motors' supply has opened by itself, which part 32 tells about, so the motors have no power. The next read doesn't
+end the lost position. Only a steady run does.
 
 ### 29. The head's driver knows where the head stands
 
@@ -1088,24 +1106,30 @@ angle wires and the probe on each motor's case. Everything it does rests on know
 first, with how it comes up and goes down with both motors let go, whatever hangs under it. How it turns the head is part
 30, how it knows that its motors are cool is part 31, and how it keeps their power on is part 32.
 
+The motors it is written for are two DFRobot SER0047s, small metal servos of the 9 g size. An ordinary servo goes where its
+pulse says and tells nobody whether it got there. This one has a fourth wire that says its angle, from 0 to 3.3 V, and the
+driver rests on that wire. [The data sheets' page][ds-m] has the maker's numbers, and [the motor kit][kit] how they are
+wired. **So far this driver has run on pretend motors only.** No SER0047 has had a pulse from it.
+
 Whoever makes the driver hands it a `MotorPorts` for each motor: its pulse, its angle wire and its probe, kept together.
 The pan's parts and the tilt's are of the same types, so handing them over one by one could mix them up unseen, and with
 the two probes swapped the driver would watch the wrong motor's heat. The two motors as a whole can still be swapped, so
 whoever makes the driver names them, `pan:` and `tilt:`.
 
-All its work is in one loop, `HeadLoop`, in `Motors/Loop/`, and **a motor is only ever told anything on that loop's
-thread.** Every pulse and every stop goes through one type there, `HeadPulses`. The loop's first act is to stop both
-motors, before it reads or asks anything else, since a dead program may have left a pulse on, and the head would turn to
-it the moment it had power. It asks even when nothing seems to run, because only a stop that came back says a pulse is
-off. Then it makes a pass every 50 ms. A pass first looks whether the motors have their power. Then it reads the pan's angle
-and the tilt's, each within 80 ms, and goes on when one can't be read. Its last act is to stop both motors again, whatever
-the state says, even when something nobody foresaw breaks the loop.
+One loop does the work, `HeadLoop`, in `Motors/Loop/`, and **a motor is only ever told anything on that loop's
+thread.** Only the probes are read beside it, and the notes written beside it, and it waits for neither. Every pulse and
+every stop goes through one type there, `HeadPulses`. The loop's first act is to stop both motors, before it reads or asks
+anything else, since a dead program may have left a pulse on, and the head would turn to it the moment it had power. It
+asks even when nothing seems to run, because only a stop that came back says a pulse is off. Then it makes a pass every
+50 ms. A pass first looks whether the motors have their power. Then it reads the pan's angle and the tilt's, each within
+80 ms, and goes on when one can't be read. The last thing the loop tells the motors is to stop once more, whatever the
+state says, even when something nobody foresaw breaks it.
 
 **An angle only counts while its motor has power.** The wire comes from inside the motor, so with the power gone it says
 something that looks like an angle and isn't. A pass's readings count once the switch in the motors' supply has passed its
 check, which part 32 tells, and the power has been there for 0.2 s, `SupplySettleTime`. Until then they are read and thrown
-away: they find no lost position, they lose none, and no time to get steady runs. When the power goes later on, the position
-is lost with it, as part 32 tells, and the readings count again only once it has been back for 0.2 s.
+away: they find no lost position, they lose none, and no time to get steady runs. What happens when the power goes later on
+is in part 32.
 
 Each pass's two readings then go to `SteadyRun`, and once it says the head is steady, that is the driver's `Aim`. A reading
 that can't be had, or that lies past anything the motor can say, starts the run again and loses the position at once. An
@@ -1185,11 +1209,10 @@ time, and a caller that gives up while it waits is let go at once. When several 
 its turn comes both questions are asked again, since the turn before it may have ended in a fault.
 
 The loop takes the aim as a `HeadTurn` at the start of its next pass, and **sends nothing until the head is steady.** A
-head at rest is steady already, so this usually costs nothing. The angle chip's bus has no checksum, though, and one wrong
-reading right then would start a motor at the wrong angle. So such a reading only makes the turn wait, about 0.2 s. If the
-head doesn't get steady within that same second, counted from when it last was and not from the aim, the position is lost
-and the turn fails with it. A caller who gives up in that wait gets its cancellation once the head is steady, with nothing
-sent.
+head at rest is steady already, so this usually costs nothing. One wrong reading right then would start a motor at the
+wrong angle, though. So such a reading only makes the turn wait, about 0.2 s. If the head doesn't get steady within that
+same second, counted from when it last was and not from the aim, the position is lost and the turn fails with it. A caller
+who gives up in that wait gets its cancellation once the head is steady, with nothing sent.
 
 Then the pulses go out, all in one pass. A motor with no pulse first gets the one for where it stands, and right after it
 the one for its target. So it never jumps from anywhere but its own angle, one that rests past its reach too. A motor that
@@ -1229,7 +1252,7 @@ old one, or from when the motors had no power. Both motors are let go in that pa
 the motor the pulse for where it stands, so it no longer pushes, and by that half second alone nothing would ever be
 counted, however often it happens. So `StallWatch` also adds up, for each motor, how long it has pushed from one place, over
 as many turns as that takes. A hold in between doesn't clear that time. Only two things do: the motor moves more than a
-degree from there, `SteadyBand`, or a stall is counted. At half a second in all, the motor has stalled.
+degree from there, `SteadyBandDegrees`, or a stall is counted. At half a second in all, the motor has stalled.
 
 When a turn is about to be held, because its caller gave up or its time is up, less is enough. A motor that has pushed from
 one place for 0.2 s by then, `SteadyTime`, has stalled as well. It is let go instead of held, and all that follows is what
@@ -1240,7 +1263,7 @@ begins again from nothing as soon as it moves, so its caller may change its mind
 Each pass asks only once whether the caller has given up, and one who does so in the middle of a pass is heard in the next.
 So a cancel can't slip in after the motors were looked at, and get a hold nobody judged.
 
-It is measured from the pulse and not from the aim for a reason. Say the head was asked for 30 and something stops it at
+A stall is measured from the pulse and not from the aim for a reason. Say the head was asked for 30 and something stops it at
 27.5. That is close enough to trim, so its pulse goes to 32.5 and then to 35, and now the motor pushes for 7.5 degrees it
 can't have. From the aim it would look like 2.5 for ever.
 
@@ -1409,6 +1432,12 @@ Everything so far is code looking after the motors, and code can hang. So the mo
 opens by itself when it hears nothing for a while. What it listens for is an edge, one rise of a wire. The driver has to
 keep making them, and a driver that is stuck can't.
 
+The switch is a small circuit of our own. Each edge on GPIO8 starts a timer chip again, a 74HCT4538E, and while that timer
+runs a transistor, an IRFZ44, lets the motors have their 5 V. GPIO25 reads that 5 V back, halved. By the drawing's sums the
+switch opens about 0.6 s after the last edge, and after 0.92 s at the extremes. **It isn't built yet, and nothing of it has
+been measured,** so all that follows has run only on the pretend switch. [The switch's page][sw] has every part, and the
+checks it must pass before a motor is joined.
+
 `IHeartbeatLine`, in `Motors/Hardware/Supply/`, is that wire as a port, with one call, `MakeEdge()`: one call, one rising
 edge. The loop makes one as the last thing each whole pass does to the hardware, so about every 50 ms. Only while a start
 waits for the switch to open does it make none.
@@ -1502,7 +1531,7 @@ second, `SupplyOpenTime`, health says `position_lost` and a new aim is refused. 
 
 If the call does come back, its own edge may come only then, and an old pulse has power until the next pass. That pass
 finds that the loop stood still, and stops both motors before it makes another edge. If the head was stopped in the
-meantime, there is no next pass. The loop ends there, and stopping both motors is the last thing it does.
+meantime, there is no next pass. The loop ends there, once it has told both motors to stop.
 
 A look at the power that hangs does the same. It is asked on the loop's own thread, so nothing goes on without its answer
 and no edge comes. Once it returns, both motors are stopped before that pass makes its edge.
@@ -1587,7 +1616,7 @@ and no edge comes. Once it returns, both motors are stopped before that pass mak
 | `Adc/I2c/Ads1115.cs` | The angle chip on the I2C bus, one conversion at a time: `Create(busId, address)`, `Input(channel)`, which gives an `IVoltageInput`, and `Dispose()`, which closes the bus unless a conversion still hangs |
 | `Adc/I2c/AdcChannel.cs` | The chip's four inputs, `Ain0` to `Ain3` |
 | `Motors/HeadDriver.cs` | The head's driver, over a `MotorPorts` for each motor and the two wires of the switch in their supply: `QualifyAsync`, which starts the loop and the temperature reader, waits until the switch has passed its check and the head is steady with both motors cool, hands over the note of how the start ended, and fails with the first reason against a turn; `CheckHealthAsync` and `Aim`, from memory; `Reach`; `AimAtAsync`, one turn at a time, handed to the loop, waited for at most `LongestCall`, and its note then handed over; `StopAsync(token)`, the contract's `IStops`, which fails when a motor isn't off, and then waits for a probe's read still under way; and `DisposeAsync`, which only signals the stop |
-| `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn, `FirstFault`, the same with its motor, `HeldFaults`, every fault it holds, `CheckHealth()`, the first reason and the motors' supply, `MayHold`, the shorter question of a hold, `LostPosition` and `IsPositionLost`, whatever else is held, `IsStopped`, `PulseOf(axis)`, `Warmth` and `Pulses`, copies of what stands against each motor's warmth and of what each pulse does; told by `Settle(aim)`, `LosePosition(atFault)`, with each axis whose angle is to blame, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `KeepFailedSupply()`, `LockOut()`, `KeepWarmth(warmth)`, `FinishReads()`, once both angles were read, and `MarkStopped()` |
+| `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn, `FirstFault`, the same with its motor, `HeldFaults`, every fault it holds, `CheckHealth()`, the first reason and the motors' supply, `MayHold`, the shorter question of a hold, `LostPosition` and `IsPositionLost`, whatever else is held, `IsStopped`, `PulseOf(axis)`, `Warmth` and `Pulses`, copies of what stands against each motor's warmth and of what each pulse does; told by `Settle(aim)`, `LosePosition(atFault)`, with each axis whose angle is to blame, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `KeepFailedSupply()`, `LockOut()`, `KeepWarmth(warmth)`, `FinishReads()`, once the loop is through both angle reads, and `MarkStopped()` |
 | `Motors/PulseState.cs` | `Unknown`, `Off` or `Driving` |
 | `Motors/PulsePair.cs` | What both motors' pulses do: `StateOf(axis)`, `AreBothOff`, `AreBothKnown`, `IsEitherDriving` and `With(axis, pulse)` |
 | `Motors/Loop/HeadLoop.cs` | The one loop on whose thread the motors are told anything: `Run(stopping)`, on a thread of its own, the motors' power looked at first in each period, both angles read and judged, the last temperatures looked at, a motor that has stalled or isn't known to be cool let go, the turn in hand carried one pass further, both motors stopped at its start, at its end, after a standstill, once their power is gone or their supply has a fault, and while the position is lost or a pulse is unknown, one edge of the heartbeat as the last thing each whole pass does to the hardware, and a look for a fault to note before each stop a fault leads to, after the stops, after the edge and as the loop ends; `SupplyCheck`, what the start's check of the switch has found; `Ask(aim, givenUp)`, which gives the turn its next pass takes; `FirstVerdict`, how the start ended, from its `StartVerdict`; `End`, done once it has ended; and `PassesEnded`, a count only the tests read |
@@ -1619,7 +1648,7 @@ and no edge comes. Once it returns, both motors are stopped before that pass mak
 | `Motors/Hardware/Temperature/ITemperatureProbe.cs` | The probe on one motor's case as a port: `ReadAsync(token)`, which may hold its caller's thread, and answers with a fault, never an exception, when it can't be read |
 | `Motors/Hardware/Temperature/TemperatureReading.cs` | What a probe answered: `Celsius`, always finite, or `Fault` |
 | `Motors/Hardware/Temperature/TemperatureFault.cs` | Why there is no temperature: the probe missing, its line dead, a check failed, the power-on value, or out of range |
-| `Motors/Hardware/Pwm/PwmPulseOutput.cs` | That port over the library's channel: `Create(chip, channel)`, `SendPulse(width)`, which makes the channel at the first pulse, once any old one has been read as off, `StopPulse()` on the kernel's own switch, and `Dispose()`, which waits at most 2 seconds for the kernel |
+| `Motors/Hardware/Pwm/PwmPulseOutput.cs` | The pulse's port, `IPulseOutput`, over the library's channel: `Create(chip, channel)`, `SendPulse(width)`, which makes the channel at the first pulse, once any old one has been read as off, `StopPulse()` on the kernel's own switch, and `Dispose()`, which waits at most 2 seconds for the kernel |
 | `Motors/Hardware/Pwm/IPwmEnable.cs` | The kernel's switch for one pulse: `IsOn()` and `TurnOff()` |
 | `Motors/Hardware/Pwm/SysfsPwmEnable.cs` | That switch as the kernel's file: exports a missing channel once, waits up to a second for its files, and takes only 1 and 0 for an answer |
 
@@ -2226,3 +2255,19 @@ What comes next is in [the work log](../work-log.md).
 
 ---
 [Docs index](../README.md) · Related: [Projects](README.md) · [The work log](../work-log.md)
+
+[see]: the-eyes-parts.md#seeing-and-sensing
+[turn]: the-eyes-parts.md#turning-the-head
+[heat]: the-eyes-parts.md#light-and-heat
+[pins]: ../../hardware/eye/electronics/pins.md#the-40-pin-header
+[i2c]: ../../hardware/eye/electronics/pins.md#the-i2c-bus
+[ain]: ../../hardware/eye/electronics/pins.md#the-angle-readers-four-inputs
+[cam]: ../../hardware/eye/guides/connect-the-bench-camera.md
+[pir]: ../../hardware/eye/electronics/connect-the-pir-and-radar.md
+[kit]: ../../hardware/eye/electronics/bench-motor-kit.md
+[kit-probes]: ../../hardware/eye/electronics/bench-motor-kit.md#joining-the-two-probes
+[sw]: ../../hardware/eye/electronics/motor-switch/README.md
+[ds-r]: ../../hardware/eye/electronics/records/datasheets.md#the-motion-sensor-and-the-radars
+[ds-b]: ../../hardware/eye/electronics/records/datasheets.md#the-pi-its-sound-board-and-the-bus
+[ds-m]: ../../hardware/eye/electronics/records/datasheets.md#the-motors
+[ds-s]: ../../hardware/eye/electronics/records/datasheets.md#the-motors-switch

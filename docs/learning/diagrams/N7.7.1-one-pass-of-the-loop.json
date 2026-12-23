@@ -1,0 +1,26 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "One pass of the head's loop",
+  "caption": "About every 50 ms, in this order. The heartbeat edge comes last, and only when nothing hung.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "power", "label": "Is the motors'\npower there?", "icon": "search", "tone": "green" },
+      { "id": "read", "label": "Read both angles,\n80 ms each at most", "icon": "chart", "tone": "green" },
+      { "id": "judge", "label": "Steady, or lost?", "icon": "checks", "tone": "green" },
+      { "id": "protect", "label": "Note a new fault,\nthen let go of a\nstalled or warm\nmotor", "icon": "shield", "tone": "green" },
+      { "id": "turn", "label": "Take the turn\none step further", "icon": "settings", "tone": "green" },
+      { "id": "lost", "label": "Lost? Stop\nboth motors", "icon": "shield", "tone": "green" },
+      { "id": "edge", "label": "Nothing hung?\nMake one edge", "icon": "clock", "tone": "green" }
+    ],
+    "edges": [
+      { "from": "power", "to": "read" },
+      { "from": "read", "to": "judge" },
+      { "from": "judge", "to": "protect" },
+      { "from": "protect", "to": "turn" },
+      { "from": "turn", "to": "lost" },
+      { "from": "lost", "to": "edge" }
+    ]
+  }
+}

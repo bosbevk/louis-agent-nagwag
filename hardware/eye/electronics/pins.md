@@ -1,18 +1,19 @@
 # The Eye's pins, in one place
 
-This is a reference: every pin of the Eye's Pi Zero 2 W, every address on its I2C bus and every input of its angle
-reader, for the finished Eye and for the bench today. It is a draft for the electronics reviewer, and nothing here is
+This is a reference: every pin of the Eye's Pi Zero 2 W, every address on its I2C bus and every input of its two analogue
+readers, for the finished Eye and for the bench today. It is a draft for the electronics reviewer, and nothing here is
 built or measured. It replaces the old pin tables, which named the LD2410C radar and the four-LED light.
 
-![The pins at a glance: the 40-pin header, the I2C bus, the angle reader's four inputs, the mute's read-back and what is still open](diagrams/pins-overview.svg)
+![The pins at a glance: the 40-pin header, the I2C bus, the two analogue readers' inputs, the mute's read-back and what is still open](diagrams/pins-overview.svg)
 
 Every one of the Pi Zero 2 W's 26 usable GPIO pins, 2 to 27, has a job, and GPIO0 and 1 are left alone, as Raspberry
-Pi asks when no HAT memory sits on them. So a new signal never gets a pin of its own: it goes on the I2C bus, or on the
-angle reader's inputs, which is how the mute's read-back got its place.
+Pi asks when no HAT memory sits on them. So a new signal gets no pin of its own: it goes on the I2C bus, or on an
+input of one of the two analogue readers, which is how the mute's read-back got its place. A heartbeat never moves there.
+If another part held up the bus, the motors would lose their power.
 
 ## The 40-pin header
 
-The last column is the bench's own plan and says what is wired and what is only planned; the others are the finished design. On the bench, header pins 2 and 9 feed the PIR and the radar, and pins 25 and 34 are kept for the motors' grounds. Pin 1 feeds the angle reader and pin 17 the two motor probes, both at 3.3 V. They differ on GPIO24: the finished Eye puts the body's 1-Wire line there, but on the bench GPIO24 carries the LD2410C's OUT, so the body probe waits until the LD2450 takes the LD2410C's place. GPIO23's PIR has no external pull-down: the Pi's internal pull-up holds it high, so a cut wire reads as detected.
+The last column is the bench's own plan and says what is wired and what is only planned; the others are the finished design. On the bench, header pins 2 and 9 feed the PIR and the radar, and pins 25 and 34 are kept for the motors' grounds. Pin 1 feeds the angle reader and pin 17 the two motor probes, both at 3.3 V. They differ on GPIO24: the finished Eye puts the body's 1-Wire line there, but on the bench GPIO24 carries the LD2410C's OUT, so the body probe waits until the LD2450 takes the LD2410C's place. GPIO23's PIR has no external pull-down: the Pi's internal pull-up holds it high, so a cut wire reads as detected. GPIO8 and GPIO25 are the same on the bench and in the finished Eye: they belong to the motors' switch.
 
 | GPIO | Header pin | Used by | Notes | Bench today |
 |---|---|---|---|---|
@@ -20,9 +21,9 @@ The last column is the bench's own plan and says what is wired and what is only 
 | 2, 3 | 3, 5 | the I2C bus | every part on its own address, in the table below | planned, not wired: the angle reader (0x48) |
 | 4 | 7 | 1-Wire, the ball's line | the plate probe and the air probe, 4.7 kΩ to 3.3 V on the sensors' board | planned, not wired: 1-Wire, both motors' case probes, one 4.7 kΩ to 3.3 V |
 | 5 | 29 | the thermal sensor's ready line | | nothing |
-| 6 | 31 | the ball light's 24 V switch, read back | | nothing |
+| 6 | 31 | the top light's command, later | pulled high as the Pi starts, so the light's board holds it low | nothing |
 | 7 | 26 | the thermal sensor's chip select | the only chip select, once `spi0-1cs` moves it here | nothing |
-| 8 | 24 | the top light's command, later | free only with `spi0-1cs`, see below | planned, not wired: the heartbeat of [the motors' switch](motor-switch/README.md) |
+| 8 | 24 | the heartbeat of [the motors' switch](motor-switch/README.md) | needs SPI off or `spi0-1cs`, see below | planned, not wired: the same |
 | 9, 10, 11 | 21, 19, 23 | the thermal sensor's SPI | the ReSpeaker's three LEDs also listen on 10 and 11 | nothing |
 | 12 | 32 | the turning motor's pulses | also on the ReSpeaker's Grove port; plug nothing there | planned, not wired: the turning motor's pulses |
 | 13 | 33 | the nodding motor's pulses | the same Grove port | planned, not wired: the nodding motor's pulses |
@@ -33,19 +34,22 @@ The last column is the bench's own plan and says what is wired and what is only 
 | 22 | 15 | both lights' heartbeat | losing it darkens both | nothing |
 | 23 | 16 | the PIR | 1 kΩ in series, the SoC's internal pull-up to 3.3 V, no external pull (pick of 21 December 2026) | the PIR's OUT, the same, so a cut wire reads as detected |
 | 24 | 18 | 1-Wire, the body's line, once the LD2410C is gone | the body probe, on its own 12 × 10 board beside the turning motor, by a 150 mm lead to an XH 3-way on the sensors' board; its own 4.7 kΩ on the sensors' board | the LD2410C OUT, 1 kΩ in series, internal pull-up; the body 1-Wire cannot go here until the radar is gone |
-| 25 | 22 | the ball light's latch, read back | | planned, not wired: the motors' switch's sense line |
+| 25 | 22 | the motors' switch's sense line | the switched 5 V, halved; the Pi's pull is down | planned, not wired: the same |
 | 26 | 37 | both lights' inhibit | losing it darkens both | nothing |
 | 27 | 13 | the ball light's command | | nothing |
 
 The configuration lines the pins need are `dtoverlay=w1-gpio,gpiopin=4`, `dtoverlay=w1-gpio,gpiopin=24`,
 `dtoverlay=spi0-1cs,cs0_pin=7` and the sound card's own overlay. The SPI one matters: with SPI on, the kernel claims
-both GPIO8 and GPIO7 as chip selects, and the overlay README's `spi0-1cs` keeps only one, which frees GPIO8 for the top
-light. The thermal sensor's driver then finds it as the first chip select rather than the second, which its software must
+both GPIO8 and GPIO7 as chip selects, and the overlay README's `spi0-1cs` keeps only one, which frees GPIO8 for the
+heartbeat of the motors' switch. The thermal sensor's driver then finds it as the first chip select rather than the second, which its software must
 expect.
 
 **On the bench, SPI stays off while the motors' switch is on GPIO8.** SPI's own chip select would tap the switch and hold
 the motors on. `pinctrl` can't show it, because the kernel sets that pin as a plain output. The three commands that do are
 the first step of [the switch's page](motor-switch/README.md#build-it-in-this-order).
+
+The sound board's lights and the thermal sensor both need SPI. Whichever comes first, `dtoverlay=spi0-1cs,cs0_pin=7` goes
+in before SPI is turned on, and the first step of the switch's page then expects one chip select, on GPIO7.
 
 ## GPIO17 is really taken
 
@@ -69,6 +73,7 @@ fit it.
 | 0x41 | the ball light's current sensor, INA219 | the light board |
 | 0x44 | the top light's current sensor, INA219, later | the top light's board |
 | 0x48 | the angle reader, ADS1115, ADDR to ground | the sensors' board |
+| 0x49 | the lights' read-backs, a second ADS1115, ADDR to VDD, with the ball light | the sensors' board |
 
 TI's table 7-2 gives 0x48 for ADDR to ground and 0x49 for ADDR to VDD. Every board here may bring its own pull-ups
 to the bus beside the Pi's own 1.8 kΩ. If more than three boards bring 10 kΩ pairs, the bus's low level needs more
@@ -82,13 +87,25 @@ count is unverified.
 | AIN0 | the turning motor's angle | set with the motors' drawing |
 | AIN1 | the nodding motor's angle | set with the motors' drawing |
 | AIN2 | the mute switch, three levels | ±4.096 V |
-| AIN3 | the top light's latch and 24 V switch, both on one input, later | set with the top light's drawing |
+| AIN3 | spare | |
 
-The mute took the third input, as the systems architect picked. That was the top light's, so the top light's two
-read-backs now share the fourth input, each through its own resistor into one node, so the four combinations land
-on four levels: one input, no new part. If they don't read apart cleanly on the bench, a second ADS1115 at 0x49 takes
-them instead, at R48.90 at PiShop. Putting them back on pins was not possible, since none is free. The ADS1115 sets
-its gain for each reading, so each input keeps its own range.
+The mute took the third input, as the systems architect picked.
+
+**The second reader, at 0x49, comes with the ball light.** It isn't bought. It reads both lights' read-backs, each on an input
+of its own:
+
+| Input | Reads |
+|---|---|
+| AIN0 | the ball light's latch |
+| AIN1 | the ball light's 24 V switch |
+| AIN2 | the top light's latch, later |
+| AIN3 | the top light's 24 V switch, later |
+
+The ranges and resistors come with the lights' drawings. These are slow checks, and no light needs them to go dark: its
+watchdog, latch, heat switch and inhibit use no bus. A read-back that can't be read is a fault, and the light stays dark. The
+ADS1115 sets its gain for each reading, so each input keeps its own range.
+
+*Decided in:* [who gets the Eye's shared pins](records/decisions/the-eyes-shared-pins.md), 23 December 2026.
 
 ## The mute's read-back
 
@@ -134,7 +151,13 @@ far below the sheet's 10 mA, and with the 100 nF it smooths the line in under a 
 - The ReSpeaker's three LEDs listen on the thermal sensor's SPI lines and have no chip select, so they could light from
   the thermal sensor's traffic. The software sends zeros as its dummy bytes and writes the LEDs dark at start; the bench
   shows whether they stay dark.
-- The I2C pull-up count, and the 11 mm standoff over the tall header, wait for the boards to arrive.
+- The motors' switch is drawn only for the bench. The finished Eye's power board has no place for it yet, and its plug to
+  the sensors' board has no wires for the heartbeat and the sense. Don't give them another XH 3-way plug: two are there
+  already and could be swapped.
+- Until the LD2450 comes, both motors' probes stay on GPIO4. The ball light's two probes would then share that line, and the
+  kernel holds it for a whole reading of each probe. N7.4 checks that the motors' readings still come in time.
+- The I2C pull-up count, and the 11 mm standoff over the tall header, wait for the boards to arrive. With the second reader,
+  six boards could end up on the bus.
 - Two w1-gpio lines on the Pi Zero 2 W's own kernel wait for the bench.
 - The two 1-Wire plugs on the sensors' board are both XH 3-way, the ball's line from the joint and the body probe's
   lead, so both ends of each are marked. Swapped, each probe turns up on the other line, its ID is not where the
@@ -156,7 +179,8 @@ TI's ADS1115 data sheet, SBAS444E, December 2024: absolute maximum ratings, reco
 7-1 (full-scale range and step), table 7-2 (address), the input impedance table and section 7.3.3. Seeed's ReSpeaker
 2-Mics Pi HAT schematic v1.0 and its wiki. Salecom's T80-T toggle switch sheet, through Communica's listing of the
 8011PCB-SH, read 22 December 2026 (DPDT on-on, R30.50 without VAT, available). The Raspberry Pi kernel's overlay
-README, rpi-6.12.y, for `spi0-1cs` and `w1-gpio`. The DS18B20 sheet from the last round.
+README, rpi-6.12.y, for `spi0-1cs` and `w1-gpio`. The BCM2835 peripherals manual, its table of default pulls, for GPIO6, 8 and 25,
+read 23 December 2026. The DS18B20 sheet from the last round.
 
 ---
 

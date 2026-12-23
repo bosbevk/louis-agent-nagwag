@@ -34,3 +34,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A case waits for the service to reach a state | Name the log line or the reply that shows it, and copy its words | wait for a state nothing logs or answers |
 | A run tests a program on the Pi | Say how it was started, what else could change its settings, and what proves what really ran | take the intended settings as what ran |
 | A bench run on a part is recorded | Update that part's row in the Eye's parts page | leave the page at the old state |
+| A script must stop a program when a test ends badly | Try the stop on a stand-in that ignores it, and see the trial fail without its mend | try it only on something that ends at once |

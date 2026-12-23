@@ -22,7 +22,8 @@ The framework's guide [Draw a diagram][guide] has every field and a whole exampl
 a kind you have not written in this session.
 
 1. **Write the JSON** in the `diagrams/` folder beside the doc, named for what it shows. First look in that folder
-   and the doc for a picture of the same thing: one that is there is changed, never drawn a second time. Every file
+   and the doc for a picture of the same thing: one that is there is changed, never drawn a second time. When a rule's
+   wording changes, search every picture's JSON for the old words too. Every file
    has a `kind`, a `title`, a `caption` and the kind's own part. Nagwag draws four kinds:
    - `cards`: the overview every doc opens with, and a decision record's or a write-up's.
    - `flow`: boxes and arrows. It also says its `type`, straight after its `kind`: `component` for parts,
@@ -44,7 +45,8 @@ a kind you have not written in this session.
 4. **Check it.** Whoever draws it opens the render and reads every name before handing back; an agent that can't render
    it says it has not been looked at. To render one on Louis's Windows machine, give Edge a headless screenshot with
    both paths in full. Make the window as large as the SVG's own `width` and `height`, since a smaller one cuts the
-   picture off. An agent writes the PNG in its own scratchpad folder, never beside the SVG:
+   picture off. An agent writes the PNG in its own scratchpad folder, never beside the SVG, with that path written out
+   in full and never in a variable, since the path guard refuses one it can't place:
    `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=<width>,<height> --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
    The check only says that a picture matches its JSON, never that it can be read.
    An arrow's word on a trunk that several arrows share reads as every one's, so look where each word sits.
@@ -66,7 +68,8 @@ A `cards` row holds at most four cards, since the picture's width is fixed. A na
 word never does, so count the letters of the longest word in any name of the row. Five cards are fine when none passes
 15 letters, and three are the most when one passes about 22. Never start a row of six, whose text is down to about 15
 letters a line: give the rest a row of their own. An older picture with five or six that reads well stays as it is until
-its doc is next touched. Keep a card's text to file names, not paths, since a long path is one unbroken word and spills
+its doc is next touched. In a row of four, a title longer than about 18 letters has been seen running out of its card,
+which `--check` doesn't see, so look at the render. Keep a card's text to file names, not paths, since a long path is one unbroken word and spills
 past its card.
 
 ## The names an icon and a tone take

@@ -40,7 +40,8 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 ## Values, and what is stored or sent
 
 - **Records for values, classes for things.** A request, an answer, a key or a line of a file is a record. What
-  owns a lock, a client or a file, or changes over time, is a class. A record holds no resource. Both are sealed.
+  owns a lock, a client or a file, or changes over time, is a class. A record holds no resource; it may carry a port
+  it doesn't own, as `PresenceInputs` does, and its summary then says who lets the port go. Both are sealed.
 - **Required for existence, optional for configuration.** The constructor takes what a type can't be without; an
   option is an init property with a default, never `required` in a constructor's place; an options type is all
   defaulted and parameterless. A limits object is required: a part takes it and reads it where used, never `= null`,
@@ -120,8 +121,6 @@ line: could a type answer this? These shapes say none was asked.
 
 *Decided in:* [the framework's ADR 0123][f0123].
 
-How a method, a type and a member are named is in [csharp-names.md](csharp-names.md).
-
 ## Size and shape
 
 - **A file holds at most 200 lines of code**, and a test file 400. A line that, trimmed, is empty or starts with
@@ -168,8 +167,9 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
   their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it. Undo each one you didn't
   change. Rider can also join attributes onto one line. Check every `///` and `//` line over 120 too, and run
   `LineLengthTests` alone as the quick check.
-- **A `//` or `///` line over 120 is wrapped by hand.** Rider never wraps a comment. Where no Rider runs, every
-  long line is wrapped by hand.
+- **A `//` or `///` line over 120 is wrapped by hand**, since Rider never wraps a comment, and where no Rider runs
+  every long line is. Run `LineLengthTests` before the full check too, as one character too long costs a whole run.
+  Counting a line in Git Bash, strip its `\r` first.
 - **A rename goes through Rider's rename refactoring**, never search and replace.
 - **In Rider, Rider's tools come first** for any job they cover, as
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) in `docs/CLAUDE.md` says.

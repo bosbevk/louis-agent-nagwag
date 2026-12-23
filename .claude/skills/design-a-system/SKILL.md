@@ -17,21 +17,29 @@ Map an agreed goal to the parts responsible for delivering it.
 2. Trace the main path and one failure from input to observed result. Name the owner of each state change,
    the consumers, the contract, permitted actions and evidence for each link. When a call's own failure changes a state,
    and that change cancels the same call, say whether the caller sees the failure or the cancellation first, and what
-   guarantees that order.
+   guarantees that order. When a decision is made on one thread and answered on another, say which facts travel with it
+   and which are asked again.
 3. Record constraints, competing options and consequences. Identify where two owners can disagree, a
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
-   When something may run only in one place (one board, one machine), say what in the code keeps it there.
+   When something may run only in one place (one board, one machine), say what in the code checks the place, and
+   whether the check still holds when the settings or the whole card are copied. Before adding a computed property to a
+   record, look for what writes or lists its fields.
 4. Match each requirement to a verification case and an observable acceptance condition.
 5. Name who creates each disposable and who disposes it: whoever creates it disposes it. In a DI container the
    registration form decides ([Microsoft's guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection/guidelines#disposal-of-services),
    read 2026-12-21): the container disposes what it creates, a type or a factory registration, and never an instance
    registered ready-made, which its creator disposes. Check which form the code uses.
 6. For every state that is stored, say what happens at the first start, with a damaged file, when a save fails, after a
-   power cut mid-save, on a machine that can't save safely, and with a file an older version wrote. Each answer says
-   whether the state is kept, reset or refused, who sees it, and what test proves it.
+   power cut mid-save, on a machine that can't save safely, on a disk that no longer takes writes, and with a file an
+   older version wrote. Each answer says whether the state is kept, reset or refused, who sees it, and what test proves
+   it. For each saved or configured choice, say what a blank, a list and a number read as, and put the safest member
+   first. When saved values are refused, say how a person gets out, and check that the natural way out doesn't raise the
+   same fault. When a file is trusted or refused as a whole, check every later plan that adds a value to it.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
    Say from which moment an age counts, before or after the act.
    When a wait is added, say which check and which act it sits between.
+   For every time limit, say in which phases it runs, what runs in its place in the others, and what may start it again.
+   When a state hands out a copy, say how long a caller may keep it, and which test goes red when it is kept longer.
 8. For two sensors on one body, ask whether they disturb each other (the same band, the same power rail, the same
    view), and ask what each sees that the part it helps doesn't, since a sensor that points a part where to look must
    see more than that part already sees before it turns, and needs to reach no further than what wakes the device.
@@ -40,7 +48,7 @@ Map an agreed goal to the parts responsible for delivering it.
 9. Never take a part's "nothing seen" as proof that nothing is there: it may be dead, blind or looking the wrong way.
    For a state that runs long, such as a visit, say how it ends, and what happens when the ending can't be observed.
    When a part stops to protect itself, say which promise each protection breaks, what the Eye says then, what goes
-   on, and which pages name that promise.
+   on, and which pages name that promise. A part that never started leaves no last message, so say who expects it.
 10. For every rule that names a sensor, say what holds while that sensor isn't fitted. A rule that grants a permissive
     outcome, such as leaving an armed area asleep, names every sensor that can start the event, not only the one it
     leans on, and says what holds while each one's reading can't be counted.
@@ -48,20 +56,39 @@ Map an agreed goal to the parts responsible for delivering it.
     A stored setting that is missing is a first start (step 6), and only a person writes a default that wakes the house
     less.
 11. Every heat sum names the state it is for and what runs in that state, read in the code.
-12. Before the pick, count the code lines of every file the design adds to, and the files in its folder.
+12. Before the pick, count the code lines of every file the design adds to, and the files in its folder, for every later
+    step the plan names, test folders too. For every new edge between two folders, name each rules test that reads
+    either folder, built or only planned, and say whether it stays green. For a wall that reads one folder, ask what
+    outside it can change what a name inside means (a `global using`, a build file's `<Using>`, a type in an enclosing
+    namespace). When a seam takes a test's own part, say how a test uses the program's default for it.
 13. For every angle, speed or distance, say which thing it's measured on, and what sits between that and the motor or
-    sensor: gears, a lever, a direction.
-14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too.
+    sensor: gears, a lever, a direction. For a rule that sets a motor's pulse, say where the nearest physical stop is.
+14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too. For a
+    hold that waits for another part's word, say who sends it in every composition, the pretend one too, or the hold
+    never ends. An optional argument that guards something fails shut when it is left out. When something may pass a
+    limit, ask whether its failures pass too.
 15. For every wait that grows, say what is lost at its longest during an armed event, and what may cut it short.
-    Weigh it against a wait that doesn't grow at all.
+    Weigh it against a wait that doesn't grow at all. When two limits can refuse one act, say which wait the caller
+    hears.
 16. For each self-test, say what one false failure switches off, for how long, and what still watches meanwhile.
 17. Before a retry is made faster, read what the part keeps from the failed try, and for how long. Say from which moment
     the retry's wait is counted, and what happens if the failed try hasn't really ended by then.
 18. For each fault a part can find by itself, say who hears of it when nobody asked, and whether one that mends itself
-    is ever said.
+    is ever said. For each code or note a fault leaves, say what tells two parts with the same fault apart, and check
+    that the field is there today. When a state keeps or shows only one of several causes, put first what a person must
+    act on, say who never hears of a second one, and check that no code decides by the one shown. When two states give
+    the same reason, name every caller that must tell them apart, and what it asks instead.
 19. For each yes a person gives that is remembered, say what it is bound to: the call, its values, and the device it was
     given for. Ask whether the thing behind an address can change while the address stays the same, and if so, what
     notices it and ends the yes.
+20. For every call out of a driver, its journal, its stop and letting go of a part included, say what happens if it never
+    comes back: what ends the wait and when that clock starts, what was written down before, what still runs or stays on,
+    what the caller hears, and who above then counts the part as down. Compare that with the other parts that share the
+    contract.
+21. For every act that sets an output from a measurement, say how many readings back it, and what one wrong reading
+    does. When a rule compares two readings, or holds an output to the nearer end of a range, try it with the earlier
+    one as the wrong one. When it measures from the last value, repeat it ten times with the same small error and see
+    where it ends. Count a safety limit from something that doesn't move.
 
 ## Checks
 
@@ -71,7 +98,8 @@ writers and unconfirmed versions. Include the cost and delivery impact of propos
 ## Handing it over
 
 Return the boundary map, file references, unresolved decisions and verification cases to the orchestrator.
-Send implementation questions back through the approved plan.
+Send implementation questions back through the approved plan. A pick that moves a type or a duty names the pictures
+that show it.
 
 ## An example
 

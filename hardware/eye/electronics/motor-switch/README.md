@@ -7,13 +7,17 @@
 
 ![The motors' switch at a glance: the heartbeat, the timer, the gate, the switch and its read-back](diagrams/motor-switch-overview.svg)
 
-> **Revision C.** The electronics reviewer found the circuit of revision A sound, and its parts may be bought on
-> Louis's word. **He has passed it for building, and for power with no motor joined. No motor is joined until C1 to C7 have
-> passed, C6a among them, and turning one waits for Louis's word that day.** Record 0004 says that the switch opens
-> "within about half a second", and the drawn circuit, about 0.6 s in the middle and 0.92 s at the extremes, doesn't fit
-> those words. One second is proposed. He said yes to it on 22 December 2026, before
-> [the heat](../records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) was corrected, and he is asked again on 23 December.
-> **No motor is joined before he has answered.** Nothing here has been built or measured.
+> **Revision C.** The electronics reviewer found the circuit of revision A sound. **He has passed it for building, and for power
+> with no motor joined. No motor is joined until C1 to C7 have passed, C6a among them, and powering or turning one waits for
+> Louis's word that day.** Nothing here has been built or measured.
+>
+> **Its time fits [decision record 0004](../../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions),** which says
+> that the switch opens by itself within one second of the last edge, and as a rule in about half a second. The drawn circuit takes
+> about 0.6 s in the middle and 0.92 s at the extremes. Louis said on 23 December 2026: "yes, one second is fine". That is no yes to
+> powering a motor. It holds for a healthy board: **one loose timing resistor can take the opening to about one and a half seconds,
+> and only the next start shows that.** [The pick](../records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) has the sums.
+>
+> **It can't be built yet.** Its parts from Communica aren't bought, as [the order list](../order-list.md#the-motors-bench-next) says.
 
 The head's driver taps GPIO8 at the end of every pass of its loop. Each tap restarts a timer. While the timer runs, the
 motors have power. When the taps stop, because the program died, hung or lost its Pi, the timer runs out in about half a
@@ -318,7 +322,10 @@ LED stays dark, and stays so until the driver's first tap.
 ## The checks with power, in order
 
 A person is at the 24 V plug from C1 on. **No motor is joined until C1 to C7 have passed, C6a among them.** C1 to C4 need no driver. C5 on waits for the
-head's driver and its boundary review, and the taps come only from that driver. No script or `pinctrl set` ever taps GPIO8.
+head's driver in the device service and its boundary review, and the taps come only from that driver. No script or `pinctrl set`
+ever taps GPIO8. The driver, `HeadDriver`, is written and has run on pretend motors only. The device service can't pick it yet, and
+no code reaches a real switch or a real probe yet. The code for the motors' pulse and the angle reader is written, and has run only
+over fakes.
 
 **At anything unexpected, pull the plug first.** That holds too for a converter display over 5.3 V, since nothing on this bench
 stops a failing converter from passing the 24 V on.
