@@ -49,6 +49,7 @@ static string? FindWhatIsMissing(HostApplicationBuilder builder)
         return noFile.Message;
     }
 
+    if (!BenchComposition.HasModel(builder.Configuration)) return MessageText.Format(BenchUserText.NoModelChosen);
     if (BenchComposition.FindMissingKey(builder.Configuration) is not { } setting) return null;
     var noKey = new NoModelKeyHoles(setting);
     return MessageText.Format(BenchUserText.NoModelKey, noKey);

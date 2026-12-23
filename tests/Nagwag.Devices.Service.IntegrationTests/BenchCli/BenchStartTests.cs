@@ -134,6 +134,24 @@ public class BenchStartTests
         });
     }
 
+    /// <summary>
+    /// With the choice of a model left blank the program says that, and never asks for a key: no setting would hold it.
+    /// </summary>
+    [Test]
+    public async Task WithNoModelChosen_TheProgram_NamesTheSettingThatChoosesOne()
+    {
+        var start = Bench();
+        start.Environment["Llm__Profile"] = " ";
+
+        var written = await RunToItsStopAsync(start);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("No model is chosen: the setting Llm:Profile is blank."));
+            Assert.That(written, Does.Not.Contain("Anthropic key"), "the stop speaks alone");
+        });
+    }
+
     /// <summary>With no key the program names the setting, before it looks for an Eye.</summary>
     [Test]
     public async Task WithNoKey_TheProgram_NamesTheSetting()

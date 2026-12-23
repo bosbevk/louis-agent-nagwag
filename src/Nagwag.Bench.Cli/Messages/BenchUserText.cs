@@ -21,6 +21,14 @@ public enum BenchUserText
     QuestionNotQuoted,
 
     [Description("""
+        No model is chosen: the setting Llm:Profile is blank.
+
+        Take that blank away, wherever you set it, and the program uses the one in appsettings.json.
+        Or set it to the name of a profile of your own.
+        """)]
+    NoModelChosen,
+
+    [Description("""
         There is no Anthropic key: the setting {Setting} is missing or blank.
 
         Keep the key in your user secrets, outside the repository. From this folder:

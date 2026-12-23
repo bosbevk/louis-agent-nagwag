@@ -42,17 +42,19 @@ When something is wrong, the program tells you in plain words what to do and end
 asked by then, so it has cost nothing. It looks at your question first. If that came in as more than one word, it shows
 you how to type it with quotes. Then it looks for its settings file, because without that every other setting is
 missing too. Started from another folder, it names the `appsettings.json` it wanted and the folder it looked in. Next it
-looks for your Anthropic key, in the model profile the settings choose. If that is missing or blank, it names that very
-setting and the command that keeps it.
+looks at which model profile the settings choose. If you left that choice blank, it says so and never asks for a key,
+since no setting would hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank, it
+names that very setting and the command that keeps it.
 
 Last it asks the Eye for its tools. If no Eye answers, if you haven't accepted its tools yet, or if the settings name no
 Eye at all, you get the framework's own reason. Under it are the two commands above, and the one that accepts the tools,
 which section 5 explains. It never opens a chat without the Eye's tools. When the chat does open, its first line tells
 you which Eye you have, and section 6 is about that line.
 
-Those four stops are all it knows at the start. Anything else that goes wrong there, such as an address that isn't one,
-still ends in .NET's own error with its stack trace. The program can't say what to do about it, so it doesn't hide it.
-One more stop can come later, in the middle of a chat, when the Eye is no longer the same one. Section 6 tells that too.
+Those five stops are all it knows at the start. Anything else that goes wrong there, such as an address that isn't one
+or a profile that isn't there, still ends in .NET's own error with its stack trace. The program can't say what to do
+about it, so it doesn't hide it. One more stop can come later, in the middle of a chat, when the Eye is no longer the
+same one. Section 6 tells that too.
 
 The pretend Eye's sensors notice nothing, so it stays in Watching, the state it rests in. There it answers for its
 sensors and its warm places, and refuses a picture, a turn and a sentence, whatever you say yes to. That is the Eye
@@ -166,9 +168,10 @@ hold words the Eye wrote. When no Eye answers, the chat never opens, and you onl
 
 The line is on your screen, so the Eye doesn't get to write any of it. The answer is read into the contract's own
 records, and only the names those know are printed. One unknown word, a number in place of a name or a value that is
-missing, and the whole answer counts as unread. The read takes at most 5 seconds, follows no redirect, and gives up on
-a reply over 16 KB, where a true one is about 2 KB. As the last guard, the framework writes any character that doesn't
-show as its number.
+missing, and the whole answer counts as unread. One wrong word does get through: .NET adds up two names written as one,
+so "watching, detection" is read as `verification`, though the device service never writes that. The read takes at most 5
+seconds, follows no redirect, and gives up on a reply over 16 KB, where a true one is about 2 KB. As the last guard, the
+framework writes any character that doesn't show as its number.
 
 The line is true for the moment the chat opened, and it doesn't change when the Eye's state does. But you count on one
 part of it for as long as you chat: which parts are pretend. Close the pretend Eye, open the tunnel, and the same address
@@ -281,7 +284,7 @@ tokens arrive, in part N2.4.
 | File | What it is |
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, builds the host, asks which Eye this is, runs the chat with the Eye's tools, and gives the exit code |
-| `BenchComposition.cs` | The agent's parts, the one set of tools it is given, the Eye's address, and the setting of a key that is missing |
+| `BenchComposition.cs` | The agent's parts, the one set of tools it is given, the Eye's address, whether a model is chosen, and the setting of a key that is missing |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads and the clock |
 | `Opening/EyeHealthReader.cs` | Reads the Eye's health and makes the line that says which Eye this is |
 | `Opening/HealthRead.cs` | What one read brought, the health if there is one and its line, and whether two reads may be of the same Eye |
@@ -364,12 +367,12 @@ a test tells it to, ask it over the real connection. It holds the exact tools of
 left out, a lost Eye, and that the program waits longer than a picture may take.
 
 `BenchStartTests` starts the built program itself, as a process of its own, with something wrong: a question without its
-quotes, no settings file, no key, no Eye in the settings, no Eye at the address, or no accepted hash. Each time it holds
-that the program ends by itself with exit code 1, shows no stack trace and says the right words. For the Eye
-those are the two commands, letter for letter. For the hash they are the Eye's words, the hash and the command that
-accepts it. A program that forgot to name the `eye` tools would open a chat instead, and the test without an Eye would fail. None of them reads your secrets: they start the program outside
-Development, with a stand-in where a key is needed. None can reach a real model either, since the model's address is a
-closed port on the same machine.
+quotes, no settings file, no model chosen, no key, no Eye in the settings, no Eye at the address, or no accepted hash.
+Each time it holds that the program ends by itself with exit code 1, shows no stack trace and says the right words. For
+the Eye those are the two commands, letter for letter. For the hash they are the Eye's words, the hash and the command
+that accepts it. A program that forgot to name the `eye` tools would open a chat instead, and the test without an Eye
+would fail. None of them reads your secrets: they start the program outside Development, with a stand-in where a key is
+needed. None can reach a real model either, since the model's address is a closed port on the same machine.
 
 Three more start it with nothing wrong. One holds that the last thing it says before it asks for a question is which Eye
 this is. One waits for that question, swaps the Eye for another on the same port and types an order: the program ends and

@@ -25,6 +25,9 @@ public static class BenchComposition
     /// </summary>
     public static IReadOnlyList<string> Toolsets { get; } = [Eye];
 
+    /// <summary>Whether the settings choose a model. With none there is no profile to take a key from.</summary>
+    public static bool HasModel(IConfiguration settings) => CoreSettingsBinding.From(settings).Llm.Profile.Length > 0;
+
     /// <summary>
     /// The setting that should hold the key of the model the settings choose, when that is missing or blank; none when
     /// there is a key.
