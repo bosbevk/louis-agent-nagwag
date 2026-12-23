@@ -59,7 +59,8 @@ is. The pictures that have no source today are redrawn from one only when their 
 sweep.
 
 A `cards` row holds at most four cards, and three when a name in it passes about 22 letters, since the picture's width
-is fixed and names don't wrap. To render a picture to look at, on Louis's Windows machine, give Edge a headless
+is fixed and names don't wrap. Keep a card's text to file names, not paths, since a long path is one
+unbroken word and spills past its card. To render a picture to look at, on Louis's Windows machine, give Edge a headless
 screenshot with both paths in full:
 `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=1600,900 --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
 

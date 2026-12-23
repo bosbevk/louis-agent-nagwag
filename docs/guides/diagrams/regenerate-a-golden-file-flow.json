@@ -6,13 +6,13 @@
   "flow": {
     "direction": "down",
     "nodes": [
-      { "id": "change", "label": "Change a tool's\nwords on purpose", "icon": "code", "tone": "blue", "shape": "terminal" },
+      { "id": "change", "label": "Change what the\nmodel reads", "icon": "code", "tone": "blue", "shape": "terminal" },
       { "id": "fail", "label": "The golden test\nnames the first\nline that differs", "icon": "search", "tone": "green" },
       { "id": "write", "label": "Run the tests\nwith the variable\nset to 1", "icon": "terminal", "tone": "green" },
       { "id": "file", "label": "The golden file,\nwritten again", "icon": "file", "tone": "amber", "shape": "data" },
       { "id": "diff", "label": "The diff is\nwhat you meant?", "icon": "branch", "tone": "green", "shape": "decision" },
       { "id": "again", "label": "Run again with\nthe variable cleared", "icon": "checks", "tone": "green" },
-      { "id": "fix", "label": "Fix the code", "icon": "code", "tone": "green" },
+      { "id": "fix", "label": "Fix the change", "icon": "code", "tone": "green" },
       { "id": "commit", "label": "Commit the file\nwith the change", "icon": "branch", "tone": "blue", "shape": "terminal" }
     ],
     "edges": [

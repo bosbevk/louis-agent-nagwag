@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The bench's command line's tests, offline. Empty until the command line has its first code. -->
+  <!-- The bench's command line's tests, offline: who its agent is, and its voice held to a golden file. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Bench.Cli.Tests</RootNamespace>
   </PropertyGroup>

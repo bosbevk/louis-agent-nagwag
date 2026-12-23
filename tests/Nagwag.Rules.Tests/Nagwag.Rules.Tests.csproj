@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Devices.Drivers\Nagwag.Devices.Drivers.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Devices.Emulators\Nagwag.Devices.Emulators.csproj" />

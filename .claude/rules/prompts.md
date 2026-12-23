@@ -25,8 +25,11 @@ header and words follow `write-a-skill`.
   subagent or a lookup agent names its `metadata.level`, and a role may name its `metadata.toolsets`. The reader
   is strict: an unknown key, a name that isn't the file's, or a missing description refuses the file and says
   what to change. The framework's code reads Nagwag's prompts, so its reader is strict here too. The framework's
-  `PromptHeadersTests` holds it there; here its test waits for Nagwag's first prompt, since a test with nothing to
-  read would pass without checking anything, and until then a review checks it by hand.
+  `PromptHeadersTests` holds it there, and here `PromptHeaderTests`, in `tests/Nagwag.Rules.Tests`, reads every
+  prompt in `src/` with that reader. It fails on a prompt with no header, on one the reader refuses, and on a level
+  that isn't its folder's, so an agent's own voice names `agent` and a skill or a shared prompt names none.
+- **A prompt's example numbers differ from the numbers in its test cases**, so a model that copies the example is
+  seen.
 - **A changed prompt or tool text changes a golden file.** What the model reads is pinned. So regenerate the
   golden files, by running their tests with `LOUIS_UPDATE_GOLDEN=1`, and review their diff before the step is shown.
   In PowerShell, clear the variable after the run. The commands are in

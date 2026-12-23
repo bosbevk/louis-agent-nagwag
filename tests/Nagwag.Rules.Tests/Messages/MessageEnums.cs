@@ -1,5 +1,9 @@
 using DescriptionAttribute = System.ComponentModel.DescriptionAttribute;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+using LouisAgent.Abstractions.Logging;
+using LouisAgent.Abstractions.Messages;
 using Nagwag.Rules.Tests.Enums;
 
 namespace Nagwag.Rules.Tests.Messages;
@@ -10,8 +14,9 @@ namespace Nagwag.Rules.Tests.Messages;
 /// </summary>
 public static class MessageEnums
 {
-    /// <summary>The package whose message type an assembly must use for its enums to be held to the checks.</summary>
-    private const string MessagePackage = "LouisAgent.Abstractions";
+    /// <summary>The framework's types a message goes through: to name its holes, fill its template or log it.</summary>
+    private static readonly string[] MessageTypes =
+        [typeof(HolesAttribute).FullName!, typeof(MessageText).FullName!, typeof(MessageLogging).FullName!];
 
     /// <summary>The namespace segment a message enum's folder gives it.</summary>
     private const string MessagesSegment = "Messages";
@@ -24,8 +29,14 @@ public static class MessageEnums
         EnumToStringScan.FindSourceAssemblies().Select(Assembly.LoadFrom).ToList();
 
     /// <summary>Whether the assembly uses the framework's messages, so it is expected to hold message enums.</summary>
-    public static bool UsesMessages(Assembly assembly) =>
-        assembly.GetReferencedAssemblies().Any(name => name.Name == MessagePackage);
+    public static bool UsesMessages(string assemblyPath)
+    {
+        using var file = new PEReader(File.OpenRead(assemblyPath));
+        var metadata = file.GetMetadataReader();
+        return metadata.TypeReferences.Select(metadata.GetTypeReference)
+            .Select(type => $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}")
+            .Any(MessageTypes.Contains);
+    }
 
     /// <summary>The enums among these types that sit in a namespace with Messages as one of its segments.</summary>
     public static IReadOnlyList<Type> Pick(IEnumerable<Type> types) =>

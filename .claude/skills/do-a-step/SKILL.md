@@ -44,6 +44,8 @@ Capture this in the step's existing record without adding a reporting task.
   `FileSizeTests` and `FolderSizeTests` hold both once the step is built. A file or a folder the step would push
   over is a finding to put before the code, with where the new part could go instead, never found after the test
   passes.
+- **A project's first code.** Rules that skipped the project while it was empty now read it. As soon as
+  `Nagwag.Rules.Tests` references it, run those tests whole, right then, not at the step's end.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit, and `ProgramsTests` fails when they stop matching
   ([repo-map.md](../../rules/repo-map.md)).

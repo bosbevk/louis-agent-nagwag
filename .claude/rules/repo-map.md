@@ -3,9 +3,9 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams`, `Nagwag.Storage` and the four
-device projects, `Nagwag.Devices.Contract`, `Nagwag.Devices.Drivers`, `Nagwag.Devices.Emulators` and
-`Nagwag.Devices.Service`, are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
+Every project in `src/` is named for its namespace, and all but `Nagwag.Bench.Cli`, `Nagwag.DocDiagrams`,
+`Nagwag.Storage` and the four device projects, `Nagwag.Devices.Contract`, `Nagwag.Devices.Drivers`,
+`Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
 tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
 [the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag), and what each project is for is in [the building block view](../../docs/architecture/05-building-block-view.md).
 
@@ -116,7 +116,8 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
                                # or, given --docs <folder>, that folder's, as a plan's in
                                # the planning repository; its .Tests, the folder it draws
-src/Nagwag.Bench.Cli           # the bench's command line, a console tool: order the Eye in plain words (N1.1)
+src/Nagwag.Bench.Cli           # the bench's command line, a console tool: order the Eye in plain words (N1.1);
+                               # today who its agent is, BenchIdentity, and its voice, agents/bench/voice.md; no program yet
 tests/                         # one test project per project in src/, and Nagwag.Rules.Tests, the rules that read the
                                # whole repository, run whole on every step, over RepositoryFiles' walk from Nagwag.slnx,
                                # which skips bin, obj and any folder holding .git; today the storage's .Tests, its Linux

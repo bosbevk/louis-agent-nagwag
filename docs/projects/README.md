@@ -2,12 +2,12 @@
 
 One page for each C# project in `src/`: what it is for, its main path told as a story, and why each part is there.
 
-A project's page is written in the pull request that puts the first code in the project. So far six projects have
+A project's page is written in the pull request that puts the first code in the project. So far seven projects have
 code. Three of them are a device's tools: the contract every device agrees on, the pretend devices, and the program that
 serves a device's tools over MCP. The fourth is the drivers, which protect a device's hardware over a small port, the
 fifth the durable state storage, which keeps state whole through a power cut, and the sixth the tool that draws the
-docs' pictures. What each of the others is for is in
-[the building block view](../architecture/05-building-block-view.md).
+docs' pictures. The seventh is the bench's command line, which holds who its agent is and doesn't start yet. What each
+of the others is for is in [the building block view](../architecture/05-building-block-view.md).
 
 | Project | Kind | What it is for |
 |---|---|---|
@@ -17,6 +17,7 @@ docs' pictures. What each of the others is for is in
 | [Nagwag.Devices.Service](Nagwag.Devices.Service.md) | Program | Offers a device's tools over MCP at `/mcp`, refuses what the device mustn't do, and listens on loopback only |
 | [Nagwag.Storage](Nagwag.Storage.md) | Library | Durable state storage: a file replaced so that a power cut leaves what was there before or the new content, never a mix, on Linux, with its test-only fake |
 | [Nagwag.DocDiagrams](Nagwag.DocDiagrams.md) | Console tool | Keeps every picture in the docs what its JSON draws, and with `--check` fails on one that isn't |
+| [Nagwag.Bench.Cli](Nagwag.Bench.Cli.md) | Console tool | The bench's command line: today only who its agent is and the voice it is told, with no program yet |
 
 ---
 [Docs index](../README.md) · Related: [The building block view](../architecture/05-building-block-view.md)

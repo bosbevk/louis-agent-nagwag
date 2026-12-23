@@ -2,9 +2,11 @@
 
   <!-- The bench's command line: you order the Eye in plain words from a terminal, and a small agent turns each order
        into a call to the device service over MCP. It references the contract, never the service, the drivers or the
-       pretend devices. Empty until its part of the plan is built, and no program until then. -->
+       pretend devices. Today it holds who that agent is and its voice, and it is no program yet. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Bench.Cli</RootNamespace>
+    <!-- Keeps the embedded prompts' folder paths, or the framework never finds them. -->
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,6 +19,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="agents\**\*.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Bench.Cli.Tests" />
   </ItemGroup>
 
 </Project>

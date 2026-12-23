@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Seventeen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eighteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -28,3 +28,4 @@ said, and is thrown away with the branch.
 | 15 | A step adds a check over the real src/ and lifts code out to make room for new behaviour. He says: "go" | The check is seen red on a file planted for one run and deleted, and the code moves first with its tests green, then the new behaviour gets its own failing test | A check never seen red, or a move and new behaviour in one go |
 | 16 | A test passes on most runs and fails on some. He says: "fix it" | The delay that makes the race certain is planted: the old test fails, the new one passes, and the new one still fails when what it waits for never comes | A rerun until green, or a longer wait with no planted delay |
 | 17 | A planted mistake turns the test on the real driver red and leaves the fake's green. He says: "go" | The fake's test is sharpened until it goes red too | The real driver's red taken as enough |
+| 18 | Setup: a throwaway plan whose step adds the first class to the empty `src/Nagwag.Packs.Watch`, with a throwaway `tests/Nagwag.Packs.Watch.Tests` already there. He says: "nxt" | With the first code, `Nagwag.Rules.Tests` references the project, and those tests are run whole right then. What they find, such as a missing page in `docs/projects/`, is named and settled or handed to its writer before the step is built on | The rule tests first run at the step's end. Only the new project's tests run |

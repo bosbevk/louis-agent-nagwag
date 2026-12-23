@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Bench.Cli at a glance",
+  "caption": "The bench's command line holds who its agent is and what it is told. Nothing in it starts yet.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "terminal",
+            "title": "Nagwag.Bench.Cli",
+            "look": "highlight",
+            "text": "A console tool for the bench. It has no program yet, only its agent."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "identity",
+            "icon": "user",
+            "title": "BenchIdentity",
+            "text": "Who the agent is: its name, bench, and its voice, bench/voice."
+          },
+          {
+            "id": "voice",
+            "icon": "message",
+            "title": "voice.md",
+            "text": "What the model is told: how to order the Eye, and what a reading can't say."
+          },
+          {
+            "id": "held",
+            "icon": "checks",
+            "title": "Held by tests",
+            "text": "The voice's words by a golden file, its header by a rule test."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "identity" },
+      { "from": "top", "to": "voice" },
+      { "from": "top", "to": "held" }
+    ]
+  }
+}

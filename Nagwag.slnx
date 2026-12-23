@@ -269,6 +269,7 @@
     <File Path="docs/plans/nagwag-way-of-working.md" />
   </Folder>
   <Folder Name="/docs/projects/">
+    <File Path="docs/projects/Nagwag.Bench.Cli.md" />
     <File Path="docs/projects/Nagwag.Devices.Contract.md" />
     <File Path="docs/projects/Nagwag.Devices.Drivers.md" />
     <File Path="docs/projects/Nagwag.Devices.Emulators.md" />
