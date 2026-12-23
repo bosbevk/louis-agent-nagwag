@@ -20,9 +20,9 @@ Not built yet: today the Eye takes words, and its speaker is pretend. It limits 
 
 ## What it costs
 
-The Eye can't tell what is said. It can't check the words, the language, or whether the sound is speech at all. So another program on the main computer could play any sound within the Eye's limits. Louis was told this before saying yes. Louis asked "can the mcp not accept a voice file from the brain?", and heard that this is what the plan builds, and that the Eye then can't tell what is said.
+Once N1.7 has the Eye take sound, it can't tell what is said. It can't check the words, the language, or whether the sound is speech at all. So, until N2.4's tokens ([record 0007](0007-a-tool-call-carries-a-short-lived-token.md)), another program on the main computer could play any sound within the Eye's limits. Louis was told this before saying yes. Louis asked "can the mcp not accept a voice file from the brain?", and heard that this is what the plan builds, and that the Eye then can't tell what is said.
 
-Sending words is no longer enough to make the Eye speak: a caller has to make the sound first. A camera that can't reach the main computer has nothing new to say. A provider on the internet, such as Azure, receives the words it turns into sound.
+Sending words will then no longer be enough to make the Eye speak: a caller will have to make the sound first. A camera that can't reach the main computer has nothing new to say. A provider on the internet, such as Azure, receives the words it turns into sound.
 
 ## Links
 

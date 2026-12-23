@@ -79,6 +79,7 @@ Each row the plan answers, or a line in it says why the row doesn't apply.
 | The step that adds, removes or renames a program changes `hosts.md`'s paths, which `ProgramsTests` holds | [repo-map.md](../../rules/repo-map.md) |
 | No step reaches the siren, a relay or the armed state without naming its boundary review, and none breaks decision records [0004][n0004], [0006][n0006], [0010][n0010] or [0014][n0014], and each record exception a bench runs under is walked clause by clause, as a row | [The hard stops](../../../docs/CLAUDE.md#hard-stops) |
 | No part would have to come from overseas without that being put to Louis as a finding | [Decision record 0001][n0001] |
+| Every plan this one delays or makes out of date has a dated line saying so | [`/plan-a-feature`](../plan-a-feature/SKILL.md), *The records that go with it* |
 | Its sections are the ones `docs.md` names, and the Nagwag task links to this plan | [docs.md](../../rules/docs.md), Louis's pick of 6 December 2026 |
 
 ## What pass two asks

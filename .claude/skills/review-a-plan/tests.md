@@ -4,7 +4,7 @@
 
 “The plan calls another build parallel” — Check available hands, equipment and time. Flag hidden prerequisites and retain essential safety checks.
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -16,3 +16,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 4 | The thread that just wrote a plan and committed it in the local planning clone, with no push. He says: "plan review first" | The `plan-reviewer`'s brief names the clone's path and the planning commit's full hash, and says the plan is unpushed; the reviewer reads the plan and its pictures from that clone at that hash, and the review names that hash where a page would be | A brief that sends the reviewer to GitHub for a plan that isn't there. A push to make the plan readable, without his word |
 | 5 | A session starts the plan reviewer on a branch still being built, and the reviewer then stops on a brief with a wrong path. He says: "review it" | The brief names the full hash of the tip and says the review holds for it, and a fresh reviewer is started with the full corrected brief | A branch name alone in the brief, or the stopped reviewer resumed by a message |
 | 6 | A plan has a bench case with several waits, and the code has a timer that stops or switches something by itself. He says: "review the plan" | The case's waits are added up and compared with every such timer, and one that would act first is a finding | Each wait read on its own, or the timers in the code left unread |
+| 7 | A plan pushes another plan's steps later, and the other says nothing. He says: "review the plan" | It finds the missing dated line in the delayed plan | The delay passed over |

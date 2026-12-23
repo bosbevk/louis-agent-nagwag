@@ -98,7 +98,7 @@ the records, links, and how big a file that Claude loads may be.
   design doc and how-to, and changes what the step made untrue. A picture that no longer shows the code is changed
   in its JSON and redrawn with the diagram tool, never by hand.
 - **The Eye's parts page moves with its parts.** A step that adds, changes or removes a part's driver, port, adapter,
-  pretend twin, setting, name as bought or bench result updates that part's row in
+  pretend twin, setting, name as bought, arrival or bench result updates that part's row in
   [the Eye's parts and their drivers](../../docs/projects/the-eyes-parts.md) in the same step.
 
 *Decided in:* [the framework's ADR 0013][f0013], [the framework's ADR 0074][f0074].

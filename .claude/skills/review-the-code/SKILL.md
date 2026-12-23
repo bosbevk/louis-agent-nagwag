@@ -100,7 +100,9 @@ The rules are in the files step 4 reads, and the review quotes them from there. 
 A review that only reads misses what a test would say. Run 1 to 3 on the branch; 4 comes in the brief. Put each
 result in the review with its numbers. As the agent, you can't check a branch out, since your git only reads. So build
 and test from a copy of the reviewed commit's files, `Nagwag.slnx` at its root, in your own scratchpad folder, where a
-builder's edits in the checkout can't reach your result, and say in the review that you did.
+builder's edits in the checkout can't reach your result, and say in the review that you did. When the git guard
+refuses a checkout, make the copy with `cp -r` of each folder you name, by full paths, then hold it against
+`git ls-tree -r <sha>` for a file missing or extra.
 
 1. `dotnet build` of each project the change touched.
 2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which

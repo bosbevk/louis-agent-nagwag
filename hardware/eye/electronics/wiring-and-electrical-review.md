@@ -17,9 +17,9 @@ kept in [its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-an
 ## The whole Eye on one page
 
 This is a pin and power plan, not a drawn circuit. The Pi, the motion sensor and the radar are already
-here, and the camera, the sound and the motors are [ordered](order-list.md#ordered-for-the-bench). The rest is only proposed, in
-[the order list](order-list.md). Pins are given as GPIO numbers. "Not found" means no
-maker's figure was found, so it is measured on the bench.
+here, and the camera, the sound, the motors, their angle reader and converter, and the 24 V pack are
+[ordered](order-list.md#ordered-for-the-bench). The rest is only proposed, in [the order list](order-list.md). Pins are
+given as GPIO numbers. "Not found" means no maker's figure was found, so it is measured on the bench.
 
 | Part | Powered from | Most it draws | Pins on the Pi |
 | --- | --- | --- | --- |

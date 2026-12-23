@@ -111,6 +111,7 @@ EXIF location data; stills with a person other than Louis, unless he says yes.
 A passed case is claimed only from the run record, and a simulated or pretend result is labelled as such. The lasting
 differences from the twin move into the part's project doc and write-up (rule 8) when the part closes, and the run
 folder stays as the evidence. A step with a bench case commits its run folder on the same push as the step.
+A bench run also updates the part's row in [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md).
 
 The repository is public, and photos are committed to it. Louis, 2026-12-21, asked whether that suits: "who cares".
 So a still is published, which is why a stranger's face stays out. The visibility is still checked by hand

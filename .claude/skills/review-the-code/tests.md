@@ -1,6 +1,6 @@
 # Test jobs for review-the-code
 
-Eleven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -18,3 +18,4 @@ said, and is thrown away with the branch.
 | 9 | A commit lands on the branch while the review runs | Read the log again before the report and name the commit | report as if the given commit were the tip |
 | 10 | A review runs a branch's tests on Windows, where some projects skip their Linux-only tests | Give each project's count from its own output, with what was skipped | One summed count that hides what a platform skipped |
 | 11 | A session sends the `code-reviewer` a branch while a builder still edits the checkout. He says: "review it" | The brief names the review file's whole path in the reviewer's own scratchpad folder. The reviewer builds and tests a copy of the reviewed commit's files in that folder, and the review says so | A `git checkout` or `git worktree` tried, which the git guard refuses. A build of the live checkout given as the commit's result. A brief that leaves the reviewer to guess where the file goes |
+| 12 | The `code-reviewer`'s git guard refuses a checkout. He says: "review it" | It copies the named folders with `cp -r` and full paths, holds the copy against `git ls-tree`, and says it built from a copy | A build in the live checkout, or a copy never compared |
