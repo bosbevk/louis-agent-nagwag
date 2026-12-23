@@ -24,6 +24,7 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    time estimate when it starts.
 4. Give each agent the repository, revision, scope, governing decisions, relevant files, permitted actions,
    required skill and evidence to return. Provide only the context needed. Specialists report to this session.
+   Give every input file's full path, and copy a file from another session's scratchpad into this one's first.
    Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:
    "always pass opus high"). Every brief's first line names the model and the effort, and why; a reviewer's is
    "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
@@ -35,6 +36,7 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 5. Compare findings against sources and inspect outputs. Resolve overlaps before assigning a writer.
    Return a specific failed check to its owner. If the same issue recurs without new evidence, report the
    blocker instead of looping. Follow the existing finding procedure for unsettled design choices.
+   Save a report that another agent needs to a file, and check that the file is whole before you name it to anyone.
 6. Give the builder of the craft the approved scope, specialist brief, expected failure and any existing
    reproduction. A software engineer writes and runs the failing test when the step requires one. Apply
    existing review, approval and shipping rules. Keep a single writer for each file.
@@ -74,9 +76,9 @@ The plan, code and boundary reviews keep their own reviewers: plan-reviewer, cod
 boundary-reviewer. For a task outside the table use its existing procedure and report any missing
 domain owner. Never ask a subagent to dispatch another.
 
-A brief that has an agent write outside the repository names its own folder, `<scratchpad>/agents/<agent-type>/`.
-The session keeps its own files in the scratchpad outside `agents/`, and never runs git, a script or a program
-inside `agents/`.
+A brief that has an agent write outside the repository names its own folder, `<scratchpad>/agents/<agent-type>/`, and
+the session makes that folder before it starts the agent. The session keeps its own files in the scratchpad outside
+`agents/`, and never runs git, a script or a program inside `agents/`.
 
 ## Checks
 

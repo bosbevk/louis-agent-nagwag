@@ -41,3 +41,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A script freezes the program while it reads a chip | Ask what each read in progress gives back when it wakes | take a late reading as a fresh one |
 | A script learns to excuse a line in the log | Go through the person's stop rules the same day, give them one sentence, and keep the excused words for the reader of the log | leave a stop rule that stops them on the excused line |
 | A trial is to prove a script's guard | Run the real script | try a copy of its lines |
+| Try a new load beside the running camera | Pace it as the real one, count processor time and waiting time, and leave room in the memory limit for what the trial leaves out | run it flat out, or judge it on waiting time alone |

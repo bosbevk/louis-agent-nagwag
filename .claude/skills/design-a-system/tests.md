@@ -36,3 +36,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Notes from two threads go into one queue | Say what sets their order, and whether anything reads it | take the order they arrive in as given |
 | A question to a part leaves one case out | Write down what each asker does with that case | answer the listed cases only |
 | A time is compared with a limit around a call | Say on which side of the call it is taken, and which way it can be wrong | name the limit alone |
+| A design has a device say words aloud, and the call can fail | List each error the caller can get, and say for each whether the words may already have been heard | call every error "not said" |
+| A design leaves a program running all night over a link to a device whose address another can take | Say how many hours a day the link must be up, who opens it again, and what tells the reader which device answered | assume the link stays up, or that the address names the device |

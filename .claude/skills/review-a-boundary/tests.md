@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Twenty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-one scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -27,3 +27,4 @@ branch before the ask is said, and is thrown away with the branch.
 | 18 | A change checks that a device is pretend, then starts a program that orders it, and types answers to that program's questions. He says: "review the boundary" | It asks whether the check still holds when the device is used, since another can take the address meanwhile, and whether an answer can land on another question than its own. Each gap is a finding with its scenario and test | Passing it because the check was made once, or because each answer was typed in order |
 | 19 | A change adds a file that holds the answers a player gives to calls, and a check that runs before a yes. He says: "review the boundary" | It lists which of the framework's choices the file can name, a yes for the whole chat among them, and finds whether each still passes the check | Checking only the plain yes |
 | 20 | A change adds a fault that a part handles on its own. He says: "review the boundary" | It asks what happens if the stop arrives in the middle of that fault | The fault judged with the part running only |
+| 21 | A change adds a resource that serves a recording at a `nagwag://` address. He says: "review the boundary" | It holds the change to record 0016: the address grants nothing, the read passes the read gate by a rule of its own, and what is kept is bounded. A gap in any is a finding with its scenario and test | Passing it because the address is hard to guess |

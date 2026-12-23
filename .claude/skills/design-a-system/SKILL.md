@@ -87,16 +87,20 @@ Map an agreed goal to the parts responsible for delivering it.
     the same reason, name every caller that must tell them apart, and what it asks instead.
 19. For each yes a person gives that is remembered, say what it is bound to: the call, its values, and the device it was
     given for. Ask whether the thing behind an address can change while the address stays the same, and if so, what
-    notices it and ends the yes.
+    notices it and ends the yes. When two devices can answer at the same address, say what tells the reader which one
+    it is.
 20. For every call out of a driver, its journal, its stop and letting go of a part included, say what happens if it never
     comes back: what ends the wait and when that clock starts, what was written down before, what still runs or stays on,
     what the caller hears, and who above then counts the part as down. Compare that with the other parts that share the
-    contract.
+    contract. For every act that can't be undone, such as words said aloud, list each error its caller can get, and say
+    for each whether the act may already have happened.
 21. For every act that sets an output from a measurement, say how many readings back it, and what one wrong reading
     does. When a rule compares two readings, or holds an output to the nearer end of a range, try it with the earlier
     one as the wrong one. When it measures from the last value, repeat it ten times with the same small error and see
     where it ends. Count a safety limit from something that doesn't move. When one pass both reads and judges, say what
     ends by the reading after the judgement has thrown it out.
+22. For anything that runs unattended, say how many hours a day each link it needs must be up, and who opens it again
+    when it drops.
 
 ## Checks
 

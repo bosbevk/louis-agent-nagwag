@@ -47,7 +47,13 @@ Capture this in the step's existing record without adding a reporting task.
   over is a finding to put before the code, with where the new part could go instead, never found after the test
   passes.
 - **A project's first code.** Rules that skipped the project while it was empty now read it. As soon as
-  `Nagwag.Rules.Tests` references it, run those tests whole, right then, not at the step's end.
+  `Nagwag.Rules.Tests` references it, run those tests whole, right then, not at the step's end. The same commit
+  brings along what else counts or names the project, each part by its writer:
+  - the software engineer: the reference in `Nagwag.Rules.Tests`, the project's page in `docs/projects/` with its
+    pictures and its row in that folder's README, the test project's and the page's entries in `Nagwag.slnx`,
+    `src/README.md` and `tests/README.md`;
+  - the technical writer: [the repository map](../../rules/repo-map.md), and
+    [the building block view](../../../docs/architecture/05-building-block-view.md) with its picture.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit, and `ProgramsTests` fails when they stop matching
   ([repo-map.md](../../rules/repo-map.md)).

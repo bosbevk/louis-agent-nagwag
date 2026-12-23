@@ -38,8 +38,8 @@ that brings a test for one takes it off the list in the same commit.
 - No unit test starts a real camera or presence composition over the board's own hardware: `Composition:Camera` or
   `Composition:Presence` set to `Real` is run over it only on the Pi bench. The unit tests run the real drivers over the
   pretend camera hardware, lines and radar port.
-- Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
-  a doc, skill, rule or agent file by the technical writer.
+- Each `Nagwag.slnx` entry is added by whoever writes the file: a project, its page in `docs/projects/`, a hook or a CI
+  file by the software engineer, any other doc, a skill, a rule or an agent file by the technical writer.
 - A change under `.claude/hooks/` or `.claude/agents/`, or to a `.claude/settings*.json`, carries Louis's own word,
   never an owner's pick, since each changes what the guards enforce (rule 10 of `docs/CLAUDE.md`).
 - A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still

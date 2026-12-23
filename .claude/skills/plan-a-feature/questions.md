@@ -14,6 +14,8 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - Can a step reach the siren, a relay or the armed state? Then that step names its boundary review
   ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops), and decision records [0004][n0004], [0006][n0006],
   [0010][n0010] and [0014][n0014]).
+- Does the work run real hardware? Name the record's exception that covers this part's id and its hardware, such as one
+  of decision record [0004][n0004]'s. With none, write the words it needs, which wait for Louis's yes.
 - Does it need a part? Every part is printed at home or bought in South Africa, read on a South African shop's
   own page that day ([decision record 0001][n0001]). A part only an overseas shop has is a finding.
 - Does a motor work through gears? Then say whether each angle is the motor's or the part's.
@@ -22,9 +24,13 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - What does it change on the real device on the day it merges?
 - Which record sentences does it make true, and which "Not built yet" does it make untrue? Each sentence gets the step
   that makes it true, and that step lists each place in `docs/architecture/` and `.claude/` that makes the same claim.
+- Which words has Louis approved that no record holds yet? Look for them in the plans that wait to write them, and name
+  each one this plan clashes with.
 - Does a sentence say that something is let go? Look up who holds it, and give the step that makes the holder the test.
 - Does a case end "like another"? Read that other ending in full, and check that the step has all it needs.
 - Does it add a lock or a switch? Search the later plans for "anything else" rules that would fall under it.
+- Does Louis run a check by hand? Give him its exact command, already tried in a plain window: a new one, with nothing
+  set up in it by the session.
 - Does it buy something? Each buy says what the part is for, whether it is bought, and which order already holds it, so
   nothing is paid for twice. Prices and totals stay on the order list alone.
 - Does it change what a number in a log means? Then say whether earlier measurements that use it come first, or the log

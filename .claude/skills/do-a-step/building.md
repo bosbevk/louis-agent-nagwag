@@ -31,6 +31,12 @@ setting on and leaves MSBuild processes behind, so build first and start it with
 Write the shapes, the stubs and the tests first, and leave the red run for later. No body is filled in until its test
 has been seen red.
 
+Write the docs and the pictures' JSON too, and say in the hand-back that they describe the code as it will be after
+the green. Draw nothing until builds open, since drawing runs a program of ours.
+
+For a change to a skill or a rules file, count its lines and check its links by hand, and name the rule tests still to
+run: `SkillFilesTests`, `SkillPointerTests` and `InstructionFileSizeTests`.
+
 ## Scratch paths
 
 Write a scratch path out in full. The path guard refuses a shell variable in a path it has to judge.

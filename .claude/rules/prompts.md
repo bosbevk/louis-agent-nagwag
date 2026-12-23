@@ -1,5 +1,5 @@
 ---
-paths: ["src/**/agents/**/*.md", "src/**/skills/**/SKILL.md", "**/*ToolMessage.cs", "src/**/Tools/*.cs", "src/**/*Resource.cs"]
+paths: ["src/**/agents/**/*.md", "src/**/skills/**/SKILL.md", "**/*ToolMessage.cs", "src/**/Tools/*.cs", "src/**/*Tools.cs", "src/**/*Resource.cs"]
 ---
 
 # Prompts and tool texts: the how of every rule
@@ -24,6 +24,12 @@ header and words follow `write-a-skill`.
   message.
 - **A text the model reads names a role, never a person.**
 - **A setting's word that is also an English word goes in quotes.**
+- **A limit in a tool's description is a hole**, such as `{LargestPage}`, never a number typed by hand. This holds for a
+  tool of our agent's own, one a pack offers. Its class implements the framework's `IToolDescriptionValues`
+  explicitly, so the property isn't taken for a tool, and gives each hole its value from the limit itself.
+  **A parameter's description holds no hole and no limit**, since the framework fills only the method's. A hole left
+  there, or one with no value, reaches the model as it is written. Nothing fills the texts of the device service's MCP
+  tools, so a changed limit there is searched for in each tool's texts and changed in the same step.
 - **Every prompt opens with its header** ([the framework's ADR 0063][f0063]). `name` is the file's own name
   without `.md`. `description` says what it is and when it is loaded, in at most 1024 characters. A mode, a
   subagent or a lookup agent names its `metadata.level`, and a role may name its `metadata.toolsets`. The reader

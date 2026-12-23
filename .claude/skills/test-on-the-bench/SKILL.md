@@ -100,6 +100,8 @@ A bench script and its guards are code that can fail too, so they are tried befo
   rules the system's own supervisor can hold.
 - Never excuse a missing guard with the thing the case is there to prove. When a guard is left out of a case, list what
   else it wrote or timed, and say what does that now.
+- A new load tried beside a running part is paced as the real one will be. Count its processor time as well as its
+  waiting time, and leave room in the memory limit for what the trial leaves out.
 - When two programs start together, write down which must be ready first, by how much, and what shows it.
 - Before a script reads a part the driver also reads, find out whether they share a wire or a lock, and what a late
   answer does to the driver. For a chip several readers share, ask what each failed call may have left running, and what

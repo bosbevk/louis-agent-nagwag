@@ -165,11 +165,11 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
   texts, then `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word: CI checks it.
 - **After Rider's reformat, check raw-string literals** (a tool's `[Description]`, say): Rider re-indents them to
   their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it. Undo each one you didn't
-  change. Rider can also join attributes onto one line, or split one from its member. Check every `///` and `//` line
-  over 120 too, and run `LineLengthTests` alone as the quick check.
+  change. Rider can also join attributes onto one line, or split one from its member.
 - **A `//` or `///` line over 120 is wrapped by hand**, since Rider never wraps a comment, and where no Rider runs
-  every long line is. Run `LineLengthTests` before the full check too, as one character too long costs a whole run.
-  Counting a line in Git Bash, strip its `\r` first.
+  every long line is. Then run `LineLengthTests` alone, as one character too long costs a whole run. Without a build,
+  Git Bash names the same lines, CRLF or not:
+  `LC_ALL=C.UTF-8 awk '{sub(/\r$/,"")} length($0)>120&&!/https?:\/\//{print FILENAME":"FNR}' <files>`.
 - **A rename goes through Rider's rename refactoring**, never search and replace.
 - **In Rider, Rider's tools come first** for any job they cover, as
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) in `docs/CLAUDE.md` says.

@@ -46,8 +46,10 @@ Software steps need no hardware form.
    `-- --check` before the commit. Never an SVG edited by hand. On the last step, use [`/finish-a-feature`](../finish-a-feature/SKILL.md), or
    [`/fix-a-bug`](../fix-a-bug/SKILL.md) for a fix. The plan changes only under *Approved during the build*. New text goes in the doc of
    its type. A step that changes a part's driver, its port, adapter, pretend twin, setting, name as bought, arrival or
-   bench result updates that part's row in [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md). After a paid or bench run, search the
-   docs for what they say has or hasn't been tried, and change what the run made untrue.
+   bench result updates that part's row in [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md).
+   A step that adds a test class checks [tests/README.md](../../../tests/README.md), which says what each test project
+   holds. After a paid or bench run, search the docs for what they say has or hasn't been tried, and change what the
+   run made untrue.
 
    A word changed in many files, or a thing deleted, needs three more looks. Louis's quotes keep their words, and a
    string a test compares (a golden, a pinned name) changes only on purpose. A count of what was deleted is searched
@@ -63,14 +65,17 @@ Software steps need no hardware form.
       diff it returns, and put such a file back from git if it was formatted. It still gets steps 3 to 5;
    3. Rider's inspections on each (its file-problems or lint tool), instead of re-reading the file;
    4. the `//` and `///` lines over 120 wrapped by hand: Rider's formatter never wraps a comment (JetBrains issue
-      RSRP-225809), and where no Rider runs (a cloud session) every long line is wrapped by hand. Run
-      `LineLengthTests` alone straight after formatting, since the formatter leaves a long comment as it is;
+      RSRP-225809). Run `LineLengthTests` alone straight after formatting, since the formatter leaves a long comment
+      as it is;
    5. `dotnet format Nagwag.slnx --include <its .cs files>` once, last: it moves usings. Never a whole-solution
       `dotnet format` in a loop.
 
+   **Wherever Rider doesn't answer**, on Louis's PC as in a cloud thread, 2 and 3 fall away: wrap every long line by
+   hand, run `LineLengthTests` alone, then do 5, and say so when the step is shown.
+
    Only the files in the commit are formatted, whole; untouched files keep their old layout, never a big reformat of
-   its own. A build, test or format that can't run, because its tool is refused or missing, is said first when the
-   step is shown, in the tool's own words. The step isn't offered for commit until it has run, and no other shell
+   its own. Any other build, test or format that can't run, because its tool is refused or missing, is said first when
+   the step is shown, in the tool's own words. The step isn't offered for commit until it has run, and no other shell
    or tool is used to get round a refusal.
 5. **Show the step** before committing (Louis, 2026-10-28): the files it changes, the commit message (what changed and
    why) and the explanation (what it means, why this design, the test failing before the code and passing after),
@@ -156,8 +161,7 @@ change is rebuilt where Louis tests it, without being asked, and the step says w
 
 No Rider runs there, and what Louis tests by hand is on his PC, out of reach. So two parts change.
 
-- **Format** with `dotnet format Nagwag.slnx --include <its .cs files>` alone, and wrap every long line by hand
-  (item 4).
+- **Format** as item 4 says for wherever Rider doesn't answer.
 - **No rebuild.** When the step is shown, say what the change reaches, so Louis can rebuild it.
 
 ## An example
