@@ -86,7 +86,7 @@ public class SameRequestTests
         var script = new EvalConversation("the script", AimAngles.Home, [Pan, Tilt, Speak]);
 
         await new LiveBench(new ScriptedProvider(model)).RunAsync(eye,
-            (engine, _, stopping) => new EvalPlayer(engine, eye).PlayAsync(script, stopping));
+            (player, _, stopping) => player.PlayAsync(script, stopping));
 
         AssertPlayedOut(eye);
         Assert.That(_typed.FindDifferences(model.Requests), Is.Empty);
@@ -185,7 +185,8 @@ public class SameRequestTests
         var model = Scripted();
         var conversation = new EvalConversation("the script", AimAngles.Home, turns);
 
-        await runEngine(model, engine => new EvalPlayer(engine, eye).PlayAsync(conversation));
+        await runEngine(model,
+            engine => new EvalPlayer(engine, eye, () => Task.CompletedTask).PlayAsync(conversation));
 
         return (eye, model.Requests);
     }

@@ -15,8 +15,11 @@ public enum ChecksUserText
     [Description("""
         Say what to run. From the repository's root:
           dotnet run --project tests/Nagwag.Bench.Checks -- evals
+            plays one order ten times and counts how often it went right
+          dotnet run --project tests/Nagwag.Bench.Checks -- typed
+            types 25 lines into the real command line, once, and checks each
 
-        It asks the real model, so each run costs a little.
+        Both ask the real model, so each run costs a little.
         """)]
     HowToRun,
 
@@ -128,7 +131,7 @@ public enum ChecksUserText
 
     [Description("You stopped it.")] StoppedByHand,
 
-    [Description("What answers at {Address} doesn't say that all its parts are pretend, so it was asked nothing.")]
+    [Description("What answers at {Address} doesn't say that all its parts are pretend, so it gets no order.")]
     [Holes(typeof(NotPretendHoles))]
     NotPretend
 }

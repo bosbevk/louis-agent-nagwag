@@ -269,6 +269,29 @@ The whole run, with the model's own words, is kept as a file in `logs/evals/`, n
 The first run, on 23 December 2026 with Claude Haiku 5.5, met every fact in 10 of 10 plays and cost R0.06. That is one
 order, ten times, on a pretend Eye. It says nothing about other orders, a longer chat or the Eye on the bench.
 
+## Type 25 lines into the real program
+
+The eval talks to the agent and never starts the program you type into. A second command does. It types 25 lines into
+the real command line, once each, in one chat with the real model, and checks what came of every one. It needs your key
+and the Eye's hash, and port 5100 free. At the repository's root:
+
+```powershell
+dotnet run --project tests/Nagwag.Bench.Checks -- typed
+```
+
+A run costs about R0.12, which is an estimate. It has no spending limit of its own. What bounds it is the 25 lines and
+two minutes for each: a line that takes longer ends the run, and so does your Ctrl+C. It only runs on a pretend Eye,
+which it starts itself. It checks the Eye before the command line is started, and a second time once the chat is open,
+before anything is typed.
+
+The run also stops, and types nothing more, when an answer went to another question than its own. That can happen when
+the model writes words that look like a question or like the prompt. If the command line the run started won't end, the
+run names it by its process id, so you can end it yourself.
+
+A line that goes wrong is shown with what was wrong, and the run goes on.
+[The lines typed into the real program](../projects/Nagwag.Bench.Cli.md#the-lines-typed-into-the-real-program) says how
+each line is judged.
+
 ## The Eye on the bench
 
 [Start the Eye on the Pi](start-the-eye-on-the-pi.md) says how to start the Eye on the bench. It is reached through an

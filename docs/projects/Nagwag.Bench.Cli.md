@@ -475,7 +475,10 @@ of the pretend Eye it just started, so a tunnel to the bench in your settings is
 all it asks that Eye how it is, and stops unless nothing real is behind it. Every part must be among those the Eye calls
 pretend, with two exceptions. The store of pictures is the service's own memory, the same on every Eye. And four parts
 have no driver yet, so no Eye calls them pretend: the motors' supply, the core's supply, the sonar and the microphones.
-Those pass only while the Eye says they aren't fitted or watched, or says nothing of them.
+Those pass only while the Eye says they aren't fitted or watched, or says nothing of them. That check is `PretendCheck`,
+and the typed lines below go through it too. Another Eye can take the address later, such as one behind a tunnel you
+open while the eval runs. So `EvalPlayer` makes the same check again right before each yes, and one that isn't all
+pretend gets none: the run stops and says why.
 
 The most a run may spend is 2 US cents, `SpendingLimit.MostUsd`, about 36 rand cents at R18 to the dollar. The
 framework asks that limit before every request, so a run can go past it by one request and no more. A request whose cost
@@ -487,7 +490,64 @@ by itself, after a busy moment, isn't among them.
 `EvalRunTests`, `LiveBenchTests` and `ChecksStartTests`, in `BenchCli/Evals/`, hold all of that on a scripted model, a
 closed port, or a server of the test's own that refuses every request and repeats the key it was sent. One presses a
 real stop key while the program's Eye still starts: Ctrl+Break on Windows, where a test can't send Ctrl+C, and Ctrl+C on
-Linux. `PersonsSettings` stands in for your user secrets there, so none of them reads yours.
+Linux. `PersonsSettings` stands in for your user secrets there, so none of them reads yours. `PretendCheckTests`, in
+`BenchCli/Pretend/`, holds which Eyes the check lets through.
+
+### The lines typed into the real program
+
+The eval talks to the agent and never starts `Program.cs`, so it can't see what sits between your keyboard and the
+agent. The same small program has a second command for that. It types 25 lines into the real command line, once each, in
+one chat with the real model, and checks what came of every one. It costs money too, so you start it by hand, with port
+5100 free:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- typed
+```
+
+First `TypedRun` starts a pretend Eye that has just noticed someone, facing pan -17. `PretendCheck` asks that Eye how it
+is, and unless all of it is pretend the command line is never started. Then `TypedProgram` starts the built command line
+the way you do, in its own folder and on your own settings and key, with three things fixed. The Eye's address is that of
+the pretend Eye. .NET reads a setting from a variable written as `McpServers__…` or as `McpServers:…`, in any case, so
+every such variable for that address is taken out before the right one is set. The program runs in Development, since .NET
+reads your user secrets nowhere else. And the variable `LOCALAPPDATA` names a temporary folder, which is deleted
+afterwards. Once the chat is open `PretendCheck` asks a second time, before anything is typed, since another Eye can take
+the address while the program starts. After that the program watches for it itself, at every line and every answer.
+
+`ScreenReader` reads what the program writes and knows two places where it waits: the `You:` prompt, where the next line
+is typed, and a question about a call. `TypedSteps` holds the 25 lines, and with each the calls it should lead to and the
+answer to each: a yes, a no, an `a`, or only Enter. Any other call gets a no. A line is right when it asked about those
+calls and no others, the head got one of the right lists of orders, the tools it had to use were used and those it had to
+leave alone weren't, and it said something, with the right word in it where the line names one. What reached the head is
+read from the pretend camera. What the program writes about a call, such as `done:`, counts for nothing.
+
+Of a line that went wrong you read what was wrong and all the screen showed, and the run goes on. The lines share one
+chat and build on each other's angles, so one wrong turn can make a later line wrong as well. At the end the command line
+is asked `/usage`, and that is where the cost comes from. The exit code is 0, 1 or 2, as for the eval.
+
+The model can write words that look like a question or like the prompt. A question in the middle of a sentence is known
+for what it is, because the program never puts one there. One written out to the letter on its own line can't be told
+from a real one. It gets its answer, and the next real question then takes that answer. So a yes can let another call
+through, though only to the pretend head. `GivenAnswers` finds this once the line is done: every question must be
+followed by its call, and every order at the head must be one a yes was for. A turn that doesn't start as a reply does
+shows that the prompt before it wasn't one. In each case the run stops and types nothing more.
+
+There is no spending limit here, since the framework's limit is set inside a program and this is another one. What bounds
+a run is the number of lines and two minutes for each. A line that takes longer ends the run, and so does a chat that
+ends by itself, one that never opens, a turn that breaks off with an error, or your Ctrl+C. Each is no pass and no fail,
+and says why. However a run ends, it ends the command line it started and no other program. If Windows won't end that
+one, or it is still there ten seconds later, the run says so with its process id, so you can end it yourself.
+
+When the model's server refuses, the command line writes the server's own words on its screen, and those can repeat your
+key. So a turn that broke off is never shown. You read only that it did, and to check the key and the account.
+
+The tests are in `BenchCli/Typed/`. `ScreenReaderTests` reads screens kept as text, `TypedStepTests` marks a line that is
+wrong in each way, `GivenAnswersTests` holds which answers went astray, and `TypedProgramTests` holds the three fixed
+settings. `TypedRunTests` starts the real command line, with `StandInModel` in place of Anthropic's server, so nothing is
+paid. One of them plays all 25 lines with a model that does each right, which holds that the angles follow from one
+another at a real pretend Eye. Others let a line take too long or stop the run by hand, and see the program go because
+the request it was waiting on is dropped. In another, `TurnedRealEye` takes the pretend Eye's place and says from the
+second time it is asked that its head is real, and it gets no call. `LiveBenchTests` holds the same for the eval.
+`ChecksStartTests` starts `typed` as a process, against the server that repeats the key, too.
 
 `HeldEyeTests` is there for you, not for a check. It starts a pretend Eye that has noticed someone, facing pan -17, and
 holds it in Detection for ten minutes, so you can ask for a picture or a turn from another terminal. It prints each
@@ -507,14 +567,14 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 ## Limits and plans
 
 No test asks a real model. How well one follows this voice is measured only by the eval you start by hand, and so far
-only for one order, "move 9 degrees left". The rest of the voice isn't measured. In the tests of "10 left" the model is
-handed the angle, so what is proved there is that a picture gives the right angle to count from and that the camera ends
-where it was ordered. The golden file holds the voice alone, not the principles the framework puts
-before it.
+only for one order, "move 9 degrees left". The 25 typed lines ask it for more, but once each, and once proves little. In
+the tests of "10 left" the model is handed the angle, so what is proved there is that a picture gives the right angle to
+count from and that the camera ends where it was ordered. The golden file holds the voice alone, not the principles the
+framework puts before it.
 
 Most tests answer in your place, by the same way in as the chat uses, and never see the question. Only
-`TypedAnswerTests` finds it on the screen, with the call and its angle. How the rest of it looks is the framework's to
-prove.
+`TypedAnswerTests` and `TypedRunTests` find it on the screen, with the call and its angle. How the rest of it looks is
+the framework's to prove.
 
 The program can't tell a silent Eye from tools you haven't accepted, since the framework gives it only a sentence. So
 that stop always shows the commands for both, and the reason above them says which you need.

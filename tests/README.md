@@ -5,7 +5,8 @@ that starts a process or binds a real socket. Beside them are seven more: `Nagwa
 that read the whole repository and runs whole on every step, three shared test libraries, `Nagwag.Storage.Testing`,
 `Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the tests' own:
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
-utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model.
+utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model, or to type 25 lines
+into the real command line.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
@@ -524,9 +525,15 @@ difference is seen. `EvalRunTests` plays whole runs of ten on a scripted model: 
 a run stops, by itself or by a person's hand. `EvalPlayTests`, in `Evals/Records/`, holds that a play with a turn
 missing is refused. `LiveBenchTests` holds that the real eval's host takes its settings and key from the command line's
 own and orders only a pretend Eye, and `ChecksStartTests` starts the program as a process with something missing, against
-a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in there for a person's user secrets, so nobody's own are read. In `Eye/`, `PretendEyeTests`
-holds that the pretend Eye reads its own settings file, wherever it is started. `HeldEyeTests` is no check: it holds a
-pretend Eye for you to order by hand, and runs only when a filter picks it. A pretend Eye takes port 5100 too.
+a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in there for a
+person's user secrets, so nobody's own are read. In `Pretend/`, `PretendCheckTests` holds which Eyes count as all
+pretend. In `Typed/`, `TypedRunTests` has lines typed into the real command line, started as a process of its own, with
+`StandInModel` in place of the model's server, and holds that the program is ended with the run, or named when it can't
+be. `TypedProgramTests` holds how it is started, `TypedStepTests` how a line is marked, `GivenAnswersTests` how an answer
+that went astray is found, and `ScreenReaderTests` how its screen is read. In `Eye/`, `PretendEyeTests` holds that the
+pretend Eye reads its own settings file, wherever it is started, and `TurnedRealEye` is an Eye that takes its place and
+then says its head is real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and runs only
+when a filter picks it. A pretend Eye takes port 5100 too.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself: the pretend Eye,
 which is the device service on its own port with pretend parts that count what reaches them, the bench's own agent on a

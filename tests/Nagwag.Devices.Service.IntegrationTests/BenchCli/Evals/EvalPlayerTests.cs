@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Core.Agent;
 using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
@@ -208,7 +209,7 @@ public class EvalPlayerTests
 
         IReadOnlyList<PlayedTurn> turns = [];
         await BenchChat.RunEngineAsync(model,
-            async engine => turns = await new EvalPlayer(engine, eye).PlayAsync(both));
+            async engine => turns = await Player(engine, eye).PlayAsync(both));
 
         Assert.That(turns, Has.Count.EqualTo(2));
         Assert.Multiple(() =>
@@ -230,7 +231,7 @@ public class EvalPlayerTests
 
         await BenchChat.RunEngineAsync(model, engine =>
         {
-            var player = new EvalPlayer(engine, eye);
+            var player = Player(engine, eye);
             Assert.That(() => player.PlayAsync(MoveNineLeft.Conversation),
                 Throws.TypeOf<HttpRequestException>().With.Message.EqualTo("No such host is known."));
             return Task.CompletedTask;
@@ -246,7 +247,7 @@ public class EvalPlayerTests
 
         await BenchChat.RunEngineAsync(new ScriptedModel(), engine =>
         {
-            var player = new EvalPlayer(engine, eye);
+            var player = Player(engine, eye);
             Assert.That(() => player.PlayAsync(empty),
                 Throws.ArgumentException.With.Message.StartsWith(
                     "\"move 9 degrees left\" has no turns, so it would prove nothing."));
@@ -283,11 +284,14 @@ public class EvalPlayerTests
     {
         IReadOnlyList<PlayedTurn> turns = [];
         await BenchChat.RunEngineAsync(model, async engine =>
-            turns = await new EvalPlayer(engine, eye).PlayAsync(MoveNineLeft.Conversation));
+            turns = await Player(engine, eye).PlayAsync(MoveNineLeft.Conversation));
 
         var turn = turns.Single();
         return (turn, TurnFacts.Of(MoveNineLeft.Conversation.Turns.Single(), turn));
     }
+
+    /// <summary>A player whose yeses nothing holds back, since nobody takes this Eye's place.</summary>
+    private static EvalPlayer Player(AgentEngine engine, PretendEye eye) => new(engine, eye, () => Task.CompletedTask);
 
     /// <summary>The names of the facts that weren't met.</summary>
     private static IEnumerable<string> Unmet(IEnumerable<FactMark> marks) =>

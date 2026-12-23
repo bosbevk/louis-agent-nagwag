@@ -14,7 +14,12 @@ namespace Nagwag.Bench.Testing.Evals;
 /// Plays the person in a conversation with the bench's agent, on whichever model its engine has. He says yes only to
 /// the very call the conversation expects next, so a wrong angle never moves even the pretend head.
 /// </summary>
-public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
+/// <param name="engine">The agent he talks to.</param>
+/// <param name="eye">The Eye he watches.</param>
+/// <param name="beforeYes">
+/// Asked right before each yes, and it throws when that yes mustn't be given, such as when another Eye answers by then.
+/// </param>
+public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> beforeYes)
 {
     /// <summary>How many calls he answers in one turn before he gives up on a model that keeps asking.</summary>
     private const int MostAnswers = 10;
@@ -64,6 +69,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
                 var answered = new AnsweredCall(call.Call, AnswerTo(call, expected),
                     [.. eye.Camera.Orders.Skip(ordersBefore)], eye.Camera.Taken.Count - picturesBefore);
                 asked.Add(answered);
+                if (answered.Answer != ApprovalChoice.Rejected) await beforeYes();
                 Answer(chat, call, answered.Answer);
             }
 

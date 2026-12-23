@@ -47,6 +47,7 @@ public sealed class PretendEye : IAsyncDisposable
     private readonly PretendEventFlow _flow = new();
     private readonly bool _keepsItsOwnLights;
     private readonly DeviceHost _service;
+    private readonly CameraStates _states;
 
     /// <summary>An Eye put together and not started yet.</summary>
     private PretendEye(bool keepsItsOwnLights)
@@ -59,6 +60,7 @@ public sealed class PretendEye : IAsyncDisposable
             .WithPresenceSensor(_presence)
             .WithSpeaker(Speaker);
         _service = (keepsItsOwnLights ? fitted : fitted.WithInfraredLights(_ => Lights)).Build();
+        _states = _service.Services.GetRequiredService<CameraStates>();
     }
 
     /// <summary>Its camera.</summary>
@@ -73,8 +75,8 @@ public sealed class PretendEye : IAsyncDisposable
     /// <summary>Where it serves its tools, read from the port it really listens on.</summary>
     public Uri Address { get; private set; } = null!;
 
-    /// <summary>The state the camera is in now.</summary>
-    public OperatingState State => _service.Services.GetRequiredService<CameraStates>().Current;
+    /// <summary>The state the camera is in now; once the Eye has stopped, the last one it was in.</summary>
+    public OperatingState State => _states.Current;
 
     /// <summary>
     /// Starts an Eye and waits until it watches with every part checked. It fails when the port is taken, rather than

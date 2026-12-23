@@ -1,0 +1,192 @@
+using System.Collections.Concurrent;
+using System.ComponentModel;
+using System.Diagnostics;
+using LouisAgent.Core.Mcp;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Nagwag.Bench.Checks.Typed.Screen;
+using Nagwag.Bench.Cli;
+using Nagwag.Bench.Testing;
+
+namespace Nagwag.Bench.Checks.Typed;
+
+/// <summary>
+/// The bench's real command line, started for one chat with one pretend Eye. Letting it go ends that program and no
+/// other, or says that it couldn't.
+/// </summary>
+public sealed class TypedProgram : IAsyncDisposable
+{
+    /// <summary>What a person types to leave the chat.</summary>
+    private const string Exit = "exit";
+
+    /// <summary>How long the program may take to leave, to be gone, or to write a note it owes.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    private readonly ConcurrentQueue<string> _notes = [];
+    private readonly Process _program;
+    private readonly string _localFolder;
+    private readonly Action<Process> _kill;
+    private readonly Action<int> _tellStillRuns;
+
+    /// <summary>Starts it, with this folder for its own files.</summary>
+    private TypedProgram(Uri eye, string localFolder, Action<Process> kill, Action<int> tellStillRuns)
+    {
+        _localFolder = localFolder;
+        _kill = kill;
+        _tellStillRuns = tellStillRuns;
+        _program = new Process { StartInfo = Prepare(eye, localFolder) };
+        // Read as it comes, or the program would wait for ever once this pipe is full.
+        _program.ErrorDataReceived += (_, written) => Keep(written.Data);
+        _program.Start();
+        _program.BeginErrorReadLine();
+        Screen = new ScreenReader(_program.StandardOutput);
+    }
+
+    /// <summary>What a person reads the chat from.</summary>
+    public ScreenReader Screen { get; }
+
+    /// <summary>What it wrote beside the chat so far, its log among it.</summary>
+    public IReadOnlyList<string> Notes => [.. _notes];
+
+    /// <summary>Starts it on the Eye at this address, which must have been found pretend already.</summary>
+    /// <param name="eye">Where the Eye answers.</param>
+    /// <param name="kill">Ends the program when it doesn't leave by itself.</param>
+    /// <param name="tellStillRuns">Given the process id of a program that lives on after that.</param>
+    public static TypedProgram Start(Uri eye, Action<Process> kill, Action<int> tellStillRuns) =>
+        new(eye, Directory.CreateTempSubdirectory("nagwag-typed-").FullName, kill, tellStillRuns);
+
+    /// <summary>
+    /// How the program is started: as a person starts it, in its own folder and on their own settings, but always with
+    /// the Eye at this address, and with this folder in place of the one Windows gives a program for its own files.
+    /// </summary>
+    public static ProcessStartInfo Prepare(Uri eye, string localFolder)
+    {
+        var start = new ProcessStartInfo("dotnet", [BenchProgram.Assembly])
+        {
+            RedirectStandardError = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            WorkingDirectory = BenchProgram.Folder
+        };
+
+        var address = McpServersOptions.KeyOf(BenchComposition.Toolsets.Single(), nameof(McpServerOptions.Address));
+        Force(start, address, eye.ToString());
+        // The person's key is among their user secrets, which .NET reads only in Development.
+        Force(start, "DOTNET_ENVIRONMENT", Environments.Development);
+        Force(start, "LOCALAPPDATA", localFolder);
+        return start;
+    }
+
+    /// <summary>
+    /// Types this line and presses Enter. A program that is gone hears nothing, and the next look at its screen says
+    /// that it ended.
+    /// </summary>
+    public async Task TypeAsync(string line)
+    {
+        try
+        {
+            await _program.StandardInput.WriteLineAsync(line);
+            await _program.StandardInput.FlushAsync();
+        }
+        catch (IOException)
+        {
+            // Its end of the pipe is closed, so it is ending or gone.
+        }
+    }
+
+    /// <summary>
+    /// Whether it wrote these words beside the chat, after this many earlier notes. A note is written before the chat
+    /// goes on, but comes by another way, so it is given a moment.
+    /// </summary>
+    public async Task<bool> HasNotedAsync(string words, int after, CancellationToken cancellationToken)
+    {
+        var waited = Stopwatch.StartNew();
+        while (!Notes.Skip(after).Any(note => note.Contains(words, StringComparison.Ordinal)))
+        {
+            if (waited.Elapsed > Patience) return false;
+            await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken);
+        }
+
+        return true;
+    }
+
+    /// <summary>Leaves the chat as a person does, and gives the program a moment to end by itself.</summary>
+    public async Task LeaveAsync()
+    {
+        await TypeAsync(Exit);
+        await WaitUntilGoneAsync();
+    }
+
+    /// <summary>
+    /// Ends the program if it still runs, and gives it a moment to be gone and all it wrote a moment to be read.
+    /// </summary>
+    public async Task EndAsync()
+    {
+        try
+        {
+            // This program alone, never what it may have opened for the person.
+            if (!_program.HasExited) _kill(_program);
+        }
+        catch (Exception refused) when (refused is Win32Exception or InvalidOperationException)
+        {
+            // The system won't end it, or it ended by itself just now. Which of the two shows after the wait.
+        }
+
+        await WaitUntilGoneAsync();
+    }
+
+    /// <summary>
+    /// Ends the program, says so when it lives on, and throws the files away that it kept for itself.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        await EndAsync();
+        if (!_program.HasExited) _tellStillRuns(_program.Id);
+        _program.Dispose();
+        try
+        {
+            Directory.Delete(_localFolder, recursive: true);
+        }
+        catch (Exception left) when (left is IOException or UnauthorizedAccessException)
+        {
+            // Something still reads a file in it. It is a temporary folder, so the system clears it.
+        }
+    }
+
+    /// <summary>
+    /// Sets this for the started program alone, in place of every variable that .NET would read as the same setting:
+    /// with a colon or with two underscores between its parts, in any case.
+    /// </summary>
+    private static void Force(ProcessStartInfo start, string setting, string value)
+    {
+        List<string> held =
+        [
+            .. start.Environment.Keys.Where(name => name.Replace("__", ConfigurationPath.KeyDelimiter)
+                .Equals(setting, StringComparison.OrdinalIgnoreCase))
+        ];
+        foreach (var name in held)
+            start.Environment.Remove(name);
+        start.Environment[setting.Replace(ConfigurationPath.KeyDelimiter, "__")] = value;
+    }
+
+    /// <summary>Waits a moment for the program to be gone, and leaves it at that when it isn't.</summary>
+    private async Task WaitUntilGoneAsync()
+    {
+        using var patience = new CancellationTokenSource(Patience);
+        try
+        {
+            await _program.WaitForExitAsync(patience.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Whoever leaves the chat ends the program next, and whoever lets it go says when it lives on.
+        }
+    }
+
+    /// <summary>Keeps a line it wrote beside the chat.</summary>
+    private void Keep(string? note)
+    {
+        if (note is not null) _notes.Enqueue(note);
+    }
+}

@@ -9,8 +9,8 @@ Loaded when a file in a test project is read or edited: under `tests/`, which ho
 socket. Beside them are seven more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, three
 shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the
 tests' own, `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the
-camera's still utility, and `Nagwag.Bench.Checks`, which a person starts to play an eval with the real model. The C#
-rules in `csharp.md` apply to a test too.
+camera's still utility, and `Nagwag.Bench.Checks`, which a person starts to play an eval with the real model, or to type 25 lines into
+the real command line. The C# rules in `csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -74,6 +74,11 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   which message came and with what holes.
 - **A test of a program that reads user secrets points `APPDATA` at a temporary folder**, as `PersonsSettings` does,
   so a person's own are never read.
+- **A setting's variable has two forms**, `A__B` and `A:B`. A test or program that forces one on a child removes both.
+  It matches them in any case.
+- **On Windows .NET's own local-data folder ignores `LOCALAPPDATA`**, though user secrets do read `APPDATA`.
+- **A test that kills a process it didn't start** waits with `WaitForExit(timeout)` before it deletes that process's
+  files, since `WaitForExitAsync` can return before Windows lets go of them.
 
 ## Which tests run, and when
 

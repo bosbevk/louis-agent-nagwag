@@ -6,6 +6,7 @@ using LouisAgent.Core.Usage.Budgets;
 using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Stops;
+using Nagwag.Bench.Checks.Pretend;
 using NUnit.Framework;
 
 namespace Nagwag.Bench.Checks.Evals.Stops;

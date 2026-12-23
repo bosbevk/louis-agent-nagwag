@@ -62,7 +62,7 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
             stopping.ThrowIfCancellationRequested();
             IReadOnlyList<PlayedTurn> played = [];
             await using (var eye = await PretendEye.StartAsync())
-                await bench.RunAsync(eye, async (engine, context, ending) =>
+                await bench.RunAsync(eye, async (player, context, ending) =>
                 {
                     run = run with
                     {
@@ -74,7 +74,7 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
                     if (run.Plays.Count == 0) _report.TellStart(run);
 
                     using var _ = UsageScope.Begin(session: $"play-{run.Plays.Count + 1}", check: limit);
-                    played = await new EvalPlayer(engine, eye).PlayAsync(conversation, ending);
+                    played = await player.PlayAsync(conversation, ending);
                 }, stopping);
 
             run = run with { Plays = [.. run.Plays, EvalPlay.Of(conversation, played)] };
