@@ -1,46 +1,143 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
-using LouisAgent.Core.Agent.Toolsets;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 
 /// <summary>
-/// The bench's command line as a real process, started the way a person starts it, with no model to reach and no key
-/// of anyone's.
+/// The bench's command line as a real process, started the way a person starts it but with something missing. Each
+/// time it ends by itself and says in plain words what to do, with no model asked and no key of anyone's.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
 public class BenchStartTests
 {
+    /// <summary>Stands in for a person's key where the program has to get past looking for one.</summary>
+    private const string StandInKey = "no-real-key";
+
+    /// <summary>The setting a person keeps their key in.</summary>
+    private const string KeySetting = "Llm:Profiles:anthropic:ApiKey";
+
+    /// <summary>The same setting as a variable of the process.</summary>
+    private const string KeyVariable = "Llm__Profiles__anthropic__ApiKey";
+
+    /// <summary>The Eye's address as a variable of the process.</summary>
+    private const string EyeAddressVariable = "McpServers__Servers__eye__Address";
+
+    /// <summary>What a person types to start the pretend Eye.</summary>
+    private const string StartThePretendEye =
+        "dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard";
+
+    /// <summary>What a person types to reach the Eye on the bench.</summary>
+    private const string OpenTheTunnel =
+        "ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local";
+
+    /// <summary>What a person types to accept the tools' words.</summary>
+    private const string AcceptTheTools = "dotnet user-secrets set \"McpServers:Servers:eye:Hash\" \"<the hash>\"";
+
     /// <summary>The settings a machine may hold for a real run, by how their variables start.</summary>
     private static readonly string[] SettingPrefixes = ["Agent__", "Llm__", "McpServers__"];
 
-    /// <summary>How long the program may take to start, find no Eye and end.</summary>
+    /// <summary>How long the program may take to start, find what is missing and end.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
-    private string _logs = string.Empty;
+    private string _folder = string.Empty;
 
-    /// <summary>A folder of its own for the program's logs.</summary>
+    /// <summary>An empty folder of the test's own.</summary>
     [SetUp]
-    public void NameTheLogs() => _logs = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    public void MakeTheFolder() => _folder = Directory.CreateTempSubdirectory("bench-start-").FullName;
 
-    /// <summary>The logs go once the test is done.</summary>
+    /// <summary>The folder goes once the test is done, with any logs in it.</summary>
     [TearDown]
-    public void RemoveTheLogs()
+    public void RemoveTheFolder() => Directory.Delete(_folder, recursive: true);
+
+    /// <summary>
+    /// Started from another folder the program has no settings at all, so that is what it says, and never that a key
+    /// is missing too.
+    /// </summary>
+    [Test]
+    public async Task FromAnotherFolder_TheProgram_NamesTheFileItMisses_AndWhereItLooked()
     {
-        if (Directory.Exists(_logs))
-            Directory.Delete(_logs, recursive: true);
+        var start = Bench();
+        start.WorkingDirectory = _folder;
+
+        var written = await RunToItsStopAsync(start);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain($"There is no appsettings.json in {_folder},"));
+            Assert.That(written, Does.Not.Contain("ApiKey"));
+            Assert.That(written, Does.Not.Contain("Anthropic key"));
+        });
+    }
+
+    /// <summary>With no key the program names the setting, before it looks for an Eye.</summary>
+    [Test]
+    public async Task WithNoKey_TheProgram_NamesTheSetting()
+    {
+        var written = await RunToItsStopAsync(Bench());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain($"dotnet user-secrets set \"{KeySetting}\" \"<your key>\""));
+            Assert.That(written, Does.Not.Contain("The server eye"));
+        });
     }
 
     /// <summary>
-    /// With nothing at the Eye's address the program stops by itself, saying so. A program that didn't ask for the
-    /// Eye's tools by name would open a chat without them instead, and end well once its input closed.
+    /// With nothing at the Eye's address the program says so, and how to start an Eye or reach one. A program that
+    /// didn't ask for the Eye's tools by name would open a chat without them instead, and end well once its input
+    /// closed.
     /// </summary>
     [Test]
-    public async Task WithNoEyeToReach_TheProgram_Stops_BeforeAnyChat()
+    public async Task WithNoEyeToReach_TheProgram_SaysHowToReachOne()
     {
-        using var program = Process.Start(Bench($"http://127.0.0.1:{FreePort()}/mcp"))!;
+        var start = Bench();
+        start.Environment[KeyVariable] = StandInKey;
+
+        var written = await RunToItsStopAsync(start);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("The server eye hasn't answered since this host started"));
+            Assert.That(written, Does.Contain(StartThePretendEye));
+            Assert.That(written, Does.Contain(OpenTheTunnel));
+            Assert.That(written, Does.Not.Contain(StandInKey));
+        });
+    }
+
+    /// <summary>
+    /// With tools nobody has accepted yet, a person still sees what the Eye says of them and the hash that accepts
+    /// them, and now also what to type with it.
+    /// </summary>
+    [Test]
+    public async Task WithToolsNobodyAccepted_TheProgram_ShowsTheirWords_TheHash_AndHowToAcceptThem()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var start = Bench();
+        start.Environment[KeyVariable] = StandInKey;
+        // The address the program is committed with, where the pretend Eye now answers.
+        start.Environment.Remove(EyeAddressVariable);
+
+        var written = await RunToItsStopAsync(start);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("The server eye lists camera_set_pan, description, part 1 of 1: Turns"));
+            Assert.That(written, Does.Match("unavailable: .*:Hash isn't set.* set the key to [0-9a-f]{64} "));
+            Assert.That(written, Does.Contain(AcceptTheTools));
+            Assert.That(written, Does.Not.Contain(StandInKey));
+        });
+    }
+
+    /// <summary>
+    /// Runs the program until it ends by itself, holds that it failed without a stack trace, and gives back all it
+    /// wrote.
+    /// </summary>
+    private static async Task<string> RunToItsStopAsync(ProcessStartInfo start)
+    {
+        using var program = Process.Start(start)!;
         program.StandardInput.Close();
         var errors = program.StandardError.ReadToEndAsync();
         var output = program.StandardOutput.ReadToEndAsync();
@@ -59,17 +156,18 @@ public class BenchStartTests
         var written = $"{await output}{await errors}";
         Assert.Multiple(() =>
         {
-            Assert.That(program.ExitCode, Is.Not.Zero, written);
-            Assert.That(written, Does.Contain(nameof(ToolsetException)));
-            Assert.That(written, Does.Contain("The server eye hasn't answered since this host started"));
+            Assert.That(program.ExitCode, Is.EqualTo(1), written);
+            Assert.That(written, Does.Not.Contain("Unhandled exception"));
+            Assert.That(written, Does.Not.Contain("   at "));
         });
+        return written;
     }
 
     /// <summary>
-    /// The program started from its own folder with this address for the Eye, outside Development so it reads nobody's
-    /// secrets, and with none of the settings this machine may hold for a real run.
+    /// The program started from its own folder with nothing at the Eye's address and no key, outside Development so
+    /// it reads nobody's secrets, and with none of the settings this machine may hold for a real run.
     /// </summary>
-    private ProcessStartInfo Bench(string eyeAddress)
+    private ProcessStartInfo Bench()
     {
         var start = new ProcessStartInfo("dotnet")
         {
@@ -87,12 +185,12 @@ public class BenchStartTests
         foreach (var key in inherited)
             start.Environment.Remove(key);
 
+        var nowhere = $"http://127.0.0.1:{FreePort()}/mcp";
         start.Environment["DOTNET_ENVIRONMENT"] = "Production";
-        start.Environment["Agent__LogDirectory"] = _logs;
+        start.Environment["Agent__LogDirectory"] = Path.Combine(_folder, "logs");
         // The exchange rates' address is the closed one too, so the program asks nothing of the network.
-        start.Environment["Agent__RatesUrl"] = eyeAddress;
-        start.Environment["Llm__Profiles__anthropic__ApiKey"] = "no-real-key";
-        start.Environment["McpServers__Servers__eye__Address"] = eyeAddress;
+        start.Environment["Agent__RatesUrl"] = nowhere;
+        start.Environment[EyeAddressVariable] = nowhere;
         return start;
     }
 

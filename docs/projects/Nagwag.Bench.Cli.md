@@ -30,17 +30,32 @@ stops. What you type after `--` is only ever your question. `Program.cs` never h
 you type can change one.
 
 It needs an Eye to ask. The pretend one will do, started in another terminal with
-`dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard`. If no Eye answers, the program stops
-with an error before the chat opens, and it says that the server `eye` hasn't answered. It never opens a chat without
-the Eye's tools.
+`dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard`. The Eye on the bench is reached through
+an SSH tunnel to its Pi:
+`ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local`. Both answer on port
+5100, so only one of them can run at a time.
+
+When something is missing, the program tells you in plain words what to do and ends with exit code 1. No model has been
+asked by then, so it has cost nothing. It looks for its settings file first, because without that every other setting is
+missing too. Started from another folder, it names the `appsettings.json` it wanted and the folder it looked in. Next it
+looks for your Anthropic key. If that is missing or blank, it names the setting and the command that keeps it.
+
+Last it asks the Eye for its tools. If no Eye answers, or you haven't accepted its tools yet, you get the framework's
+own reason. Under it are the two commands above, and the one that accepts the tools, which section 5 explains. It never
+opens a chat without the Eye's tools.
+
+Those three stops are all it knows. Anything else that goes wrong at the start, such as an address that isn't one,
+still ends in .NET's own error with its stack trace. The program can't say what to do about it, so it doesn't hide it.
 
 The pretend Eye's sensors notice nothing, so it stays in Watching, the state it rests in. There it answers for its
 sensors and its warm places, and refuses a picture, a turn and a sentence, whatever you say yes to. That is the Eye
 working as it should, and section 7 tells more.
 
-The program itself is three lines, and all it knows about its parts sits in one place, `BenchComposition`. That names
-Claude as the model, a chat in the terminal, the Eye's tools over MCP, and who the agent is. MCP is the standard way a
-program offers tools to an agent. The tests build the agent from the same place, so what they prove is what you run.
+`Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
+where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
+`BenchComposition`. That names Claude as the model, a chat in the terminal, the Eye's tools over MCP, and who the agent
+is. MCP is the standard way a program offers tools to an agent. The tests build the agent from the same place, so what
+they prove is what you run.
 
 *Decided in:* [the framework's ADR 0137](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md).
 
@@ -94,15 +109,20 @@ The program also has to say that it wants the `eye` tools and no others. The fra
 nothing every set of tools it has, one that runs scripts among them. `BenchComposition.Toolsets` holds that one name.
 
 Then there is you. The model reads every word a server says about its tools, so the framework won't hand them over
-until a person has read those words. The first time you start the program with an Eye running, it stops. The log shows
-what the Eye says of each tool, and the error gives a hash, a short fingerprint of those words. When you're happy with
-them, you keep that hash on your own machine:
+until a person has read those words. The first time you start the program with an Eye running, it stops. The log lines
+on your screen show what the Eye says of each tool, and the reason under them gives a hash, a short fingerprint of
+those words. When you're happy with them, you keep that hash on your own machine:
 
 ```
 dotnet user-secrets set "McpServers:Servers:eye:Hash" "<the hash>"
 ```
 
 If the Eye's words change later, the hash no longer fits. The program stops again and you read them again.
+
+Those log lines are the only place where the Eye's own words reach your screen at a stop. The framework takes out their
+line breaks and writes any character that doesn't show as its number, so they can't pass for the program's words or
+drive the terminal. The reason under them holds none of the Eye's words. It is made of our own settings'
+names and a hash the framework worked out itself.
 
 ### 6. One question, there and back
 
@@ -168,8 +188,10 @@ on loopback only, the machine talking to itself, and the settings' address is `1
 
 | File | What it is |
 |---|---|
-| `Program.cs` | The start: it builds the host and runs the chat with the Eye's tools |
-| `BenchComposition.cs` | The agent's parts, and the one set of tools it is given |
+| `Program.cs` | The start: it looks for what is missing, builds the host, runs the chat with the Eye's tools, and gives the exit code |
+| `BenchComposition.cs` | The agent's parts, the one set of tools it is given, and whether the settings hold a key |
+| `Messages/BenchUserText.cs` | What the program says to you when there is no key, or the Eye's tools can't be used |
+| `Messages/Holes/EyeNotReadyHoles.cs` | The framework's reason, which fills the second of those texts |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and no packs |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
@@ -183,7 +205,12 @@ pretend devices. `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`, holds
 
 The committed settings hold no secret. Your Anthropic key and the tools' hash live in .NET's user secrets, a file in
 your own user profile, under the id `nagwag-bench-cli`. .NET reads that file only in the Development environment,
-which is why the launch profile sets it. The key goes in under `Llm:Profiles:anthropic:ApiKey`.
+which is why the launch profile sets it. The key goes in under `Llm:Profiles:anthropic:ApiKey`, from the program's own
+folder:
+
+```
+dotnet user-secrets set "Llm:Profiles:anthropic:ApiKey" "<your key>"
+```
 
 | Setting | Value | What it does |
 |---|---|---|
@@ -221,14 +248,20 @@ that two identities share one prompt source. `BenchVoiceSnapshotTests` reads the
 takes its header off with the framework's own reader, and compares it with `Identity/BenchVoiceSnapshot.md`.
 `BenchSettingsTests` reads the committed files. It holds that the Eye is the one server, on this machine, that every
 tool a device can serve is either allowed or left out with a reason, that no key or hash is committed, that the model
-has a price, and that the launch profile sets the environment alone.
+has a price, and that the launch profile sets the environment alone. `BenchCompositionTests` holds that a missing or
+blank key counts as none, and that the framework reads the same setting the same way.
 
 The way to the Eye is tested in `BenchCli/`, a folder of the device service's integration tests, since they already
 start a service on port 5100. `BenchReadsTests` starts a pretend Eye and has a scripted model, one that makes the call
 a test tells it to, ask it over the real connection. It holds the exact tools offered, the reads, the refusal, a tool
-left out, a lost Eye, and that the program waits longer than a picture may take. `BenchStartTests` starts the built
-program itself with nothing at the Eye's address, and holds that it ends with an exit code that isn't zero. A program
-that forgot to name the `eye` tools would open a chat instead, and that test would fail.
+left out, a lost Eye, and that the program waits longer than a picture may take.
+
+`BenchStartTests` starts the built program itself, as a process of its own, with something missing: the settings file,
+the key, the Eye, or the accepted hash. Each time it holds that the program ends by itself with exit code 1, shows no
+stack trace and says the right words. For the Eye those are the two commands, letter for letter. For the hash they are
+the Eye's words, the hash and the command that accepts it. A program that forgot to name the `eye` tools would open a
+chat instead, and the test without an Eye would fail. None of them reads your secrets: they start the program outside
+Development, with a stand-in where a key is needed.
 
 The acting tools have two files of their own, and both count what reached the pretend camera and the pretend speaker,
 never what an answer claims. `BenchOrdersTests` holds what becomes of one order: nothing before the yes and exactly
@@ -250,8 +283,11 @@ before it.
 The tests answer in your place, by the same way in as the chat uses. They don't read the question off the screen, so how
 it looks there is the framework's to prove.
 
-When the Eye doesn't answer, or its tools aren't accepted yet, the program stops with .NET's own error and its stack
-trace. The reason is in there, but you have to look for it. What comes next is in [the work log](../work-log.md).
+The program can't tell a silent Eye from tools you haven't accepted, since the framework gives it only a sentence. So
+that stop always shows the commands for both, and the reason above them says which you need.
+
+It looks for a key in the one place its committed settings use. If you add a model profile of your own and choose that,
+the program still wants a key under `anthropic`. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

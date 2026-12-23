@@ -1,6 +1,7 @@
 using LouisAgent.Core.Anthropic;
 using LouisAgent.Core.Hosting.Builder;
 using LouisAgent.Core.Mcp;
+using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Identity;
 
 namespace Nagwag.Bench.Cli;
@@ -17,6 +18,10 @@ public static class BenchComposition
     /// that names none gives its agent every toolset the framework has, one that runs scripts among them.
     /// </summary>
     public static IReadOnlyList<string> Toolsets { get; } = ["eye"];
+
+    /// <summary>Whether the settings hold a key to ask the model with; a blank one is none.</summary>
+    public static bool HasModelKey(IConfiguration settings) =>
+        !string.IsNullOrWhiteSpace(settings["Llm:Profiles:anthropic:ApiKey"]);
 
     /// <summary>Names the agent's parts on the framework's builder, which reads the settings as it is called.</summary>
     public static void Compose(LouisAgentBuilder agent) => agent
