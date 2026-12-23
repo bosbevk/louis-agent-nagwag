@@ -26,7 +26,8 @@ rest on.
 
 When words give a time, ask what counts it, from which moment, and everything that can make it longer. Words that lean
 on another exception name no end date of their own. For each question to Louis, ask whether a safe default makes it
-needless, or whether it can wait for a later part.
+needless, or whether it can wait for a later part. Give each block of words the one question it waits for, and never one
+block for two. A table on the page says which block goes in when.
 
 When a record neither allows nor forbids a thing, call it arguable, give the sentences on both sides and the exact
 words, and leave it to Louis.

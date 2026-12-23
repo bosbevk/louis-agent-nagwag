@@ -42,6 +42,7 @@ Map an agreed goal to the parts responsible for delivering it.
    every later plan that adds a value to it.
    When a setting that decides how long something is kept changes, say what happens to what is already there. For every
    delete of more than one thing, give the order, and say what a power cut leaves after each step.
+   For each folder, say who makes it, with which owner and rights, and check its path against the sister plans.
    For anything private, held in memory only too, say whether the system can write that memory to a disk, by swap or a
    crash copy. For a secret, list each library error that could quote it, also when it is pasted into the wrong setting
    or its file is damaged.
@@ -112,7 +113,13 @@ Map an agreed goal to the parts responsible for delivering it.
     For everything a device sends us to keep, say what bounds its size, its count and its time if that device lies, and
     whether it can push out what we already have. A cap on a reply needs a cap on each list inside it.
 24. For each guard, say what goes wrong without it in the part being built now. If nothing does, leave it out, and write
-    down which later part brings it back.
+    down which later part brings it back. For a guard that a later run takes out, answer what the end of
+    [`/review-a-boundary`'s lifecycle page](../review-a-boundary/lifecycle.md) asks, and for a secret a program shows,
+    say who else reads that screen.
+25. For each part added to a program, name every loop with a deadline that already runs there, and say whether the new
+    part takes its threads, its processor time or its pauses for cleaning memory.
+26. For each limit that rests on a measured number, name who measures it, who sets it, when it is measured again, and
+    what counts until then.
 
 ## Checks
 

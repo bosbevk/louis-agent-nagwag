@@ -47,9 +47,8 @@ and reported to Louis; only a hard stop, or a tool, an agent file or a hook chan
 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md); the model table follows its rule 3 and its model line under "The main session orchestrates".
 
 The agents are read-only and hand text back, and none dispatches another. Each is started with a model and an
-effort, and the model hook refuses a domain owner without both. The product manager fits the parts to the
-picks. The main session saves each draft word for word in the planning repository and records each pick with the
-date, Louis's in his words, and Louis reviews the plan before step 1.
+effort, and the model hook refuses a domain owner without both. The product manager fits the parts to the picks, and the
+main session saves each draft in the planning repository (stop 1).
 
 ## A draft that isn't yours, and a parent's extra parts
 
@@ -141,7 +140,8 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
    why.
 4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
    **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.
-5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md).
+5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md): about 250 words for a child,
+   one linking line for a parent.
 6. **Waiting for you.** What must be settled before step 1, or "Nothing waits". Each question says, in the same place,
    what a no means. A bench plan's first page and this section stand alone, every case on the verification page. An
    architect's open point is not his, and goes in its own *Open points for an architect* ([parents.md](parents.md)).

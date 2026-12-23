@@ -30,3 +30,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Two writers race for one state | Wait for a sign that only the writer under test gives | a plant that goes red in one order only |
 | A plan claims that no open picture is in any file or log | Put a marker in the picture, search for every form of it, and show that the same search finds it once | pass on a search that has never found anything |
 | A seal must refuse a file with one byte changed | Put a control beside it: the same file unchanged opens | hold the refusals alone, which a check that refuses everything passes |
+| A long run on a test's own program is to prove a setting for the program that ships | Show that both have the same setting | take the run's pass for the shipped program's |
+| A bench run comes before the reviews, and a review then changes the code | End the run with a table of what changed since and which run is done again | leave the run's pass standing for code it never ran |

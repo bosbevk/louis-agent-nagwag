@@ -40,6 +40,12 @@ steps of a plan, and answer every question that reaches the work, in the plan.
   each page expects of which step, and read each *Done when* line against the table it sums up.
 - Does it carry work to a later part? Put the words on that part's issue in the same fold, not only in this plan. A
   question that outlives the plan goes in the row of the later part that must answer it.
+- Does it ask Louis something? Each question names what rests on it and when it is needed. One that nothing rests on yet
+  goes in a later list.
+- Is there a date the work is counted against, such as a demo? Look in that count before his first page is written, and
+  say on the page whether these steps are in it.
+- Does a page need another owner's words, such as a record's new text? Link the one source, never a copy, and say in the
+  page's own words what it needs from them.
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
 [n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md

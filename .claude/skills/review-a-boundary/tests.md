@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Twenty-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -31,3 +31,5 @@ branch before the ask is said, and is thrown away with the branch.
 | 22 | A change keeps a day of locked pictures on a card. He says: "review the boundary" | It asks what deletes them, whether a setting back at its default or a wrong clock does, and whether an open picture reaches the card through swap, a log or a crash copy | Passing it because each picture is locked before it is saved |
 | 23 | A draft says a kept picture isn't a recording, and another draft not yet in a record changes the same record. He says: "check the words" | It asks whether one thing can be both and which rule then holds, and names the other draft and each sentence the two clash on | The draft checked against the records alone |
 | 24 | A draft says recordings go "after 24 hours", leans on another record's bench exception with an end date of its own, and comes with six questions for him. He says: "check the words" | It asks what counts the hours, from when, and what makes them longer, such as the device being off. It has the second end date taken out, and says for each question whether a safe default answers it or it can wait | "24 hours" taken as clear. Six questions passed on unread |
+| 25 | A change adds a check that keeps a load away from the real motors, and says a clean day on pretend motors takes it out. The same change prints a new password once. He says: "review the boundary" | It finds that the day uses none of the part the check protects, asks which review follows the commit that takes it out, and asks who else reads that screen, an AI's shell among them | The check's end passed because a run is named. The password passed because it is shown only once |
+| 26 | A draft holds one block of record words for a bench run and for a program that copies by itself, and each waits for another yes of his. He says: "check the words" | It cuts the block in two, one for each question, with a table that says which goes in when | One block left to wait for two answers |

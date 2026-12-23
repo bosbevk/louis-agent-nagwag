@@ -77,7 +77,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     the script itself, since a pasted copy of its lines proves only the copy.
 21. When a test hands a guard its parts, one case uses the guard as the program builds it, and is refused. Where two
     parts of one type are wired from two settings, one case crosses them. Set a setting the way its owner writes it,
-    since a command line and a JSON file don't hand over the same text.
+    since a command line and a JSON file don't hand over the same text. When a run proves a setting, show that the
+    program under test and the one that ships have the same one.
 22. When a script reads a sensor the driver also reads, give it every bad reading the driver's own reader refuses.
 23. When the twin and the driver share a conversion, write the expected raw value out in the test.
 24. A test that moves a fake clock waits until the code's whole round has ended, not only until it has read. Before a
@@ -113,7 +114,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 36. A trial that moves or changes something real names who puts it back if the script under test ends early, and ends
     by checking that it is back.
 37. Say what happens after a fail, so nobody repeats a test until it passes. A test meant to go red later names the
-    step that turns it red, and that step may do what the test asks.
+    step that turns it red, and that step may do what the test asks. A bench that comes before the reviews ends with a
+    table: what changed since, and which run is done again.
 38. When two owners' words are merged into one rule, each owner checks their tests against the merged words, since a
     merge can loosen a clause one draft held. Search the plans for a new case's name before you give it, and when a
     case moves to another file, check that each row saying "as in" still points at something that file can run.

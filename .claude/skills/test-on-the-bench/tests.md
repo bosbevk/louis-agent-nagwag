@@ -48,3 +48,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A long run needs pictures, and the real ones are to be deleted | Write down every size first, and say how near the made ones must come | delete them with only the average kept |
 | A run claims that no open picture is ever on the card | Check swap, the file behind it and crash copies, before and after | search the program's own folder only |
 | A case freezes a program to stand in for a card that doesn't answer | Say what the freeze does not reach, such as a write the system itself is stuck on | write that a dead card is proved |
+| A day's run is to show that a loop is never late, on pretend parts | Give each pretend part the real one's time on the same kind of thread, and write beside the pass how rare *n* clean tries show it to be, about 3 in *n* | write "never late", or let the pretend part answer at once |

@@ -38,7 +38,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    code too.
 3. **Follow the change across the layers**, in order (*The layers*). At each, ask the four questions of threat
    modelling: what are we working on, what can go wrong, what are we going to do about it, did we do a good job.
-4. **Look at what it leaves behind** (*The lifecycle*).
+4. **Look at what it leaves behind** ([lifecycle.md](lifecycle.md)).
 5. **Hold it to Nagwag's design** (*The second lens*).
 6. **Hold every list to its own parser.** A list of what is allowed or refused, such as a topic's writers or a
    tool's options, is checked against the broker or the tool as it runs, not its docs (*The list it keeps*).
@@ -72,6 +72,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | The siren's board and the armed state | Is every change one at a time, by a proven caller with the right, and saved whole (0010)? Do the keypad and the app still arm and disarm with the main board down, with nothing on their path through it (0011)? |
 | The siren and the relays | Does anything but the board's own checked code switch them (0014)? Is each output's limit held there (0004)? |
 | A device's key | Is a key or its check value anywhere in the repository, a log or a message (0008)? |
+| A secret shown once on a screen | Who else reads that screen? A shell that an AI runs is one |
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
 | A signal sent only once | Every path that can swallow it: a cancel, a timeout, a failed read, a dropped link, a catch. Is it settled inside the call, so no path loses it? |
 | A wall that moved inward | When a check moves from an outer part to an inner one, who may call the new chokepoint, and what holds that list: a wall test of its callers, or a check inside it? (N2.2.1.2.4's lights turn, whose callers nothing held) |
@@ -103,17 +104,8 @@ folder, before reading the change.
 
 ## The lifecycle
 
-Ask what each of these leaves: a power cut in the middle of a write, a restart, a dead or silent model, a board that
-hangs, and a first run cut off half way. Ask too whether a part's health ages when its background loop stops: a
-reading nobody refreshes must go stale, never stay healthy. Records [0009][n0009] and [0012][n0012] say what must
-hold: an event saved before it is answered and finished after a restart, a service that hangs ended and started
-again. "In doubt the siren sounds again" is a guard, and a doubt left silent weakens it. A guard that holds on a
-clean board and fails after a power cut is a finding.
-Ask of each fault whether it clears on evidence or only on a timer, and what if the stop arrives in the middle of it.
-For a watchdog ask three things: what shows it can see, what stops the thing it watches when the watchdog is gone, and
-how long that takes when the thing is slow to stop. For every way a script can end, name what runs its clean-up.
-For data kept for days, ask what deletes it, and whether a setting back at its default or a wrong clock does. Ask too
-whether an open copy reaches the disk through swap, a log or a crash copy.
+[lifecycle.md](lifecycle.md) has the questions, and every review reads it at step 4: a power cut, a restart or a silent
+model; a fault, a watchdog and a script's end; data kept for days; and a guard that is taken out later.
 
 ## The second lens
 
@@ -191,8 +183,6 @@ that reads the compose file and fails when a folder laid over holds a file `git 
   at `d4f13bda`, rewritten here
 
 [n0005]: ../../../docs/adr/0005-a-filter-in-code-then-the-agent-judges.md
-[n0009]: ../../../docs/adr/0009-an-event-is-written-down-before-it-is-answered.md
-[n0012]: ../../../docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md
 [n0013]: ../../../docs/adr/0013-no-port-is-opened-on-a-farm.md
 [n0015]: ../../../docs/adr/0015-the-framework-only-as-released-packages.md
 [n0020]: ../../../docs/adr/0020-each-craft-builds-its-own-files.md

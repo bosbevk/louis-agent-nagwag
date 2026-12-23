@@ -53,6 +53,8 @@ starts the run, where its logs live, how long it runs and what counts as a pass,
 reference: a stimulus the test caused or a second sensor that saw the same thing
 ([`/plan-verification`](../plan-verification/SKILL.md)). Where nothing can be counted against, the paragraph says so.
 
+A child's bench comes before its closing step, so the run's folder, and a last setting the run decides, are reviewed too.
+
 ## Where a decision's work goes
 
 When a decision touches several children, its work goes in the earliest child where its hazard first appears, and
@@ -69,7 +71,8 @@ so the plan must answer what the lock does to it.
 
 A step that can't start until another part's work lands, a record's words, a package or an owner's answer, is cut out
 as a child of its own, with that wait in its *Waits for* cell. Left inside its parent, it holds the whole parent open
-(N2.6's tenth step became N2.6.1).
+(N2.6's tenth step became N2.6.1). Waiting for a step of another plan means waiting for that plan's merge, and a child is
+cut where the waiting changes.
 
 ## Open points for an architect
 

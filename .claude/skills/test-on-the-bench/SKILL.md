@@ -61,6 +61,8 @@ In the order you meet the questions, from what the case does to how it is judged
   rework every mark that counts a change over that time.
 - Before you set a timing mark, work out how far luck alone moves the result, or the difference where two runs are
   compared. Take enough samples that the mark is at least twice that. Four times the samples about halve the luck.
+  For something that must never happen, *n* clean tries show only, with about 95% sureness, that it is rarer than 3 in
+  *n*. Write that number beside the pass.
 - In commands a person pastes, a line that may ask for a password is pasted alone, and a placeholder never stands in a
   command. A step that fails says what must stay as it is until Claude has looked.
 - Where a protection counts from an act, note the time before the act.
@@ -95,7 +97,8 @@ In the order you meet the questions, from what the case does to how it is judged
 A bench script and its guards are code that can fail too, so they are tried before they are trusted.
 
 - A stand-in behaves as the real thing is documented to, never as the script expects. It can also ignore a stop or give
-  no answer, so try both: a stop tried only on something that ends at once is half proved.
+  no answer, so try both: a stop tried only on something that ends at once is half proved. When a case times something,
+  give each pretend part the real one's time, on the same kind of thread.
 - A trial runs the real script, never a copy of its lines.
 - Run each safety trial once against the text without its mend, and see it fail. For each planted fault, say what it
   does not reach, so nobody reads the case as proof of that.
