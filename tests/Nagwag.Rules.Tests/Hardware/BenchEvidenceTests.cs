@@ -19,6 +19,11 @@ public sealed class BenchEvidenceTests
         "tests/Nagwag.Devices.Drivers.IntegrationTests/Bench/Measurements/BenchMeasurements.cs";
 
     private const string UnreadableHeader = "a header in a shape this test can't read";
+    private const string VitalsFolder = "tests/Nagwag.Devices.Drivers.IntegrationTests/Bench/Vitals/";
+
+    private const string CaseRow = "c1,1,2026-12-21T10:30:05Z,pir,s,3,4,1,Passed\n";
+    private const string VitalsRow = "pi-vitals,0,2026-12-21T10:31:00Z,cpu-thermal readings,count,12,12,0,\n";
+    private const string EndRow = "pi-vitals,1,2026-12-21T10:31:02Z,vitals ended,count,12,12,0,\n";
 
     private const string Bad = "2026-12-22-bad";
     private const string RadarLabel = "Real radar our driver ran over";
@@ -77,13 +82,15 @@ public sealed class BenchEvidenceTests
             Directory.EnumerateDirectories(Path.Combine(RepositoryFiles.FindRoot(), "hardware/eye/bench")),
             Is.Not.Empty);
 
-    /// <summary>A good run, with its index beside it and a measurements file, passes.</summary>
-    [Test]
-    public void AGoodRunWithAnIndexAndMeasurements_Passes()
+    /// <summary>
+    /// A good run, with its index beside it and a measurements file, passes, whether or not it kept the Pi's vitals.
+    /// </summary>
+    [TestCase(CaseRow)]
+    [TestCase($"{VitalsRow}{CaseRow}{EndRow}")]
+    public void AGoodRunWithAnIndexAndMeasurements_Passes(string rows)
     {
         File.WriteAllText(Path.Combine(_base, Bench, "README.md"), "index");
-        WriteTo(Good, "measurements.csv",
-            $"{BenchEvidenceRules.MeasurementsHeader}\nc1,1,2026-12-21T10:30:05Z,pir,s,3,4,1,Passed\n");
+        WriteTo(Good, "measurements.csv", $"{BenchEvidenceRules.MeasurementsHeader}\n{rows}");
         WriteTo(Good, "logs/service.log.gz", "x");
         File.AppendAllText(Path.Combine(_base, Bench, Good, "README.md"), "\n`logs/service.log.gz`");
 
@@ -253,16 +260,11 @@ public sealed class BenchEvidenceTests
     [TestCase("")]
     public void AVerdictThatIsNotOneOfTheFour_IsNamed(string verdict)
     {
-        PlantRun("2026-12-22-bad",
+        PlantRun(Bad,
             GoodReadme.Replace("| C3 | soak | a day | not done | none | Not run |",
                 $"| C3 | soak | a day | not done | none | {verdict} |"));
 
-        Assert.That(
-            BenchEvidenceRules.Find(_base),
-            Is.EqualTo(new[]
-            {
-                $"{Bench}2026-12-22-bad/README.md: case C3 verdict '{verdict}' is not one of the four"
-            }));
+        AssertOnlyBadIsNamed($"case C3 verdict '{verdict}' is not one of the four");
     }
 
     /// <summary>A Passed row with no evidence file, or one that is not there, is named.</summary>
@@ -402,13 +404,39 @@ public sealed class BenchEvidenceTests
     [TestCase("c1,2,2026-12-21T10:30:06Z,pir,s,3,4,1,", "its last row is cut short")]
     public void AMeasurementsFileWithATornRow_IsNamed(string torn, string defect)
     {
-        PlantRun("2026-12-22-torn");
-        WriteTo("2026-12-22-torn", "measurements.csv",
-            $"{BenchEvidenceRules.MeasurementsHeader}\nc1,1,2026-12-21T10:30:05Z,pir,s,3,4,1,Passed\n{torn}");
+        PlantRun(Bad);
+        WriteTo(Bad, "measurements.csv", $"{BenchEvidenceRules.MeasurementsHeader}\n{CaseRow}{torn}");
+
+        AssertOnlyBadIsNamed(defect, "measurements.csv");
+    }
+
+    /// <summary>
+    /// A run that began to follow the Pi's vitals and doesn't end by saying they ended is named, whether they stopped
+    /// before it or a case's row came after.
+    /// </summary>
+    [TestCase($"{CaseRow}{VitalsRow}")]
+    [TestCase($"{VitalsRow}{EndRow}{CaseRow}")]
+    public void ARunWhoseVitalsStoppedEarly_IsNamed(string rows)
+    {
+        PlantRun(Bad);
+        WriteTo(Bad, "measurements.csv", $"{BenchEvidenceRules.MeasurementsHeader}\n{rows}");
+
+        AssertOnlyBadIsNamed("has pi-vitals rows, and its last row isn't 'vitals ended'", "measurements.csv");
+    }
+
+    /// <summary>
+    /// The sampler files its rows, and names its last one, in the very words this rule looks for. A new name on one
+    /// side alone would switch the rule off, or name every good run.
+    /// </summary>
+    [Test]
+    public void TheVitalsSampler_WritesTheNamesTheRuleLooksFor()
+    {
+        string root = RepositoryFiles.FindRoot();
 
         Assert.That(
-            BenchEvidenceRules.Find(_base),
-            Is.EqualTo(new[] { $"{Bench}2026-12-22-torn/measurements.csv: {defect}" }));
+            (ReadConstant(root, $"{VitalsFolder}PiVitalsSampler.cs", "CaseId"),
+                ReadWireName(root, $"{VitalsFolder}VitalsInstrument.cs", "Ended")),
+            Is.EqualTo((BenchEvidenceRules.VitalsCaseId, BenchEvidenceRules.VitalsEnded)));
     }
 
     /// <summary>The bench's own writer starts its file with the very line this rule asks for.</summary>
@@ -434,22 +462,37 @@ public sealed class BenchEvidenceTests
     }
 
     /// <summary>The writer's header under this root, or that it can't be read.</summary>
-    private static string ReadWriterHeader(string root)
+    private static string ReadWriterHeader(string root) => ReadConstant(root, WriterFile, "Header") ?? UnreadableHeader;
+
+    /// <summary>The text of the constant of this name in a file, or none where it isn't one plain string.</summary>
+    private static string? ReadConstant(string root, string path, string name)
     {
-        var writer = CSharpFiles.In(root).Single(file => file.Path == WriterFile);
-        var constants = writer.Root.DescendantNodes().OfType<FieldDeclarationSyntax>()
+        var constants = ReadTree(root, path).OfType<FieldDeclarationSyntax>()
             .Where(field => field.Modifiers.Any(SyntaxKind.ConstKeyword))
             .SelectMany(field => field.Declaration.Variables);
-        var header = constants.SingleOrDefault(constant => constant.Identifier.ValueText == "Header");
+        var constant = constants.SingleOrDefault(constant => constant.Identifier.ValueText == name);
 
-        return header?.Initializer is { } written
-            ? BenchGateProofTests.ReadText(written.Value) ?? UnreadableHeader
-            : UnreadableHeader;
+        return constant?.Initializer is { } written ? BenchGateProofTests.ReadText(written.Value) : null;
     }
 
-    /// <summary>The bad run's README has this one defect, and nothing else in the tree has any.</summary>
-    private void AssertOnlyBadIsNamed(string defect) =>
-        Assert.That(BenchEvidenceRules.Find(_base), Is.EqualTo(new[] { $"{Bench}{Bad}/README.md: {defect}" }));
+    /// <summary>The wire name of this member of the enum in a file, or none where it isn't one plain string.</summary>
+    private static string? ReadWireName(string root, string path, string member)
+    {
+        var wireName = ReadTree(root, path).OfType<EnumMemberDeclarationSyntax>()
+            .Where(candidate => candidate.Identifier.ValueText == member)
+            .SelectMany(found => found.DescendantNodes().OfType<AttributeSyntax>())
+            .SingleOrDefault(attribute => attribute.Name.ToString() == "WireName");
+
+        return wireName?.ArgumentList?.Arguments is [var only] ? BenchGateProofTests.ReadText(only.Expression) : null;
+    }
+
+    /// <summary>All that stands in one C# file of the tree under this root.</summary>
+    private static IEnumerable<SyntaxNode> ReadTree(string root, string path) =>
+        CSharpFiles.In(root).Single(file => file.Path == path).Root.DescendantNodes();
+
+    /// <summary>This file of the bad run has this one defect, and nothing else in the tree has any.</summary>
+    private void AssertOnlyBadIsNamed(string defect, string file = "README.md") =>
+        Assert.That(BenchEvidenceRules.Find(_base), Is.EqualTo(new[] { $"{Bench}{Bad}/{file}: {defect}" }));
 
     /// <summary>The rows of a run over the LD2410C, with this one saying something else.</summary>
     private static string SayInLiveRadar(string label, string said)

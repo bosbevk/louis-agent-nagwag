@@ -786,7 +786,9 @@ The very last row is `vitals ended`, with the temperature readings the whole run
 got as *observed*. What can't be read is left empty, but a row that can't be written ends the sampler, and then that
 last row is never written. The run's end throws the error too, but NUnit only prints `TearDown failed`, still says
 `Passed!` and exits with 0. So **look at the file's last line after a run**: if it doesn't say `vitals ended`, the
-vitals stopped early.
+vitals stopped early. `BenchEvidenceTests` looks too, in every run's folder under `hardware/`: it names a
+`measurements.csv` that has any `pi-vitals` row and another last row than `vitals ended`. A file with no such row owes
+nothing. The rule keeps its own copy of both names, and a test reads the sampler's code to hold them equal.
 
 The tests of all this need no Pi: they run over a pretend tree of the kernel's files, with a clock they move themselves.
 All but one run on Windows too. `AWatchedProcess_IsFoundByItsExe_NeverByItsComm` makes a symbolic link, so it runs only

@@ -11,6 +11,12 @@ internal static class BenchEvidenceRules
     /// <summary>The exact first line of a run's measurements.csv.</summary>
     public const string MeasurementsHeader = "case_id,repeat,utc,instrument,unit,expected,observed,deviation,verdict";
 
+    /// <summary>What the rows of the Pi's own heat and memory are filed under.</summary>
+    public const string VitalsCaseId = "pi-vitals";
+
+    /// <summary>The instrument of the row that ends a run whose vitals were all kept.</summary>
+    public const string VitalsEnded = "vitals ended";
+
     /// <summary>The verdict of a case that met its acceptance.</summary>
     public const string Passed = "Passed";
 
@@ -239,7 +245,10 @@ internal static class BenchEvidenceRules
         new[] { run, Path.Combine(run, "photos"), Path.Combine(run, "logs") }
             .Any(folder => File.Exists(Path.Combine(folder, named)));
 
-    /// <summary>The header must be exact, every row whole with a utc that ends in Z, and the last line ended.</summary>
+    /// <summary>
+    /// The header must be exact, every row whole with a utc that ends in Z, and the last line ended. A run that began
+    /// to follow the Pi's vitals says at its end that they ended.
+    /// </summary>
     private static IEnumerable<string> CheckMeasurements(string root, string run)
     {
         string csv = Path.Combine(run, MeasurementsName);
@@ -249,12 +258,21 @@ internal static class BenchEvidenceRules
         string text = File.ReadAllText(csv);
         string[] lines = text.Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
         if (lines[0] != MeasurementsHeader) yield return $"{at}: header is not {MeasurementsHeader}";
-        foreach (var (line, index) in lines.Skip(1).Select((l, i) => (l, i + 2)).Where(p => p.l.Length > 0))
-            if (FindRowDefect(line.Split(',')) is { } defect)
-                yield return $"{at}: row {index} {defect}";
+
+        var rows = lines.Skip(1).Select((line, i) => (Cells: line.Split(','), Number: i + 2, IsEmpty: line.Length == 0))
+            .Where(row => !row.IsEmpty)
+            .ToList();
+        foreach (var row in rows)
+            if (FindRowDefect(row.Cells) is { } defect)
+                yield return $"{at}: row {row.Number} {defect}";
 
         // Every whole row ends its line, so a file that doesn't was cut off while its last one was written.
         if (!text.EndsWith('\n')) yield return $"{at}: its last row is cut short";
+
+        // The vitals write their last row after the last test, so with any other at the end they stopped before it.
+        bool followsThePi = rows.Any(row => row.Cells[0] == VitalsCaseId);
+        if (followsThePi && rows[^1].Cells is not [_, _, _, VitalsEnded, ..])
+            yield return $"{at}: has {VitalsCaseId} rows, and its last row isn't '{VitalsEnded}'";
     }
 
     /// <summary>What is wrong with one row of the measurements, or nothing.</summary>
