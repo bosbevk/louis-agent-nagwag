@@ -241,16 +241,17 @@ internal sealed class HeadTurn(
             _trims[axis]);
     }
 
-    /// <summary>
-    /// The note's own code for a turn the head's own state ended for this reason. A turn that missed its aim or ran
-    /// out of time says so itself, since a probe that can't be read gives the same reasons.
-    /// </summary>
+    /// <summary>The note's own code for a turn the head's own state ended for this reason.</summary>
     private HeadFinding FindingOf(PartReason reason) => reason switch
     {
         PartReason.OverCurrent => HeadFinding.TurnStalled,
         PartReason.PositionLost => HeadFinding.TurnLostThePosition,
         PartReason.ProtectionLockout when state.IsStopped => HeadFinding.TurnStopped,
         PartReason.ProtectionLockout => HeadFinding.TurnLockedOut,
+        PartReason.Overheated => HeadFinding.TurnTooWarm,
+
+        // Only a probe gives these here: a turn that missed or ran out of time brings its own code.
+        PartReason.NoResponse or PartReason.BadReadings => HeadFinding.TurnWarmthUnknown,
 
         // Never a throw, since this runs in the loop.
         _ => HeadFinding.TurnFaulted

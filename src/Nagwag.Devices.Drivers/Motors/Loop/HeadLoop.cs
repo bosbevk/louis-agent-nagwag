@@ -114,9 +114,9 @@ internal sealed class HeadLoop
     };
 
     /// <summary>
-    /// Reads both angles, one after the other, lets go of a motor that has stalled, takes the turn in hand one pass
-    /// further, and stops both motors while nobody knows where the head stands or what a pulse does. It says whether
-    /// the head stands steady, or has had all its time to.
+    /// Reads both angles, one after the other, lets go of a motor that has stalled or isn't known to be cool, takes the
+    /// turn in hand one pass further, and stops both motors while nobody knows where the head stands or what a pulse
+    /// does. It says whether the head stands steady, or has had all its time to.
     /// </summary>
     private bool Pass(CancellationToken stopping)
     {
@@ -130,9 +130,10 @@ internal sealed class HeadLoop
         _state.KeepWarmth(panWarmth, tiltWarmth);
 
         // Before the turn is carried, since this pass's reading says nothing of a pulse sent after it, and a hold would
-        // hide a motor that has pushed for a while.
+        // hide a motor that has pushed for a while. The turn hears of it only once every motor that must be let go is,
+        // or its hold would send one of them another pulse.
         _turn?.Look();
-        if (_pulses.TryLetGoOfStalled(_turn is { IsAboutToHold: true })) _turn?.Trip(PartReason.OverCurrent);
+        if (_pulses.LetGoOfFaulty(_turn is { IsAboutToHold: true }) is { } reason) _turn?.Trip(reason);
         _turn?.Carry();
 
         // In every such pass, not only the first: a head that stands nobody knows where must never be driven.

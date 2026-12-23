@@ -82,6 +82,26 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
             return _pulses[axis];
     }
 
+    /// <summary>
+    /// Why the motors' warmth stands against the head now, or none while both are cool. A motor that is too warm comes
+    /// before one that can't be read.
+    /// </summary>
+    public PartReason? Warmth
+    {
+        get
+        {
+            lock (_gate)
+                return FirstWarmth();
+        }
+    }
+
+    /// <summary>Why this axis's motor may not have a pulse for its own warmth, or none while it is cool.</summary>
+    public PartReason? WarmthOf(AimAxis axis)
+    {
+        lock (_gate)
+            return axis is AimAxis.Pan ? _warmth.Pan : _warmth.Tilt;
+    }
+
     /// <summary>Whether both motors' pulses were read back as off.</summary>
     public bool AreBothOff
     {
@@ -190,11 +210,15 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         _ when IsLost() => PartReason.PositionLost,
         { _lockedOut: true } => PartReason.ProtectionLockout,
         { _callFailed: true } => PartReason.HardwareFault,
-        { _warmth: (PartReason.Overheated, _) or (_, PartReason.Overheated) } => PartReason.Overheated,
-        _ when (_warmth.Pan ?? _warmth.Tilt) is { } unread => unread,
+        _ when FirstWarmth() is { } warmth => warmth,
         { _hasSettled: false } => PartReason.NoResponse,
         _ => null
     };
+
+    /// <summary>What stands against the motors' warmth, the first of both, under the gate.</summary>
+    private PartReason? FirstWarmth() => _warmth is (PartReason.Overheated, _) or (_, PartReason.Overheated)
+        ? PartReason.Overheated
+        : _warmth.Pan ?? _warmth.Tilt;
 
     /// <summary>Whether nobody knows where the head stands, under the gate.</summary>
     private bool IsLost() => _positionLost || HasStoodStill();

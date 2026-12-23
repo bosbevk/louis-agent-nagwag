@@ -110,6 +110,59 @@ public sealed class HeadLockoutTests
         rig.WaitForReason(PartReason.ProtectionLockout);
     }
 
+    /// <summary>
+    /// A stall in the very pass that finds the other motor too warm lets go of both, and the warm one gets no pulse to
+    /// hold it first. The call says the stall, which is counted.
+    /// </summary>
+    [Test]
+    public async Task AStallOnOneAxis_WithTheOtherTooWarm_LetsGoOfBoth_AndIsCounted()
+    {
+        await using var rig = RigThatLocksOutAt(1);
+        await rig.StartAsync();
+
+        // The tilt's probe is asked before the turn begins, and answers in the pass of the stall.
+        var hung = rig.TiltProbe.HangRead();
+        await rig.NextRoundAsync();
+        rig.TiltProbe.Show(55);
+        rig.Pan.Freeze();
+        var turn = await rig.BeginATurnAsync();
+        await rig.PassAsync(HeadRig.PassesToAStall);
+        rig.AssertBothHold("a pass early");
+
+        await rig.AnswerAsync(hung);
+        Assert.That(rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
+        AssertNoHoldWasSent(rig);
+
+        Assert.That(await rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.OverCurrent));
+        Assert.That(rig.Journal.Notes.Single().Finding, Is.EqualTo(HeadFinding.TurnStalled));
+        Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout));
+    }
+
+    /// <summary>
+    /// A motor that stalls in the very pass that finds it too warm has stalled, and is counted. Its warmth never hides
+    /// that, and the other motor is held.
+    /// </summary>
+    [Test]
+    public async Task AStall_OfAMotorFoundTooWarm_IsStillCounted()
+    {
+        await using var rig = RigThatLocksOutAt(1);
+        await rig.StartAsync();
+
+        // The pan's probe is asked before the turn begins, and answers in the pass of the stall.
+        var hung = rig.PanProbe.HangRead();
+        await rig.NextRoundAsync();
+        rig.PanProbe.Show(55);
+        rig.Pan.Freeze();
+        var turn = await rig.BeginATurnAsync();
+        await rig.PassAsync(HeadRig.PassesToAStall);
+        rig.AssertBothHold("a pass early");
+
+        await rig.AnswerAsync(hung);
+        Assert.That(rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Driving)));
+        Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout));
+        Assert.That(await rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.OverCurrent));
+    }
+
     /// <summary>The head is locked out from the moment of the stall, even while that motor's stop hangs.</summary>
     [Test]
     public async Task AStopThatHangs_FindsTheHeadLockedOutAlready()
@@ -156,11 +209,11 @@ public sealed class HeadLockoutTests
     }
 
     /// <summary>
-    /// A head that is locked out stays so, however steady it stands, and whether the caller of the stalled turn gives
-    /// up or that of the next aim does.
+    /// A head that is locked out stays so, however steady it stands, whether the caller of the stalled turn gives up or
+    /// that of the next aim does, and though a motor gets too warm and is cool again. No pulse is sent for any of it.
     /// </summary>
     [Test]
-    public async Task Lockout_SurvivesASteadyHeadAndCancellations()
+    public async Task Lockout_SurvivesCoolReadingsAndCancellations()
     {
         await using var rig = RigThatLocksOutAt(1);
         using var givingUp = new CancellationTokenSource();
@@ -176,9 +229,21 @@ public sealed class HeadLockoutTests
         Assert.That(await rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.OverCurrent));
         Assert.That(() => rig.AimAsync(0, 0, givingUp.Token), Throws.InstanceOf<OperationCanceledException>());
 
+        var writes = (rig.Pan.Writes.Count, rig.Tilt.Writes.Count);
         await rig.PassAsync(HeadRig.PassesToTheBound * 2);
         Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout));
+
+        foreach (double celsius in new[] { 45, 44.9375 })
+        {
+            rig.PanProbe.Show(celsius);
+            await rig.NextRoundAsync();
+            Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout),
+                $"at {celsius}");
+        }
+
         Assert.That(await rig.ReasonOfAimAsync(0, 0), Is.EqualTo(PartReason.ProtectionLockout));
+        await rig.PassAsync(HeadRig.PassesToSettle);
+        Assert.That((rig.Pan.Writes.Count, rig.Tilt.Writes.Count), Is.EqualTo(writes));
     }
 
     /// <summary>The count and the lockout live in memory, so a new driver on these motors turns them again.</summary>

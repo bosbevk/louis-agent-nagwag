@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled, and of both whenever nobody can say, turns no more after too many stalls, begins no turn until both motors are known to be cool, and writes a note of each turn, over its one loop, on whose thread alone the motors are told anything, with the reader of both motors' temperatures beside it, and with the adapter over the board's own pulse chips](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, begins no turn until both motors are known to be cool, and writes a note of each turn, over its one loop, on whose thread alone the motors are told anything, with the reader of both motors' temperatures beside it, and with the adapter over the board's own pulse chips](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, its I2C bus and its pulses, and
@@ -1060,7 +1060,7 @@ lost position, `position_lost`. After that comes a head whose motors stalled too
 and then a failed call, `hardware_fault`. Then a motor that is too warm, `overheated`, and then a probe that gives no
 temperature, as `no_response` or `bad_readings`. Last comes a head that has never settled, as `no_response`: a fault found
 on the way there says more. Settling again ends a lost position and nothing else, and a motor that reads cool again ends
-its own warmth or silent probe and nothing else.
+its own warmth or silent probe and nothing else, so it never ends a lockout.
 
 Health gives only the first reason, and that isn't enough for every question. A motor that already has a pulse may still
 be held where it stands when the head is locked out, so for a hold the driver asks `HeadState` something shorter, whether
@@ -1246,10 +1246,12 @@ Every turn leaves one note behind, a `HeadNote` in `Motors/Notes/`. It says how 
 asked, and how long it took from when the loop took it. For each motor it says where it stood still, in volts and in
 degrees, and how many trims it had. A turn that ended with nobody knowing where the head stood has no volts and no degrees,
 since a guess there would read as a fact. `HeadFinding` holds a code for each way of ending: it landed, its caller gave up,
-a motor missed, the time was up, a motor stalled, the position was lost, a fault stopped it, the head was locked out, the
-head was stopped, or the loop never answered. A locked out head and a stopped one share the reason `protection_lockout`,
-so the note is what tells them apart. A stall while the head only holds isn't written down, since a note belongs to a
-turn. An aim that was refused, or given up on while it waited for its turn, was never a turn and leaves no note.
+a motor missed, the time was up, a motor stalled, a motor was too warm, nobody knew how warm a motor was, the position was
+lost, a fault stopped it, the head was locked out, the head was stopped, or the loop never answered. Some of these share a
+reason: a locked out head and a stopped one are both `protection_lockout`, and a probe that can't be read gives the reasons
+of a miss or of a turn out of time. So the note is what tells them apart. A motor let go while the head only holds isn't
+written down, since a note belongs to a turn. An aim that was refused, or given up on while it waited for its turn, was
+never a turn and leaves no note.
 
 The notes go to an `IHeadJournal`, which the program behind the driver fills. **The caller's own call writes the note, never
 the loop**, and only once the next turn may begin. So a slow journal holds up the one caller whose turn it is told of, and
@@ -1260,8 +1262,8 @@ past `LongestCall`, since nothing bounds the write.
 ### 31. How warm the motors are, and what that forbids
 
 A motor that works hard gets warm. So each has a probe on its case, and the driver turns nothing until it knows that both
-motors are cool. Today that is all it does with their warmth. **It doesn't yet let go of a motor that gets too warm
-while it already has a pulse**, in a turn or while the head holds.
+motors are cool. A motor that gets too warm later, in a turn or while the head holds, is let go, and so is one whose
+warmth nobody can say any more.
 
 `ITemperatureProbe`, in `Motors/Hardware/Temperature/`, is one probe as a port. A read gives a `TemperatureReading`: a
 temperature, or a `TemperatureFault` that says why there is none, and never a number that isn't finite, since such a number
@@ -1269,17 +1271,26 @@ is neither warm nor cool. Nothing on the board fills this port yet.
 
 A probe takes far longer for one reading than the 0.05 s between two passes of the head's loop. So the loop never reads a
 probe itself. `TemperatureReader`, in `Motors/Temperature/`, does, on a task of its own. It reads the pan's probe and then
-the tilt's, gives each at most 1.5 s, and does so every 2 s. Once both have answered it keeps the two answers as one
-`TemperatureSample`. A pass only looks at the last sample there is, and waits for nothing.
+the tilt's, gives each at most 1.5 s, and does so every 2 s. A round that takes longer than that is followed by the next
+straight away. Once both probes have answered it keeps the two answers as one `TemperatureSample`. A pass only looks at the
+last sample there is, and waits for nothing.
+
+**Bad news doesn't wait for the other probe.** When the pan's answer is too warm or a fault, it goes into the sample that
+stands at once, since the tilt's probe may never answer after it. That sample keeps its age, so nothing in it counts for
+longer. A cool answer does wait: only a round in which both answered can say that a motor is cool again.
 
 At 45 °C or more on its probe, `TooWarmCelsius`, a motor is too warm, and under it the motor is cool. There is no second
 number to wait for. A fault stands against its own motor alone: no probe or a dead line counts as `no_response`, and a
 failed check, the value a probe holds from power on, or a temperature it can't measure as `bad_readings`.
 
 A probe that never answers is another matter. Both probes may hang on one wire, so while a read hasn't come back no other is
-started, not on the other probe either. No new sample comes then, and the last one grows old. Past 6 s, `SampleStaleAge`,
+started, not on the other probe either. No new sample comes then, and the last one grows old. Past 7 s, `SampleStaleAge`,
 it says nothing any more, and both motors count as unread. A read that throws, or that answers after its 1.5 s, is treated
 the same. A sample's age counts from when its round of reads began, so it is never younger than it says.
+
+Those 7 s leave room for probes that are slow but do answer. Two reads of 1.5 s make a round of 3 s, and the next round
+takes as long again, so a sample can be 6 s old before a new one lands. `HeadLimits` refuses a stale age that isn't longer
+than that.
 
 **A motor nobody has read counts as unread, never as cool.** So the reader starts with the start's first act, beside the
 loop, and the start ends well only once a sample shows both motors cool. That matters most after a crash, when a motor may
@@ -1287,11 +1298,21 @@ still be hot from before. A motor that is too warm ends the start at once, as `o
 temperature is asked again every 2 s until the stale age is over, since a probe that has just got its power may first give a
 wrong value. Then the start ends with that probe's reason. A head that can't be found doesn't wait for the probes.
 
+**A motor that already has a pulse is let go in the first pass that finds it too warm or unread.** The other motor stays, as
+after a stall, since letting it go too would only let the head sag. In a turn it is held where it was just read, and the
+call fails with the reason once the head stands still. With no turn it just keeps its pulse. When the last sample has grown
+too old nobody knows how warm either motor is, so both are let go. None of this is a stall, and none of it is counted
+towards the lockout.
+
+Each pass does this in a fixed order. First it lets go of what has stalled, so a motor that stalls and is too warm at once
+is still counted. Then it lets go of each motor whose warmth stands against it. Only after that does the turn hear of it, or
+its hold would send the warm motor one more pulse. The turn hears one reason: the stall before the heat, and the heat before
+a probe that can't be read.
+
 However the start ended, the loop and the reader go on. Once a fresh sample shows both motors cool, health is ok again by
-itself and the head may turn, but only for a new aim. While it isn't ok, every aim is refused with the reason, and a turn
-that still waited, or that needs a trim, ends with it. Its note then says that a fault stopped it. A hold may still be
-sent, since it only keeps a motor where it stands. And a turn that needs no more pulses still lands, though a motor became
-too warm on the way.
+itself and the head may turn, but only for a new aim, which starts a motor from where it is found. While health isn't ok,
+every aim is refused with the reason, and a turn that still waited ends with it. The turn's note says whether a motor was
+too warm or nobody knew how warm it was.
 
 ## Structure
 
@@ -1373,19 +1394,19 @@ too warm on the way.
 | `Adc/I2c/Ads1115.cs` | The angle chip on the I2C bus, one conversion at a time: `Create(busId, address)`, `Input(channel)`, which gives an `IVoltageInput`, and `Dispose()`, which closes the bus unless a conversion still hangs |
 | `Adc/I2c/AdcChannel.cs` | The chip's four inputs, `Ain0` to `Ain3` |
 | `Motors/HeadDriver.cs` | The head's driver, over its two motors, their angle wires and their probes: `QualifyAsync`, which starts the loop and the temperature reader, waits until the head is steady with both motors cool, and fails with the first reason against a turn; `CheckHealthAsync` and `Aim`, from memory; `Reach`; `AimAtAsync`, one turn at a time, handed to the loop, waited for at most `LongestCall`, and then noted in the journal; `StopAsync(token)`, the contract's `IStops`, which fails when a motor isn't off, and then waits for a probe's read still under way; and `DisposeAsync`, which only signals the stop |
-| `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn, `MayHold`, the shorter question of a hold, `IsStopped`, `PulseOf(axis)`, `AreBothOff` and `AreBothKnown`; told by `Settle(aim)`, `LosePosition()`, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `LockOut()`, `KeepWarmth(pan, tilt)`, `FinishReads()`, once both angles were read, and `MarkStopped()` |
+| `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn, `MayHold`, the shorter question of a hold, `IsStopped`, `PulseOf(axis)`, `WarmthOf(axis)` and `Warmth`, what stands against one motor's warmth and against the first of both, `AreBothOff` and `AreBothKnown`; told by `Settle(aim)`, `LosePosition()`, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `LockOut()`, `KeepWarmth(pan, tilt)`, `FinishReads()`, once both angles were read, and `MarkStopped()` |
 | `Motors/PulseState.cs` | `Unknown`, `Off` or `Driving` |
-| `Motors/Loop/HeadLoop.cs` | The one loop on whose thread the motors are told anything: `Run(stopping)`, on a thread of its own, both angles read and judged each period, the last temperatures looked at, a stalled motor let go, the turn in hand carried one pass further, and both motors stopped at its start, at its end and while the position is lost or a pulse is unknown; `Ask(aim, givenUp)`, which gives the turn its next pass takes; `FirstVerdict`, done once the start is decided or the loop has ended; `End`, done once it has ended; and `PassesEnded`, a count only the tests read |
+| `Motors/Loop/HeadLoop.cs` | The one loop on whose thread the motors are told anything: `Run(stopping)`, on a thread of its own, both angles read and judged each period, the last temperatures looked at, a motor that has stalled or isn't known to be cool let go, the turn in hand carried one pass further, and both motors stopped at its start, at its end and while the position is lost or a pulse is unknown; `Ask(aim, givenUp)`, which gives the turn its next pass takes; `FirstVerdict`, done once the start is decided or the loop has ended; `End`, done once it has ended; and `PassesEnded`, a count only the tests read |
 | `Motors/Loop/HeadTurn.cs` | One aim from a steady head to its end: `Take()`, which starts its time, `Look()`, once in a pass, whether its caller gave up and its time is up, `IsAboutToHold`, `Carry()`, one pass further, which begins, trims, lands, holds or lets go, `Trip(reason)`, for a motor a protection has just let go, and `Fail(reason)`; `TryCutShort(finding, failure)`, for a caller the loop gave no end to; `IsMoving`, `HasEnded`, and `End`, which its caller waits for, an `Ending` with the turn's note and its failure when it has one |
-| `Motors/Loop/HeadPulses.cs` | All that tells a motor anything: `TryTurn(settled, asked)`, `TryTrim(axis, settled, asked)`, `TryHold()`, `TryLetGoOfStalled(isAboutToHold)`, which also locks the head out after a stall too many, `Stop(axis)` and `StopBoth()`; `CanTrim(axis, settled, asked)`, whether a trim could help; and `AreFollowed(settled)`, whether each motor stands about where its pulse asks |
+| `Motors/Loop/HeadPulses.cs` | All that tells a motor anything: `TryTurn(settled, asked)`, `TryTrim(axis, settled, asked)`, `TryHold()`, `LetGoOfFaulty(isAboutToHold)`, which lets go of a motor that has stalled, is too warm or can't be read for its warmth, gives the first reason, and locks the head out after a stall too many, `Stop(axis)` and `StopBoth()`; `CanTrim(axis, settled, asked)`, whether a trim could help; and `AreFollowed(settled)`, whether each motor stands about where its pulse asks |
 | `Motors/Loop/SteadyRun.cs` | When the head is steady, and where: `Count(reading)`, `StartAgain()` and `Settled`, a `Reading` of both axes with `ToAim()`, `DegreesOf(axis)` and `Of(aim)`; `Before` and `Latest`, the last two readings; and how long it hasn't been steady, `IsOverdue` and `AllowItsWholeTime()` |
 | `Motors/Loop/ReadingFit.cs` | Whether a motor may be held at a reading: `Fits(axis, readingDegrees, lastDegrees, pulseDegrees)` |
 | `Motors/Protection/StallWatch.cs` | When a motor has stalled, and how often: `HasStalled(axis, degrees, askedDegrees, isAboutToBeHeld)`, asked once in every pass, which adds up how long each motor has pushed from one place and counts the stall it finds; `AreTooMany`, whether enough fall inside the window to lock the head out; and `IsOff(degrees, askedDegrees)`, whether it stands too far from its pulse to be following it |
 | `Motors/Temperature/TemperatureReader.cs` | Reads both motors' probes beside the loop: `RunAsync(stopping)`, a round now and then one every period, each read bounded and none beside one that hangs, which ends once the last read has come back; `Judge()`, why each motor may not be used for its warmth now, from memory; and `RoundsEnded`, a count only the tests read |
-| `Motors/Temperature/TemperatureSample.cs` | What both probes answered in one round, and when that round began |
+| `Motors/Temperature/TemperatureSample.cs` | What both probes answered in one round, and when that round began; a later answer of the pan's that is too warm or a fault may take the place of its older one |
 | `Motors/Notes/IHeadJournal.cs` | Where the driver sends how each turn ended: `Write(note)`, maybe two at once |
 | `Motors/Notes/HeadNote.cs` | One turn once it has ended: its `HeadFinding`, when, in UTC, the aim asked, how long it took, and a `Motor` for each axis with where it stood still, in volts and degrees, and its trims |
-| `Motors/Notes/HeadFinding.cs` | How a turn ended, one code for each: landed, given up, missed, out of time, stalled, position lost, faulted, locked out, stopped or unanswered |
+| `Motors/Notes/HeadFinding.cs` | How a turn ended, one code for each: landed, given up, missed, out of time, stalled, a motor too warm, a motor whose warmth nobody knew, position lost, faulted, locked out, stopped or unanswered |
 | `Motors/Hardware/HeadLimits.cs` | The head's limits, refused when they don't hold together, when an axis's calibration can't cover its reach, or when the heat limit, which is what the probe on a motor's case reads, is outside 40 to 50 °C; `CalibrationOf(axis)`; `LongestCall`, worked out from the others; `Provisional`, the values until the bench measures the head |
 | `Motors/Hardware/MotorCalibration.cs` | One axis's two measured points, its motor's end volts and its home: `PulseAt(degreesFromHome)`, `DegreesAt(pulse)`, `DegreesOf(microseconds)`, how far a change of the pulse turns the head, `VoltsAt(degreesFromHome)`, `TryReadDegrees(volts, out degreesFromHome)`, `CanRead(reach)`, `CanDrive(reach, degreesBeyond)` and `CanDriveAt(degreesFromHome)`; `Provisional`, the maker's sheet for a bare motor |
 | `Motors/Hardware/PulseWidth.cs` | A pulse from 500 to 2,500 µs, one outside refused; `IsPossible(microseconds)` |
@@ -1787,32 +1808,44 @@ half second is up isn't counted either, and neither is one that is off its pulse
 
 `HeadLockoutTests` holds the count. Three stalls lock the head out, the third in the middle of a turn, with the other motor
 still held at the angle it was just read at and the next aim refused with nothing sent. A stall counts once, from either
-motor, also when the hold after it loses the position, and one that the window has left behind no longer counts. The
-lockout is there while the motor's stop still hangs, outlasts a steady head and callers who give up, is a fault of the head
-in health, and ends with a new driver. The file also holds the three cases in which no hold is sent: a head that is lost,
-one that is stopped, and one with a motor whose pulse is unknown.
+motor, also when the hold after it loses the position, and one that the window has left behind no longer counts. It counts
+too when that motor, or the other one, is found too warm in the same pass, and a warm one then gets no pulse to hold it. The
+lockout is there while the motor's stop still hangs, outlasts a steady head, callers who give up and a motor that is cool
+again, is a fault of the head in health, and ends with a new driver. The file also holds the three cases in which no hold
+is sent: a head that is lost, one that is stopped, and one with a motor whose pulse is unknown.
 
 `HeadCancelledPushTests` holds that a caller who gives up doesn't wipe out a push. An aim given up on in the last pass
 before its stuck motor would stall counts as a stall, and three of them lock the head out. Pushes of 0.05 s from one place
 add up to one in the fourth, and a jam on one side is counted each time though the head turns away in between. A turn whose
 time is up is judged the same, at 0.2 s and not a pass before. A healthy head never stalls, not in twenty aims there and
 back that are each given up on, nor on motors that start late. A push that can't be read isn't judged, and on a stopped
-head the other motor isn't held. `HeadTurnLookTests`, in `Motors/Loop/`, holds that a caller who gives up in the middle of
-a pass is heard in the next. It also holds that a turn refused its pulses for a motor's warmth ends with that reason, sends
-nothing, and is noted as a fault and not as a miss or as out of time, which share those reasons.
+head the other motor isn't held. A motor held because the other one stalled keeps the time it has pushed itself.
+`HeadTurnLookTests`, in `Motors/Loop/`, holds that a caller who gives up in the middle of a pass is heard in the next. It
+also holds that a turn refused its pulses for a motor's warmth ends with that reason, sends nothing, and is noted as too
+warm or as a warmth nobody knew, never as a miss or as out of time, which share those reasons.
 
 `TemperatureReaderTests`, in `Motors/Temperature/`, runs the reader alone, over two pretend probes on a fake clock. Both are
 read at once and then every period. A motor is too warm at 45 °C exactly and cool at 44.9375, one step of the probe below
 it. Each fault stands against its own motor alone. Neither motor is cool before both probes have answered, a round is as old
 as its start, no read begins beside one that hangs on either probe, an answer that comes too late is never taken, and a
-probe that throws doesn't end the reader. A stopped reader ends only once its last read has come back.
+probe that throws doesn't end the reader. Rounds that are slow but in time never leave the motors unread. A pan that is too
+warm counts at once though the tilt's probe hangs or throws, and for no longer than the round it was added to, while a cool
+answer counts only once both have come. A stopped reader ends only once its last read has come back.
 
 `HeadWarmStartTests`, beside it, holds the driver's start and stop to that. A steady head whose probes haven't both answered
 isn't ready, refuses an aim and sends no pulse. A motor at 55 °C ends the start at once, and a cool sample then makes the
 head ready with still no pulse until a new aim. A silent probe, and one that stays wrong, end the start at the stale age and
 not a pass before, while one that is wrong only at first doesn't end it. A lost head doesn't wait for a probe, and a read
 that hangs holds up no turn. With such a read the head's stop ends with its token, but a motor that can't be stopped is said
-at once. `TemperatureReadingTests`, in `Motors/Hardware/Temperature/`, holds that a reading is a finite number or a fault.
+at once.
+
+`HeadHeatStopTests`, in the same folder, holds what warmth does to a motor that has a pulse, on a head that a single stall
+would lock out, so a wrong count shows at once. In a hold, a motor is let go at 45 °C exactly and not at 44.9375, or when
+its probe gives a fault, while the other keeps its pulse and the next aim is refused. The pan is let go in the next pass
+though the tilt's probe hangs. A probe that falls silent in a hold, by hanging or by throwing, lets both go in the first
+pass after the stale age. In a turn the other motor is held where it was just read, its pulse written out, and the call and
+its note say why. A motor that is cool again gets no pulse until a new aim, which starts it from where it was found.
+`TemperatureReadingTests`, in `Motors/Hardware/Temperature/`, holds that a reading is a finite number or a fault.
 
 `HeadNotesTests`, in `Motors/Notes/`, plays every ending there is a code for and reads its one note, on a board two hours
 ahead of UTC. It holds that a refused aim and one given up on while it waited leave none, that a journal that throws at
@@ -1844,20 +1877,21 @@ both lines and the radar's serial port with its two loops, and answers reads and
 driver takes its stills through its adapter over the still utility.
 
 The head's driver, `HeadDriver`, turns the head, trims a motor that stands beside its aim, holds the head when a turn is
-cut short, lets go of a motor that has stalled, and turns no more after three stalls in ten minutes. That count lives in
-memory, so **a driver that starts again starts with none**, and a motor that is stuck for good may stall three more times
-under it. A motor that is blocked within 6 degrees of its pulse, while its reading still rounds onto its aim or after a
-hold, isn't seen as stalled and may go on pushing. Nor is one whose every turn is given up on in the first pass after its
-pulse, since one reading off a pulse is no time yet, or one that pushes for less than 0.2 s each time and turns away in
-between. A motor that settles a little past each pulse goes past its hold by the same little, since a hold isn't trimmed.
-**The driver reads how warm its motors are and won't begin a turn on a warm one, but it doesn't yet let go of a motor that
-gets too warm, or whose probe falls silent, while it has a pulse.** Until it does, nothing in the code protects a motor from
-heat in a turn or a hold but the stall. Nothing fills the probe's port on the board either. Nothing in the product fills
-`IHeadJournal`, so the notes are read only by the tests. A head that sags slower than about 5 degrees a second still counts
-as steady, since its readings agree within a degree for the whole 0.2 s. The device service doesn't make the driver, and
-nothing makes the angle chip, `Ads1115`, or a motor's real pulse, `PwmPulseOutput`. Both have run only over their fakes,
-never on the board, and the driver only over the pretend motors and their pretend probes. The numbers in `HeadLimits` are
-the makers' and arithmetic, provisional until the bench measures the head.
+cut short, lets go of a motor that has stalled, is too warm or can't be read for its warmth, and turns no more after three
+stalls in ten minutes. That count lives in memory, so **a driver that starts again starts with none**, and a motor that is
+stuck for good may stall three more times under it. A motor that is blocked within 6 degrees of its pulse, while its
+reading still rounds onto its aim or after a hold, isn't seen as stalled and may go on pushing. Nor is one whose every turn
+is given up on in the first pass after its pulse, since one reading off a pulse is no time yet, or one that pushes for less
+than 0.2 s each time and turns away in between. A motor that settles a little past each pulse goes past its hold by the same
+little, since a hold isn't trimmed.
+**Nothing on the board fills the probe's port**, so no real motor's warmth has been read, and the heat stop has run only
+over pretend probes. While the pan's probe hangs or throws, the tilt's isn't asked, so a tilt that gets too warm then is let
+go only at the stale age, with the pan. Nothing in the product fills `IHeadJournal`, so the notes are read only by the
+tests. A head that sags slower than about 5 degrees a second still counts as steady, since its readings agree within a
+degree for the whole 0.2 s. The device service doesn't make the driver, and nothing makes the angle chip, `Ads1115`, or a
+motor's real pulse, `PwmPulseOutput`. Both have run only over their fakes, never on the board, and the driver only over the
+pretend motors and their pretend probes. The numbers in `HeadLimits` are the makers' and arithmetic, provisional until the
+bench measures the head.
 
 The device service makes the presence sensor's driver and the camera's, but only when it is asked to. By default both
 parts are their pretend twins. With `Composition:Presence` set to `Real` it makes `PresenceSensorDriver` over the

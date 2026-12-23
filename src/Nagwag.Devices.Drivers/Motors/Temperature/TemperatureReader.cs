@@ -10,7 +10,7 @@ namespace Nagwag.Devices.Drivers.Motors.Temperature;
 /// </summary>
 /// <remarks>
 /// Active Object with a latest-value mailbox. A probe takes far longer than a pass of the head's loop, so it is read on
-/// a task of its own, and a pass only looks at the last whole round. A slow or silent probe never holds up the loop.
+/// a task of its own, and a pass only looks at what was last kept. A slow or silent probe never holds up the loop.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class TemperatureReader(
@@ -62,7 +62,7 @@ internal sealed class TemperatureReader(
 
     /// <summary>
     /// Reads one probe and then the other, and keeps what they said once both have answered in time. Otherwise the
-    /// round before it stays, and grows old.
+    /// round before it stays and grows old, with only what the first one said against its motor added.
     /// </summary>
     private async Task ReadBothAsync(CancellationToken stopping)
     {
@@ -73,6 +73,11 @@ internal sealed class TemperatureReader(
         {
             long startedAt = clock.GetTimestamp();
             var pan = await ReadAsync(panProbe, stopping);
+
+            // Bad news waits for nobody: the other probe may never answer. The sample keeps its older start, so nothing
+            // in it counts for longer, and only a whole round can say that a motor is cool.
+            if (ReasonAgainst(pan) is not null && _latest is { } before) _latest = before with { Pan = pan };
+
             var tilt = await ReadAsync(tiltProbe, stopping);
             _latest = new TemperatureSample(pan, tilt, startedAt);
         }

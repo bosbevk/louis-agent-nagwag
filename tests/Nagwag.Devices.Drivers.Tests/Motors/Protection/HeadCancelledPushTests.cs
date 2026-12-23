@@ -70,6 +70,39 @@ public sealed class HeadCancelledPushTests
     }
 
     /// <summary>
+    /// A motor held because the other one stalled keeps the time it has pushed itself. So when it is still stuck in the
+    /// next turn it is let go after what was left of its time, and not after a whole one.
+    /// </summary>
+    [Test]
+    public async Task AMotorHeldForTheOthersStall_KeepsItsTime()
+    {
+        await _rig.StartAsync();
+        _rig.Pan.Freeze();
+        for (int aim = 1; aim <= 2; aim++)
+            Assert.That(await GiveUpAfterAsync(1, 30, 0), Is.EqualTo(GivenUp), $"aim {aim}");
+
+        // The pan has pushed for 0.1 s by now and the tilt for none, so the pan stalls first.
+        _rig.Tilt.Freeze();
+        var turn = _rig.AimAsync(30, 10);
+        await _rig.PassUntilSentAsync((_rig.Pan.Writes.Count + 1, _rig.Tilt.Writes.Count + 1));
+        await _rig.PassAsync(8);
+        _rig.AssertBothHold("a pass before the pan stalls");
+        await _rig.PassAsync(1);
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Driving)));
+        Assert.That(HeadRig.Microseconds(_rig.Tilt)[^1], Is.EqualTo(1500), "where the tilt is held");
+        Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.OverCurrent));
+
+        _rig.Pan.Mend();
+        var next = _rig.AimAsync(30, 10);
+        await _rig.PassUntilSentAsync((_rig.Pan.Writes.Count + 2, _rig.Tilt.Writes.Count + 1));
+        await _rig.PassAsync(2);
+        Assert.That(_rig.Driver.State.PulseOf(AimAxis.Tilt), Is.EqualTo(PulseState.Driving), "a pass early");
+        await _rig.PassAsync(1);
+        Assert.That(_rig.Driver.State.PulseOf(AimAxis.Tilt), Is.EqualTo(PulseState.Off));
+        Assert.That(await _rig.FinishTurnAsync(next), Is.EqualTo(PartReason.OverCurrent));
+    }
+
+    /// <summary>
     /// A motor that jams on one side is counted each time its turn is given up on after 0.2 seconds there, though the
     /// head turns away freely in between.
     /// </summary>

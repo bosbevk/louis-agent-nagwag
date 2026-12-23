@@ -489,7 +489,7 @@ what each test says: it lands in its third pass, never lands, refuses at once, i
 reading. It also holds that the pump never needs its caller's own thread, which a test may be blocking.
 
 `HeadDriverRig` is what uses it. The driver's start goes through the pump, and so does every aim the shared tests ask for.
-Each gets the longest the driver's own limits let it take, and two passes more: 6.1 s for the start, which may wait that
+Each gets the longest the driver's own limits let it take, and two passes more: 7.1 s for the start, which may wait that
 long for a probe, and 4.6 s for an aim, on the test's clock. When a round of temperatures is due, the rig holds the clock
 until both probes have answered too, so a slow machine never makes a temperature look old. That costs little real time, and
 the shared aim tests on the head take a second or two together.

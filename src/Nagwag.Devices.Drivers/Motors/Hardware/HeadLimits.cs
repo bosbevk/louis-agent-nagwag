@@ -30,7 +30,7 @@ public sealed record HeadLimits
         smallestTrimMicroseconds: 5, stallBandDegrees: 6, stallTime: TimeSpan.FromMilliseconds(500),
         stallsToLockout: 3, stallWindow: TimeSpan.FromMinutes(10), tooWarmCelsius: 45,
         sampleReadPeriod: TimeSpan.FromSeconds(2), sampleReadDeadline: TimeSpan.FromMilliseconds(1500),
-        sampleStaleAge: TimeSpan.FromSeconds(6), longestEdgeGap: TimeSpan.FromMilliseconds(250),
+        sampleStaleAge: TimeSpan.FromSeconds(7), longestEdgeGap: TimeSpan.FromMilliseconds(250),
         shortestSwitchHold: TimeSpan.FromMilliseconds(350), supplyCloseTime: TimeSpan.FromMilliseconds(200),
         supplyOpenTime: TimeSpan.FromSeconds(1), supplySettleTime: TimeSpan.FromMilliseconds(200));
 
@@ -83,8 +83,11 @@ public sealed record HeadLimits
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(shortestSwitchHold, longestEdgeGap);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(supplyOpenTime, shortestSwitchHold);
 
-        // The two temperatures are read one after the other, so both reads count.
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(sampleStaleAge, sampleReadPeriod + sampleReadDeadline * 2);
+        // A round reads both probes, one after the other. The next one starts with the period, or straight after a
+        // round that took longer. So a sample may be one such gap and one more round old before the next one lands.
+        var longestRound = sampleReadDeadline * 2;
+        var longestGap = sampleReadPeriod > longestRound ? sampleReadPeriod : longestRound;
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(sampleStaleAge, longestGap + longestRound);
 
         // Each motor must be readable across its axis's reach, and able to be driven a little past it, since a trim
         // may ask for a pulse up to a stall's band from the aim's own.

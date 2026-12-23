@@ -70,13 +70,13 @@ public sealed class HeadTurnLookTests
     }
 
     /// <summary>
-    /// A turn refused its pulses for a motor's warmth fails with that reason. Its note says the head had a fault, not
-    /// that it missed its aim or ran out of time, which fail with the same reasons.
+    /// A turn refused its pulses for a motor's warmth fails with that reason. Its note says whether the motor was too
+    /// warm or nobody knew, and never that the turn missed its aim or ran out of time, which share those reasons.
     /// </summary>
-    [TestCase(PartReason.Overheated)]
-    [TestCase(PartReason.NoResponse)]
-    [TestCase(PartReason.BadReadings)]
-    public async Task ATurnRefusedForAMotorsWarmth_IsNotedAsAFault(PartReason reason)
+    [TestCase(PartReason.Overheated, HeadFinding.TurnTooWarm)]
+    [TestCase(PartReason.NoResponse, HeadFinding.TurnWarmthUnknown)]
+    [TestCase(PartReason.BadReadings, HeadFinding.TurnWarmthUnknown)]
+    public async Task ATurnRefusedForAMotorsWarmth_SaysSo_InACodeOfItsOwn(PartReason reason, HeadFinding finding)
     {
         var turn = TurnOf(CancellationToken.None);
         _state.KeepWarmth(reason, null);
@@ -88,7 +88,7 @@ public sealed class HeadTurnLookTests
         Assert.That(turn.End.IsCompleted, Is.True, "It hadn't ended.");
         var ending = await turn.End;
         Assert.That((ending.Failure as PartFailedException)?.Reason, Is.EqualTo(reason));
-        Assert.That(ending.Note.Finding, Is.EqualTo(HeadFinding.TurnFaulted));
+        Assert.That(ending.Note.Finding, Is.EqualTo(finding));
         Assert.That(Writes(), Is.EqualTo((0, 0)));
     }
 

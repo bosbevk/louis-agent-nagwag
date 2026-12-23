@@ -71,10 +71,26 @@ internal sealed class HeadPulses(
         motor.SentTo is { } asked && !stalls.IsOff(settled.DegreesOf(motor.Axis), asked));
 
     /// <summary>
-    /// Lets go of each motor that has stalled, by where this pass read it, and says whether one had. The other keeps
-    /// the pulse it has, and a stall too many locks the head out. A motor that is about to be held stalls sooner.
+    /// Lets go of each motor that has stalled, is too warm or can't be read for its warmth, and gives the first reason
+    /// for that, or none when neither was let go. The other motor keeps the pulse it has.
     /// </summary>
-    public bool TryLetGoOfStalled(bool isAboutToHold)
+    public PartReason? LetGoOfFaulty(bool isAboutToHold)
+    {
+        // Stalls first, since a motor whose pulse is stopped for its warmth can't be seen to have stalled any more.
+        bool hasStalled = TryLetGoOfStalled(isAboutToHold);
+
+        var warm = Both.Where(motor => motor.SentTo is not null && state.WarmthOf(motor.Axis) is not null).ToArray();
+        foreach (var motor in warm) Stop(motor);
+
+        if (hasStalled) return PartReason.OverCurrent;
+        return warm.Length > 0 ? state.Warmth : null;
+    }
+
+    /// <summary>
+    /// Lets go of each motor that has stalled, by where this pass read it, and says whether one had. A stall too many
+    /// locks the head out, and a motor that is about to be held stalls sooner.
+    /// </summary>
+    private bool TryLetGoOfStalled(bool isAboutToHold)
     {
         // The last reading of a head that is lost may be an old one, or from when the motors had no power. It says
         // nothing of a stall, and both motors are let go in this pass anyway.

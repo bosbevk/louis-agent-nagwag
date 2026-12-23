@@ -23,6 +23,12 @@ public enum HeadFinding
     /// <summary>A motor stood too far from its pulse for too long, and was let go while the other held.</summary>
     [WireName("turn_stalled")] TurnStalled,
 
+    /// <summary>A motor got too warm, and was let go.</summary>
+    [WireName("turn_too_warm")] TurnTooWarm,
+
+    /// <summary>Nobody could say how warm a motor was, so it was let go.</summary>
+    [WireName("turn_warmth_unknown")] TurnWarmthUnknown,
+
     /// <summary>Nobody could say any more where the head stood, and both motors were let go.</summary>
     [WireName("turn_lost_the_position")] TurnLostThePosition,
 

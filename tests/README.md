@@ -574,9 +574,10 @@ whatever the journal does with it. `HeadTurnLookTests` holds that a turn hears i
 `HeadLoopTests` that the rig all of these share moves its clock only between two passes.
 
 Under `Motors/Temperature/`, `TemperatureReaderTests` holds that both motors' probes are read once a period, that no read
-starts beside one that hangs, and that a motor nobody has just read is never called cool. `HeadWarmStartTests` holds that
-the head begins no turn until both motors are cool, and that a probe that hangs holds up neither a turn nor the loop. None
-of them holds that a motor already driven is let go when it gets too warm, since the driver doesn't do that yet.
+starts beside one that hangs, that a motor nobody has just read is never called cool, and that a motor's warmth counts
+before the other probe has answered. `HeadWarmStartTests` holds that the head begins no turn until both motors are cool, and
+that a probe that hangs holds up neither a turn nor the loop. `HeadHeatStopTests` holds that a motor that has a pulse is let
+go once it is too warm or its probe can't be read, while the other holds the head, and starts again only for a new aim.
 
 Under `Adc/I2c/` they hold the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure
 for whatever it can't answer. Under `Motors/Hardware/Pwm/` they hold a motor's pulse over fakes of the library's channel

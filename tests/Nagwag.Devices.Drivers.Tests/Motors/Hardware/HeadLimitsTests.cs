@@ -37,12 +37,15 @@ public sealed class HeadLimitsTests
             () => HeadSamples.Limits(shortestSwitchHold: Milliseconds(400), supplyOpenTime: Milliseconds(400)));
         yield return Broken("supplyOpenTime", "an open time under the switch's hold",
             () => HeadSamples.Limits(shortestSwitchHold: Milliseconds(400), supplyOpenTime: Milliseconds(400) - Tick));
-        yield return Broken("sampleStaleAge", "a stale age of a period and both reads",
+        yield return Broken("sampleStaleAge", "a stale age of two rounds, each longer than the period",
             () => HeadSamples.Limits(sampleReadPeriod: Seconds(2), sampleReadDeadline: Seconds(1.5),
-                sampleStaleAge: Seconds(5)));
-        yield return Broken("sampleStaleAge", "a stale age under a period and both reads",
+                sampleStaleAge: Seconds(6)));
+        yield return Broken("sampleStaleAge", "a stale age under two rounds, each longer than the period",
             () => HeadSamples.Limits(sampleReadPeriod: Seconds(2), sampleReadDeadline: Seconds(1.5),
-                sampleStaleAge: Seconds(5) - Tick));
+                sampleStaleAge: Seconds(6) - Tick));
+        yield return Broken("sampleStaleAge", "a stale age of a period and one shorter round",
+            () => HeadSamples.Limits(sampleReadPeriod: Seconds(4), sampleReadDeadline: Seconds(1.5),
+                sampleStaleAge: Seconds(7)));
     }
 
     /// <summary>Limits that would let one protection hide another are refused, naming the one that is wrong.</summary>
@@ -70,7 +73,10 @@ public sealed class HeadLimitsTests
                     supplyOpenTime: Milliseconds(400) + Tick), Throws.Nothing);
             Assert.That(
                 () => HeadSamples.Limits(sampleReadPeriod: Seconds(2), sampleReadDeadline: Seconds(1.5),
-                    sampleStaleAge: Seconds(5) + Tick), Throws.Nothing);
+                    sampleStaleAge: Seconds(6) + Tick), Throws.Nothing);
+            Assert.That(
+                () => HeadSamples.Limits(sampleReadPeriod: Seconds(4), sampleReadDeadline: Seconds(1.5),
+                    sampleStaleAge: Seconds(7) + Tick), Throws.Nothing);
         });
 
     /// <summary>
@@ -177,7 +183,7 @@ public sealed class HeadLimitsTests
             Assert.That(limits.TooWarmCelsius, Is.EqualTo(45));
             Assert.That(limits.SampleReadPeriod, Is.EqualTo(Seconds(2)));
             Assert.That(limits.SampleReadDeadline, Is.EqualTo(Seconds(1.5)));
-            Assert.That(limits.SampleStaleAge, Is.EqualTo(Seconds(6)));
+            Assert.That(limits.SampleStaleAge, Is.EqualTo(Seconds(7)));
             Assert.That(limits.LongestEdgeGap, Is.EqualTo(Milliseconds(250)));
             Assert.That(limits.ShortestSwitchHold, Is.EqualTo(Milliseconds(350)));
             Assert.That(limits.SupplyCloseTime, Is.EqualTo(Milliseconds(200)));

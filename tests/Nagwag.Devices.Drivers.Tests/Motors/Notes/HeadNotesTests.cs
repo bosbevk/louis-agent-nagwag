@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
 using Nagwag.Devices.Drivers.Motors.Notes;
 using Nagwag.Devices.Emulators.Head;
 
@@ -205,6 +206,17 @@ public sealed class HeadNotesTests
             await _rig.PassAsync(HeadRig.PassesToTheMoveBound);
             _rig.WaitForWrites((3, 3));
             _rig.Pan.Mend();
+        }
+
+        if (ending is HeadFinding.TurnTooWarm or HeadFinding.TurnWarmthUnknown)
+        {
+            if (ending is HeadFinding.TurnTooWarm) _rig.PanProbe.Show(55);
+            else _rig.PanProbe.Refuse(TemperatureFault.LineDead);
+
+            // It never stands still until its motors' temperatures are read again, and does once it is held.
+            _rig.Tilt.Wander(2);
+            await _rig.NextRoundAsync();
+            _rig.Tilt.Mend();
         }
 
         if (ending is HeadFinding.TurnFaulted)

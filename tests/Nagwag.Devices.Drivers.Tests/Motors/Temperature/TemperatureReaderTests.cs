@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
 using Nagwag.Devices.Drivers.Motors.Temperature;
+using Nagwag.Devices.Drivers.Tests.Motors.Hardware;
 using Nagwag.Devices.Emulators.Head;
 
 namespace Nagwag.Devices.Drivers.Tests.Motors.Temperature;
@@ -16,6 +17,7 @@ public sealed class TemperatureReaderTests
     private static readonly HeadLimits Limits = HeadLimits.Provisional;
     private static readonly (PartReason?, PartReason?) BothCool = (null, null);
     private static readonly (PartReason?, PartReason?) BothUnread = (PartReason.NoResponse, PartReason.NoResponse);
+    private static readonly (PartReason?, PartReason?) PanTooWarm = (PartReason.Overheated, null);
 
     private FakeTimeProvider _clock = null!;
     private PretendTemperatureProbe _pan = null!;
@@ -165,6 +167,86 @@ public sealed class TemperatureReaderTests
 
         _clock.Advance(TimeSpan.FromTicks(1));
         Assert.That(_reader.Judge(), Is.EqualTo(BothUnread), "one tick past it");
+    }
+
+    /// <summary>
+    /// Rounds in which every read is slow, but still in time, never leave the motors unread: each one follows the one
+    /// before it straight away, and until it ends the last one still counts.
+    /// </summary>
+    [Test]
+    public async Task SlowRounds_ThatAllAnswer_NeverGrowStale()
+    {
+        // The shortest stale age that such reads allow.
+        var limits = HeadSamples.Limits(sampleStaleAge: Limits.SampleReadDeadline * 4 + TimeSpan.FromTicks(1));
+        _reader = new TemperatureReader(_pan, _tilt, limits, _clock);
+        var justInTime = limits.SampleReadDeadline - TimeSpan.FromTicks(1);
+
+        var pan = HangNextReadOf(_pan);
+        _ = _reader.RunAsync(_stopping.Token);
+
+        for (int round = 1; round <= 3; round++)
+        {
+            // The first begins at once, and each later one as the one before it ends, with the clock standing still.
+            await ReachAsync(pan);
+            var tilt = HangNextReadOf(_tilt);
+            _clock.Advance(justInTime);
+            pan.LetGo();
+
+            await ReachAsync(tilt);
+            _clock.Advance(justInTime);
+            if (round > 1) Assert.That(_reader.Judge(), Is.EqualTo(BothCool), $"just before round {round} ends");
+
+            pan = HangNextReadOf(_pan);
+            int rounds = _reader.RoundsEnded;
+            tilt.LetGo();
+            await RoundHasEndedAsync(rounds);
+            Assert.That(_reader.Judge(), Is.EqualTo(BothCool), $"after round {round}");
+        }
+    }
+
+    /// <summary>
+    /// Pan's bad news counts as soon as it is there, though the tilt's probe hangs or throws after it. It counts no
+    /// longer than the round it was added to, so past that round's stale age neither motor is known.
+    /// </summary>
+    [Test]
+    public async Task AWarmAnswer_CountsAtOnce_ThoughTheOtherProbeIsSilent([Values] bool hangs)
+    {
+        await StartAsync();
+        _pan.Show(45);
+        var hung = hangs ? HangNextReadOf(_tilt) : null;
+        if (!hangs) _tilt.FailReads();
+
+        int rounds = _reader.RoundsEnded;
+        _clock.Advance(Limits.SampleReadPeriod);
+        await (hung is null ? RoundHasEndedAsync(rounds) : ReachAsync(hung));
+        Assert.That(_reader.Judge(), Is.EqualTo(PanTooWarm), "at once");
+
+        _clock.Advance(Limits.SampleStaleAge - Limits.SampleReadPeriod);
+        Assert.That(_reader.Judge(), Is.EqualTo(PanTooWarm), "at the first round's stale age");
+        _clock.Advance(TimeSpan.FromTicks(1));
+        Assert.That(_reader.Judge(), Is.EqualTo(BothUnread), "one tick past it");
+    }
+
+    /// <summary>
+    /// A motor that was too warm is cool again only by a round in which both probes answered, not by its own probe
+    /// alone.
+    /// </summary>
+    [Test]
+    public async Task ACoolAnswer_CountsOnlyFromAWholeRound()
+    {
+        _pan.Show(45);
+        await StartAsync();
+        _pan.Show(25);
+        var hung = HangNextReadOf(_tilt);
+
+        int rounds = _reader.RoundsEnded;
+        _clock.Advance(Limits.SampleReadPeriod);
+        await ReachAsync(hung);
+        Assert.That(_reader.Judge(), Is.EqualTo(PanTooWarm), "with only pan's answer");
+
+        hung.LetGo();
+        await RoundHasEndedAsync(rounds);
+        Assert.That(_reader.Judge(), Is.EqualTo(BothCool), "with both");
     }
 
     /// <summary>A probe that throws, as none should, gives no round, and never ends the reader.</summary>
