@@ -134,7 +134,13 @@ that brings a test for one takes it off the list in the same commit.
   never an owner's pick, since each changes what the guards enforce (rule 10 of `docs/CLAUDE.md`).
 - A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still
   carries no stranger's face; the repository's visibility suits what is committed (Louis, 2026-12-21: public is
-  fine); and each verdict follows from its numbers.
+  fine); and each verdict follows from its numbers. No file holds a key, an address or a serial number, each `.gz`
+  opened. `RunPrivacyTests` reads the files, and the names of files and folders, for some of these. It can't see a
+  picture; a secret with no name beside it, under another name such as `passphrase`, `pwd` or `key`, or after a plain
+  colon or only a space; the later words of a secret without quotes; a secret in escaped JSON, or one of under eight
+  characters; another part's serial number, unless it is 8 to 16 hex digits straight after `serial` or `serial number`;
+  an address with its pairs joined by anything but `:` or `-`, or by nothing; a home network address; a Wi-Fi name; or
+  the name of any device but a Hi-Link radar.
 
 ## Golden files, and the rule tests
 
