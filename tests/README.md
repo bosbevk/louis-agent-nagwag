@@ -575,7 +575,8 @@ whatever the journal does with it. `HeadTurnLookTests` holds that a turn hears i
 `HeadLoopTests` that the rig all of these share moves its clock only between two passes. `HeartbeatTests` holds that each
 whole pass makes one edge for the switch in the motors' supply, as its last act, that none comes while an angle's read
 hangs or a motor couldn't be stopped, and that an edge that fails takes the head down. `HeadPauseTests` holds that a program
-that stood still stops both motors before its next edge, and that a time of day put right disturbs nothing.
+that stood still stops both motors before its next edge, that an edge's call that hangs leaves them to the switch and holds
+up neither a caller nor the head's stop, and that a time of day put right disturbs nothing.
 
 Under `Motors/Temperature/`, `TemperatureReaderTests` holds that both motors' probes are read once a period, that no read
 starts beside one that hangs, that a motor nobody has just read is never called cool, and that a motor's warmth counts

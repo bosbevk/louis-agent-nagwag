@@ -290,6 +290,30 @@ public sealed class HeartbeatTests
         Assert.That((_rig.Stops, _rig.Writes.Count()), Is.EqualTo(((2, 2), 4)));
     }
 
+    /// <summary>
+    /// The fault is kept before the motors are told to stop, so it is there though that stop hangs. The turn's caller
+    /// hears of it only once both motors were stopped, and no motor gets a pulse for it.
+    /// </summary>
+    [Test]
+    public async Task AHeartbeatLineThatThrows_IsAHeldFault_ThoughTheStopAfterItHangs()
+    {
+        await _rig.StartAsync();
+        var turn = await _rig.BeginATurnAsync();
+
+        _rig.Switch.FailTheNextEdge();
+        _hung = _rig.Pan.HangWrite();
+        var pass = _rig.PassAsync(1);
+        await _hung.Reached.WaitAsync(HeadRig.Patience);
+        await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "with the stop still in");
+        await HeadRig.StaysOpenAsync(turn, "with the stop still in");
+
+        _hung.LetGo();
+        await pass;
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)), "once it came back");
+        Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.HardwareFault));
+        Assert.That(_rig.Writes.Count(), Is.EqualTo(4), "the turn's own pulses alone");
+    }
+
     /// <summary>Starts the head and turns it to pan 30 and tilt 10, where both motors then hold it.</summary>
     private async Task HoldAsync()
     {

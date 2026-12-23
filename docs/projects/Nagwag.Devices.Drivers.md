@@ -1367,6 +1367,16 @@ Health then says `hardware_fault` twice, for the head and for the motors' supply
 with it once the head stands still, and its note says `turn_faulted` with where each motor came to stand. The loop goes on
 and tries an edge in every pass, but one that works doesn't end the fault. Only a new driver does.
 
+**An edge's call that hangs leaves the motors to the switch.** `MakeEdge()` is a plain call into the kernel, so if it never
+comes back, the loop is stuck in it and nobody can tell a motor to stop. Both pulses stay set, but no edge comes, so the
+switch opens and the motors lose their power. Nobody else is stuck. Once the loop has read no angles for more than a
+second, `SupplyOpenTime`, health says `position_lost` and a new aim is refused. The turn's caller hears the same after
+`LongestCall`, 4.5 s, and whoever stops the head leaves when their token ends.
+
+If the call does come back, its own edge may come only then, and an old pulse has power until the next pass. That pass
+finds that the loop stood still, and stops both motors before it makes another edge. If the head was stopped in the
+meantime, there is no next pass. The loop ends there, and stopping both motors is the last thing it does.
+
 ## Structure
 
 | File | What it holds |
@@ -1910,12 +1920,20 @@ the pan's or the tilt's, loses the position, lets both motors go and gets none u
 each played twice, one for each way the pan gets stopped or can't be held. When that stop fails, the edges end in that very
 pass and the pretend switch opens. When it works, the fault is held and the edges go on. Last comes an edge that fails in
 the middle of a turn: both motors are stopped in that pass, and the head and the supply stay down through ten good edges.
+When the pan's stop hangs just then, health says so already, and the turn's caller hears of it once the stop comes back.
 
 `HeadPauseTests`, in `Motors/Protection/`, holds what a standstill does. The clock jumps 0.3 s in the middle of a turn:
 between two passes, inside the edge's own call on either side of the edge, or while a motor is sent its pulse. Each time
 both motors have been told to stop before the next edge comes, and the turn fails. A caller who gave up during the pause
 gets no hold. A gap of exactly the longest keeps a hold, and one tick more doesn't. An edge whose call takes 0.1 s lets the
 turn land. And a time of day put an hour ahead, on `SteppedClock` from `Clocks/`, disturbs neither a turn nor a hold.
+
+Two more of its tests hold the edge's call itself, in the pass that sends a turn's first pulses. While it hangs no edge is
+counted and neither motor is told anything. In the first the clock goes on: the pretend switch opens, health loses the
+position after a second, and the turn fails at 4.5 s. Once let go, that call's edge is the only one before both motors are
+told to stop. No pulse follows until the next aim, which lands. In the second the head is stopped meanwhile. The stop
+leaves with its token, letting the driver go waits for nothing, and once the call is let go its edge is the last and both
+motors are off. A call let go at once changes nothing: the turn lands.
 
 `HeadNotesTests`, in `Motors/Notes/`, plays every ending there is a code for and reads its one note, on a board two hours
 ahead of UTC. It holds that a refused aim and one given up on while it waited leave none, that a journal that throws at
