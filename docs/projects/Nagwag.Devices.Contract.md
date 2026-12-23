@@ -184,8 +184,9 @@ header that promises more or fewer bytes than follow it. It works out the one he
 and compares all 44, so a good WAV with anything extra in its header is refused too. Either way the sound keeps a
 copy of its own, and `Duration` says how long it plays, worked out from its samples: 44,100 bytes of them are one second.
 
-How long a sound may be isn't the type's to say. That's a limit, and it belongs to the device that plays it. Nothing
-makes a `SpeechSound` or takes one yet but the pretend speaker and the tests: `ISpeaker` still takes text.
+How long a sound may be isn't the type's to say. That's a limit, and it belongs to the device that plays it. Only
+pretend parts use a `SpeechSound` so far. The pretend voice in [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md) makes one, and
+the pretend speaker plays one: `ISpeaker` still takes text.
 
 The camera's 940 nm lights are different: they can overheat or draw too much current and hurt themselves, so their
 limits live in the driver that switches them, by the same record. `IInfraredLights`, in `Lights/`, switches them on with

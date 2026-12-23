@@ -705,6 +705,12 @@ The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTes
 repository's own `docs/` or the one given with `--docs`, and that one that isn't there is refused. Run them with
 `dotnet test tests/Nagwag.DocDiagrams.Tests`.
 
+The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline and on a clock the test moves. Its `PretendVoiceTests`
+hold that the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a
+test says so, a bad sound when it comes to nothing, and a list of what it was asked. Its `VoiceFailureTests` hold the name
+each of the eleven reasons for no sound has for the log, and that there are no others. Run them with
+`dotnet test tests/Nagwag.Packs.Watch.Tests`.
+
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that
 holds a `.git`, since that is another checkout. Which test holds which rule is said beside each rule in `.claude/rules/`.

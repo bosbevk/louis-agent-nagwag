@@ -1,0 +1,122 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Packs.Watch's types",
+  "caption": "IVoiceProvider is what every voice keeps: MakeAsync gives one finished SpeechSound, from the devices' contract, or throws a VoiceFailedException naming its VoiceFailure, and FindWhyOut gives a reason known without trying. A VoiceProfile says who makes the voice, in which language, and which voice stands in for it. PretendVoice is the only provider so far.",
+  "classes": {
+    "types": [
+      {
+        "id": "pretend",
+        "name": "PretendVoice",
+        "members": [
+          "+MillisecondsPerLetter = 80",
+          "+TakesToMake, SoundLasts",
+          "+Out, Failure",
+          "+Asked: each AskedVoice, in order"
+        ]
+      },
+      {
+        "id": "provider",
+        "name": "IVoiceProvider",
+        "kind": "interface",
+        "members": [
+          "+FindWhyOut(profile): VoiceFailure?",
+          "+MakeAsync(profile, words, token): SpeechSound"
+        ]
+      },
+      {
+        "id": "profile",
+        "name": "VoiceProfile",
+        "kind": "record",
+        "members": [
+          "+Name, Provider, Voice",
+          "+Language, Speaker?",
+          "+StandIn: VoiceProfile?"
+        ]
+      },
+      {
+        "id": "sound",
+        "name": "SpeechSound (Nagwag.Devices.Contract)",
+        "kind": "record",
+        "members": [
+          "+Wav, Duration"
+        ]
+      },
+      {
+        "id": "failed",
+        "name": "VoiceFailedException",
+        "members": [
+          "+Why: VoiceFailure",
+          "+StatusCode?",
+          "  no text of ours"
+        ]
+      },
+      {
+        "id": "why",
+        "name": "VoiceFailure",
+        "kind": "enum",
+        "members": [
+          "NoKey, NotInstalled",
+          "NotReached, Refused",
+          "TimedOut, BrokenOff, BadSound, TooLong",
+          "NotStarted, ExitFailed, StillRunning"
+        ]
+      },
+      {
+        "id": "name",
+        "name": "VoiceProviderName",
+        "kind": "enum",
+        "members": [
+          "Azure",
+          "Piper",
+          "Pretend"
+        ]
+      },
+      {
+        "id": "language",
+        "name": "SpokenLanguage",
+        "kind": "enum",
+        "members": [
+          "Afrikaans",
+          "English"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "pretend",
+        "to": "provider",
+        "kind": "implements"
+      },
+      {
+        "from": "provider",
+        "to": "profile",
+        "kind": "uses"
+      },
+      {
+        "from": "provider",
+        "to": "sound",
+        "kind": "creates"
+      },
+      {
+        "from": "provider",
+        "to": "failed",
+        "kind": "creates"
+      },
+      {
+        "from": "failed",
+        "to": "why",
+        "kind": "holds"
+      },
+      {
+        "from": "profile",
+        "to": "name",
+        "kind": "holds"
+      },
+      {
+        "from": "profile",
+        "to": "language",
+        "kind": "holds"
+      }
+    ]
+  }
+}

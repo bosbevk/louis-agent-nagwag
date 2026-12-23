@@ -1,0 +1,66 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Packs.Watch at a glance",
+  "caption": "A library for the agent's own tools. Today it holds what a voice provider is and the pretend voice: no real voice and no tool yet.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "box",
+            "title": "Nagwag.Packs.Watch",
+            "look": "highlight",
+            "text": "A library. The agent's own tools, today only the start of its voices."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "provider",
+            "icon": "message",
+            "title": "IVoiceProvider",
+            "text": "Makes a sentence into one finished sound, whole or not at all."
+          },
+          {
+            "id": "profile",
+            "icon": "user",
+            "title": "VoiceProfile",
+            "text": "One voice: who makes it, its language, and its stand-in."
+          },
+          {
+            "id": "failure",
+            "icon": "info",
+            "title": "VoiceFailure",
+            "text": "Why there is no sound, as a code for the log."
+          },
+          {
+            "id": "pretend",
+            "icon": "play",
+            "title": "PretendVoice",
+            "text": "A quiet tone as long as the words. A test makes it slow, out or failing."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "provider"
+      },
+      {
+        "from": "top",
+        "to": "profile"
+      },
+      {
+        "from": "top",
+        "to": "failure"
+      },
+      {
+        "from": "top",
+        "to": "pretend"
+      }
+    ]
+  }
+}

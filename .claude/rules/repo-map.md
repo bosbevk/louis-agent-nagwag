@@ -4,8 +4,8 @@ Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
 Every project in `src/` is named for its namespace, and all but `Nagwag.Bench.Cli`, `Nagwag.DocDiagrams`,
-`Nagwag.Storage` and the four device projects, `Nagwag.Devices.Contract`, `Nagwag.Devices.Drivers`,
-`Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
+`Nagwag.Packs.Watch`, `Nagwag.Storage` and the four device projects, `Nagwag.Devices.Contract`,
+`Nagwag.Devices.Drivers`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
 tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
 [the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag), and what each project is for is in [the building block view](../../docs/architecture/05-building-block-view.md).
 
@@ -79,7 +79,10 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and Hardware/, its
                                # ports, with Pwm/, Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the
                                # bounded voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow
-src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
+src/Nagwag.Packs.Watch         # the agent's own tools (part 2); today only Speaking/, the start of its voices:
+                               # SpokenLanguage, and in Voices/ IVoiceProvider, which makes a sentence a SpeechSound,
+                               # VoiceProviderName, Profiles/VoiceProfile, Failures/ (VoiceFailure and its exception)
+                               # and Pretend/PretendVoice, a tone as long as the words
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
