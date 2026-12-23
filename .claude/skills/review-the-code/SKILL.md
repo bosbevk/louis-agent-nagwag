@@ -107,7 +107,7 @@ extra. Start a second test command only when the first has ended, or it fails on
 
 1. `dotnet build` of each project the change touched.
 2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which
-   holds the sizes, the messages, the layout, names, locks and limits. What it can't hold, `tests.md`'s list, is
+   holds the sizes, the messages, the layout, names, locks and limits. What it can't hold, `tests-by-hand.md`'s list, is
    checked by hand: a summary on every type and method, no message text inline, and the rest of that list. Take a test
    count from each project's own output, never one summary, which can hide the tests a platform skips.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end

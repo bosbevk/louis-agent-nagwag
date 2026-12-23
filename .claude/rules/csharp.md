@@ -47,7 +47,7 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   defaulted and parameterless. A limits object is required: a part takes it and reads it where used, never `= null`,
   `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. State that starts at a
   limit is kept nullable, none meaning the limit, and read where it is used. The framework's `LimitsAreGivenTests`
-  holds it there; here it holds the shapes it reads over `src/`, and a review the rest (`tests.md`).
+  holds it there; here it holds the shapes it reads over `src/`, and a review the rest (`tests-by-hand.md`).
 - **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
   object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
@@ -117,7 +117,7 @@ line: could a type answer this? These shapes say none was asked.
 - **A touched file is always fixed.** Every `.cs` file in a step's commit leaves it with none of these shapes,
   the parts the step didn't change too (*What "fix as you touch" covers*, above). It is never left for later.
 - A file no step touches waits, or is fixed in a sweep a plan names. These shapes need judgement, so no rule test
-  holds them: each review checks them by hand, as `tests.md`'s list says.
+  holds them: each review checks them by hand, as `tests-by-hand.md`'s list says.
 
 *Decided in:* [the framework's ADR 0123][f0123].
 
@@ -139,7 +139,7 @@ line: could a type answer this? These shapes say none was asked.
 - **Namespace = folder path, and dependencies run one way.** `NamespaceFolderTests`, in `tests/Nagwag.Rules.Tests`,
   holds the namespace half in src/ and tests/. `SiblingFoldersTests` holds the uses it reads, each using and each
   name written out from `Nagwag`, to no cycle between sibling folders in src/, a folder and its subfolders free;
-  test projects are left out, and `tests.md`'s hand list names the uses it can't read.
+  test projects are left out, and `tests-by-hand.md`'s list names the uses it can't read.
 
 *Decided in:* [the framework's ADR 0010][f0010], [0034][f0034], [0044][f0044].
 

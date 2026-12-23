@@ -17,6 +17,7 @@ Compare a real device with its pretend twin. Record the result in the existing p
    Say how the program under test was started, what else could change its settings, and what proves what really ran.
 3. Keep the raw observation, timestamp, expected value and deviation. Use repeat results from planned runs
    and identify changed conditions. Otherwise mark repeatability unverified and name the next relevant check.
+   What may be taken out of a committed log is in [what-never-goes-in.md](what-never-goes-in.md).
 
 ## Compare equivalent runs
 
@@ -131,7 +132,9 @@ A run folder holds:
 - `twin-differences.md`, always present, one row per difference from the pretend twin: case, twin, device,
   difference, and its explanation or the link to its investigation. A run with none says "none found" and names the
   cases compared.
-- `photos/`, and `logs/` for run files and the service log. Each case's README row names the files that prove it.
+- `photos/`, and `logs/` for run files and the service log. A text file is `.log` or `.txt`, and git takes both here.
+  The repository is public, so before the commit each file is looked at for everything under
+  [what-never-goes-in.md](what-never-goes-in.md). Each case's README row names the files that prove it.
 
 Photo and file names have no spaces: `<case-id>_<yyyyMMddTHHmmssZ>[_<trigger>].jpg`, for example
 `pir-trigger-1m_20261221T103005Z_both.jpg`. The case id and the trigger are lowercase, and the UTC timestamp keeps
@@ -142,8 +145,13 @@ over 5 MB is gzipped (`.log.gz`). A file still over 5 MB, such as a 24-hour soak
 machine, and the run README records its name, size, sha256 and counts. Over about 25 MB of new evidence in one run, or
 about 50 MiB in one file, goes to Louis before the commit. Git LFS is not used.
 
-Never committed: raw or recorded audio ([decision record 0018][n0018]); keys, tokens, passwords and SSH material;
-EXIF location data; stills with a person other than Louis, unless he says yes.
+### What never goes in
+
+Open [what-never-goes-in.md](what-never-goes-in.md) before a log is copied off the Pi, and before a run's files are
+committed or pushed, and follow all of it. It holds what is never committed, the filter the logs are saved through,
+what no filter or test can see and a person still looks for, and the checks before the commit and the push.
+
+### What the run proves
 
 A passed case is claimed only from the run record, and a simulated or pretend result is labelled as such. The lasting
 differences from the twin move into the part's project doc and write-up (rule 8) when the part closes, and the run
@@ -152,7 +160,7 @@ A bench run also updates the part's row in [the Eye's parts and their drivers](.
 
 The repository is public, and photos are committed to it. Louis, 2026-12-21, asked whether that suits: "who cares".
 So a still is published, which is why a stranger's face stays out. The visibility is still checked by hand
-([tests.md](../../rules/tests.md#what-is-still-checked-by-hand)).
+([tests-by-hand.md](../../rules/tests-by-hand.md)).
 
 ## Checks
 
@@ -169,9 +177,10 @@ For the Eye camera, pair the planned capture with its replay. Record whether a f
 ## References
 
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
+- git's [gitignore](https://git-scm.com/docs/gitignore) and [git add](https://git-scm.com/docs/git-add): an ignored
+  file is skipped without a word when its folder is added, and `--dry-run` adds nothing
 
 - [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)
 
 [n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md
-[n0018]: ../../../docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md

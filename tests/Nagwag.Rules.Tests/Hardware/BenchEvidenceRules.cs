@@ -19,9 +19,9 @@ internal static class BenchEvidenceRules
 
     private static readonly string[] Headings = ["Unit", "Instruments", "Cases", "Not measured"];
     private static readonly string[] Verdicts = ["Passed", "Failed", "Inconclusive", "Not run"];
-    private static readonly string[] Allowed = [".jpg", ".png", ".csv", ".log", ".gz", ".md", ".json"];
+    private static readonly string[] Allowed = [".jpg", ".png", ".csv", ".log", ".txt", ".gz", ".md", ".json"];
     private static readonly string[] Audio = [".wav", ".mp3", ".flac", ".opus", ".m4a"];
-    private static readonly string[] Media = [".jpg", ".png", ".csv", ".log", ".gz", ".json"];
+    private static readonly string[] Media = [".jpg", ".png", ".csv", ".log", ".txt", ".gz", ".json"];
 
     /// <summary>Every defect in every run folder below hardware/*/bench/, each led by its path.</summary>
     public static List<string> Find(string root)

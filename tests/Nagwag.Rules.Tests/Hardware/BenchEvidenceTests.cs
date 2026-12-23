@@ -149,14 +149,15 @@ public sealed class BenchEvidenceTests
     {
         PlantRun("2026-12-22-extra");
         WriteTo("2026-12-22-extra", "photos/other.jpg", "x");
-        PlantRun("2026-12-22-gone", GoodReadme + "\n`logs/run.log`");
+        PlantRun("2026-12-22-gone", GoodReadme + "\n`logs/run.log` `logs/x.txt`");
 
         Assert.That(
             BenchEvidenceRules.Find(_base),
             Is.EqualTo(new[]
             {
                 $"{Bench}2026-12-22-extra/README.md: does not name photos/other.jpg",
-                $"{Bench}2026-12-22-gone/README.md: names logs/run.log, which does not exist"
+                $"{Bench}2026-12-22-gone/README.md: names logs/run.log, which does not exist",
+                $"{Bench}2026-12-22-gone/README.md: names logs/x.txt, which does not exist"
             }));
     }
 
@@ -165,7 +166,7 @@ public sealed class BenchEvidenceTests
     public void ABadFileKindNameOrAudio_IsNamed()
     {
         PlantRun("2026-12-22-bad");
-        foreach (string name in new[] { "photos/notes.txt", "photos/a b.jpg", "photos/Clip.MP3", "logs/room.wav" })
+        foreach (string name in new[] { "photos/notes.docx", "photos/a b.jpg", "photos/Clip.MP3", "logs/room.wav" })
             WriteTo("2026-12-22-bad", name, "x");
 
         Assert.That(
@@ -175,8 +176,33 @@ public sealed class BenchEvidenceTests
                 $"{Bench}2026-12-22-bad/logs/room.wav: audio is never committed",
                 $"{Bench}2026-12-22-bad/photos/Clip.MP3: audio is never committed",
                 $"{Bench}2026-12-22-bad/photos/a b.jpg: name has a space",
-                $"{Bench}2026-12-22-bad/photos/notes.txt: extension .txt is not allowed"
+                $"{Bench}2026-12-22-bad/photos/notes.docx: extension .docx is not allowed"
             }));
+    }
+
+    /// <summary>A run keeps a text file among its logs.</summary>
+    [Test]
+    public void ARunsTextFile_Passes()
+    {
+        PlantRun("2026-12-22-text", GoodReadme + "\n`logs/show.txt`");
+        WriteTo("2026-12-22-text", "logs/show.txt", "x");
+
+        Assert.That(BenchEvidenceRules.Find(_base), Is.Empty);
+    }
+
+    /// <summary>Each line that lets a run's logs in stands after the line it undoes.</summary>
+    [Test]
+    public void TheIgnoreList_LetsARunsLogsThrough()
+    {
+        string[] lines = File.ReadAllLines(Path.Combine(RepositoryFiles.FindRoot(), ".gitignore"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Array.IndexOf(lines, "!hardware/*/bench/**/logs/"),
+                Is.GreaterThan(Array.LastIndexOf(lines, "logs/")), "A run's logs folder.");
+            Assert.That(Array.IndexOf(lines, "!hardware/*/bench/**/*.log"),
+                Is.GreaterThan(Array.LastIndexOf(lines, "*.log")), "A run's log files.");
+        });
     }
 
     /// <summary>The camera's own names, capitals and all, pass.</summary>

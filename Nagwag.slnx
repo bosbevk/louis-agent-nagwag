@@ -42,6 +42,7 @@
     <File Path=".claude/rules/hosts.md" />
     <File Path=".claude/rules/prompts.md" />
     <File Path=".claude/rules/repo-map.md" />
+    <File Path=".claude/rules/tests-by-hand.md" />
     <File Path=".claude/rules/tests.md" />
   </Folder>
   <Folder Name="/.claude/agents/">
@@ -140,6 +141,7 @@
   <Folder Name="/.claude/skills/test-on-the-bench/">
     <File Path=".claude/skills/test-on-the-bench/SKILL.md" />
     <File Path=".claude/skills/test-on-the-bench/tests.md" />
+    <File Path=".claude/skills/test-on-the-bench/what-never-goes-in.md" />
   </Folder>
   <Folder Name="/.claude/skills/test-the-environment/">
     <File Path=".claude/skills/test-the-environment/SKILL.md" />
@@ -265,6 +267,7 @@
     <File Path="docs/learning/NCL6-each-craft-builds-its-own.md" />
     <File Path="docs/learning/NCL8-the-records-follow.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
+    <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/N2-the-device-tools.md" />
