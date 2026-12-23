@@ -60,7 +60,7 @@ public sealed class HeadStateTests
     public void AStateWithNoPassForTheOpenTime_IsALostPosition()
     {
         _state.Settle(Resting);
-        _state.FinishPass();
+        _state.FinishReads();
 
         _clock.Advance(TimeSpan.FromSeconds(1));
         Assert.That(Reason(), Is.Null, "at the open time");
@@ -68,7 +68,7 @@ public sealed class HeadStateTests
         _clock.Advance(TimeSpan.FromTicks(1));
         Assert.That(Reason(), Is.EqualTo(PartReason.PositionLost), "one tick later");
 
-        _state.FinishPass();
+        _state.FinishReads();
         Assert.That(Reason(), Is.EqualTo(PartReason.PositionLost), "after one more pass");
 
         _state.Settle(Resting);
@@ -82,7 +82,7 @@ public sealed class HeadStateTests
         _state.Settle(Resting);
         for (int pass = 0; pass < 60; pass++)
         {
-            _state.FinishPass();
+            _state.FinishReads();
             _clock.Advance(TimeSpan.FromMilliseconds(50));
         }
 

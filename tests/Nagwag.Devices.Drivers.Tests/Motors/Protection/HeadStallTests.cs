@@ -33,10 +33,10 @@ public sealed class HeadStallTests
         await HoldAtAsync(10, 5);
 
         _rig.MotorOf(turned).TurnByHandTo(turnedTo);
-        await _rig.PassUpToAStallAsync();
-        await _rig.AssertBothHoldAsync("a pass early");
+        await _rig.PassAsync(HeadRig.PassesToAStall);
+        _rig.AssertBothHold("a pass early");
 
-        await _rig.PassToItsEndAsync();
+        await _rig.PassAsync(1);
         _rig.WaitForStops((panStops, tiltStops));
         Assert.That(_rig.Driver.State.PulseOf(turned), Is.EqualTo(PulseState.Off));
         Assert.That(_rig.Driver.State.PulseOf(OtherThan(turned)), Is.EqualTo(PulseState.Driving));
@@ -56,7 +56,7 @@ public sealed class HeadStallTests
         var turn = _rig.AimAsync(30, 10);
         await _rig.PassUntilSentAsync((4, 2));
 
-        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall);
         await HeadRig.StaysOpenAsync(turn, "a pass early");
         Assert.That(_rig.Stops, Is.EqualTo((1, 1)), "a pass early");
 
@@ -100,12 +100,11 @@ public sealed class HeadStallTests
         await HoldAtAsync(10, 5);
         _rig.Pan.JamAt(17);
         _rig.Pan.SagWhenLimpBy(-10);
-        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall);
         await _rig.PassAsync(1);
         _rig.WaitForStops((2, 1));
 
         await _rig.PassAsync(HeadRig.PassesToTheBound - 1);
-        await Task.Delay(50);
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.Null, "a pass early");
         await _rig.PassAsync(1);
         _rig.WaitForReason(PartReason.PositionLost);
@@ -128,7 +127,7 @@ public sealed class HeadStallTests
         var turn = await _rig.BeginATurnAsync();
 
         // Every second reading of the tilt is off from here, and the one in the pass of the stall is.
-        await _rig.PassToItsEndAsync();
+        await _rig.PassAsync(1);
         _rig.Tilt.Wander(3);
         await _rig.PassAsync(HeadRig.PassesToAStall - 1);
         await HeadRig.StaysOpenAsync(turn, "a pass early");
@@ -160,14 +159,13 @@ public sealed class HeadStallTests
         await _rig.StartAsync();
         _rig.Pan.Freeze();
         var turn = await _rig.BeginATurnAsync();
-        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall);
         await HeadRig.StaysOpenAsync(turn, "a pass early");
 
         _rig.Tilt.MisreadOnceAs(30);
         await _rig.PassAsync(1);
 
-        // It ends in the pass that has just gone by. A tilt held instead has sent its pulse by now.
-        await Task.WhenAny(turn, Task.Delay(200));
+        // A tilt held instead has sent its pulse by now.
         Assert.That((_rig.Pan.Writes.Count, _rig.Tilt.Writes.Count), Is.EqualTo((2, 2)));
         Assert.That(await HeadRig.ReasonOfAsync(turn), Is.EqualTo(PartReason.PositionLost));
         Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
@@ -183,7 +181,7 @@ public sealed class HeadStallTests
         await _rig.StartAsync();
         _rig.Pan.Freeze();
         var turn = await _rig.BeginATurnAsync();
-        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall);
         await HeadRig.StaysOpenAsync(turn, "a pass early");
 
         _rig.Pan.FailWrites();
@@ -208,7 +206,7 @@ public sealed class HeadStallTests
         _rig.Pan.JamAt(5);
         _rig.Pan.SagWhenLimpBy(10);
         var turn = await _rig.BeginATurnAsync();
-        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall);
         await _rig.PassAsync(1);
         _rig.WaitForWrites((2, 3));
 
@@ -231,8 +229,7 @@ public sealed class HeadStallTests
         await HoldAtAsync(10, 5);
         _rig.Pan.TurnByHandTo(20);
         _rig.Tilt.Wander(2);
-        await _rig.PassToItsEndAsync();
-        await _rig.PassAsync(HeadRig.PassesToAStall - 2);
+        await _rig.PassAsync(HeadRig.PassesToAStall - 1);
         var turn = _rig.AimAsync(0, 0);
         await _rig.PassAsync(1);
         await HeadRig.StaysOpenAsync(turn, "a pass early");
@@ -263,7 +260,7 @@ public sealed class HeadStallTests
         // The tilt keeps the head from standing still until the pan has stalled.
         _rig.Pan.TurnByHandTo(35);
         _rig.Tilt.Wander(2);
-        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall);
         await _rig.PassAsync(1);
         _rig.WaitForStops((2, 1));
         _rig.Tilt.Mend();

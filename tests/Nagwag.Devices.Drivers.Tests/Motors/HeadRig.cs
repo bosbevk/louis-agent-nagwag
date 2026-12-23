@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
@@ -34,6 +35,7 @@ internal sealed class HeadRig : IAsyncDisposable
     public static readonly int PassesToAStall = (int)(Usual.StallTime / Usual.LoopPeriod);
 
     private readonly HeadLimits _limits;
+    private HeadDriver _latest;
 
     /// <summary>Two motors at rest, here or where they usually do, and a driver that hasn't started.</summary>
     public HeadRig(AimAngles? resting = null, HeadLimits? limits = null)
@@ -73,8 +75,12 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>The motor of this axis.</summary>
     public PretendServo MotorOf(AimAxis axis) => axis is AimAxis.Pan ? Pan : Tilt;
 
-    /// <summary>Another driver on the same two motors, on this clock.</summary>
-    public HeadDriver DriverOn(TimeProvider clock) => new(Pan, Pan, Tilt, Tilt, _limits, Journal, clock);
+    /// <summary>
+    /// Another driver on the same two motors, on this clock. From here on the passes counted are its own.
+    /// </summary>
+    [MemberNotNull(nameof(_latest))]
+    public HeadDriver DriverOn(TimeProvider clock) =>
+        _latest = new HeadDriver(Pan, Pan, Tilt, Tilt, _limits, Journal, clock);
 
     /// <summary>Starts the head, and gives why it failed, or none when it came up.</summary>
     public Task<PartReason?> StartAsync() => FinishAsync(Driver.QualifyAsync(CancellationToken.None));
@@ -89,53 +95,34 @@ internal sealed class HeadRig : IAsyncDisposable
         return await ReasonOfAsync(start);
     }
 
-    /// <summary>Waits until the loop has read both angles once, which it does without waiting for the clock.</summary>
-    public Task FirstPassAsync() => ReadPastAsync(0);
+    /// <summary>Waits until the loop's first pass has ended, which it makes without waiting for the clock.</summary>
+    public Task FirstPassAsync() => PassHasEndedAsync(0);
 
-    /// <summary>Lets this many passes go by, each one read to its end.</summary>
+    /// <summary>
+    /// Lets this many passes go by, each one to its end. Whatever a pass tells a motor, or judges by the clock, is done
+    /// before the clock moves on.
+    /// </summary>
     public async Task PassAsync(int passes)
     {
         for (int pass = 0; pass < passes; pass++)
         {
-            int answered = Tilt.AnsweredReads;
+            int ended = _latest.PassesEnded;
             Clock.Advance(_limits.LoopPeriod);
-            await ReadPastAsync(answered);
+            await PassHasEndedAsync(ended);
         }
-    }
-
-    /// <summary>
-    /// Lets one pass go by, and gives the loop a moment to finish it. A pass judges for how long a motor is off its
-    /// pulse just after its reads, and a clock that has moved on by then would make that a pass more.
-    /// </summary>
-    public async Task PassToItsEndAsync()
-    {
-        await PassAsync(1);
-        await Task.Delay(50);
-    }
-
-    /// <summary>
-    /// Lets a motor that the next pass is the first to read off its pulse stand there, up to the last pass before it
-    /// has stalled.
-    /// </summary>
-    public async Task PassUpToAStallAsync()
-    {
-        await PassToItsEndAsync();
-        await PassAsync(PassesToAStall - 2);
-        await PassToItsEndAsync();
     }
 
     /// <summary>Lets passes go by until each motor was sent this many pulses, which a steady head takes soon.</summary>
     public async Task PassUntilSentAsync((int Pan, int Tilt) writes)
     {
-        // A pass sends its pulses a moment after its reads, so each is let go to its end.
         for (int pass = 0; pass <= PassesToTheBound && (Pan.Writes.Count, Tilt.Writes.Count) != writes; pass++)
-            await PassToItsEndAsync();
+            await PassAsync(1);
 
-        WaitForWrites(writes);
+        Assert.That((Pan.Writes.Count, Tilt.Writes.Count), Is.EqualTo(writes));
     }
 
     /// <summary>
-    /// Waits until the head's health gives this reason, or none. A pass's reads end a moment before the pass does.
+    /// Waits until the head's health gives this reason, or none, for a test that moves the clock itself.
     /// </summary>
     public void WaitForReason(PartReason? reason) =>
         Assert.That(() => Driver.State.CheckPosition().Reason, Is.EqualTo(reason).After(Patience.Seconds).Seconds
@@ -174,12 +161,9 @@ internal sealed class HeadRig : IAsyncDisposable
         return turn;
     }
 
-    /// <summary>
-    /// Holds that both motors still have the pulses of their turn, given a moment in which a wrong stop would come.
-    /// </summary>
-    public async Task AssertBothHoldAsync(string when)
+    /// <summary>Holds that both motors still have the pulses of their turn.</summary>
+    public void AssertBothHold(string when)
     {
-        await Task.Delay(50);
         Assert.That(Stops, Is.EqualTo((1, 1)), when);
         Assert.That(Pulses, Is.EqualTo((PulseState.Driving, PulseState.Driving)), when);
     }
@@ -228,14 +212,12 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <inheritdoc />
     public ValueTask DisposeAsync() => Driver.DisposeAsync();
 
-    /// <summary>
-    /// Waits until the tilt has answered more reads than this. It is read last, so its answer says both were read.
-    /// </summary>
-    private async Task ReadPastAsync(int answered)
+    /// <summary>Waits until the loop has ended more passes than this.</summary>
+    private async Task PassHasEndedAsync(int ended)
     {
         long since = TimeProvider.System.GetTimestamp();
-        while (Tilt.AnsweredReads <= answered && TimeProvider.System.GetElapsedTime(since) < Patience)
+        while (_latest.PassesEnded <= ended && TimeProvider.System.GetElapsedTime(since) < Patience)
             await Task.Delay(1);
-        Assert.That(Tilt.AnsweredReads, Is.GreaterThan(answered), "The loop made no pass.");
+        Assert.That(_latest.PassesEnded, Is.GreaterThan(ended), "The loop ended no pass.");
     }
 }

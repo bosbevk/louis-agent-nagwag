@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
+using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Notes;
 using Nagwag.Devices.Emulators.Head;
 
@@ -45,13 +46,16 @@ public sealed class HeadNotesTests
         await _rig.StartAsync();
         Assert.That(_rig.Journal.Notes, Is.Empty, "before any turn");
 
+        var takenUtc = _rig.Clock.GetUtcNow() + HeadLimits.Provisional.LoopPeriod;
         var turn = await PlayAsync(ending);
-        await EndAsync(turn);
+        await EndAsync(turn, ending);
 
         Assert.That(_rig.Journal.Notes.Select(note => note.Finding), Is.EqualTo(new[] { ending }));
         var written = _rig.Journal.Notes[0];
         Assert.That(written.Asked, Is.EqualTo(new AimAngles(30, 10)));
-        Assert.That(written.EndedUtc, Is.EqualTo(_rig.Clock.GetUtcNow()));
+
+        // From the pass that took it, since the clock may have moved on by a pass once the call has ended.
+        Assert.That(written.EndedUtc - written.Took, Is.EqualTo(takenUtc));
         Assert.That(written.EndedUtc.Offset, Is.EqualTo(TimeSpan.Zero));
     }
 
@@ -213,14 +217,13 @@ public sealed class HeadNotesTests
     }
 
     /// <summary>Lets passes go by until this turn has ended, however it does.</summary>
-    private async Task EndAsync(Task turn)
+    private async Task EndAsync(Task turn, HeadFinding ending)
     {
-        for (int pass = 0; pass <= HeadRig.PassesToTheMoveBound + HeadRig.PassesToTheBound && !turn.IsCompleted; pass++)
-        {
-            // A pass that goes by after the end would make the clock later than the note.
-            await Task.WhenAny(turn, Task.Delay(50));
-            if (!turn.IsCompleted) await _rig.PassAsync(1);
-        }
+        // A loop that has stopped, or whose motor hangs, ends no pass any more. The call ends without one.
+        int passes = ending is HeadFinding.TurnStopped or HeadFinding.TurnUnanswered
+            ? 0
+            : HeadRig.PassesToTheMoveBound + HeadRig.PassesToTheBound;
+        for (int pass = 0; pass < passes && !turn.IsCompleted; pass++) await _rig.PassAsync(1);
 
         await Task.WhenAny(turn, Task.Delay(HeadRig.Patience));
         Assert.That(turn.IsCompleted, Is.True, "The turn never ended.");

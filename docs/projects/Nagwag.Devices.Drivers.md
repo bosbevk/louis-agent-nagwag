@@ -1168,9 +1168,24 @@ degrees from where its pulse asks hasn't arrived and hasn't missed either. That 
 in `Motors/Protection/`, looks at both motors in every pass, in a turn and while the head only holds. A motor that stands
 more than those 6 degrees from the angle its own pulse asks for, trims included, for half a second without a break, has
 stalled, and its pulse stops. That half second is `StallTime`, and a healthy motor is there well before it. One pass back
-within the 6 degrees and it begins again, and so does a new pulse, since the motor then has something new to follow. A motor
-with no pulse can't stall. Nor is one judged while the head is lost, since its last reading may be an old one, or from when
-the motors had no power. Both motors are let go in that pass anyway.
+within the 6 degrees and that stretch begins again. A new pulse begins it again too, since the motor then has something new
+to follow. A motor with no pulse can't stall. Nor is one judged while the head is lost, since its last reading may be an
+old one, or from when the motors had no power. Both motors are let go in that pass anyway.
+
+**A caller who gives up doesn't wipe that out.** Say a motor is stuck and its caller gives up after 0.4 s. The hold gives
+the motor the pulse for where it stands, so it no longer pushes, and by that half second alone nothing would ever be
+counted, however often it happens. So `StallWatch` also adds up, for each motor, how long it has pushed from one place, over
+as many turns as that takes. A hold in between doesn't clear that time. Only two things do: the motor moves more than a
+degree from there, `SteadyBand`, or a stall is counted. At half a second in all, the motor has stalled.
+
+When a turn is about to be held, because its caller gave up or its time is up, less is enough. A motor that has pushed from
+one place for 0.2 s by then, `SteadyTime`, has stalled as well. It is let go instead of held, and all that follows is what
+follows any stall in a turn: the other motor is held and the call fails as `over_current`, not as its caller's
+cancellation. That catches a jam on one side too, though the head turns away freely between two tries. A healthy motor
+begins again from nothing as soon as it moves, so its caller may change its mind often without a stall.
+
+Each pass asks only once whether the caller has given up, and one who does so in the middle of a pass is heard in the next.
+So a cancel can't slip in after the motors were looked at, and get a hold nobody judged.
 
 It is measured from the pulse and not from the aim for a reason. Say the head was asked for 30 and something stops it at
 27.5. That is close enough to trim, so its pulse goes to 32.5 and then to 35, and now the motor pushes for 7.5 degrees it
@@ -1202,11 +1217,11 @@ A turn has 3 seconds to land, `MoveBound`, counted from when the loop took it, t
 second a head at rest gets doesn't run while a turn moves, since a head on its way isn't steady. No trim starts once the
 time is up.
 
-When the 3 seconds are over, or the caller gives up on a turn that moves, **the head is held where it was last read.**
-Say it was asked for 30 and given up on at 23. Both motors get the pulse for where they were just read, and keep it. The
-caller hears of it only once the head stands still there, as its own cancellation, or as `no_response` when the time was
-up. Health stays ok, and the next aim starts from there. One second is allowed for standing still, counted afresh from
-the hold. After that the position is lost and both motors are let go.
+When the 3 seconds are over, or the caller gives up on a turn that moves, **the head is held where it was last read**, all
+but a motor that was stuck by then, as told above. Say it was asked for 30 and given up on at 23. Both motors get the
+pulse for where they were just read, and keep it. The caller hears of it only once the head stands still there, as its own
+cancellation, or as `no_response` when the time was up. Health stays ok, and the next aim starts from there. One second is
+allowed for standing still, counted afresh from the hold. After that the position is lost and both motors are let go.
 
 A hold never trusts one odd reading. `ReadingFit` judges both motors before either is sent a pulse, and if one doesn't
 fit, neither is held. The position is lost, both are let go, and the call fails as `position_lost`. A head that really
@@ -1317,14 +1332,14 @@ past `LongestCall`, since nothing bounds the write.
 | `Adc/I2c/Ads1115.cs` | The angle chip on the I2C bus, one conversion at a time: `Create(busId, address)`, `Input(channel)`, which gives an `IVoltageInput`, and `Dispose()`, which closes the bus unless a conversion still hangs |
 | `Adc/I2c/AdcChannel.cs` | The chip's four inputs, `Ain0` to `Ain3` |
 | `Motors/HeadDriver.cs` | The head's driver, over its two motors and their angle wires: `QualifyAsync`, which starts the loop, waits until the head is steady and fails with the first reason against a turn; `CheckHealthAsync` and `Aim`, from memory; `Reach`; `AimAtAsync`, one turn at a time, handed to the loop, waited for at most `LongestCall`, and then noted in the journal; `StopAsync(token)`, the contract's `IStops`, which fails when a motor isn't off; and `DisposeAsync`, which only signals the stop |
-| `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn, `MayHold`, the shorter question of a hold, `IsStopped`, `PulseOf(axis)`, `AreBothOff` and `AreBothKnown`; told by `Settle(aim)`, `LosePosition()`, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `LockOut()`, `FinishPass()` and `MarkStopped()` |
+| `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn, `MayHold`, the shorter question of a hold, `IsStopped`, `PulseOf(axis)`, `AreBothOff` and `AreBothKnown`; told by `Settle(aim)`, `LosePosition()`, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `LockOut()`, `FinishReads()`, once both angles were read, and `MarkStopped()` |
 | `Motors/PulseState.cs` | `Unknown`, `Off` or `Driving` |
-| `Motors/Loop/HeadLoop.cs` | The one loop on whose thread the motors are told anything: `Run(stopping)`, on a thread of its own, both angles read and judged each period, a stalled motor let go, the turn in hand carried one pass further, and both motors stopped at its start, at its end and while the position is lost or a pulse is unknown; `Ask(aim, givenUp)`, which gives the turn its next pass takes; `FirstVerdict`, done once the head is steady, its time to settle is over or the loop has ended; and `End`, done once it has ended |
-| `Motors/Loop/HeadTurn.cs` | One aim from a steady head to its end: `Take()`, which starts its time, `Carry()`, one pass further, which begins, trims, lands, holds or lets go, `Trip(reason)`, for a motor a protection has just let go, and `Fail(reason)`; `TryCutShort(finding, failure)`, for a caller the loop gave no end to; `IsMoving`, `HasEnded`, and `End`, which its caller waits for, an `Ending` with the turn's note and its failure when it has one |
-| `Motors/Loop/HeadPulses.cs` | All that tells a motor anything: `TryTurn(settled, asked)`, `TryTrim(axis, settled, asked)`, `TryHold()`, `TryLetGoOfStalled()`, which also locks the head out after a stall too many, `Stop(axis)` and `StopBoth()`; `CanTrim(axis, settled, asked)`, whether a trim could help; and `AreFollowed(settled)`, whether each motor stands about where its pulse asks |
+| `Motors/Loop/HeadLoop.cs` | The one loop on whose thread the motors are told anything: `Run(stopping)`, on a thread of its own, both angles read and judged each period, a stalled motor let go, the turn in hand carried one pass further, and both motors stopped at its start, at its end and while the position is lost or a pulse is unknown; `Ask(aim, givenUp)`, which gives the turn its next pass takes; `FirstVerdict`, done once the head is steady, its time to settle is over or the loop has ended; `End`, done once it has ended; and `PassesEnded`, a count only the tests read |
+| `Motors/Loop/HeadTurn.cs` | One aim from a steady head to its end: `Take()`, which starts its time, `Look()`, once in a pass, whether its caller gave up and its time is up, `IsAboutToHold`, `Carry()`, one pass further, which begins, trims, lands, holds or lets go, `Trip(reason)`, for a motor a protection has just let go, and `Fail(reason)`; `TryCutShort(finding, failure)`, for a caller the loop gave no end to; `IsMoving`, `HasEnded`, and `End`, which its caller waits for, an `Ending` with the turn's note and its failure when it has one |
+| `Motors/Loop/HeadPulses.cs` | All that tells a motor anything: `TryTurn(settled, asked)`, `TryTrim(axis, settled, asked)`, `TryHold()`, `TryLetGoOfStalled(isAboutToHold)`, which also locks the head out after a stall too many, `Stop(axis)` and `StopBoth()`; `CanTrim(axis, settled, asked)`, whether a trim could help; and `AreFollowed(settled)`, whether each motor stands about where its pulse asks |
 | `Motors/Loop/SteadyRun.cs` | When the head is steady, and where: `Count(reading)`, `StartAgain()` and `Settled`, a `Reading` of both axes with `ToAim()`, `DegreesOf(axis)` and `Of(aim)`; `Before` and `Latest`, the last two readings; and how long it hasn't been steady, `IsOverdue` and `AllowItsWholeTime()` |
 | `Motors/Loop/ReadingFit.cs` | Whether a motor may be held at a reading: `Fits(axis, readingDegrees, lastDegrees, pulseDegrees)` |
-| `Motors/Protection/StallWatch.cs` | When a motor has stalled, and how often: `HasStalled(axis, degrees, askedDegrees)`, asked once in every pass, which counts the stall it finds; `AreTooMany`, whether enough fall inside the window to lock the head out; and `IsOff(degrees, askedDegrees)`, whether it stands too far from its pulse to be following it |
+| `Motors/Protection/StallWatch.cs` | When a motor has stalled, and how often: `HasStalled(axis, degrees, askedDegrees, isAboutToBeHeld)`, asked once in every pass, which adds up how long each motor has pushed from one place and counts the stall it finds; `AreTooMany`, whether enough fall inside the window to lock the head out; and `IsOff(degrees, askedDegrees)`, whether it stands too far from its pulse to be following it |
 | `Motors/Notes/IHeadJournal.cs` | Where the driver sends how each turn ended: `Write(note)`, maybe two at once |
 | `Motors/Notes/HeadNote.cs` | One turn once it has ended: its `HeadFinding`, when, in UTC, the aim asked, how long it took, and a `Motor` for each axis with where it stood still, in volts and degrees, and its trims |
 | `Motors/Notes/HeadFinding.cs` | How a turn ended, one code for each: landed, given up, missed, out of time, stalled, position lost, faulted, locked out, stopped or unanswered |
@@ -1731,11 +1746,24 @@ lockout is there while the motor's stop still hangs, outlasts a steady head and 
 in health, and ends with a new driver. The file also holds the three cases in which no hold is sent: a head that is lost,
 one that is stopped, and one with a motor whose pulse is unknown.
 
+`HeadCancelledPushTests` holds that a caller who gives up doesn't wipe out a push. An aim given up on in the last pass
+before its stuck motor would stall counts as a stall, and three of them lock the head out. Pushes of 0.05 s from one place
+add up to one in the fourth, and a jam on one side is counted each time though the head turns away in between. A turn whose
+time is up is judged the same, at 0.2 s and not a pass before. A healthy head never stalls, not in twenty aims there and
+back that are each given up on, nor on motors that start late. A push that can't be read isn't judged, and on a stopped
+head the other motor isn't held. `HeadTurnLookTests`, in `Motors/Loop/`, holds that a caller who gives up in the middle of
+a pass is heard in the next.
+
 `HeadNotesTests`, in `Motors/Notes/`, plays every ending there is a code for and reads its one note, on a board two hours
 ahead of UTC. It holds that a refused aim and one given up on while it waited leave none, that a journal that throws at
 every note changes nothing a caller sees, and that the next aim lands while a slow journal still holds the note before.
 `RecordingHeadJournal` keeps the notes, and throws or waits when a test asks. Every test that runs the driver shares
 `HeadRig`, which holds the motors, the driver, its journal and the clock.
+
+That rig moves its clock one pass at a time, and only once the loop has ended the pass before. It asks the loop's own count
+for that, `PassesEnded`, since a pass goes on after its reads: it judges a push by the clock, sends its pulses and tells a
+motor to stop. A clock that moved in the middle of that would give a slow machine another answer than a fast one.
+`HeadLoopTests`, in `Motors/Loop/`, holds the rig to it, with a pulse that hangs.
 
 The aim mount's shared tests run on the driver too, the very ones the pretend camera keeps. They live with the pretend
 devices' tests, in `AimMountContract`, over a `HeadDriverRig`, and
@@ -1757,9 +1785,10 @@ The head's driver, `HeadDriver`, turns the head, trims a motor that stands besid
 cut short, lets go of a motor that has stalled, and turns no more after three stalls in ten minutes. That count lives in
 memory, so **a driver that starts again starts with none**, and a motor that is stuck for good may stall three more times
 under it. A motor that is blocked within 6 degrees of its pulse, while its reading still rounds onto its aim or after a
-hold, isn't seen as stalled and may go on pushing. A motor
-that settles a little past each pulse goes past its hold by the same little, since a hold isn't trimmed. Nothing in the
-product fills `IHeadJournal`, so the notes are read only by the tests. A head that sags slower than about 5
+hold, isn't seen as stalled and may go on pushing. Nor is one whose every turn is given up on in the first pass after its
+pulse, since one reading off a pulse is no time yet, or one that pushes for less than 0.2 s each time and turns away in
+between. A motor that settles a little past each pulse goes past its hold by the same little, since a hold isn't trimmed.
+Nothing in the product fills `IHeadJournal`, so the notes are read only by the tests. A head that sags slower than about 5
 degrees a second still counts as steady, since its readings agree within a degree for the whole 0.2 s. The device service
 doesn't make the driver, and nothing makes the angle chip, `Ads1115`, or a motor's real pulse, `PwmPulseOutput`. Both have
 run only over their fakes, never on the board, and the driver only over the pretend motors. The numbers in `HeadLimits`

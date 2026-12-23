@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
+using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Notes;
 using Nagwag.Devices.Drivers.Tests.Motors.Hardware;
 
@@ -33,11 +34,9 @@ public sealed class HeadLockoutTests
         rig.WaitForWrites((pan + 1, tilt + 1));
 
         // Every second reading of the tilt is off from here, and the one in the pass of the stall is.
-        await rig.PassToItsEndAsync();
-        rig.Tilt.Wander(3);
-        await rig.PassAsync(HeadRig.PassesToAStall - 2);
-        await rig.PassToItsEndAsync();
         await rig.PassAsync(1);
+        rig.Tilt.Wander(3);
+        await rig.PassAsync(HeadRig.PassesToAStall);
         rig.WaitForReason(PartReason.ProtectionLockout);
         rig.Tilt.Mend();
         Assert.That(await rig.FinishTurnAsync(third), Is.EqualTo(PartReason.OverCurrent));
@@ -101,7 +100,7 @@ public sealed class HeadLockoutTests
         await rig.StartAsync();
         rig.Pan.Freeze();
         var turn = await rig.BeginATurnAsync();
-        await rig.PassUpToAStallAsync();
+        await rig.PassAsync(HeadRig.PassesToAStall);
 
         rig.Tilt.MisreadOnceAs(30);
         Assert.That(await rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.PositionLost));
@@ -119,10 +118,11 @@ public sealed class HeadLockoutTests
         await rig.StartAsync();
         rig.Pan.Freeze();
         var turn = await rig.BeginATurnAsync();
-        await rig.PassUpToAStallAsync();
+        await rig.PassAsync(HeadRig.PassesToAStall);
 
+        // The pass of the stall doesn't end while its stop hangs, so the clock is moved without waiting for it.
         var hung = rig.Pan.HangWrite();
-        await rig.PassAsync(1);
+        rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
         await Task.WhenAny(hung.Reached, Task.Delay(HeadRig.Patience));
         var reason = rig.Driver.State.CheckPosition().Reason;
         hung.LetGo();
@@ -167,7 +167,7 @@ public sealed class HeadLockoutTests
         await rig.StartAsync();
         rig.Pan.Freeze();
         var turn = await rig.BeginATurnAsync(givingUp.Token);
-        await rig.PassUpToAStallAsync();
+        await rig.PassAsync(HeadRig.PassesToAStall);
         await rig.PassAsync(1);
         rig.WaitForReason(PartReason.ProtectionLockout);
 
@@ -264,7 +264,7 @@ public sealed class HeadLockoutTests
         await rig.StartAsync();
         rig.Pan.Freeze();
         var turn = await rig.BeginATurnAsync();
-        await rig.PassUpToAStallAsync();
+        await rig.PassAsync(HeadRig.PassesToAStall);
         rig.Pan.FailWrites();
 
         Assert.That(await rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.ProtectionLockout));
@@ -292,7 +292,7 @@ public sealed class HeadLockoutTests
         var (pan, tilt) = rig.Stops;
 
         rig.MotorOf(axis).TurnByHandTo(10);
-        await rig.PassUpToAStallAsync();
+        await rig.PassAsync(HeadRig.PassesToAStall);
         await rig.PassAsync(1);
         rig.WaitForStops(axis is AimAxis.Pan ? (pan + 1, tilt) : (pan, tilt + 1));
 

@@ -148,8 +148,8 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
             _lockedOut = true;
     }
 
-    /// <summary>Keeps that the loop has just finished a pass.</summary>
-    public void FinishPass()
+    /// <summary>Keeps that the loop has just read both angles, which is not yet the end of its pass.</summary>
+    public void FinishReads()
     {
         lock (_gate)
         {
@@ -184,7 +184,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     private bool IsLost() => _positionLost || HasStoodStill();
 
     /// <summary>
-    /// Whether the loop has finished no pass for longer than the switch takes to open, under the gate. Before its first
+    /// Whether the loop has read no angles for longer than the switch takes to open, under the gate. Before its first
     /// pass there is nothing to judge.
     /// </summary>
     private bool HasStoodStill() =>

@@ -25,6 +25,7 @@ internal sealed class HeadLoop
     private readonly TimeProvider _clock;
     private HeadTurn? _asked;
     private HeadTurn? _turn;
+    private int _passesEnded;
 
     /// <summary>A loop over these two motors and their angle wires, which keeps what it finds in this state.</summary>
     public HeadLoop(IPulseOutput panPulse, IVoltageInput panAngle, IPulseOutput tiltPulse, IVoltageInput tiltAngle,
@@ -46,6 +47,12 @@ internal sealed class HeadLoop
 
     /// <summary>Done once the loop has ended, with both motors told to stop.</summary>
     public Task End => _end.Task;
+
+    /// <summary>
+    /// How many passes have ended, with all they tell a motor done. Nothing in the driver asks: the tests do, since
+    /// their clock may move on only between two passes.
+    /// </summary>
+    public int PassesEnded => Volatile.Read(ref _passesEnded);
 
     /// <summary>
     /// Asks for a turn to this aim, which the next pass takes, and gives it to wait for. Ask for one at a time.
@@ -75,6 +82,7 @@ internal sealed class HeadLoop
             do
             {
                 if (Pass(stopping)) _firstVerdict.TrySetResult();
+                Interlocked.Increment(ref _passesEnded);
             } while (WaitForTheNextPass(timer, stopping));
         }
         finally
@@ -96,10 +104,12 @@ internal sealed class HeadLoop
         TakeWhatWasAsked();
         bool isJudged = Judge(Read(_panAngle, _limits.PanCalibration, stopping),
             Read(_tiltAngle, _limits.TiltCalibration, stopping));
-        _state.FinishPass();
+        _state.FinishReads();
 
-        // Before the turn is carried, since this pass's reading says nothing of a pulse sent after it.
-        if (_pulses.TryLetGoOfStalled()) _turn?.Trip(PartReason.OverCurrent);
+        // Before the turn is carried, since this pass's reading says nothing of a pulse sent after it, and a hold would
+        // hide a motor that has pushed for a while.
+        _turn?.Look();
+        if (_pulses.TryLetGoOfStalled(_turn is { IsAboutToHold: true })) _turn?.Trip(PartReason.OverCurrent);
         _turn?.Carry();
 
         // In every such pass, not only the first: a head that stands nobody knows where must never be driven.

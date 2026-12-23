@@ -23,6 +23,8 @@ internal sealed class HeadTurn(
     private Phase _reached;
     private PartReason? _failure;
     private long _takenAt = clock.GetTimestamp();
+    private bool _isGivenUp;
+    private bool _isPastItsBound;
 
     /// <summary>How far a turn has come.</summary>
     private enum Phase
@@ -49,13 +51,28 @@ internal sealed class HeadTurn(
     /// <summary>Whether its caller was told how it ended.</summary>
     public bool HasEnded => _reached is Phase.Ended;
 
+    /// <summary>
+    /// Whether this pass ends the turn with a hold, unless a motor is let go first. A turn that lands isn't held.
+    /// </summary>
+    public bool IsAboutToHold =>
+        IsMoving && (_isGivenUp || _isPastItsBound) && !(run.Settled is { } settled && EndsAt(settled));
+
     /// <summary>Starts the time it has to land.</summary>
     public void Take() => _takenAt = clock.GetTimestamp();
 
-    /// <summary>Takes this turn as far as the pass's readings allow.</summary>
+    /// <summary>
+    /// Looks, once in each pass, whether its caller has given up and whether its time is up. The whole pass goes by
+    /// that one answer, so a caller who gives up in the middle of it is heard in the next.
+    /// </summary>
+    public void Look()
+    {
+        _isGivenUp = givenUp.IsCancellationRequested;
+        _isPastItsBound = clock.GetElapsedTime(_takenAt) >= limits.MoveBound;
+    }
+
+    /// <summary>Takes this turn as far as the pass's readings, and its last look, allow.</summary>
     public void Carry()
     {
-        bool isPastItsBound = clock.GetElapsedTime(_takenAt) >= limits.MoveBound;
         switch (_reached, run.Settled)
         {
             case (_, { } settled) when EndsAt(settled):
@@ -64,13 +81,13 @@ internal sealed class HeadTurn(
             case (Phase.Waiting, { } settled):
                 Begin(settled);
                 break;
-            case (Phase.Moving, _) when givenUp.IsCancellationRequested:
+            case (Phase.Moving, _) when _isGivenUp:
                 Hold(null);
                 break;
             case (Phase.Moving, { } settled) when HasMissed(settled):
                 LetGoOfWhatMissed(settled);
                 break;
-            case (Phase.Moving, _) when isPastItsBound:
+            case (Phase.Moving, _) when _isPastItsBound:
                 Hold(PartReason.NoResponse);
                 break;
             case (Phase.Moving, { } settled):
@@ -108,7 +125,7 @@ internal sealed class HeadTurn(
     /// <summary>Whether a head that stands still here is all this turn still waits for.</summary>
     private bool EndsAt(SteadyRun.Reading settled) => _reached switch
     {
-        Phase.Waiting => givenUp.IsCancellationRequested,
+        Phase.Waiting => _isGivenUp,
         Phase.Moving => settled.ToAim() == aim,
         Phase.Ending => true,
         _ => false

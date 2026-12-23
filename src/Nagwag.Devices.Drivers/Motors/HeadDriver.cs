@@ -48,6 +48,9 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     /// <summary>What the driver holds of the head.</summary>
     internal HeadState State { get; }
 
+    /// <summary>How many of the loop's passes have ended, for a test whose clock moves on only between two.</summary>
+    internal int PassesEnded => _loop.PassesEnded;
+
     /// <inheritdoc />
     public AimAngles Aim => State.Aim;
 

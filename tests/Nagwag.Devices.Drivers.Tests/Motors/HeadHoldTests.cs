@@ -316,7 +316,6 @@ public sealed class HeadHoldTests
     private static async Task AssertLetGoAsync(HeadRig rig, Task turn)
     {
         // It ends in the pass that has just gone by. One held instead stays open, and has sent its pulses by now.
-        await Task.WhenAny(turn, Task.Delay(200));
         Assert.That((rig.Pan.Writes.Count, rig.Tilt.Writes.Count), Is.EqualTo((2, 2)));
 
         Assert.That(await HeadRig.ReasonOfAsync(turn), Is.EqualTo(PartReason.PositionLost));

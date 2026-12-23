@@ -72,9 +72,9 @@ internal sealed class HeadPulses(
 
     /// <summary>
     /// Lets go of each motor that has stalled, by where this pass read it, and says whether one had. The other keeps
-    /// the pulse it has, and a stall too many locks the head out.
+    /// the pulse it has, and a stall too many locks the head out. A motor that is about to be held stalls sooner.
     /// </summary>
-    public bool TryLetGoOfStalled()
+    public bool TryLetGoOfStalled(bool isAboutToHold)
     {
         // The last reading of a head that is lost may be an old one, or from when the motors had no power. It says
         // nothing of a stall, and both motors are let go in this pass anyway.
@@ -82,7 +82,8 @@ internal sealed class HeadPulses(
 
         // Both are looked at before either is stopped, each on its own time.
         var stalled = Both
-            .Where(motor => stalls.HasStalled(motor.Axis, latest.DegreesOf(motor.Axis), motor.SentTo))
+            .Where(motor =>
+                stalls.HasStalled(motor.Axis, latest.DegreesOf(motor.Axis), motor.SentTo, isAboutToHold))
             .ToArray();
         if (stalled.Length == 0) return false;
 

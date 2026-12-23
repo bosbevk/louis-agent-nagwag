@@ -32,7 +32,7 @@ public sealed class HeadFalseStallTests
         _rig.Pan.TurnByHandTo(15.9);
         await _rig.PassAsync(HeadRig.PassesToAStall * 2);
 
-        await _rig.AssertBothHoldAsync("after a second");
+        _rig.AssertBothHold("after a second");
         AssertNoneCounted();
     }
 
@@ -52,7 +52,7 @@ public sealed class HeadFalseStallTests
         _rig.Pan.TurnByHandTo(16.1);
         await _rig.PassAsync(HeadRig.PassesToAStall - 1);
 
-        await _rig.AssertBothHoldAsync("after twice 0.4 seconds");
+        _rig.AssertBothHold("after twice 0.4 seconds");
         AssertNoneCounted();
     }
 
@@ -65,7 +65,6 @@ public sealed class HeadFalseStallTests
         _rig.Pan.TurnByHandTo(10);
         await _rig.PassAsync(HeadRig.PassesToAStall * 2);
 
-        await Task.Delay(50);
         Assert.That(_rig.Stops, Is.EqualTo((1, 1)));
         Assert.That(_rig.Driver.Aim, Is.EqualTo(new AimAngles(10, 0)));
         AssertNoneCounted();
@@ -85,7 +84,7 @@ public sealed class HeadFalseStallTests
         Assert.That(HeadRig.Microseconds(_rig.Pan), Is.EqualTo(new[] { 1500, 1833, 1878 }));
 
         await _rig.PassAsync(HeadRig.PassesToAStall * 2);
-        await _rig.AssertBothHoldAsync("after a second");
+        _rig.AssertBothHold("after a second");
         AssertNoneCounted();
     }
 
@@ -117,7 +116,7 @@ public sealed class HeadFalseStallTests
         await _rig.StartAsync();
         _rig.Pan.Freeze();
         var turn = await _rig.BeginATurnAsync();
-        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall);
         await HeadRig.StaysOpenAsync(turn, "a pass early");
 
         _rig.MotorOf(unread).FailReads();
@@ -137,7 +136,7 @@ public sealed class HeadFalseStallTests
     {
         await HoldAtAsync(10, 5);
         _rig.Pan.TurnByHandTo(20);
-        await _rig.PassToItsEndAsync();
+        await _rig.PassAsync(1);
 
         _rig.Clock.Advance(TimeSpan.FromSeconds(1.1));
         _rig.WaitForReason(PartReason.PositionLost);
