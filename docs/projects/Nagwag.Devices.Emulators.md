@@ -418,13 +418,21 @@ caller has already given up checks nothing and ends as a cancellation, and the n
 radar's reach is 5 metres, the farthest Hi-Link declares the LD2410C senses, which the pretend radar and the real one
 both are.
 
-The camera has a contract of its own, in `Camera/Contract/`, written against the contract's `ICamera` and `IAimMount`
-alone. It is split into three generic fixtures, because not every camera can do everything, and each fixture asks for
-a rig in the role it needs. The rigs, in `Camera/Rigs/`, say which roles they can play. An `ICameraRig` gives the
-camera, the clock it stamps its pictures with, and the light of the scene in front of it. An `ICameraFaultRig` can also
-make the camera module stop giving frames. An `IAimMountRig` gives a mount with a head that turns and says where that
-head rests, and it can make the head fail or lose where it is. A rig is listed only on the fixtures it can serve, so no
-case is ever skipped. There are three rigs.
+The camera has a contract of its own, written against the contract's `ICamera` and `IAimMount` alone. Its checks live in
+`tests/Nagwag.Devices.Contract.Testing`, a library that holds no tests. No test project references another, so a project
+with a device to check takes them from there. It is split into three, `CameraContract`, `CameraFaultContract` and
+`AimMountContract`, because not every camera can do everything. Each is a class of checks in `Camera/Contract/`, with its
+list of them, `Cases`, and each asks for a rig in the role it needs.
+
+The roles are interfaces in the library's `Camera/Rigs/`. An `ICameraRig` gives the camera, the clock it stamps its
+pictures with, and the light of the scene in front of it. An `ICameraFaultRig` can also make the camera module stop
+giving frames. An `IAimMountRig` gives a mount with a head that turns and says where that head rests, and it can make the
+head fail or lose where it is.
+
+Here, in `Camera/Contract/`, one generic fixture for each contract runs its list on a new rig for every check. A rig is
+listed only on the fixtures it can serve, so no case is ever skipped. `ContractCasesTests` holds that each list has every
+check of its contract once, under the check's own name, since a check left out would compile and never run. There are
+three rigs, in `Camera/Rigs/`.
 
 `PretendCameraRig` is the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15 UTC on
 6 December 2026. It plays every role, failing its module as not answering, its head as a hardware fault and its position

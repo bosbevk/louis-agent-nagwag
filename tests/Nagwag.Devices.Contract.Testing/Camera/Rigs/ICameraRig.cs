@@ -1,6 +1,6 @@
 using Nagwag.Devices.Contract.Camera;
 
-namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
+namespace Nagwag.Devices.Contract.Testing.Camera.Rigs;
 
 /// <summary>
 /// A camera set up on a bench for the contract's tests: the pretend camera, a real driver over a fake port, or the

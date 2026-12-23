@@ -20,6 +20,9 @@ suite".
 - **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
   must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
 
+A step that moves tests lists their cases before and after, with `--list-tests -- NUnit.DisplayName=FullName` on
+`dotnet test`. The plain list hides which rig a case ran on.
+
 ## On a PC short of memory
 
 Build and test with `-m:2 -nodeReuse:false`, one run at a time, then `--no-build`. `dotnet run` doesn't pass that

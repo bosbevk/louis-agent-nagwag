@@ -1963,8 +1963,8 @@ a still in flight reaped within the deadline, a child that won't end held until 
 a port that says a child couldn't be reaped, a stop after a capture left its child unreaped failing at once and noted,
 a stop once that child has gone, or after a later still came back, ending well, a second stop, the refusals after a
 stop, and the stop outranking the hold-off's end.
-The driver also keeps the same contract the pretend camera keeps: `CameraContract` and `CameraFaultContract`, in the
-pretend devices' tests, run every one of their cases on it through `CameraDriverRig`, as
+The driver also keeps the same contract the pretend camera keeps. The pretend devices' tests run every case of
+`CameraContract` and `CameraFaultContract`, from `Nagwag.Devices.Contract.Testing`, on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
 The head's tests start with what its driver stands on, the voltage input, the angle chip, the pulse, the calibration and
@@ -2231,9 +2231,9 @@ round of temperatures comes due, the rig waits for its end too, by the reader's 
 sample grows old only because the machine was slow. `HeadLoopTests`, in `Motors/Loop/`, holds the rig to one pass at a
 time, with a pulse that hangs.
 
-The aim mount's shared tests run on the driver too, the very ones the pretend camera keeps. They live with the pretend
-devices' tests, in `AimMountContract`, over a `HeadDriverRig`, and
-[the pretend devices' doc](Nagwag.Devices.Emulators.md) tells how that rig moves the test's clock.
+The aim mount's shared checks run on the driver too, the very ones the pretend camera keeps. They are
+`AimMountContract`, in `Nagwag.Devices.Contract.Testing`, and the pretend devices' tests run them over a
+`HeadDriverRig`. [The pretend devices' doc](Nagwag.Devices.Emulators.md) tells how that rig moves the test's clock.
 
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
 and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.

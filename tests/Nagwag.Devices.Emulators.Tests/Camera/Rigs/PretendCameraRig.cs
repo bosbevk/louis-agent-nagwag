@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;

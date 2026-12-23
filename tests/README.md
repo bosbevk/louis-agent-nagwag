@@ -1,9 +1,9 @@
 # The tests
 
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test
-that starts a process or binds a real socket. Beside them are seven more: `Nagwag.Rules.Tests`, which holds the rules
-that read the whole repository and runs whole on every step, three shared test libraries, `Nagwag.Storage.Testing`,
-`Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the tests' own:
+that starts a process or binds a real socket. Beside them are eight more: `Nagwag.Rules.Tests`, which holds the rules
+that read the whole repository and runs whole on every step, four shared test libraries, `Nagwag.Storage.Testing`,
+`Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and three programs of the tests' own:
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
 utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model, or to type 25 lines
 into the real command line.
@@ -43,8 +43,11 @@ another, that a stopped current or a stopped temperature is read by no read whil
 measured again is read again, and that a leak keeps its current past the inhibit. The camera's and the presence sensor's
 contracts run here too, on the pretend parts and on the real drivers over pretend hardware, so a twin and its real driver
 can't drift apart. The camera's contract has three parts. The two about pictures and a failing module run on the real
-camera's driver, and the one about aiming on the head's, `HeadDriver`, over two pretend motors. The presence contract
-meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a frame.
+camera's driver, and the one about aiming on the head's, `HeadDriver`, over two pretend motors. The camera's checks live
+in `Nagwag.Devices.Contract.Testing`, a library that holds no tests, and the fixtures and rigs that run them stay here.
+`ContractCasesTests` holds that each of those contracts lists every one of its checks once, under the check's own name.
+The presence contract meets the real driver in three scenes: an empty room, someone there, and a radar that never sends
+a frame.
 `HeadDriverRigTests` holds that the rig behind the head's driver is ready as soon as it is made, though that driver
 needs time to go by first. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is
 held, and every still refused for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to

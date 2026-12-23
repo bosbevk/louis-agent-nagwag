@@ -6,11 +6,12 @@ paths: ["tests/**"]
 
 Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
 `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real
-socket. Beside them are seven more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, three
-shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the
-tests' own, `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the
-camera's still utility, and `Nagwag.Bench.Checks`, which a person starts to play one eval or all of them with the real
-model, or to type 25 lines into the real command line. The C# rules in `csharp.md` apply to a test too.
+socket. Beside them are eight more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, four
+shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing`, `Nagwag.Bench.Testing` and
+`Nagwag.Devices.Contract.Testing`, and three programs of the tests' own, `Nagwag.Devices.Service.FailingHost`,
+`Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the camera's still utility, and `Nagwag.Bench.Checks`,
+which a person starts to play one eval or all of them with the real model, or to type 25 lines into the real command
+line. The C# rules in `csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
