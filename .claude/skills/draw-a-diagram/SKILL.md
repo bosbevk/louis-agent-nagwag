@@ -68,9 +68,10 @@ A `cards` row holds at most four cards, since the picture's width is fixed. A na
 word never does, so count the letters of the longest word in any name of the row. Five cards are fine when none passes
 15 letters, and three are the most when one passes about 22. Never start a row of six, whose text is down to about 15
 letters a line: give the rest a row of their own. An older picture with five or six that reads well stays as it is until
-its doc is next touched. In a row of four, a title longer than about 18 letters has been seen running out of its card,
-which `--check` doesn't see, so look at the render. Keep a card's text to file names, not paths, since a long path is one unbroken word and spills
-past its card.
+its doc is next touched. `--check` passes a picture whose card titles run off their edges, so look at the drawn picture
+as an image. Put at most three cards in a row when a title is over about 20 characters; in a row of four, one longer
+than about 18 letters has been seen running out of its card. Keep a card's text to file names, not paths, since a long
+path is one unbroken word and spills past its card.
 
 ## The names an icon and a tone take
 

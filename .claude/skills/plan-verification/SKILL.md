@@ -76,10 +76,14 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     parts of one type are wired from two settings, one case crosses them. Set a setting the way its owner writes it,
     since a command line and a JSON file don't hand over the same text.
 22. When a script reads a sensor the driver also reads, give it every bad reading the driver's own reader refuses.
+    Before the rows are written for a file the kernel writes, read in the driver's source what it gives on each
+    failure, and for a format the kernel or a tool defines, read its binding page for every shape it allows. When a
+    reading is said to prove nothing, say which of its answers prove nothing and which still stop the run.
 23. When the twin and the driver share a conversion, write the expected raw value out in the test.
 24. A test that moves a fake clock waits until the code's whole round has ended, not only until it has read. Before a
     test acts on a saved change, wait for a sign that the change is in use. When health gains a field, look for each test
-    that compares a whole health, and ask whether both sides have settled.
+    that compares a whole health, and ask whether both sides have settled. A test recipe that lets a held call go says
+    what to wait for before the clock moves on.
 
 ### Marks, counts and clocks
 

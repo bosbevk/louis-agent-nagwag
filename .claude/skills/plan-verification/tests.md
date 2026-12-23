@@ -28,3 +28,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A row expects an input to change nothing | End it with one input that must change something | pass it with no sign the input was read |
 | Health gains a field, and a test compares a whole health | Find each such test, and ask whether both sides have settled | change only the test that went red |
 | Two writers race for one state | Wait for a sign that only the writer under test gives | a plant that goes red in one order only |
+| A recipe lets a held call go, then moves the clock | Say what to wait for before the clock moves | move the clock at once |
+| A row reads a file the kernel writes, and calls one reading proof of nothing | Read the driver's source and the format's binding page first, and say which answers prove nothing and which still stop the run | write the rows from the happy shape |

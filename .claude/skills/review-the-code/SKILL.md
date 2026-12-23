@@ -105,7 +105,8 @@ builder's edits in the checkout can't reach your result, and say in the review t
 refuses a checkout, make the copy with `cp -r` of each folder you name. Every `cp` and `sed` on the copy takes full
 paths typed out, with no `cd` first, since the path guard refuses a target it can't place, such as one in a shell
 variable. Then hold the copy against `git ls-tree -r <sha>` for a file missing or extra. Start a second test command
-only when the first has ended, or it fails on locked files.
+only when the first has ended, or it fails on locked files. To judge a fix not built yet, try its sketch in your copy,
+run the touched folder, and plant a mistake for each line the sketch says no test holds.
 
 1. `dotnet build` of each project the change touched.
 2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which
