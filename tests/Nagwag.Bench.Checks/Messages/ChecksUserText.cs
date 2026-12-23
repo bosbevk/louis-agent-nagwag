@@ -27,6 +27,9 @@ public enum ChecksUserText
             it stops by itself once it has spent {ForTrial}
           dotnet run --project tests/Nagwag.Bench.Checks -- judge trial <id>
             does so only for what that conversation is judged on, and stops by itself once it has spent {ForTrialOfOne}
+          dotnet run --project tests/Nagwag.Bench.Checks -- judge <id>
+            has the judge mark that conversation's first plays in its newest kept run, and plays nothing itself
+            it stops by itself once it has spent {ForJudgingOne}
 
         Each asks the real model, so each run costs a little. The conversations are:
           {Conversations}

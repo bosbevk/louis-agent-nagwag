@@ -66,7 +66,7 @@ public sealed record TrialRun(
         new(asked.Name, LiveJudge.Model, LiveJudge.Effort, asked.Examples.Count, startedAt) { ShownIn = shownIn };
 
     /// <inheritdoc />
-    public TrialRun Stop(string why) => this with { Stopped = Stopped is null ? why : $"{Stopped}\n{why}" };
+    public TrialRun Stop(string why) => this with { Stopped = KeptRuns.AddReason(Stopped, why) };
 
     /// <summary>The run with what came of one more answer in it.</summary>
     public TrialRun With(TrialMark mark) => this with { Marks = [.. Marks, mark] };

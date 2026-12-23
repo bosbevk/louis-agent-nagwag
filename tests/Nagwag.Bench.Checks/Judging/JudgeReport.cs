@@ -12,7 +12,9 @@ using Nagwag.Bench.Checks.Messages.Holes.Judging.Verdicts;
 
 namespace Nagwag.Bench.Checks.Judging;
 
-/// <summary>Tells the person how the judge does, on this screen, while it is tried and when that is over.</summary>
+/// <summary>
+/// Tells the person how the judge does, on this screen, while it is tried on known answers and when that is over.
+/// </summary>
 public sealed class JudgeReport(TextWriter screen)
 {
     private readonly RunEnding _ending = new(screen);
@@ -76,7 +78,7 @@ public sealed class JudgeReport(TextWriter screen)
     }
 
     /// <summary>A mark as a person reads it.</summary>
-    private static string InWords(bool met) => MessageText.Format(met ? JudgeUserText.Met : JudgeUserText.NotMet);
+    internal static string InWords(bool met) => MessageText.Format(met ? JudgeUserText.Met : JudgeUserText.NotMet);
 
     /// <summary>The verdict in words.</summary>
     private static string DescribeVerdict(TrialRun run) => run.Verdict switch

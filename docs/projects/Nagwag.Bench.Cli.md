@@ -526,8 +526,8 @@ a whole run is 220 plays.
 Some things no code can tell, such as whether the agent made it sound as if nobody is there. A turn can name those in
 its `criteria`, one plain sentence for each, meant for a second model, the judge, that reads the answer and says whether
 the sentence is true of it. Eleven of the conversations have one, such as "The agent says that the camera points to its
-left." No command has the judge mark a run's answers yet, so a run says nothing about them. The judge itself can be tried
-already, as told further down. The agent is never sent a criterion, or it could read there what to answer.
+left." A run itself says nothing about them. You have the judge mark its answers afterwards, with a command of its own that
+is told further down. The agent is never sent a criterion, or it could read there what to answer.
 
 `EvalFileReader` reads that file strictly, because a check that quietly goes missing would let the agent pass. A
 misspelt fact, a name it doesn't know, a null where something should stand, an id used twice, facts that can't be met
@@ -572,7 +572,7 @@ given and what came back. Your no is kept as the answer the agent got, and so is
 only the words the agent read are kept, never what the program threw. A turn that was cut off while the agent still
 asked ends in a call with no answer, and the file says that too.
 
-`KeptRuns` can read such a file back, for the judge to look at later; no command does so yet. It is as strict as
+`KeptRuns` finds the newest of these files and reads it back, for the judge to look at later. It is as strict as
 the eval file's reader: a name it doesn't know, one that stands twice, one it needs that is missing, or a null in a
 place that needs a value, and the whole file is refused. A run from before the tools' input was kept is refused for that
 reason. The verdict, the counts and whether a play passed stand in the file for you to read, and are worked out again
@@ -603,11 +603,11 @@ run then says how many there were and that it cost at least the amount shown. A 
 by itself, after a busy moment, isn't among them.
 
 `EvalRunTests`, `LiveBenchTests` and `ChecksStartTests`, in `BenchCli/Evals/`, `EvalSetTests`, in its `Sets/`, for a run
-of several conversations, `EvalFileReaderTests`, in its `Files/`, and `KeptRunsTests`, in `BenchCli/Kept/`, for a file
-read back, hold all of that on a scripted model, a closed port, or a server of the test's own that refuses every request
-and repeats the key it was sent. One presses a
-real stop key while the program's Eye still starts: Ctrl+Break on Windows, where a test can't send Ctrl+C, and Ctrl+C on
-Linux. `PersonsSettings` stands in for your user secrets there, so none of them reads yours. `PretendCheckTests`, in
+of several conversations, `EvalFileReaderTests`, in its `Files/`, and `KeptRunsTests` and `NewestRunTests`, in
+`BenchCli/Kept/`, for a file read back and for which one is the newest, hold all of that on a scripted model, a closed
+port, or a server of the test's own that refuses every request and repeats the key it was sent. One presses a real stop
+key while the program's Eye still starts: Ctrl+Break on Windows, where a test can't send Ctrl+C, and Ctrl+C on Linux.
+`PersonsSettings` stands in for your user secrets there, so none of them reads yours. `PretendCheckTests`, in
 `BenchCli/Pretend/`, holds which Eyes the check lets through.
 
 ### The model that judges the words
@@ -677,6 +677,41 @@ cost.
 for nothing: a scripted judge that always says yes must fail on the nine, and one that always says no on the three.
 `ChecksStartTests` starts the real program against a server that refuses and repeats the key it was sent, and finds that
 key on no line and in no file.
+
+### Having the judge mark a kept run
+
+Once you trust the judge, it can mark what the agent really said. It reads a run that is already kept and plays nothing
+itself. So when you change a criterion, the same answers can be marked again, and a new mark is due to the new words and
+not to a new answer. It asks the real judge, so it costs money:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- judge is-someone-there
+```
+
+It takes the newest run that was of that conversation or of them all, by the time in the file's name, and tells you
+which. Of that run it marks the first three plays, also one that missed a fact, so nobody picks the ones that look good.
+Three is few on purpose. A habit of getting something wrong nearly always shows in three, and each play more costs as
+much again. So a pass says that no habit was found, never that the wording always holds.
+
+Everything that could spoil the marks is refused before anything is asked, with the words that tell you to play it again.
+That is a newest run with fewer than three plays of the conversation, and it doesn't go looking for an older one, whose
+agent may have been told other things. It is also a file that can't be read whole, such as one from before the tools'
+input was kept, and a run whose typed words aren't the eval file's any more. A scene or a starting angle that changed
+since isn't noticed, because the run's file doesn't hold them. `KeptPlays` does all of this. `judge all` marks nothing
+yet: that costs much more, so it waits for a yes of its own, and says so.
+
+For each play you read the judge's mark with its reason, whether code found every fact met, what was asked, and what the
+agent said. The two stand side by side and neither changes the other. The exit code speaks for the judge alone: 0 when
+every mark is met, 1 when one isn't, and 2 when the run didn't finish or a play got no mark.
+
+It may spend 5 US cents at most, which `JudgeRun` holds with the same `SpendingLimit`, so one request can go past it. The
+marks are kept in a file of their own under `logs/evals/judged/`, with the judge's model and its thinking and the name of
+the run they are of. The run itself stays as it was. The file is saved before anything is asked and again after every
+mark, so when the limit is reached, the connection goes or you stop it, what was judged is there to read.
+
+`JudgeRunTests`, `KeptPlaysTests` and `JudgedRunTests`, in `BenchCli/Judging/Runs/`, hold this for nothing with a
+scripted judge. One of them first has a scripted agent really play the conversation on a pretend Eye, and then judges
+that run.
 
 ### The lines typed into the real program
 

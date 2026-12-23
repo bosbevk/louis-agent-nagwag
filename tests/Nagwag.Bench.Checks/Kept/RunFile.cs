@@ -16,7 +16,7 @@ public sealed class RunFile<TRun> where TRun : class, IKeptRun<TRun>
     public RunFile(string folder, TRun run)
     {
         _folder = folder;
-        FullPath = Path.Combine(folder, $"{run.StartedAt:yyyyMMdd-HHmmss}-{run.Name}.json");
+        FullPath = Path.Combine(folder, KeptRuns.NameOf(run));
     }
 
     /// <summary>Where it is.</summary>

@@ -2,13 +2,14 @@ using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Evals.Stops;
 using Nagwag.Bench.Checks.Judging;
+using Nagwag.Bench.Checks.Judging.Runs;
 using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
 
-// Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial, or
-// -- judge trial <id>, from the repository's root. Each asks a real model, so it costs money, and nothing is asked
-// until all of that is typed.
+// Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
+// -- judge trial <id>, or -- judge <id>, from the repository's root. Each asks a real model, so it costs money, and
+// nothing is asked until all of that is typed.
 var typed = args is ["typed"];
 var judging = args is [AskedJudging.Judge, ..] ? AskedJudging.From(args) : null;
 var playing = typed || judging is not null ? null : AskedEvals.From(args);
@@ -23,6 +24,9 @@ if (judging is not null)
 {
     using var settings = EvalsSettings.CreateBuilder().Configuration;
     using var judge = LiveJudge.Create(settings);
+    if (judging.Plays is { } plays)
+        return (int)(await new JudgeRun(judge, Console.Out).RunAsync(plays, stop.Token)).Verdict;
+
     return (int)(await new JudgeTrial(judge, Console.Out).RunAsync(judging, stop.Token)).Verdict;
 }
 

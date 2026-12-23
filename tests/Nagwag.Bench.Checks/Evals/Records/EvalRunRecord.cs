@@ -92,7 +92,7 @@ public sealed record EvalRunRecord(
     public ConversationRecord Find(string id) => Conversations.First(conversation => conversation.Id == id);
 
     /// <inheritdoc />
-    public EvalRunRecord Stop(string why) => this with { Stopped = Stopped is null ? why : $"{Stopped}\n{why}" };
+    public EvalRunRecord Stop(string why) => this with { Stopped = KeptRuns.AddReason(Stopped, why) };
 
     /// <summary>The run with one more play of this conversation in it.</summary>
     public EvalRunRecord With(string id, EvalPlay play) => this with

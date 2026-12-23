@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Checks.Evals.Stops;
+using Nagwag.Bench.Checks.Judging.Runs;
 using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Sets;
@@ -46,7 +47,8 @@ public sealed record AskedEvals(IReadOnlyList<EvalConversation> Conversations, s
     {
         var how = new HowToRunHoles(SpendingLimit.InDollars(EvalRun.MostUsdForOne),
             SpendingLimit.InDollars(EvalRun.MostUsdForSet), SpendingLimit.InDollars(JudgeTrial.MostUsdForAll),
-            SpendingLimit.InDollars(JudgeTrial.MostUsdForOne), Listed(file));
+            SpendingLimit.InDollars(JudgeTrial.MostUsdForOne), SpendingLimit.InDollars(JudgeRun.MostUsd),
+            Listed(file));
         return MessageText.Format(ChecksUserText.HowToRun, how);
     }
 
@@ -56,7 +58,6 @@ public sealed record AskedEvals(IReadOnlyList<EvalConversation> Conversations, s
         var unknown = new NoSuchConversationHoles(id, Listed(file));
         return MessageText.Format(ChecksUserText.NoSuchConversation, unknown);
     }
-
 
     /// <summary>The ids in the file, each on a line of its own.</summary>
     private static string Listed(EvalFile file) =>

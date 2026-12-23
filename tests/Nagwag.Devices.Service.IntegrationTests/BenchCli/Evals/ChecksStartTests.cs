@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Judging.Runs;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
@@ -40,13 +41,11 @@ public class ChecksStartTests
 
     /// <summary>
     /// Started with nothing after its name, or without saying which conversation, it asks no model: it says what to
-    /// type, what each may cost, and which conversations there are. Nor is the judge asked about every run at once,
-    /// which is no command.
+    /// type, what each may cost, and which conversations there are.
     /// </summary>
     [TestCase("")]
     [TestCase("evals")]
     [TestCase("judge")]
-    [TestCase("judge all")]
     public async Task WithTooLittleAsked_ItSaysHowToRunIt(string asked)
     {
         using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
@@ -60,8 +59,9 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- typed"));
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge trial\n"));
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge trial <id>"));
+            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge <id>"));
             Assert.That(written, Does.Contain("spent $0.02").And.Contain("spent $0.10"));
-            Assert.That(written, Does.Contain("spent $0.15").And.Contain("spent $0.03"));
+            Assert.That(written, Does.Contain("spent $0.15").And.Contain("spent $0.03").And.Contain("spent $0.05"));
             Assert.That(written, Does.Contain("costs a little"));
             Assert.That(written, Does.Contain("  move-9-degrees-left").And.Contain("  notice-with-the-radar-down"));
             Assert.That(written, Does.Not.Contain("About to"));
@@ -92,6 +92,22 @@ public class ChecksStartTests
 
         Assert.That(written, Does.Contain("The trial has nothing for \"move-9-degrees-left\"."));
         Assert.That(written, Does.Contain("  move-too-far-left").And.Not.Contain("About to"));
+    }
+
+    /// <summary>
+    /// The judge isn't asked about every conversation at once, though a run of them all is kept: that waits for a yes
+    /// of its own, and the person reads so.
+    /// </summary>
+    [Test]
+    public async Task WithAllToJudge_ItSaysThatThatWaits()
+    {
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
+        PlayedRuns.Keep("all", PlayedRuns.Three);
+
+        var written = await RunToItsEndAsync(settings, "judge all");
+
+        Assert.That(written, Does.Contain("The judge can't mark every conversation at once yet."));
+        Assert.That(written, Does.Not.Contain("About to"));
     }
 
     /// <summary>With no key it names the setting that should hold one, and starts no Eye.</summary>
@@ -257,6 +273,31 @@ public class ChecksStartTests
         });
         // No agent runs here, so there is no log. What is left is the run's own file.
         await AssertTheKeyIsNowhereAsync(settings, written, "-trial.json");
+    }
+
+    /// <summary>
+    /// So it is when the judge is to mark a kept run: the program finds that run, asks with the same key, and when the
+    /// model refuses it ends with no mark and the key nowhere.
+    /// </summary>
+    [Test]
+    public async Task WithAJudgeThatRefusesAKeptRun_ItSaysToCheckTheKey_AndNeverShowsIt()
+    {
+        var keys = new ConcurrentQueue<string>();
+        await using var model = await StartRefusingModelAsync(StatusCodes.Status401Unauthorized, keys);
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey),
+            ("Llm:Profiles:anthropic:Endpoint", model.Urls.Single()));
+        var played = PlayedRuns.Keep("all", PlayedRuns.Three);
+
+        var written = await RunToItsEndAsync(settings, $"judge {PlayedRuns.SomeoneThere}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(keys, Is.EqualTo(new[] { PersonsSettings.StandInKey }));
+            Assert.That(written, Does.Contain("About to ask claude-sonnet-5-6 (thinking high) to mark the first 3"));
+            Assert.That(written, Does.Contain(played));
+            Assert.That(written, Does.Contain("HTTP status 401").And.Contain("Marks given: 0 of 3."));
+        });
+        await AssertTheKeyIsNowhereAsync(settings, written, $"-{PlayedRuns.SomeoneThere}.json");
     }
 
     /// <summary>
