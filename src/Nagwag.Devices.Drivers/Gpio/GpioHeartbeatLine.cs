@@ -7,7 +7,7 @@ namespace Nagwag.Devices.Drivers.Gpio;
 
 /// <summary>
 /// The heartbeat of the switch in the motors' supply, on one of the board's pins. Each edge is one whole tap, long
-/// enough for the switch to see, and none is made while SPI may hold the pin too.
+/// enough for the switch to see, and none is made while the board's main SPI bus may hold the pin too.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class GpioHeartbeatLine : IHeartbeatLine
@@ -34,7 +34,7 @@ public sealed class GpioHeartbeatLine : IHeartbeatLine
     /// <inheritdoc />
     public void MakeEdge()
     {
-        // SPI would tap the switch by itself, so the pin isn't even opened unless it is surely ours.
+        // The main SPI bus would tap the switch by itself, so the pin isn't even opened unless that bus leaves it free.
         if (!_spi.LeavesFree(_pin)) throw new InvalidOperationException();
 
         // Before the first tap, and after one that failed, nobody knows that the pin has been low for long enough.

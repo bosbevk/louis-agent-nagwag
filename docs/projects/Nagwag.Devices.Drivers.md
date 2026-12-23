@@ -1439,12 +1439,12 @@ second and seventh byte alone, since the fifth and the last change with the numb
 that really is at 85 °C still reads as 85 °C.
 
 Many probes sold as a DS18B20 are copies, and one kind is dangerous here. When its power fails for a moment it can answer
-a cool 25 °C, or its last reading. Since the kernel has the probe measure before every read, that shows only when the power
-fails after the measuring began and is back before the bytes are read, or when the probe can answer but not measure. So the
-adapter also asks for two bytes that never change in a genuine probe: the sixth must be `ff` and the eighth `10`. Any other
-answer is refused, and health says `bad_readings`. **That doesn't prove a probe is genuine.** Some copies have those two
-bytes right, and a few of them can repeat an old reading in the same way. Their id gives them away, and the adapter doesn't
-judge it.
+a cool 25 °C, or its last reading. Its check byte is no help: readings of 25 °C that owners of such copies have posted all
+fit theirs. Since the kernel has the probe measure before every read, a false one shows only when the power fails after the
+measuring began and is back before the bytes are read, or when the probe can answer but not measure. So the adapter also
+asks for two bytes that never change in a genuine probe: the sixth must be `ff` and the eighth `10`. Any other answer is
+refused, and health says `bad_readings`. **That doesn't prove a probe is genuine.** Some copies have those two bytes right,
+and a few of them can repeat an old reading in the same way. Their id gives them away, and the adapter doesn't judge it.
 
 A probe with no file, one whose file is empty or fails while it is read, and one this program may not read are all missing.
 So a wrong permission looks just like a probe that isn't there. **A probe that is fully off says `no_response` from the
@@ -1535,9 +1535,9 @@ The first tap of a line sets the pin low and holds it before it rises, since nob
 **A tap whose write failed doesn't count.** It throws, and the next one begins from a low of its own in the same way, so it
 still makes one rise.
 
-Before all this it asks whether SPI leaves the pin free, which section 33 tells. If SPI holds it, or nobody can say, every
-tap is refused and the pin isn't touched. The driver takes that as it takes any edge that can't be made: a start fails with
-`start_supply_line_failed` in its note, both motors are told to stop, and no motor gets a pulse.
+Before all this it asks whether the main SPI bus leaves the pin free, which section 33 tells. If that bus holds it, or nobody
+can say, every tap is refused and the pin isn't touched. The driver takes that as it takes any edge that can't be made: a
+start fails with `start_supply_line_failed` in its note, both motors are told to stop, and no motor gets a pulse.
 
 **Whether the power is really there is a second wire.** `ISupplySense`, beside the heartbeat's port, has one call,
 `IsPowerOn()`. The loop asks it once, as the first thing in each pass. It throws when it can't tell, and the driver never
@@ -1667,6 +1667,15 @@ source, the kernel's own SPI driver then takes GPIO8 and GPIO7. It takes one of 
 well, the kernel's way to say that no pin is named. An empty list does free both pins on the Pi's own kernel, but not on the
 main Linux kernel, so it is refused too. `LeavesFree` speaks of the chip selects alone, not of GPIO9 to 11, the bus's own
 data and clock.
+
+**A list that names one pin holds two.** The bus can choose a second chip whether the list names a pin for it or not. By its
+source, the kernel's driver takes GPIO7 for that one. So with a single pin in the list, GPIO7 counts as held too, whatever
+that pin is. With two or more, the list is all there is.
+
+**It reads the main SPI bus alone.** The small Pi has two more SPI buses, both off as it comes. A line in the board's settings
+can turn one on and give it GPIO8, and `LeavesFree(8)` would still say yes. The same goes for any other part of the board that
+is given the pin, such as a parallel display. No code here sees those. The commands typed before the motors' power goes on do:
+they are the first step of [the switch's page][sw].
 
 The same list has the board's serial number at its top, and `BenchBoard` uses it to say whether this board is the one a
 mark names. A mark is a serial number somebody wrote down for the one board on the bench, so a copied memory card doesn't
@@ -1799,7 +1808,7 @@ yet, and nothing in the program reads either of them from the board.
 | `Motors/Hardware/Pwm/PwmPulseOutput.cs` | The pulse's port, `IPulseOutput`, over the library's channel: `Create(chip, channel)`, `SendPulse(width)`, which makes the channel at the first pulse, once any old one has been read as off, `StopPulse()` on the kernel's own switch, and `Dispose()`, which waits at most 2 seconds for the kernel |
 | `Motors/Hardware/Pwm/IPwmEnable.cs` | The kernel's switch for one pulse: `IsOn()` and `TurnOff()` |
 | `Motors/Hardware/Pwm/SysfsPwmEnable.cs` | That switch as the kernel's file: exports a missing channel once, waits up to a second for its files, and takes only 1 and 0 for an answer |
-| `Board/SpiChipSelects.cs` | The pins SPI picks its chips with, as they were when read: `From(tree)`, which never throws; `LeavesFree(pin)`, never yes when they couldn't be read; and `Unread`, why they couldn't |
+| `Board/SpiChipSelects.cs` | The pins the main SPI bus picks its chips with, as they were when read: `From(tree)`, which never throws; `LeavesFree(pin)`, never yes when they couldn't be read; and `Unread`, why they couldn't |
 | `Board/SpiUnread.cs` | Why nobody can say which pins SPI holds: `no_node`, `no_pin_list`, `broken_pin_list` or `read_failed` |
 | `Board/BenchBoard.cs` | The one board a mark names, by its serial number: `IsThisBoard(tree)`, where whatever can't be read is a no |
 | `Board/Hardware/IDeviceTree.cs` | The kernel's list of the board's hardware, as a port: `Top`, `HasNode(node)`, `Read(node, property)`, the bytes as they are, and `ReadText(node, property)`, without the zero byte a text ends with |
@@ -2155,14 +2164,16 @@ number, one degree past either end, a dead line although its check passes, a cop
 from power on, at 12 bits and at 10. An empty file is no answer, like a file that isn't there. Each id reads its own file,
 and one that isn't an id is refused before any file is asked for. A file that isn't there or fails while it is read never
 throws, and a read that was cancelled before it began ends as a cancellation. **The samples are assumed:** their layout is
-the kernel's source and their check bytes are worked out, and none comes from a real probe.
+the kernel's source and their check bytes are worked out. Only one has bytes a real probe sent, a copy's 25 °C, which its
+owner posted. We have read none ourselves.
 
 `SpiChipSelectsTests`, in `Board/`, runs over the pretend device tree. It holds that SPI turned off leaves both its pins
-free, by any word but `okay` and `ok`, and that SPI turned on holds exactly the pins it lists: both, GPIO7 alone, GPIO8
-alone or GPIO0 alone. Each way it can't be read gives its own reason and leaves no pin free, and so does an entry that names
-no pin, wherever it stands in the list. `BenchBoardTests`, beside it, holds that a mark fits only its own board. Another
-number, half of it, one digit more, the same in capitals and a blank one are all refused, a number that can't be read fits
-no mark, and the record's text never shows the mark. Every number in it is made up.
+free, by any word but `okay` and `ok`, and that SPI turned on holds the pins it lists: both in either order, two others, or
+GPIO7, GPIO8 or GPIO0 alone. With one pin alone, GPIO7 is held as well. Each way it can't be read gives its own reason and
+leaves no pin free, and so does an entry that names no pin, wherever it stands in the list. `BenchBoardTests`, beside it,
+holds that a mark fits only its own board. Another number, half of it, one digit more, the same in capitals and a blank one
+are all refused, a number that can't be read fits no mark, and the record's text never shows the mark. Every number in it is
+made up.
 `ProcDeviceTreeTests`, in `Board/Hardware/Proc/`, runs the adapter on an ordinary folder laid out as the kernel's is: the
 bytes come back as they are, an empty property isn't a missing one, a missing node isn't a missing property, and a machine
 with no such folder has no nodes. **These samples are assumed too**, from the kernel's source, and none was read from a Pi.

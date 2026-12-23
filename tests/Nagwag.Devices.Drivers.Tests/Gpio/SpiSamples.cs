@@ -14,7 +14,7 @@ internal static class SpiSamples
     /// <summary>SPI is on, and nobody can say which pins it holds.</summary>
     public static SpiChipSelects Unread { get; } = SpiChipSelects.From(BoardWith("okay"));
 
-    /// <summary>SPI is on, and holds this pin alone.</summary>
+    /// <summary>SPI is on, and its list names this pin alone.</summary>
     public static SpiChipSelects Holding(byte pin)
     {
         var board = BoardWith("okay");

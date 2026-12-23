@@ -16,7 +16,9 @@ public sealed class SpiChipSelectsTests
     /// <summary>One entry of the list for each pin: the pins' owner, the pin, and that it is active when low.</summary>
     private static readonly byte[]
         On8 = [0, 0, 0, 16, 0, 0, 0, 8, 0, 0, 0, 1],
-        On7 = [0, 0, 0, 16, 0, 0, 0, 7, 0, 0, 0, 1];
+        On7 = [0, 0, 0, 16, 0, 0, 0, 7, 0, 0, 0, 1],
+        On5 = [0, 0, 0, 16, 0, 0, 0, 5, 0, 0, 0, 1],
+        On6 = [0, 0, 0, 16, 0, 0, 0, 6, 0, 0, 0, 1];
 
     /// <summary>The kernel's entry for a chip select that names no pin: a single 0, four bytes long.</summary>
     private static readonly byte[] NoPin = [0, 0, 0, 0];
@@ -35,8 +37,10 @@ public sealed class SpiChipSelectsTests
         State("on, by the short word", "ok", [.. On8, .. On7], false, false),
         State("on, by no status", null, [.. On8, .. On7], false, false),
         State("on, moved to 7 alone", "okay", On7, true, false),
-        State("on, left on 8 alone", "okay", On8, false, true),
-        State("on, moved to 0 alone and active when high", "okay", [0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0], true, true)
+        State("on, left on 8 alone, so a second chip would take 7", "okay", On8, false, false),
+        State("on, moved to 0 alone and active when high", "okay", [0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0], true, false),
+        State("on, its two pins the other way round", "okay", [.. On7, .. On8], false, false),
+        State("on, both moved, to 5 and 6", "okay", [.. On5, .. On6], true, true)
     ];
 
     /// <summary>Lists with an entry that names no pin, in each place it can stand.</summary>

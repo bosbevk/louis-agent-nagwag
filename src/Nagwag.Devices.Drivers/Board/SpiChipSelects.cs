@@ -4,8 +4,8 @@ using Nagwag.Devices.Drivers.Board.Hardware;
 namespace Nagwag.Devices.Drivers.Board;
 
 /// <summary>
-/// The pins the board's main SPI bus chooses its chips with, as they were when they were read. Each transfer moves one
-/// of them, so a pin SPI holds is never ours alone.
+/// The pins the board's main SPI bus chooses its chips with, as they were when they were read. It says nothing of the
+/// board's other SPI buses, or of any other part that was given the same pin.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class SpiChipSelects
@@ -18,6 +18,9 @@ public sealed class SpiChipSelects
     /// whether it is active when low, four bytes each.
     /// </summary>
     private const int EntryBytes = 12, PinStart = 4;
+
+    /// <summary>The pin the kernel's own SPI driver takes for a second chip that the list has no entry for.</summary>
+    private const int UnlistedSecondPin = 7;
 
     private readonly int[] _held = [];
 
@@ -44,8 +47,8 @@ public sealed class SpiChipSelects
     }
 
     /// <summary>
-    /// Whether SPI chooses no chip with this pin, its BCM GPIO number. It is never yes when the pins couldn't be read,
-    /// and it says nothing of SPI's clock and data, GPIO9 to 11.
+    /// Whether the main SPI bus chooses no chip with this pin, its BCM GPIO number. It is never yes when the pins
+    /// couldn't be read, and it says nothing of that bus's clock and data, GPIO9 to 11.
     /// </summary>
     public bool LeavesFree(int pin) => Unread is null && !_held.Contains(pin);
 
@@ -73,7 +76,15 @@ public sealed class SpiChipSelects
         pins.Length is not 0 && pins.Length % EntryBytes is 0 &&
         pins.Chunk(EntryBytes).All(entry => BinaryPrimitives.ReadInt32BigEndian(entry) is not 0);
 
-    /// <summary>The pin of each entry in a list that holds whole ones.</summary>
-    private static int[] PinsIn(byte[] pins) =>
-        [.. pins.Chunk(EntryBytes).Select(entry => BinaryPrimitives.ReadInt32BigEndian(entry.AsSpan(PinStart)))];
+    /// <summary>
+    /// The pins held by a list of whole entries: each one it names, and GPIO7 too when it names only one.
+    /// </summary>
+    // The bus has a second chip select whether it is listed or not, and any device may be put on it.
+    private static int[] PinsIn(byte[] pins)
+    {
+        int[] named =
+            [.. pins.Chunk(EntryBytes).Select(entry => BinaryPrimitives.ReadInt32BigEndian(entry.AsSpan(PinStart)))];
+
+        return named.Length is 1 ? [.. named, UnlistedSecondPin] : named;
+    }
 }

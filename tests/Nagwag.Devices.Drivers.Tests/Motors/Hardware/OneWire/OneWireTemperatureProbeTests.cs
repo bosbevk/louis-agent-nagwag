@@ -4,8 +4,8 @@ using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
 namespace Nagwag.Devices.Drivers.Tests.Motors.Hardware.OneWire;
 
 /// <summary>
-/// The probe's reader, on an ordinary folder laid out as the kernel's is. Every sample is assumed: its layout is the
-/// kernel's source and its check bytes are worked out, and no real probe has written one yet.
+/// The probe's reader, on an ordinary folder laid out as the kernel's is. Every sample is assumed, its layout from the
+/// kernel's source and its check byte worked out, but for one copy's nine bytes, and we have read no real probe yet.
 /// </summary>
 /// <seealso href="https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/w1/slaves/w1_therm.c">the kernel's driver, which writes the file</seealso>
 public sealed class OneWireTemperatureProbeTests
@@ -96,7 +96,8 @@ public sealed class OneWireTemperatureProbeTests
     /// <summary>
     /// A copy whose fixed bytes aren't a genuine probe's is refused, however good its check and its temperature look.
     /// </summary>
-    [TestCase("90 01 55 05 7f 7e 81 66 96", "96", "25000")]
+    // A real copy sent the first of these, as its owner posted it.
+    [TestCase("90 01 55 05 7f a5 a5 66 b4", "b4", "25000")]
     [TestCase("72 01 4b 46 7f 7e 0e 10 9e", "9e", "23125")]
     [TestCase("72 01 4b 46 7f ff 0e 66 72", "72", "23125")]
     public async Task ACopysFixedBytes_AreRefused(string bytes, string crc, string millidegrees)
