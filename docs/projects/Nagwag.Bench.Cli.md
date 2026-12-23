@@ -2,7 +2,8 @@
 
 > **Explanation.** How the bench's command line works, and where to look in it. **Elsewhere:** where it sits among
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the device it
-> orders is in [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
+> orders is in [Nagwag.Devices.Service](Nagwag.Devices.Service.md). How to use it is in
+> [Ask the Eye from a terminal](../guides/ask-the-eye-from-a-terminal.md).
 
 ![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, which Eye it talks to, EyeHealthReader, who the agent is and what it is told, BenchIdentity and voice.md, and the committed settings and prices, each held by a test](diagrams/Nagwag.Bench.Cli.svg)
 
@@ -355,7 +356,7 @@ the program still wants a key under `anthropic`. What comes next is in [the work
 [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the names of those tools;
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) and
 [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), the limits and the tokens a call to
-the Eye meets.
+the Eye meets. [Ask the Eye from a terminal](../guides/ask-the-eye-from-a-terminal.md), how to use it.
 
 ---
 [Docs index](../README.md) · Related: [Projects](README.md) · [The work log](../work-log.md)

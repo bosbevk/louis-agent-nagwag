@@ -30,7 +30,7 @@ public enum BenchUserText
         Then, from this folder:
           dotnet user-secrets set "McpServers:Servers:eye:Hash" "<the hash>"
 
-        More about both is in docs/projects/Nagwag.Bench.Cli.md.
+        How to do both is in docs/guides/ask-the-eye-from-a-terminal.md.
         """)]
     [Holes(typeof(EyeNotReadyHoles))]
     EyeNotReady,

@@ -38,7 +38,7 @@ Capture this in the step's existing record without adding a reporting task.
   before the change, and change every reader in the same step.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
-  "yet", "nothing makes", "today", "pretend" and "only" beside its name.
+  "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
   `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six.
   `FileSizeTests` and `FolderSizeTests` hold both once the step is built. A file or a folder the step would push
@@ -87,7 +87,7 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    Bash call: the git guard refuses a chain after it. A test that fails only by chance gets the delay that makes the
    race certain: the old test then fails, the new one passes, and the new one still fails when what it waits for never
    comes. A planted mistake that goes red on the real thing and stays green on the fake means the fake's test is too
-   blunt: sharpen it until it goes red too.
+   blunt: sharpen it until it goes red too. Read each red test's message: a failure the stub itself threw is no red.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that

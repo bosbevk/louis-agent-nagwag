@@ -109,6 +109,7 @@ public class BenchStartTests
             Assert.That(written, Does.Contain("The server eye hasn't answered since this host started"));
             Assert.That(written, Does.Contain(StartThePretendEye));
             Assert.That(written, Does.Contain(OpenTheTunnel));
+            Assert.That(written, Does.Contain("How to do both is in docs/guides/ask-the-eye-from-a-terminal.md."));
             Assert.That(written, Does.Not.Contain("pretend. Don't count its answers"), "the stop speaks alone");
             Assert.That(written, Does.Not.Contain(StandInKey));
         });

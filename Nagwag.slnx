@@ -235,6 +235,7 @@
   </Folder>
   <Folder Name="/docs/guides/">
     <File Path="docs/guides/README.md" />
+    <File Path="docs/guides/ask-the-eye-from-a-terminal.md" />
     <File Path="docs/guides/regenerate-a-golden-file.md" />
     <File Path="docs/guides/set-the-camera-on-the-bench.md" />
   </Folder>

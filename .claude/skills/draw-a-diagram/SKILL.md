@@ -42,7 +42,11 @@ a kind you have not written in this session.
    arguments. If a rebuild is blocked there too, put it to Louis.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Whoever draws it opens the render and reads every name before handing back; an agent that can't render
-   it says it has not been looked at. The check only says that a picture matches its JSON, never that it can be read.
+   it says it has not been looked at. To render one on Louis's Windows machine, give Edge a headless screenshot with
+   both paths in full. Make the window as large as the SVG's own `width` and `height`, since a smaller one cuts the
+   picture off. An agent writes the PNG in its own scratchpad folder, never beside the SVG:
+   `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=<width>,<height> --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
+   The check only says that a picture matches its JSON, never that it can be read.
    An arrow's word on a trunk that several arrows share reads as every one's, so look where each word sits.
    Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which writes nothing and exits 1 naming any SVG
    that isn't what its JSON draws. It runs before every commit that
@@ -60,10 +64,7 @@ sweep.
 
 A `cards` row holds at most four cards, and three when a name in it passes about 22 letters, since the picture's width
 is fixed and names don't wrap. Keep a card's text to file names, not paths, since a long path is one
-unbroken word and spills past its card. To render a picture to look at, on Louis's Windows machine, give Edge a headless
-screenshot with both paths in full. Make the window as large as the SVG's own `width` and `height`, since a smaller one
-cuts the picture off. An agent writes the PNG in its own scratchpad folder, never beside the SVG:
-`"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=<width>,<height> --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
+unbroken word and spills past its card.
 
 ## The names an icon and a tone take
 

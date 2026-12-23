@@ -162,8 +162,8 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
 
 - **Code and comments change only by editing the file.** Never a script that rewrites source files. A pure move
   may copy whole line ranges, proved byte-identical ([the framework's ADR 0054][f0054]).
-- **Layout changes only through the formatter**: Rider's *Reformat Code*, and then
-  `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word, since CI checks with it.
+- **Layout changes only through the formatter**: Rider's *Reformat Code*, never on an enum with `[Description]`
+  texts, then `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word: CI checks it.
 - **After Rider's reformat, check raw-string literals** (a tool's `[Description]`, say): Rider re-indents them to
   their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it.
   It can also join attributes onto one line. Check every `///` and `//` line over 120 too, and run `LineLengthTests`
