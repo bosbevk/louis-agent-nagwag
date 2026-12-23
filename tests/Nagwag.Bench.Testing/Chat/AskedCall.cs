@@ -16,5 +16,9 @@ public sealed record AskedCall(string RequestId, string Call)
     }
 
     /// <summary>A call written out: the tool's name, then every value it is given.</summary>
-    public static string TextOf(FunctionCallContent call) => $"{call.Name}({JsonSerializer.Serialize(call.Arguments)})";
+    public static string TextOf(FunctionCallContent call) => $"{call.Name}({InputOf(call)})";
+
+    /// <summary>What a call gives its tool, as JSON; an empty object when it gives nothing.</summary>
+    public static string InputOf(FunctionCallContent call) =>
+        JsonSerializer.Serialize(call.Arguments ?? new Dictionary<string, object?>());
 }

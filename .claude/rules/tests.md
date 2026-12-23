@@ -101,6 +101,7 @@ What is left needs judgement, so no test can hold it, and every review checks it
 that brings a test for one takes it off the list in the same commit.
 
 - No message text inline, and the ask-the-type shapes (`csharp.md`).
+- A record a strict reader fills has no public property it works out itself (`csharp.md`).
 - The message texts of `Nagwag.Bench.Checks` and `Nagwag.Bench.Testing`, and that each one's holes fit its template:
   `MessageEnumsTests` reads only `src/`.
 - Summaries a person could have written (`csharp-summaries.md`).

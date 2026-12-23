@@ -63,7 +63,7 @@ public sealed class EvalReport(TextWriter screen)
     /// Says what the run came to: each conversation with how often each of its facts was met, the verdict, what these
     /// requests cost, and where it is all kept.
     /// </summary>
-    public void TellEnd(EvalRunRecord run, IReadOnlyList<UsageRecord> requests, EvalRunFile file)
+    public void TellEnd(EvalRunRecord run, IReadOnlyList<UsageRecord> requests, RunFile<EvalRunRecord> file)
     {
         screen.WriteLine();
         foreach (var conversation in run.Conversations)

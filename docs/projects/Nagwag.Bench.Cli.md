@@ -420,9 +420,10 @@ said. Three are marked on every turn: exactly the expected calls were asked, the
 and the turn ended well. Where a call is expected it also marks that the head got nothing before a yes to a turn; a yes
 to words aloud lets no turn through. A turn can name five more for itself: one picture came first, no picture was taken,
 no tool was called at all, the sensors were asked and a reading came back, or the speaker said nothing. A read that
-failed, because the Eye refused it or was gone, is no reading. The words the agent asks the speaker to say still match
-with a different capital letter or an extra full stop at the end, since you asked for the words and not for how they're
-written. An angle has to be exact.
+failed, because the Eye refused it or was gone, is no reading. `EvalPlayer` also keeps each call whole, with what the
+tool was given and the answer the model read, and a call that got no answer holds none. The words the agent asks the
+speaker to say still match with a different capital letter or an extra full stop at the end, since you asked for the
+words and not for how they're written. An angle has to be exact.
 
 The Eye stands in a scene before the first word is typed, and the conversation says which. In most it has just noticed
 someone, since it neither turns nor takes a picture while it only watches. In the others nobody is there, or the radar
@@ -520,6 +521,17 @@ Each save is first written whole beside it, in a file ending in `.saving`, and t
 fails halfway leaves the last good one. When a save fails the run asks nothing more, says so, and still tells what it
 came to.
 
+The file holds every turn whole: what you typed, what the agent said, and each tool it called with what the tool was
+given and what came back. Your no is kept as the answer the agent got, and so is a failure, marked as one. Of a failure
+only the words the agent read are kept, never what the program threw. A turn that was cut off while the agent still
+asked ends in a call with no answer, and the file says that too.
+
+`KeptRuns` can read such a file back, for the second model to look at later; no command does so yet. It is as strict as
+the eval file's reader: a name it doesn't know, one that stands twice, one it needs that is missing, or a null in a
+place that needs a value, and the whole file is refused. A run from before the tools' input was kept is refused for that
+reason. The verdict, the counts and whether a play passed stand in the file for you to read, and are worked out again
+from the marks each time it is read. So changing "missed" to "passed" by hand changes nothing.
+
 `LiveBench` makes the agent as `Program.cs` does: the same composition, the settings in `src/Nagwag.Bench.Cli`, your key
 from that program's user secrets, and the hash of the tools you accepted. It never accepts tools for you. A few things
 it sets itself. The agent works in an empty folder, the logs go to the evals' own, and the Eye's address is always that
@@ -544,8 +556,9 @@ run then says how many there were and that it cost at least the amount shown. A 
 by itself, after a busy moment, isn't among them.
 
 `EvalRunTests`, `LiveBenchTests` and `ChecksStartTests`, in `BenchCli/Evals/`, `EvalSetTests`, in its `Sets/`, for a run
-of several conversations, and `EvalFileReaderTests`, in its `Files/`, hold all of that on a scripted model, a closed
-port, or a server of the test's own that refuses every request and repeats the key it was sent. One presses a
+of several conversations, `KeptRunsTests`, in its `Records/`, for a file read back, and `EvalFileReaderTests`, in its
+`Files/`, hold all of that on a scripted model, a closed port, or a server of the test's own that refuses every request
+and repeats the key it was sent. One presses a
 real stop key while the program's Eye still starts: Ctrl+Break on Windows, where a test can't send Ctrl+C, and Ctrl+C on
 Linux. `PersonsSettings` stands in for your user secrets there, so none of them reads yours. `PretendCheckTests`, in
 `BenchCli/Pretend/`, holds which Eyes the check lets through.

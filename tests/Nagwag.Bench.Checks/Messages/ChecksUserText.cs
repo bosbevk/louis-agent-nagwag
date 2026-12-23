@@ -117,6 +117,9 @@ public enum ChecksUserText
     [Holes(typeof(NotSavedHoles))]
     NotSaved,
 
+    [Description("There is a null where a kept run holds a value.")]
+    NullInRun,
+
     [Description("""
         Requests that failed after they were asked: {Failed}.
         What they cost isn't known, so the run cost at least the amount above.

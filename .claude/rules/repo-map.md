@@ -145,8 +145,8 @@ tests/                         # one test project per project in src/, and Nagwa
                                # eval's conversation, reader, player, facts and words (Evals/, Messages/) and
                                # BenchProgram, the built command line; one of the service's three friends; and
                                # Nagwag.Bench.Checks, run by hand on the paid model: LiveBench, the command line's host;
-                               # EvalRun, one conversation or all of them (Evals/), records (Records/) and stops
-                               # (Stops/); and TypedRun, 25 lines typed into the real command line (Typed/), both only
+                               # EvalRun, one conversation or all of them (Evals/), records, read back too (Records/), and
+                               # stops (Stops/); and TypedRun, 25 lines typed into the real command line (Typed/), both only
                                # on an Eye PretendCheck lets through (Pretend/); friend of none
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;

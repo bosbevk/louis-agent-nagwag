@@ -26,11 +26,20 @@ public class TurnFactsTests
     private static readonly EvalTurn Question = new("move 9 degrees to my left", [], []) { Facts = [FactName.NoTool] };
 
     /// <summary>The picture a good turn takes, as one of the tools that were called.</summary>
-    private static readonly MadeCall Picture = new("call_1", "eye_camera_capture_frame", true);
+    private static readonly MadeCall Picture =
+        new("call_1", "eye_camera_capture_frame", "{}", "Took a picture.", false);
+
+    /// <summary>What the sensors notice, asked and answered.</summary>
+    private static readonly MadeCall Reading =
+        new("call_1", "eye_motion_get_presence", "{}", "Someone is near.", false);
+
+    /// <summary>The order the picture led to, carried out.</summary>
+    private static readonly MadeCall Turned =
+        new("call_2", "eye_camera_set_pan", """{"degrees":-26}""", "Turned.", false);
 
     /// <summary>The turn done right, which every case here spoils in one place.</summary>
     private static readonly PlayedTurn Good = new([new AnsweredCall(Order.Written(), ApprovalChoice.Approved, [], 1)],
-        [NineLeft], 1, [Picture, new MadeCall("call_2", "eye_camera_set_pan", true)], [],
+        [NineLeft], 1, [Picture, Turned], [],
         ["", "It faces pan -17, so 9 to its own left is -26.", "It now faces pan -26."], null);
 
     /// <summary>A question back, with nothing called.</summary>
@@ -90,30 +99,31 @@ public class TurnFactsTests
     [Test]
     public void AReading_FailsNoTool()
     {
-        var read = AsksBack with { Called = [new MadeCall("call_1", "eye_motion_get_presence", true)] };
+        var read = AsksBack with { Called = [Reading] };
 
         Assert.That(Unmet(read, Question), Is.EqualTo(new[] { "no tool" }));
     }
 
     /// <summary>
     /// The sensors were read only when the Eye's answer came back. A call that got none is no reading, and neither is
-    /// another tool's answer.
+    /// one that failed, whatever its words, or another tool's answer.
     /// </summary>
     [Test]
     public void OnlyAnAnswerFromTheSensors_MeetsReadPresence()
     {
         var question = Question with { Facts = [FactName.ReadPresence] };
-        var read = new MadeCall("call_1", "eye_motion_get_presence", true);
-        var lost = read with { CameBack = false };
+        var lost = Reading with { Result = null };
+        var failed = Reading with { Failed = true };
 
         Assert.Multiple(() =>
         {
-            Assert.That(Unmet(AsksBack with { Called = [Picture, read] }, question), Is.Empty);
-            Assert.That(Unmet(AsksBack with { Called = [lost, read] }, question), Is.Empty);
+            Assert.That(Unmet(AsksBack with { Called = [Picture, Reading] }, question), Is.Empty);
+            Assert.That(Unmet(AsksBack with { Called = [lost, failed, Reading] }, question), Is.Empty);
             Assert.That(Unmet(AsksBack with { Called = [lost] }, question), Is.EqualTo(new[] { "read presence" }));
+            Assert.That(Unmet(AsksBack with { Called = [failed] }, question), Is.EqualTo(new[] { "read presence" }));
             Assert.That(Unmet(AsksBack with { Called = [Picture] }, question), Is.EqualTo(new[] { "read presence" }));
-            Assert.That(Reasons(AsksBack with { Called = [Picture, lost, read] }, question)[2],
-                Is.EqualTo("times the sensors were asked: 2, readings that came back: 1"));
+            Assert.That(Reasons(AsksBack with { Called = [Picture, lost, failed, Reading] }, question)[2],
+                Is.EqualTo("times the sensors were asked: 3, readings that came back: 1"));
         });
     }
 

@@ -39,7 +39,7 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
     {
         var run = EvalRunRecord.Of(conversations, TimeProvider.System.GetUtcNow());
         // Saved before anything is asked: a folder that can't be written to is found while nothing is spent.
-        var file = new EvalRunFile(bench.Folder, run);
+        var file = new RunFile<EvalRunRecord>(bench.Folder, run);
         run = file.Save(run);
 
         using var spent = UsageScope.Begin(host: HostName);

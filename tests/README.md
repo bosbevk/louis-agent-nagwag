@@ -526,10 +526,14 @@ whole runs of ten on a scripted model: what is counted, kept and said, and when 
 hand. `EvalSetTests`, in `Evals/Sets/`, does the same for a run of several conversations, which share one file, one
 spending limit and one verdict, each on an Eye in its own scene. In `Evals/Files/`, `EvalFileReaderTests` holds that a
 slip in an eval file is refused with its place, and `BenchEvalTests` plays each conversation of the bench's own file for
-nothing, once with a model that does it right and once with one that says nothing. `EvalPlayTests`, in
-`Evals/Records/Plays/`, holds that a play with a turn missing is refused. `LiveBenchTests` holds that the real eval's
-host takes its settings and key from the command line's own, orders only a pretend Eye, and waits less for an answer
-only where the conversation is about a lost one. `ChecksStartTests` starts the program as a process with something
+nothing, once with a model that does it right and once with one that says nothing. `KeptRunsTests`, in
+`Evals/Records/`, writes a whole run, reads it and writes it again as the same text. It holds that what the run came to
+is worked out again, so an edited verdict changes nothing, and that a call that got no answer is still read, as is a null that says there is none. Each slip
+is refused: an unknown name, a missing value, a doubled name, a null, in a list too, a number where a choice's name
+belongs, a time that isn't UTC, and a file that says only `null`. `EvalPlayTests`, in `Evals/Records/Plays/`, holds
+that a play with a turn missing is refused. `LiveBenchTests` holds that the real eval's host takes its settings and key
+from the command line's own, orders only a pretend Eye, and waits less for an answer only where the conversation is
+about a lost one. `ChecksStartTests` starts the program as a process with something
 missing, against a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in
 there for a person's user secrets, so nobody's own are read. In `Pretend/`, `PretendCheckTests` holds which Eyes count
 as all pretend. In `Typed/`, `TypedRunTests` has lines typed into the real command line, started as a process of its

@@ -23,35 +23,43 @@ public sealed record EvalRunRecord(
     string Name,
     IReadOnlyList<ConversationRecord> Conversations,
     [property: JsonConverter(typeof(UtcTimeConverter))]
-    DateTimeOffset StartedAt)
+    DateTimeOffset StartedAt) : IKeptRun<EvalRunRecord>
 {
     /// <summary>Whose model was asked; none while no host was made, as with the two after it.</summary>
+    [JsonRequired]
     public string? Provider { get; init; }
 
     /// <summary>The model that was asked.</summary>
+    [JsonRequired]
     public string? Model { get; init; }
 
     /// <summary>How hard it was told to think before it answers.</summary>
+    [JsonRequired]
     public ThinkingEffort? Thinking { get; init; }
 
     /// <summary>
     /// The hash of the prompt and the tools it was sent, so two runs can be told apart by them; none while nothing was
     /// answered.
     /// </summary>
+    [JsonRequired]
     public string? PromptHash { get; init; }
 
     /// <summary>Why the run stopped before every play was measured; none when it didn't.</summary>
+    [JsonRequired]
     public string? Stopped { get; init; }
 
     /// <summary>The tokens and the cost in US dollars. A cost of none is an unknown one, never nothing.</summary>
+    [JsonRequired]
     public UsageTotal? Usage { get; init; }
 
     /// <summary>
     /// How many requests failed after they were asked. With any, the run cost at least what its usage says.
     /// </summary>
+    [JsonRequired]
     public int FailedRequests { get; init; }
 
     /// <summary>The currency the person is shown the cost in, with its rate and that rate's day.</summary>
+    [JsonRequired]
     public DisplayCurrency? ShownIn { get; init; }
 
     /// <summary>How many plays there were to be, of all the conversations together.</summary>
@@ -83,6 +91,9 @@ public sealed record EvalRunRecord(
 
     /// <summary>What the run holds of this conversation.</summary>
     public ConversationRecord Find(string id) => Conversations.First(conversation => conversation.Id == id);
+
+    /// <inheritdoc />
+    public EvalRunRecord Stop(string why) => this with { Stopped = Stopped is null ? why : $"{Stopped}\n{why}" };
 
     /// <summary>The run with one more play of this conversation in it.</summary>
     public EvalRunRecord With(string id, EvalPlay play) => this with
