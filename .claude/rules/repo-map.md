@@ -141,10 +141,13 @@ tests/                         # one test project per project in src/, and Nagwa
                                # fails; and the drivers' .IntegrationTests, which start
                                # Nagwag.Devices.Drivers.ScriptedRpicamStill, a test's own program that plays the still
                                # utility's scenarios (a still, a failing exit, a held camera, no output, junk, too much,
-                               # a hang, a flood of errors, and a still with its metadata); Nagwag.Bench.Testing, a
-                               # library that holds no tests: the pretend Eye (Eye/), the bench's chat on a scripted
-                               # model (Chat/, Model/) and BenchProgram, the built command line; it is one of the
-                               # service's three friends
+                               # a hang, a flood of errors, and a still with its metadata); Nagwag.Bench.Testing, a library
+                               # that holds no tests: the pretend Eye (Eye/), the bench's chat on a scripted model that
+                               # keeps every request (Chat/, Model/), an eval's conversation, player and facts (Evals/)
+                               # and BenchProgram, the built command line; one of the service's three friends; and
+                               # Nagwag.Bench.Checks, a program started by hand that asks the real model and costs money:
+                               # LiveBench, the command line's own host on a pretend Eye, and EvalRun, ten plays of
+                               # MoveNineLeft (Evals/), what is kept (Records/), why a run stops (Stops/); friend of none
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in

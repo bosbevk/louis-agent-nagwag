@@ -8,7 +8,7 @@
 
 You type something like "do you notice anything?" or "move 10 degrees left", and a small agent turns it into calls to
 the Eye. A reading needs nothing more from you. Anything that acts in the world waits for your yes, every time. The page
-goes in the order you'd do it: your key, a pretend Eye, the first start, asking, ordering, and ending.
+goes in the order you'd do it: your key, a pretend Eye, the first start, asking, ordering, checking, and ending.
 
 ![The steps: keep your key once, start a pretend Eye, start the program, do what it says if it stops, ask or order, answer y or n when a call would act, read the answer and its cost, and type exit](diagrams/ask-the-eye-from-a-terminal-flow.svg)
 
@@ -228,6 +228,38 @@ $env:Agent__LogContent = "full"
 Remove-Item Env:Agent__LogContent
 ```
 
+## Check how often it gets an order right
+
+One try says little, since a model answers differently each time. An eval plays the same conversation several times and
+counts how often it went right. There is one today. A pretend Eye faces pan -17, you "type" `move 9 degrees left`, and
+the model should order pan -26. It asks the real model, so each run costs a little money.
+
+First keep your key and the Eye's hash, as above, since the eval uses both. Close any pretend Eye and any tunnel to the
+Pi, because the eval starts its own Eye on port 5100. Then, at the repository's root:
+
+```powershell
+dotnet run --project tests/Nagwag.Bench.Checks -- evals
+```
+
+It plays the order ten times, each in a new chat with a new pretend Eye, and takes about a minute. It answers for you,
+with a yes to a pan of -26 and a no to anything else. It stops by itself once it has spent 2 US cents, give or take the
+one request that takes it there.
+
+Each play is marked on five facts: the right call was put to you, the head got the right order, nothing moved before
+your yes, one picture was taken first, and the turn ended with words and no error. At the end it says one of three
+things:
+
+| It says | What it means |
+|---|---|
+| `Passed` | Every fact was met in all ten plays |
+| `Not passed` | All ten were played, and at least one missed a fact |
+| `Not finished` | Something stopped it early, such as the spending limit or a model it couldn't reach. It is no pass and no fail |
+
+The whole run, with the model's own words, is kept as a file in `logs/evals/`, named for when it started, in UTC.
+
+The first run, on 23 December 2026 with Claude Haiku 5.5, met every fact in 10 of 10 plays and cost R0.06. That is one
+order, ten times, on a pretend Eye. It says nothing about other orders, a longer chat or the Eye on the bench.
+
 ## The Eye on the bench
 
 [Start the Eye on the Pi](start-the-eye-on-the-pi.md) says how to start the Eye on the bench. It is reached through an
@@ -273,8 +305,8 @@ the tunnel the same way. The held Eye stops by itself after ten minutes.
 ## Not tried by hand yet
 
 Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
-Claude Haiku 5.5, has also been asked, with the pretend Eyes. It was asked only once for each line, so how often it goes
-wrong isn't known.
+Claude Haiku 5.5, has also been asked, with the pretend Eyes. Only `move 9 degrees left` has been asked ten times, by
+the eval above. Other lines were asked once each, so how often those go wrong isn't known.
 
 Some things are still untried. Nobody has pressed Ctrl+C at a question in a real terminal, so it may wait for Enter
 before it says it stopped. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops

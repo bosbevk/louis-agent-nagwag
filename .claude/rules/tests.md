@@ -6,10 +6,11 @@ paths: ["tests/**"]
 
 Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
 `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real
-socket. Beside them are six more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, three
-shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing` and `Nagwag.Bench.Testing`, and two programs of the
-tests' own, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the
-camera's still utility. The C# rules in `csharp.md` apply to a test too.
+socket. Beside them are seven more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, three
+shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the
+tests' own, `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the
+camera's still utility, and `Nagwag.Bench.Checks`, which a person starts to play an eval with the real model. The C#
+rules in `csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -71,6 +72,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   "at most" only for the middle one of many. A wait that happens once in a test gets many fresh tries.
 - **A test that must hold a message's words writes them out.** `MessageText.Format` on the same member only proves
   which message came and with what holes.
+- **A test of a program that reads user secrets points `APPDATA` at a temporary folder**, as `PersonsSettings` does,
+  so a person's own are never read.
 
 ## Which tests run, and when
 
@@ -92,6 +95,8 @@ What is left needs judgement, so no test can hold it, and every review checks it
 that brings a test for one takes it off the list in the same commit.
 
 - No message text inline, and the ask-the-type shapes (`csharp.md`).
+- The message texts of `Nagwag.Bench.Checks`, and that each one's holes fit its template: `MessageEnumsTests` reads
+  only `src/`.
 - Summaries a person could have written (`csharp-summaries.md`).
 - A doc's facts (`/check-a-doc`), and a finished part's write-up.
 - Prompt headers, until Nagwag's first prompt brings their test (`prompts.md`).
