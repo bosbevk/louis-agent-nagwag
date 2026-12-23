@@ -2,9 +2,12 @@
 
   <!-- The drivers' tests that start a real child process: the camera's adapter over the stand-in for its still
        utility. They carry the Integration category, so the unit run leaves them out, the check on GitHub runs them in a
-       step of their own on Linux, and they run offline. -->
+       step of their own on Linux, and they run offline. They are also a program with NUnit's own runner, so the built
+       tests can run by themselves; dotnet test still runs them as it runs every other test project. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Drivers.IntegrationTests</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <EnableNUnitRunner>true</EnableNUnitRunner>
   </PropertyGroup>
 
   <ItemGroup>

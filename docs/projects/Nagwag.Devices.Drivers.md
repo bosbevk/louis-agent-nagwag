@@ -2236,7 +2236,9 @@ The aim mount's shared checks run on the driver too, the very ones the pretend c
 `HeadDriverRig`. [The pretend devices' doc](Nagwag.Devices.Emulators.md) tells how that rig moves the test's clock.
 
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
-and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
+and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`. The integration tests are also a program of their own,
+which runs without `dotnet test` and sends no usage reports. [The tests' page](../../tests/README.md) says how to start
+it.
 
 ## Limits and plans
 

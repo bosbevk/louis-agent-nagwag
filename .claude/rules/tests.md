@@ -40,6 +40,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   class's category to the tests nested in it and derived from it and CI's unit run leaves Integration out. In an
   integration project each test class carries the mark, and so does a class that starts a process (`Process.Start`,
   `ProcessStartInfo`, `new Process`). No key sees a socket, Mongo or a tool, so those are checked in review.
+- **The drivers' integration tests are also a program**, with NUnit's own runner. `UsageReports` switches Microsoft's
+  usage reports off in it, which `TheBuiltRunner_SendsNoUsageReports` holds.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
@@ -101,8 +103,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   restore it fails when git tracks a file under a folder named `bin` or `obj`, in any case. Then it
   runs, as a step of its own, each integration project that needs nothing the runner lacks, named one by one: today
   the device service's, which starts a program built beside it and reads its exit code, and binds real loopback
-  sockets, and the drivers', which start the still utility's stand-in as a real child and see it killed and gone. It
-  doesn't replace the full suite run by hand before a pull request.
+  sockets, and the drivers', which start the still utility's stand-in as a real child and see it killed and gone, and
+  their own built program. It doesn't replace the full suite run by hand before a pull request.
 
 ## What is still checked by hand
 
@@ -131,7 +133,8 @@ No test can hold every rule. The rules left to judgement, which every review che
   `src/` or `tests/`, and `SolutionListsEveryProjectTests` holds every project `Nagwag.slnx` lists to the same, since a
   restore of the solution reads each one. Every project is a C# one, never a `.vbproj`, `.fsproj` or `.sqlproj`, and
   none has a `.csproj.user` file. A project under `hardware/`, a tool for a printed part, may also set
-  `ServerGarbageCollection`, `Optimize` and `UseWPF`, since none of them steers a restore. No binary is committed, and
+  `ServerGarbageCollection`, `Optimize` and `UseWPF`, since none of them steers a restore. Only an integration test
+  project under `tests/` may set `EnableNUnitRunner`, which `BuildFileAllowListTests` holds. No binary is committed, and
   no `global.json` exists until a plan brings one. The walk skips `bin` and `obj` as build output, so a file tracked
   there, which MSBuild imports from `obj`, is refused by CI's own step before the restore. Some ways stay outside the
   repository, and so outside the test: the machine's and the user's own NuGet settings, whose sources and mappings the

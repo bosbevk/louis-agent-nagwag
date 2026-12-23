@@ -699,6 +699,17 @@ pipe comes back whole, that a flood of errors never stalls it, and that a child 
 is killed and really gone. No test runs the real utility, which waits for the bench. Run them with `dotnet test
 tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
+This project is also a program of its own, with NUnit's runner inside it, so its built tests can run without
+`dotnet test`. Build it, then start `Nagwag.Devices.Drivers.IntegrationTests` from its `bin/Debug/net11.0` folder:
+`--list-tests` lists what it holds, and `--filter "Category=Integration"` runs the tests of one category. A filter that
+matches nothing ends with exit code 8, where `dotnet test` says so and still ends with 0. Its project file asks for the
+runner with `EnableNUnitRunner`, which `BuildFileAllowListTests` allows only in an integration test project under
+`tests/`. `dotnet test` runs this project the same way it runs every other.
+
+Started like that, the test platform inside it would tell Microsoft how it is used. `UsageReports` switches that off as
+the program loads, so nobody has to remember it. `UsageReportsTests` starts the built program with the switch unset and
+reads in the platform's own log that the program set it.
+
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
 the settings it is committed with, which calls ask you first, what becomes of a line you type, and the opening line on how
 the Eye is. The agent's voice has a golden file here too. What each file holds is in
