@@ -67,8 +67,7 @@ public sealed class HeadDriverTests
             Assert.That(_rig.Writes, Is.Empty);
         });
 
-        Assert.That(await _rig.Driver.CheckHealthAsync(CancellationToken.None),
-            Is.EqualTo(new[] { PartHealth.Ok(DevicePart.HeadPosition) }));
+        await _rig.AssertHeadAndSupplyAsync(null, "once started");
     }
 
     /// <summary>

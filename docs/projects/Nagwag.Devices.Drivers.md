@@ -1057,10 +1057,13 @@ works.
 
 Its health is the first reason in a fixed order. A stopped driver says so first, as `protection_lockout`. Then comes a
 lost position, `position_lost`. After that comes a head whose motors stalled too often, `protection_lockout` once more,
-and then a failed call, `hardware_fault`. Then a motor that is too warm, `overheated`, and then a probe that gives no
-temperature, as `no_response` or `bad_readings`. Last comes a head that has never settled, as `no_response`: a fault found
-on the way there says more. Settling again ends a lost position and nothing else, and a motor that reads cool again ends
-its own warmth or silent probe and nothing else, so it never ends a lockout.
+and then a failed call, to a motor or to the heartbeat's line, `hardware_fault`. Then a motor that is too warm,
+`overheated`, and then a probe that gives no temperature, as `no_response` or `bad_readings`. Last comes a head that has
+never settled, as `no_response`: a fault found on the way there says more. Settling again ends a lost position and nothing
+else, and a motor that reads cool again ends its own warmth or silent probe and nothing else, so it never ends a lockout.
+
+A health check answers two parts at one moment, the head's position and the motors' supply. The supply is `ok` until an
+edge of the heartbeat couldn't be made, which part 32 tells about.
 
 Health gives only the first reason, and that isn't enough for every question. A motor that already has a pulse may still
 be held where it stands when the head is locked out, so for a hold the driver asks `HeadState` something shorter, whether
@@ -1344,8 +1347,25 @@ loop waits for neither.
 Only the loop makes an edge. If anything else could, the switch would stay closed over a loop that is stuck.
 `TheLoop_IsTheOnlyMakerOfEdges` holds that over `src/`, in the same place as the rule on the pulses.
 
-One thing isn't caught yet. A `MakeEdge()` that throws ends the loop. Both motors are told to stop as it goes and every
-aim after that fails, but health calls it a lost position, a second later at most, and never names the wire.
+**A program that stood still must not wake up pushing.** Say everything freezes for a while and then carries on. The switch
+may have opened in between, but the old pulse is still set, so the next edge would give a motor its power back in the
+middle of a turn. That's why the loop knows when it made its last edge. When that is more than 0.25 s ago,
+`LongestEdgeGap`, and a motor still has a pulse, the position is lost. Both motors are told to stop, the turn fails as
+`position_lost`, and only then comes the edge. A gap of exactly 0.25 s is still fine. Nothing turns again until a new aim.
+
+The loop looks twice in a pass. The first look comes before the pass sends any pulse, or a caller who gave up during the
+pause would still be held, and a hold is a pulse too. The second comes just before the edge, for a pause in the middle of
+the pass. `SupplyProof`, in `Motors/Loop/`, makes the edge and keeps its time, and that time is the one of the second look,
+from before the call. The switch counts from the rise, so a pause inside the call has to count as part of the gap. One
+hole stays, and code can't close it: a freeze between that look and the rise. The next pass sees it and stops both
+motors, but until then an old pulse may have power.
+
+All of this goes by the board's steady clock. A time of day that is put an hour ahead changes nothing.
+
+**An edge that can't be made is a fault too.** When `MakeEdge()` throws, both motors are told to stop in that same pass.
+Health then says `hardware_fault` twice, for the head and for the motors' supply, `servo_supply`. The turn under way fails
+with it once the head stands still, and its note says `turn_faulted` with where each motor came to stand. The loop goes on
+and tries an edge in every pass, but one that works doesn't end the fault. Only a new driver does.
 
 ## Structure
 
@@ -1427,11 +1447,12 @@ aim after that fails, but health calls it a lost position, a second later at mos
 | `Adc/I2c/Ads1115.cs` | The angle chip on the I2C bus, one conversion at a time: `Create(busId, address)`, `Input(channel)`, which gives an `IVoltageInput`, and `Dispose()`, which closes the bus unless a conversion still hangs |
 | `Adc/I2c/AdcChannel.cs` | The chip's four inputs, `Ain0` to `Ain3` |
 | `Motors/HeadDriver.cs` | The head's driver, over its two motors, their angle wires, their probes and the heartbeat's line: `QualifyAsync`, which starts the loop and the temperature reader, waits until the head is steady with both motors cool, and fails with the first reason against a turn; `CheckHealthAsync` and `Aim`, from memory; `Reach`; `AimAtAsync`, one turn at a time, handed to the loop, waited for at most `LongestCall`, and then noted in the journal; `StopAsync(token)`, the contract's `IStops`, which fails when a motor isn't off, and then waits for a probe's read still under way; and `DisposeAsync`, which only signals the stop |
-| `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn, `MayHold`, the shorter question of a hold, `IsStopped`, `PulseOf(axis)`, `WarmthOf(axis)` and `Warmth`, what stands against one motor's warmth and against the first of both, `AreBothOff` and `AreBothKnown`; told by `Settle(aim)`, `LosePosition()`, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `LockOut()`, `KeepWarmth(pan, tilt)`, `FinishReads()`, once both angles were read, and `MarkStopped()` |
+| `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn, `CheckHealth()`, that and the motors' supply, `MayHold`, the shorter question of a hold, `IsStopped`, `PulseOf(axis)`, `WarmthOf(axis)` and `Warmth`, what stands against one motor's warmth and against the first of both, `AreBothOff`, `IsEitherDriving` and `AreBothKnown`; told by `Settle(aim)`, `LosePosition()`, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `KeepFailedEdge()`, `LockOut()`, `KeepWarmth(pan, tilt)`, `FinishReads()`, once both angles were read, and `MarkStopped()` |
 | `Motors/PulseState.cs` | `Unknown`, `Off` or `Driving` |
-| `Motors/Loop/HeadLoop.cs` | The one loop on whose thread the motors are told anything: `Run(stopping)`, on a thread of its own, both angles read and judged each period, the last temperatures looked at, a motor that has stalled or isn't known to be cool let go, the turn in hand carried one pass further, both motors stopped at its start, at its end and while the position is lost or a pulse is unknown, and one edge of the heartbeat as each whole pass's last act; `Ask(aim, givenUp)`, which gives the turn its next pass takes; `FirstVerdict`, done once the start is decided or the loop has ended; `End`, done once it has ended; and `PassesEnded`, a count only the tests read |
+| `Motors/Loop/HeadLoop.cs` | The one loop on whose thread the motors are told anything: `Run(stopping)`, on a thread of its own, both angles read and judged each period, the last temperatures looked at, a motor that has stalled or isn't known to be cool let go, the turn in hand carried one pass further, both motors stopped at its start, at its end, after a standstill or an edge that failed, and while the position is lost or a pulse is unknown, and one edge of the heartbeat as each whole pass's last act; `Ask(aim, givenUp)`, which gives the turn its next pass takes; `FirstVerdict`, done once the start is decided or the loop has ended; `End`, done once it has ended; and `PassesEnded`, a count only the tests read |
 | `Motors/Loop/HeadTurn.cs` | One aim from a steady head to its end: `Take()`, which starts its time, `Look()`, once in a pass, whether its caller gave up and its time is up, `IsAboutToHold`, `Carry()`, one pass further, which begins, trims, lands, holds or lets go, `Trip(reason)`, for a motor a protection has just let go, and `Fail(reason)`; `TryCutShort(finding, failure)`, for a caller the loop gave no end to; `IsMoving`, `HasEnded`, and `End`, which its caller waits for, an `Ending` with the turn's note and its failure when it has one |
 | `Motors/Loop/HeadPulses.cs` | All that tells a motor anything: `TryTurn(settled, asked)`, `TryTrim(axis, settled, asked)`, `TryHold()`, `LetGoOfFaulty(isAboutToHold)`, which lets go of a motor that has stalled, is too warm or can't be read for its warmth, gives the first reason, and locks the head out after a stall too many, `Stop(axis)` and `StopBoth()`; `CanTrim(axis, settled, asked)`, whether a trim could help; and `AreFollowed(settled)`, whether each motor stands about where its pulse asks |
+| `Motors/Loop/SupplyProof.cs` | The heartbeat's edges and the time of the last one: `IsLate(now)`, whether the switch may have opened since, and `TryMakeEdge(now)`, which says no when the line throws |
 | `Motors/Loop/SteadyRun.cs` | When the head is steady, and where: `Count(reading)`, `StartAgain()` and `Settled`, a `Reading` of both axes with `ToAim()`, `DegreesOf(axis)` and `Of(aim)`; `Before` and `Latest`, the last two readings; and how long it hasn't been steady, `IsOverdue` and `AllowItsWholeTime()` |
 | `Motors/Loop/ReadingFit.cs` | Whether a motor may be held at a reading: `Fits(axis, readingDegrees, lastDegrees, pulseDegrees)` |
 | `Motors/Protection/StallWatch.cs` | When a motor has stalled, and how often: `HasStalled(axis, degrees, askedDegrees, isAboutToBeHeld)`, asked once in every pass, which adds up how long each motor has pushed from one place and counts the stall it finds; `AreTooMany`, whether enough fall inside the window to lock the head out; and `IsOff(degrees, askedDegrees)`, whether it stands too far from its pulse to be following it |
@@ -1887,7 +1908,14 @@ takes 750 ms or never answers and though the journal hangs. None comes while a m
 the pass the head's stop comes in. An angle that is refused still gets its edge, once both stops are made. One that hangs,
 the pan's or the tilt's, loses the position, lets both motors go and gets none until it has come back. Then nine faults are
 each played twice, one for each way the pan gets stopped or can't be held. When that stop fails, the edges end in that very
-pass and the pretend switch opens. When it works, the fault is held and the edges go on.
+pass and the pretend switch opens. When it works, the fault is held and the edges go on. Last comes an edge that fails in
+the middle of a turn: both motors are stopped in that pass, and the head and the supply stay down through ten good edges.
+
+`HeadPauseTests`, in `Motors/Protection/`, holds what a standstill does. The clock jumps 0.3 s in the middle of a turn:
+between two passes, inside the edge's own call on either side of the edge, or while a motor is sent its pulse. Each time
+both motors have been told to stop before the next edge comes, and the turn fails. A caller who gave up during the pause
+gets no hold. A gap of exactly the longest keeps a hold, and one tick more doesn't. An edge whose call takes 0.1 s lets the
+turn land. And a time of day put an hour ahead, on `SteppedClock` from `Clocks/`, disturbs neither a turn nor a hold.
 
 `HeadNotesTests`, in `Motors/Notes/`, plays every ending there is a code for and reads its one note, on a board two hours
 ahead of UTC. It holds that a refused aim and one given up on while it waited leave none, that a journal that throws at
@@ -1930,14 +1958,13 @@ little, since a hold isn't trimmed.
 over pretend probes. While the pan's probe hangs or throws, the tilt's isn't asked, so a tilt that gets too warm then is let
 go only at the stale age, with the pan.
 **Nothing on the board fills the heartbeat's port either**, so only the pretend switch has heard an edge. The driver never
-asks whether the switch closed or opened, not at its start either. And when the whole program stands still and then goes
-on, the next pass makes its edge like any other. A motor is let go for such a pause only when it was longer than a second,
-though the switch may have opened and closed again in a shorter one. Nothing in the product fills `IHeadJournal`, so the
-notes are read only by the tests. A head that sags slower than about 5 degrees a second still counts as steady, since its
-readings agree within a degree for the whole 0.2 s. The device service doesn't make the driver, and nothing makes the angle
-chip, `Ads1115`, or a motor's real pulse, `PwmPulseOutput`. Both have run only over their fakes, never on the board, and the
-driver only over the pretend motors, their pretend probes and the pretend switch. The numbers in `HeadLimits` are the
-makers' and arithmetic, provisional until the bench measures the head.
+asks whether the switch closed or opened, not at its start either, so `servo_supply` is `ok` even when the motors have no
+power, as long as the edges could be made. Nothing in the product fills `IHeadJournal`, so the notes are read only by the
+tests. A head that sags slower than about 5 degrees a second still counts as steady, since its readings agree within a
+degree for the whole 0.2 s. The device service doesn't make the driver, and nothing makes the angle chip, `Ads1115`, or a
+motor's real pulse, `PwmPulseOutput`. Both have run only over their fakes, never on the board, and the driver only over the
+pretend motors, their pretend probes and the pretend switch. The numbers in `HeadLimits` are the makers' and arithmetic,
+provisional until the bench measures the head.
 
 The device service makes the presence sensor's driver and the camera's, but only when it is asked to. By default both
 parts are their pretend twins. With `Composition:Presence` set to `Real` it makes `PresenceSensorDriver` over the

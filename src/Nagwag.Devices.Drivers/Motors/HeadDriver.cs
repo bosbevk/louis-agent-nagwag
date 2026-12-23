@@ -97,7 +97,7 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         cancellationToken.IsCancellationRequested
             ? Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken)
-            : Task.FromResult<IReadOnlyList<PartHealth>>([State.CheckPosition()]);
+            : Task.FromResult(State.CheckHealth());
 
     /// <inheritdoc />
     public async Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)

@@ -25,7 +25,8 @@ public sealed class HeadDriverRigTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(health, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.HeadPosition) }));
+            Assert.That(health,
+                Is.EqualTo(new[] { PartHealth.Ok(DevicePart.HeadPosition), PartHealth.Ok(DevicePart.ServoSupply) }));
             Assert.That(rig.Clock.GetUtcNow() - rig.Clock.Start,
                 Is.GreaterThanOrEqualTo(HeadLimits.Provisional.SteadyTime));
         });

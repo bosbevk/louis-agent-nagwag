@@ -265,7 +265,7 @@ public sealed class HeadLockoutTests
     }
 
     /// <summary>
-    /// Health says the lockout of the head's position, the one part this driver speaks for, and of nothing else.
+    /// Health says the lockout of the head's position, and never of the motors' supply, which has done nothing wrong.
     /// </summary>
     [Test]
     public async Task Lockout_IsAFaultOfTheHead_InHealth()
@@ -278,7 +278,7 @@ public sealed class HeadLockoutTests
 
         var lockedOut = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable,
             PartReason.ProtectionLockout);
-        Assert.That(health, Is.EqualTo(new[] { lockedOut }));
+        Assert.That(health, Is.EqualTo(new[] { lockedOut, PartHealth.Ok(DevicePart.ServoSupply) }));
     }
 
     /// <summary>

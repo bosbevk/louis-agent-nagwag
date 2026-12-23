@@ -10,8 +10,8 @@ namespace Nagwag.Devices.Drivers.Motors.Loop;
 
 /// <summary>
 /// The head's one loop, on whose thread alone a motor is ever told anything: it reads both angles once a period, says
-/// where the head stands, carries the turn in hand, and stops both motors while nobody knows. A motor or an angle wire
-/// that throws becomes the head's fault, never the loop's end.
+/// where the head stands, carries the turn in hand, and stops both motors while nobody knows. A motor, an angle wire or
+/// the heartbeat's line that throws becomes the head's fault, never the loop's end.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class HeadLoop
@@ -21,7 +21,7 @@ internal sealed class HeadLoop
     private readonly BoundedVoltageInput _panAngle;
     private readonly BoundedVoltageInput _tiltAngle;
     private readonly TemperatureReader _temperatures;
-    private readonly IHeartbeatLine _heartbeat;
+    private readonly SupplyProof _supply;
     private readonly SteadyRun _run;
     private readonly HeadPulses _pulses;
     private readonly HeadState _state;
@@ -40,7 +40,7 @@ internal sealed class HeadLoop
         TimeProvider clock)
     {
         _temperatures = temperatures;
-        _heartbeat = heartbeat;
+        _supply = new SupplyProof(heartbeat, limits, clock);
         _panAngle = new BoundedVoltageInput(panAngle, limits.AngleReadDeadline, clock);
         _tiltAngle = new BoundedVoltageInput(tiltAngle, limits.AngleReadDeadline, clock);
         _run = new SteadyRun(limits, clock);
@@ -133,6 +133,9 @@ internal sealed class HeadLoop
         bool isJudged = Judge(pan.Degrees, tilt.Degrees);
         _state.FinishReads();
 
+        // Before this pass sends any pulse, a hold too, since a head that is lost is sent none.
+        if (HasStoodStillWithAPulse(_clock.GetTimestamp())) _state.LosePosition();
+
         // Only what the reader has already found, asked once, so the whole pass goes by one answer.
         var (panWarmth, tiltWarmth) = _temperatures.Judge();
         _state.KeepWarmth(panWarmth, tiltWarmth);
@@ -143,21 +146,54 @@ internal sealed class HeadLoop
         _turn?.Look();
         if (_pulses.LetGoOfFaulty(_turn is { IsAboutToHold: true }) is { } reason) _turn?.Trip(reason);
         _turn?.Carry();
+        LetGoOfAHeadNobodyKnows();
 
+        // The pass's last act. It says that nothing hangs and that both pulses are known, never that the head is well,
+        // so without it the switch in the motors' supply opens.
+        bool isWhole = pan.CameInTime && tilt.CameInTime && !stopping.IsCancellationRequested;
+        if (isWhole) EndWithAnEdge();
+
+        return isJudged;
+    }
+
+    /// <summary>Stops both motors while nobody knows where the head stands, or what one of their pulses does.</summary>
+    private void LetGoOfAHeadNobodyKnows()
+    {
         // In every such pass, not only the first: a head that stands nobody knows where must never be driven.
         bool isLost = _state.CheckPosition().Reason is PartReason.PositionLost;
         if (isLost || !_state.AreBothKnown) _pulses.StopBoth();
 
         // The caller hears of it only now, with both motors told to stop.
         if (isLost) _turn?.Fail(PartReason.PositionLost);
-
-        // The pass's last act. It says that nothing hangs and that both pulses are known, never that the head is well,
-        // so without it the switch in the motors' supply opens.
-        bool isWhole = pan.CameInTime && tilt.CameInTime && !stopping.IsCancellationRequested;
-        if (isWhole && _state.AreBothKnown) _heartbeat.MakeEdge();
-
-        return isJudged;
     }
+
+    /// <summary>
+    /// Makes the pass's one edge, unless a motor couldn't be stopped. An edge that can't be made is a fault of the
+    /// head's, and both motors are let go.
+    /// </summary>
+    private void EndWithAnEdge()
+    {
+        // One look at the time for both, so whatever pause comes after it is part of the next gap.
+        long now = _clock.GetTimestamp();
+        if (HasStoodStillWithAPulse(now))
+        {
+            _state.LosePosition();
+            LetGoOfAHeadNobodyKnows();
+        }
+
+        if (!_state.AreBothKnown || _supply.TryMakeEdge(now)) return;
+
+        // Kept before the stop, since a stop that hangs must still leave the fault, and told to the caller after it.
+        _state.KeepFailedEdge();
+        _pulses.StopBoth();
+        _turn?.Trip(PartReason.HardwareFault);
+    }
+
+    /// <summary>
+    /// Whether the last edge is so long ago that the switch may have opened, with a motor still on its old pulse. The
+    /// next edge would then give that motor its power back in the middle of a turn.
+    /// </summary>
+    private bool HasStoodStillWithAPulse(long now) => _supply.IsLate(now) && _state.IsEitherDriving;
 
     /// <summary>Takes the turn that was asked for, once the one before it has ended.</summary>
     private void TakeWhatWasAsked()

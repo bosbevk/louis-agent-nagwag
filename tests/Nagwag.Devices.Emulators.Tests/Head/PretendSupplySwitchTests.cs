@@ -69,4 +69,48 @@ public sealed class PretendSupplySwitchTests
         Assert.That(_switch.Edges, Is.EqualTo(4));
         Assert.That(_switch.LongestGap, Is.EqualTo(TimeSpan.FromMilliseconds(80)));
     }
+
+    /// <summary>
+    /// An edge that fails never came down the line, so the switch opens as if nobody had tried. The next one works.
+    /// </summary>
+    [Test]
+    public void AnEdgeThatFails_NeitherCountsNorKeepsItClosed()
+    {
+        _switch.MakeEdge();
+        _clock.Advance(OpensAfter / 2);
+
+        _switch.FailTheNextEdge();
+        Assert.That(_switch.MakeEdge, Throws.InstanceOf<IOException>());
+        Assert.That(_switch.Edges, Is.EqualTo(1), "after the failed one");
+        _clock.Advance(OpensAfter / 2);
+        Assert.That(_switch.IsClosed, Is.False, "at the first one's time");
+
+        _switch.MakeEdge();
+        Assert.That((_switch.Edges, _switch.IsClosed), Is.EqualTo((2, true)), "after the next");
+    }
+
+    /// <summary>
+    /// What a test runs inside an edge's call runs in each one, on the side of the edge it asked for, until it is taken
+    /// away. The edge comes at the time it is by then.
+    /// </summary>
+    [Test]
+    public void WhatATestRunsInsideAnEdgesCall_RunsOnItsOwnSideOfTheEdge()
+    {
+        var seen = new List<(string Side, int Edges)>();
+        _switch.RunBeforeEachEdge(() =>
+        {
+            seen.Add(("before", _switch.Edges));
+            _clock.Advance(OpensAfter);
+        });
+        _switch.RunAfterEachEdge(() => seen.Add(("after", _switch.Edges)));
+
+        _switch.MakeEdge();
+        Assert.That(_switch.IsClosed, Is.True, "counted from the edge, not from the call");
+        _switch.MakeEdge();
+        _switch.RunBeforeEachEdge(null);
+        _switch.RunAfterEachEdge(null);
+        _switch.MakeEdge();
+
+        Assert.That(seen, Is.EqualTo(new[] { ("before", 0), ("after", 1), ("before", 1), ("after", 2) }));
+    }
 }

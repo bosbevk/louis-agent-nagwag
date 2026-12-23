@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
+using Nagwag.Devices.Drivers.Motors.Notes;
 using Nagwag.Devices.Drivers.Tests.Motors.Hardware;
 using Nagwag.Devices.Emulators.Head;
 
@@ -10,7 +11,7 @@ namespace Nagwag.Devices.Drivers.Tests.Motors.Loop;
 
 /// <summary>
 /// The head's loop keeps the switch in the motors' supply closed by one edge for each pass it completes. It makes none
-/// while a read hangs or a motor couldn't be stopped, and then the switch opens.
+/// while a read hangs or a motor couldn't be stopped, and an edge that fails takes the head down.
 /// </summary>
 public sealed class HeartbeatTests
 {
@@ -254,6 +255,39 @@ public sealed class HeartbeatTests
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(held));
         AssertAnEdgeForEachPass("with the fault held");
         Assert.That(_rig.Switch.IsClosed, Is.True);
+    }
+
+    /// <summary>
+    /// An edge that can't be made in the middle of a turn stops both motors in that very pass, and fails the turn. The
+    /// head and the supply stay down for it, though every edge after it works.
+    /// </summary>
+    [Test]
+    public async Task AHeartbeatLineThatThrows_IsAHeldFault_AndStopsBothPulses()
+    {
+        await _rig.StartAsync();
+        await _rig.AssertHeadAndSupplyAsync(null, "with a line that works");
+        var turn = await _rig.BeginATurnAsync();
+        int edges = _rig.Switch.Edges;
+
+        _rig.Switch.FailTheNextEdge();
+        await _rig.PassAsync(1);
+        Assert.That(_rig.Switch.Edges, Is.EqualTo(edges), "in the pass whose edge failed");
+        Assert.That(_rig.Stops, Is.EqualTo((2, 2)));
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
+        await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "in that same pass");
+
+        Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.HardwareFault));
+        var note = _rig.Journal.Notes.Single();
+        Assert.That(note.Finding, Is.EqualTo(HeadFinding.TurnFaulted));
+        Assert.That(note.Pan.SettledDegrees, Is.Not.Null, "where the pan came to stand");
+        Assert.That(note.Tilt.SettledDegrees, Is.Not.Null, "where the tilt came to stand");
+
+        edges = _rig.Switch.Edges;
+        await _rig.PassAsync(10);
+        Assert.That(_rig.Switch.Edges, Is.EqualTo(edges + 10), "once the line works again");
+        await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "ten good edges later");
+        Assert.That(await _rig.ReasonOfAimAsync(0, 0), Is.EqualTo(PartReason.HardwareFault));
+        Assert.That((_rig.Stops, _rig.Writes.Count()), Is.EqualTo(((2, 2), 4)));
     }
 
     /// <summary>Starts the head and turns it to pan 30 and tilt 10, where both motors then hold it.</summary>

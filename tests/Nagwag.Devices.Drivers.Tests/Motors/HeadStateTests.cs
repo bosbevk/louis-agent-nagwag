@@ -81,6 +81,33 @@ public sealed class HeadStateTests
         });
 
     /// <summary>
+    /// An edge that couldn't be made is a fault of the supply and of the head, and nothing that mends the head's own
+    /// faults ends it. A motor's failed call says nothing of the supply.
+    /// </summary>
+    [Test]
+    public void AFailedEdge_TakesTheHeadAndTheSupplyDown()
+    {
+        FailedCall(_state);
+        Assert.That(Reasons(), Is.EqualTo(new PartReason?[] { PartReason.HardwareFault, null }), "a failed call");
+
+        SetUp();
+        _state.Settle(Resting);
+        Assert.That(Reasons(), Is.EqualTo(new PartReason?[] { null, null }), "nothing wrong");
+
+        _state.KeepFailedEdge();
+        var both = new PartReason?[] { PartReason.HardwareFault, PartReason.HardwareFault };
+        Assert.That(Reasons(), Is.EqualTo(both), "a failed edge");
+
+        _state.LosePosition();
+        _state.Settle(Resting);
+        Cool(_state);
+        Assert.That(Reasons(), Is.EqualTo(both), "lost, found and cool again");
+        return;
+
+        PartReason?[] Reasons() => [.. _state.CheckHealth().Select(part => part.Reason)];
+    }
+
+    /// <summary>
     /// A head that has settled doesn't turn before both its motors are known to be cool. A motor that is too warm is
     /// said before another's probe.
     /// </summary>

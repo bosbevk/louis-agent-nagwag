@@ -98,8 +98,8 @@ internal sealed class HeadTurn(
     }
 
     /// <summary>
-    /// Begins to end it for this reason, now that a protection has just let one motor go. A turn on its way holds the
-    /// other motor first, and one that ends already keeps its own reason.
+    /// Begins to end it for this reason, now that a protection has just let a motor go. A turn on its way holds the
+    /// other motor first, if that one still has a pulse, and one that ends already keeps its own reason.
     /// </summary>
     public void Trip(PartReason reason)
     {

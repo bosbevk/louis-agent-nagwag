@@ -386,14 +386,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="3297" text-anchor="start">Show(celsius), Refuse(fault), FailReads()</text>
       <text class="cls-member" x="14" y="3311" text-anchor="start">HangRead(): HungCall</text>
       <text class="cls-member" x="14" y="3325" text-anchor="start">IsHanging, StartedReads, AnsweredReads</text>
-      <rect class="cls-cover" x="0" y="3653" width="413" height="96" rx="14" />
-      <rect class="mrq-glass" x="0" y="3653" width="413" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="3671" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="3689.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="3681" text-anchor="start">PretendSupplySwitch</text>
-      <text class="pic-note" x="52" y="3697" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 3717H399" />
-      <text class="cls-member" x="14" y="3735" text-anchor="start">IsClosed, Edges, LongestGap</text>
+      <rect class="cls-cover" x="0" y="3639" width="413" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="3639" width="413" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="3657" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="3675.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="3667" text-anchor="start">PretendSupplySwitch</text>
+      <text class="pic-note" x="52" y="3683" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 3703H399" />
+      <text class="cls-member" x="14" y="3721" text-anchor="start">IsClosed, Edges, LongestGap</text>
+      <text class="cls-member" x="14" y="3735" text-anchor="start">FailTheNextEdge()</text>
+      <text class="cls-member" x="14" y="3749" text-anchor="start">RunBeforeEachEdge(act), RunAfterEachEdge(act)</text>
       <rect class="cls-cover" x="0" y="3858" width="413" height="110" rx="14" />
       <rect class="mrq-glass" x="0" y="3858" width="413" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="3876" width="28" height="28" rx="9" />

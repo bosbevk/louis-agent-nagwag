@@ -270,7 +270,9 @@
         "name": "PretendSupplySwitch",
         "kind": "class",
         "members": [
-          "+IsClosed, Edges, LongestGap"
+          "+IsClosed, Edges, LongestGap",
+          "+FailTheNextEdge()",
+          "+RunBeforeEachEdge(act), RunAfterEachEdge(act)"
         ]
       },
       {

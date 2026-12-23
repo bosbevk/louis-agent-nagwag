@@ -28,6 +28,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     private bool _positionLost;
     private bool _lockedOut;
     private bool _callFailed;
+    private bool _edgeFailed;
     private bool _stopped;
     private long? _lastPassAt;
 
@@ -50,6 +51,26 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
                 ? new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, reason)
                 : PartHealth.Ok(DevicePart.HeadPosition);
         }
+    }
+
+    /// <summary>How the head's position and the motors' supply are now, both at one moment.</summary>
+    public IReadOnlyList<PartHealth> CheckHealth()
+    {
+        lock (_gate)
+        {
+            var supply = _edgeFailed
+                ? new PartHealth(DevicePart.ServoSupply, PartCondition.Unavailable, PartReason.HardwareFault)
+                : PartHealth.Ok(DevicePart.ServoSupply);
+
+            return [CheckPosition(), supply];
+        }
+    }
+
+    /// <summary>Keeps that an edge of the heartbeat couldn't be made, a fault only a new start clears.</summary>
+    public void KeepFailedEdge()
+    {
+        lock (_gate)
+            _edgeFailed = true;
     }
 
     /// <summary>
@@ -109,6 +130,16 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         {
             lock (_gate)
                 return _pulses.Values.All(pulse => pulse is PulseState.Off);
+        }
+    }
+
+    /// <summary>Whether either motor has a pulse now.</summary>
+    public bool IsEitherDriving
+    {
+        get
+        {
+            lock (_gate)
+                return _pulses.ContainsValue(PulseState.Driving);
         }
     }
 
@@ -209,7 +240,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         { _stopped: true } => PartReason.ProtectionLockout,
         _ when IsLost() => PartReason.PositionLost,
         { _lockedOut: true } => PartReason.ProtectionLockout,
-        { _callFailed: true } => PartReason.HardwareFault,
+        { _callFailed: true } or { _edgeFailed: true } => PartReason.HardwareFault,
         _ when FirstWarmth() is { } warmth => warmth,
         { _hasSettled: false } => PartReason.NoResponse,
         _ => null

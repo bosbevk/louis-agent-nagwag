@@ -73,7 +73,7 @@
             "id": "headloop",
             "icon": "exchange",
             "title": "HeadLoop",
-            "text": "On a thread of its own, the only one that tells a motor anything: judges both angles once a period, carries a turn to its end, trims a motor beside its aim, stops both at its start, its end and while the head is lost, and ends each whole pass with one edge of the heartbeat."
+            "text": "On a thread of its own, the only one that tells a motor anything: judges both angles once a period, carries a turn to its end, trims a motor beside its aim, stops both at its start, its end, after a standstill and while the head is lost, and ends each whole pass with one edge of the heartbeat."
           }
         ]
       },

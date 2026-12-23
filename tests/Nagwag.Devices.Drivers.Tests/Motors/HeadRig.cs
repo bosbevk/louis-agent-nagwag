@@ -47,9 +47,13 @@ internal sealed class HeadRig : IAsyncDisposable
     private HeadDriver _latest;
     private long? _latestSince;
 
-    /// <summary>Two motors at rest, here or where they usually do, and a driver that hasn't started.</summary>
-    public HeadRig(AimAngles? resting = null, HeadLimits? limits = null)
+    /// <summary>
+    /// Two motors at rest, here or where they usually do, and a driver that hasn't started, all on this clock or on a
+    /// plain one.
+    /// </summary>
+    public HeadRig(AimAngles? resting = null, HeadLimits? limits = null, FakeTimeProvider? clock = null)
     {
+        Clock = clock ?? new FakeTimeProvider();
         _limits = limits ?? HeadLimits.Provisional;
         var rest = resting ?? Resting;
         Pan = new PretendServo(Clock, _limits.PanCalibration, rest.PanDegrees);
@@ -59,7 +63,7 @@ internal sealed class HeadRig : IAsyncDisposable
     }
 
     /// <summary>The clock both motors and the driver run on.</summary>
-    public FakeTimeProvider Clock { get; } = new();
+    public FakeTimeProvider Clock { get; }
 
     /// <summary>Where the driver writes how each turn ended.</summary>
     public RecordingHeadJournal Journal { get; } = new();
@@ -227,6 +231,19 @@ internal sealed class HeadRig : IAsyncDisposable
     {
         Assert.That(Stops, Is.EqualTo((1, 1)), when);
         Assert.That(Pulses, Is.EqualTo((PulseState.Driving, PulseState.Driving)), when);
+    }
+
+    /// <summary>
+    /// Holds that health answers the head and the motors' supply, both ok, or both held down by this reason.
+    /// </summary>
+    public async Task AssertHeadAndSupplyAsync(PartReason? reason, string when)
+    {
+        PartHealth[] both = [HealthOf(DevicePart.HeadPosition), HealthOf(DevicePart.ServoSupply)];
+        Assert.That(await Driver.CheckHealthAsync(CancellationToken.None), Is.EqualTo(both), when);
+        return;
+
+        PartHealth HealthOf(DevicePart part) =>
+            reason is { } held ? new PartHealth(part, PartCondition.Unavailable, held) : PartHealth.Ok(part);
     }
 
     /// <summary>
