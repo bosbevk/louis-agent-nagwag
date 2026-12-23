@@ -31,3 +31,5 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A test hangs a weight on a lever | Write the distance from the shaft to where it pulls, and check the weight hangs free | use the lever's length, or leave the weight resting on the bench |
 | A case is judged by watching a motor move | Say what the eye sees move, how big that is, and how anyone knows which way is right | ask only "did it turn the right way?" |
 | A case passes, and the meter could also read nothing when broken | Say what the meter shows when it works, and name the pass by what was reached | write "safe", or take a dead reading as a pass |
+| A case waits for the service to reach a state | Name the log line or the reply that shows it, and copy its words | wait for a state nothing logs or answers |
+| A run tests a program on the Pi | Say how it was started, what else could change its settings, and what proves what really ran | take the intended settings as what ran |

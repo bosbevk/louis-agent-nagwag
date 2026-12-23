@@ -14,6 +14,7 @@ Compare a real device with its pretend twin. Record the result in the existing p
 
 1. Read the current maker instructions for this revision and the instrument specifications online. Identify the requirement and its acceptance range before the run.
 2. Record unit, firmware, fixture, instrument, calibration status, units and conditions. Replay the same input on the twin and the device where possible.
+   Say how the program under test was started, what else could change its settings, and what proves what really ran.
 3. Keep the raw observation, timestamp, expected value and deviation. Use repeat results from planned runs
    and identify changed conditions. Otherwise mark repeatability unverified and name the next relevant check.
 
@@ -48,6 +49,7 @@ In the order you meet the questions, from what the case does to how it is judged
   hangs a weight checks that the weight hangs free.
 - Write a wait as the event it waits for, never as seconds alone, and name the sensor that must be well for that event
   to come.
+- For each state or note a case waits for, name the log line or the reply that shows it, and copy its words.
 - For each log line a case waits for, name the code that writes it, and check that it writes it in that state. List
   every line that can follow a fault from the message enums themselves, the ones that name no part too.
   "No fault in the log" counts only after the moment the line would have been written.
@@ -80,8 +82,8 @@ one row per run: folder, parts, plan step, revision, verdict.
 A run folder holds:
 
 - `README.md`, a record and not a story: a table. It names the plan step and the repository commit under test, the
-  unit, OS and firmware, the build or composition setting, the wiring revision, and the instruments with their
-  calibration status. It gives the conditions, the clock reference (UTC), the operator, and the start and end in UTC
+  unit, OS and firmware, the build or composition setting, how the program was started and what proves what ran, the
+  wiring revision, and the instruments with their calibration status. It gives the conditions, the clock reference (UTC), the operator, and the start and end in UTC
   written with `Z`. Its headings are *Unit*, *Instruments*, *Cases* and *Not measured*. The case table has one row
   per acceptance case: id, stimulus, expected, observed, evidence file, and a verdict that is exactly `Passed`,
   `Failed`, `Inconclusive` or `Not run`. A row says `Passed` only with an observation and an evidence file, and a
