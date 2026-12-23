@@ -13,7 +13,7 @@ Review a circuit or a board revision. Record the result in the existing part wri
 ## Steps
 
 1. Read the exact revision’s maker data sheets, errata and reference drawings online. Record document revisions.
-2. Trace each supply and interface on the schematic. Compare predicted peak demand, tolerance, temperature and protection with documented operating limits. Show assumptions and units.
+2. Trace each supply and interface on the schematic. Compare predicted peak demand, tolerance, temperature and protection with documented operating limits. Show assumptions and units. For a shared bus, add up every user's time on it against each user's deadline, and count the pull-ups from each board's schematic.
 3. Run the electrical rules check with `kicad-cli sch erc` when source files exist, its `--output` a file in the reviewer's own scratchpad folder, `<scratchpad>/agents/electronics-reviewer/`. `kicad-cli` writes beside its input, so first check that `git rev-parse HEAD` is the reviewed commit and `git status --porcelain -- <project folder>` is empty, copy each file of the project, from `git ls-files -- <project folder>`, with its own `cat <path> > <own folder>/<path>`, keeping the layout (the root and child sheets, the `.kicad_pro` with the same base name, any project `sym-lib-table` and `.kicad_sym`), run it on the copy, check the same again with `cmp` for each file after, and name that commit in the review. The guard refuses an input outside that folder. Explain each exception and name the physical measurement still needed.
 
 ## A light source

@@ -13,7 +13,8 @@ Map an agreed goal to the parts responsible for delivering it.
 ## Steps
 
 1. Read the relevant plan, decisions and implementation. Look up current primary documentation for external
-   interfaces. Separate explicit requirements from assumptions.
+   interfaces. Separate explicit requirements from assumptions. Before you write that no record changes, quote every
+   sentence of the record on that state, and say for each how the new behaviour keeps it.
 2. Trace the main path and one failure from input to observed result. Name the owner of each state change,
    the consumers, the contract, permitted actions and evidence for each link. When a call's own failure changes a state,
    and that change cancels the same call, say whether the caller sees the failure or the cancellation first, and what
@@ -71,6 +72,8 @@ Map an agreed goal to the parts responsible for delivering it.
     Weigh it against a wait that doesn't grow at all. When two limits can refuse one act, say which wait the caller
     hears.
 16. For each self-test, say what one false failure switches off, for how long, and what still watches meanwhile.
+    A check that passes on one look can be passed by one wrong look, so say how many looks prove it, and what a too
+    good answer means.
 17. Before a retry is made faster, read what the part keeps from the failed try, and for how long. Say from which moment
     the retry's wait is counted, and what happens if the failed try hasn't really ended by then.
 18. For each fault a part can find by itself, say who hears of it when nobody asked, and whether one that mends itself

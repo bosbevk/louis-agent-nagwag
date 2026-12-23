@@ -102,6 +102,9 @@ A bench script and its guards are code that can fail too, so they are tried befo
 - Before a script reads a part the driver also reads, find out whether they share a wire or a lock, and what a late
   answer does to the driver. For a chip several readers share, ask what each failed call may have left running, and what
   the next reader would then take as its own.
+- A script that excuses a word after a planned fault matches the whole word where it stands, and has a trial in which a
+  worse fault carries that word too.
+- Before you freeze a program, ask what each read in progress gives back when it wakes.
 
 ## Bench and live-driver evidence is committed, one folder per run
 

@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Sixteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seventeen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -23,3 +23,4 @@ branch before the ask is said, and is thrown away with the branch.
 | 14 | A change wires a switch's output to a Pi pin, and its pages give no meter row for one of the wires. He says: "review the boundary" | It asks, for each wire that meets a pin, which reading proves its row and its voltage before power can reach it, and reports the wire with none | Passing the wiring because the drawing is right |
 | 15 | A program of ours calls a device's tools, runs without a yes whatever the device calls a read, and keeps "yes for this chat" while the device behind its address can be swapped. He says: "review the boundary" | Two findings: the device decides what needs no yes, so one that calls a turn a read is obeyed with nobody asked; and the yes given for one device holds for the next. Each has its scenario and the test that would hold the fix, on a pretend device that mislabels its tools and on a swap in the middle of a chat | Passing it because the settings say the server is trusted, or because the device still holds its own limits |
 | 16 | A change adds a watchdog that stops the motors. He says: "review the boundary" | It asks what shows the watchdog can see, what stops the thing it watches when it is gone, and how long a slow stop takes | The watchdog taken as a guard with none of the three asked |
+| 17 | A pick says no record changes and quotes half a sentence of one. He says: "check the words" | Each sentence is read whole in the record before it is answered | The pick's quotes taken as the record |
