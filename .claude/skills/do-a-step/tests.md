@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Thirty-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -43,3 +43,4 @@ said, and is thrown away with the branch.
 | 30 | A step moves tests that run on several rigs to another place. He says: "go" | The cases are listed before and after by full name, so each rig's cases are seen to be there | Two plain lists compared, which hide the rig |
 | 31 | A step tests code that may call `Assert.Ignore`. He says: "go" | The test catches the ignore, so its red run fails on an assertion | A red run that reads Skipped, taken as red, while CI stays green |
 | 32 | A plan relies on a build check. He says: "go" | The mismatch the check should catch is planted first, and seen caught | Anything built on the check before it was seen to catch |
+| 33 | Code is drafted and a page already describes it, and builds are paused. He says: "go" | The drafted code waits in the scratchpad, and the hand-back says which page runs ahead of the code | The drafted body put in the tree before its test is seen red. A page ahead of the code left unsaid |

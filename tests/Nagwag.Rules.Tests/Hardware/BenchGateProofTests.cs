@@ -312,7 +312,7 @@ public sealed class BenchGateProofTests
         return file.Root.DescendantNodes().OfType<IdentifierNameSyntax>()
             .Where(name => name.Identifier.ValueText == EntryType)
             .Where(name => table is null || !name.Ancestors().Contains(table))
-            .Select(name => $"{PlaceOf(file, name)}: {OutsideTheTable}");
+            .Select(name => $"{FindPlace(file, name)}: {OutsideTheTable}");
     }
 
     /// <summary>
@@ -323,8 +323,8 @@ public sealed class BenchGateProofTests
         if (FindTable(file) is not { } table) return [];
 
         return table.Variables[0].Initializer?.Value is CollectionExpressionSyntax written
-            ? written.Elements.Select(element => ReadEntry(PlaceOf(file, element), element))
-            : [new GateEntry(PlaceOf(file, table), null, null, null)];
+            ? written.Elements.Select(element => ReadEntry(FindPlace(file, element), element))
+            : [new GateEntry(FindPlace(file, table), null, null, null)];
     }
 
     /// <summary>One entry's part, exception and proofs, each only where it is written plainly.</summary>
@@ -381,8 +381,9 @@ public sealed class BenchGateProofTests
         made.Type.DescendantTokens().Last().ValueText == type;
 
     /// <summary>The file and the line where this stands.</summary>
-    private static string PlaceOf(CSharpFiles.CSharpFile file, SyntaxNode node) =>
-        $"{file.Path}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+    internal static string FindPlace(CSharpFiles.CSharpFile file, SyntaxNode node) =>
+        $"{file.Path}:{CSharpFiles.CSharpFile.FindLine(node.GetLocation())}";
+
     /// <summary>Plants a gate whose table holds these entries, the first of them on line 5.</summary>
     private void PlantEntries(params string[] entries)
     {

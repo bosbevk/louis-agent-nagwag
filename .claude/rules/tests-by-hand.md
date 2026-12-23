@@ -44,6 +44,10 @@ that brings a test for one takes it off the list in the same commit.
   never an owner's pick, since each changes what the guards enforce (rule 10 of `docs/CLAUDE.md`).
 - The bench gate, past what `BenchGateProofTests` reads: whether each proof names the right case, any name added to its
   list of parts that need one proof, and that the gate opens by its table alone.
+- What `RunnerReachTests` can't see in the bench runner's `Bench/`: a type reached through `var`, or by its simple name
+  from a namespace around `Bench/`; a pin or port opened as a plain file; a name in code from a root outside the six it
+  reads (`System`, `Microsoft`, `Nagwag`, `LouisAgent`, `ModelContextProtocol`, `NUnit`); and a type loaded by its name
+  in a string, such as `Type.GetType` or `Activator`.
 - A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still
   carries no stranger's face; the repository's visibility suits what is committed (Louis, 2026-12-21: public is
   fine); and each verdict follows from its numbers. No file holds a key, an address or a serial number, each `.gz`

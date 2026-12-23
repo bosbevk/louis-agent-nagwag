@@ -779,6 +779,29 @@ entry a `new AllowedPart(…)` written out in full, its folder and case as plain
 each proof names the right case, any name added to the list of parts that need one proof, and that the gate opens by its
 list alone.
 
+The gate's folder has a wall round it too. `RunnerReachTests` keeps what bench tests share away from the drivers, the
+service and other processes. It reads every C# file in the drivers' integration tests' `Bench/` folder and below it, and
+each name there must start with one on a short list: `System`, `Microsoft.Extensions`, `NUnit`,
+`Nagwag.Devices.Contract`, `LouisAgent.Choices` or the folder's own namespace. Anything else is named with its file and
+line.
+
+Some of `System` stays out all the same. `System.Device` and `System.IO.Ports` reach a board's pins and ports, and every
+name that begins `System.Diagnostics.Process` reaches other processes. `System.Runtime.InteropServices` can call the
+system's own libraries, and `System.Reflection` and `System.Runtime.Loader` can load a type nobody named.
+
+It reads names and never what they mean, so in that folder it also refuses the ways to write one short. A
+`using System.Diagnostics;` would let `Process` stand alone, so write the type out from `System` instead. A `using`
+alias is refused whatever it stands for, and so is a relative name such as `Service.Gate.ToolGate`, which C# reads from
+the namespaces around the file. A `global using` reaches every file of its project, so no file in the whole integration
+project may have one.
+
+Some ways round it are left to a review: a type reached through `var`, one declared in a namespace around the folder and
+written by its short name, a type loaded by its name in a string, as `Type.GetType` does, a pin or a port opened as a
+plain file, and a name written out from a root the test doesn't know.
+
+Code inside an `#if` would be a way round every test that reads C# as text, since they read a file with no symbols set
+and .NET sets some, such as `NET`, for every build. So `HiddenCodeTests` allows no `#if` anywhere in `src/` or `tests/`.
+
 The other projects get theirs as their parts fill them.
 
 ---

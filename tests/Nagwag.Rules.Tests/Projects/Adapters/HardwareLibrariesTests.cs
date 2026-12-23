@@ -74,7 +74,7 @@ public sealed class HardwareLibrariesTests
         string root = RepositoryFiles.FindRoot();
 
         var naming = CSharpFiles.All
-            .SelectMany(file => NamesIn(file).Select(name => $"{file.Path} names {name.Library}")).Distinct();
+            .SelectMany(file => FindLibraryNames(file).Select(name => $"{file.Path} names {name.Library}")).Distinct();
         var takes = ProjectFile.Read(Path.Combine(root, DriversProject)).PackageNames();
 
         Assert.Multiple(() =>
@@ -276,16 +276,16 @@ public sealed class HardwareLibrariesTests
     /// other code write one short, with its line.
     /// </summary>
     private static List<string> FindNamesOutside(IEnumerable<CSharpFiles.CSharpFile> files) =>
-        files.SelectMany(file => NamesIn(file)
+        files.SelectMany(file => FindLibraryNames(file)
                 .Where(name => !Libraries.Single(library => library.Name == name.Library).Allows(file.Path))
-                .Concat(ShortcutsIn(file))
+                .Concat(FindShortcuts(file))
                 .Select(name => $"{file.Path}:{name.Line} names {name.Library}"))
             .Distinct().Order(StringComparer.Ordinal).ToList();
 
     /// <summary>Each library a file names, with its line.</summary>
-    private static IEnumerable<(string Library, int Line)> NamesIn(CSharpFiles.CSharpFile file) =>
-        from name in DottedNamesIn(file.Root)
-        let library = LibraryOf(name.Dotted)
+    private static IEnumerable<(string Library, int Line)> FindLibraryNames(CSharpFiles.CSharpFile file) =>
+        from name in ReadDottedNames(file.Root)
+        let library = FindLibrary(name.Dotted)
         where library is not null
         select (library, name.Line);
 
@@ -293,40 +293,39 @@ public sealed class HardwareLibrariesTests
     /// Each using in a file that shortens a library's name for the code after it or in other files, as the name it
     /// opens, with its line.
     /// </summary>
-    private static IEnumerable<(string Library, int Line)> ShortcutsIn(CSharpFiles.CSharpFile file) =>
+    private static IEnumerable<(string Library, int Line)> FindShortcuts(CSharpFiles.CSharpFile file) =>
         from directive in file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>()
-        from name in DottedNamesIn(directive.NamespaceOrType)
-        let opened = OpenedBy(directive, name.Dotted)
+        from name in ReadDottedNames(directive.NamespaceOrType)
+        let opened = FindOpened(directive, name.Dotted)
         where opened is not null
         select (opened, name.Line);
 
     /// <summary>What a using of this name opens past the folders' rule, if anything.</summary>
-    private static string? OpenedBy(UsingDirectiveSyntax directive, string dotted) => directive switch
+    private static string? FindOpened(UsingDirectiveSyntax directive, string dotted) => directive switch
     {
         // Through an alias of a namespace above a library, the library is written without its own name.
         { Alias: not null } when NamespacesAbove.Contains(dotted) => dotted,
         // A global using reaches every file of the project, so its own file's folder says nothing.
-        _ when directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword) => LibraryOf(dotted),
+        _ when directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword) => FindLibrary(dotted),
         _ => null
     };
 
     /// <summary>The longest library this dotted name is in, if any.</summary>
-    private static string? LibraryOf(string dotted) =>
+    private static string? FindLibrary(string dotted) =>
         Libraries.Where(library => library.IsNamedBy(dotted)).MaxBy(library => library.Name.Length)?.Name;
 
     /// <summary>
     /// Every dotted name below this node that starts at System, with its line: read whole from the tokens, so a
     /// comment or a string, which hold no tokens of their own, never counts.
     /// </summary>
-    private static IEnumerable<(string Dotted, int Line)> DottedNamesIn(SyntaxNode node)
+    private static IEnumerable<(string Dotted, int Line)> ReadDottedNames(SyntaxNode node)
     {
         var tokens = node.DescendantTokens().ToList();
         for (int at = 0; at < tokens.Count; at++)
         {
             if (!StartsADottedName(tokens, at)) continue;
 
-            yield return (DottedNameFrom(tokens, at),
-                tokens[at].GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+            yield return (ReadDottedName(tokens, at), CSharpFiles.CSharpFile.FindLine(tokens[at].GetLocation()));
         }
     }
 
@@ -336,7 +335,7 @@ public sealed class HardwareLibrariesTests
         (at == 0 || !tokens[at - 1].IsKind(SyntaxKind.DotToken));
 
     /// <summary>The name from here on, each identifier after a dot joined to it.</summary>
-    private static string DottedNameFrom(List<SyntaxToken> tokens, int at)
+    internal static string ReadDottedName(List<SyntaxToken> tokens, int at)
     {
         var parts = new List<string> { tokens[at].ValueText };
         for (int next = at + 1;
@@ -352,7 +351,7 @@ public sealed class HardwareLibrariesTests
     private static List<string> FindTakersOtherThanTheDrivers(string root) =>
         BuildFileWalk.Of(root).AllowedBuildFiles
             .Where(path => path != DriversProject)
-            .SelectMany(path => PackagesTakenBy(Path.Combine(root, path))
+            .SelectMany(path => ReadTakenPackages(Path.Combine(root, path))
                 .SelectMany(taken => Packages.Where(package => IsSamePackage(package, taken)))
                 .Select(package => $"{path} takes {package}"))
             .Distinct().Order(StringComparer.Ordinal).ToList();
@@ -362,7 +361,7 @@ public sealed class HardwareLibrariesTests
         string.Equals(package, taken, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Every package a build file takes, each name of a list written with semicolons on its own.</summary>
-    private static IEnumerable<string> PackagesTakenBy(string fullPath) =>
+    private static IEnumerable<string> ReadTakenPackages(string fullPath) =>
         XDocument.Load(fullPath).Root!.Descendants()
             .Where(element => BuildFileAllowList.IsNamed(element.Name.LocalName, PackageReference))
             .SelectMany(element => ((string?)element.Attribute(BuildFileAllowList.Include) ?? "")
@@ -399,7 +398,7 @@ public sealed class HardwareLibrariesTests
     private static List<string> FindRowsWithNoAdapter(IReadOnlyList<CSharpFiles.CSharpFile> files) =>
         Libraries.Where(library => library.Folders.Length > 0)
             .Where(library => !files.Any(file => IsInsideAny(file.Path, library.Folders[..1]) &&
-                                                 NamesIn(file).Any(name => name.Library == library.Name)))
+                                                 FindLibraryNames(file).Any(name => name.Library == library.Name)))
             .Select(library => library.Name)
             .ToList();
 

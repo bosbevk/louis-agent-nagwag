@@ -32,7 +32,8 @@ setting on and leaves MSBuild processes behind, so build first and start it with
 ## While builds are paused
 
 Write the shapes, the stubs and the tests first, and leave the red run for later. No body is filled in until its test
-has been seen red.
+has been seen red. Code already drafted waits in the scratchpad, and the hand-back says which page runs ahead of the
+code.
 
 ## Scratch paths
 
