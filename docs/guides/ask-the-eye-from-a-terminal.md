@@ -253,7 +253,16 @@ things:
 |---|---|
 | `Passed` | Every fact was met in all ten plays |
 | `Not passed` | All ten were played, and at least one missed a fact |
-| `Not finished` | Something stopped it early, such as the spending limit or a model it couldn't reach. It is no pass and no fail |
+| `Not finished` | Something stopped it early, such as your Ctrl+C, the spending limit or a model it couldn't reach. It is no pass and no fail |
+
+You can stop a run at any moment with Ctrl+C. Nothing more is asked, and it still tells you how often each fact was
+met in the plays it measured, and what the run cost. The play you broke off isn't counted.
+
+If the model's server refuses a request, you see only the kind of failure and its HTTP status. Its own words aren't
+shown, or kept in the run's file, since they can repeat your key. Check the key and the account.
+
+The cost can read "at least". What a request cost isn't known when it failed after it was asked. The run then says how
+many did, and that it cost at least the amount shown.
 
 The whole run, with the model's own words, is kept as a file in `logs/evals/`, named for when it started, in UTC.
 

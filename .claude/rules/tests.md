@@ -95,8 +95,8 @@ What is left needs judgement, so no test can hold it, and every review checks it
 that brings a test for one takes it off the list in the same commit.
 
 - No message text inline, and the ask-the-type shapes (`csharp.md`).
-- The message texts of `Nagwag.Bench.Checks`, and that each one's holes fit its template: `MessageEnumsTests` reads
-  only `src/`.
+- The message texts of `Nagwag.Bench.Checks` and `Nagwag.Bench.Testing`, and that each one's holes fit its template:
+  `MessageEnumsTests` reads only `src/`.
 - Summaries a person could have written (`csharp-summaries.md`).
 - A doc's facts (`/check-a-doc`), and a finished part's write-up.
 - Prompt headers, until Nagwag's first prompt brings their test (`prompts.md`).
