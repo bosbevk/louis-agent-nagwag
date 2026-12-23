@@ -25,6 +25,12 @@ public static class BuildFileAllowList
     /// <summary>The item only the list may hold, a package at its version.</summary>
     internal const string PackageVersion = "PackageVersion";
 
+    /// <summary>The item that builds a file into the program, which the content check holds to Markdown.</summary>
+    internal const string EmbeddedResource = "EmbeddedResource";
+
+    /// <summary>The property that names a store of secrets, which the content check holds to one project.</summary>
+    internal const string UserSecretsId = "UserSecretsId";
+
     /// <summary>
     /// The attributes a list's package version may carry beside a condition, which name its package and set its
     /// version.
@@ -46,7 +52,7 @@ public static class BuildFileAllowList
     [
         "TargetFramework", "Nullable", "ImplicitUsings", "IsPackable", "Authors", "Company", "Copyright",
         "RepositoryUrl", "RepositoryType", "RootNamespace", "OutputType", "IsTestProject", "AllowUnsafeBlocks",
-        "UserSecretsId", "GenerateEmbeddedFilesManifest"
+        UserSecretsId, "GenerateEmbeddedFilesManifest"
     ];
 
     /// <summary>The devices' hardware folder, where a tool that checks or draws a printed part is kept.</summary>
@@ -65,7 +71,7 @@ public static class BuildFileAllowList
         ["Using"] = [Include],
         ["InternalsVisibleTo"] = [Include],
         ["None"] = ["Update", "CopyToOutputDirectory"],
-        ["EmbeddedResource"] = [Include]
+        [EmbeddedResource] = [Include]
     };
 
     /// <summary>What in the file at this path the allow-list doesn't hold, each as its path and the fault.</summary>

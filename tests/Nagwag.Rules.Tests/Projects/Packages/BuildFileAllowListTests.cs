@@ -11,6 +11,7 @@ public sealed class BuildFileAllowListTests
     private const string Item = "ProjectReference";
     private const string NotOurs = "is not a project in src/ or tests/";
     private const string HardwareTool = "hardware/eye/tools/checker/check.csproj";
+    private const string BenchCli = "src/Nagwag.Bench.Cli/Nagwag.Bench.Cli.csproj";
 
     private string _base = "";
 
@@ -41,7 +42,6 @@ public sealed class BuildFileAllowListTests
             <PropertyGroup>
               <OutputType>Exe</OutputType><RootNamespace>Nagwag.A</RootNamespace>
               <IsTestProject>false</IsTestProject><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-              <UserSecretsId>nagwag-a</UserSecretsId>
               <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
             </PropertyGroup>
             <ItemGroup>
@@ -316,6 +316,67 @@ public sealed class BuildFileAllowListTests
 
         Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{Project}: the {Item} {include} can't be read" }));
     }
+
+    /// <summary>
+    /// A file built into a program is named unless it is Markdown inside its own project, so no key ends up in a DLL.
+    /// The good one listed beside it isn't named.
+    /// </summary>
+    [Test]
+    [TestCase("$(Docs)x.md")]
+    [TestCase("@(Docs)x.md")]
+    [TestCase("%(Docs)x.md")]
+    [TestCase("C:\\keys\\x.md")]
+    [TestCase("C:x.md")]
+    [TestCase("\\keys\\x.md")]
+    [TestCase("/keys/x.md")]
+    [TestCase("../x.md")]
+    [TestCase("agents\\..\\..\\x.md")]
+    [TestCase("%2e%2e/x.md")]
+    [TestCase("agents/key.pem")]
+    [TestCase("agents/**/*")]
+    public void AnEmbeddedFileOtherThanTheProjectsMarkdown_IsNamed(string file)
+    {
+        PlantAGoodTree();
+        Plant(Project, ProjectFile($"<ItemGroup><EmbeddedResource Include=\"agents/a.md; {file}\" /></ItemGroup>"));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[]
+            {
+                $"{Project}: the EmbeddedResource {file} is not allowed, only a Markdown file inside its project"
+            }));
+    }
+
+    /// <summary>The bench's command line may name its own store of secrets.</summary>
+    [Test]
+    public void TheBenchClisOwnSecrets_Pass()
+    {
+        PlantAGoodTree();
+        Plant(BenchCli, Secrets(BenchCli, "nagwag-bench-cli"));
+
+        Assert.That(FindProblems(_base), Is.Empty);
+    }
+
+    /// <summary>A store of secrets is named in any other file, and under any other name.</summary>
+    [Test]
+    [TestCase(Project, "nagwag-bench-cli")]
+    [TestCase(BuildPropsPath, "nagwag-bench-cli")]
+    [TestCase(BenchCli, "nagwag-other")]
+    [TestCase(BenchCli, "$(Store)")]
+    public void AnyOtherSecrets_AreNamed(string path, string store)
+    {
+        PlantAGoodTree();
+        Plant(path, Secrets(path, store));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[]
+            {
+                $"{path}: the UserSecretsId {store} is not allowed, only nagwag-bench-cli in Nagwag.Bench.Cli"
+            }));
+    }
+
+    /// <summary>The build file at this path, naming this store of secrets.</summary>
+    private static string Secrets(string path, string store) =>
+        BuildFile(path, $"<PropertyGroup><UserSecretsId>{store}</UserSecretsId></PropertyGroup>");
 
     /// <summary>A project whose one project reference, by this item name, includes this.</summary>
     private static string References(string include, string item = Item) =>

@@ -19,6 +19,10 @@ public static class RepositoryFiles
     public static string PathFromRoot(string root, string file) =>
         Path.GetRelativePath(root, file).Replace('\\', '/');
 
+    /// <summary>Where the project of this name in src/ keeps its file, whether or not it is there.</summary>
+    public static string ProjectPath(string root, string name) =>
+        Path.Combine(root, SourceFolder, name, $"{name}.csproj");
+
     /// <summary>The repository's root, found by walking up from the folder the tests run in.</summary>
     public static string FindRoot() => FindRoot(AppContext.BaseDirectory);
 

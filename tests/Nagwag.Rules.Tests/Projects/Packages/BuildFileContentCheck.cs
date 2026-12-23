@@ -5,8 +5,8 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 /// <summary>
 /// Reads one MSBuild file the build allows: what the allow-list doesn't hold, and in what it does, an SDK of another
 /// maker's, a condition, the list's switches out of place or turned off, a list item's package or version read from a
-/// property, and a project reference to anything but one of our own projects. MSBuild ignores the case of a
-/// property's or an item's name, so this does too.
+/// property, a value its own rule refuses, and a project reference to anything but one of our own projects. MSBuild
+/// ignores the case of a property's or an item's name, so this does too.
 /// </summary>
 public static class BuildFileContentCheck
 {
@@ -31,6 +31,24 @@ public static class BuildFileContentCheck
             ["CentralPackageVersionOverrideEnabled"] = "false"
         };
 
+    /// <summary>What could lead a path out of its project: a step up, a drive, or an escape for either.</summary>
+    private static readonly string[] WaysOut = ["..", ":", "%"];
+
+    /// <summary>The one project that may keep secrets on a developer's machine.</summary>
+    private const string BenchCli = "src/Nagwag.Bench.Cli/Nagwag.Bench.Cli.csproj";
+
+    /// <summary>The store it keeps them in, outside the repository.</summary>
+    private const string BenchCliStore = "nagwag-bench-cli";
+
+    /// <summary>The names whose value could touch a secret, each with its rule.</summary>
+    private static readonly ValueRule[] ValueRules =
+    [
+        new(BuildFileAllowList.EmbeddedResource, (_, file) => IsMarkdownInsideTheProject(file),
+            "a Markdown file inside its project"),
+        new(BuildFileAllowList.UserSecretsId, (path, store) => path == BenchCli && store == BenchCliStore,
+            $"{BenchCliStore} in Nagwag.Bench.Cli")
+    ];
+
     /// <summary>What is wrong with the MSBuild file at this path, each as its path and the fault.</summary>
     public static IEnumerable<string> ProblemsOf(string root, string path, BuildFileWalk walk)
     {
@@ -40,6 +58,7 @@ public static class BuildFileContentCheck
         var elements = BuildFileAllowList.AllowedElementsOf(path, project).ToList();
 
         return BuildFileAllowList.ProblemsOf(path, project)
+            .Concat(ValuesOutsideTheirRule(path, elements))
             .Concat(OtherSdks(path, elements))
             .Concat(Conditions(path, elements))
             .Concat(SwitchesOutsideTheList(path, isList, elements))
@@ -92,13 +111,18 @@ public static class BuildFileContentCheck
     /// </summary>
     private static IEnumerable<string> ReferencesOutsideOurProjects(
         string root, string path, BuildFileWalk walk, List<XElement> elements) =>
+        PartsIncludedBy(elements, BuildFileAllowList.ProjectReference)
+            .Select(included => ReferenceFaultOf(root, path, walk, included.Item, included.Part))
+            .OfType<string>();
+
+    /// <summary>Each part of the Include of every item of this name, with the name as the file writes it.</summary>
+    private static IEnumerable<(string Item, string Part)> PartsIncludedBy(List<XElement> elements, string name) =>
         elements.Where(BuildFileAllowList.IsItem)
-            .Where(item => BuildFileAllowList.IsNamed(item.Name.LocalName, BuildFileAllowList.ProjectReference))
-            .SelectMany(reference => reference.Attributes()
+            .Where(item => BuildFileAllowList.IsNamed(item.Name.LocalName, name))
+            .SelectMany(item => item.Attributes()
                 .Where(attribute => BuildFileAllowList.IsNamed(attribute.Name.LocalName, BuildFileAllowList.Include))
                 .SelectMany(include => include.Value.Split(';', PartsOfAList))
-                .Select(part => ReferenceFaultOf(root, path, walk, reference.Name.LocalName, part)))
-            .OfType<string>();
+                .Select(part => (item.Name.LocalName, part)));
 
     /// <summary>What is wrong with one part of a project reference, if anything.</summary>
     private static string? ReferenceFaultOf(string root, string path, BuildFileWalk walk, string item, string part) =>
@@ -128,13 +152,33 @@ public static class BuildFileContentCheck
     private static bool HoldsExpansion(string value) =>
         Expansions.Any(expansion => value.Contains(expansion, StringComparison.Ordinal));
 
+    /// <summary>Each value its rule doesn't allow in the file at this path.</summary>
+    private static IEnumerable<string> ValuesOutsideTheirRule(string path, List<XElement> elements) =>
+        ValueRules.SelectMany(rule => ValuesOf(elements, rule.Name)
+            .Where(value => !rule.Allows(path, value))
+            .Select(value => $"{path}: the {rule.Name} {value} is not allowed, only {rule.Allowed}"));
+
+    /// <summary>Each value a file gives this name: a property's own, or each part of an item's Include.</summary>
+    private static IEnumerable<string> ValuesOf(List<XElement> elements, string name) =>
+        SettingsOf(elements, name).Concat(PartsIncludedBy(elements, name).Select(included => included.Part));
+
+    /// <summary>Each value a file sets this property to.</summary>
+    private static IEnumerable<string> SettingsOf(List<XElement> elements, string name) =>
+        elements.Where(BuildFileAllowList.IsProperty)
+            .Where(property => BuildFileAllowList.IsNamed(property.Name.LocalName, name))
+            .Select(property => property.Value);
+
+    /// <summary>The path names Markdown, and nothing in it can lead out of the project's own folder.</summary>
+    private static bool IsMarkdownInsideTheProject(string file) =>
+        file.EndsWith(".md", StringComparison.Ordinal) && !file.StartsWith('/') && !file.StartsWith('\\') &&
+        !HoldsExpansion(file) && !WaysOut.Any(file.Contains);
+
     /// <summary>The switch is set at least once, and every time to this value.</summary>
     private static bool IsSetTo(List<XElement> elements, string name, string value)
     {
-        var settings = elements.Where(BuildFileAllowList.IsProperty)
-            .Where(property => BuildFileAllowList.IsNamed(property.Name.LocalName, name)).ToList();
+        var settings = SettingsOf(elements, name).ToList();
 
-        return settings.Count > 0 && settings.All(setting => BuildFileAllowList.IsNamed(setting.Value.Trim(), value));
+        return settings.Count > 0 && settings.All(setting => BuildFileAllowList.IsNamed(setting.Trim(), value));
     }
 
     /// <summary>A Condition attribute, whatever its case.</summary>
@@ -143,4 +187,10 @@ public static class BuildFileContentCheck
 
     /// <summary>The package a list item names, by its Include.</summary>
     private static string PackageOf(XElement item) => (string?)item.Attribute(BuildFileAllowList.Include) ?? "";
+
+    /// <summary>
+    /// What a property or an item may hold: its name, whether the file at a path may give it a value, and what is
+    /// allowed, in words.
+    /// </summary>
+    private sealed record ValueRule(string Name, Func<string, string, bool> Allows, string Allowed);
 }

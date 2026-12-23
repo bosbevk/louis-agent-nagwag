@@ -112,16 +112,19 @@ public sealed class ProgramsTests
             Is.EqualTo(new[] { $"src/{name}/{name}.csproj: starts as a program but is not one of the five" }));
     }
 
-    /// <summary>A web project that is not named is named.</summary>
+    /// <summary>A web project on neither list is named, and so is a console tool that became one.</summary>
     [Test]
-    public void AnUnnamedWebProject_IsNamed()
+    [TestCase("Nagwag.Z")]
+    [TestCase("Nagwag.Bench.Cli")]
+    [TestCase("Nagwag.DocDiagrams")]
+    public void AnUnnamedWebProject_IsNamed(string name)
     {
         PlantRules("\"src/Nagwag.A/**\"", "`Nagwag.A`");
         PlantProject("Nagwag.A", "Microsoft.NET.Sdk", "Exe");
-        PlantProject("Nagwag.Z", "Microsoft.NET.Sdk.Web", null);
+        PlantProject(name, "Microsoft.NET.Sdk.Web", null);
 
         Assert.That(ProgramScan.FindProblems(_base),
-            Is.EqualTo(new[] { "src/Nagwag.Z/Nagwag.Z.csproj: starts as a program but is not one of the five" }));
+            Is.EqualTo(new[] { $"src/{name}/{name}.csproj: starts as a program but is not one of the five" }));
     }
 
     /// <summary>The two console tools start by hand and are no programs, so they pass unnamed.</summary>

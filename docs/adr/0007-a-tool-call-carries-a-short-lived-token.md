@@ -32,7 +32,7 @@ A device needs a clock that is roughly right to judge a token's age.
 
 The bench exception costs a device service that answers with no token until N2.4 lands, kept safe only by listening on loopback alone.
 
-The second exception costs the same on a developer's machine and in the tests: until N2.4 lands, any program on that machine can call such a service. Its conditions keep that call away from real hardware and from a siren's board.
+The second exception costs the same on a developer's machine and in the tests: until N2.4 lands, any program on that machine can call such a service. Today that call reaches no siren's board, since the service's program composes only the pretend event flow. Nothing in the code checks that a service on a developer's machine has no real driver, so that condition rests on whoever starts it.
 
 With the brain down no new token is given out, so tools stop. That is why arming never goes through a tool call ([record 0011](0011-arming-never-needs-the-main-board.md)). [Record 0014](0014-only-the-sirens-board-switches-the-house-siren.md) keeps the house siren out of tool calls too.
 

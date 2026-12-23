@@ -2489,7 +2489,7 @@ on a real speaker, and the 16 MiB for twenty pictures isn't measured on a real c
 measures both on the real device. It checks no token and speaks no HTTPS, so it keeps to the loopback address and its
 port is fixed. Its pictures live in memory only, so a restart loses them, and pictures kept on disk wait for N2.5's
 rules on who may keep them and for how long. A reading's record reaches a client as structured content, but no agent
-reads it yet, since no project of Nagwag's takes the framework's MCP client. Its one profile is the camera's, so a
+reads it yet, since no code of Nagwag's uses the framework's MCP client. Its one profile is the camera's, so a
 device of another kind, such as the wall disc with only its speaker, can't be built until its own profile is written.
 Nothing outside runs the health check yet, since the service has no health endpoint, and nothing reads its held work
 yet. Held work stays held until the state changes, and the controller's take isn't first in line, as part 17 tells. A
