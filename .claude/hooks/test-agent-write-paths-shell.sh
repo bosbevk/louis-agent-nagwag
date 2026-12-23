@@ -31,11 +31,11 @@ repo='C:/Users/louis/RiderProjects/louis-agent-nagwag'
 scratch='C:/Users/louis/AppData/Local/Temp/claude/s/1/scratchpad'
 scratch_json='C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad'
 
-# The agents: the four builders, the two reviewers and the five planners that have a folder of the scratchpad as
-# writers, and agents with no row in the hook's list of writers.
+# The agents: the four builders, the two reviewers, and the five planners with the graphic designer, that have a folder
+# of the scratchpad as writers, and agents with no row in the hook's list of writers.
 builders="software-engineer technical-writer mechanical-engineer electronics-engineer"
 reviewers="code-reviewer boundary-reviewer"
-planners="product-manager systems-architect software-architect ai-engineer test-engineer"
+planners="product-manager systems-architect software-architect ai-engineer test-engineer graphic-designer"
 others="investigator embedded-engineer field-engineer mechanical-reviewer electronics-reviewer plan-reviewer general-purpose"
 
 escape() {

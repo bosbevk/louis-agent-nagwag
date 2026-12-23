@@ -174,7 +174,7 @@ film/                          # the product film's script, its pages and the sc
 .claude/                       # rules/ (this map), skills/, agents/ (the craft builders: software
                                # engineer, technical writer, mechanical and electronics
                                # engineers; the craft reviewers, mechanical and electronics,
-                               # beside the code, boundary and plan reviewers; the investigator;
+                               # beside the code, boundary and plan reviewers; the investigator; the graphic designer;
                                # the read-only specialists, product manager, two architects, AI,
                                # test, embedded and field engineers), hooks/ (the commit guard,
                                # the model hook, the read-only guard, the git guard and the path
