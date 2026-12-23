@@ -11,6 +11,9 @@ steps of a plan, and answer every question that reaches the work, in the plan.
   written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8).
 - Does it add, remove or rename one of the five programs? Then the same step changes `hosts.md`'s paths,
   which `ProgramsTests` holds ([repo-map.md](../../rules/repo-map.md)).
+- Does a step put a new setting in a build file, or add a new kind of file? Search `tests/Nagwag.Rules.Tests` for its
+  name first. Build files are held to a list of what is allowed, `BuildFileAllowList`, so a name that isn't there is
+  refused.
 - Can a step reach the siren, a relay or the armed state? Then that step names its boundary review
   ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops), and decision records [0004][n0004], [0006][n0006],
   [0010][n0010] and [0014][n0014]).

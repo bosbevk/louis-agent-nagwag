@@ -11,6 +11,8 @@ rule's words, and mend or report each place. A changed rule's paste list names e
 the old one; a record's sentence beside it is read again word for word, and you say whether the new rule still does it.
 A pick that changes how a call ends reaches every sum that uses the call's time.
 
+For each question that moves off Louis's page, say which of its facts stay there.
+
 ## Count again
 
 An added row (its cases counted), test or commit changes the step's size, which step is called the biggest and the
