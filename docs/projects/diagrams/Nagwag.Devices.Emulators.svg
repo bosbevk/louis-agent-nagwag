@@ -383,10 +383,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name quiet" x="738.5" y="645" text-anchor="start">PretendSupplySwitch</text>
       <text class="pic-text" x="708.5" y="671" text-anchor="start">The switch in the motors'</text>
-      <text class="pic-text" x="708.5" y="688" text-anchor="start">supply with no supply:</text>
-      <text class="pic-text" x="708.5" y="705" text-anchor="start">closed by each edge of the</text>
-      <text class="pic-text" x="708.5" y="722" text-anchor="start">driver's heartbeat, and</text>
-      <text class="pic-text" x="708.5" y="739" text-anchor="start">open again once they stop.</text>
+      <text class="pic-text" x="708.5" y="688" text-anchor="start">supply, and the wire that</text>
+      <text class="pic-text" x="708.5" y="705" text-anchor="start">senses their power: closed</text>
+      <text class="pic-text" x="708.5" y="722" text-anchor="start">by the heartbeat's edges,</text>
+      <text class="pic-text" x="708.5" y="739" text-anchor="start">open once they stop, or</text>
+      <text class="pic-text" x="708.5" y="756" text-anchor="start">stuck by a test.</text>
       <rect class="crd-quiet" x="0" y="796" width="437" height="125" rx="14" />
       <g class="crd-icon quiet" transform="translate(20 816) scale(0.75)">
         <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />
@@ -405,7 +406,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="479" y="856" text-anchor="start">ICamera, IPresenceSensor, IThermalSensor, ISpeaker and</text>
       <text class="pic-text" x="479" y="873" text-anchor="start">IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort,</text>
       <text class="pic-text" x="479" y="890" text-anchor="start">ISensorLine, ICameraHardware, IPulseOutput, IVoltageInput,</text>
-      <text class="pic-text" x="479" y="907" text-anchor="start">ITemperatureProbe and IHeartbeatLine.</text>
+      <text class="pic-text" x="479" y="907" text-anchor="start">ITemperatureProbe, IHeartbeatLine and ISupplySense.</text>
     </g>
     <rect class="mrq-rule" x="0" y="985" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">

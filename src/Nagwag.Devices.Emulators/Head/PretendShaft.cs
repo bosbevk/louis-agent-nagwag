@@ -20,6 +20,7 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
     private double _missDegrees;
     private double _driftDegrees;
     private double? _jamDegrees;
+    private PretendSupplySwitch? _supply;
 
     /// <summary>Where it stood when it last turned, in the head's degrees from home.</summary>
     public double Degrees { get; private set; } = restDegrees;
@@ -33,18 +34,17 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
         long now = clock.GetTimestamp();
         var sinceTheLastLook = clock.GetElapsedTime(_turnedAt, now);
         var sinceItStarted = clock.GetElapsedTime(_pulsedAt, now) - _startsLateBy;
+        var powered = _supply?.PoweredBetween(_turnedAt, now) ?? sinceTheLastLook;
         _turnedAt = now;
         if (_isHeldByHand) return;
-        if (pulse is null)
-        {
-            Degrees += _sagDegreesPerSecond * sinceTheLastLook.TotalSeconds;
-            return;
-        }
 
-        if (_frozen || sinceItStarted < TimeSpan.Zero) return;
+        // Without a pulse it is limp, and without power too, whatever its pulse.
+        var limp = pulse is null ? sinceTheLastLook : sinceTheLastLook - powered;
+        Degrees += _sagDegreesPerSecond * limp.TotalSeconds;
+        if (pulse is null || _frozen || sinceItStarted < TimeSpan.Zero) return;
 
-        // It has turned since the last look, or only since it started, when that came later.
-        double furthest = Math.Min(sinceTheLastLook.TotalSeconds, sinceItStarted.TotalSeconds) * DegreesPerSecond;
+        // It has turned for as long as it had power since the last look, or only since it started, when that was less.
+        double furthest = Math.Min(powered.TotalSeconds, sinceItStarted.TotalSeconds) * DegreesPerSecond;
         double left = (_jamDegrees ?? calibration.DegreesAt(pulse) + _missDegrees) - Degrees;
         Degrees += Math.Clamp(left, -furthest, furthest);
     }
@@ -57,6 +57,9 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
         _pulsedAt = clock.GetTimestamp();
         if (isNew) _missDegrees += _driftDegrees;
     }
+
+    /// <summary>Lets it follow its pulse only while this switch gives it power.</summary>
+    public void TakePowerFrom(PretendSupplySwitch supply) => _supply = supply;
 
     /// <summary>Holds it where it stands, whatever its pulse asks.</summary>
     public void Freeze() => _frozen = true;

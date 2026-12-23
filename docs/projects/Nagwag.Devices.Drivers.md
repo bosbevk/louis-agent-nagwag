@@ -1382,6 +1382,10 @@ If the call does come back, its own edge may come only then, and an old pulse ha
 finds that the loop stood still, and stops both motors before it makes another edge. If the head was stopped in the
 meantime, there is no next pass. The loop ends there, and stopping both motors is the last thing it does.
 
+**Whether the power is really there is a second wire.** `ISupplySense`, beside the heartbeat's port, has one call,
+`IsPowerOn()`. It throws when it can't tell, so a wire that can't be read is never taken for power. The pretend switch fills
+it, and the driver doesn't ask it.
+
 ## Structure
 
 | File | What it holds |
@@ -1484,6 +1488,7 @@ meantime, there is no next pass. The loop ends there, and stopping both motors i
 | `Motors/Hardware/IPulseOutput.cs` | One motor's pulse as a port: `SendPulse(width)`, and `StopPulse()`, which comes back only once the pulse has been read as off |
 | `Motors/Hardware/MotorPorts.cs` | One motor's three ports, kept together: its `Pulse`, its `Angle` and its `Probe`. It lets none of them go |
 | `Motors/Hardware/Supply/IHeartbeatLine.cs` | The wire that keeps the switch in the motors' supply closed, as a port: `MakeEdge()`, one rising edge |
+| `Motors/Hardware/Supply/ISupplySense.cs` | The wire that says whether the motors' power is there, as a port: `IsPowerOn()`, which throws when it can't tell |
 | `Motors/Hardware/Temperature/ITemperatureProbe.cs` | The probe on one motor's case as a port: `ReadAsync(token)`, which may hold its caller's thread, and answers with a fault, never an exception, when it can't be read |
 | `Motors/Hardware/Temperature/TemperatureReading.cs` | What a probe answered: `Celsius`, always finite, or `Fault` |
 | `Motors/Hardware/Temperature/TemperatureFault.cs` | Why there is no temperature: the probe missing, its line dead, a check failed, the power-on value, or out of range |

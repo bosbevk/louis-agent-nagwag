@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Emulators.Head;
 
 /// <summary>
 /// One pretend motor of the head, with its angle wire: it turns to where its pulse stands for as the test's clock
-/// moves, and stays put with no pulse. A test can freeze or jam it, turn it by hand, make it start late, miss, drift or
-/// sag, make its wire wander, stick or be wrong once, and hang or fail its calls.
+/// moves, and stays put with no pulse. A test can put it behind the pretend switch, freeze or jam it, turn it by hand,
+/// make it start late, miss, drift or sag, make its wire wander, stick or be wrong once, and hang or fail its calls.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the motor's two ports, so the driver that will turn the real head runs over it unchanged. One is
@@ -16,6 +16,9 @@ namespace Nagwag.Devices.Emulators.Head;
 public sealed class PretendServo(TimeProvider clock, MotorCalibration calibration, double restDegrees)
     : IPulseOutput, IVoltageInput
 {
+    /// <summary>What the angle wire reads while the motor has no power: near nothing, and still a real angle.</summary>
+    private const double NoPowerVolts = 0.02;
+
     private readonly Lock _gate = new();
     private readonly PretendShaft _shaft = new(clock, calibration, restDegrees);
     private readonly List<PulseWidth> _writes = [];
@@ -31,6 +34,8 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     private double? _misreadDegrees;
     private HungCall? _hungRead;
     private HungCall? _hungWrite;
+    private PretendSupplySwitch? _supply;
+    private TimeSpan _wireWakesAfter;
 
     /// <summary>Where the motor really stands, in the head's degrees from home, whatever its wire says.</summary>
     public double Degrees
@@ -107,6 +112,16 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
 
         return Answer();
     }
+
+    /// <summary>
+    /// Puts the motor behind this switch from now on. With no power it follows no pulse, and its wire reads near 0 V
+    /// until this long after the power is back.
+    /// </summary>
+    public void TakePowerFrom(PretendSupplySwitch supply, TimeSpan wireWakesAfter = default) => Change(() =>
+    {
+        _shaft.TakePowerFrom(supply);
+        (_supply, _wireWakesAfter) = (supply, wireWakesAfter);
+    });
 
     /// <summary>Holds the motor where it stands, whatever its pulse asks, until it is mended.</summary>
     public void Freeze() => Change(_shaft.Freeze);
@@ -201,6 +216,10 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
         return hung;
     }
 
+    /// <summary>Whether its wire says nothing yet, for want of power now or a moment ago.</summary>
+    private bool IsWireAsleep =>
+        _supply is { } supply && !(supply.PoweredFor is { } powered && powered >= _wireWakesAfter);
+
     /// <summary>Changes how the motor behaves from this moment, and not before it.</summary>
     private void Change(Action change)
     {
@@ -249,6 +268,7 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
             _answeredReads++;
             if (_readsFail) throw new IOException();
             if (_stuckVolts is { } stuck) return stuck;
+            if (IsWireAsleep) return NoPowerVolts;
             if (_misreadDegrees is { } misread)
             {
                 _misreadDegrees = null;

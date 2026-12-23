@@ -46,8 +46,9 @@ holds that the rig behind that one is ready as soon as it is made, though its dr
 for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to its pulse as the test's clock
 moves, never at once, and each way a test can make it go wrong. `PretendTemperatureProbeTests` holds the same of the
 pretend probe on a motor's case, which is cool until a test says otherwise. `PretendSupplySwitchTests` holds that the
-pretend switch in the motors' supply closes at an edge and opens by itself once they stop. `ClockPumpTests` holds that
-the pump, which moves a test's clock while a call needs time to go by, moves it no further than the call needs and never
+pretend switch in the motors' supply closes at an edge and opens by itself once they stop, that it can be slow or stuck,
+and that a pretend motor behind it turns, and says where it stands, only with its power. `ClockPumpTests` holds that the
+pump, which moves a test's clock while a call needs time to go by, moves it no further than the call needs and never
 ahead of the loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and

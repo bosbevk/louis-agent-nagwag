@@ -213,6 +213,7 @@
         "name": "PretendServo",
         "kind": "class",
         "members": [
+          "+TakePowerFrom(supply, wireWakesAfter)",
           "+Freeze(), JamAt(degrees), StartLateBy(delay)",
           "+LandOffBy(degrees), DriftBy(degrees), Wander(degrees)",
           "+TurnByHandTo(degrees), SagWhenLimpBy(degreesPerSecond)",
@@ -271,8 +272,17 @@
         "kind": "class",
         "members": [
           "+IsClosed, Edges, LongestGap",
-          "+FailTheNextEdge()",
+          "+StickOpen(), StickClosed(), Mend()",
+          "+FailTheNextEdge(), FailTheNextLook()",
           "+RunBeforeEachEdge(act), RunAfterEachEdge(act)"
+        ]
+      },
+      {
+        "id": "sense",
+        "name": "ISupplySense",
+        "kind": "interface",
+        "members": [
+          "+IsPowerOn()"
         ]
       },
       {
@@ -336,7 +346,9 @@
       { "from": "pservo", "to": "hung", "kind": "holds" },
       { "from": "pprobe", "to": "probe", "kind": "implements" },
       { "from": "pprobe", "to": "hung", "kind": "holds" },
-      { "from": "pswitch", "to": "heartbeat", "kind": "implements" }
+      { "from": "pservo", "to": "pswitch", "kind": "holds" },
+      { "from": "pswitch", "to": "heartbeat", "kind": "implements" },
+      { "from": "pswitch", "to": "sense", "kind": "implements" }
     ]
   }
 }

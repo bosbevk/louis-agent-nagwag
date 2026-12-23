@@ -1,13 +1,18 @@
 using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Emulators.Head;
 
 namespace Nagwag.Devices.Emulators.Tests.Head;
 
 /// <summary>
-/// The pretend switch is closed by its edges, and opens by itself once they stop.
+/// The pretend switch is closed by its edges, and opens by itself once they stop. A motor behind it has only the power
+/// it gives.
 /// </summary>
 public sealed class PretendSupplySwitchTests
 {
+    /// <summary>How far the pretend motor turns in a millisecond, at 60 degrees in 0.13 s.</summary>
+    private const double DegreesPerMillisecond = 60 / 130.0;
+
     private static readonly TimeSpan OpensAfter = TimeSpan.FromSeconds(0.6);
 
     private FakeTimeProvider _clock = null!;
@@ -113,4 +118,199 @@ public sealed class PretendSupplySwitchTests
 
         Assert.That(seen, Is.EqualTo(new[] { ("before", 0), ("after", 1), ("before", 1), ("after", 2) }));
     }
+
+    /// <summary>The sense sees the power for as long as the switch is closed, and no longer.</summary>
+    [Test]
+    public void TheSense_SeesThePower_WhileItIsClosed()
+    {
+        Assert.That(_switch.IsPowerOn(), Is.False, "before its first edge");
+
+        _switch.MakeEdge();
+        Assert.That(_switch.IsPowerOn(), Is.True, "after an edge");
+
+        _clock.Advance(OpensAfter);
+        Assert.That(_switch.IsPowerOn(), Is.False, "once it has opened");
+    }
+
+    /// <summary>
+    /// A switch that is slow to close gives no power until its time has gone by, counted from the edge that found it
+    /// open and not from the ones after it. It is as slow the next time, and still opens at its own time.
+    /// </summary>
+    [Test]
+    public void ASlowSwitch_ClosesItsWholeTimeAfterTheEdgeThatFoundItOpen()
+    {
+        var slow = new PretendSupplySwitch(_clock, OpensAfter, closesAfter: TimeSpan.FromSeconds(0.15));
+
+        foreach (string when in (string[])["the first time", "the next time"])
+        {
+            Assert.That(PowerAtEachOf(edges: 4), Is.EqualTo(new[] { false, false, false, true }), when);
+
+            // The last of the four edges came 50 ms ago.
+            _clock.Advance(OpensAfter - TimeSpan.FromMilliseconds(51));
+            Assert.That(slow.IsPowerOn(), Is.True, $"{when}, just before it opens");
+            _clock.Advance(TimeSpan.FromMilliseconds(1));
+            Assert.That(slow.IsPowerOn(), Is.False, $"{when}, as it opens");
+        }
+
+        return;
+
+        bool[] PowerAtEachOf(int edges) =>
+        [
+            .. Enumerable.Range(0, edges).Select(_ =>
+            {
+                slow.MakeEdge();
+                bool isOn = slow.IsPowerOn();
+                _clock.Advance(TimeSpan.FromMilliseconds(50));
+                return isOn;
+            })
+        ];
+    }
+
+    /// <summary>
+    /// Stuck open, it gives no power whatever edges come, though it counts them. Mended, it is closed if they still do,
+    /// and otherwise waits for the next one.
+    /// </summary>
+    [TestCase(0, true)]
+    [TestCase(600, false)]
+    public void StuckOpen_NoEdgeClosesIt_UntilItIsMended(int millisecondsSinceTheLastEdge, bool isClosed)
+    {
+        _switch.MakeEdge();
+
+        _switch.StickOpen();
+        Assert.That(_switch.IsPowerOn(), Is.False, "as it sticks");
+        _switch.MakeEdge();
+        Assert.That((_switch.IsPowerOn(), _switch.Edges), Is.EqualTo((false, 2)), "after one more edge");
+
+        _clock.Advance(TimeSpan.FromMilliseconds(millisecondsSinceTheLastEdge));
+        _switch.Mend();
+        Assert.That(_switch.IsPowerOn(), Is.EqualTo(isClosed), "mended");
+
+        _switch.MakeEdge();
+        Assert.That(_switch.IsPowerOn(), Is.True, "at the next edge");
+    }
+
+    /// <summary>
+    /// Stuck closed, it gives the power with no edge at all. Mended, it opens at once if its last edge is too long ago,
+    /// and otherwise at that edge's time.
+    /// </summary>
+    [Test]
+    public void StuckClosed_ItNeverOpens_UntilItIsMended()
+    {
+        _switch.StickClosed();
+        _clock.Advance(OpensAfter * 5);
+        Assert.That(_switch.IsPowerOn(), Is.True, "with no edge");
+        _switch.Mend();
+        Assert.That(_switch.IsPowerOn(), Is.False, "mended, with no edge");
+
+        _switch.StickClosed();
+        _switch.MakeEdge();
+        _clock.Advance(OpensAfter / 2);
+        _switch.Mend();
+        Assert.That(_switch.IsPowerOn(), Is.True, "mended soon after an edge");
+        _clock.Advance(OpensAfter / 2);
+        Assert.That(_switch.IsPowerOn(), Is.False, "at that edge's time");
+    }
+
+    /// <summary>A look that fails says nothing of the power, and the next one works.</summary>
+    [Test]
+    public void ALookThatFails_Throws_AndTheNextOneWorks()
+    {
+        _switch.MakeEdge();
+
+        _switch.FailTheNextLook();
+        Assert.That(() => _switch.IsPowerOn(), Throws.InstanceOf<IOException>());
+
+        Assert.That(_switch.IsPowerOn(), Is.True);
+    }
+
+    /// <summary>
+    /// A motor behind the switch turns only while it has power. One look long after the switch has opened finds it
+    /// where it had come to by then, and once the power is back it turns on from there.
+    /// </summary>
+    [Test]
+    public void AMotorBehindIt_TurnsOnlyWhileItHasPower()
+    {
+        var motor = BehindTheSwitch();
+        motor.SendPulse(MotorCalibration.Provisional.PulseAt(30));
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.That(motor.Degrees, Is.Zero, "with no power yet");
+
+        _switch.MakeEdge();
+        _clock.Advance(OpensAfter - TimeSpan.FromMilliseconds(20));
+        motor.SendPulse(MotorCalibration.Provisional.PulseAt(0));
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.That(motor.Degrees, Is.EqualTo(30 - 20 * DegreesPerMillisecond).Within(0.001), "20 ms of power left");
+
+        _switch.MakeEdge();
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.That(motor.Degrees, Is.Zero.Within(0.001), "with its power back");
+    }
+
+    /// <summary>
+    /// With no power a motor is as limp as one with no pulse, so one that sags does so whatever its pulse asks.
+    /// </summary>
+    [Test]
+    public void AMotorWithNoPower_SagsThoughItHasItsPulse()
+    {
+        var motor = BehindTheSwitch();
+        motor.SagWhenLimpBy(10);
+        motor.SendPulse(MotorCalibration.Provisional.PulseAt(0));
+
+        _clock.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.That(motor.Degrees, Is.EqualTo(10).Within(0.001));
+    }
+
+    /// <summary>
+    /// With no power a motor's wire reads near 0 V. It goes on reading that for its own time after each closing, and
+    /// only then says where the motor stands.
+    /// </summary>
+    [Test]
+    public async Task AMotorsWire_ReadsNearZero_UntilItsPowerHasBeenBackAWhile()
+    {
+        var motor = BehindTheSwitch(wireWakesAfter: TimeSpan.FromSeconds(0.3));
+
+        foreach (string when in (string[])["the first time", "the next time"])
+        {
+            Assert.That(await VoltsAsync(motor), Is.EqualTo(0.02), $"{when}, with no power");
+
+            _switch.MakeEdge();
+            _clock.Advance(TimeSpan.FromMilliseconds(299));
+            Assert.That(await VoltsAsync(motor), Is.EqualTo(0.02), $"{when}, just before it wakes");
+            _clock.Advance(TimeSpan.FromMilliseconds(1));
+            Assert.That(await VoltsAsync(motor), Is.EqualTo(1.65).Within(0.001), $"{when}, awake");
+
+            _clock.Advance(OpensAfter);
+        }
+    }
+
+    /// <summary>A broken wire stays broken without power, and a misread keeps for the first true reading.</summary>
+    [Test]
+    public async Task WithNoPower_ABrokenWireIsStillBroken()
+    {
+        var motor = BehindTheSwitch();
+
+        motor.StickWireAt(3.41);
+        Assert.That(await VoltsAsync(motor), Is.EqualTo(3.41), "stuck");
+        motor.FailReads();
+        Assert.That(() => VoltsAsync(motor), Throws.InstanceOf<IOException>(), "unreadable");
+        motor.Mend();
+        motor.MisreadOnceAs(90);
+        Assert.That(await VoltsAsync(motor), Is.EqualTo(0.02), "mended");
+
+        _switch.MakeEdge();
+        Assert.That(await VoltsAsync(motor), Is.EqualTo(3.3).Within(0.001), "misread once it has power");
+    }
+
+    /// <summary>A bare motor at home, behind the switch.</summary>
+    private PretendServo BehindTheSwitch(TimeSpan wireWakesAfter = default)
+    {
+        var motor = new PretendServo(_clock, MotorCalibration.Provisional, restDegrees: 0);
+        motor.TakePowerFrom(_switch, wireWakesAfter);
+
+        return motor;
+    }
+
+    /// <summary>What the motor's wire reads now.</summary>
+    private static Task<double> VoltsAsync(PretendServo motor) => motor.ReadVoltsAsync(CancellationToken.None);
 }
