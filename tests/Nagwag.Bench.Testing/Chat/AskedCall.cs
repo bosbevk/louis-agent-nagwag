@@ -12,7 +12,9 @@ public sealed record AskedCall(string RequestId, string Call)
     public static AskedCall Of(ToolApprovalRequestContent request)
     {
         var call = (FunctionCallContent)request.ToolCall;
-        var values = JsonSerializer.Serialize(call.Arguments);
-        return new AskedCall(request.RequestId, $"{call.Name}({values})");
+        return new AskedCall(request.RequestId, TextOf(call));
     }
+
+    /// <summary>A call written out: the tool's name, then every value it is given.</summary>
+    public static string TextOf(FunctionCallContent call) => $"{call.Name}({JsonSerializer.Serialize(call.Arguments)})";
 }

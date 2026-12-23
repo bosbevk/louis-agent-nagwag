@@ -1,4 +1,3 @@
-using LouisAgent.Choices;
 using LouisAgent.Cli;
 using LouisAgent.Core.Agent;
 using LouisAgent.Core.Agent.Toolsets;
@@ -52,9 +51,21 @@ public sealed class BenchChat
     public static Task RunAsync(Dictionary<string, string?> settings, Func<BenchChat, Task> chat)
     {
         var model = new ScriptedModel();
-        return RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
-            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))));
+        return RunEngineAsync(model, settings, engine => chat(new BenchChat(model, engine)));
     }
+
+    /// <summary>
+    /// Hands over the bench's own engine, on the committed settings and with this model in it, for whoever keeps a
+    /// chat of their own.
+    /// </summary>
+    public static Task RunEngineAsync(ScriptedModel model, Func<AgentEngine, Task> run) =>
+        RunEngineAsync(model, [], run);
+
+    /// <summary>The bench's own engine, with these settings laid over the committed ones.</summary>
+    private static Task RunEngineAsync(ScriptedModel model, Dictionary<string, string?> settings,
+        Func<AgentEngine, Task> run) =>
+        RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+            run(context.Engines.GetOrCreate(BenchComposition.Toolsets))));
 
     /// <summary>
     /// The person sits at the terminal's own chat: he writes, the model makes this one call, and this is the next line
@@ -63,7 +74,7 @@ public sealed class BenchChat
     public static async Task<string> TypeAsync(EyeCall call, string typed)
     {
         var model = new ScriptedModel();
-        model.AddReply(Written(call));
+        model.AddReply(call.Written());
 
         var (input, output) = (Console.In, Console.Out);
         var shown = new StringWriter();
@@ -120,14 +131,14 @@ public sealed class BenchChat
     public Task<CallOutcome> CallInTurnAsync(params IReadOnlyList<EyeCall> calls)
     {
         foreach (var call in calls)
-            _model.AddReply(Written(call));
+            _model.AddReply(call.Written());
         return WriteAsync();
     }
 
     /// <summary>The person writes, and the model makes all of these calls in one reply.</summary>
     public Task<CallOutcome> CallTogetherAsync(params IReadOnlyList<EyeCall> calls)
     {
-        _model.AddReply(calls.Select(Written));
+        _model.AddReply(calls.Select(call => call.Written()));
         return WriteAsync();
     }
 
@@ -160,10 +171,6 @@ public sealed class BenchChat
             asked.AddRange(update.Contents.OfType<ToolApprovalRequestContent>().Select(AskedCall.Of));
         return new CallOutcome(_model.LastRead, asked);
     }
-
-    /// <summary>The call as the model writes it, under the name it knows the tool by.</summary>
-    private static FunctionCallContent Written(EyeCall call) =>
-        new(Guid.NewGuid().ToString("N"), ServerToolName.Of(Toolset, call.Tool.Wire()), call.Arguments);
 
     /// <summary>
     /// The host as the program makes it, on the committed settings and the test's own, never this machine's, with its

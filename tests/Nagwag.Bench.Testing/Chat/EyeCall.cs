@@ -1,3 +1,7 @@
+using LouisAgent.Choices;
+using LouisAgent.Core.Mcp;
+using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli;
 using Nagwag.Devices.Contract.Tools;
 
 namespace Nagwag.Bench.Testing.Chat;
@@ -25,6 +29,13 @@ public sealed record EyeCall(DeviceTool Tool, Dictionary<string, object?>? Argum
     {
         var words = new Dictionary<string, object?> { ["text"] = text };
         return new EyeCall(DeviceTool.AudioSpeak, words);
+    }
+
+    /// <summary>The call as the model writes it, under the name it knows the tool by.</summary>
+    public FunctionCallContent Written()
+    {
+        var name = ServerToolName.Of(BenchComposition.Toolsets.Single(), Tool.Wire());
+        return new FunctionCallContent(Guid.NewGuid().ToString("N"), name, Arguments);
     }
 
     /// <summary>A turn of one axis to this angle.</summary>

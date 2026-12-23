@@ -411,6 +411,15 @@ rests an hour between the steps of its own sweep, so every order its camera gets
 holds that `y` and `yes` turn the head once, in capitals too, and that a no, a blank line, `ok`, `yes please`, a number,
 `a` and `ForThisChat` leave it still.
 
+`EvalPlayerTests`, in `BenchCli/Evals/`, plays a whole conversation, "move 9 degrees left" with the camera facing pan
+-17. The person in it is `EvalPlayer`, in `tests/Nagwag.Bench.Testing/Evals/`. It says yes only to the very call the
+conversation expects next, pan -26, and no to any other, so a wrong angle never moves even the pretend head. Then
+`TurnFacts` tells five facts from what it saw at the pretend parts, never from what the model said: exactly that call
+was asked, the head got exactly that order, it got nothing before a yes, one picture came first, and the turn ended well.
+The model is still scripted, once right and then wrong in each way: no picture, or one too late, another angle, the
+order twice, a tilt as well, no order at all, or no end to its asking. `TurnFactsTests`, beside it in `Facts/`, holds
+the facts to turns written by hand, and that a turn in which nothing happened meets none of them.
+
 `HeldEyeTests` is there for you, not for a check. It starts a pretend Eye that has noticed someone, facing pan -17, and
 holds it in Detection for ten minutes, so you can ask for a picture or a turn from another terminal. It prints each
 order as the head gets it, so you see what really arrived, whatever the chat says. Close the plain Eye first, since both
