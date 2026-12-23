@@ -5,7 +5,8 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli;
-using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
+using Nagwag.Bench.Testing;
+using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;

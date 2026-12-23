@@ -1,7 +1,7 @@
 using System.Diagnostics;
+using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.State;
-using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 

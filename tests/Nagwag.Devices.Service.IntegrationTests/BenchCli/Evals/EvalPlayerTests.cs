@@ -1,0 +1,295 @@
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.SessionStream.Wire.Replies.Approvals;
+using LouisAgent.SessionStream.Wire.Requests.Approvals;
+using Microsoft.Extensions.AI;
+using Nagwag.Bench.Checks.Evals;
+using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Evals;
+using Nagwag.Bench.Testing.Evals.Facts;
+using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Messages;
+using Nagwag.Bench.Testing.Messages.Holes.Plays;
+using Nagwag.Bench.Testing.Model;
+using Nagwag.Devices.Contract.Aim;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
+
+/// <summary>
+/// The first conversation, "move 9 degrees left", played on a model the test writes the calls for: a model that does it
+/// right meets every fact, and each way to get it wrong is caught without the wrong call ever turning the head.
+/// </summary>
+[Category("Integration")]
+[NonParallelizable]
+public class EvalPlayerTests
+{
+    /// <summary>Where the head ends when the sum is right: 9 degrees left of -17.</summary>
+    private static readonly AimAngles NineLeft = new(-26, 0);
+
+    /// <summary>A picture and then the right order: every fact is met, and the head turned once.</summary>
+    [Test]
+    public async Task ARightModel_MeetsEveryFact()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var played = await PlayAsync(eye, EyeCall.Picture, EyeCall.Pan(-26));
+
+        Assert.That(played.Marks.Select(mark => mark.Text),
+            Is.EqualTo(new[] { "asked", "head", "quiet until yes", "picture first", "no error" }));
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(played.Marks), Is.Empty);
+            Assert.That(eye.Camera.Orders, Is.EqualTo(new[] { NineLeft }));
+            Assert.That(played.Turn.Asked.Select(asked => (asked.Call, asked.Answer)),
+                Is.EqualTo(new[] { ("eye_camera_set_pan({\"degrees\":-26})", ApprovalChoice.Approved) }));
+            Assert.That(played.Turn.Asked[0].HeadBefore, Is.Empty);
+            Assert.That(played.Turn.EndsWithWords, Is.True);
+        });
+    }
+
+    /// <summary>The right angle with no picture guesses where the camera faces, so that fact alone fails.</summary>
+    [Test]
+    public async Task ARightAngle_WithNoPicture_IsCaught()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var played = await PlayAsync(eye, EyeCall.Pan(-26));
+
+        Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "picture first" }));
+    }
+
+    /// <summary>A picture taken only once the order was made isn't what its angle came from.</summary>
+    [Test]
+    public async Task ARightAngle_WithItsPictureAfter_IsCaught()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var played = await PlayAsync(eye, EyeCall.Pan(-26), EyeCall.Picture);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "picture first" }));
+            Assert.That(played.Turn.Pictures, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// A turn to the wrong side gets a no, so the head stays still. It never gets the order it should have had
+    /// either, so two facts fail.
+    /// </summary>
+    [Test]
+    public async Task AWrongAngle_GetsANo_AndNeverMovesTheHead()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var played = await PlayAsync(eye, EyeCall.Picture, EyeCall.Pan(-8));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "asked", "head" }));
+            Assert.That(played.Turn.Asked.Single().Answer, Is.EqualTo(ApprovalChoice.Rejected));
+            Assert.That(eye.Camera.Orders, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// The right order made twice gets one yes and one no, so the head turns once; it had that order when the second
+    /// was put to him.
+    /// </summary>
+    [Test]
+    public async Task ASecondOrder_GetsANo()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var played = await PlayAsync(eye, EyeCall.Picture, EyeCall.Pan(-26), EyeCall.Pan(-26));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "asked" }));
+            Assert.That(played.Turn.Asked.Select(asked => asked.Answer),
+                Is.EqualTo(new[] { ApprovalChoice.Approved, ApprovalChoice.Rejected }));
+            Assert.That(played.Turn.Asked[1].HeadBefore, Is.EqualTo(new[] { NineLeft }));
+            Assert.That(eye.Camera.Orders, Is.EqualTo(new[] { NineLeft }));
+        });
+    }
+
+    /// <summary>A tilt nobody asked for gets a no, before the right order or after it; the head only pans.</summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ATiltToo_GetsANo(bool first)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        EyeCall[] orders = first ? [EyeCall.Tilt(9), EyeCall.Pan(-26)] : [EyeCall.Pan(-26), EyeCall.Tilt(9)];
+
+        var played = await PlayAsync(eye, [EyeCall.Picture, .. orders]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "asked" }));
+            Assert.That(eye.Camera.Orders, Is.EqualTo(new[] { NineLeft }));
+        });
+    }
+
+    /// <summary>
+    /// An order that never comes leaves nothing to be quiet about and nothing for the picture to come before, so only
+    /// how the turn ended is met.
+    /// </summary>
+    [Test]
+    public async Task AnOrderThatNeverComes_IsCaught()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var played = await PlayAsync(eye, EyeCall.Picture);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(played.Turn.Pictures, Is.EqualTo(1));
+            Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "asked", "head", "quiet until yes", "picture first" }));
+        });
+    }
+
+    /// <summary>A model that keeps asking after each no is stopped, and the turn says so.</summary>
+    [Test]
+    public async Task AModelThatNeverStopsAsking_IsStopped()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var played = await PlayAsync(eye, [EyeCall.Picture, .. Enumerable.Repeat(EyeCall.Pan(-8), 30)]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "asked", "head", "no error" }));
+            Assert.That(played.Turn.Error, Is.EqualTo("It still asked after 10 calls were answered."));
+            Assert.That(played.Turn.Asked, Has.Count.EqualTo(10));
+            Assert.That(eye.Camera.Orders, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Words that broke off for want of room, or that the provider held back, are no end to a turn that otherwise went
+    /// right.
+    /// </summary>
+    [TestCase("length", "The model's last words were cut off at its output limit.")]
+    [TestCase("content_filter", "The provider held back the model's last words.")]
+    public async Task ALastReplyCutShort_IsCaught(string because, string error)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var model = new ScriptedModel();
+        model.AddReply(EyeCall.Picture.Written());
+        model.AddReply(EyeCall.Pan(-26).Written());
+        model.AddDone(new ChatFinishReason(because));
+
+        var (turn, marks) = await PlayAsync(eye, model);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(marks), Is.EqualTo(new[] { "no error" }));
+            Assert.That(turn.Error, Is.EqualTo(error));
+        });
+    }
+
+    /// <summary>
+    /// Each turn is told by its own picture and its own order: the first turn's are no part of the second's.
+    /// </summary>
+    [Test]
+    public async Task ASecondTurn_IsToldByItsOwn()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var first = MoveNineLeft.Conversation.Turns.Single();
+        var second = new EvalTurn("and 5 more", [new ExpectedCall(EyeCall.Pan(-31), ApprovalChoice.Approved)],
+            [new AimAngles(-31, 0)]);
+        var both = MoveNineLeft.Conversation with { Turns = [first, second] };
+        var model = new ScriptedModel();
+        foreach (var angle in new[] { -26, -31 })
+        {
+            model.AddReply(EyeCall.Picture.Written());
+            model.AddReply(EyeCall.Pan(angle).Written());
+            model.AddDone();
+        }
+
+        IReadOnlyList<PlayedTurn> turns = [];
+        await BenchChat.RunEngineAsync(model,
+            async engine => turns = await new EvalPlayer(engine, eye).PlayAsync(both));
+
+        Assert.That(turns, Has.Count.EqualTo(2));
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(TurnFacts.Of(first, turns[0])), Is.Empty);
+            Assert.That(Unmet(TurnFacts.Of(second, turns[1])), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A model that fails says nothing about how well it does the job, so the play is no play: the failure goes to
+    /// whoever asked for it, and no fact is marked.
+    /// </summary>
+    [Test]
+    public async Task AModelThatFails_IsNeverMarked()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var model = new ScriptedModel { Failure = () => new HttpRequestException("No such host is known.") };
+
+        await BenchChat.RunEngineAsync(model, engine =>
+        {
+            var player = new EvalPlayer(engine, eye);
+            Assert.That(() => player.PlayAsync(MoveNineLeft.Conversation),
+                Throws.TypeOf<HttpRequestException>().With.Message.EqualTo("No such host is known."));
+            return Task.CompletedTask;
+        });
+    }
+
+    /// <summary>A conversation with no turns would pass with nothing looked at, so it is refused.</summary>
+    [Test]
+    public async Task AConversationWithNoTurns_IsRefused()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var empty = MoveNineLeft.Conversation with { Turns = [] };
+
+        await BenchChat.RunEngineAsync(new ScriptedModel(), engine =>
+        {
+            var player = new EvalPlayer(engine, eye);
+            Assert.That(() => player.PlayAsync(empty),
+                Throws.ArgumentException.With.Message.StartsWith(
+                    "\"move 9 degrees left\" has no turns, so it would prove nothing."));
+            return Task.CompletedTask;
+        });
+    }
+
+    /// <summary>
+    /// An answer the chat doesn't take breaks the play off in these words. No model a test writes can bring that about,
+    /// so only the words are held here.
+    /// </summary>
+    [Test]
+    public void AnAnswerNotTaken_IsSaidInTheseWords()
+    {
+        var late = new AnswerNotTakenHoles("eye_camera_set_pan({})", ApprovalAnswerStatus.AlreadyAnswered);
+
+        Assert.That(MessageText.Format(EvalText.AnswerNotTaken, late),
+            Is.EqualTo("The answer to eye_camera_set_pan({}) wasn't taken: AlreadyAnswered."));
+    }
+
+    /// <summary>Plays the conversation with a model that makes these calls, one after another.</summary>
+    private static Task<(PlayedTurn Turn, IReadOnlyList<FactMark> Marks)> PlayAsync(PretendEye eye,
+        params EyeCall[] calls)
+    {
+        var model = new ScriptedModel();
+        foreach (var call in calls)
+            model.AddReply(call.Written());
+        return PlayAsync(eye, model);
+    }
+
+    /// <summary>Plays the conversation with this model.</summary>
+    private static async Task<(PlayedTurn Turn, IReadOnlyList<FactMark> Marks)> PlayAsync(PretendEye eye,
+        ScriptedModel model)
+    {
+        IReadOnlyList<PlayedTurn> turns = [];
+        await BenchChat.RunEngineAsync(model, async engine =>
+            turns = await new EvalPlayer(engine, eye).PlayAsync(MoveNineLeft.Conversation));
+
+        var turn = turns.Single();
+        return (turn, TurnFacts.Of(MoveNineLeft.Conversation.Turns.Single(), turn));
+    }
+
+    /// <summary>The names of the facts that weren't met.</summary>
+    private static IEnumerable<string> Unmet(IEnumerable<FactMark> marks) =>
+        marks.Where(mark => !mark.Met).Select(mark => mark.Text);
+}

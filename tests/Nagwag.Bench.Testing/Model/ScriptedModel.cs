@@ -1,0 +1,94 @@
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.AI;
+
+namespace Nagwag.Bench.Testing.Model;
+
+/// <summary>
+/// A model that thinks nothing: each time it is asked it gives the next reply the test wrote for it, and once those are
+/// used up it says it is done, or fails. It keeps every request, the tools it was offered and the last result it read.
+/// </summary>
+public sealed class ScriptedModel : IChatClient
+{
+    private readonly Queue<ChatResponse> _replies = [];
+
+    /// <summary>How many calls its script holds so far.</summary>
+    private int _calls;
+
+    /// <summary>What it says when it has nothing to call.</summary>
+    private static TextContent Done => new("Done.");
+
+    /// <summary>The names of the tools the last request offered it.</summary>
+    public IReadOnlyList<string> Offered { get; private set; } = [];
+
+    /// <summary>What a call last came back with, as the model read it; empty while nothing has.</summary>
+    public string LastRead { get; private set; } = "";
+
+    /// <summary>Every request it was sent, and the settings its provider was handed.</summary>
+    public KeptRequests Requests { get; } = new();
+
+    /// <summary>The name it answers under, which is what its replies are priced by; its provider gives it.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>The tokens it says each reply took; none, and what a request cost can't be known.</summary>
+    public UsageDetails? Usage { get; init; }
+
+    /// <summary>What goes wrong when it is asked and its script is used up; none, and it says it is done.</summary>
+    public Func<Exception>? Failure { get; init; }
+
+    /// <summary>
+    /// Adds a reply to its script, one that makes these calls together. Each call gets the next number as its id, so
+    /// two models with the same script write the same words.
+    /// </summary>
+    public void AddReply(params IEnumerable<FunctionCallContent> calls) => _replies.Enqueue(Reply(
+        [.. calls.Select(call => new FunctionCallContent($"call_{++_calls}", call.Name, call.Arguments))]));
+
+    /// <summary>
+    /// Adds a reply to its script that makes no call, and says it is done. It may give a reason why it ended there,
+    /// such as that it had no room for more.
+    /// </summary>
+    public void AddDone(ChatFinishReason? because = null) => _replies.Enqueue(Reply([Done], because));
+
+    /// <summary>Forgets the last result, so an old one is never taken for a new one.</summary>
+    public void ForgetLastRead() => LastRead = "";
+
+    /// <inheritdoc />
+    public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        List<ChatMessage> sent = [.. messages];
+        Requests.Keep(sent, options);
+        Offered = [.. (options?.Tools ?? []).Select(tool => tool.Name)];
+
+        var result = sent.Last().Contents.OfType<FunctionResultContent>().LastOrDefault();
+        LastRead = result?.Result?.ToString() ?? LastRead;
+
+        var scripted = _replies.TryDequeue(out var next);
+        if (!scripted && Failure is not null) throw Failure();
+
+        var response = next ?? Reply([Done]);
+        response.ModelId = Name;
+        response.Usage = Usage;
+        return Task.FromResult(response);
+    }
+
+    /// <inheritdoc />
+    public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages,
+        ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var response = await GetResponseAsync(messages, options, cancellationToken);
+        foreach (var update in response.ToChatResponseUpdates())
+            yield return update;
+    }
+
+    /// <inheritdoc />
+    public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+    /// <summary>It holds nothing to let go.</summary>
+    public void Dispose()
+    {
+    }
+
+    /// <summary>One reply that holds this, and why it ended when it says so.</summary>
+    private static ChatResponse Reply(IList<AIContent> contents, ChatFinishReason? because = null) =>
+        new(new ChatMessage(ChatRole.Assistant, contents)) { FinishReason = because };
+}

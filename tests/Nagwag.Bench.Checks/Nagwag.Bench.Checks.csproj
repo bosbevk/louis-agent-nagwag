@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A program you start by hand, which asks the real model: it plays a conversation with the bench's own agent ten
+       times, each time on a pretend Eye it starts itself, and says how often it went right. It spends money, so no test
+       and no check on GitHub ever runs it live. It ships nowhere. It reads your key from the user secrets of the
+       bench's command line, so it names no store of its own, and it is no friend of the service's or of the command
+       line's. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Nagwag.Bench.Checks</RootNamespace>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
+    <ProjectReference Include="..\Nagwag.Bench.Testing\Nagwag.Bench.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -31,7 +31,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Bench.Cli.Tests" />
-    <InternalsVisibleTo Include="Nagwag.Devices.Service.IntegrationTests" />
+    <InternalsVisibleTo Include="Nagwag.Bench.Testing" />
   </ItemGroup>
 
 </Project>

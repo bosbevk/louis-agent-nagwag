@@ -1,10 +1,11 @@
 # The tests
 
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test
-that starts a process or binds a real socket. Beside them are four more: `Nagwag.Rules.Tests`, which holds the rules
-that read the whole repository and runs whole on every step, the shared test library `Nagwag.Storage.Testing`, and two
-programs of the tests' own, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`,
-which plays the camera's still utility.
+that starts a process or binds a real socket. Beside them are seven more: `Nagwag.Rules.Tests`, which holds the rules
+that read the whole repository and runs whole on every step, three shared test libraries, `Nagwag.Storage.Testing`,
+`Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the tests' own:
+`Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
+utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
@@ -40,8 +41,10 @@ another, that a stopped current or a stopped temperature is read by no read whil
 measured again is read again, and that a leak keeps its current past the inhibit. The camera's and the presence sensor's
 contracts run here too, on the pretend parts and on the real drivers over pretend hardware, so a twin and its real driver
 can't drift apart. Only the aim mount's part of the camera's contract is the pretend camera's alone, since the real head
-has no motor. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is held, and
-every still refused for it, until the test mends it. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+has no motor. The presence contract meets the real driver in three scenes: an empty room, someone there, and a radar that
+never sends a frame. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is held,
+and every still refused for it, until the test mends it. Run them with
+`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -440,7 +443,17 @@ pretend camera hardware instead. They hold that health names the six other parts
 first still that fails leaves the camera in Fault on the real driver, never quietly on the twin, and that with a good
 still the head with no motor keeps the camera in Fault, where a picture is still taken and a pan refused. Its
 `Camera/CameraLogTests` hold the line each of the driver's notes writes on the log, with the end of what the camera's
-program said on it.
+program said on it. `CompositionTests` holds the presence setting, the pretend sensor by default or the real driver, and
+refuses a word or a key the settings don't know. `BenchPathTests` holds how an agent gets a picture from the bench over
+MCP: refused while the camera watches, and let in once a real sensor's sighting has it in Detection.
+
+The start and the stop have tests of their own, and some of them take the durable write's fake,
+`Nagwag.Storage.Testing`, for the lights' history. In `Hosting/Qualification/` they hold that each driver proves itself
+within a deadline before the gate opens, and in `Hosting/Stopping/` that the stop darkens the lights first, then ends
+each driver with work of its own, within its deadline. `RealCameraDeadlinesTests`, in `Hosting/Fitting/`, refuses a
+start where one of a real camera's three deadlines doesn't outlast what runs under it. In `Settings/Stills/` they hold
+that each setting of the real camera's still reaches the driver as set, stays within the camera's limits, and that a key
+no setting has is refused.
 
 Its `Lights/` tests hold the lights' one turn and their walls.
 `LightsTurnTests`, on `LightsRig`, hold a caller's *on* whose state ended, or ends while it waits, never lit; an *off*
@@ -498,6 +511,30 @@ sockets at port 5100, through the project's own `RealCamera` builder, and holds 
 addresses only and that an address beyond them, 127.0.0.2, stops it. `Guards/ReloadTests` holds that a reload of the
 settings never binds. All three bind port 5100 on loopback like the service, so they never run in parallel, and a
 running copy of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
+
+Its `BenchCli/` tests are the bench's command line against a pretend Eye, and none of them asks a real model.
+`BenchReadsTests` asks a running Eye over the real connection, `BenchOrdersTests` holds what becomes of an order once
+you've answered, and `BenchYesTests` how far a yes reaches. `BenchStartTests` starts the built program as a process of
+its own, and holds what it says with something missing or nothing missing. In `Opening/`, `EyeHealthReaderTests` asks an
+Eye how it is, and in `Typing/`, `TypedAnswerTests` types the answer at the framework's own question. In `Evals/`,
+`EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and `TurnFactsTests`,
+in `Evals/Facts/`, holds what the facts say of turns written by hand. `SameRequestTests` holds that the eval's player
+sends the model the same requests as the terminal's own chat, on the host a real eval runs on too, and that a planted
+difference is seen. `EvalRunTests` plays whole runs of ten on a scripted model: what is counted, kept and said, and when
+a run stops, by itself or by a person's hand. `EvalPlayTests`, in `Evals/Records/`, holds that a play with a turn
+missing is refused. `LiveBenchTests` holds that the real eval's host takes its settings and key from the command line's
+own and orders only a pretend Eye, and `ChecksStartTests` starts the program as a process with something missing, against
+a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in there for a person's user secrets, so nobody's own are read. In `Eye/`, `PretendEyeTests`
+holds that the pretend Eye reads its own settings file, wherever it is started. `HeldEyeTests` is no check: it holds a
+pretend Eye for you to order by hand, and runs only when a filter picks it. A pretend Eye takes port 5100 too.
+
+What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself: the pretend Eye,
+which is the device service on its own port with pretend parts that count what reaches them, the bench's own agent on a
+scripted model that keeps every request it is sent, an eval's conversation, its player and its facts, and the built
+command line. It is one of the service's three friends, and a friend of the bench's command line too.
+`Nagwag.Bench.Checks`, the program that asks the real model, uses it and is a friend of neither. It costs money, so
+nothing here and nothing on GitHub runs it live. How it works is in
+[Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model).
 
 The fifth is `Nagwag.Storage.Tests`, the durable state storage's. Its `LibCTests` run on Linux only, against the
 kernel's own answers, and skip on Windows saying why. They hold that a file sync on `/dev/null` and a folder sync on

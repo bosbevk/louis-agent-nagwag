@@ -141,10 +141,12 @@ sensor given. The speaker brings its limits, its turn and its tool. So a camera 
 but doesn't list `thermal_get_hotspots`.
 
 A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
-`internal`, and only the tests' project can see it, through `InternalsVisibleTo` in the service's project file. So a
-program using the builder can't change the web host at all, and can't add a listener of its own in code. That's
-encapsulation, not a check Kestrel makes: inside the service's own project, a listener added in code would still bind,
-and only the read-back below would catch it.
+`internal`, and only three projects can see the service's insides, through `InternalsVisibleTo` in its project file: its
+two test projects, and `Nagwag.Bench.Testing`, a library under `tests/` whose pretend Eye reads the running service's
+state. None of the three ships, and a test, `WallsTests`, fails when a fourth is let in. So a program using the builder
+can't change the web host at all, and can't add a listener of its own in code. That's encapsulation, not a check
+Kestrel makes: inside the service's own project, a listener added in code would still bind, and only the read-back below
+would catch it.
 
 `Build` applies every web host change first, then the rules that keep the service safe, so no change can come after
 them. That's the Builder pattern. Its reason is in the class's own summary: every caller takes the same steps, and only

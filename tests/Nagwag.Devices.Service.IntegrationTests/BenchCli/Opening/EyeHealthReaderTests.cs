@@ -4,7 +4,8 @@ using System.Net.Sockets;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Opening;
-using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
+using Nagwag.Bench.Testing;
+using Nagwag.Bench.Testing.Eye;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 

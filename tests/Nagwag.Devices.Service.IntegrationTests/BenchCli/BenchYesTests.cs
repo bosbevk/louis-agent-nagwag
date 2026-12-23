@@ -1,6 +1,7 @@
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
+using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Tools;
-using Nagwag.Devices.Service.IntegrationTests.BenchCli.Chat;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;

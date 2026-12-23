@@ -16,12 +16,13 @@
 
   <!-- The service the sockets tests build, and the programs the process tests start, built beside them, so each one's
        path is known from a type it holds. The bench's command line is here because its tests need the service's port,
-       which one test at a time may bind. -->
+       which one test at a time may bind, and the pretend Eye they ask is in the test library beside this project. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Devices.Service\Nagwag.Devices.Service.csproj" />
+    <ProjectReference Include="..\Nagwag.Bench.Checks\Nagwag.Bench.Checks.csproj" />
+    <ProjectReference Include="..\Nagwag.Bench.Testing\Nagwag.Bench.Testing.csproj" />
     <ProjectReference Include="..\Nagwag.Devices.Service.FailingHost\Nagwag.Devices.Service.FailingHost.csproj" />
-    <ProjectReference Include="..\Nagwag.Testing\Nagwag.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
