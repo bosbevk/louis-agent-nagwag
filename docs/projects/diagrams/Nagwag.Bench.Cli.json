@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Bench.Cli at a glance",
-  "caption": "The bench's command line holds who its agent is and what it is told. Nothing in it starts yet.",
+  "caption": "You ask in plain words, and a small agent asks the Eye. Today it only reads. It can't turn, speak or switch a light.",
   "cards": {
     "rows": [
       {
@@ -11,36 +11,43 @@
             "icon": "terminal",
             "title": "Nagwag.Bench.Cli",
             "look": "highlight",
-            "text": "A console tool for the bench. It has no program yet, only its agent."
+            "text": "A console tool for the bench. You ask the Eye in plain words."
           }
         ]
       },
       {
         "cards": [
           {
+            "id": "composition",
+            "icon": "stack",
+            "title": "BenchComposition",
+            "text": "The agent's parts, put together once: Claude, a chat, the Eye's tools and who it is."
+          },
+          {
             "id": "identity",
             "icon": "user",
             "title": "BenchIdentity",
-            "text": "Who the agent is: its name, bench, and its voice, bench/voice."
+            "text": "Who the agent is, and voice.md, what the model is told."
           },
           {
-            "id": "voice",
-            "icon": "message",
-            "title": "voice.md",
-            "text": "What the model is told: how to order the Eye, and what a reading can't say."
+            "id": "settings",
+            "icon": "settings",
+            "title": "Settings and prices",
+            "text": "The model, the Eye's address and the three tools it may have. No secret in them."
           },
           {
             "id": "held",
             "icon": "checks",
             "title": "Held by tests",
-            "text": "The voice's words by a golden file, its header by a rule test."
+            "text": "The voice, the settings, and the way to a pretend Eye with a scripted model."
           }
         ]
       }
     ],
     "links": [
+      { "from": "top", "to": "composition" },
       { "from": "top", "to": "identity" },
-      { "from": "top", "to": "voice" },
+      { "from": "top", "to": "settings" },
       { "from": "top", "to": "held" }
     ]
   }

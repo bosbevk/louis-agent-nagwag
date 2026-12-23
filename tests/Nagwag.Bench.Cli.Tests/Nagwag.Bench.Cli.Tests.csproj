@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The bench's command line's tests, offline: who its agent is, and its voice held to a golden file. -->
+  <!-- The bench's command line's tests, offline: who its agent is, its voice held to a golden file, and the settings,
+       prices and launch profile it is committed with. The tests that start it, or ask a running Eye through it, are in
+       the device service's integration tests, which already bind that service's port. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Bench.Cli.Tests</RootNamespace>
   </PropertyGroup>

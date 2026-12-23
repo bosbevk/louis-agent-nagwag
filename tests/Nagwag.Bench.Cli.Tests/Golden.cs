@@ -15,9 +15,6 @@ internal static class Golden
     /// <summary>The variable a CI runner sets to true.</summary>
     private const string CiVariable = "CI";
 
-    /// <summary>The file that marks the repository's root.</summary>
-    private const string Solution = "Nagwag.slnx";
-
     /// <summary>UTF-8 with no byte order mark, so the file's first bytes are its text.</summary>
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -27,7 +24,7 @@ internal static class Golden
     /// </summary>
     public static void Match(string relativePath, string actual)
     {
-        var path = Path.Combine(RepositoryRoot(), relativePath);
+        var path = RepositoryFolder.PathOf(relativePath);
         var text = $"{actual.ReplaceLineEndings("\n").TrimEnd('\n')}\n";
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
@@ -68,18 +65,5 @@ internal static class Golden
 
         File.WriteAllText(path, text, Utf8);
         Assert.Pass($"Wrote {relativePath}; review its diff before committing.");
-    }
-
-    /// <summary>The folder holding Nagwag.slnx, found by climbing from where the tests run.</summary>
-    private static string RepositoryRoot()
-    {
-        var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, Solution)))
-        {
-            folder = folder.Parent;
-        }
-
-        Assert.That(folder, Is.Not.Null, "The tests don't run inside the repository.");
-        return folder!.FullName;
     }
 }

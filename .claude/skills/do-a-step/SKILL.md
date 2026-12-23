@@ -73,15 +73,15 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    false, a completed or faulted task, no check), so each case fails on its own assertion; a stub returning defaults
    lets the cases that must stay quiet pass on the red run, so the step names them. Keep the output. A red case
    inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack trace too
-   (N2.2.1.2.4's L1). A check of a guarantee that already holds (a cross-check, a contract, a pin) can't fail against
-   today's code: seed the defect in the tree with Edit, name its red output, and revert it, or prove it on a
-   changed copy in your own scratchpad folder, made to fail, then remove the copy. Plant and revert a seeded defect
-   as whole lines, mark it with one word, and grep for that word after each revert. After the last revert, a file you
-   touched only to plant in shows no line in `git status`. A rules test the repository
-   already passes is proved red by stubbing its readers to find nothing, so its planted cases and self-check fail;
-   with no code to stub, prove each planted case by an exact expected list, a passing case beside each failing one
-   (`AgentPointerTests`). Code on its own thread (`Task.Run`): move a `FakeTimeProvider` one tick short of the
-   deadline, let real time pass briefly, then move the last tick (N7.5).
+   (N2.2.1.2.4's L1). A new test that is green from the start, such as a check of a guarantee that already holds (a
+   cross-check, a contract, a pin), is proved by putting the mistake in on purpose: seed it in the tree with Edit,
+   see the test fail, name its red output, and take it out. Or prove it on a changed copy in your own scratchpad
+   folder, made to fail, then remove the copy. Plant and revert a seeded defect as whole lines, mark it with one word,
+   and grep for that word after each revert. After the last revert, a file you touched only to plant in shows no line
+   in `git status`. A rules test the repository already passes is proved red by stubbing its readers to find nothing,
+   so its planted cases and self-check fail; with no code to stub, prove each planted case by an exact expected list, a
+   passing case beside each failing one (`AgentPointerTests`). Code on its own thread (`Task.Run`): move a
+   `FakeTimeProvider` one tick short of the deadline, let real time pass briefly, then move the last tick (N7.5).
    Such a test waits through a helper that asserts it finished within the wait, so red fails on an assertion, not a
    timeout. A test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only
    command in its Bash call: the git guard refuses a chain after it. A test that fails only by chance gets the delay
@@ -116,10 +116,15 @@ A wall test, one that reads compiled code for who may call a method, proves each
 a type of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name.
 Nested in the wall's class it is charged to the class, which already calls the target (N2.2.1.2.4's L1).
 
+Loosening a rule test, so that it holds less than before, takes three things. A direct test of the loosened reading,
+with a case that lasts whatever the repository later holds, as `MessageUseTests` compiles its own. A look for other
+ways round the rule that the new reading leaves open. And what the rule holds, listed before and after and compared,
+so nothing drops out unseen.
+
 A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A
 removed test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown. A
 test that must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded
-defect where cheap. A step that changes a rule searches the tests for each case pinning the old one, and names them.
+defect. A step that changes a rule searches the tests for each case pinning the old one, and names them.
 
 A refactor that changes no behaviour has no new test first either. Fowler's refactoring changes the code's inside
 "without changing its observable behavior", so the tests already there hold it, passing before and after, unchanged.

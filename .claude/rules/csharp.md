@@ -85,15 +85,15 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **A text the model reads holds no name and no date of who decided it**: a tool's `[Description]`, a tool's
   message. The rule and its reason are in `prompts.md`.
 - **Named types, declared, then passed.** No anonymous types and no `dynamic`, unless one is plainly the best
-  option, with a `//` line saying why.
+  option, with a `//` line saying why. Existing code changes as it is touched.
   - A message's holes are a record named `{Member}Holes`, in a `Holes/` folder beside its enum. The member names
     it: `[Holes(typeof(EndWithToolHoles))]`. Its properties equal the template's holes, and a template with holes
     names its record: `MessageEnumsTests`, in `tests/Nagwag.Rules.Tests/Messages/`, holds both through the
-    framework's `LouisAgent.Abstractions.Testing`.
+    framework's `LouisAgent.Abstractions.Testing`. A project is held once it uses `HolesAttribute`, `MessageText`
+    or `MessageLogging`, and `MessageUseTests` holds that.
   - An object built for a call (holes, an initializer) is first a local named for what it is, then passed:
     `var owedTool = new EndWithToolHoles(owed);` then `MessageText.Format(AgentToolMessage.EndWithTool, owedTool)`.
     It is never built inside the call's parentheses.
-  - Existing code changes as it is touched.
 
 *Decided in:* [the framework's ADR 0024][f0024], [0043][f0043], [0009][f0009], [0119][f0119].
 

@@ -14,7 +14,7 @@ These are the risks the plan names. Each says how it would show early. The full 
 
 **The model's cost and speed.** Neither is known until real pictures are replayed. The deadline in the siren's board depends on the speed.
 
-**The framework's own queue.** Nagwag needs the framework's MCP client, F36. It is part 1 of the plan and is built in the framework's repository, where it now exists as the package `LouisAgent.Core.Mcp`. `Nagwag.Bench.Cli` takes that package, and no code of Nagwag's uses it yet.
+**The framework's own queue.** Nagwag needs the framework's MCP client, F36. It is part 1 of the plan and is built in the framework's repository, where it now exists as the package `LouisAgent.Core.Mcp`. `Nagwag.Bench.Cli` uses that package to ask the Eye.
 
 **Faults nobody has designed for.** The safety promise covers the failures the runtime view lists. It does not cover a sensor that reads wrongly or a siren that switches on and stays silent, because nothing in the design notices either yet. The promise is kept that narrow until it does.
 

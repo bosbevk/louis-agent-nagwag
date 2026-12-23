@@ -2,7 +2,7 @@
 
 ![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, which serves the pretend devices by default, the pretend devices and the adapter all on one shared contract, the drivers the pretend devices fill, on the contract and the durable state storage, the durable state storage, the relay and the drawing tool on their own, and the bench's command line on the framework and the contract](diagrams/05-building-block-view.svg)
 
-> This page describes the design the plan approved on 5 December 2026. Seven projects hold code so far: the drawing tool, `Nagwag.DocDiagrams`, the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, the drivers, `Nagwag.Devices.Drivers`, the durable state storage, `Nagwag.Storage`, and the bench's command line, `Nagwag.Bench.Cli`, which is no program yet. Each has its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
+> This page describes the design the plan approved on 5 December 2026. Seven projects hold code so far: the drawing tool, `Nagwag.DocDiagrams`, the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, the drivers, `Nagwag.Devices.Drivers`, the durable state storage, `Nagwag.Storage`, and the bench's command line, `Nagwag.Bench.Cli`. Each has its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
 
 The solution `Nagwag.slnx` holds fourteen projects in `src/`, and in `tests/` a test project for each project there
 that has code, with the integration tests of the device service and of the drivers and the test-only programs they
@@ -26,7 +26,7 @@ the plan that the table names. Their names are a proposal, settled when each par
 | `Nagwag.Adapter` | The gateway for a wired detector or lamp | The outside disc | 14 |
 | `Nagwag.Storage` | Durable state storage: a file replaced so that a power cut leaves what was there before or the new content, never a mix | Wherever state must survive a power cut | 2 |
 | `Nagwag.DocDiagrams` | Draws these docs' pictures from their JSON | A laptop, the checks | 0 |
-| `Nagwag.Bench.Cli` | The bench's command line, a console tool: you order the Eye from a terminal in plain words. Today it holds who its agent is and that agent's voice, and it is no program yet | A developer's machine | 1.1 |
+| `Nagwag.Bench.Cli` | The bench's command line, a console tool: you order the Eye from a terminal in plain words. Today it holds who its agent is and that agent's voice, and the agent answers with the Eye's three reads: presence, warm places and a picture. It can't turn the camera, speak or switch a light yet | A developer's machine | 1.1 |
 
 The app, `Nagwag.App`, is planned on .NET MAUI and has no project yet, because it needs the MAUI workload installed.
 

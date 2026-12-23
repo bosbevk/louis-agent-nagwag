@@ -11,7 +11,7 @@
 
   <!-- The framework's packages, restored only from its own feed, as nuget.config maps them. -->
   <ItemGroup>
-    <PackageVersion Include="LouisAgent.Abstractions" Version="0.2.0" />
+    <PackageVersion Include="LouisAgent.Abstractions" Version="0.3.0" />
     <PackageVersion Include="LouisAgent.Abstractions.Testing" Version="0.1.0" />
     <PackageVersion Include="LouisAgent.Choices" Version="0.3.0" />
     <PackageVersion Include="LouisAgent.Cli" Version="0.1.0" />
