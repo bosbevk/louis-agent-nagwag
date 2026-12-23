@@ -486,10 +486,10 @@ for `ClearingHold`. A high inside the hold starts it again from the next low. A 
 didn't show the fault, so it doesn't count. That way every fault reaches whoever reads the health, however short it
 was.
 
-Each fault's start is counted in `FaultWindow`, which keeps the faults younger than `FaultWindow`'s span of time in
-`PresenceLimits`, and forgets one exactly that old. When `FaultsToLatch` faults fall inside it, the watch latches at
-that fault's start, and the heat sensor answers unavailable, `protection_lockout`, for good: no low, check or failed read
-clears it. The count lives only in memory, so a restart of the service is what lifts it. A line that can't be read
+Each fault's start is counted in `FaultWindow`, in `Faults/`, which keeps the faults younger than `FaultWindow`'s span of
+time in `PresenceLimits`, and forgets one exactly that old. When `FaultsToLatch` faults fall inside it, the watch latches
+at that fault's start, and the heat sensor answers unavailable, `protection_lockout`, for good: no low, check or failed
+read clears it. The count lives only in memory, so a restart of the service is what lifts it. A line that can't be read
 answers `no_response`, and so does one never read; a failed read is no fault and adds nothing to the count.
 
 A good read counts only for a while. The watch also keeps the time of its last good read, and once that is
@@ -1248,7 +1248,6 @@ past `LongestCall`, since nothing bounds the write.
 | `Presence/Hardware/Serial/SerialRadarPort.cs` | The board's serial port to the radar, made from its name, a blank one refused: `OpenAsync(token)`, a new port at 256000 baud, eight data bits, no parity, one stop bit and no flow control, opened for each link |
 | `Presence/Hardware/Serial/SerialRadarConnection.cs` | One link that owns its port: `ReadAsync(buffer, token)`, the port's stream read, and `DisposeAsync()`, which disposes the port once |
 | `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading` |
-| `Presence/HeatSensor/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
 | `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
@@ -1270,6 +1269,7 @@ past `LongestCall`, since nothing bounds the write.
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
+| `Faults/FaultWindow.cs` | The faults younger than the window, in memory: `Add(at)` and `IsFull` |
 | `Adc/IVoltageInput.cs` | One wire's voltage as a port: `ReadVoltsAsync(token)`, which throws when the wire can't be read |
 | `Adc/BoundedVoltageInput.cs` | A voltage input with its owner's deadline: each read ends in time, by volts, the input's own failure or a timeout, and while a read it gave up on still hangs it starts no other |
 | `Adc/I2c/Ads1115.cs` | The angle chip on the I2C bus, one conversion at a time: `Create(busId, address)`, `Input(channel)`, which gives an `IVoltageInput`, and `Dispose()`, which closes the bus unless a conversion still hangs |
@@ -1436,13 +1436,14 @@ three in a row giving one note and a good read then a new failure another; that 
 no response, a tick short of it still ok, until a good read, while a sensor locked out stays locked out; that the
 changes carry the heat sensor's own names on the wire; that the reading is the last level read; and that the bound,
 the hold, the count and the window each come from the limits given, two limits giving two behaviours.
-`FaultWindowTests` holds that three faults inside the window fill it, that one exactly a window old no longer counts,
-and that faults further apart than the window never fill it. `PresenceLimitsTests`, in `Presence/Hardware/`, holds
-that a stuck bound or a heat line stale age of two periods or less is refused while one just over is kept, that a link
-silence bound at or under the stale age is refused while one just over is kept, that a stale age or a cross-check
-bound of one period or less is refused while one just over is kept, that a cross-check bound at or under the no-one
-duration is refused while one a tick over is kept, as is a no-one duration of nothing while one below nothing is
-refused, that a first reopen delay of nothing and a longest delay under the first are refused while a longest equal to
+`FaultWindowTests`, in `Faults/`, holds that three faults inside the window fill it, that one exactly a window old no
+longer counts, and that faults further apart than the window never fill it.
+
+`PresenceLimitsTests`, in `Presence/Hardware/`, holds that a stuck bound or a heat line stale age of two periods or less
+is refused while one just over is kept, that a link silence bound at or under the stale age is refused while one just
+over is kept, that a stale age or a cross-check bound of one period or less is refused while one just over is kept, that
+a cross-check bound at or under the no-one duration is refused while one a tick over is kept, as is a no-one duration of
+nothing while one below nothing is refused, that a first reopen delay of nothing and a longest delay under the first are refused while a longest equal to
 the first is kept, that a period, hold or window of nothing and a count of faults, refused frames or good frames of
 zero are refused, each naming its limit, and that the provisional limits hold together, the cross-check bound over
 the no-one duration and the reopen delays in order among them.

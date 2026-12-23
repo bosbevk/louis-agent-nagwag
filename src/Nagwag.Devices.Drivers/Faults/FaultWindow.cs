@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Drivers.Presence.HeatSensor;
+namespace Nagwag.Devices.Drivers.Faults;
 
 /// <summary>
 /// Counts the heat sensor's faults inside a window of time, and says when enough of them fall inside it to lock the
