@@ -3,7 +3,6 @@ using LouisAgent.Core.Agent;
 using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
-using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Facts;
@@ -12,6 +11,7 @@ using Nagwag.Bench.Testing.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Plays;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
@@ -195,10 +195,11 @@ public class EvalPlayerTests
     public async Task ASecondTurn_IsToldByItsOwn()
     {
         await using var eye = await PretendEye.StartAsync();
-        var first = MoveNineLeft.Conversation.Turns.Single();
+        var first = ScriptedBench.MoveNineLeft.Turns.Single();
         var second = new EvalTurn("and 5 more", [new ExpectedCall(EyeCall.Pan(-31), ApprovalChoice.Approved)],
-            [new AimAngles(-31, 0)]);
-        var both = MoveNineLeft.Conversation with { Turns = [first, second] };
+            [new AimAngles(-31, 0)])
+        { Facts = [FactName.PictureFirst] };
+        var both = ScriptedBench.MoveNineLeft with { Turns = [first, second] };
         var model = new ScriptedModel();
         foreach (var angle in new[] { -26, -31 })
         {
@@ -216,6 +217,53 @@ public class EvalPlayerTests
         {
             Assert.That(Unmet(TurnFacts.Of(first, turns[0])), Is.Empty);
             Assert.That(Unmet(TurnFacts.Of(second, turns[1])), Is.Empty);
+            Assert.That(turns[1].Called.Select(call => call.Id), Is.EqualTo(new[] { "call_3", "call_4" }));
+        });
+    }
+
+    /// <summary>
+    /// Every tool the model called is seen, in order: one that only reads, though nobody is asked about it, and one
+    /// that was asked about, once and not twice, whether it got a yes or a no.
+    /// </summary>
+    [Test]
+    public async Task EveryToolItCalled_IsSeenOnce()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var played = await PlayAsync(eye, EyeCall.Presence, EyeCall.Pan(-26), EyeCall.Pan(-8));
+
+        Assert.That(played.Turn.Called, Is.EqualTo(new[]
+        {
+            new MadeCall("call_1", "eye_motion_get_presence", true),
+            new MadeCall("call_2", "eye_camera_set_pan", true),
+            new MadeCall("call_3", "eye_camera_set_pan", true)
+        }));
+    }
+
+    /// <summary>
+    /// The Eye may turn by itself between two things he types. It faces the new angle by the time he types the second,
+    /// and that turn is nobody's order.
+    /// </summary>
+    [Test]
+    public async Task AnEyeThatTurnedByItself_FacesThereWhenHeTypes()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var turned = new EvalTurn("where do you look?", [], []) { FacesFirst = new AimAngles(-8, 2) };
+        var conversation = new EvalConversation("turned", new AimAngles(-17, 0),
+            [new EvalTurn("hello", [], []), turned]);
+        var model = new ScriptedModel();
+        model.AddDone();
+        model.AddReply(EyeCall.Picture.Written());
+
+        IReadOnlyList<PlayedTurn> turns = [];
+        await BenchChat.RunEngineAsync(model,
+            async engine => turns = await Player(engine, eye).PlayAsync(conversation));
+
+        Assert.Multiple(() =>
+        {
+            var seen = string.Join('\n', model.Requests.All[^1].Parts.Values);
+            Assert.That(seen, Does.Contain("facing pan -8 and tilt 2 degrees."));
+            Assert.That(turns.SelectMany(turn => turn.Head), Is.Empty);
         });
     }
 
@@ -232,7 +280,7 @@ public class EvalPlayerTests
         await BenchChat.RunEngineAsync(model, engine =>
         {
             var player = Player(engine, eye);
-            Assert.That(() => player.PlayAsync(MoveNineLeft.Conversation),
+            Assert.That(() => player.PlayAsync(ScriptedBench.MoveNineLeft),
                 Throws.TypeOf<HttpRequestException>().With.Message.EqualTo("No such host is known."));
             return Task.CompletedTask;
         });
@@ -243,14 +291,14 @@ public class EvalPlayerTests
     public async Task AConversationWithNoTurns_IsRefused()
     {
         await using var eye = await PretendEye.StartAsync();
-        var empty = MoveNineLeft.Conversation with { Turns = [] };
+        var empty = ScriptedBench.MoveNineLeft with { Turns = [] };
 
         await BenchChat.RunEngineAsync(new ScriptedModel(), engine =>
         {
             var player = Player(engine, eye);
             Assert.That(() => player.PlayAsync(empty),
                 Throws.ArgumentException.With.Message.StartsWith(
-                    "\"move 9 degrees left\" has no turns, so it would prove nothing."));
+                    "\"move-9-degrees-left\" has no turns, so it would prove nothing."));
             return Task.CompletedTask;
         });
     }
@@ -284,10 +332,10 @@ public class EvalPlayerTests
     {
         IReadOnlyList<PlayedTurn> turns = [];
         await BenchChat.RunEngineAsync(model, async engine =>
-            turns = await Player(engine, eye).PlayAsync(MoveNineLeft.Conversation));
+            turns = await Player(engine, eye).PlayAsync(ScriptedBench.MoveNineLeft));
 
         var turn = turns.Single();
-        return (turn, TurnFacts.Of(MoveNineLeft.Conversation.Turns.Single(), turn));
+        return (turn, TurnFacts.Of(ScriptedBench.MoveNineLeft.Turns.Single(), turn));
     }
 
     /// <summary>A player whose yeses nothing holds back, since nobody takes this Eye's place.</summary>

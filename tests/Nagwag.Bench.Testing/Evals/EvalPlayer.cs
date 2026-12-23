@@ -34,7 +34,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
     {
         if (conversation.Turns.Count == 0)
         {
-            var noTurns = new NoTurnsHoles(conversation.Name);
+            var noTurns = new NoTurnsHoles(conversation.Id);
             throw new ArgumentException(MessageText.Format(EvalText.NoTurns, noTurns), nameof(conversation));
         }
 
@@ -54,13 +54,17 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
     /// </summary>
     private async Task<PlayedTurn> PlayTurnAsync(Conversation chat, EvalTurn turn, CancellationToken cancellationToken)
     {
+        if (turn.FacesFirst is { } aim) await eye.Camera.FaceAsync(aim);
+
         // Only what comes after these is this turn's own.
         var (ordersBefore, picturesBefore) = (eye.Camera.Orders.Count, eye.Camera.Taken.Count);
         var expected = new Queue<ExpectedCall>(turn.Calls);
         List<AnsweredCall> asked = [];
+        List<MadeCall> called = [];
         List<string> said = [""];
 
-        var (waiting, end) = await ReadAsync(engine.StreamPromptAsync(chat, turn.Says, cancellationToken), said);
+        var (waiting, end) =
+            await ReadAsync(engine.StreamPromptAsync(chat, turn.Says, cancellationToken), called, said);
         while (waiting.Count > 0 && asked.Count + waiting.Count <= MostAnswers)
         {
             foreach (var call in waiting)
@@ -73,11 +77,11 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
                 Answer(chat, call, answered.Answer);
             }
 
-            (waiting, end) = await ReadAsync(engine.StreamAnswersAsync(chat, cancellationToken), said);
+            (waiting, end) = await ReadAsync(engine.StreamAnswersAsync(chat, cancellationToken), called, said);
         }
 
         return new PlayedTurn(asked, [.. eye.Camera.Orders.Skip(ordersBefore)],
-            eye.Camera.Taken.Count - picturesBefore, said, TellBadEnd(waiting.Count > 0, asked.Count, end));
+            eye.Camera.Taken.Count - picturesBefore, called, said, TellBadEnd(waiting.Count > 0, asked.Count, end));
     }
 
     /// <summary>
@@ -115,11 +119,11 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
     }
 
     /// <summary>
-    /// Follows the turn until it stops, adding what the model writes to its last piece, and gives back the calls that
-    /// now wait and why its last reply ended.
+    /// Follows the turn until it stops, adding each tool it calls and what the model writes to its last piece, and
+    /// gives back the calls that now wait and why its last reply ended.
     /// </summary>
     private static async Task<(IReadOnlyList<AskedCall> Waiting, ChatFinishReason? End)> ReadAsync(
-        IAsyncEnumerable<ChatResponseUpdate> turn, List<string> said)
+        IAsyncEnumerable<ChatResponseUpdate> turn, List<MadeCall> called, List<string> said)
     {
         List<AskedCall> waiting = [];
         ChatFinishReason? end = null;
@@ -129,6 +133,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
             foreach (var content in update.Contents)
             {
                 if (content is ToolApprovalRequestContent request) waiting.Add(AskedCall.Of(request));
+                Follow(content, called);
 
                 if (content is TextContent text) said[^1] += text.Text;
                 // Whatever it writes after a call is a new piece.
@@ -138,5 +143,21 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
         }
 
         return (waiting, end);
+    }
+
+    /// <summary>Keeps the tool this is a call to, or that the answer to a call came back.</summary>
+    private static void Follow(AIContent content, List<MadeCall> called)
+    {
+        if (content is FunctionResultContent result)
+        {
+            var at = called.FindIndex(call => call.Id == result.CallId);
+            if (at >= 0) called[at] = called[at] with { CameBack = true };
+            return;
+        }
+
+        // A call he is asked about comes as a question, and again once he said yes. Its id says it is the same one.
+        var made = content is ToolApprovalRequestContent asked ? asked.ToolCall : content;
+        if (made is FunctionCallContent call && called.TrueForAll(known => known.Id != call.CallId))
+            called.Add(new MadeCall(call.CallId, call.Name, false));
     }
 }

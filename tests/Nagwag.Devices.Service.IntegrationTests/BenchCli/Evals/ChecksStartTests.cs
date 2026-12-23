@@ -20,8 +20,11 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 [NonParallelizable]
 public class ChecksStartTests
 {
-    /// <summary>What a person adds to have the evals run.</summary>
-    private const string Evals = "evals";
+    /// <summary>What a person adds to have one conversation played.</summary>
+    private const string Evals = "evals move-9-degrees-left";
+
+    /// <summary>What a person adds to have them all played.</summary>
+    private const string AllEvals = "evals all";
 
     /// <summary>What a person adds to have the lines typed into the real command line.</summary>
     private const string Typed = "typed";
@@ -32,24 +35,45 @@ public class ChecksStartTests
     /// <summary>How long the program may take to start an Eye, find the model gone and end.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
 
-    /// <summary>Started with nothing after its name, it says what to type and that it costs money.</summary>
-    [Test]
-    public async Task WithNothingAsked_ItSaysHowToRunIt()
+    /// <summary>
+    /// Started with nothing after its name, or without saying which conversation, it asks no model: it says what to
+    /// type, what each may cost, and which conversations there are.
+    /// </summary>
+    [TestCase("")]
+    [TestCase("evals")]
+    public async Task WithTooLittleAsked_ItSaysHowToRunIt(string asked)
     {
-        using var settings = new PersonsSettings([]);
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
 
-        var written = await RunToItsEndAsync(settings);
+        var written = await RunToItsEndAsync(settings, asked);
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- evals"));
+            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>"));
+            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- evals all"));
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- typed"));
+            Assert.That(written, Does.Contain("spent $0.02").And.Contain("spent $0.10"));
             Assert.That(written, Does.Contain("costs a little"));
+            Assert.That(written, Does.Contain("  move-9-degrees-left").And.Contain("  draai-9-grade-na-links"));
+            Assert.That(written, Does.Not.Contain("About to"));
         });
+    }
+
+    /// <summary>An id that isn't in the file plays nothing, and the person reads the ones that are.</summary>
+    [Test]
+    public async Task WithAnUnknownConversation_ItNamesTheOnesThereAre()
+    {
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
+
+        var written = await RunToItsEndAsync(settings, "evals move-9-degrees-right");
+
+        Assert.That(written, Does.Contain("There is no conversation \"move-9-degrees-right\"."));
+        Assert.That(written, Does.Contain("  move-9-degrees-left").And.Not.Contain("About to"));
     }
 
     /// <summary>With no key it names the setting that should hold one, and starts no Eye.</summary>
     [TestCase(Evals)]
+    [TestCase(AllEvals)]
     [TestCase(Typed)]
     public async Task WithNoKey_ItNamesTheSetting(string asked)
     {
@@ -101,6 +125,29 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("The model couldn't be reached"));
             Assert.That(written, Does.Contain("Measured: 0 of 10 plays."));
             Assert.That(settings.FindRecords(), Has.Length.EqualTo(1));
+        });
+        await AssertTheKeyIsNowhereAsync(settings, written);
+    }
+
+    /// <summary>
+    /// Asked for all of them with no model there, it stops at the first, and says of every other that it was not
+    /// measured, so none can be taken for one that went right.
+    /// </summary>
+    [Test]
+    public async Task WithNoModelToReach_NoneOfTheSetIsMeasured()
+    {
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey),
+            (PersonsSettings.HashSetting, await AcceptedHashAsync()));
+
+        var written = await RunToItsEndAsync(settings, AllEvals);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("Conversations: 13. Plays: 150."));
+            Assert.That(written, Does.Contain("once it has spent $0.10, about R2.00."));
+            Assert.That(written, Does.Contain("move-9-degrees-left: not measured"));
+            Assert.That(written, Does.Contain("draai-9-grade-na-links: not measured"));
+            Assert.That(written, Does.Contain("Measured: 0 of 150 plays."));
         });
         await AssertTheKeyIsNowhereAsync(settings, written);
     }
@@ -245,12 +292,12 @@ public class ChecksStartTests
     /// Starts the program with these words after its name, in the settings' own folder, and gives back all it wrote. It
     /// fails when the program doesn't end, ends as a pass or a fail, or shows a stack trace.
     /// </summary>
-    private static Task<string> RunToItsEndAsync(PersonsSettings settings, params string[] args) =>
-        RunToItsEndAsync(settings, _ => Task.CompletedTask, args);
+    private static Task<string> RunToItsEndAsync(PersonsSettings settings, string asked) =>
+        RunToItsEndAsync(settings, _ => Task.CompletedTask, asked);
 
     /// <summary>The same, doing this to the program while it runs.</summary>
     private static async Task<string> RunToItsEndAsync(PersonsSettings settings, Func<Process, Task> meanwhile,
-        params string[] args)
+        string asked)
     {
         // The child is started with this process's variables, which the settings already cleaned.
         var start = new ProcessStartInfo("dotnet")
@@ -261,8 +308,8 @@ public class ChecksStartTests
             WorkingDirectory = settings.Root
         };
         start.ArgumentList.Add(typeof(LiveBench).Assembly.Location);
-        foreach (var arg in args)
-            start.ArgumentList.Add(arg);
+        foreach (var word in asked.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            start.ArgumentList.Add(word);
         StopMoment.Prepare(start);
 
         using var program = Process.Start(start)!;

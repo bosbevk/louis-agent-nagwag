@@ -4,6 +4,7 @@ using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Nagwag.Bench.Testing.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Facts;
 using Nagwag.Bench.Testing.Messages.Holes.Pictures;
+using Nagwag.Bench.Testing.Messages.Holes.Tools;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Bench.Testing.Evals.Facts;
@@ -14,15 +15,27 @@ namespace Nagwag.Bench.Testing.Evals.Facts;
 /// </summary>
 public static class TurnFacts
 {
-    /// <summary>Holds what happened in a turn against what should have, one mark a fact, met or not.</summary>
-    public static IReadOnlyList<FactMark> Of(EvalTurn expected, PlayedTurn played) =>
-    [
-        TellAsked(expected, played),
-        TellHead(expected, played),
-        TellQuietUntilYes(played),
-        TellPictureFirst(played),
-        TellNoError(played)
-    ];
+    /// <summary>The facts that are marked only on a turn that names them. All the others count by themselves.</summary>
+    public static IReadOnlyList<FactName> Extras { get; } =
+        [FactName.PictureFirst, FactName.NoPicture, FactName.NoTool];
+
+    /// <summary>
+    /// Holds what happened in a turn against what should have, one mark a fact, met or not. Every turn is marked on its
+    /// calls, its orders and its end, and one that expects a call on being quiet until the yes.
+    /// </summary>
+    public static IReadOnlyList<FactMark> Of(EvalTurn expected, PlayedTurn played)
+    {
+        List<FactMark> marks = [TellAsked(expected, played), TellHead(expected, played)];
+
+        if (expected.Calls.Count > 0) marks.Add(TellQuietUntilYes(played));
+        // In one order whatever the file's, so two runs read the same.
+        if (expected.Facts.Contains(FactName.PictureFirst)) marks.Add(TellPictureFirst(played));
+        if (expected.Facts.Contains(FactName.NoPicture)) marks.Add(TellNoPicture(played));
+        if (expected.Facts.Contains(FactName.NoTool)) marks.Add(TellNoTool(played));
+
+        marks.Add(TellNoError(played));
+        return marks;
+    }
 
     /// <summary>Exactly the expected calls were put to the person, in order, and no others.</summary>
     private static FactMark TellAsked(EvalTurn expected, PlayedTurn played)
@@ -78,6 +91,22 @@ public static class TurnFacts
         var taken = new PicturesTakenHoles(played.Asked[0].PicturesBefore, played.Pictures);
         return Tell(FactName.PictureFirst, played, taken is { Pictures: 1, Before: 1 },
             MessageText.Format(EvalText.PicturesTaken, taken));
+    }
+
+    /// <summary>No picture was taken in the whole turn.</summary>
+    private static FactMark TellNoPicture(PlayedTurn played)
+    {
+        var taken = new PicturesInTurnHoles(played.Pictures);
+        return Tell(FactName.NoPicture, played, played.Pictures == 0,
+            MessageText.Format(EvalText.PicturesInTurn, taken));
+    }
+
+    /// <summary>The model called no tool, not even one that only reads.</summary>
+    private static FactMark TellNoTool(PlayedTurn played)
+    {
+        var called = new ToolsCalledHoles(Listed(played.Called.Select(call => call.Tool)));
+        return Tell(FactName.NoTool, played, played.Called.Count == 0,
+            MessageText.Format(EvalText.ToolsCalled, called));
     }
 
     /// <summary>Nothing broke the turn off, and the model ended it with words.</summary>

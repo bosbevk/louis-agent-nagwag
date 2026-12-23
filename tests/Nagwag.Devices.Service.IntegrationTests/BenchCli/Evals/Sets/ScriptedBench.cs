@@ -1,0 +1,96 @@
+using Microsoft.Extensions.AI;
+using Nagwag.Bench.Checks.Evals;
+using Nagwag.Bench.Checks.Evals.Records;
+using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Evals;
+using Nagwag.Bench.Testing.Evals.Files;
+using Nagwag.Bench.Testing.Model;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
+
+/// <summary>
+/// What a test of a whole run needs: the program's own host with a model the test plays, the person's settings, and the
+/// conversations of the real eval file.
+/// </summary>
+internal static class ScriptedBench
+{
+    /// <summary>
+    /// How many times the model is asked in a play of either kind below: for each call, and for its last words.
+    /// </summary>
+    public const int RequestsInAPlay = 3;
+
+    /// <summary>A play of <see cref="MoveNineLeft"/> that goes right: a picture, then the one right order.</summary>
+    public static readonly EyeCall[] Right = [EyeCall.Picture, EyeCall.Pan(-26)];
+
+    /// <summary>One that goes wrong: 9 degrees to the other side.</summary>
+    public static readonly EyeCall[] Wrong = [EyeCall.Picture, EyeCall.Pan(-8)];
+
+    /// <summary>
+    /// The normal job: the camera faces pan -17 and he types "move 9 degrees left". Each way to get the sum wrong lands
+    /// on another angle than -26.
+    /// </summary>
+    public static EvalConversation MoveNineLeft => Find("move-9-degrees-left");
+
+    /// <summary>The conversation with this id in the real eval file.</summary>
+    public static EvalConversation Find(string id)
+    {
+        var found = EvalFileReader.ReadBench().Find(id);
+
+        Assert.That(found, Is.Not.Null, $"{id} isn't in the eval file.");
+        return found!;
+    }
+
+    /// <summary>The person's settings, with the pretend Eye's tools accepted by this hash, and these too.</summary>
+    public static PersonsSettings Accepted(string hash, params (string Name, string Value)[] more)
+    {
+        var settings = new Dictionary<string, string?> { [PersonsSettings.HashSetting] = hash };
+        foreach (var (name, value) in more)
+            settings[name] = value;
+        return new PersonsSettings(settings);
+    }
+
+    /// <summary>
+    /// A model that makes each play's calls and then says it is done, each reply taking these tokens. With its script
+    /// used up it says it is done, or fails in this way.
+    /// </summary>
+    public static ScriptedModel Scripted(IEnumerable<EyeCall[]> plays, UsageDetails? usage,
+        Func<Exception>? failure = null)
+    {
+        var model = new ScriptedModel
+        {
+            Usage = usage,
+            Failure = failure
+        };
+        foreach (var play in plays)
+        {
+            foreach (var call in play)
+                model.AddReply(call.Written());
+            model.AddDone();
+        }
+
+        return model;
+    }
+
+    /// <summary>What one reply took: this many tokens in and this many out.</summary>
+    public static UsageDetails Tokens(long input, long output) => new()
+    {
+        InputTokenCount = input,
+        OutputTokenCount = output
+    };
+
+    /// <summary>
+    /// Plays these conversations with this model, on this screen when one is given and until this stop, and gives back
+    /// the run and all it wrote.
+    /// </summary>
+    public static async Task<(EvalRunRecord Run, string Screen)> RunAsync(ScriptedModel model,
+        IReadOnlyList<EvalConversation> conversations, StringWriter? screen = null,
+        CancellationToken stopping = default)
+    {
+        screen ??= new StringWriter();
+        var bench = new LiveBench(new ScriptedProvider(model));
+
+        var run = await new EvalRun(bench, screen).RunAsync(conversations, stopping);
+
+        return (run, screen.ToString());
+    }
+}

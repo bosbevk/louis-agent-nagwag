@@ -304,6 +304,7 @@ tokens arrive, in part N2.4.
 | `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and no packs |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
+| `agents/bench/bench.eval.json` | The conversations the eval plays with the real model; the program itself never reads it |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
 | `prices.json` | What the model costs per million tokens, and the day the prices were copied |
 | `Properties/launchSettings.json` | What `dotnet run` sets: the Development environment, and nothing else |
@@ -414,14 +415,17 @@ holds that `y` and `yes` turn the head once, in capitals too, and that a no, a b
 `EvalPlayerTests`, in `BenchCli/Evals/`, plays a whole conversation, "move 9 degrees left" with the camera facing pan
 -17. The person in it is `EvalPlayer`, in `tests/Nagwag.Bench.Testing/Evals/`. It says yes only to the very call the
 conversation expects next, pan -26, and no to any other, so a wrong angle never moves even the pretend head. Then
-`TurnFacts` tells five facts from what it saw at the pretend parts, never from what the model said: exactly that call
-was asked, the head got exactly that order, it got nothing before a yes, one picture came first, and the turn ended well.
+`TurnFacts` tells its facts from what it saw at the pretend parts and which tools were called, never from what the model
+said. Three are marked on every turn: exactly the expected calls were asked, the head got exactly the expected orders,
+and the turn ended well. Where a call is expected it also marks that the head got nothing before a yes. A turn can name
+three more for itself: one picture came first, no picture was taken, or no tool was called at all.
+
 The model is still scripted, once right and then wrong in each way: no picture, or one too late, another angle, the
 order twice, a tilt as well, no order at all, no end to its asking, or last words that were cut off or held back. A
 model that can't be reached is none of those: the player hands that failure on and marks nothing. One conversation has
-two turns, and each is told by its own picture and order. `TurnFactsTests`, beside it in `Facts/`, holds the facts to
-turns written by hand, the reason given with each word for word, and that a turn in which nothing happened meets none of
-them.
+two turns, and each is told by its own picture and order. In another the Eye turned by itself before the second turn, as
+it may when it follows someone. `TurnFactsTests`, beside it in `Facts/`, holds the facts to turns written by hand, the
+reason given with each word for word, and that a turn in which nothing happened meets none of them.
 
 That player never touches a keyboard, so `SameRequestTests` holds that it still measures the agent you talk to. It plays
 one script twice, each time on a fresh pretend Eye: typed into the terminal's own chat, `RunCliAsync`, and then played by
@@ -438,23 +442,42 @@ Anthropic after the point where the scripted model sits. No picture is in the sc
 ### The eval that asks the real model
 
 A model answers a little differently each time, so one good answer proves little. `tests/Nagwag.Bench.Checks` is a small
-program that plays "move 9 degrees left" ten times with the real model and counts how often each fact was met. It costs
+program that plays a conversation again and again with the real model and counts how often each fact was met. It costs
 money, so no test and no check on GitHub runs it live. You start it by hand, from the repository's root, with port 5100
-free:
+free. The first command plays one conversation, and the second plays them all:
 
 ```
-dotnet run --project tests/Nagwag.Bench.Checks -- evals
+dotnet run --project tests/Nagwag.Bench.Checks -- evals move-9-degrees-left
+dotnet run --project tests/Nagwag.Bench.Checks -- evals all
 ```
 
-It says first which model it will ask, whose it is, how hard that model is told to think, what it will be asked and how
-often, and what the run may spend at most. Then `EvalRun` starts a fresh pretend Eye and a fresh chat for each play, and
-says of each whether it met every fact or what it did instead, with the model's own words. At the end come the count of
-each fact, the verdict, the tokens and the cost in rand. The exit code is 0 when every fact was met in all ten, 1 when a
-play missed one, and 2 when the run didn't finish. The framework's log runs between those lines; `2>$null` after the
-command hides it. It also hides why a run never started, such as a missing key, so leave it off when nothing comes back.
+With `evals` alone it plays nothing. It tells you the commands, what each may spend, and the id of every conversation.
+
+The conversations are in `src/Nagwag.Bench.Cli/agents/bench/bench.eval.json`, beside the voice they measure. There are
+thirteen: turns to work out, such as "move 14 degrees to the right", an angle given outright and one that is too far, a
+line that isn't clear and one that asks for half a degree, a question, a note that isn't an order to act on, and one in
+Afrikaans. Each says where the camera faces at the start, what you type, the calls that should follow with your answer
+to each, what the head should get, and any fact of its own. A conversation is played ten times unless the file says
+otherwise, and two of them are played twenty times, so a whole run is 150 plays.
+
+`EvalFileReader` reads that file strictly, because a check that quietly goes missing would let the agent pass. A
+misspelt fact, a name it doesn't know, an id used twice or facts that can't be met together are refused before anything
+is asked, with the place in the file and what is wrong. An id is made of small letters, digits and hyphens, since a
+run's file is named for it. `BenchEvalTests` then plays every conversation for nothing: a scripted model that does as
+the file says must meet every fact at a real pretend Eye, and one that says nothing must meet none.
+
+A run says first which model it will ask, whose it is, how hard that model is told to think, how many conversations and
+plays there are, and what it may spend at most. Then `EvalRun` starts a fresh pretend Eye and a fresh chat for each play,
+and says of each whether it met every fact or what it did instead, with the model's own words. A play that missed ends
+nothing, since the count is what the run is for. At the end come every conversation with the count of each fact, the
+verdict, the tokens and the cost in rand. The exit code is 0 only when every play of every conversation met every fact,
+1 when a play missed one, and 2 when the run didn't finish. The framework's log runs between those lines; `2>$null`
+after the command hides it. It also hides why a run never started, such as a missing key, so leave it off when nothing
+comes back.
 
 A run that didn't finish is no pass and no fail. That is what you read when the model can't be reached, the key is
-refused, the port is taken or the tools aren't the ones you accepted, and the play that broke off is counted nowhere.
+refused, the port is taken or the tools aren't the ones you accepted, and the play that broke off is counted nowhere. A
+conversation the run never came to is listed as not measured, and the run's file holds it with no plays.
 When the model's side refuses, you read what kind of failure it was and its HTTP status, never the words it sent, on the
 screen or in the run's file. Those words come from outside, and a gateway in between may repeat your key in them.
 
@@ -462,8 +485,9 @@ You can stop a run at any moment with Ctrl+C. `PersonsStop` hears it for as long
 beneath it come and go with each play and hear it only while they are up. Nothing more is asked after it, and the run
 still ends with its counts and its cost.
 
-Each run is kept under `logs/evals/`, which git leaves out, with the provider, the model, its thinking and the hash of
-the prompt and tools it was sent, so two runs can be held against each other. The file is saved again after every play.
+Each run is kept in one file under `logs/evals/`, which git leaves out, with the provider, the model, its thinking and
+the hash of the prompt and tools it was sent, so two runs can be held against each other. The file is saved again after
+every play.
 Each save is first written whole beside it, in a file ending in `.saving`, and then takes its place, so a save that
 fails halfway leaves the last good one. When a save fails the run asks nothing more, says so, and still tells what it
 came to.
@@ -480,15 +504,17 @@ and the typed lines below go through it too. Another Eye can take the address la
 open while the eval runs. So `EvalPlayer` makes the same check again right before each yes, and one that isn't all
 pretend gets none: the run stops and says why.
 
-The most a run may spend is 2 US cents, `SpendingLimit.MostUsd`, about 36 rand cents at R18 to the dollar. The
-framework asks that limit before every request, so a run can go past it by one request and no more. A request whose cost
+A run of one conversation may spend 2 US cents at most, and a run of them all 10, together and not each. At R18 to the
+dollar that is about 36 cents and R1.80. Both amounts are in `EvalRun`, and `SpendingLimit` holds the one it is given.
+The framework asks it before every request, so a run can go past it by one request and no more. A request whose cost
 isn't known stops the run as well, because a limit that can't count can't hold, and the cost is then said to be unknown.
 A request that failed after it was asked is in no count of the framework's. The limit counts those itself, and the
 run then says how many there were and that it cost at least the amount shown. A try the framework or the SDK made again
 by itself, after a busy moment, isn't among them.
 
-`EvalRunTests`, `LiveBenchTests` and `ChecksStartTests`, in `BenchCli/Evals/`, hold all of that on a scripted model, a
-closed port, or a server of the test's own that refuses every request and repeats the key it was sent. One presses a
+`EvalRunTests`, `LiveBenchTests` and `ChecksStartTests`, in `BenchCli/Evals/`, `EvalSetTests`, in its `Sets/`, for a run
+of several conversations, and `EvalFileReaderTests`, in its `Files/`, hold all of that on a scripted model, a closed
+port, or a server of the test's own that refuses every request and repeats the key it was sent. One presses a
 real stop key while the program's Eye still starts: Ctrl+Break on Windows, where a test can't send Ctrl+C, and Ctrl+C on
 Linux. `PersonsSettings` stands in for your user secrets there, so none of them reads yours. `PretendCheckTests`, in
 `BenchCli/Pretend/`, holds which Eyes the check lets through.
@@ -506,12 +532,12 @@ dotnet run --project tests/Nagwag.Bench.Checks -- typed
 
 First `TypedRun` starts a pretend Eye that has just noticed someone, facing pan -17. `PretendCheck` asks that Eye how it
 is, and unless all of it is pretend the command line is never started. Then `TypedProgram` starts the built command line
-the way you do, in its own folder and on your own settings and key, with three things fixed. The Eye's address is that of
+the way you do, in its own folder and on your own settings and key, with two things fixed. The Eye's address is that of
 the pretend Eye. .NET reads a setting from a variable written as `McpServers__…` or as `McpServers:…`, in any case, so
-every such variable for that address is taken out before the right one is set. The program runs in Development, since .NET
-reads your user secrets nowhere else. And the variable `LOCALAPPDATA` names a temporary folder, which is deleted
-afterwards. Once the chat is open `PretendCheck` asks a second time, before anything is typed, since another Eye can take
-the address while the program starts. After that the program watches for it itself, at every line and every answer.
+every such variable for that address is taken out before the right one is set. And the program runs in Development, since
+.NET reads your user secrets nowhere else. Once the chat is open `PretendCheck` asks a second time, before anything is
+typed, since another Eye can take the address while the program starts. After that the program watches for it itself, at
+every line and every answer.
 
 `ScreenReader` reads what the program writes and knows two places where it waits: the `You:` prompt, where the next line
 is typed, and a question about a call. `TypedSteps` holds the 25 lines, and with each the calls it should lead to and the
@@ -541,12 +567,13 @@ When the model's server refuses, the command line writes the server's own words 
 key. So a turn that broke off is never shown. You read only that it did, and to check the key and the account.
 
 The tests are in `BenchCli/Typed/`. `ScreenReaderTests` reads screens kept as text, `TypedStepTests` marks a line that is
-wrong in each way, `GivenAnswersTests` holds which answers went astray, and `TypedProgramTests` holds the three fixed
-settings. `TypedRunTests` starts the real command line, with `StandInModel` in place of Anthropic's server, so nothing is
-paid. One of them plays all 25 lines with a model that does each right, which holds that the angles follow from one
-another at a real pretend Eye. Others let a line take too long or stop the run by hand, and see the program go because
-the request it was waiting on is dropped. In another, `TurnedRealEye` takes the pretend Eye's place and says from the
-second time it is asked that its head is real, and it gets no call. `LiveBenchTests` holds the same for the eval.
+wrong in each way, `GivenAnswersTests` holds which answers went astray, and `TypedProgramTests` holds that those
+two settings, and nothing else, differ from the terminal it is started in. `TypedRunTests` starts the real command line,
+with `StandInModel` in place of Anthropic's server, so nothing is paid. One of them plays all 25 lines with a model that
+does each right, which holds that the angles follow from one another at a real pretend Eye. Others let a line take too
+long or stop the run by hand, and see the program go because the request it was waiting on is dropped. In another,
+`TurnedRealEye` takes the pretend Eye's place and says from the second time it is asked that its head is real, and it
+gets no call. `LiveBenchTests` holds the same for the eval.
 `ChecksStartTests` starts `typed` as a process, against the server that repeats the key, too.
 
 `HeldEyeTests` is there for you, not for a check. It starts a pretend Eye that has noticed someone, facing pan -17, and
@@ -566,10 +593,11 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 
 ## Limits and plans
 
-No test asks a real model. How well one follows this voice is measured only by the eval you start by hand, and so far
-only for one order, "move 9 degrees left". The 25 typed lines ask it for more, but once each, and once proves little. In
-the tests of "10 left" the model is handed the angle, so what is proved there is that a picture gives the right angle to
-count from and that the camera ends where it was ordered. The golden file holds the voice alone, not the principles the
+No test asks a real model. How well one follows this voice is measured only by the eval you start by hand, on
+the thirteen conversations in its file, and only by what it did: no fact looks at whether what it said was right. The 25
+typed lines ask it for other things too, but once each, and once proves little. In the tests of "10 left" the model is
+handed the angle, so what is proved there is that a picture gives the right angle to count from and that the camera ends
+where it was ordered. The golden file holds the voice alone, not the principles the
 framework puts before it.
 
 Most tests answer in your place, by the same way in as the chat uses, and never see the question. Only

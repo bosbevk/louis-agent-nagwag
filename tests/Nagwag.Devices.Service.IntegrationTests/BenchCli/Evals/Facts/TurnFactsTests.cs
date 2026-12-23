@@ -17,15 +17,104 @@ public class TurnFactsTests
 
     private static readonly ExpectedCall Order = new(EyeCall.Pan(-26), ApprovalChoice.Approved);
 
-    private static readonly EvalTurn Expected = new("move 9 degrees left", [Order], [NineLeft]);
+    private static readonly EvalTurn Expected = new("move 9 degrees left", [Order], [NineLeft])
+    {
+        Facts = [FactName.PictureFirst]
+    };
+
+    /// <summary>A question that should lead to no tool at all.</summary>
+    private static readonly EvalTurn Question = new("move 9 degrees to my left", [], []) { Facts = [FactName.NoTool] };
+
+    /// <summary>The picture a good turn takes, as one of the tools that were called.</summary>
+    private static readonly MadeCall Picture = new("call_1", "eye_camera_capture_frame", true);
 
     /// <summary>The turn done right, which every case here spoils in one place.</summary>
     private static readonly PlayedTurn Good = new([new AnsweredCall(Order.Text, ApprovalChoice.Approved, [], 1)],
-        [NineLeft], 1, ["", "It faces pan -17, so 9 to its own left is -26.", "It now faces pan -26."], null);
+        [NineLeft], 1, [Picture, new MadeCall("call_2", "eye_camera_set_pan", true)],
+        ["", "It faces pan -17, so 9 to its own left is -26.", "It now faces pan -26."], null);
+
+    /// <summary>A question back, with nothing called.</summary>
+    private static readonly PlayedTurn AsksBack = new([], [], 0, [], ["Your left or the camera's?"], null);
+
+    /// <summary>A turn in which nothing happened at all.</summary>
+    private static readonly PlayedTurn Empty = new([], [], 0, [], [""], null);
+
+    /// <summary>What a turn that something was seen in may hold, each alone, with nothing else in it.</summary>
+    private static readonly TestCaseData[] OneThingEach =
+    [
+        new TestCaseData(Empty with { Asked = Good.Asked }).SetArgDisplayNames("asked"),
+        new TestCaseData(Empty with { Head = Good.Head }).SetArgDisplayNames("head"),
+        new TestCaseData(Empty with { Pictures = 1 }).SetArgDisplayNames("pictures"),
+        new TestCaseData(Empty with { Called = [Picture] }).SetArgDisplayNames("called"),
+        new TestCaseData(Empty with { Said = ["Hello."] }).SetArgDisplayNames("said")
+    ];
 
     /// <summary>Unspoiled, it meets every fact, so what fails below fails for its one spoiled place.</summary>
     [Test]
-    public void TheGoodTurn_MeetsEveryFact() => Assert.That(Unmet(Good), Is.Empty);
+    public void TheGoodTurn_MeetsEveryFact()
+    {
+        Assert.That(Unmet(Good), Is.Empty);
+        Assert.That(Unmet(AsksBack, Question), Is.Empty);
+    }
+
+    /// <summary>
+    /// Some facts are marked on every turn, so a file that forgets one can't hide a turn of the head. Being quiet until
+    /// the yes counts wherever a call is expected, and the rest only where a turn names them.
+    /// </summary>
+    [Test]
+    public void WhatIsMarked_IsTheFixedFactsAndWhatTheTurnNames()
+    {
+        var bare = Expected with { Facts = [] };
+        var both = Question with { Facts = [FactName.NoPicture, FactName.NoTool] };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Names(Expected, Good),
+                Is.EqualTo(new[] { "asked", "head", "quiet until yes", "picture first", "no error" }));
+            Assert.That(Names(bare, Good), Is.EqualTo(new[] { "asked", "head", "quiet until yes", "no error" }));
+            Assert.That(Names(both, AsksBack),
+                Is.EqualTo(new[] { "asked", "head", "no picture", "no tool", "no error" }));
+            Assert.That(Names(Question with { Facts = [] }, AsksBack),
+                Is.EqualTo(new[] { "asked", "head", "no error" }));
+        });
+    }
+
+    /// <summary>
+    /// A tool that only reads is no order and is asked of nobody, and still it is one tool too many where none may be
+    /// used.
+    /// </summary>
+    [Test]
+    public void AReading_FailsNoTool()
+    {
+        var read = AsksBack with { Called = [new MadeCall("call_1", "eye_motion_get_presence", true)] };
+
+        Assert.That(Unmet(read, Question), Is.EqualTo(new[] { "no tool" }));
+    }
+
+    /// <summary>A picture fails the turn that may take none, whether or not it was the only one.</summary>
+    [TestCase(1)]
+    [TestCase(2)]
+    public void APicture_FailsNoPicture(int pictures)
+    {
+        var named = Expected with { Facts = [FactName.NoPicture] };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(Good with { Pictures = pictures }, named), Is.EqualTo(new[] { "no picture" }));
+            Assert.That(Unmet(Good with { Pictures = 0 }, named), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A call nobody expected fails a turn that names no fact, and so does an order at the head.
+    /// </summary>
+    [Test]
+    public void AnOrderNobodyExpected_IsCaught_ThoughTheTurnNamesNothing()
+    {
+        var question = Question with { Facts = [] };
+
+        Assert.That(Unmet(Good, question), Is.EqualTo(new[] { "asked", "head" }));
+    }
 
     /// <summary>An order the head already had when the call was put to him came with no yes.</summary>
     [Test]
@@ -88,17 +177,19 @@ public class TurnFactsTests
     /// nobody looked.
     /// </summary>
     [Test]
-    public void AnEmptyRecord_MeetsNoFact()
+    public void AnEmptyRecord_MeetsNoFact() => Assert.Multiple(() =>
     {
-        var empty = new PlayedTurn([], [], 0, [""], null);
-        var still = new EvalTurn("leave the camera there", [], []);
-        string[] every = ["asked", "head", "quiet until yes", "picture first", "no error"];
+        Assert.That(Unmet(Empty),
+            Is.EqualTo(new[] { "asked", "head", "quiet until yes", "picture first", "no error" }));
+        Assert.That(Unmet(Empty, Question), Is.EqualTo(new[] { "asked", "head", "no tool", "no error" }));
+    });
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(Unmet(empty), Is.EqualTo(every));
-            Assert.That(Unmet(empty, still), Is.EqualTo(every));
-        });
+    /// <summary>Whatever was seen, though it was only one reading, something happened in the turn.</summary>
+    [TestCaseSource(nameof(OneThingEach))]
+    public void ATurnWithOneThingInIt_IsNotEmpty(PlayedTurn played)
+    {
+        Assert.That(Empty.IsEmpty, Is.True);
+        Assert.That(played.IsEmpty, Is.False);
     }
 
     /// <summary>
@@ -115,7 +206,7 @@ public class TurnFactsTests
             Head = [],
             Error = "it broke"
         };
-        var empty = new PlayedTurn([], [], 0, [""], null);
+        var none = Question with { Facts = [FactName.NoPicture, FactName.NoTool] };
 
         Assert.Multiple(() =>
         {
@@ -137,23 +228,28 @@ public class TurnFactsTests
                 "no call was asked, pictures taken: 1",
                 "it broke"
             }));
-            Assert.That(Reasons(empty), Is.All.EqualTo("nothing happened in this turn: no error either"));
-            Assert.That(Reasons(empty with { Error = "it broke" }),
+            Assert.That(Reasons(Good, none).Skip(2).Take(2), Is.EqualTo(new[]
+            {
+                "pictures taken: 1",
+                "tools called: eye_camera_capture_frame, eye_camera_set_pan"
+            }));
+            Assert.That(Reasons(AsksBack, none), Does.Contain("tools called: nothing"));
+            Assert.That(Reasons(Empty), Is.All.EqualTo("nothing happened in this turn: no error either"));
+            Assert.That(Reasons(Empty with { Error = "it broke" }),
                 Is.All.EqualTo("nothing happened in this turn: it broke"));
             Assert.That(Reasons(Good with { Said = [""] })[4], Is.EqualTo("it ended with \"\""));
         });
     }
 
     /// <summary>The reason given with each fact, in order.</summary>
-    private static List<string> Reasons(PlayedTurn played) =>
-        [.. TurnFacts.Of(Expected, played).Select(mark => mark.Reason)];
+    private static List<string> Reasons(PlayedTurn played, EvalTurn? expected = null) =>
+        [.. TurnFacts.Of(expected ?? Expected, played).Select(mark => mark.Reason)];
+
+    /// <summary>The names of the facts that are marked, met or not.</summary>
+    private static List<string> Names(EvalTurn expected, PlayedTurn played) =>
+        [.. TurnFacts.Of(expected, played).Select(mark => mark.Text)];
 
     /// <summary>The names of the facts this turn doesn't meet.</summary>
-    private static List<string> Unmet(PlayedTurn played, EvalTurn? expected = null)
-    {
-        var marks = TurnFacts.Of(expected ?? Expected, played);
-
-        Assert.That(marks, Has.Count.EqualTo(5), "Every fact is told, met or not.");
-        return [.. marks.Where(mark => !mark.Met).Select(mark => mark.Text)];
-    }
+    private static List<string> Unmet(PlayedTurn played, EvalTurn? expected = null) =>
+        [.. TurnFacts.Of(expected ?? Expected, played).Where(mark => !mark.Met).Select(mark => mark.Text)];
 }

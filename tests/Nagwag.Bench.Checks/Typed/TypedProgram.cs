@@ -24,17 +24,15 @@ public sealed class TypedProgram : IAsyncDisposable
 
     private readonly ConcurrentQueue<string> _notes = [];
     private readonly Process _program;
-    private readonly string _localFolder;
     private readonly Action<Process> _kill;
     private readonly Action<int> _tellStillRuns;
 
-    /// <summary>Starts it, with this folder for its own files.</summary>
-    private TypedProgram(Uri eye, string localFolder, Action<Process> kill, Action<int> tellStillRuns)
+    /// <summary>Starts it.</summary>
+    private TypedProgram(Uri eye, Action<Process> kill, Action<int> tellStillRuns)
     {
-        _localFolder = localFolder;
         _kill = kill;
         _tellStillRuns = tellStillRuns;
-        _program = new Process { StartInfo = Prepare(eye, localFolder) };
+        _program = new Process { StartInfo = Prepare(eye) };
         // Read as it comes, or the program would wait for ever once this pipe is full.
         _program.ErrorDataReceived += (_, written) => Keep(written.Data);
         _program.Start();
@@ -53,13 +51,13 @@ public sealed class TypedProgram : IAsyncDisposable
     /// <param name="kill">Ends the program when it doesn't leave by itself.</param>
     /// <param name="tellStillRuns">Given the process id of a program that lives on after that.</param>
     public static TypedProgram Start(Uri eye, Action<Process> kill, Action<int> tellStillRuns) =>
-        new(eye, Directory.CreateTempSubdirectory("nagwag-typed-").FullName, kill, tellStillRuns);
+        new(eye, kill, tellStillRuns);
 
     /// <summary>
     /// How the program is started: as a person starts it, in its own folder and on their own settings, but always with
-    /// the Eye at this address, and with this folder in place of the one Windows gives a program for its own files.
+    /// the Eye at this address.
     /// </summary>
-    public static ProcessStartInfo Prepare(Uri eye, string localFolder)
+    public static ProcessStartInfo Prepare(Uri eye)
     {
         var start = new ProcessStartInfo("dotnet", [BenchProgram.Assembly])
         {
@@ -74,7 +72,6 @@ public sealed class TypedProgram : IAsyncDisposable
         Force(start, address, eye.ToString());
         // The person's key is among their user secrets, which .NET reads only in Development.
         Force(start, "DOTNET_ENVIRONMENT", Environments.Development);
-        Force(start, "LOCALAPPDATA", localFolder);
         return start;
     }
 
@@ -136,22 +133,12 @@ public sealed class TypedProgram : IAsyncDisposable
         await WaitUntilGoneAsync();
     }
 
-    /// <summary>
-    /// Ends the program, says so when it lives on, and throws the files away that it kept for itself.
-    /// </summary>
+    /// <summary>Ends the program, and says so when it lives on.</summary>
     public async ValueTask DisposeAsync()
     {
         await EndAsync();
         if (!_program.HasExited) _tellStillRuns(_program.Id);
         _program.Dispose();
-        try
-        {
-            Directory.Delete(_localFolder, recursive: true);
-        }
-        catch (Exception left) when (left is IOException or UnauthorizedAccessException)
-        {
-            // Something still reads a file in it. It is a temporary folder, so the system clears it.
-        }
     }
 
     /// <summary>

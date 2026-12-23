@@ -4,6 +4,7 @@ using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Pretend;
@@ -149,7 +150,7 @@ public class LiveBenchTests
         model.AddDone();
 
         Assert.That(() => Scripted(model).RunAsync(eye,
-                (player, _, stopping) => player.PlayAsync(MoveNineLeft.Conversation, stopping)),
+                (player, _, stopping) => player.PlayAsync(ScriptedBench.MoveNineLeft, stopping)),
             Throws.TypeOf<NotPretendException>().With.Message.Contains(eye.Address.ToString()));
         Assert.Multiple(() =>
         {

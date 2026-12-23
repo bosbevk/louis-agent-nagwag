@@ -522,8 +522,11 @@ Eye how it is, and in `Typing/`, `TypedAnswerTests` types the answer at the fram
 in `Evals/Facts/`, holds what the facts say of turns written by hand. `SameRequestTests` holds that the eval's player
 sends the model the same requests as the terminal's own chat, on the host a real eval runs on too, and that a planted
 difference is seen. `EvalRunTests` plays whole runs of ten on a scripted model: what is counted, kept and said, and when
-a run stops, by itself or by a person's hand. `EvalPlayTests`, in `Evals/Records/`, holds that a play with a turn
-missing is refused. `LiveBenchTests` holds that the real eval's host takes its settings and key from the command line's
+a run stops, by itself or by a person's hand. `EvalSetTests`, in `Evals/Sets/`, does the same for a run of several
+conversations, which share one file, one spending limit and one verdict. In `Evals/Files/`, `EvalFileReaderTests` holds
+that a slip in an eval file is refused with its place, and `BenchEvalTests` plays each conversation of the bench's own
+file for nothing, once with a model that does it right and once with one that says nothing. `EvalPlayTests`, in
+`Evals/Records/Plays/`, holds that a play with a turn missing is refused. `LiveBenchTests` holds that the real eval's host takes its settings and key from the command line's
 own and orders only a pretend Eye, and `ChecksStartTests` starts the program as a process with something missing, against
 a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in there for a
 person's user secrets, so nobody's own are read. In `Pretend/`, `PretendCheckTests` holds which Eyes count as all
@@ -537,7 +540,7 @@ when a filter picks it. A pretend Eye takes port 5100 too.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself: the pretend Eye,
 which is the device service on its own port with pretend parts that count what reaches them, the bench's own agent on a
-scripted model that keeps every request it is sent, an eval's conversation, its player and its facts, and the built
+scripted model that keeps every request it is sent, an eval's file, its player and its facts, and the built
 command line. It is one of the service's three friends, and a friend of the bench's command line too.
 `Nagwag.Bench.Checks`, the program that asks the real model, uses it and is a friend of neither. It costs money, so
 nothing here and nothing on GitHub runs it live. How it works is in

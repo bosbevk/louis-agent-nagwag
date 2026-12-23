@@ -207,17 +207,15 @@ public class TypedRunTests
     }
 
     /// <summary>
-    /// A command line that can't be ended, or that lives on, is named by its process id, so a person can end it. The
-    /// folder it was given goes all the same.
+    /// A command line that can't be ended, or that lives on, is named by its process id, so a person can end it.
     /// </summary>
     [TestCase(true)]
     [TestCase(false)]
-    public async Task AProgramThatDoesntEnd_IsNamed_AndItsFolderGoes(bool refuses)
+    public async Task AProgramThatDoesntEnd_IsNamed(bool refuses)
     {
         await using var model = await StandInModel.StartAsync(keepsSilent: true);
         await using var eye = await PretendEye.StartAsync();
         using var settings = await KeepAsync(eye, model);
-        var foldersBefore = FindFolders();
         Process? started = null;
         void Leave(Process program)
         {
@@ -237,7 +235,6 @@ public class TypedRunTests
                 Assert.That(started!.HasExited, Is.False);
                 Assert.That(screen.ToString(),
                     Does.Contain($"The command line didn't end. Its process id is {started.Id}"));
-                Assert.That(FindFolders(), Is.EquivalentTo(foldersBefore));
             });
         }
         finally
@@ -376,9 +373,6 @@ public class TypedRunTests
             left.WaitForExit(Patience);
         }
     }
-
-    /// <summary>The folders that runs gave a command line for its own files and didn't clear.</summary>
-    private static string[] FindFolders() => Directory.GetDirectories(Path.GetTempPath(), "nagwag-typed-*");
 
     /// <summary>Types these lines, and gives back how it ended and all the person was shown.</summary>
     private static async Task<(EvalVerdict Verdict, string Screen)> RunAsync(PretendEye eye,

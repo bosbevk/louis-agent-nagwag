@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Facts;
 using Nagwag.Bench.Testing.Messages.Holes.Pictures;
 using Nagwag.Bench.Testing.Messages.Holes.Plays;
+using Nagwag.Bench.Testing.Messages.Holes.Tools;
 // NUnit, which this whole library uses, has an attribute of the same name.
 using DescriptionAttribute = System.ComponentModel.DescriptionAttribute;
 
@@ -36,6 +37,14 @@ public enum EvalText
     [Description("pictures before the first call: {Before}, in the whole turn: {Pictures}")]
     [Holes(typeof(PicturesTakenHoles))]
     PicturesTaken,
+
+    [Description("pictures taken: {Pictures}")]
+    [Holes(typeof(PicturesInTurnHoles))]
+    PicturesInTurn,
+
+    [Description("tools called: {Tools}")]
+    [Holes(typeof(ToolsCalledHoles))]
+    ToolsCalled,
 
     [Description("it ended with \"{Words}\"")]
     [Holes(typeof(EndedWithHoles))]
