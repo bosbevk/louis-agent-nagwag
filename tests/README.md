@@ -799,6 +799,18 @@ entry a `new AllowedPart(…)` written out in full, its folder and case as plain
 each proof names the right case, any name added to the list of parts that need one proof, and that the gate opens by its
 list alone.
 
+A run's own record is read as well. `BenchEvidenceTests` holds every run folder in `hardware/<device>/bench/` to the
+layout [the bench skill](../.claude/skills/test-on-the-bench/SKILL.md) sets, and one part of it is about the radar. Under
+*Unit*, each README has a table row `Real radar our driver ran over`, which says `none`, `LD2410C` or `LD2450`. A print's
+fit test owes the row too, since a rule that waited for a README to name the radar would miss the run that forgot to. If
+the row says `LD2410C`, five more follow, because decision record 0004 lets that radar run before our driver can read its
+settings, as long as each run says how: its own settings, its Bluetooth, the commands we sent it, Hi-Link's app, and the
+event flow. Each row stands there once, and its label and value are read letter for letter.
+
+If one of those conditions wasn't kept, write down what happened. The test then stays red, and that's right: it goes to
+Louis, and the word is never changed to make it pass. Four runs are older than the row and are let off by their full
+paths, a list that never grows. What the test can't see is a false answer, so a person checks that `none` is true.
+
 The gate's folder has a wall round it too. `RunnerReachTests` keeps what bench tests share away from the drivers, the
 service and other processes. It reads every C# file in the drivers' integration tests' `Bench/` folder and below it, and
 each name there must start with one on a short list: `System`, `Microsoft.Extensions`, `NUnit`,

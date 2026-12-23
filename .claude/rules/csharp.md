@@ -123,8 +123,8 @@ line: could a type answer this? These shapes say none was asked.
 
 ## Size and shape
 
-- **A file holds at most 200 lines of code**, and a test file 400. A line that, trimmed, is empty or starts with
-  `//` doesn't count. `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds it, as the framework's does there.
+- **A file under `src/` holds at most 200 lines of code, and one under `tests/` 400**, a rules class or a helper too.
+  Empty lines and `//` lines don't count. `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds it, as the framework's.
 - **A folder with two kinds of thing, or more than six source files, gets subfolders by concern.** A source file is
   a `.cs` or a `.razor`, a page's code-behind counted with its page. `FolderSizeTests`, in
   `tests/Nagwag.Rules.Tests`, holds the count, as the framework's does there; two kinds of thing is checked in review.

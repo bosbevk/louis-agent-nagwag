@@ -20,10 +20,25 @@ public sealed class BenchEvidenceTests
 
     private const string UnreadableHeader = "a header in a shape this test can't read";
 
+    private const string Bad = "2026-12-22-bad";
+    private const string RadarLabel = "Real radar our driver ran over";
+    private const string NoRadar = $"| {RadarLabel} | none |";
+
+    private const string LiveRadar = """
+                                     | Real radar our driver ran over | LD2410C |
+                                     | LD2410C's own settings | not read by our driver |
+                                     | LD2410C's Bluetooth | on |
+                                     | Commands our driver sent the LD2410C | none |
+                                     | Hi-Link's app during the run | not opened |
+                                     | Event flow | none: the runner builds no flow |
+                                     """;
+
     private const string GoodReadme = """
                                       # Bench run
                                       ## Unit
-                                      The unit.
+                                      | Field | Value |
+                                      | --- | --- |
+                                      | Real radar our driver ran over | none |
                                       ## Instruments
                                       None.
                                       ## Cases
@@ -113,6 +128,121 @@ public sealed class BenchEvidenceTests
         Assert.That(
             BenchEvidenceRules.Find(_base).Where(f => f.Contains("missing heading")),
             Is.EqualTo(new[] { $"{Bench}2026-12-22-bad/README.md: missing heading {heading}" }));
+    }
+
+    /// <summary>A README that doesn't say which radar ran is named, whether or not it speaks of a radar.</summary>
+    [TestCase("| Board | the Pi |")]
+    [TestCase("The LD2410C hung on the bench, and our driver ran over it.")]
+    [TestCase("| real radar our driver ran over | none |")]
+    public void AReadmeWithoutTheRadarRow_IsNamed(string instead)
+    {
+        PlantRun(Bad, GoodReadme.Replace(NoRadar, instead));
+
+        AssertOnlyBadIsNamed($"row '{RadarLabel}' stands 0 times under Unit, not once");
+    }
+
+    /// <summary>The radar row counts only under Unit, and only once.</summary>
+    [Test]
+    public void ARadarRowTwiceOrElsewhere_IsNamed()
+    {
+        PlantRun("2026-12-22-elsewhere", GoodReadme.Replace(NoRadar, "The unit.").Replace("None.", NoRadar));
+        PlantRun("2026-12-22-twice", GoodReadme.Replace(NoRadar, $"{NoRadar}\n{NoRadar}"));
+
+        Assert.That(
+            BenchEvidenceRules.Find(_base),
+            Is.EqualTo(new[]
+            {
+                $"{Bench}2026-12-22-elsewhere/README.md: row '{RadarLabel}' stands 0 times under Unit, not once",
+                $"{Bench}2026-12-22-twice/README.md: row '{RadarLabel}' stands 2 times under Unit, not once"
+            }));
+    }
+
+    /// <summary>The radar row says one of its three words letter for letter, with nothing in a cell after it.</summary>
+    [TestCase("None")]
+    [TestCase("radar")]
+    [TestCase("yes")]
+    [TestCase("")]
+    [TestCase("LD2410c")]
+    [TestCase("none | LD2410C")]
+    public void ARadarRowWithAnotherWord_IsNamed(string said)
+    {
+        PlantRun(Bad, GoodReadme.Replace(NoRadar, $"| {RadarLabel} | {said} |"));
+
+        AssertOnlyBadIsNamed($"row '{RadarLabel}' says '{said}', not 'none' or 'LD2410C' or 'LD2450'");
+    }
+
+    /// <summary>A run our driver ran over the LD2410C is named for each of the five rows it leaves out.</summary>
+    [TestCase("LD2410C's own settings")]
+    [TestCase("LD2410C's Bluetooth")]
+    [TestCase("Commands our driver sent the LD2410C")]
+    [TestCase("Hi-Link's app during the run")]
+    [TestCase("Event flow")]
+    public void ALiveRadarRunWithoutOneOfItsRows_IsNamed(string label)
+    {
+        var kept = LiveRadar.Split('\n').Where(row => !row.StartsWith($"| {label} |"));
+        PlantRun(Bad, GoodReadme.Replace(NoRadar, string.Join('\n', kept)));
+
+        AssertOnlyBadIsNamed($"row '{label}' stands 0 times under Unit, not once");
+    }
+
+    /// <summary>A run whose row says a condition wasn't kept, or doesn't say how it was, stays named.</summary>
+    [TestCase("LD2410C's own settings", "read", "'not read by our driver'")]
+    [TestCase("LD2410C's Bluetooth", "off", "'on'")]
+    [TestCase("Commands our driver sent the LD2410C", "one", "'none'")]
+    [TestCase("Hi-Link's app during the run", "opened", "'not opened' or 'opened: …'")]
+    [TestCase("Hi-Link's app during the run", "opened:", "'not opened' or 'opened: …'")]
+    [TestCase("Event flow", "pretend", "'pretend: …' or 'none: …'")]
+    [TestCase("Event flow", "none:", "'pretend: …' or 'none: …'")]
+    [TestCase("Event flow", "real: the board", "'pretend: …' or 'none: …'")]
+    public void ALiveRadarRunWithABrokenCondition_IsNamed(string label, string said, string valid)
+    {
+        PlantRun(Bad, GoodReadme.Replace(NoRadar, SayInLiveRadar(label, said)));
+
+        AssertOnlyBadIsNamed($"row '{label}' says '{said}', not {valid}");
+    }
+
+    /// <summary>A run over the LD2410C with all its rows passes, in both forms of the app's and the flow's.</summary>
+    [Test]
+    public void ALiveRadarRunWithAllItsRows_Passes(
+        [Values("not opened", "opened: the gates were set again")]
+        string app,
+        [Values("pretend: the test sends the board's word", "none: the runner builds no flow")]
+        string flow)
+    {
+        string rows = SayInLiveRadar("Hi-Link's app during the run", app)
+            .Replace("none: the runner builds no flow", flow);
+        PlantRun("2026-12-22-live", GoodReadme.Replace(NoRadar, rows));
+
+        Assert.That(BenchEvidenceRules.Find(_base), Is.Empty);
+    }
+
+    /// <summary>A run by hand, or over the other radar, owes none of the LD2410C's rows.</summary>
+    [TestCase($"{NoRadar}\n| Sensors | the LD2410C, read by hand |")]
+    [TestCase($"| {RadarLabel} | LD2450 |")]
+    public void ARunOurDriverDidntRunOverTheLd2410C_OwesNoMoreRows(string rows)
+    {
+        PlantRun("2026-12-22-other", GoodReadme.Replace(NoRadar, rows));
+
+        Assert.That(BenchEvidenceRules.Find(_base), Is.Empty);
+    }
+
+    /// <summary>A run older than the radar row needs none, but only where it lies, never by its name alone.</summary>
+    [TestCase("2026-12-20-camera-ir-and-colour")]
+    [TestCase("2026-12-20-pir-radar-baseline")]
+    [TestCase("2026-12-22-pi-bracket-and-stand-pla")]
+    [TestCase("2026-12-22-pir-holder-pla")]
+    public void AnOlderRunsName_IsLetOffOnlyInItsOwnFolder(string name)
+    {
+        string silent = GoodReadme.Replace(NoRadar, "The unit.");
+        PlantRun(name, silent);
+        PlantRun($"../../wall-disc/bench/{name}", silent);
+
+        Assert.That(
+            BenchEvidenceRules.Find(_base),
+            Is.EqualTo(new[]
+            {
+                $"hardware/wall-disc/bench/{name}/README.md: row '{RadarLabel}' stands 0 times under Unit, not once"
+            }));
     }
 
     /// <summary>A verdict that is not exactly one of the four words is named.</summary>
@@ -315,6 +445,18 @@ public sealed class BenchEvidenceTests
         return header?.Initializer is { } written
             ? BenchGateProofTests.ReadText(written.Value) ?? UnreadableHeader
             : UnreadableHeader;
+    }
+
+    /// <summary>The bad run's README has this one defect, and nothing else in the tree has any.</summary>
+    private void AssertOnlyBadIsNamed(string defect) =>
+        Assert.That(BenchEvidenceRules.Find(_base), Is.EqualTo(new[] { $"{Bench}{Bad}/README.md: {defect}" }));
+
+    /// <summary>The rows of a run over the LD2410C, with this one saying something else.</summary>
+    private static string SayInLiveRadar(string label, string said)
+    {
+        string start = $"| {label} |";
+        var rows = LiveRadar.Split('\n').Select(row => row.StartsWith(start) ? $"{start} {said} |" : row);
+        return string.Join('\n', rows);
     }
 
     /// <summary>Plants a run that keeps every rule, with this README unless another is given.</summary>

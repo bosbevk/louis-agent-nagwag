@@ -19,6 +19,29 @@ internal static class BenchEvidenceRules
     private const string MeasurementsName = "measurements.csv";
     private const string RunDateFormat = "yyyy-MM-dd";
     private const int UtcColumn = 2;
+    private const string Ld2410C = "LD2410C";
+    private const char MoreWords = '…';
+
+    private static readonly UnitRow RadarRow = new("Real radar our driver ran over", "none", Ld2410C, "LD2450");
+
+    // What decision record 0004 asks each run to say while our driver can't read the LD2410C's settings itself.
+    private static readonly UnitRow[] Ld2410CRows =
+    [
+        new("LD2410C's own settings", "not read by our driver"),
+        new("LD2410C's Bluetooth", "on"),
+        new("Commands our driver sent the LD2410C", "none"),
+        new("Hi-Link's app during the run", "not opened", "opened: …"),
+        new("Event flow", "pretend: …", "none: …")
+    ];
+
+    // The runs that are older than the radar row. This list never grows: a new run says which radar ran.
+    private static readonly string[] RunsWithoutARadarRow =
+    [
+        "hardware/eye/bench/2026-12-20-camera-ir-and-colour",
+        "hardware/eye/bench/2026-12-20-pir-radar-baseline",
+        "hardware/eye/bench/2026-12-22-pi-bracket-and-stand-pla",
+        "hardware/eye/bench/2026-12-22-pir-holder-pla"
+    ];
 
     private static readonly string[] Headings = ["Unit", "Instruments", "Cases", "Not measured"];
     private static readonly string[] Verdicts = [Passed, "Failed", "Inconclusive", "Not run"];
@@ -50,7 +73,7 @@ internal static class BenchEvidenceRules
         string readme = Path.Combine(run, ReadmeName);
         if (!File.Exists(readme)) return null;
 
-        var rows = CaseRows(File.ReadAllLines(readme));
+        var rows = ReadTableRows(File.ReadAllLines(readme), "Cases");
         if (rows.Count == 0) return null;
 
         int verdict = Array.IndexOf(rows[0], "Verdict");
@@ -104,7 +127,7 @@ internal static class BenchEvidenceRules
         }
     }
 
-    /// <summary>Heading, verdict, evidence and file-naming defects of the run's README.</summary>
+    /// <summary>Heading, radar, verdict, evidence and file-naming defects of the run's README.</summary>
     private static IEnumerable<string> CheckReadme(string root, string run)
     {
         string readme = Path.Combine(run, ReadmeName);
@@ -116,15 +139,41 @@ internal static class BenchEvidenceRules
         foreach (string heading in Headings.Where(h => !lines.Any(l => l.Trim() == $"## {h}")))
             findings.Add($"{at}: missing heading {heading}");
 
+        bool older = RunsWithoutARadarRow.Contains(RepositoryFiles.PathFromRoot(root, run));
+        if (!older) findings.AddRange(CheckRadar(at, lines));
         findings.AddRange(CheckCases(run, at, lines));
         findings.AddRange(CheckNamedFiles(run, at, string.Join('\n', lines)));
         return findings;
     }
 
+    /// <summary>
+    /// Every run says which real radar our driver ran over, or none, and one over the LD2410C says five things more.
+    /// </summary>
+    private static IEnumerable<string> CheckRadar(string at, string[] lines)
+    {
+        var rows = ReadTableRows(lines, "Unit");
+        bool ranLd2410C = rows.Any(row => row is [var label, Ld2410C] && label == RadarRow.Label);
+        UnitRow[] owed = ranLd2410C ? [RadarRow, .. Ld2410CRows] : [RadarRow];
+
+        foreach (var row in owed)
+            if (FindDefect(rows, row) is { } defect)
+                yield return $"{at}: row '{row.Label}' {defect}";
+    }
+
+    /// <summary>What is wrong with a row the Unit section owes, or nothing.</summary>
+    private static string? FindDefect(List<string[]> rows, UnitRow owed)
+    {
+        // The cells after the label are read as one, so a second value can't hide beside a valid one.
+        var said = rows.Where(row => row[0] == owed.Label).Select(row => string.Join(" | ", row.Skip(1))).ToList();
+        if (said is not [var only]) return $"stands {said.Count} times under Unit, not once";
+
+        return owed.Allows(only) ? null : $"says '{only}', not '{string.Join("' or '", owed.Values)}'";
+    }
+
     /// <summary>Each verdict is one of the four words, and a Passed one names an evidence file that is there.</summary>
     private static IEnumerable<string> CheckCases(string run, string at, string[] lines)
     {
-        var rows = CaseRows(lines);
+        var rows = ReadTableRows(lines, "Cases");
         if (rows.Count == 0) yield break;
 
         int evidence = Array.IndexOf(rows[0], "Evidence");
@@ -138,21 +187,21 @@ internal static class BenchEvidenceRules
             if (!Verdicts.Contains(said)) yield return $"{at}: case {row[0]} verdict '{said}' is not one of the four";
             if (said != Passed) continue;
 
-            var named = References(row[evidence], Allowed).ToList();
+            var named = FindReferences(row[evidence], Allowed).ToList();
             if (named.Count == 0) yield return $"{at}: case {row[0]} is Passed with no evidence file";
             foreach (string missing in named.Where(n => !Resolve(run, n)))
                 yield return $"{at}: case {row[0]} evidence {missing} does not exist";
         }
     }
 
-    /// <summary>The Cases section's table, header first, with the dashed line left out.</summary>
-    private static List<string[]> CaseRows(string[] lines)
+    /// <summary>The table under one heading, header first, with the dashed line left out.</summary>
+    private static List<string[]> ReadTableRows(string[] lines, string heading)
     {
         var rows = new List<string[]>();
         bool inside = false;
         foreach (string line in lines.Select(l => l.Trim()))
         {
-            if (line.StartsWith("## ")) inside = line == "## Cases";
+            if (line.StartsWith("## ")) inside = line == $"## {heading}";
             if (!inside || !line.StartsWith('|')) continue;
 
             string[] cells = line.Trim('|').Split('|').Select(c => c.Trim()).ToArray();
@@ -174,12 +223,12 @@ internal static class BenchEvidenceRules
                     yield return $"{at}: does not name {folder}/{Path.GetFileName(file)}";
         }
 
-        foreach (string named in References(text, Media).Where(n => !Resolve(run, n)))
+        foreach (string named in FindReferences(text, Media).Where(n => !Resolve(run, n)))
             yield return $"{at}: names {named}, which does not exist";
     }
 
     /// <summary>The backticked file names in a text that end in one of these extensions.</summary>
-    private static IEnumerable<string> References(string text, string[] extensions) =>
+    private static IEnumerable<string> FindReferences(string text, string[] extensions) =>
         text.Split('`').Where((_, index) => index % 2 == 1)
             .Where(token =>
                 !token.Contains(' ') &&
@@ -215,5 +264,17 @@ internal static class BenchEvidenceRules
         if (cells.Length != whole) return $"has {cells.Length} cells, not {whole}";
 
         return cells[UtcColumn].EndsWith('Z') ? null : "utc does not end in Z";
+    }
+
+    /// <summary>
+    /// A row a run owes under Unit, and the values it may have, letter for letter. One that ends in … is only how it
+    /// starts, and wants words after it.
+    /// </summary>
+    private sealed record UnitRow(string Label, params string[] Values)
+    {
+        /// <summary>Whether the row may say this.</summary>
+        public bool Allows(string said) => Values.Any(value => value.EndsWith(MoreWords)
+            ? said.StartsWith(value.TrimEnd(MoreWords), StringComparison.Ordinal)
+            : said == value);
     }
 }

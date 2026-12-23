@@ -56,4 +56,5 @@ that brings a test for one takes it off the list in the same commit.
   colon or only a space; the later words of a secret without quotes; a secret in escaped JSON, or one of under eight
   characters; another part's serial number, unless it is 8 to 16 hex digits straight after `serial` or `serial number`;
   an address with its pairs joined by anything but `:` or `-`, or by nothing; a home network address; a Wi-Fi name; or
-  the name of any device but a Hi-Link radar.
+  the name of any device but a Hi-Link radar. No test sees a false answer about the radar either: that `none` is true,
+  and that the rows match the log and the commit.
