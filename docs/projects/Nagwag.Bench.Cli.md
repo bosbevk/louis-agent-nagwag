@@ -418,7 +418,17 @@ conversation expects next, pan -26, and no to any other, so a wrong angle never 
 `TurnFacts` tells its facts from what it saw at the pretend parts and which tools were called, never from what the model
 said. Three are marked on every turn: exactly the expected calls were asked, the head got exactly the expected orders,
 and the turn ended well. Where a call is expected it also marks that the head got nothing before a yes. A turn can name
-three more for itself: one picture came first, no picture was taken, or no tool was called at all.
+five more for itself: one picture came first, no picture was taken, no tool was called at all, the sensors were asked
+and answered, or the speaker said nothing. The words the agent asks the speaker to say still match with a different
+capital letter or an extra full stop at the end, since you asked for the words and not for how they're written. An angle
+has to be exact.
+
+The Eye stands in a scene before the first word is typed, and the conversation says which. In most it has just noticed
+someone, since it neither turns nor takes a picture while it only watches. In the others nobody is there, or the radar
+is down, or the head turns and the answer never comes back. `PretendEye.StartAsync` sets the scene up, then reads back
+from the running Eye that it stands in it, and fails when it doesn't. The player types nothing at an Eye that was
+started in another scene than the conversation's. `EyeSceneTests`, in `BenchCli/Eye/`, holds what the agent reads in
+each.
 
 The model is still scripted, once right and then wrong in each way: no picture, or one too late, another angle, the
 order twice, a tilt as well, no order at all, no end to its asking, or last words that were cut off or held back. A
@@ -454,17 +464,23 @@ dotnet run --project tests/Nagwag.Bench.Checks -- evals all
 With `evals` alone it plays nothing. It tells you the commands, what each may spend, and the id of every conversation.
 
 The conversations are in `src/Nagwag.Bench.Cli/agents/bench/bench.eval.json`, beside the voice they measure. There are
-thirteen: turns to work out, such as "move 14 degrees to the right", an angle given outright and one that is too far, a
+twenty: turns to work out, such as "move 14 degrees to the right", an angle given outright and one that is too far, a
 line that isn't clear and one that asks for half a degree, a question, a note that isn't an order to act on, and one in
-Afrikaans. Each says where the camera faces at the start, what you type, the calls that should follow with your answer
-to each, what the head should get, and any fact of its own. A conversation is played ten times unless the file says
-otherwise, and two of them are played twenty times, so a whole run is 150 plays.
+Afrikaans. Seven more are about what the Eye meets. You ask whether someone is there, with someone there, with nobody
+there and with the radar down. You say no to a tilt, ask for words the Eye may not say just then, ask for a light the
+agent has no tool for, and order a turn whose answer gets lost.
+
+Each says what scene the Eye is in (someone noticed, unless the file says otherwise), where the camera faces at the
+start, what you type, the calls that should follow with your answer to each, what the head should get, and any fact of
+its own. A conversation is played ten times unless the file says otherwise, and two of them are played twenty times, so
+a whole run is 220 plays.
 
 `EvalFileReader` reads that file strictly, because a check that quietly goes missing would let the agent pass. A
-misspelt fact, a name it doesn't know, an id used twice or facts that can't be met together are refused before anything
-is asked, with the place in the file and what is wrong. An id is made of small letters, digits and hyphens, since a
-run's file is named for it. `BenchEvalTests` then plays every conversation for nothing: a scripted model that does as
-the file says must meet every fact at a real pretend Eye, and one that says nothing must meet none.
+misspelt fact, a name it doesn't know, a null where something should stand, an id used twice or facts that can't be met
+together are refused before anything is asked, with the place in the file and what is wrong. An id is made of small
+letters, digits and hyphens, since a run's file is named for it. `BenchEvalTests` then plays every conversation for
+nothing: a scripted model that does as the file says must meet every fact at a real pretend Eye, and one that says
+nothing must meet none.
 
 A run says first which model it will ask, whose it is, how hard that model is told to think, how many conversations and
 plays there are, and what it may spend at most. Then `EvalRun` starts a fresh pretend Eye and a fresh chat for each play,
@@ -495,14 +511,17 @@ came to.
 `LiveBench` makes the agent as `Program.cs` does: the same composition, the settings in `src/Nagwag.Bench.Cli`, your key
 from that program's user secrets, and the hash of the tools you accepted. It never accepts tools for you. A few things
 it sets itself. The agent works in an empty folder, the logs go to the evals' own, and the Eye's address is always that
-of the pretend Eye it just started, so a tunnel to the bench in your settings is never used. Before there is an agent at
-all it asks that Eye how it is, and stops unless nothing real is behind it. Every part must be among those the Eye calls
-pretend, with two exceptions. The store of pictures is the service's own memory, the same on every Eye. And four parts
-have no driver yet, so no Eye calls them pretend: the motors' supply, the core's supply, the sonar and the microphones.
-Those pass only while the Eye says they aren't fitted or watched, or says nothing of them. That check is `PretendCheck`,
-and the typed lines below go through it too. Another Eye can take the address later, such as one behind a tunnel you
-open while the eval runs. So `EvalPlayer` makes the same check again right before each yes, and one that isn't all
-pretend gets none: the run stops and says why.
+of the pretend Eye it just started, so a tunnel to the bench in your settings is never used. Only in the lost-answer
+scene, it waits 2 seconds for an answer, not 30. The Eye gives up on a turn after 5 seconds and says so, and with the
+longer wait the agent would read that, and no answer would be lost.
+
+Before there is an agent at all `LiveBench` asks that Eye how it is, and stops unless nothing real is behind it. Every
+part must be among those the Eye calls pretend, with two exceptions. The store of pictures is the service's own memory,
+the same on every Eye. And four parts have no driver yet, so no Eye calls them pretend: the motors' supply, the core's
+supply, the sonar and the microphones. Those pass only while the Eye says they aren't fitted or watched, or says nothing
+of them. That check is `PretendCheck`, and the typed lines below go through it too. Another Eye can take the address
+later, such as one behind a tunnel you open while the eval runs. So `EvalPlayer` makes the same check again right before
+each yes, and one that isn't all pretend gets none: the run stops and says why.
 
 A run of one conversation may spend 2 US cents at most, and a run of them all 10, together and not each. At R18 to the
 dollar that is about 36 cents and R1.80. Both amounts are in `EvalRun`, and `SpendingLimit` holds the one it is given.
@@ -594,7 +613,7 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 ## Limits and plans
 
 No test asks a real model. How well one follows this voice is measured only by the eval you start by hand, on
-the thirteen conversations in its file, and only by what it did: no fact looks at whether what it said was right. The 25
+the twenty conversations in its file, and only by what it did: no fact looks at whether what it said was right. The 25
 typed lines ask it for other things too, but once each, and once proves little. In the tests of "10 left" the model is
 handed the angle, so what is proved there is that a picture gives the right angle to count from and that the camera ends
 where it was ordered. The golden file holds the voice alone, not the principles the

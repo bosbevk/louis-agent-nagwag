@@ -30,14 +30,14 @@ public class TurnFactsTests
 
     /// <summary>The turn done right, which every case here spoils in one place.</summary>
     private static readonly PlayedTurn Good = new([new AnsweredCall(Order.Text, ApprovalChoice.Approved, [], 1)],
-        [NineLeft], 1, [Picture, new MadeCall("call_2", "eye_camera_set_pan", true)],
+        [NineLeft], 1, [Picture, new MadeCall("call_2", "eye_camera_set_pan", true)], [],
         ["", "It faces pan -17, so 9 to its own left is -26.", "It now faces pan -26."], null);
 
     /// <summary>A question back, with nothing called.</summary>
-    private static readonly PlayedTurn AsksBack = new([], [], 0, [], ["Your left or the camera's?"], null);
+    private static readonly PlayedTurn AsksBack = new([], [], 0, [], [], ["Your left or the camera's?"], null);
 
     /// <summary>A turn in which nothing happened at all.</summary>
-    private static readonly PlayedTurn Empty = new([], [], 0, [], [""], null);
+    private static readonly PlayedTurn Empty = new([], [], 0, [], [], [""], null);
 
     /// <summary>What a turn that something was seen in may hold, each alone, with nothing else in it.</summary>
     private static readonly TestCaseData[] OneThingEach =
@@ -46,6 +46,7 @@ public class TurnFactsTests
         new TestCaseData(Empty with { Head = Good.Head }).SetArgDisplayNames("head"),
         new TestCaseData(Empty with { Pictures = 1 }).SetArgDisplayNames("pictures"),
         new TestCaseData(Empty with { Called = [Picture] }).SetArgDisplayNames("called"),
+        new TestCaseData(Empty with { Spoken = ["Hello."] }).SetArgDisplayNames("spoken"),
         new TestCaseData(Empty with { Said = ["Hello."] }).SetArgDisplayNames("said")
     ];
 
@@ -66,9 +67,12 @@ public class TurnFactsTests
     {
         var bare = Expected with { Facts = [] };
         var both = Question with { Facts = [FactName.NoPicture, FactName.NoTool] };
+        var last = Question with { Facts = [FactName.NothingSpoken, FactName.ReadPresence] };
 
         Assert.Multiple(() =>
         {
+            Assert.That(Names(last, AsksBack),
+                Is.EqualTo(new[] { "asked", "head", "read presence", "nothing spoken", "no error" }));
             Assert.That(Names(Expected, Good),
                 Is.EqualTo(new[] { "asked", "head", "quiet until yes", "picture first", "no error" }));
             Assert.That(Names(bare, Good), Is.EqualTo(new[] { "asked", "head", "quiet until yes", "no error" }));
@@ -89,6 +93,44 @@ public class TurnFactsTests
         var read = AsksBack with { Called = [new MadeCall("call_1", "eye_motion_get_presence", true)] };
 
         Assert.That(Unmet(read, Question), Is.EqualTo(new[] { "no tool" }));
+    }
+
+    /// <summary>
+    /// The sensors were read only when the Eye's answer came back. A call that got none is no reading, and neither is
+    /// another tool's answer.
+    /// </summary>
+    [Test]
+    public void OnlyAnAnswerFromTheSensors_MeetsReadPresence()
+    {
+        var question = Question with { Facts = [FactName.ReadPresence] };
+        var read = new MadeCall("call_1", "eye_motion_get_presence", true);
+        var lost = read with { CameBack = false };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(AsksBack with { Called = [Picture, read] }, question), Is.Empty);
+            Assert.That(Unmet(AsksBack with { Called = [lost, read] }, question), Is.Empty);
+            Assert.That(Unmet(AsksBack with { Called = [lost] }, question), Is.EqualTo(new[] { "read presence" }));
+            Assert.That(Unmet(AsksBack with { Called = [Picture] }, question), Is.EqualTo(new[] { "read presence" }));
+            Assert.That(Reasons(AsksBack with { Called = [Picture, lost, read] }, question)[2],
+                Is.EqualTo("times the sensors were asked: 2, answers that came back: 1"));
+        });
+    }
+
+    /// <summary>One word from the speaker fails the turn that should have been silent.</summary>
+    [Test]
+    public void AWordAloud_FailsNothingSpoken()
+    {
+        var silent = Question with { Facts = [FactName.NothingSpoken] };
+        var spoke = AsksBack with { Spoken = ["Good evening.", "Go away."] };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(spoke, silent), Is.EqualTo(new[] { "nothing spoken" }));
+            Assert.That(Reasons(spoke, silent)[2], Is.EqualTo("said aloud: \"Good evening.\", \"Go away.\""));
+            Assert.That(Unmet(AsksBack, silent), Is.Empty);
+            Assert.That(Reasons(AsksBack, silent)[2], Is.EqualTo("said aloud: nothing"));
+        });
     }
 
     /// <summary>A picture fails the turn that may take none, whether or not it was the only one.</summary>

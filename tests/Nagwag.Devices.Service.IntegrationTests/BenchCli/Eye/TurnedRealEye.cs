@@ -44,12 +44,10 @@ internal sealed class TurnedRealEye : IAsyncDisposable
     public IReadOnlyList<DeviceTool> Calls => [.. _calls];
 
     /// <summary>
-    /// Ends this Eye and answers at its address from then on. The Eye has noticed someone by then, so whoever has it
-    /// notice them again finds that done.
+    /// Ends this Eye and answers at its address from then on.
     /// </summary>
     public static async Task<TurnedRealEye> TakeOverAsync(PretendEye eye)
     {
-        await eye.NoticeSomeoneAsync();
         await eye.DisposeAsync();
 
         var taker = new TurnedRealEye(eye.Address.Port);

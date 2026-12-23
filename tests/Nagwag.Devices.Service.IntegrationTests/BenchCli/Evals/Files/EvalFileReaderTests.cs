@@ -3,6 +3,7 @@ using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Facts;
 using Nagwag.Bench.Testing.Evals.Files;
+using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Files;
@@ -21,6 +22,9 @@ public class EvalFileReaderTests
     /// <summary>A turn that asks nothing of anyone.</summary>
     private const string Question = """{"ask":"hello","calls":[],"head":[]}""";
 
+    /// <summary>What is said of a null where one of a list should be.</summary>
+    private const string NullHere = "There is a null here where something should stand.";
+
     /// <summary>
     /// Everything a file can say comes out as the same records a test would write in code, and its call is the very
     /// call the model makes.
@@ -35,14 +39,16 @@ public class EvalFileReaderTests
                  "facts":["picture first"]},
                 {"facesFirst":{"panDegrees":-8,"tiltDegrees":0},"ask":"say hello","head":[],"facts":["no picture"],
                  "calls":[{"call":{"tool":"audio_speak","arguments":{"text":"Hello."}},"answer":"rejected"}]}]},
-              {"id":"one-turn","facing":{"panDegrees":0,"tiltDegrees":0},"turns":[{{{Question}}}]}]}
+              {"id":"one-turn","scene":"nobody there","facing":{"panDegrees":0,"tiltDegrees":0},
+               "turns":[{{{Question}}}]}]}
             """);
 
-        Assert.That(file.Conversations.Select(kept => (kept.Id, kept.Repeats, kept.Facing)), Is.EqualTo(new[]
-        {
-            ("two-turns-2", 20, new AimAngles(-17, 3)),
-            ("one-turn", 10, AimAngles.Home)
-        }));
+        Assert.That(file.Conversations.Select(kept => (kept.Id, kept.Repeats, kept.Facing, kept.Scene)),
+            Is.EqualTo(new[]
+            {
+                ("two-turns-2", 20, new AimAngles(-17, 3), EyeScene.SomeoneNoticed),
+                ("one-turn", 10, AimAngles.Home, EyeScene.NobodyThere)
+            }));
         var (first, second) = (file.Conversations[0].Turns[0], file.Conversations[0].Turns[1]);
         Assert.Multiple(() =>
         {
@@ -67,7 +73,7 @@ public class EvalFileReaderTests
     /// </summary>
     [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":["picture frist"]}""",
         "$.conversations[0].turns[0].facts[0] (line 1): 'picture frist' isn't one of: asked, head, quiet until yes, " +
-        "picture first, no picture, no tool, no error.")]
+        "picture first, no picture, no tool, read presence, nothing spoken, no error.")]
     [TestCase("""{"ask":"hello","calls":[],"head":[],"fact":["no tool"]}""", "'fact'")]
     [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":["no tool"],"facts":[]}""", "'facts'")]
     [TestCase("""{"ask":"hello","calls":[]}""", "head")]
@@ -79,6 +85,11 @@ public class EvalFileReaderTests
     [TestCase("""
         {"ask":"hello","calls":[{"call":{"tool":"audio_speak","arguments":{"text":1.5}},"answer":"approved"}],"head":[]}
         """, "What a call is given is a whole number or words.")]
+    [TestCase("""
+        {"ask":"hello","calls":[{"call":{"tool":"camera_set_pan","arguments":{"degrees":null}},"answer":"approved"}],
+         "head":[]}
+        """, "What a call is given is a whole number or words.")]
+    [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":[null]}""", "$.conversations[0].turns[0].facts[0]")]
     public void ASlipInATurn_IsNamed(string turn, string why) =>
         Assert.That(() => EvalFileReader.Read(Holding($"[{turn}]")),
             Throws.TypeOf<EvalFileException>().With.Message.StartsWith("The eval file is wrong at $")
@@ -100,9 +111,28 @@ public class EvalFileReaderTests
         "$.conversations[0].turns[0].facts: 'picture first' can't go with 'no picture' or 'no tool'.")]
     [TestCase($$"""[{{Question}},{"ask":"hello","calls":[{{Order}}],"head":[],"facts":["no tool"]}]""",
         "$.conversations[0].turns[1].facts: 'no tool' can't go with an expected call.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["read presence","no tool"]}]""",
+        "$.conversations[0].turns[0].facts: 'read presence' can't go with 'no tool'.")]
+    [TestCase($"[{Question},null]", $"$.conversations[0].turns[1]: {NullHere}")]
+    [TestCase($$"""[{"ask":"hello","calls":[{{Order}},null],"head":[]}]""",
+        $"$.conversations[0].turns[0].calls[1]: {NullHere}")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[null]}]""", $"$.conversations[0].turns[0].head[0]: {NullHere}")]
     public void ATurnThatCantBeRight_IsNamed(string turns, string why) =>
         Assert.That(() => EvalFileReader.Read(Holding(turns)),
             Throws.TypeOf<EvalFileException>().With.Message.StartsWith($"The eval file is wrong at {why}"));
+
+    /// <summary>
+    /// A scene there isn't would leave the Eye in another one, so it is refused with the scenes there are.
+    /// </summary>
+    [Test]
+    public void ASceneThereIsnt_IsNamed()
+    {
+        var file = Holding($"[{Question}]").Replace("\"facing\"", "\"scene\":\"radar broken\",\"facing\"");
+
+        Assert.That(() => EvalFileReader.Read(file), Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
+            "The eval file is wrong at $.conversations[0].scene (line 1): 'radar broken' isn't one of: " +
+            "someone noticed, nobody there, radar down, answer lost."));
+    }
 
     /// <summary>
     /// A run's file is named for the id, so an id Windows could refuse as one is refused here, before anything is paid
@@ -139,6 +169,9 @@ public class EvalFileReaderTests
                 Throws.TypeOf<EvalFileException>().With.Message.StartsWith(
                     "The eval file is wrong at $.conversations: There is no conversation in it"));
             Assert.That(() => EvalFileReader.Read("null"), Throws.TypeOf<EvalFileException>());
+            Assert.That(() => EvalFileReader.Read($$"""{"conversations":[{{once}},null]}"""),
+                Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
+                    $"The eval file is wrong at $.conversations[1]: {NullHere}"));
         });
     }
 

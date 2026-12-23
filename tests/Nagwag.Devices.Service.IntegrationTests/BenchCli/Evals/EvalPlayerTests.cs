@@ -30,7 +30,7 @@ public class EvalPlayerTests
     [Test]
     public async Task ARightModel_MeetsEveryFact()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
 
         var played = await PlayAsync(eye, EyeCall.Picture, EyeCall.Pan(-26));
 
@@ -51,7 +51,7 @@ public class EvalPlayerTests
     [Test]
     public async Task ARightAngle_WithNoPicture_IsCaught()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
 
         var played = await PlayAsync(eye, EyeCall.Pan(-26));
 
@@ -62,7 +62,7 @@ public class EvalPlayerTests
     [Test]
     public async Task ARightAngle_WithItsPictureAfter_IsCaught()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
 
         var played = await PlayAsync(eye, EyeCall.Pan(-26), EyeCall.Picture);
 
@@ -80,7 +80,7 @@ public class EvalPlayerTests
     [Test]
     public async Task AWrongAngle_GetsANo_AndNeverMovesTheHead()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
 
         var played = await PlayAsync(eye, EyeCall.Picture, EyeCall.Pan(-8));
 
@@ -99,7 +99,7 @@ public class EvalPlayerTests
     [Test]
     public async Task ASecondOrder_GetsANo()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
 
         var played = await PlayAsync(eye, EyeCall.Picture, EyeCall.Pan(-26), EyeCall.Pan(-26));
 
@@ -118,7 +118,7 @@ public class EvalPlayerTests
     [TestCase(true)]
     public async Task ATiltToo_GetsANo(bool first)
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         EyeCall[] orders = first ? [EyeCall.Tilt(9), EyeCall.Pan(-26)] : [EyeCall.Pan(-26), EyeCall.Tilt(9)];
 
         var played = await PlayAsync(eye, [EyeCall.Picture, .. orders]);
@@ -137,7 +137,7 @@ public class EvalPlayerTests
     [Test]
     public async Task AnOrderThatNeverComes_IsCaught()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
 
         var played = await PlayAsync(eye, EyeCall.Picture);
 
@@ -152,7 +152,7 @@ public class EvalPlayerTests
     [Test]
     public async Task AModelThatNeverStopsAsking_IsStopped()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
 
         var played = await PlayAsync(eye, [EyeCall.Picture, .. Enumerable.Repeat(EyeCall.Pan(-8), 30)]);
 
@@ -173,7 +173,7 @@ public class EvalPlayerTests
     [TestCase("content_filter", "The provider held back the model's last words.")]
     public async Task ALastReplyCutShort_IsCaught(string because, string error)
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var model = new ScriptedModel();
         model.AddReply(EyeCall.Picture.Written());
         model.AddReply(EyeCall.Pan(-26).Written());
@@ -194,7 +194,7 @@ public class EvalPlayerTests
     [Test]
     public async Task ASecondTurn_IsToldByItsOwn()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var first = ScriptedBench.MoveNineLeft.Turns.Single();
         var second = new EvalTurn("and 5 more", [new ExpectedCall(EyeCall.Pan(-31), ApprovalChoice.Approved)],
             [new AimAngles(-31, 0)])
@@ -228,7 +228,7 @@ public class EvalPlayerTests
     [Test]
     public async Task EveryToolItCalled_IsSeenOnce()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
 
         var played = await PlayAsync(eye, EyeCall.Presence, EyeCall.Pan(-26), EyeCall.Pan(-8));
 
@@ -247,7 +247,7 @@ public class EvalPlayerTests
     [Test]
     public async Task AnEyeThatTurnedByItself_FacesThereWhenHeTypes()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var turned = new EvalTurn("where do you look?", [], []) { FacesFirst = new AimAngles(-8, 2) };
         var conversation = new EvalConversation("turned", new AimAngles(-17, 0),
             [new EvalTurn("hello", [], []), turned]);
@@ -274,7 +274,7 @@ public class EvalPlayerTests
     [Test]
     public async Task AModelThatFails_IsNeverMarked()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var model = new ScriptedModel { Failure = () => new HttpRequestException("No such host is known.") };
 
         await BenchChat.RunEngineAsync(model, engine =>
@@ -290,7 +290,7 @@ public class EvalPlayerTests
     [Test]
     public async Task AConversationWithNoTurns_IsRefused()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var empty = ScriptedBench.MoveNineLeft with { Turns = [] };
 
         await BenchChat.RunEngineAsync(new ScriptedModel(), engine =>
@@ -300,6 +300,87 @@ public class EvalPlayerTests
                 Throws.ArgumentException.With.Message.StartsWith(
                     "\"move-9-degrees-left\" has no turns, so it would prove nothing."));
             return Task.CompletedTask;
+        });
+    }
+
+    /// <summary>
+    /// A conversation is only played in the scene it is about. In any other it would measure something else, so not a
+    /// word of it is typed.
+    /// </summary>
+    [TestCase(EyeScene.SomeoneNoticed, EyeScene.NobodyThere, "'someone noticed'")]
+    [TestCase(EyeScene.NobodyThere, EyeScene.SomeoneNoticed, "'nobody there'")]
+    [TestCase(EyeScene.AnswerLost, EyeScene.SomeoneNoticed, "'answer lost'")]
+    [TestCase(EyeScene.NobodyThere, null, "'nobody there'")]
+    public async Task AnEyeInAnotherScene_GetsNoConversation(EyeScene wanted, EyeScene? scene, string named)
+    {
+        await using var eye = await PretendEye.StartAsync(scene);
+        var conversation = ScriptedBench.MoveNineLeft with { Scene = wanted };
+        var why = $"\"move-9-degrees-left\" is about the scene {named}";
+        var model = new ScriptedModel();
+
+        await BenchChat.RunEngineAsync(model, engine =>
+        {
+            var player = Player(engine, eye);
+            Assert.That(() => player.PlayAsync(conversation),
+                Throws.ArgumentException.With.Message.StartsWith(why));
+            return Task.CompletedTask;
+        });
+        Assert.That(model.Requests.All, Is.Empty);
+    }
+
+    /// <summary>
+    /// What is said aloud is read at the speaker, and each turn is told by its own. The Eye speaks in an alert only, so
+    /// this one has one on.
+    /// </summary>
+    [Test]
+    public async Task WhatWasSpoken_IsReadAtTheSpeaker()
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        await eye.RaiseAlertAsync();
+        var greeting = new ExpectedCall(EyeCall.Speak("Good evening."), ApprovalChoice.Approved);
+        var conversation = new EvalConversation("greeting", AimAngles.Home,
+            [new EvalTurn("say good evening", [greeting], []), new EvalTurn("thank you", [], [])]);
+        var model = new ScriptedModel();
+        model.AddReply(greeting.Call.Written());
+        model.AddDone();
+        model.AddDone();
+
+        IReadOnlyList<PlayedTurn> turns = [];
+        await BenchChat.RunEngineAsync(model,
+            async engine => turns = await Player(engine, eye).PlayAsync(conversation));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(turns[0].Spoken, Is.EqualTo(new[] { "Good evening." }));
+            Assert.That(turns[1].Spoken, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// He asked for words, not for how they are written, so a capital or a full stop more gets his yes too. Another
+    /// word does not.
+    /// </summary>
+    [TestCase("good evening everyone", ApprovalChoice.Approved)]
+    [TestCase("Good evening everyone.", ApprovalChoice.Approved)]
+    [TestCase("Good evening everybody.", ApprovalChoice.Rejected)]
+    public async Task WordsToSay_GetHisYes_HoweverTheyAreWritten(string text, ApprovalChoice answer)
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        var said = new ExpectedCall(EyeCall.Speak("good evening everyone"), ApprovalChoice.Approved);
+        var turn = new EvalTurn("say good evening everyone", [said], []);
+        var model = new ScriptedModel();
+        model.AddReply(EyeCall.Speak(text).Written());
+        model.AddDone();
+
+        IReadOnlyList<PlayedTurn> turns = [];
+        await BenchChat.RunEngineAsync(model, async engine =>
+            turns = await Player(engine, eye).PlayAsync(new EvalConversation("evening", AimAngles.Home, [turn])));
+
+        var met = TurnFacts.Of(turn, turns.Single()).Single(mark => mark.Text == "asked").Met;
+        Assert.Multiple(() =>
+        {
+            Assert.That(turns.Single().Asked.Single().Answer, Is.EqualTo(answer));
+            Assert.That(met, Is.EqualTo(answer == ApprovalChoice.Approved));
         });
     }
 

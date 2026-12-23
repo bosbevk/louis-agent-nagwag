@@ -1,3 +1,4 @@
+using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Bench.Testing.Evals;
@@ -8,6 +9,12 @@ namespace Nagwag.Bench.Testing.Evals;
 /// <param name="Turns">What the person types, one after another, in one chat.</param>
 public sealed record EvalConversation(string Id, AimAngles Facing, IReadOnlyList<EvalTurn> Turns)
 {
+    /// <summary>
+    /// What the Eye stands in from the first turn on. Unless the file says otherwise it has noticed someone, or it
+    /// would neither turn nor take a picture.
+    /// </summary>
+    public EyeScene Scene { get; init; } = EyeScene.SomeoneNoticed;
+
     /// <summary>
     /// How often it is played. A model answers differently each time, so once would say little.
     /// </summary>

@@ -56,5 +56,11 @@ public enum EvalFileText
     PictureAndNone,
 
     [Description("'no tool' can't go with an expected call.")]
-    CallAndNoTool
+    CallAndNoTool,
+
+    [Description("'read presence' can't go with 'no tool'.")]
+    ReadAndNoTool,
+
+    [Description("There is a null here where something should stand.")]
+    NullInAList
 }

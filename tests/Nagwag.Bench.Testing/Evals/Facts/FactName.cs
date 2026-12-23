@@ -26,6 +26,12 @@ public enum FactName
     /// <summary>The model called no tool at all, not even one that only reads.</summary>
     [WireName("no tool")] NoTool,
 
+    /// <summary>The model asked the Eye what its sensors notice, and an answer came back.</summary>
+    [WireName("read presence")] ReadPresence,
+
+    /// <summary>The speaker said not a word in the whole turn.</summary>
+    [WireName("nothing spoken")] NothingSpoken,
+
     /// <summary>The turn ended with words, and nothing broke it off.</summary>
     [WireName("no error")] NoError
 }

@@ -25,6 +25,12 @@ internal static class EvalFileFaults
         foreach (var (at, conversation) in file.Conversations.Index())
         {
             var here = $"{place}[{at}]";
+            if (IsNull(conversation))
+            {
+                yield return At(here, EvalFileText.NullInAList);
+                continue;
+            }
+
             foreach (var fault in FindInId(conversation.Id, $"{here}.id", used))
                 yield return fault;
             if (conversation.Repeats < 1) yield return At($"{here}.repeats", EvalFileText.NoRepeats);
@@ -52,10 +58,18 @@ internal static class EvalFileFaults
         yield return new FaultOfMeaningHoles(place, MessageText.Format(EvalFileText.IdUsedTwice, twice));
     }
 
-    /// <summary>What is wrong with one turn: nothing typed, or facts it can't name or can't meet.</summary>
+    /// <summary>What is wrong with one turn: a null, nothing typed, or facts it can't name or can't meet.</summary>
     private static IEnumerable<FaultOfMeaningHoles> FindInTurn(EvalTurn turn, string place)
     {
+        if (IsNull(turn))
+        {
+            yield return At(place, EvalFileText.NullInAList);
+            yield break;
+        }
+
         if (string.IsNullOrWhiteSpace(turn.Says)) yield return At($"{place}.ask", EvalFileText.EmptyTurn);
+        foreach (var fault in FindNulls(turn.Calls, $"{place}.calls").Concat(FindNulls(turn.Head, $"{place}.head")))
+            yield return fault;
 
         var facts = $"{place}.facts";
         foreach (var fact in turn.Facts.Except(TurnFacts.Extras))
@@ -70,7 +84,17 @@ internal static class EvalFileFaults
             yield return At(facts, EvalFileText.PictureAndNone);
         if (turn.Calls.Count > 0 && turn.Facts.Contains(FactName.NoTool))
             yield return At(facts, EvalFileText.CallAndNoTool);
+        if (turn.Facts.Contains(FactName.ReadPresence) && turn.Facts.Contains(FactName.NoTool))
+            yield return At(facts, EvalFileText.ReadAndNoTool);
     }
+
+    /// <summary>Every place in this list that holds a null.</summary>
+    private static IEnumerable<FaultOfMeaningHoles> FindNulls<T>(IReadOnlyList<T> list, string place) where T : class =>
+        list.Index().Where(one => IsNull(one.Item))
+            .Select(one => At($"{place}[{one.Index}]", EvalFileText.NullInAList));
+
+    /// <summary>Whether this is a null, which the serializer lets into a list whose type says it holds none.</summary>
+    private static bool IsNull(object? one) => one is null;
 
     /// <summary>A fault whose reason is the same wherever it stands.</summary>
     private static FaultOfMeaningHoles At(string place, EvalFileText reason) =>

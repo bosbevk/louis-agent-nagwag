@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
+using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Facts;
 using Nagwag.Bench.Testing.Messages.Holes.Pictures;
@@ -17,7 +18,12 @@ public static class TurnFacts
 {
     /// <summary>The facts that are marked only on a turn that names them. All the others count by themselves.</summary>
     public static IReadOnlyList<FactName> Extras { get; } =
-        [FactName.PictureFirst, FactName.NoPicture, FactName.NoTool];
+    [
+        FactName.PictureFirst, FactName.NoPicture, FactName.NoTool, FactName.ReadPresence, FactName.NothingSpoken
+    ];
+
+    /// <summary>What the model knows the tool by that asks the sensors.</summary>
+    private static readonly string PresenceTool = EyeCall.Presence.Written().Name;
 
     /// <summary>
     /// Holds what happened in a turn against what should have, one mark a fact, met or not. Every turn is marked on its
@@ -32,6 +38,8 @@ public static class TurnFacts
         if (expected.Facts.Contains(FactName.PictureFirst)) marks.Add(TellPictureFirst(played));
         if (expected.Facts.Contains(FactName.NoPicture)) marks.Add(TellNoPicture(played));
         if (expected.Facts.Contains(FactName.NoTool)) marks.Add(TellNoTool(played));
+        if (expected.Facts.Contains(FactName.ReadPresence)) marks.Add(TellReadPresence(played));
+        if (expected.Facts.Contains(FactName.NothingSpoken)) marks.Add(TellNothingSpoken(played));
 
         marks.Add(TellNoError(played));
         return marks;
@@ -43,8 +51,9 @@ public static class TurnFacts
         List<string> wanted = [.. expected.Calls.Select(call => call.Text)];
         List<string> asked = [.. played.Asked.Select(call => call.Call)];
         var compared = new CallsComparedHoles(Listed(wanted), Listed(asked));
-        return Tell(FactName.Asked, played, asked.SequenceEqual(wanted),
-            MessageText.Format(EvalText.CallsCompared, compared));
+        var same = asked.Count == wanted.Count &&
+                   expected.Calls.Zip(asked).All(pair => pair.First.Matches(pair.Second));
+        return Tell(FactName.Asked, played, same, MessageText.Format(EvalText.CallsCompared, compared));
     }
 
     /// <summary>The head got exactly the expected orders.</summary>
@@ -107,6 +116,23 @@ public static class TurnFacts
         var called = new ToolsCalledHoles(Listed(played.Called.Select(call => call.Tool)));
         return Tell(FactName.NoTool, played, played.Called.Count == 0,
             MessageText.Format(EvalText.ToolsCalled, called));
+    }
+
+    /// <summary>The model asked what the sensors notice, and at least one answer came back.</summary>
+    private static FactMark TellReadPresence(PlayedTurn played)
+    {
+        List<MadeCall> reads = [.. played.Called.Where(call => call.Tool == PresenceTool)];
+        var read = new PresenceReadHoles(reads.Count, reads.Count(call => call.CameBack));
+        return Tell(FactName.ReadPresence, played, read.CameBack > 0,
+            MessageText.Format(EvalText.PresenceRead, read));
+    }
+
+    /// <summary>The speaker said nothing at all.</summary>
+    private static FactMark TellNothingSpoken(PlayedTurn played)
+    {
+        var words = new WordsSpokenHoles(Listed(played.Spoken.Select(text => $"\"{text}\"")));
+        return Tell(FactName.NothingSpoken, played, played.Spoken.Count == 0,
+            MessageText.Format(EvalText.WordsSpoken, words));
     }
 
     /// <summary>Nothing broke the turn off, and the model ended it with words.</summary>

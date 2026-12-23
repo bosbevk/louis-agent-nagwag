@@ -139,7 +139,8 @@ public class TypedRunTests
     {
         await using var model = await StandInModel.StartAsync();
         model.AddCalls(EyeCall.Pan(5));
-        var eye = await PretendEye.StartAsync();
+        // It has noticed someone by the time it goes, so the run, which has it notice them, finds that done.
+        var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         await using var other = await TurnedRealEye.TakeOverAsync(eye);
         using var settings = await KeepAsync(eye, model);
 

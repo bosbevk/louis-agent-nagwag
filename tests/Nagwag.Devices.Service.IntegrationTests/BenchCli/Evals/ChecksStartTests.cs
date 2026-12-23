@@ -54,7 +54,7 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- typed"));
             Assert.That(written, Does.Contain("spent $0.02").And.Contain("spent $0.10"));
             Assert.That(written, Does.Contain("costs a little"));
-            Assert.That(written, Does.Contain("  move-9-degrees-left").And.Contain("  draai-9-grade-na-links"));
+            Assert.That(written, Does.Contain("  move-9-degrees-left").And.Contain("  notice-with-the-radar-down"));
             Assert.That(written, Does.Not.Contain("About to"));
         });
     }
@@ -143,11 +143,11 @@ public class ChecksStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("Conversations: 13. Plays: 150."));
+            Assert.That(written, Does.Contain("Conversations: 20. Plays: 220."));
             Assert.That(written, Does.Contain("once it has spent $0.10, about R2.00."));
             Assert.That(written, Does.Contain("move-9-degrees-left: not measured"));
-            Assert.That(written, Does.Contain("draai-9-grade-na-links: not measured"));
-            Assert.That(written, Does.Contain("Measured: 0 of 150 plays."));
+            Assert.That(written, Does.Contain("notice-with-the-radar-down: not measured"));
+            Assert.That(written, Does.Contain("Measured: 0 of 220 plays."));
         });
         await AssertTheKeyIsNowhereAsync(settings, written);
     }

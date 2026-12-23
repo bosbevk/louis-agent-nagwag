@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Nagwag.Bench.Testing.Evals.Facts;
 using Nagwag.Bench.Testing.Evals.Files.Converters;
+using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Tools;
 
 namespace Nagwag.Bench.Testing.Evals.Files;
@@ -15,7 +16,7 @@ internal static class EvalJson
 {
     /// <summary>
     /// The one set of options for an eval file: a name it doesn't know, one it misses, one written twice and a null are
-    /// each refused.
+    /// each refused. A null among the things of a list gets past them, and <see cref="EvalFileFaults"/> finds it.
     /// </summary>
     public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web)
     {
@@ -24,6 +25,7 @@ internal static class EvalJson
             new WireNameConverter<FactName>(),
             new WireNameConverter<DeviceTool>(),
             new WireNameConverter<ApprovalChoice>(),
+            new WireNameConverter<EyeScene>(),
             new ArgumentConverter()
         },
         AllowDuplicateProperties = false,

@@ -113,7 +113,8 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
 
     /// <summary>
     /// The host, on a person's own settings but for these: an empty folder to work in, the evals' own logs, what the
-    /// spending limit and the cost in rand need, and the address of this Eye in place of any other.
+    /// spending limit and the cost in rand need, the address of this Eye in place of any other, and short waits for one
+    /// that never answers a turn.
     /// </summary>
     private IHost Build(string workspace, PretendEye eye)
     {
@@ -129,6 +130,8 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
                 eye.Address.ToString()
         };
         builder.Configuration.AddInMemoryCollection(forARun);
+        // Any other Eye is waited for as long as the terminal waits, so what is measured is what a person gets.
+        if (eye.Scene == EyeScene.AnswerLost) builder.Configuration.AddInMemoryCollection(ShortWaits.Settings);
 
         builder.AddLouisAgent(agent =>
         {

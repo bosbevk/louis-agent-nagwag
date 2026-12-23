@@ -231,8 +231,10 @@ Remove-Item Env:Agent__LogContent
 ## Check how often it gets an order right
 
 One try says little, since a model answers differently each time. An eval plays the same conversation several times and
-counts how often it went right. There are thirteen conversations, such as `move 9 degrees left` with a pretend Eye
-facing pan -17, where the model should order pan -26. It asks the real model, so each run costs a little money.
+counts how often it went right. There are twenty conversations, 220 plays in all, such as `move 9 degrees left` with a
+pretend Eye facing pan -17, where the model should order pan -26. In most of them the Eye has just noticed someone, and
+some have it in another scene: nobody there, its radar broken, or a turn whose answer gets lost. It asks the real model,
+so each run costs a little money.
 
 First keep your key and the Eye's hash, as above, since the eval uses both. Close any pretend Eye and any tunnel to the
 Pi, because the eval starts its own Eye on port 5100. Then, at the repository's root, build once:

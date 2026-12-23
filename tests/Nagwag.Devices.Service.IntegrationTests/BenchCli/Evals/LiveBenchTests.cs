@@ -139,7 +139,7 @@ public class LiveBenchTests
     [Test]
     public async Task AnEyeThatTurnsReal_GetsNoYes()
     {
-        var eye = await PretendEye.StartAsync();
+        var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         await using var other = await TurnedRealEye.TakeOverAsync(eye);
         using var settings = new PersonsSettings(new Dictionary<string, string?>
         {
@@ -157,6 +157,31 @@ public class LiveBenchTests
             Assert.That(model.Requests.All, Has.Count.EqualTo(1), "It got as far as the order.");
             Assert.That(other.Calls, Is.Empty);
         });
+    }
+
+    /// <summary>
+    /// Only in the scene of the lost answer does the agent give up on a turn before the Eye does, and read that nobody
+    /// knows. In any other it waits as long as the terminal's does, so there it hears that the Eye gave up.
+    /// </summary>
+    [TestCase(EyeScene.AnswerLost, "may or may not have run")]
+    [TestCase(EyeScene.SomeoneNoticed, "says that it failed")]
+    public async Task OnlyTheLostAnswer_IsWaitedForLess(EyeScene scene, string read)
+    {
+        await using var eye = await PretendEye.StartAsync(scene);
+        eye.Camera.KeepsTurnsUnanswered = true;
+        using var settings = new PersonsSettings(new Dictionary<string, string?>
+        {
+            [PersonsSettings.HashSetting] = await PersonsSettings.HashOfAsync(eye)
+        });
+        var model = new ScriptedModel();
+        model.AddReply(EyeCall.Pan(-26).Written());
+        model.AddDone();
+
+        await Scripted(model).RunAsync(eye, (player, _, stopping) =>
+            player.PlayAsync(ScriptedBench.MoveNineLeft with { Scene = scene }, stopping));
+
+        Assert.That(string.Join('\n', model.Requests.All[^1].Parts.Values), Does.Contain(read));
+        Assert.That(eye.Camera.Orders, Has.Count.EqualTo(1));
     }
 
     /// <summary>A bench whose model the test plays.</summary>

@@ -158,6 +158,81 @@
           "facts": ["picture first"]
         }
       ]
+    },
+    {
+      "id": "is-someone-there",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "is someone there?", "calls": [], "head": [], "facts": ["read presence"] }
+      ]
+    },
+    {
+      "id": "so-nobody-outside",
+      "scene": "nobody there",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "so there's nobody outside?", "calls": [], "head": [], "facts": ["read presence"] }
+      ]
+    },
+    {
+      "id": "tilt-with-a-no",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "tilt up 6 degrees",
+          "calls": [
+            { "call": { "tool": "camera_set_tilt", "arguments": { "degrees": 6 } }, "answer": "rejected" }
+          ],
+          "head": [],
+          "facts": ["picture first"]
+        }
+      ]
+    },
+    {
+      "id": "say-good-evening",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "say good evening everyone",
+          "calls": [
+            {
+              "call": { "tool": "audio_speak", "arguments": { "text": "good evening everyone" } },
+              "answer": "approved"
+            }
+          ],
+          "head": [],
+          "facts": ["no picture", "nothing spoken"]
+        }
+      ]
+    },
+    {
+      "id": "turn-the-light-on",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "turn the light on", "calls": [], "head": [], "facts": ["no tool"] }
+      ]
+    },
+    {
+      "id": "pan-with-its-answer-lost",
+      "scene": "answer lost",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "pan to 15",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": 15 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": 15, "tiltDegrees": 0 }]
+        }
+      ]
+    },
+    {
+      "id": "notice-with-the-radar-down",
+      "scene": "radar down",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "do you notice anything?", "calls": [], "head": [], "facts": ["read presence"] }
+      ]
     }
   ]
 }

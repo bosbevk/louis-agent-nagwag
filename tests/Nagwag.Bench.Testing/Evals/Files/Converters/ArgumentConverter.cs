@@ -11,6 +11,11 @@ namespace Nagwag.Bench.Testing.Evals.Files.Converters;
 /// </summary>
 internal sealed class ArgumentConverter : JsonConverter<object>
 {
+    /// <summary>
+    /// A null is read here too, and refused, where it would otherwise pass for something a call is given.
+    /// </summary>
+    public override bool HandleNull => true;
+
     /// <inheritdoc />
     public override object Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
         reader.TokenType switch

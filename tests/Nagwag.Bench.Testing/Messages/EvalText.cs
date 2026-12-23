@@ -46,6 +46,14 @@ public enum EvalText
     [Holes(typeof(ToolsCalledHoles))]
     ToolsCalled,
 
+    [Description("times the sensors were asked: {Asked}, answers that came back: {CameBack}")]
+    [Holes(typeof(PresenceReadHoles))]
+    PresenceRead,
+
+    [Description("said aloud: {Words}")]
+    [Holes(typeof(WordsSpokenHoles))]
+    WordsSpoken,
+
     [Description("it ended with \"{Words}\"")]
     [Holes(typeof(EndedWithHoles))]
     EndedWith,
@@ -71,6 +79,14 @@ public enum EvalText
     [Description("\"{Conversation}\" has no turns, so it would prove nothing.")]
     [Holes(typeof(NoTurnsHoles))]
     NoTurns,
+
+    [Description("""
+        "{Conversation}" is about the scene '{Wanted}', and this Eye was started in another: {Scene}.
+        """)]
+    [Holes(typeof(AnotherSceneHoles))]
+    AnotherScene,
+
+    [Description("none")] NoScene,
 
     [Description("The answer to {Call} wasn't taken: {Status}.")]
     [Holes(typeof(AnswerNotTakenHoles))]

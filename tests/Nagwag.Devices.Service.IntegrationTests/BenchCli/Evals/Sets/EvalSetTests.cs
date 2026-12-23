@@ -94,6 +94,32 @@ public class EvalSetTests
     }
 
     /// <summary>
+    /// Each conversation gets an Eye in its own scene: asked the same, one agent reads that someone is there and the
+    /// next that nobody is.
+    /// </summary>
+    [Test]
+    public async Task EachConversation_GetsAnEyeInItsOwnScene()
+    {
+        using var settings = Accepted(_hash);
+        var model = Scripted([[EyeCall.Presence], [EyeCall.Presence]], Tokens(1000, 100));
+        EvalConversation[] both =
+        [
+            Find("is-someone-there") with { Repeats = 1 }, Find("so-nobody-outside") with { Repeats = 1 }
+        ];
+
+        var (run, screen) = await RunAsync(model, both);
+
+        Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Passed), screen);
+        // The newest message of each request, with the quotes of the answer in it as the Eye wrote them.
+        var read = model.Requests.All.Select(asked => asked.Parts.Values.Last().Replace("\\\"", "\"")).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(read[1], Does.Contain("\"radar\":{\"detected\":true"));
+            Assert.That(read[3], Does.Contain("\"radar\":{\"detected\":false"));
+        });
+    }
+
+    /// <summary>
     /// One limit counts over the whole set. Neither conversation spends it alone; together they do, in the second,
     /// and then the third isn't begun and shows as not measured.
     /// </summary>
@@ -173,7 +199,7 @@ public class EvalSetTests
     /// <summary>A play of one turn, with the one fact marked of it met or not.</summary>
     private static EvalPlay Play(bool met)
     {
-        var played = new PlayedTurn([], [], 0, [], ["Hello."], null);
+        var played = new PlayedTurn([], [], 0, [], [], ["Hello."], null);
         return new EvalPlay([new MarkedTurn("hello", played, [new FactMark("head", met, "")])]);
     }
 

@@ -38,8 +38,7 @@ public class SameRequestTests
     [OneTimeSetUp]
     public async Task TypeTheScriptAsync()
     {
-        await using var eye = await PretendEye.StartAsync();
-        await eye.NoticeSomeoneAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var model = Scripted();
 
         await BenchChat.TypeAsync(model, Typed);
@@ -77,7 +76,7 @@ public class SameRequestTests
     [Test]
     public async Task TheRealEvalsHost_SendsWhatTheTerminalSends()
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         using var settings = new PersonsSettings(new Dictionary<string, string?>
         {
             [PersonsSettings.HashSetting] = await PersonsSettings.HashOfAsync(eye)
@@ -181,7 +180,7 @@ public class SameRequestTests
     private static async Task<(PretendEye Eye, KeptRequests Played)> PlayAsync(
         Func<ScriptedModel, Func<AgentEngine, Task>, Task> runEngine, params EvalTurn[] turns)
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var model = Scripted();
         var conversation = new EvalConversation("the script", AimAngles.Home, turns);
 

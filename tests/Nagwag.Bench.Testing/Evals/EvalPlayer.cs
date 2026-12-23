@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using LouisAgent.Core.Agent;
 using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
@@ -25,9 +26,9 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
     private const int MostAnswers = 10;
 
     /// <summary>
-    /// Has the Eye notice someone, faces its camera where the conversation starts, and plays every turn in one new
-    /// chat. Gives back what happened in each. When the model or the chat fails, that goes to the caller and there is
-    /// no play, since it says nothing about how well the model does the job.
+    /// Faces the Eye's camera where the conversation starts, plays every turn in one new chat, and gives back what
+    /// happened in each. When the Eye stands in another scene than the conversation's, or the model or the chat fails,
+    /// that goes to the caller and there is no play, since it says nothing about how well the model does the job.
     /// </summary>
     public async Task<IReadOnlyList<PlayedTurn>> PlayAsync(EvalConversation conversation,
         CancellationToken cancellationToken = default)
@@ -38,7 +39,13 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
             throw new ArgumentException(MessageText.Format(EvalText.NoTurns, noTurns), nameof(conversation));
         }
 
-        await eye.NoticeSomeoneAsync();
+        if (eye.Scene != conversation.Scene)
+        {
+            var another = new AnotherSceneHoles(conversation.Id, conversation.Scene.Wire(),
+                eye.Scene?.Wire() ?? MessageText.Format(EvalText.NoScene));
+            throw new ArgumentException(MessageText.Format(EvalText.AnotherScene, another), nameof(conversation));
+        }
+
         await eye.Camera.FaceAsync(conversation.Facing);
 
         var chat = engine.StartConversation();
@@ -57,7 +64,8 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
         if (turn.FacesFirst is { } aim) await eye.Camera.FaceAsync(aim);
 
         // Only what comes after these is this turn's own.
-        var (ordersBefore, picturesBefore) = (eye.Camera.Orders.Count, eye.Camera.Taken.Count);
+        var (ordersBefore, picturesBefore, spokenBefore) =
+            (eye.Camera.Orders.Count, eye.Camera.Taken.Count, eye.Speaker.Said.Count);
         var expected = new Queue<ExpectedCall>(turn.Calls);
         List<AnsweredCall> asked = [];
         List<MadeCall> called = [];
@@ -80,8 +88,10 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
             (waiting, end) = await ReadAsync(engine.StreamAnswersAsync(chat, cancellationToken), called, said);
         }
 
+        List<string> spoken = [.. eye.Speaker.Said.Skip(spokenBefore).Select(utterance => utterance.Text)];
         return new PlayedTurn(asked, [.. eye.Camera.Orders.Skip(ordersBefore)],
-            eye.Camera.Taken.Count - picturesBefore, called, said, TellBadEnd(waiting.Count > 0, asked.Count, end));
+            eye.Camera.Taken.Count - picturesBefore, called, spoken, said,
+            TellBadEnd(waiting.Count > 0, asked.Count, end));
     }
 
     /// <summary>
@@ -103,7 +113,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
     /// <summary>The answer the conversation has for the call it expects next, and a no to any other call.</summary>
     private static ApprovalChoice AnswerTo(AskedCall call, Queue<ExpectedCall> expected)
     {
-        if (!expected.TryPeek(out var next) || next.Text != call.Call) return ApprovalChoice.Rejected;
+        if (!expected.TryPeek(out var next) || !next.Matches(call.Call)) return ApprovalChoice.Rejected;
 
         return expected.Dequeue().Answer;
     }
