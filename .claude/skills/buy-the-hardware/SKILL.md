@@ -9,13 +9,14 @@ Check South African parts, availability and delivered cost. Record the result in
 
 1. Louis buys. Never place an order or request credentials.
 2. Keep unknown price, availability and compatibility explicit.
-3. **A part is bought only from a South African shop whose site is on a `.co.za` or `.net.za` domain, or Takealot, or
-   RS South Africa** ([decision record 0001][n0001]; Louis, 2026-12-20: "no RS only .co.za domains", "no DigiKey";
-   2026-12-21: ".net.za is fine", "takealot is also fine I see they have", "we can also look for parts at za.rs", and
-   "yes to both, finish unattended"). RS South Africa (za.rs-online.com) is allowed by name, only for a part that ships
-   from stock in South Africa; the 2026-12-20 "no RS" is replaced. DigiKey South Africa (digikey.co.za) stays out: a
-   `.co.za` site that ships from overseas is out, since the domain alone isn't enough and where the shop ships from
-   counts too. A part no such shop stocks is missing, and the design changes before anything is priced.
+3. **A part is bought only from a South African shop whose site is on a `.co.za`, `.net.za` or `.org.za` domain, or
+   Takealot, or RS South Africa** ([decision record 0001][n0001]; Louis, 2026-12-20: "no RS only .co.za domains",
+   "no DigiKey"; 2026-12-21: ".net.za is fine", "takealot is also fine I see they have", "we can also look for parts at
+   za.rs", and "yes to both, finish unattended"; 2026-12-23: "Allow every .org.za shop"). RS South Africa
+   (za.rs-online.com) is allowed by name, only for a part that ships from stock in South Africa; the 2026-12-20 "no RS"
+   is replaced. DigiKey South Africa (digikey.co.za) stays out: a site that ships from overseas is out on any domain,
+   since the domain alone isn't enough and where the shop ships from counts too. A part no such shop stocks is missing,
+   and the design changes before anything is priced.
 4. A price or a stock count taken from a search engine's copy or summary of a page, not read on the shop's own site
    that day, is marked "confirm live".
 
@@ -30,10 +31,10 @@ Check South African parts, availability and delivered cost. Record the result in
 
 ## The shops, and how each can be read
 
-What the engineers found from 2026-12-20 to 2026-12-22. A shop's site changes, so try it again and write
-down what you saw today. Check a shop's domain against the rule above before its stock counts: the domain is `.co.za` or
-`.net.za`, or it is Takealot or RS South Africa, or the shop is out. Check the shop's December closing dates and its order cut-off too, and put them on the list beside it, since
-they decide when a part ships.
+What the engineers found from 2026-12-20 to 2026-12-23. A shop's site changes, so try it again and write
+down what you saw today. Check a shop's domain against the rule above before its stock counts: the domain is `.co.za`,
+`.net.za` or `.org.za`, or it is Takealot or RS South Africa, or the shop is out. Check the shop's December closing
+dates and its order cut-off too, and put them on the list beside it, since they decide when a part ships.
 
 | Shop | How it can be read |
 |---|---|
@@ -51,9 +52,9 @@ they decide when a part ships.
 | Leroy Merlin South Africa (leroymerlin.co.za) | For felt, foam and tape. Its `/search` returned 404 on 2026-12-22, and its home page links searches as `/catalogsearch/result/?q=`, which answered 403 that day, so try that one again |
 | ACDC (acdc.co.za) | Search opened, product pages answered 403. Prices there were ex VAT |
 | MiRO (www.miro.co.za) | Search opened, but price and stock are hidden from guests |
-| Micro Robotics (robotics.org.za) | Not a `.co.za` or `.net.za` domain, so out under [decision record 0001][n0001]. It also answered 403 |
+| Micro Robotics (robotics.org.za) | Allowed by its `.org.za` domain, for a part that ships from stock in South Africa. Its site answered 403 on 2026-12-21 and again on 2026-12-23, so it is unread. Leave its price and stock for Louis to read |
 | RoboFactory | Its search opened. The evidence names no domain for it, so check the domain against the rule before its stock counts |
-| Leobot (leobot.net) | Neither `.co.za` nor `.net.za`, so out, however good the stock |
+| Leobot (leobot.net) | Not on `.co.za`, `.net.za` or `.org.za`, so out, however good the stock |
 | Takealot (takealot.com) | Allowed by name, though its domain is neither (Louis, 2026-12-21: "takealot is also fine I see they have"). A plain page fetch can come back empty. Read the price, the stock and the warehouse where they can be read. If a read is refused, stop there and leave them marked for Louis to read, never another way round. One page can mix a local and an overseas offer, and each offer's delivery estimate tells them apart, so take the offer that says "In stock" with a local centre (CPT, JHB or DBN). "Ships in 14 - 16 work days from global seller" is from overseas and out. "Ships in 4 - 6 work days" names no warehouse, so it is not proof of local stock |
 | RS South Africa (za.rs-online.com) | Allowed by name (Louis, 2026-12-21: "we can also look for parts at za.rs"), only for a part that ships from stock in South Africa, read on the listing. It shows a price without VAT and one with it, so take the one with VAT, and add VAT only where just the price without it can be read (Communica's search prices leave it out). A listing on back order is not stock. Its delivery page, read on 2026-12-21: delivery is R130 without VAT on online orders under R1,500 without VAT, "next working day" means stock here, and "4 to 6 working days" means an item not held locally, so no pick. Guest checkout by card is from a search engine's copy, so "confirm live". It refused our reading of a product page with 403 that day. On 2026-12-22 its home page opened and showed closing dates, while product pages still answered 403 |
 | Social Media Guru (www.socialmediaguru.co.za) | A product page opened on 2026-12-22 with price, "In stock" and delivery, but no stock count and no shipping origin. Its stock comes from suppliers, so ask whether the item ships from inside South Africa before it counts |

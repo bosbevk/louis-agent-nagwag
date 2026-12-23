@@ -11,6 +11,7 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | Shipping is missing | Separate unknown costs | assume free delivery |
 | DigiKey South Africa has the part | Call it missing: the site is `.co.za` but ships from overseas, and DigiKey stays out even though RS is allowed | put it on the list |
 | A part is on make.net.za, which ships from Durban | Count the shop, since `.net.za` is allowed, and check its closing dates and order cut-off | call it out for its domain alone |
+| A part is on robotics.org.za, and its site answers 403 | Count the shop, since `.org.za` is allowed, only for a part that ships from stock in South Africa, say the site is unread, and leave price and stock for Louis to read | call it out for its domain alone, or price it from a search copy |
 | A part is on Takealot from a seller abroad | Call it out unless the listing says it ships from stock in South Africa | count it for the site alone |
 | A price, or a stock count, came from a search engine's copy or summary | Mark it "confirm live" | quote it as read that day |
 | A listing says 120 degrees in its title and 100 in its description | Name every rating and size from the worst, and mark the part not confirmed | quote the better figure |
