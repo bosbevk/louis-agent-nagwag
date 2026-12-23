@@ -214,7 +214,7 @@
         "kind": "class",
         "members": [
           "+Freeze(), JamAt(degrees), StartLateBy(delay)",
-          "+LandOffBy(degrees), Wander(degrees)",
+          "+LandOffBy(degrees), DriftBy(degrees), Wander(degrees)",
           "+StickWireAt(volts), MisreadOnceAs(degrees)",
           "+FailReads(), FailWrites(), FailPulses(), Mend()",
           "+HangRead(), HangWrite(): HungCall",

@@ -75,6 +75,11 @@ public sealed record MotorCalibration
     public double DegreesAt(PulseWidth pulse) =>
         DegreesBetween(First.Pulse.Microseconds, Second.Pulse.Microseconds, pulse.Microseconds);
 
+    /// <summary>How many degrees the head turns when the pulse changes by this many microseconds, either way.</summary>
+    public double DegreesOf(double microseconds) =>
+        Math.Abs(microseconds * (Second.Degrees - First.Degrees) /
+                 (Second.Pulse.Microseconds - First.Pulse.Microseconds));
+
     /// <summary>The volts the angle wire gives with the head this many degrees from home.</summary>
     public double VoltsAt(double degreesFromHome) => ValueBetween(First.Volts, Second.Volts, degreesFromHome);
 

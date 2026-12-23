@@ -1,0 +1,252 @@
+using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Motors;
+using Nagwag.Devices.Drivers.Motors.Notes;
+using Nagwag.Devices.Emulators.Head;
+
+namespace Nagwag.Devices.Drivers.Tests.Motors.Notes;
+
+/// <summary>
+/// Each turn of the head leaves one note of how it ended, and a journal that goes wrong changes nothing the head does.
+/// </summary>
+public sealed class HeadNotesTests
+{
+    private CancellationTokenSource _givingUp = null!;
+    private HeadRig _rig = null!;
+    private HungCall? _hung;
+
+    /// <summary>A head at rest, facing home, and a caller who may give up.</summary>
+    [SetUp]
+    public void FitTheHead()
+    {
+        _givingUp = new CancellationTokenSource();
+        _rig = new HeadRig(AimAngles.Home);
+        _hung = null;
+    }
+
+    /// <summary>Lets go of a call that still hangs, of the head and of its caller.</summary>
+    [TearDown]
+    public async Task LetTheHeadGo()
+    {
+        _hung?.LetGo();
+        await _rig.DisposeAsync();
+        _givingUp.Dispose();
+    }
+
+    /// <summary>
+    /// However a turn ends, it leaves one note, with a code of that ending's own and a time in UTC. Every code is
+    /// tried.
+    /// </summary>
+    [Test]
+    public async Task EachMove_WritesOneNote([Values] HeadFinding ending)
+    {
+        // A board two hours ahead of UTC, or a local time would pass for one in UTC.
+        _rig.Clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("ahead", TimeSpan.FromHours(2), null, null));
+        await _rig.StartAsync();
+        Assert.That(_rig.Journal.Notes, Is.Empty, "before any turn");
+
+        var turn = await PlayAsync(ending);
+        await EndAsync(turn);
+
+        Assert.That(_rig.Journal.Notes.Select(note => note.Finding), Is.EqualTo(new[] { ending }));
+        var written = _rig.Journal.Notes[0];
+        Assert.That(written.Asked, Is.EqualTo(new AimAngles(30, 10)));
+        Assert.That(written.EndedUtc, Is.EqualTo(_rig.Clock.GetUtcNow()));
+        Assert.That(written.EndedUtc.Offset, Is.EqualTo(TimeSpan.Zero));
+    }
+
+    /// <summary>
+    /// The note of a turn says what was asked, how long the turn took from the pass that took it, and for each motor
+    /// where it stood still and how often it was trimmed.
+    /// </summary>
+    [Test]
+    public async Task ALandedMovesNote_SaysWhereEachMotorSettled_AndWhatItTook()
+    {
+        await _rig.StartAsync();
+        _rig.Pan.LandOffBy(-0.8);
+
+        Assert.That(await _rig.TurnAsync(30, 10), Is.Null);
+
+        // Two passes to turn and four to stand still, then one to follow its trim and four to stand still again.
+        var note = _rig.Journal.Notes.Single();
+        Assert.That(note.Took, Is.EqualTo(TimeSpan.FromMilliseconds(550)));
+        Assert.That(note.Pan.SettledVolts, Is.EqualTo(2.2).Within(0.001));
+        Assert.That(note.Pan.SettledDegrees, Is.EqualTo(30).Within(0.001));
+        Assert.That(note.Pan.Trims, Is.EqualTo(1));
+        Assert.That(note.Tilt.SettledVolts, Is.EqualTo(1.833).Within(0.001));
+        Assert.That(note.Tilt.SettledDegrees, Is.EqualTo(10).Within(0.001));
+        Assert.That(note.Tilt.Trims, Is.Zero);
+    }
+
+    /// <summary>
+    /// A turn that ends with the position lost says no angle, since nobody knows one, and the trims it had. A turn
+    /// after it counts its own trims from none.
+    /// </summary>
+    [Test]
+    public async Task ALostMovesNote_SaysNoAngle_AndTheNextCountsItsOwnTrims()
+    {
+        await _rig.StartAsync();
+        _rig.Pan.LandOffBy(-0.8);
+        var turn = _rig.AimAsync(30, 10);
+        await _rig.PassUntilSentAsync((3, 2));
+        _rig.Tilt.FailReads();
+
+        Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.PositionLost));
+        var lost = _rig.Journal.Notes.Single();
+        Assert.That(lost.Pan, Is.EqualTo(new HeadNote.Motor(null, null, 1)));
+        Assert.That(lost.Tilt, Is.EqualTo(new HeadNote.Motor(null, null, 0)));
+
+        foreach (var servo in new[] { _rig.Pan, _rig.Tilt }) servo.Mend();
+        await _rig.PassAsync(HeadRig.PassesToSettle + 2);
+        _rig.WaitForReason(null);
+        Assert.That(await _rig.TurnAsync(0, 0), Is.Null);
+        Assert.That(_rig.Journal.Notes[1].Pan.Trims, Is.Zero);
+    }
+
+    /// <summary>
+    /// An aim that never got its turn leaves no note: one past the reach, and one given up on while it waited.
+    /// </summary>
+    [Test]
+    public async Task AnAimThatNeverGotItsTurn_LeavesNoNote()
+    {
+        await _rig.StartAsync();
+        Assert.That(() => _rig.AimAsync(36, 0), Throws.InstanceOf<ArgumentOutOfRangeException>());
+
+        var first = _rig.AimAsync(30, 10);
+        var waiting = _rig.AimAsync(-30, -10, _givingUp.Token);
+        await _givingUp.CancelAsync();
+        Assert.That(() => waiting.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
+
+        Assert.That(await _rig.FinishTurnAsync(first), Is.Null);
+        Assert.That(_rig.Journal.Notes.Select(note => note.Asked), Is.EqualTo(new[] { new AimAngles(30, 10) }));
+    }
+
+    /// <summary>
+    /// With a journal that throws at every note, a turn that lands, one given up on and one whose pulse can't be sent
+    /// each end as they do with one that works.
+    /// </summary>
+    [Test]
+    public async Task AJournalThatThrows_ChangesNothingTheHeadDoes()
+    {
+        await using var other = new HeadRig(AimAngles.Home);
+        other.Journal.Break();
+
+        var working = await PlayThreeTurnsAsync(_rig);
+        var throwing = await PlayThreeTurnsAsync(other);
+
+        Assert.That(throwing, Is.EqualTo(working));
+        Assert.That(other.Journal.Notes, Has.Count.EqualTo(5), "what the journal was sent");
+    }
+
+    /// <summary>
+    /// While a journal holds the note of one turn, the loop goes on and the next aim lands. Only the caller of the turn
+    /// it is told of waits.
+    /// </summary>
+    [Test]
+    public async Task ASlowJournal_HoldsUpNoOtherTurn()
+    {
+        await _rig.StartAsync();
+        using var held = _rig.Journal.HoldTheNext();
+        var first = _rig.AimAsync(30, 10);
+        for (int pass = 0; pass < HeadRig.PassesToTheMoveBound && _rig.Journal.Notes.Count == 0; pass++)
+        {
+            await _rig.PassAsync(1);
+            await Task.Delay(5);
+        }
+
+        Assert.That(await _rig.TurnAsync(-30, -10), Is.Null, "the next aim");
+        Assert.That(_rig.Driver.Aim, Is.EqualTo(new AimAngles(-30, -10)));
+        await HeadRig.StaysOpenAsync(first, "with its note held");
+
+        held.Set();
+        Assert.That(await HeadRig.ReasonOfAsync(first), Is.Null);
+    }
+
+    /// <summary>Turns the head to 30 and 10 and makes that turn end this way, all but its last passes.</summary>
+    private async Task<Task> PlayAsync(HeadFinding ending)
+    {
+        if (ending is HeadFinding.TurnMissed) _rig.Pan.JamAt(28.4);
+        if (ending is HeadFinding.TurnOutOfTime) _rig.Pan.Freeze();
+        if (ending is HeadFinding.TurnUnanswered) _hung = _rig.Pan.HangWrite();
+
+        var turn = _rig.AimAsync(30, 10, _givingUp.Token);
+        if (ending is HeadFinding.TurnUnanswered)
+        {
+            _rig.Clock.Advance(TimeSpan.FromMilliseconds(50));
+            await Task.WhenAny(_hung!.Reached, Task.Delay(HeadRig.Patience));
+            _rig.Clock.Advance(TimeSpan.FromSeconds(5));
+            return turn;
+        }
+
+        await _rig.PassAsync(1);
+        _rig.WaitForWrites((2, 2));
+        await (ending switch
+        {
+            HeadFinding.TurnGivenUp => _givingUp.CancelAsync(),
+            HeadFinding.TurnStopped => _rig.Driver.StopAsync(CancellationToken.None),
+            _ => Task.CompletedTask
+        });
+        if (ending is HeadFinding.TurnLostThePosition) _rig.Pan.FailReads();
+        if (ending is HeadFinding.TurnFaulted)
+        {
+            _rig.Pan.FailPulses();
+            await _givingUp.CancelAsync();
+        }
+
+        return turn;
+    }
+
+    /// <summary>Lets passes go by until this turn has ended, however it does.</summary>
+    private async Task EndAsync(Task turn)
+    {
+        for (int pass = 0; pass <= HeadRig.PassesToTheMoveBound + HeadRig.PassesToTheBound && !turn.IsCompleted; pass++)
+        {
+            await Task.WhenAny(turn, Task.Delay(5));
+            if (!turn.IsCompleted) await _rig.PassAsync(1);
+        }
+
+        await Task.WhenAny(turn, Task.Delay(HeadRig.Patience));
+        Assert.That(turn.IsCompleted, Is.True, "The turn never ended.");
+    }
+
+    /// <summary>
+    /// Plays a turn that lands, one given up on, a landing after each, and one whose pulse can't be sent, and says all
+    /// a caller could see of them.
+    /// </summary>
+    private static async Task<string[]> PlayThreeTurnsAsync(HeadRig rig)
+    {
+        await rig.StartAsync();
+        string landed = await SeenAsync(rig, rig.AimAsync(30, 10));
+        string next = await SeenAsync(rig, rig.AimAsync(0, 0));
+
+        using var givingUp = new CancellationTokenSource();
+        var turn = rig.AimAsync(30, 10, givingUp.Token);
+        await rig.PassAsync(1);
+        rig.WaitForWrites((4, 4));
+        await givingUp.CancelAsync();
+        string givenUp = await SeenAsync(rig, turn);
+        string afterIt = await SeenAsync(rig, rig.AimAsync(0, 0));
+
+        rig.Pan.FailPulses();
+        string failed = await SeenAsync(rig, rig.AimAsync(-30, -10));
+
+        return [landed, next, givenUp, afterIt, failed];
+    }
+
+    /// <summary>What a caller sees of this turn once it has ended, and how it left the head and its motors.</summary>
+    private static async Task<string> SeenAsync(HeadRig rig, Task turn)
+    {
+        string end;
+        try
+        {
+            end = $"{await rig.FinishTurnAsync(turn)}";
+        }
+        catch (OperationCanceledException)
+        {
+            end = "cancelled";
+        }
+
+        return $"{end}, {rig.Driver.Aim}, {rig.Driver.State.CheckPosition()}, {rig.Pulses}, " +
+               $"{string.Join(' ', HeadRig.Microseconds(rig.Pan))}, {string.Join(' ', HeadRig.Microseconds(rig.Tilt))}";
+    }
+}

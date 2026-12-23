@@ -161,6 +161,36 @@ public sealed class PretendServoTests
     }
 
     /// <summary>
+    /// A motor that drifts comes to rest a little further off at each new pulse, and not when it gets the same one
+    /// again or is let go. Once mended it lands on its pulse's angle.
+    /// </summary>
+    [Test]
+    public void AMotorThatDrifts_LandsFurtherOff_AtEachNewPulse()
+    {
+        var servo = Resting(0);
+        servo.LandOffBy(-4);
+        servo.SendPulse(Bare.PulseAt(20));
+        servo.DriftBy(-0.6);
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(16).Within(0.001), "before a new pulse");
+
+        servo.SendPulse(Bare.PulseAt(24));
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(19.4).Within(0.001), "the first");
+
+        servo.SendPulse(Bare.PulseAt(24));
+        servo.StopPulse();
+        servo.SendPulse(Bare.PulseAt(25));
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(19.8).Within(0.001), "the second");
+
+        servo.Mend();
+        servo.SendPulse(Bare.PulseAt(26));
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(26).Within(0.001), "mended");
+    }
+
+    /// <summary>
     /// A jammed motor turns as far as its jam and no further, however its pulse is changed. Freed with its pulse on, it
     /// turns on to that pulse's angle.
     /// </summary>

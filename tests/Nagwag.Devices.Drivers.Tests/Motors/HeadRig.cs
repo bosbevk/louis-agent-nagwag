@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Tests.Motors.Notes;
 using Nagwag.Devices.Emulators.Head;
 
 namespace Nagwag.Devices.Drivers.Tests.Motors;
@@ -44,6 +45,9 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>The clock both motors and the driver run on.</summary>
     public FakeTimeProvider Clock { get; } = new();
 
+    /// <summary>Where the driver writes how each turn ended.</summary>
+    public RecordingHeadJournal Journal { get; } = new();
+
     /// <summary>The motor that turns the head sideways, with its wire.</summary>
     public PretendServo Pan { get; }
 
@@ -67,7 +71,7 @@ internal sealed class HeadRig : IAsyncDisposable
     public PretendServo MotorOf(AimAxis axis) => axis is AimAxis.Pan ? Pan : Tilt;
 
     /// <summary>Another driver on the same two motors, on this clock.</summary>
-    public HeadDriver DriverOn(TimeProvider clock) => new(Pan, Pan, Tilt, Tilt, _limits, clock);
+    public HeadDriver DriverOn(TimeProvider clock) => new(Pan, Pan, Tilt, Tilt, _limits, Journal, clock);
 
     /// <summary>Starts the head, and gives why it failed, or none when it came up.</summary>
     public Task<PartReason?> StartAsync() => FinishAsync(Driver.QualifyAsync(CancellationToken.None));

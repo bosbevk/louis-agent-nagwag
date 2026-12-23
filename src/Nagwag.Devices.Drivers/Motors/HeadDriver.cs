@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.Adc;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Loop;
+using Nagwag.Devices.Drivers.Motors.Notes;
 
 namespace Nagwag.Devices.Drivers.Motors;
 
@@ -26,17 +27,19 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     private readonly SemaphoreSlim _turns = new(1, 1);
     private readonly HeadLoop _loop;
     private readonly HeadLimits _limits;
+    private readonly IHeadJournal _journal;
     private readonly TimeProvider _clock;
     private Task? _running;
     private Task? _ending;
 
     /// <summary>A driver over these motors and their angle wires, within these limits, that hasn't started.</summary>
     public HeadDriver(IPulseOutput panPulse, IVoltageInput panAngle, IPulseOutput tiltPulse, IVoltageInput tiltAngle,
-        HeadLimits limits, TimeProvider clock)
+        HeadLimits limits, IHeadJournal journal, TimeProvider clock)
     {
         // Kept apart from its source, which the stop lets go of while a late aim may still ask.
         _stopped = _stopping.Token;
         _limits = limits;
+        _journal = journal;
         _clock = clock;
         State = new HeadState(limits, clock);
         _loop = new HeadLoop(panPulse, panAngle, tiltPulse, tiltAngle, State, limits, clock);
@@ -89,17 +92,22 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         // One turn at a time. The caller's token and the head's stop both end the wait.
         using var givenUp = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopped);
         await _turns.WaitAsync(givenUp.Token);
+        HeadTurn.Ending ending;
         try
         {
             // Looked at again, since the turn before this one may have ended in a fault, or in the head's stop.
             _stopped.ThrowIfCancellationRequested();
             ThrowIfRefused(aim);
-            await TurnAsync(aim, cancellationToken);
+            ending = await TurnAsync(aim, cancellationToken);
         }
         finally
         {
             _turns.Release();
         }
+
+        // By the call and never the loop, and only once the next turn may begin, so a slow journal holds up neither.
+        Note(ending.Note);
+        if (ending.Failure is { } failure) throw failure;
     }
 
     /// <summary>
@@ -125,9 +133,10 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     }
 
     /// <summary>
-    /// Hands the loop one turn and waits for its end, or for the loop's. It never waits longer than a turn can take.
+    /// Hands the loop one turn and says how it ended. It never waits longer than a turn can take, whatever the loop
+    /// does.
     /// </summary>
-    private async Task TurnAsync(AimAngles aim, CancellationToken cancellationToken)
+    private async Task<HeadTurn.Ending> TurnAsync(AimAngles aim, CancellationToken cancellationToken)
     {
         var turn = _loop.Ask(aim, cancellationToken);
         try
@@ -139,17 +148,31 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
             // Told below, since a turn that ended at the last moment still counts.
         }
 
-        if (turn.End.IsCompleted)
-        {
-            await turn.End;
-            return;
-        }
+        if (!turn.End.IsCompleted) CutShort(turn);
+        return await turn.End;
+    }
 
+    /// <summary>Ends a turn the loop gave no end to, for the head's stop or because the loop never answered.</summary>
+    private void CutShort(HeadTurn turn)
+    {
         // A loop that has ended told both motors to stop first, so the call can say it was the head's stop.
-        if (_loop.End.IsCompleted) _stopped.ThrowIfCancellationRequested();
+        if (_loop.End.IsCompleted && _stopped.IsCancellationRequested)
+            turn.TryCutShort(HeadFinding.TurnStopped, new OperationCanceledException(_stopped));
+        else if (turn.TryCutShort(HeadFinding.TurnUnanswered, Failure(PartReason.PositionLost)))
+            State.LosePosition();
+    }
 
-        State.LosePosition();
-        throw Failure(PartReason.PositionLost);
+    /// <summary>Sends the journal a note; what the journal does wrong is its own.</summary>
+    private void Note(HeadNote note)
+    {
+        try
+        {
+            _journal.Write(note);
+        }
+        catch (Exception)
+        {
+            // The journal is the program's, and a note that couldn't be written never changes how a turn ended.
+        }
     }
 
     /// <summary>Starts the loop the first time it is asked, and says no once the driver was stopped.</summary>

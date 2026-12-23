@@ -48,6 +48,17 @@ internal sealed class HeadPulses(
     }
 
     /// <summary>
+    /// Whether a trim could bring this axis's motor from where it stands still onto its aim. One that stands far from
+    /// its aim isn't following its pulse, and is never trimmed.
+    /// </summary>
+    public bool CanTrim(AimAxis axis, SteadyRun.Reading settled, SteadyRun.Reading asked) =>
+        TrimmedAngle(MotorOf(axis), settled, asked) is not null;
+
+    /// <summary>Trims this axis's pulse by how far it stands from its aim, and says no when that can't be.</summary>
+    public bool TryTrim(AimAxis axis, SteadyRun.Reading settled, SteadyRun.Reading asked) =>
+        TrimmedAngle(MotorOf(axis), settled, asked) is { } trimmed && TrySend(MotorOf(axis), trimmed);
+
+    /// <summary>
     /// Whether each motor stands about where its pulse asks. One that stands further off hasn't landed beside its aim,
     /// however still it is.
     /// </summary>
@@ -61,7 +72,26 @@ internal sealed class HeadPulses(
     }
 
     /// <summary>Tells this axis's motor to stop, and keeps whether it did.</summary>
-    public void Stop(AimAxis axis) => Stop(Both.Single(motor => motor.Axis == axis));
+    public void Stop(AimAxis axis) => Stop(MotorOf(axis));
+
+    /// <summary>The motor of this axis.</summary>
+    private Motor MotorOf(AimAxis axis) => Both.Single(motor => motor.Axis == axis);
+
+    /// <summary>The angle this motor's pulse asks for once it is trimmed, or none when a trim can't help it.</summary>
+    private double? TrimmedAngle(Motor motor, SteadyRun.Reading settled, SteadyRun.Reading asked)
+    {
+        double aim = asked.DegreesOf(motor.Axis);
+        double error = aim - settled.DegreesOf(motor.Axis);
+        if (motor.SentTo is not { } sentTo || Math.Abs(error) > limits.StallBandDegrees) return null;
+
+        // All of a turn's trims together stay this close to the aim, however many there are.
+        int way = Math.Sign(error);
+        double room = limits.StallBandDegrees - way * (sentTo - aim);
+
+        // A smaller change is one the motor wouldn't answer.
+        double smallest = limits.CalibrationOf(motor.Axis).DegreesOf(limits.SmallestTrimMicroseconds);
+        return room < smallest ? null : sentTo + way * Math.Min(Math.Max(Math.Abs(error), smallest), room);
+    }
 
     /// <summary>Whether this motor may be held where it was last read, given the reading before that.</summary>
     private bool MayHoldAt(Motor motor, SteadyRun.Reading latest, SteadyRun.Reading before) =>

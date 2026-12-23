@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Emulators.Head;
 
 /// <summary>
 /// One pretend motor of the head, with its angle wire: it turns to where its pulse stands for as the test's clock
-/// moves, and stays put with no pulse. A test can freeze or jam it, make it start late or miss, make its wire wander,
-/// stick or be wrong once, and hang or fail its calls.
+/// moves, and stays put with no pulse. A test can freeze or jam it, make it start late, miss or drift, make its wire
+/// wander, stick or be wrong once, and hang or fail its calls.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the motor's two ports, so the driver that will turn the real head runs over it unchanged. One is
@@ -125,6 +125,12 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     public void LandOffBy(double degrees) => Change(() => _shaft.LandOffBy(degrees));
 
     /// <summary>
+    /// Makes the motor come to rest this many degrees further from its pulse's angle at each new pulse from now on,
+    /// until it is mended.
+    /// </summary>
+    public void DriftBy(double degrees) => Change(() => _shaft.DriftBy(degrees));
+
+    /// <summary>
     /// Makes the motor come to a stop at this one angle, whatever its pulse asks, until it is mended.
     /// </summary>
     public void JamAt(double degrees) => Change(() => _shaft.JamAt(degrees));
@@ -205,8 +211,8 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
 
             // It turned by its old pulse until this moment.
             _shaft.Turn(_pulse);
+            _shaft.TakeAPulse(isNew: pulse is not null && pulse != _pulse);
             _pulse = pulse;
-            _shaft.TakeANewPulse();
         }
     }
 

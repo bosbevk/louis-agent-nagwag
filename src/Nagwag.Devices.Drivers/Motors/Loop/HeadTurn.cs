@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Notes;
 
 namespace Nagwag.Devices.Drivers.Motors.Loop;
 
@@ -16,11 +17,12 @@ internal sealed class HeadTurn(
     HeadLimits limits,
     TimeProvider clock)
 {
-    private readonly TaskCompletionSource _end = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<Ending> _end = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly SteadyRun.Reading _asked = SteadyRun.Reading.Of(aim);
+    private readonly Dictionary<AimAxis, int> _trims = Enum.GetValues<AimAxis>().ToDictionary(axis => axis, _ => 0);
     private Phase _reached;
     private PartReason? _failure;
-    private long _takenAt;
+    private long _takenAt = clock.GetTimestamp();
 
     /// <summary>How far a turn has come.</summary>
     private enum Phase
@@ -38,8 +40,8 @@ internal sealed class HeadTurn(
         Ended
     }
 
-    /// <summary>Done once the turn has ended, with its failure when it has one.</summary>
-    public Task End => _end.Task;
+    /// <summary>Done once the turn has ended, saying how. It never fails itself.</summary>
+    public Task<Ending> End => _end.Task;
 
     /// <summary>Whether the head is on its way, so nobody expects it to stand still.</summary>
     public bool IsMoving => _reached is Phase.Moving;
@@ -57,7 +59,7 @@ internal sealed class HeadTurn(
         switch (_reached, run.Settled)
         {
             case (_, { } settled) when EndsAt(settled):
-                Finish();
+                Finish(settled);
                 break;
             case (Phase.Waiting, { } settled):
                 Begin(settled);
@@ -65,21 +67,25 @@ internal sealed class HeadTurn(
             case (Phase.Moving, _) when givenUp.IsCancellationRequested:
                 Hold(null);
                 break;
-            case (Phase.Moving, { } settled) when pulses.AreFollowed(settled):
+            case (Phase.Moving, { } settled) when HasMissed(settled):
                 LetGoOfWhatMissed(settled);
                 break;
             case (Phase.Moving, _) when isPastItsBound:
                 Hold(PartReason.NoResponse);
                 break;
+            case (Phase.Moving, { } settled):
+                Trim(settled);
+                break;
         }
     }
 
-    /// <summary>Ends it at once as failed, for this reason.</summary>
-    public void Fail(PartReason reason)
-    {
-        _reached = Phase.Ended;
-        _end.TrySetException(new PartFailedException(DevicePart.HeadPosition, reason));
-    }
+    /// <summary>Ends it at once as failed, for this reason, with nobody knowing where the head stands.</summary>
+    public void Fail(PartReason reason) => Conclude(null, FindingOf(reason), FailureOf(reason));
+
+    /// <summary>
+    /// Ends it for its caller with this failure, unless it has ended already. The loop may still be busy with it.
+    /// </summary>
+    public bool TryCutShort(HeadFinding finding, Exception failure) => TryTell(null, finding, failure);
 
     /// <summary>Whether a head that stands still here is all this turn still waits for.</summary>
     private bool EndsAt(SteadyRun.Reading settled) => _reached switch
@@ -93,6 +99,34 @@ internal sealed class HeadTurn(
     /// <summary>Whether this axis stands still beside its aim, in whole degrees.</summary>
     private bool Misses(AimAxis axis, SteadyRun.Reading settled) =>
         !SteadyRun.Reading.Of(settled.ToAim()).DegreesOf(axis).Equals(_asked.DegreesOf(axis));
+
+    /// <summary>
+    /// Whether the head stands still where its pulses ask, with a motor beside its aim that no trim can bring onto it.
+    /// </summary>
+    private bool HasMissed(SteadyRun.Reading settled) =>
+        pulses.AreFollowed(settled) && MissedAxes(settled).Any(axis => !MayTrim(axis, settled));
+
+    /// <summary>The axes that stand still beside their aim.</summary>
+    private AimAxis[] MissedAxes(SteadyRun.Reading settled) => [.. _trims.Keys.Where(axis => Misses(axis, settled))];
+
+    /// <summary>Whether this axis has a trim left, and one could help it.</summary>
+    private bool MayTrim(AimAxis axis, SteadyRun.Reading settled) =>
+        _trims[axis] < limits.TrimsPerMove && pulses.CanTrim(axis, settled, _asked);
+
+    /// <summary>Trims each motor that stands still beside its aim, and leaves alone one that is far from it.</summary>
+    private void Trim(SteadyRun.Reading settled)
+    {
+        foreach (var axis in MissedAxes(settled).Where(axis => MayTrim(axis, settled)))
+        {
+            if (!pulses.TryTrim(axis, settled, _asked))
+            {
+                BeginToEnd(WhatStopsIt());
+                return;
+            }
+
+            _trims[axis]++;
+        }
+    }
 
     /// <summary>Sends both motors to the aim from where they stand, or fails when they can't be.</summary>
     private void Begin(SteadyRun.Reading settled)
@@ -110,7 +144,7 @@ internal sealed class HeadTurn(
     /// <summary>Lets go of each motor that stands still beside its aim, and keeps the other's pulse on.</summary>
     private void LetGoOfWhatMissed(SteadyRun.Reading settled)
     {
-        foreach (var axis in Enum.GetValues<AimAxis>().Where(axis => Misses(axis, settled))) pulses.Stop(axis);
+        foreach (var axis in MissedAxes(settled)) pulses.Stop(axis);
         BeginToEnd(PartReason.BadReadings);
     }
 
@@ -129,17 +163,54 @@ internal sealed class HeadTurn(
     }
 
     /// <summary>Ends it with the head standing still: failed, given up on, or landed.</summary>
-    private void Finish()
+    private void Finish(SteadyRun.Reading settled)
     {
-        if (_failure is { } reason)
-        {
-            Fail(reason);
-            return;
-        }
-
         // A turn that lands has done what was asked, even for a caller who gave up in that very pass.
-        if (_reached is Phase.Moving) _end.TrySetResult();
-        else _end.TrySetCanceled(givenUp);
-        _reached = Phase.Ended;
+        if (_failure is { } reason) Conclude(settled, FindingOf(reason), FailureOf(reason));
+        else if (_reached is Phase.Moving) Conclude(settled, HeadFinding.TurnLanded);
+        else Conclude(settled, HeadFinding.TurnGivenUp, new OperationCanceledException(givenUp));
     }
+
+    /// <summary>Ends it in the loop, and tells its caller.</summary>
+    private void Conclude(SteadyRun.Reading? settled, HeadFinding finding, Exception? failure = null)
+    {
+        _reached = Phase.Ended;
+        TryTell(settled, finding, failure);
+    }
+
+    /// <summary>Tells its caller how it ended and fills in its note, unless that was done already.</summary>
+    private bool TryTell(SteadyRun.Reading? settled, HeadFinding finding, Exception? failure)
+    {
+        var note = new HeadNote(finding, clock.GetUtcNow(), aim, clock.GetElapsedTime(_takenAt),
+            NoteOf(AimAxis.Pan, settled), NoteOf(AimAxis.Tilt, settled));
+
+        return _end.TrySetResult(new Ending(note, failure));
+    }
+
+    /// <summary>What the turn's note says of this axis's motor.</summary>
+    private HeadNote.Motor NoteOf(AimAxis axis, SteadyRun.Reading? settled)
+    {
+        double? degrees = settled?.DegreesOf(axis);
+
+        return new HeadNote.Motor(degrees is { } known ? limits.CalibrationOf(axis).VoltsAt(known) : null, degrees,
+            _trims[axis]);
+    }
+
+    /// <summary>The note's own code for a turn that failed for this reason.</summary>
+    private static HeadFinding FindingOf(PartReason reason) => reason switch
+    {
+        PartReason.BadReadings => HeadFinding.TurnMissed,
+        PartReason.NoResponse => HeadFinding.TurnOutOfTime,
+        PartReason.PositionLost => HeadFinding.TurnLostThePosition,
+        PartReason.ProtectionLockout => HeadFinding.TurnStopped,
+
+        // Never a throw, since this runs in the loop.
+        _ => HeadFinding.TurnFaulted
+    };
+
+    /// <summary>What its caller hears when the head failed the turn for this reason.</summary>
+    private static PartFailedException FailureOf(PartReason reason) => new(DevicePart.HeadPosition, reason);
+
+    /// <summary>How a turn ended: its note, and what its caller is to hear when it didn't land.</summary>
+    internal sealed record Ending(HeadNote Note, Exception? Failure);
 }

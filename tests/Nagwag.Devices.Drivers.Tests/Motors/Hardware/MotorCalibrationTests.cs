@@ -116,6 +116,24 @@ public sealed class MotorCalibrationTests
     }
 
     /// <summary>
+    /// A change of the pulse stands for as many degrees whichever way it goes, and whichever way the axis's pulse runs.
+    /// A geared axis turns less for the same change.
+    /// </summary>
+    [Test]
+    public void AChangeOfThePulse_StandsForTheSameDegreesEitherWay()
+    {
+        var bare = MotorCalibration.Provisional;
+        var geared = HeadSamples.GearedAxis();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bare.DegreesOf(5), Is.EqualTo(0.45).Within(0.001));
+            Assert.That(bare.DegreesOf(-5), Is.EqualTo(0.45).Within(0.001));
+            Assert.That(geared.DegreesOf(5), Is.EqualTo(0.225).Within(0.001));
+        });
+    }
+
+    /// <summary>
     /// A calibration that can't be is refused, naming what is wrong: volts no motor gives, a pulse no motor takes, or
     /// two points too close to tell one degree from the next.
     /// </summary>

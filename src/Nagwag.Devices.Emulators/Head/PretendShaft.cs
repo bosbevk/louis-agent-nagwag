@@ -16,6 +16,7 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
     private TimeSpan _startsLateBy;
     private bool _frozen;
     private double _missDegrees;
+    private double _driftDegrees;
     private double? _jamDegrees;
 
     /// <summary>Where it stood when it last turned, in the head's degrees from home.</summary>
@@ -38,14 +39,23 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
         Degrees += Math.Clamp(left, -furthest, furthest);
     }
 
-    /// <summary>Notes that it was given a new pulse just now, which a slow starter waits after.</summary>
-    public void TakeANewPulse() => _pulsedAt = clock.GetTimestamp();
+    /// <summary>
+    /// Notes that its pulse was set just now, which a slow starter waits after, and drifts when that is a new one.
+    /// </summary>
+    public void TakeAPulse(bool isNew)
+    {
+        _pulsedAt = clock.GetTimestamp();
+        if (isNew) _missDegrees += _driftDegrees;
+    }
 
     /// <summary>Holds it where it stands, whatever its pulse asks.</summary>
     public void Freeze() => _frozen = true;
 
     /// <summary>Makes it come to rest this many degrees from its pulse's angle.</summary>
     public void LandOffBy(double degrees) => _missDegrees = degrees;
+
+    /// <summary>Makes it come to rest this much further from its pulse's angle at each new pulse.</summary>
+    public void DriftBy(double degrees) => _driftDegrees = degrees;
 
     /// <summary>Makes it come to a stop at this angle, whichever pulse it has.</summary>
     public void JamAt(double degrees) => _jamDegrees = degrees;
@@ -57,7 +67,7 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
     public void Mend()
     {
         _frozen = false;
-        _missDegrees = 0;
+        _missDegrees = _driftDegrees = 0;
         _jamDegrees = null;
         _startsLateBy = TimeSpan.Zero;
     }

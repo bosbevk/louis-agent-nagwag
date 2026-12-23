@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Notes;
 using Nagwag.Devices.Drivers.Tests.Motors.Hardware;
 using Nagwag.Devices.Emulators.Head;
 
@@ -251,9 +252,9 @@ public sealed class HeadTurnTests
     }
 
     /// <summary>
-    /// A motor that stands still just beside its aim is let go, so taking its jam away moves nothing, while the one
-    /// that landed keeps its pulse. The turn fails once the head stands still again, the head stays well, and the next
-    /// turn starts that motor where it stands.
+    /// A motor that still stands just beside its aim after two trims is let go, so taking its jam away moves nothing,
+    /// while the one that landed keeps its pulse. The turn fails once the head stands still again, the head stays well,
+    /// and the next turn starts that motor where it stands.
     /// </summary>
     [Test]
     public async Task AMissedLanding_LetsGoOfTheMotorThatMissed()
@@ -278,7 +279,7 @@ public sealed class HeadTurnTests
         Assert.That(_rig.Tilt.Degrees, Is.EqualTo(10).Within(0.001));
 
         Assert.That(await _rig.TurnAsync(-30, 0), Is.Null, "the next aim");
-        Assert.That(MicrosecondsTo(AimAxis.Pan), Is.EqualTo(new[] { 1578, 1833, 1816, 1167 }));
+        Assert.That(MicrosecondsTo(AimAxis.Pan), Is.EqualTo(new[] { 1578, 1833, 1851, 1869, 1816, 1167 }));
     }
 
     /// <summary>
@@ -379,6 +380,7 @@ public sealed class HeadTurnTests
 
         Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.ProtectionLockout));
         Assert.That(_rig.Writes, Is.Empty);
+        Assert.That(_rig.Journal.Notes.Single().Finding, Is.EqualTo(HeadFinding.TurnStopped));
     }
 
     /// <summary>
