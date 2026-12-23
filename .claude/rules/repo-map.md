@@ -48,7 +48,8 @@ src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hard
                                # driver's port, any call held or failed by a test; and Camera/PretendCameraHardware with
                                # HeldCapture, which fill the camera driver's port, a still held, failed or given a
                                # sensor time by a test; and Head/, the pretend motors and their shaft, temperature
-                               # probe and PretendSupplySwitch; and Health/PretendHealth
+                               # probe and PretendSupplySwitch; and Health/PretendHealth; and Board/PretendDeviceTree,
+                               # which fills the port for the kernel's list of the board
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
                                # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors'
                                # drivers: PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch),
@@ -77,7 +78,10 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and Hardware/, its
                                # ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read from the
                                # kernel's file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the
-                               # bounded voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow
+                               # bounded voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow; and Board/,
+                               # what the board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread,
+                               # why they can't be read; BenchBoard, whether this board is the one a mark names; and
+                               # Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)

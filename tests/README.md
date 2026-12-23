@@ -52,9 +52,10 @@ its pulse as the test's clock moves, never at once, and each way a test can make
 `PretendTemperatureProbeTests` holds that the pretend probe on a motor's case is cool until a test says otherwise, and
 each way a test can make that one go wrong. `PretendSupplySwitchTests` holds that the pretend switch in the motors' supply
 closes at an edge and opens by itself once they stop, that it can be slow, stuck or misread, and that a pretend motor behind
-it turns, and says where it stands, only with its power. `ClockPumpTests` holds that the pump, which moves a test's clock
-while a call needs time to go by, moves it no further than the call needs and never ahead of the loop. Run them with
-`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+it turns, and says where it stands, only with its power. `PretendDeviceTreeTests` holds that the pretend list of a board's
+hardware has only its top until a test puts something in it, and gives that back as it was put. `ClockPumpTests` holds
+that the pump, which moves a test's clock while a call needs time to go by, moves it no further than the call needs and
+never ahead of the loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -682,8 +683,10 @@ for whatever it can't answer. Under `Motors/Hardware/Pwm/` they hold a motor's p
 and the kernel's switch: no pulse before one is asked for, no stop believed before it is read back, and a letting go that
 never waits long for the kernel. Under `Motors/Hardware/OneWire/` they hold a real probe's reader over files each test writes:
 a good one is its temperature, each bad one is refused with its own reason, and nothing is ever thrown for a probe that can't
-be read. Those files are assumed from the kernel's source, since no real probe has been read. What these tests, the
-camera's and the presence sensor's hold, file by file, is in
+be read. Those files are assumed from the kernel's source, since no real probe has been read. Under `Board/` they hold what
+the kernel's own list says of the board: which pins SPI holds, with none called free when that can't be read, and whether
+this board is the one a mark names. Its samples are assumed in the same way, and its serial numbers are made up. What these
+tests, the camera's and the presence sensor's hold, file by file, is in
 [the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 
@@ -712,8 +715,8 @@ A few need more telling than a rule has room for.
 Two of them keep the board in its place, as [the tests' rules](../.claude/rules/tests.md#golden-files-and-the-rule-tests)
 tell in full. `HardwareLibrariesTests` holds that each hardware library, such as `System.Device.Gpio` or
 `System.IO.Ports`, is named only in its adapter's folder and that folder's mirror in the tests, and that only the drivers'
-project takes their packages. `GuardedStringsTests` holds the same of three texts: `rpicam-`, the start of the camera
-utilities' names, and the kernel's paths for the pulses and for the 1-Wire probes.
+project takes their packages. `GuardedStringsTests` holds the same of four texts: `rpicam-`, the start of the camera
+utilities' names, and the kernel's paths for the pulses, for the 1-Wire probes and for its list of the board's hardware.
 
 One of the rules holds up what the device says of itself. The service tells a real driver from a
 pretend one by the project it lives in, so `DriverPlacementTests` holds that every part's driver lives in the

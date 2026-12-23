@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapters over the board's own pulse chips and over the file the kernel keeps for each motor's probe](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapters over the board's own pulse chips and over the file the kernel keeps for each motor's probe; and what the kernel's own list says of the board, which pins SPI holds and whether this is the board a mark names](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, its I2C bus and its pulses, and
@@ -40,7 +40,8 @@ serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`;
 real lines on its GPIO pins, `GpioLines`, which fill that port; and the board's real serial port to the radar,
 `SerialRadarPort`, which fills the radar's; and the camera's hardware port, `ICameraHardware`, with its one adapter,
 `RpicamCameraHardware`, over Raspberry Pi's still utility, and the camera's driver over that port, `CameraDriver`; and
-the head's driver, `HeadDriver`, which knows where the head stands and turns it one aim at a time. The story below walks
+the head's driver, `HeadDriver`, which knows where the head stands and turns it one aim at a time; and what it can read of
+the board itself, `SpiChipSelects`, the pins SPI holds, and `BenchBoard`, the one board a mark names. The story below walks
 through the port, then the pretend hardware that fills it and the contract tests every hardware must pass, then the
 driver: its history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the marker,
 its safety loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame
@@ -48,8 +49,8 @@ reader, the heat sensor's watch, the radar's watch, the radar's reader loop, the
 them, the real lines on the board's pins and the real serial port to the radar, then the camera's port, its adapter
 and the camera's driver, then the two adapters the head's driver stands on, the angle chip and a motor's pulse, then the
 parts of that driver that only think, then how it starts, turns the head and stops, then how warm its motors are, with the
-adapter that reads a real probe, and last the heartbeat that keeps the motors' power on. The table after them is the place
-to look things up.
+adapter that reads a real probe, then the heartbeat that keeps the motors' power on, and last what the board says of
+itself. The table after them is the place to look things up.
 
 ### Which part each driver runs
 
@@ -1417,10 +1418,14 @@ second and seventh byte alone, since the fifth and the last change with the numb
 that really is at 85 °C still reads as 85 °C.
 
 A probe with no file, one whose file is empty or fails while it is read, and one this program may not read are all missing.
-So a wrong permission looks just like a probe that isn't there. **A probe that has come loose says `no_response` from the
+So a wrong permission looks just like a probe that isn't there. **A probe that is fully off says `no_response` from the
 start.** By its source, the Pi's kernel gives an empty file when no probe answers, and takes the file away only about 100 s
 later. It gives an empty file too when the bytes never fitted their check in five tries, or when the reading was cut short.
 The adapter can't tell these apart, so it says only that no answer came.
+
+A probe that is only partly loose may still answer. With just its red wire off, the one that brings its power, it may say
+85 °C, since it can talk but may not be able to measure. That is the value from power on, so health says `bad_readings`.
+**No real probe has shown either of these yet**, and the bench still has to.
 
 The adapter is made from the probe's id. That id becomes part of a path, so anything but `28-` and twelve lowercase hex digits
 is refused right there, and making it touches nothing on the board. It only ever reads. It never sets how many bits a probe
@@ -1590,6 +1595,41 @@ meantime, there is no next pass. The loop ends there, once it has told both moto
 A look at the power that hangs does the same. It is asked on the loop's own thread, so nothing goes on without its answer
 and no edge comes. Once it returns, both motors are stopped before that pass makes its edge.
 
+### 33. Which pins SPI holds, and which board this is
+
+The heartbeat must come from nobody but the head's loop, or the switch stays closed without it. The board has something
+that could make edges by itself. Its SPI bus, a fast link to chips such as a screen, picks the chip it talks to by moving a
+pin of its own, a chip select, at the start and end of each transfer. On this Pi those pins are GPIO8 and GPIO7 as it comes,
+and GPIO8 is the heartbeat's. A line in the board's settings can turn SPI on or off, or move its pins. So nothing here
+assumes which pins it has. It is read from the board.
+
+Linux keeps a list of the board's own hardware, the device tree, and shows it as folders and files under
+`/proc/device-tree`. A folder is one piece of hardware, a node, and a file in it is one property, as plain bytes.
+`IDeviceTree`, in `Board/Hardware/`, is that list as a port, and `ProcDeviceTree` fills it on the board. A property that
+isn't there is no answer, and a node that isn't there makes the read throw. Only its folder, and that folder's mirror in the
+tests, writes the kernel's path, which `GuardedStringsTests` holds.
+
+`SpiChipSelects.From(tree)` reads which pins SPI holds, at that moment, and `LeavesFree(pin)` says whether one is free of
+it. It reads the bus's `status` as the kernel does: `okay`, `ok` or no status at all is on, and anything else is off. When
+SPI is off it holds no pin. When it is on, its property `cs-gpios` lists the pins, twelve bytes for each: whose pin it is,
+the pin's number, and whether it is active when low.
+
+**What can't be read leaves no pin free.** There are four ways, each with its own code in `SpiUnread`: the bus isn't in the
+list (`no_node`), it is on with no list of pins (`no_pin_list`), that list is empty, isn't in whole twelves or has an entry
+that names no pin (`broken_pin_list`), or a read failed (`read_failed`). A missing list of pins is not good news. By its
+source, the kernel's own SPI driver then takes GPIO8 and GPIO7. It takes one of the two for an entry that is a single 0 as
+well, the kernel's way to say that no pin is named. An empty list does free both pins on the Pi's own kernel, but not on the
+main Linux kernel, so it is refused too. `LeavesFree` speaks of the chip selects alone, not of GPIO9 to 11, the bus's own
+data and clock.
+
+The same list has the board's serial number at its top, and `BenchBoard` uses it to say whether this board is the one a
+mark names. A mark is a serial number somebody wrote down for the one board on the bench, so a copied memory card doesn't
+carry the bench to another board. `IsThisBoard(tree)` says yes only when the two are the same, letter for letter. A blank
+mark, a number that isn't there or is empty, and a read that fails are all a no, and nothing is thrown. **The number is
+private**, so no message, log or exception here holds it, and the record's own text leaves it out.
+
+Nothing uses either of them yet.
+
 ## Structure
 
 | File | What it holds |
@@ -1707,6 +1747,11 @@ and no edge comes. Once it returns, both motors are stopped before that pass mak
 | `Motors/Hardware/Pwm/PwmPulseOutput.cs` | The pulse's port, `IPulseOutput`, over the library's channel: `Create(chip, channel)`, `SendPulse(width)`, which makes the channel at the first pulse, once any old one has been read as off, `StopPulse()` on the kernel's own switch, and `Dispose()`, which waits at most 2 seconds for the kernel |
 | `Motors/Hardware/Pwm/IPwmEnable.cs` | The kernel's switch for one pulse: `IsOn()` and `TurnOff()` |
 | `Motors/Hardware/Pwm/SysfsPwmEnable.cs` | That switch as the kernel's file: exports a missing channel once, waits up to a second for its files, and takes only 1 and 0 for an answer |
+| `Board/SpiChipSelects.cs` | The pins SPI picks its chips with, as they were when read: `From(tree)`, which never throws; `LeavesFree(pin)`, never yes when they couldn't be read; and `Unread`, why they couldn't |
+| `Board/SpiUnread.cs` | Why nobody can say which pins SPI holds: `no_node`, `no_pin_list`, `broken_pin_list` or `read_failed` |
+| `Board/BenchBoard.cs` | The one board a mark names, by its serial number: `IsThisBoard(tree)`, where whatever can't be read is a no |
+| `Board/Hardware/IDeviceTree.cs` | The kernel's list of the board's hardware, as a port: `Top`, `HasNode(node)`, `Read(node, property)`, the bytes as they are, and `ReadText(node, property)`, without the zero byte a text ends with |
+| `Board/Hardware/Proc/ProcDeviceTree.cs` | That port over the folder the Linux kernel shows its list in |
 
 ## Tests
 
@@ -2042,6 +2087,16 @@ file that isn't there or fails while it is read never throws, and a read that wa
 cancellation. **The samples are assumed:** their layout is the kernel's source and their check bytes are worked out, and none
 comes from a real probe.
 
+`SpiChipSelectsTests`, in `Board/`, runs over the pretend device tree. It holds that SPI turned off leaves both its pins
+free, by any word but `okay` and `ok`, and that SPI turned on holds exactly the pins it lists: both, GPIO7 alone, GPIO8
+alone or GPIO0 alone. Each way it can't be read gives its own reason and leaves no pin free, and so does an entry that names
+no pin, wherever it stands in the list. `BenchBoardTests`, beside it, holds that a mark fits only its own board. Another
+number, half of it, one digit more, the same in capitals and a blank one are all refused, a number that can't be read fits
+no mark, and the record's text never shows the mark. Every number in it is made up.
+`ProcDeviceTreeTests`, in `Board/Hardware/Proc/`, runs the adapter on an ordinary folder laid out as the kernel's is: the
+bytes come back as they are, an empty property isn't a missing one, a missing node isn't a missing property, and a machine
+with no such folder has no nodes. **These samples are assumed too**, from the kernel's source, and none was read from a Pi.
+
 `MotorCalibrationTests`, in `Motors/Hardware/`, holds which volts are an angle and which mean a loose wire, an axis
 turned through gears, whose volts and pulse fall as its angle rises, every angle counted from home, which angles a pulse
 can stand for, how many degrees a change of the pulse is, and what is refused.
@@ -2307,6 +2362,10 @@ asked, so a tilt that gets too warm then is let go only at the stale age, with t
 **Nothing on the board fills the ports of the switch's two wires**, so only the pretend switch has heard an edge or
 said whether there is power. The driver looks at the power once a pass, so a loss that begins and ends between two looks
 goes unseen, and a motor keeps its pulse through it.
+
+**Nothing asks yet which pins SPI holds, or whether this is the bench's board**, and `ProcDeviceTree` has never run on a Pi.
+Where the bus sits in the list and how its pins are written come from the kernel's own source. That this Pi gives its serial
+number at the top of the list is assumed.
 
 In a turn, a fault behind a stop that hangs is written up to 4.5 s after it was found, and in a start only once its caller
 gives up, so a program that dies before that loses it. A position lost in a start that is given up at that moment may go

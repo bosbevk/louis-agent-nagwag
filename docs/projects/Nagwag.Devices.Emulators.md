@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend motor, which fills the drivers' pulse and voltage ports, the pretend probe on a motor's case, which fills their temperature port, and the pretend switch in the motors' supply, which fills their heartbeat port and the port that senses the motors' power, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend motor, which fills the drivers' pulse and voltage ports, the pretend probe on a motor's case, which fills their temperature port, and the pretend switch in the motors' supply, which fills their heartbeat port and the port that senses the motors' power, and the pretend device tree, which fills their port for the kernel's list of the board, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -17,11 +17,12 @@ device, with no hardware behind it. So a tool and its tests are proved on a lapt
 bought. The same tests later run on the real one.
 
 Today the library holds four pretend parts, a camera, a presence sensor, a thermal sensor and a speaker, and a pretend
-event flow for the siren's board's word. It also holds pretend hardware, for the real drivers to run over: the lights',
-the radar's serial port, the two sensors' output lines, the camera's, a motor of the head with its probe, and the switch in
-the motors' supply. The story below follows one pan of the camera, then a picture it takes, then the three others, each set
-by a test, the health each one answers, the flow, the lights' hardware, the radar's serial port with the output lines, the
-camera's hardware, and last the motor, its probe and the switch. The table after it is the place to look things up.
+event flow for the siren's board's word. It also holds pretend hardware, for the drivers' own code to run over: the lights',
+the radar's serial port, the two sensors' output lines, the camera's, a motor of the head with its probe, the switch in
+the motors' supply, and the list the kernel keeps of a board's hardware. The story below follows one pan of the camera,
+then a picture it takes, then the three others, each set by a test, the health each one answers, the flow, the lights'
+hardware, the radar's serial port with the output lines, the camera's hardware, then the motor, its probe and the switch,
+and last the kernel's list. The table after it is the place to look things up.
 
 ## How it works
 
@@ -310,11 +311,19 @@ nothing, but on the maker's provisional numbers it is still a real angle, 89 deg
 believe it. The test can also say how long after the power is back the wire goes on reading that. A wire that is stuck or
 unreadable stays so, with power or without.
 
+### 13. The kernel's list of the board
+
+Linux keeps a list of the hardware on a board, its device tree. The drivers' library reads there which pins SPI holds and
+which board this is. `PretendDeviceTree`, in `Board/`, plays that list and fills the drivers' port for it, `IDeviceTree`. A
+new one has only its top, so it is a board that says nothing of itself. A test puts a property in it with `Put`, as the
+bytes the kernel would give, or with `PutText`, which adds the zero byte the kernel ends a text with. A property nobody put
+there is no answer, and a read of a node nobody made throws, as on the board. `FailReads` makes every read throw from then on.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture, and PretendServo fills the drivers' IPulseOutput and IVoltageInput, and PretendTemperatureProbe their ITemperatureProbe, each handing out its HungCalls, and PretendSupplySwitch, from which a PretendServo may take its power, fills their IHeartbeatLine and ISupplySense](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture, and PretendServo fills the drivers' IPulseOutput and IVoltageInput, and PretendTemperatureProbe their ITemperatureProbe, each handing out its HungCalls, and PretendSupplySwitch, from which a PretendServo may take its power, fills their IHeartbeatLine and ISupplySense, and PretendDeviceTree fills their IDeviceTree](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -341,6 +350,7 @@ This is the place to look things up.
 | `Head/PretendTemperatureProbe.cs` | The probe on one motor's case, filling the drivers' `ITemperatureProbe`: 25 °C at first; `Show(celsius)`, `Refuse(fault)` and `FailReads()`; `HangRead()`, a `HungCall`; `IsHanging`, `StartedReads` and `AnsweredReads` |
 | `Head/PretendSupplySwitch.cs` | The switch in the motors' supply and the wire that senses their power, filling the drivers' `IHeartbeatLine` and `ISupplySense`: closed by an edge, at once or after the closing time it was given, and open again once the given time has gone by without one; `IsClosed`, `Edges` and `LongestGap`; `StickOpen()` and `StickClosed()` until `Mend()`; `FailTheNextLook()`, `MisreadTheNextLook()`, `HangLook()`, `FailTheNextEdge()`, and `RunBeforeEachEdge(act)` and `RunAfterEachEdge(act)`, inside the edge's call |
 | `Head/HungCall.cs` | One call that hangs: `Reached`, once it is in, and `LetGo()` |
+| `Board/PretendDeviceTree.cs` | The kernel's list of a board's hardware with no board, filling the drivers' `IDeviceTree`: only its top at first; `Put(node, property, value)`, `PutText(node, property, text)` with its zero byte, and `FailReads()` |
 
 ## Configuration
 
@@ -514,6 +524,10 @@ open, the second time too. Stuck open or stuck closed, it goes by its edges agai
 turns for as long as it had power and no longer, sags without it, and its wire reads near 0 V until its own time after each
 closing, unless the wire is broken anyway.
 
+`PretendDeviceTreeTests`, in `Board/`, holds that a new pretend tree has only its top, that a property comes back as it was
+put, a text with its zero byte, that one never put is none, and that a read of a missing node throws, as does every read
+once a test says so.
+
 A head with a motor takes time to turn, and the shared tests know no clock. So `Clocks/` holds something that moves it for
 them. `ClockPump` runs a call and moves the test's clock on one pass of the driver's loop at a time, each only once the
 loop has read again. A call that has ended moves it no further. `PumpedMount` wraps a mount so that every aim goes through
@@ -539,8 +553,8 @@ it, closes it or the reader gives up, and whatever a test holds on purpose. The 
 four parts, and nothing in the product reads `pictures.json`. The pretend radar port, the pretend lines, the pretend
 camera hardware, the pretend motor, its probe and the switch are used by tests alone. The real drivers in
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over all six there, and when the device service fits one of
-those drivers in the product, it runs over the board's own hardware. It doesn't fit the head's yet. What comes next is in
-[the work log](../work-log.md).
+those drivers in the product, it runs over the board's own hardware. It doesn't fit the head's yet. The pretend device tree
+is used by tests alone too, and no driver reads that list yet. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
