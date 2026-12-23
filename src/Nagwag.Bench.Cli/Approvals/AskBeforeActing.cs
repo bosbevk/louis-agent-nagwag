@@ -1,0 +1,35 @@
+using LouisAgent.Abstractions.Sessions;
+using LouisAgent.Choices;
+using LouisAgent.Core.Agent.Approvals;
+using LouisAgent.Core.Agent.EngineTools.Clock;
+using LouisAgent.Core.Agent.Tools;
+using LouisAgent.Core.Mcp;
+using Nagwag.Devices.Contract.Tools;
+
+namespace Nagwag.Bench.Cli.Approvals;
+
+/// <summary>
+/// The bench's rule for what waits for a person's yes: the Eye's three reads and the framework's clock run, and
+/// anything else is asked about, whatever the Eye says of it.
+/// </summary>
+/// <remarks>
+/// Strategy (Gang of Four), this program's own for the framework's <see cref="IApprovalPolicy"/>. The framework's
+/// default goes by what a tool says of itself, and here that is the Eye's word, so an Eye that called a turn a read
+/// would be turned with nobody asked.
+/// </remarks>
+/// <param name="server">The name the settings give the Eye's server, which its tools' names start with.</param>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0138-a-call-waits-for-a-person-bound-to-its-answer.md">the framework's ADR 0138: a call waits for a person, bound to its answer</seealso>
+internal sealed class AskBeforeActing(string server) : IApprovalPolicy
+{
+    /// <summary>The Eye's tools that only read.</summary>
+    private static readonly DeviceTool[] Reads =
+        [DeviceTool.MotionGetPresence, DeviceTool.ThermalGetHotspots, DeviceTool.CameraCaptureFrame];
+
+    /// <summary>The tools that run without a yes, by the names the model calls them by.</summary>
+    private readonly HashSet<string> _runs =
+        [nameof(ClockTools.GetToday), .. Reads.Select(tool => ServerToolName.Of(server, tool.Wire()))];
+
+    /// <summary>Runs a tool on the list, and asks about any other.</summary>
+    public ToolApproval Decide(ToolEffect effect, string tool, TurnIdentity? identity) =>
+        _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.Ask;
+}

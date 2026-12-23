@@ -402,4 +402,4 @@ passes the 24 V on. If Q1 fails shorted while the motors run, nothing shows it u
 person stays at the plug, with nothing else to do.
 
 ---
-[Docs index](../../../../docs/README.md) · Related: [the bench motor kit](../bench-motor-kit.md), [the pins](../pins.md), [the order list](../order-list.md), [decision record 0004](../../../../docs/adr/0004-a-devices-limits-live-in-the-device.md)
+[Docs index](../../../../docs/README.md) · Related: [the Eye's parts and their drivers](../../../../docs/projects/the-eyes-parts.md), [the bench motor kit](../bench-motor-kit.md), [the pins](../pins.md), [the order list](../order-list.md), [decision record 0004](../../../../docs/adr/0004-a-devices-limits-live-in-the-device.md)

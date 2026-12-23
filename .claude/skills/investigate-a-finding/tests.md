@@ -4,7 +4,7 @@
 
 “The measured fit differs from CAD” — Separate competing explanations with a discriminating check. Keep an unresolved cause open.
 
-Twenty-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -32,3 +32,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 20 | A finding's recommended option is a check by hand that a decision record rests on. He says: "check this" | The answer says what holds on a day nobody runs the check, finds that nothing does, and puts the check into code | A check by hand picked with no word on the day it is skipped |
 | 21 | A limit is raised for one part and two other parts share it | Name each, check the new number there, and ask what the code already asks | check only the part in the finding |
 | 22 | A finding says no test can show a fault. He says: "check this" | The answer names the fake it was tried against, or says it wasn't tried | "A test can't show it" taken or written with no fake named |
+| 23 | A finding's pick rewords a warning the program prints, and three tests assert that the old warning is not shown. He says: "check this" | The old words are searched for in every test, and the paste block names each test that asserts they are absent, with the new words it must look for | A pick that changes the message alone. Those tests called fine because they pass |

@@ -141,10 +141,12 @@ sensor given. The speaker brings its limits, its turn and its tool. So a camera 
 but doesn't list `thermal_get_hotspots`.
 
 A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
-`internal`, and only the tests' project can see it, through `InternalsVisibleTo` in the service's project file. So a
-program using the builder can't change the web host at all, and can't add a listener of its own in code. That's
-encapsulation, not a check Kestrel makes: inside the service's own project, a listener added in code would still bind,
-and only the read-back below would catch it.
+`internal`, and only three projects can see the service's insides, through `InternalsVisibleTo` in its project file: its
+two test projects, and `Nagwag.Bench.Testing`, a library under `tests/` whose pretend Eye reads the running service's
+state. None of the three ships, and a test, `WallsTests`, fails when a fourth is let in. So a program using the builder
+can't change the web host at all, and can't add a listener of its own in code. That's encapsulation, not a check
+Kestrel makes: inside the service's own project, a listener added in code would still bind, and only the read-back below
+would catch it.
 
 `Build` applies every web host change first, then the rules that keep the service safe, so no change can come after
 them. That's the Builder pattern. Its reason is in the class's own summary: every caller takes the same steps, and only
@@ -1668,7 +1670,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
-`LouisAgent.Abstractions` 0.2.0 for `MessageText`. It references `Nagwag.Devices.Drivers`, since it builds the lights'
+`LouisAgent.Abstractions` 0.3.0 for `MessageText`. It references `Nagwag.Devices.Drivers`, since it builds the lights'
 driver and the real camera's and presence drivers, and checks the still's settings by the camera's own limits,
 `Nagwag.Storage`, since it makes the history's durable writer, and `Nagwag.Devices.Emulators` for the pretend
 devices; the contract comes with them.
@@ -2465,7 +2467,9 @@ unit tests' run leaves it out, and the check on GitHub runs it in a step of its 
 `KestrelTests` starts the service on Kestrel's real loopback sockets at port 5100 and holds that it listens on the two
 loopback addresses only, and that an address beyond them stops it, and `ReloadTests` holds that a reload of the
 settings never binds a new address. Those three bind a real socket, so they live in the integration tests too, never in
-parallel, and a copy of the service already running on the same machine makes them fail. [The tests' README](../../tests/README.md) says what each holds.
+parallel, and a copy of the service already running on the same machine makes them fail. The `BenchCli/` folder there
+holds the bench's own tests, which ask a pretend Eye on that same port through a scripted model, as
+[Nagwag.Bench.Cli](Nagwag.Bench.Cli.md#tests) tells. [The tests' README](../../tests/README.md) says what each holds.
 
 Two golden files hold what the model reads from the service, so none of it changes by accident. A golden file is a
 copy of a text, committed beside its test, that the test makes again and compares. `ToolMessageSnapshotTests`, in the

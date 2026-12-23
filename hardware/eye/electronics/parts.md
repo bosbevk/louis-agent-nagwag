@@ -1,17 +1,18 @@
 # The Nagwag Eye prototype: the electrical parts list
 
-This is a reference: the Eye's electrical parts, what Louis already has and what is still to buy, with each price read
-on the shop's own page on the date beside it. Nothing here is ordered; Louis buys. The page starts with what he has
-and what is still to buy, with one total that is now out of date. Then it takes the new camera, the white light (whose
-four-LED list is replaced and not to be bought), the thermal sensor, the motors, the audio and the temperature probe one
-at a time, and says what each holder has to fit. The infrared parts come after
-that, as a reference only: **the Eye has no infrared light, so buy and build nothing infrared.**
+This is a reference: the Eye's electrical parts, what each is for and what it measures, with each price read
+on the shop's own page on the date beside it. What is already ordered is in
+[the order list](order-list.md#ordered-for-the-bench); Louis buys. The page starts with what he has. Then it takes the
+new camera, the white light (whose four-LED list is replaced and not to be bought), the thermal sensor, the motors, the
+tracking radar, the audio and the temperature probes one at a time, and says what each holder has to fit. Which driver in
+our software runs each part is in [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md). The
+infrared parts come last, as a reference only: **the Eye has no infrared light, so buy and build nothing infrared.**
 The casing's mechanical parts (printer and filament, cooling, screws, glue, cut acrylic) are in
 [the mechanical parts list](../parts.md), the wiring and the electrical review are in
 [the wiring and electrical review](wiring-and-electrical-review.md), and the step-by-step how-tos are in
 [the guides](../guides/README.md). The pins are in [the pins file](pins.md), the longer order list is [the order list](order-list.md) and the bench motors are in [the bench motor kit](bench-motor-kit.md).
 
-![The electrical parts at a glance: what is already his, the camera, the thermal sensor, the motors and the audio still to buy, the white light's new list still to follow, and the infrared parts that aren't used](diagrams/parts-overview.svg)
+![The electrical parts at a glance: what is already his, the camera on order, the other parts on order, the parts still only proposed, and the infrared parts that aren't used](diagrams/parts-overview.svg)
 
 ## Already his (PiShop order and Takealot, 2026-12-14)
 
@@ -19,52 +20,35 @@ The casing's mechanical parts (printer and filament, cooling, screws, glue, cut 
 | --- | --- |
 | Pi Zero 2 WH with the acrylic kit and 64 GB card | the Eye's Pi |
 | Camera Module 3 NoIR Wide, with the 200 mm 22-pin cable | broken, and [the new camera](#the-replacement-camera) takes its place; the cable is kept |
-| HC-SR501 PIR, LD2410C radar | |
+| A spare camera ribbon, still in its packaging (Louis, 23 December 2026) | the second ribbon, beside the one kept from the broken camera. Its kind isn't read off the packaging yet: the Pi Zero needs a Standard–Mini, 22 pins at the Pi's end |
+| HC-SR501 PIR, LD2410C radar | the PIR in the bench run of 20 December 2026; a second HC-SR501 is ordered ([the order list](order-list.md#ordered-for-the-bench)) |
 | Two 940 nm 5 mm LED kits | infrared, not used |
 | Two 330 Ω ±5%, 0.5 W resistors, and two 1 kΩ resistors | the 330 Ω pair is the spare way for [the radar's TX](connect-the-pir-and-radar.md); the 1 kΩ pair sits in the PIR's and radar's OUT wires |
 | 10 kΩ and more 1 kΩ resistors | how many isn't recorded; each is checked by meter or colour bands before use |
-| The one Pi 5 V micro-USB supply, insulated jumper sockets, breadboard, wire and heat-shrink | |
+| The one Pi 5 V micro-USB supply, insulated jumper sockets, breadboard, wire and heat-shrink | the supply's label reads 5.1 V, 2.5 A (read by Louis, 23 December 2026) |
 
 The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 kg black PETG) he already has are in
 [the mechanical parts list](../parts.md).
 
 ## Still to buy, all of it
 
-This is a proposal, never an order. The camera is decided. The thermal sensor and the motors are proposals. The white
-light's four-LED list is replaced and is not to be bought (see [the white light](#the-white-light)); its row and the
-totals below are left as they were, only as a record, and they are out of date until the new list follows.
-A part may come from a shop on a `.co.za` or `.net.za` domain, from Takealot or from RS South Africa, and only when it
-ships from South Africa ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The new housing's printed parts,
-filament, screws, seals and window are the mechanical engineer's, in [the mechanical parts list](../parts.md), which
-is the pipe with a ball's own proposal. None of its parts is counted in any sum here. The first, infrared casing's
-list is kept only as [a record](../archive/infrared-prototype/parts.md) and tells nobody to buy.
-
-| Needed | Price inc VAT |
-|---|---|
-| [The camera](#the-replacement-camera), decided | R495.90 |
-| [The white light](#the-white-light), four-LED list, **replaced, not to be bought** | R1,072.73 |
-| [The sound](#audio-still-to-buy-prices-read-2026-12-16) | R460.09 |
-| **Needed, before delivery, with the replaced light, so out of date** | **R2,028.72** |
-
-| Optional | Price inc VAT |
-|---|---|
-| [The thermal sensor](#the-thermal-sensor) | R1,670.52 |
-| [The motors](#turning-the-camera), their angle reader and 5 V converter; they also need the white light's 24 V pack | R495.80 |
-| **Optional, before delivery** | **R2,166.32** |
-
-The sum of **R4,195.04** counted the replaced light, so it is out of date and nothing is bought from it. The camera
-alone gets the bench going again. The new light's list is to follow, from the electronics engineer now working out its
-circuit, parts and prices. The motors' row also leans on the replaced light's 24 V pack, so it waits for that list.
+What is still to buy, with its prices and totals, is only in [the order list](order-list.md).
+A part may come from a shop on a `.co.za`, `.net.za` or `.org.za` domain, from Takealot or from RS South Africa, and
+only when it ships from South Africa ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The new
+housing's printed parts, filament, screws, seals and window are the mechanical engineer's, in
+[the mechanical parts list](../parts.md), which is the pipe with a ball's own proposal. None of its parts is counted in
+any sum here. The first, infrared casing's list is kept only as [a record](../archive/infrared-prototype/parts.md) and
+tells nobody to buy.
 
 ## The replacement camera
 
-The Eye's camera is **the standard Camera Module 3**, in place of the broken NoIR Wide. Both prices were read on
-PiShop's own pages on 21 December 2026.
+The Eye's camera is **the standard Camera Module 3**, in place of the broken NoIR Wide. It is
+ordered and hasn't arrived yet (Louis, 23 December 2026). Both prices were read on PiShop's own pages on 21 December 2026.
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words, 2026-12-21 | Link |
 |---|---|---|---|---|---|
 | Raspberry Pi Camera Module 3, standard lens | PiShop | 1 | R495.90 | "261 In Stock" | https://www.pishop.co.za/store/raspberry-pi-camera-module-3-standard-76-lens |
-| Camera cable for the Zero, 200 mm, 22-pin to 15-pin (a spare, only if wanted, in no total) | PiShop | 1 | R18.89 | "53 In Stock" | https://www.pishop.co.za/store/raspberry-pi-5-camera-adapter-cable-200mm |
+| Camera cable for the Zero, 200 mm, 22-pin to 15-pin (a spare, in no total; **one spare ribbon is in hand**, its kind not read yet) | PiShop | 1 | R18.89 | "53 In Stock" | https://www.pishop.co.za/store/raspberry-pi-5-camera-adapter-cable-200mm |
 
 The shop calls it the 76° camera, which is corner to corner. It sees 66° across and 41° up and down, where the Wide saw
 102° by 67°. Its board, its four holes and its lens centre are the same in Raspberry Pi's drawings of the
@@ -78,8 +62,8 @@ light at all. At night it needs light that people can see too.
 > **Replaced, not to be bought.** On 21 December 2026 Louis decided: "just have a normal light in the ball and keep the
 > spotlight on top for last". So the plan is now one ordinary 3 W white LED in the moving ball, and a strong light on
 > top of the body comes last. Neither is built. The four-LED proposal below, with its driver, its parts and every
-> price, is kept only as the earlier record of the sums. Buy nothing from it. The new circuit, parts and prices are
-> being worked out and the new list is to follow here.
+> price, is kept only as the earlier record of the sums. Buy nothing from it. The new parts and prices
+> are in [the order list](order-list.md#order-later-and-what-each-waits-for). The circuit isn't drawn yet.
 
 The earlier proposal made the white light the Eye's only light, so it had to do two jobs: show that somebody is there,
 and show who. It was **four 3 W white LEDs, each behind a 45° lens**, all on one ready-made driver. That is four LEDs
@@ -257,9 +241,9 @@ and doesn't replace it. It isn't bought.
 | Power | 5 V, 61 mA | 3.3 or 5 V, under 23 mA |
 | Board | 65 by 30.5 mm | 28 by 16 mm |
 
-**The 80 by 62 is proposed.** For R170.62 more, a person is still a shape at 10 m and not two or three warm dots, and
-that comes closer to the white light's reach. The smaller one is the way back if only the first 5 m matter, or if the
-sensor has to be tiny.
+**The 80 by 62 is our pick, not bought, and Louis hasn't confirmed it.** For R170.62 more, a person is still a
+shape at 10 m and not two or three warm dots, and that comes closer to the white light's reach. The smaller one is the
+way back if only the first 5 m matter, or if the sensor has to be tiny.
 
 Stacked on the Pi, its board would take GPIO23 and GPIO24, which the motion sensor and the radar already use. So it
 isn't stacked. It is wired with loose leads, and only its two lines move: reset to GPIO16 and data-ready to GPIO5. The
@@ -277,24 +261,25 @@ night and a hot one.
 
 ## Turning the camera
 
-The narrower camera can look left, middle and right on two small motors, one for turning and one for nodding. This is
-for later. The proposal is **two DFRobot 9 g metal servos that report their own angle**, because the software has to know
+The narrower camera can look left, middle and right on two small motors, one for turning and one for nodding. They are
+ordered: **two DFRobot 9 g metal servos that report their own angle**, because the software has to know
 where the camera points and has to say so when it doesn't. An ordinary hobby servo can't tell it that.
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words, 2026-12-21 | Link |
 |---|---|---|---|---|---|
-| DFRobot 9 g metal servo, 180°, with angle feedback (SER0047) | DIYElectronics | 2 | R142.00 each, R284.00 | 4 | https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html |
-| ADS1115 board, which reads both angles for the Pi | PiShop | 1 | R48.90 | 40 | https://www.pishop.co.za/store/4-channels-ads1115-adc-module |
-| 5 V 2.5 A converter, so the motors run from the 24 V pack and not from the Pi | PiShop | 1 | R162.90 | 9 | https://www.pishop.co.za/store/5v-25a-buck-converter-65-27vdc-input |
-| **Total, before delivery** | | | **R495.80** | | |
+| DFRobot 9 g metal servo, 180°, with angle feedback (SER0047) | DIYElectronics | 2 | R142.00 each, R284.00 | ordered, shipped 22 December 2026 | https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html |
+| ADS1115 board, which reads both angles for the Pi | PiShop | 1 | R48.90 | ordered | https://www.pishop.co.za/store/4-channels-ads1115-adc-module |
+| LM2596S adjustable converter with display, set to 5 V, so the motors run from the 24 V pack and not from the Pi | Takealot | 1 | R128.00 | ordered | https://www.takealot.com/x/PLID97549182 |
+| **Total, before delivery** | | | **R460.90** | | |
 
 [Its sheet](https://static.chipdip.ru/lib/350/DOC011350844.pdf) gives 1.3 kg·cm at 4.8 V, 0.8 A when it is stuck, a
 0 to 3.3 V signal for its angle, and a working range of -10 to 50 °C. The sheet doesn't say whether that range is the
-motor's case or the air around it. The MG90S motors on the bench today are rated 0 to 55 °C, by TowerPro's page as
+motor's case or the air around it. The two MG90S motors, ordered but never driven by our software, are rated 0 to 55 °C, by TowerPro's page as
 [the housing](../housing.md#the-turning-motor-the-mg90s-on-the-bench) quotes it. So the SER0047's 50 °C is the lower
 of the two, and it is the figure the housing's heat checks hold. Two stuck motors pull about 1.76 A at 5 V, which is why they get
-their own converter. That converter takes 27 V at most, close to what a high 24 V pack gives, so the pack is measured
-first. The Pi steers the motors straight from GPIO12 and GPIO13.
+their own converter. It leaves the factory at about 20 V, so it is set to 5 V with nothing on its output, and checked
+with a meter, before the 470 µF capacitor or a motor is joined ([the bench motor kit](bench-motor-kit.md)). The Pi
+steers the motors straight from GPIO12 and GPIO13.
 
 The other two ways were an ordinary servo such as the
 [MG90S](https://www.pishop.co.za/store/index.php?rt=product%2Fsearch&keyword=MG90S) (R66.90), which is cheaper but
@@ -309,42 +294,56 @@ projects. A ball-shaped head with these two motors inside looks the same from ou
 One radar does two jobs here. Hi-Link's LD2450, a radar that tracks people, wakes the Eye beside the motion sensor and
 says where to point the camera. By its maker's manual it gives the place of what it follows, to 6 m. That place says
 where to look and never who is there, and a radar that sees nothing never means that nobody is there. It takes the place
-of the LD2410C he already has, so the Eye never carries two radars. No second motion sensor and no sonar is on any list.
+of the LD2410C he already has, so the Eye never carries two radars. The Eye uses one
+motion sensor. A second, the same part, is ordered as well. No sonar is on any list.
 
-The LD2450 isn't bought yet and nothing of it is built. It is work item N7.11 in
-[the work log](../../../docs/work-log.md), which starts after it is bought.
+The LD2450 is ordered from Takealot, with delivery expected on 28 December 2026
+([the order list](order-list.md#ordered-for-the-bench)), and nothing of it is built. It is work item N7.11 in
+[the work log](../../../docs/work-log.md), which starts after the bench demo of 28 February.
 
 *Decided in:* [decision record 0017](../../../docs/adr/0017-the-camera-keeps-its-own-operating-state.md), as amended on
 21 December 2026.
 
-## Audio still to buy (prices read 2026-12-16)
+## Audio (prices read 2026-12-16)
 
-None of the four audio parts is bought yet.
+The ReSpeaker, the speaker and the JST lead are ordered ([the order list](order-list.md#ordered-for-the-bench)). The
+screw terminal blocks are not.
 
-| Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
+| Part and why | Shop | Qty | Price inc VAT | Stock words | Link |
 |---|---|---|---|---|---|
-| ReSpeaker 2-Mics Pi pHAT (the two microphones, stacks on the Pi Zero) | PiShop | 1 | R357.90 | "5 In Stock" | https://www.pishop.co.za/store/respeaker-2-mics-pi-phat_0 |
-| 8 ohm 5 W speaker set, 100 x 45 x 21 | PiShop | 1 | R79.90 | "7 In Stock" | https://www.pishop.co.za/store/8%CF%89-5w-speaker |
-| JST-PH 2-pin jumper cable, 200 mm (speaker into the pHAT's JST socket) | PiShop | 1 | R10.90 | not shown | https://www.pishop.co.za/store/index.php?rt=product%2Fsearch&keyword=JST |
-| 2-pin plug-in screw terminal blocks, 5.08 mm (pack of 5; the two quick-connects) | PiShop | 1 pack | R11.39 | not shown | https://www.pishop.co.za/store/index.php?rt=product%2Fsearch&keyword=terminal+block |
+| ReSpeaker 2-Mics Pi HAT, which PiShop titles "Pi pHAT" (the two microphones, stacks on the Pi Zero) | PiShop | 1 | R357.90 | ordered | https://www.pishop.co.za/store/respeaker-2-mics-pi-phat_0 |
+| 8 ohm 5 W speaker set, 100 x 45 x 21 | PiShop | 1 | R79.90 | ordered | https://www.pishop.co.za/store/8%CF%89-5w-speaker |
+| JST-PH 2-pin jumper cable, 200 mm (speaker into the ReSpeaker's JST socket) | PiShop | 1 | R10.90 | ordered | https://www.pishop.co.za/store/jst-ph-2-pin-jumper-cable---200mm-longopposite-direction |
+| 2-pin plug-in screw terminal blocks, 5.08 mm (pack of 5), to join the lead to the speaker | PiShop | 1 pack | R11.39 | still to buy; "197 In Stock", read 23 December 2026 | https://www.pishop.co.za/store/2-pin-plug-in-screw-terminal-block-connector-508mm-pitchpack-of-5 |
 
-The audio still to buy comes to about R460 including VAT. One thing isn't verified. The speaker's page says it suits
-a "4PIN speaker header" on Waveshare boards and doesn't name its connector, while the pHAT's socket is JST-PH. The
-JST lead covers that only if the speaker's wires can be joined to it with the terminal blocks, which is our
-judgement, not a page's. So verify the speaker's connector and pinout before wiring. RS also lists the pHAT
-(174-3272, R274.76 inc VAT), but on back order to late January 2027. Where the pipe holds the speaker is in
-[the housing](../housing.md). How the first, infrared casing held the pHAT and the speaker is kept in
+**The speaker's plug doesn't fit the ReSpeaker.** The maker's photos show the speaker as two boxes whose four wires end in
+one 4-pin plug, though [its page](https://www.waveshare.com/8ohm-5w-speaker.htm) says "x1". The ReSpeaker's speaker socket
+has 2 pins. So the JST lead is cut: its plug goes into the ReSpeaker, and its two bare wires join one box's red and black in
+a screw terminal block. Try the plug in the ReSpeaker before you cut, since Seeed calls the socket only "JST 2.0". The
+speaker plug's pin order isn't published, so follow the wires from the box.
+
+Do this with the Pi's plug out. Cut that box's red and black free of the 4-pin plug too, and tape each of the other box's
+wire ends by itself. Before joining, measure across the one box's red and black with the meter on ohms: about 6 to 9 ohm.
+Under 6, don't join it, and ask. Over 9, check the joints and ask. The 6 to 9 is our own mark for an 8 ohm speaker, not a sheet's.
+
+**The Eye uses one box, and the second stays off.** Both together would be 4 ohm, and the sound chip's 1 W is given for
+8 ohm. Neither speaker wire ever goes to ground. How many boxes come, and whether the terminal block grips wires this thin,
+is seen when they arrive: no page gives the wires' thickness.
+
+RS also lists the ReSpeaker (174-3272, R274.76 inc VAT), but on back order to late January 2027. Where the pipe holds the
+speaker is in [the housing](../housing.md). How the first, infrared casing held the ReSpeaker and the speaker is kept in
 [its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-and-assembly.md).
 
 ## Temperature sensor (price read 2026-12-16)
 
-| Part and why | Shop | Qty | Price inc VAT | Stock words today | Link |
+| Part and why | Shop | Qty | Price inc VAT | Stock words, 2026-12-16 | Link |
 |---|---|---|---|---|---|
-| Waterproof DS18B20 temperature sensor with resistor, 6 x 30 steel probe on a 91 cm lead (on the white LEDs' metal plate) | PiShop | 1 | R34.90 | "54 In Stock" | https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras |
+| Waterproof DS18B20 temperature sensor with resistor, 6 x 30 steel probe on a 91 cm lead (one on each motor's case on the bench, one on the white light's metal plate) | PiShop | 3 | R34.90 each | "54 In Stock" | https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras |
 
-This probe belonged to the replaced four-LED light, to tell the software how warm its plate is, and a second, bare one
-read the air at the camera. Both were counted in [the white light](#the-white-light)'s replaced list, so they are not
-to be bought from here either. Whether the new light needs them comes with its list.
+The steel probe is used in two places. Two go on the motors' cases on the bench, which
+[decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions) requires. One goes on the
+white light's plate, to tell the software how warm it is, and two bare ones read the air at the camera and by the turning
+motor. None is ordered; all are in [the order list](order-list.md).
 
 The first casing's housing items (the disc, the screws, glue and foam) are kept in
 [its archived parts list](../archive/infrared-prototype/parts.md), and the pipe's own are in
@@ -356,8 +355,8 @@ would have been seated.
 
 Every part gets a holder for the bench and a fitting in the housing. This is what the mechanical engineer needs for
 each one. A size that no source gives is measured on the part itself. The white LED star, the two DS18B20 rows, the
-45° lens, the LDD-700H driver and the KSD-60 switch belong to the replaced four-LED light, so they are not to be
-bought until the new list says which of them stay.
+45° lens, the LDD-700H driver and the KSD-60 switch are the white light's. They stay in the new one-LED plan, and
+[the order list](order-list.md#order-later-and-what-each-waits-for) says what each waits for before it is bought.
 
 | Part | Size | Holes | Where the wires go | Source |
 |---|---|---|---|---|
@@ -370,7 +369,7 @@ bought until the new list says which of them stay.
 | KSD-60 thermal switch | 30 by 15.8 by 11.9 mm | a fixed bracket, spacing not given | two flat tabs; its face sits on the LED plate | Communica's page |
 | Thermal Camera HAT | 65 by 30.5 mm, lens 14.53 mm and 11.38 mm from the corner | four, 58 by 23.5 mm apart | 40-pin header along one long edge | [Waveshare's drawing](https://www.waveshare.com/w/upload/9/94/Thermal_Camera_HAT_Dimension.jpg) |
 | SER0047 servo | 22.9 by 12.2 by 32.5 mm | spacing not given | lead at one end | DFRobot's sheet |
-| 5 V converter | 25 by 15 by 6.3 mm | none given | | PiShop's page |
+| LM2596S converter, for the motors | not given, measure it | not given | a screw terminal at each end | Takealot's photos |
 | ADS1115 board | not given | not given | | |
 
 ## The infrared light
@@ -526,4 +525,4 @@ linked in the 850 nm section, RS product pages, and the ILS PowerStar and Mean W
 
 ---
 
-[Docs index](../../../docs/README.md) · Related: [the pins](pins.md), [the order list](order-list.md), [the bench motor kit](bench-motor-kit.md), [mechanical parts](../parts.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the unused infrared illuminator](ir-driver/README.md), [the guides](../guides/README.md)
+[Docs index](../../../docs/README.md) · Related: [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md), [the pins](pins.md), [the order list](order-list.md), [the bench motor kit](bench-motor-kit.md), [mechanical parts](../parts.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the unused infrared illuminator](ir-driver/README.md), [the guides](../guides/README.md)

@@ -33,18 +33,20 @@ Software steps need no hardware form.
    whose wire-name test passed with the names removed until it read the JSON).
 2. **Golden files.** What the model reads is pinned: if tools, their descriptions, the tool texts (the
    `*ToolMessage` enums) or the prompts changed, regenerate the golden files and review their diff, as
-   [tests.md](../../rules/tests.md) and [prompts.md](../../rules/prompts.md) say:
-   `LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.Tests --filter "ToolMessageSnapshotTests|DeviceListingSnapshotTests"`,
-   the variable cleared after the run in PowerShell ([Regenerate a golden file][golden]).
-   `git grep -l LOUIS_UPDATE_GOLDEN -- '*.cs'` names each test project's golden helper, so no project's goldens are
-   missed.
+   [tests.md](../../rules/tests.md) and [prompts.md](../../rules/prompts.md) say. For the service's tools:
+   `LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.Tests --filter "ToolMessageSnapshotTests|DeviceListingSnapshotTests"`.
+   For the bench's voice:
+   `LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Bench.Cli.Tests --filter "BenchVoiceSnapshotTests"`.
+   The variable is cleared after the run in PowerShell ([Regenerate a golden file][golden]).
+   `git grep -l "Golden.Match" -- '*.cs'` names every golden test, so no project's goldens are missed.
 3. **Docs.** Update the fix doc with what the step learned. Then, for each project the step touches, open its
    design doc in `docs/projects/` and its how-to in `docs/guides/`, and change what the step made untrue: a renamed
    class, a moved folder, a new part, a new setting. If one of the doc's pictures no longer shows the code, change
    its JSON and redraw it with Nagwag's own tool, by [`/draw-a-diagram`](../draw-a-diagram/SKILL.md), and run its
    `-- --check` before the commit. Never an SVG edited by hand. On the last step, use [`/finish-a-feature`](../finish-a-feature/SKILL.md), or
    [`/fix-a-bug`](../fix-a-bug/SKILL.md) for a fix. The plan changes only under *Approved during the build*. New text goes in the doc of
-   its type.
+   its type. A step that changes a part's driver, its port, adapter, pretend twin, setting, name as bought, arrival or
+   bench result updates that part's row in [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md).
 
    A word changed in many files, or a thing deleted, needs three more looks. Louis's quotes keep their words, and a
    string a test compares (a golden, a pinned name) changes only on purpose. A count of what was deleted is searched

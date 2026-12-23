@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 608 1025" width="608" height="1025" role="img" aria-label="Connect the bench camera: the steps" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 617 1074" width="617" height="1074" role="img" aria-label="Connect the bench camera: the steps" xmlns="http://www.w3.org/2000/svg">
   <title>Connect the bench camera: the steps</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -140,34 +140,34 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-edge-2" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="608" height="1025" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="617" height="1074" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a304 190 0 1 0 608 0a304 190 0 1 0 -608 0Z" />
+    <path class="mrq-light" d="M-24 74a308.5 190 0 1 0 617 0a308.5 190 0 1 0 -617 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Connect the bench camera: the steps</text>
-    <text class="pic-group" x="544" y="14" text-anchor="end">Activity diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="560" height="1" rx="0" />
+    <text class="pic-group" x="553" y="14" text-anchor="end">Activity diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="569" height="1" rx="0" />
     <g class="flow" transform="translate(0 44)">
-      <path class="pic-line pic-edge tone-blue" d="M123.8 68L123.8 128" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M123.8 68L123.8 128" />
-      <path class="pic-line pic-edge tone-green" d="M123.8 196L123.8 256" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M123.8 196L123.8 256" />
-      <path class="pic-line pic-edge tone-green" d="M123.8 324L123.8 384" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M123.8 324L123.8 384" />
-      <path class="pic-line pic-edge tone-green" d="M123.8 452L123.8 512" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M123.8 452L123.8 512" />
-      <path class="pic-line pic-edge tone-green" d="M123.8 596L123.8 662" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M123.8 596L123.8 662" />
-      <path class="pic-line pic-edge tone-green" d="M123.8 596L123.8 608Q123.8 620 135.8 620L368.4 620Q389.4 620 389.4 641L389.4 662" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M123.8 596L123.8 608Q123.8 620 135.8 620L368.4 620Q389.4 620 389.4 641L389.4 662" />
-      <path class="pic-line pic-edge tone-green" d="M490.8 696L519.2 696Q543.2 696 543.2 672L543.2 442Q543.2 418 519.2 418L229 418" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M490.8 696L519.2 696Q543.2 696 543.2 672L543.2 442Q543.2 418 519.2 418L229 418" />
-      <rect class="pic-pill pic-edge tone-green" x="129.8" y="624" width="29" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="144.3" y="636" text-anchor="middle">yes</text>
-      <rect class="pic-pill pic-edge tone-green" x="395.4" y="624" width="22" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="406.4" y="636" text-anchor="middle">no</text>
-      <rect class="pic-panel flow-shape pic-edge tone-blue" x="20.6" y="0" width="206.4" height="68" rx="34" />
-      <rect class="pic-fill tone-blue" x="48.6" y="20" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(54.6 26) scale(0.6667)">
+      <path class="pic-line pic-edge tone-blue" d="M126.2 84L126.2 144" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M126.2 84L126.2 144" />
+      <path class="pic-line pic-edge tone-green" d="M126.2 212L126.2 272" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M126.2 212L126.2 272" />
+      <path class="pic-line pic-edge tone-green" d="M126.2 340L126.2 400" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M126.2 340L126.2 400" />
+      <path class="pic-line pic-edge tone-green" d="M126.2 468L126.2 528" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M126.2 468L126.2 528" />
+      <path class="pic-line pic-edge tone-green" d="M126.2 612L126.2 678" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M126.2 612L126.2 678" />
+      <path class="pic-line pic-edge tone-green" d="M126.2 612L126.2 624Q126.2 636 138.2 636L375.6 636Q396.6 636 396.6 657L396.6 678" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M126.2 612L126.2 624Q126.2 636 138.2 636L375.6 636Q396.6 636 396.6 657L396.6 678" />
+      <path class="pic-line pic-edge tone-green" d="M498 720L528.8 720Q552.8 720 552.8 696L552.8 458Q552.8 434 528.8 434L231.4 434" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M498 720L528.8 720Q552.8 720 552.8 696L552.8 458Q552.8 434 528.8 434L231.4 434" />
+      <rect class="pic-pill pic-edge tone-green" x="132.2" y="640" width="29" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="146.7" y="652" text-anchor="middle">yes</text>
+      <rect class="pic-pill pic-edge tone-green" x="402.6" y="640" width="22" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="413.6" y="652" text-anchor="middle">no</text>
+      <rect class="pic-panel flow-shape pic-edge tone-blue" x="-0" y="0" width="252.4" height="84" rx="42" />
+      <rect class="pic-fill tone-blue" x="28" y="28" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(34 34) scale(0.6667)">
         <path d="M5 5m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1z" />
         <path d="M9 9h6v6h-6z" />
         <path d="M3 10h2" />
@@ -179,21 +179,22 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M14 21v-2" />
         <path d="M10 21v-2" />
       </g>
-      <text class="pic-name" x="84.6" y="31" text-anchor="start">Unplug the Pi,</text>
-      <text class="pic-name" x="84.6" y="47" text-anchor="start">seat the card</text>
-      <rect class="pic-panel" x="33.8" y="128" width="180" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="49.8" y="148" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(55.8 154) scale(0.6667)">
+      <text class="pic-name" x="64" y="31" text-anchor="start">Unplug the Pi, take</text>
+      <text class="pic-name" x="64" y="47" text-anchor="start">sensor wires off,</text>
+      <text class="pic-name" x="64" y="63" text-anchor="start">seat the card</text>
+      <rect class="pic-panel" x="36.2" y="144" width="180" height="68" rx="10" />
+      <rect class="pic-fill tone-green" x="52.2" y="164" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(58.2 170) scale(0.6667)">
         <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
         <path d="M12 12l8 -4.5" />
         <path d="M12 12l0 9" />
         <path d="M12 12l-8 -4.5" />
       </g>
-      <text class="pic-name" x="85.8" y="159" text-anchor="start">Wide ribbon end</text>
-      <text class="pic-name" x="85.8" y="175" text-anchor="start">into the camera</text>
-      <rect class="pic-panel" x="26.2" y="256" width="195.2" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="42.2" y="276" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(48.2 282) scale(0.6667)">
+      <text class="pic-name" x="88.2" y="175" text-anchor="start">Wide ribbon end</text>
+      <text class="pic-name" x="88.2" y="191" text-anchor="start">into the camera</text>
+      <rect class="pic-panel" x="28.6" y="272" width="195.2" height="68" rx="10" />
+      <rect class="pic-fill tone-green" x="44.6" y="292" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(50.6 298) scale(0.6667)">
         <path d="M5 5m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1z" />
         <path d="M9 9h6v6h-6z" />
         <path d="M3 10h2" />
@@ -205,78 +206,82 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M14 21v-2" />
         <path d="M10 21v-2" />
       </g>
-      <text class="pic-name" x="78.2" y="287" text-anchor="start">Narrow ribbon end</text>
-      <text class="pic-name" x="78.2" y="303" text-anchor="start">into the Pi (CSI)</text>
-      <rect class="pic-panel" x="18.6" y="384" width="210.4" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="34.6" y="404" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(40.6 410) scale(0.6667)">
+      <text class="pic-name" x="80.6" y="303" text-anchor="start">Narrow ribbon end</text>
+      <text class="pic-name" x="80.6" y="319" text-anchor="start">into the Pi (CSI)</text>
+      <rect class="pic-panel" x="21" y="400" width="210.4" height="68" rx="10" />
+      <rect class="pic-fill tone-green" x="37" y="420" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(43 426) scale(0.6667)">
         <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
         <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
       </g>
-      <text class="pic-name" x="70.6" y="415" text-anchor="start">Supply into PWR IN,</text>
-      <text class="pic-name" x="70.6" y="431" text-anchor="start">switch on</text>
-      <path class="pic-panel flow-shape pic-edge tone-green" d="M0 554L22 512L225.6 512L247.6 554L225.6 596L22 596Z" />
-      <rect class="pic-fill tone-green" x="112.8" y="519" width="22" height="4" rx="2" />
-      <text class="pic-name" x="123.8" y="543" text-anchor="middle">Run rpicam-hello</text>
-      <text class="pic-name" x="123.8" y="559" text-anchor="middle">--list-cameras:</text>
-      <text class="pic-name" x="123.8" y="575" text-anchor="middle">is the camera listed?</text>
-      <rect class="pic-panel flow-shape pic-edge tone-amber" x="9.2" y="662" width="229.2" height="68" rx="34" />
-      <rect class="pic-fill tone-amber" x="37.2" y="682" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(43.2 688) scale(0.6667)">
+      <text class="pic-name" x="73" y="431" text-anchor="start">Supply into PWR IN,</text>
+      <text class="pic-name" x="73" y="447" text-anchor="start">switch on</text>
+      <path class="pic-panel flow-shape pic-edge tone-green" d="M17.6 570L39.6 528L212.8 528L234.8 570L212.8 612L39.6 612Z" />
+      <rect class="pic-fill tone-green" x="115.2" y="535" width="22" height="4" rx="2" />
+      <text class="pic-name" x="126.2" y="559" text-anchor="middle">Run rpicam-hello</text>
+      <text class="pic-name" x="126.2" y="575" text-anchor="middle">--list-cameras:</text>
+      <text class="pic-name" x="126.2" y="591" text-anchor="middle">is imx708 listed?</text>
+      <rect class="pic-panel flow-shape pic-edge tone-amber" x="7.6" y="678" width="237.2" height="84" rx="42" />
+      <rect class="pic-fill tone-amber" x="35.6" y="706" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(41.6 712) scale(0.6667)">
         <path d="M14 3v4a1 1 0 0 0 1 1h4" />
         <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
         <path d="M9 9l1 0" />
         <path d="M9 13l6 0" />
         <path d="M9 17l6 0" />
       </g>
-      <text class="pic-name" x="73.2" y="693" text-anchor="start">Run rpicam-still</text>
-      <text class="pic-name" x="73.2" y="709" text-anchor="start">and open test.jpg</text>
-      <rect class="pic-panel" x="288" y="662" width="202.8" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="304" y="682" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(310 688) scale(0.6667)">
+      <text class="pic-name" x="71.6" y="709" text-anchor="start">Not wide or noir:</text>
+      <text class="pic-name" x="71.6" y="725" text-anchor="start">rpicam-still -n,</text>
+      <text class="pic-name" x="71.6" y="741" text-anchor="start">open test.jpg</text>
+      <rect class="pic-panel" x="295.2" y="678" width="202.8" height="84" rx="10" />
+      <rect class="pic-fill tone-green" x="311.2" y="706" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(317.2 712) scale(0.6667)">
         <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
         <path d="M21 21l-6 -6" />
       </g>
-      <text class="pic-name" x="340" y="693" text-anchor="start">Shut down, unplug,</text>
-      <text class="pic-name" x="340" y="709" text-anchor="start">reseat both ends</text>
-      <circle class="pic-port pic-edge tone-blue" cx="123.8" cy="68" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="123.8" cy="196" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="123.8" cy="324" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="123.8" cy="452" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="123.8" cy="596" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="490.8" cy="696" r="4" />
+      <text class="pic-name" x="347.2" y="717" text-anchor="start">Shut down, unplug,</text>
+      <text class="pic-name" x="347.2" y="733" text-anchor="start">reseat both ends</text>
+      <circle class="pic-port pic-edge tone-blue" cx="126.2" cy="84" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="126.2" cy="212" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="126.2" cy="340" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="126.2" cy="468" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="126.2" cy="612" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="498" cy="720" r="4" />
     </g>
-    <rect class="mrq-rule" x="0" y="800" width="560" height="1" rx="0" />
-    <text class="pic-group" x="0" y="822" text-anchor="start">How to read it</text>
-    <rect class="pic-fill tone-blue" x="0" y="839" width="18" height="18" rx="6" />
-    <text class="pic-means" x="28" y="852.5" text-anchor="start">starts it</text>
-    <rect class="pic-fill tone-green" x="117.4" y="839" width="18" height="18" rx="6" />
-    <text class="pic-means" x="145.4" y="852.5" text-anchor="start">this project</text>
-    <rect class="pic-fill tone-amber" x="254.6" y="839" width="18" height="18" rx="6" />
-    <text class="pic-means" x="282.6" y="852.5" text-anchor="start">files and data</text>
-    <path class="pic-panel flow-shape pic-edge" d="M405 848L413 840L427 840L435 848L427 856L413 856Z" />
-    <text class="pic-means" x="445" y="852.5" text-anchor="start">a decision</text>
-    <rect class="pic-panel flow-shape pic-edge" x="0" y="868" width="30" height="16" rx="8" />
-    <text class="pic-means" x="40" y="880.5" text-anchor="start">a start or an end</text>
-    <path class="flow-key pic-line pic-edge" d="M182.2 876H212.2" marker-end="url(#arrow)" />
-    <text class="pic-means" x="222.2" y="880.5" text-anchor="start">a line has the colour of the box it leaves</text>
+    <rect class="mrq-rule" x="0" y="832" width="569" height="1" rx="0" />
+    <text class="pic-group" x="0" y="854" text-anchor="start">How to read it</text>
+    <rect class="pic-fill tone-blue" x="0" y="871" width="18" height="18" rx="6" />
+    <text class="pic-means" x="28" y="884.5" text-anchor="start">starts it</text>
+    <rect class="pic-fill tone-green" x="117.4" y="871" width="18" height="18" rx="6" />
+    <text class="pic-means" x="145.4" y="884.5" text-anchor="start">this project</text>
+    <rect class="pic-fill tone-amber" x="254.6" y="871" width="18" height="18" rx="6" />
+    <text class="pic-means" x="282.6" y="884.5" text-anchor="start">files and data</text>
+    <path class="pic-panel flow-shape pic-edge" d="M405 880L413 872L427 872L435 880L427 888L413 888Z" />
+    <text class="pic-means" x="445" y="884.5" text-anchor="start">a decision</text>
+    <rect class="pic-panel flow-shape pic-edge" x="0" y="900" width="30" height="16" rx="8" />
+    <text class="pic-means" x="40" y="912.5" text-anchor="start">a start or an end</text>
+    <path class="flow-key pic-line pic-edge" d="M182.2 908H212.2" marker-end="url(#arrow)" />
+    <text class="pic-means" x="222.2" y="912.5" text-anchor="start">a line has the colour of the box it leaves</text>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="544" y="822" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="553" y="854" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="906" width="560" height="71" rx="8" />
-  <g class="note-icon" transform="translate(12 916) scale(0.6667)">
+  <rect class="notebar" x="0" y="938" width="569" height="88" rx="8" />
+  <g class="note-icon" transform="translate(12 948) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="928">
-    <tspan class="note-rest">Unplug the Pi and seat the card, plug the ribbon into the camera and</tspan>
+  <text class="notes" x="38" y="960">
+    <tspan class="note-rest">Unplug the Pi, take any sensor wires off and seat the card, plug the</tspan>
   </text>
-  <text class="notes" x="38" y="945">
-    <tspan class="note-rest">then the Pi, power it through PWR IN and list the cameras. If none</tspan>
+  <text class="notes" x="38" y="977">
+    <tspan class="note-rest">ribbon into the camera and then the Pi, power it through PWR IN and</tspan>
   </text>
-  <text class="notes" x="38" y="962">
-    <tspan class="note-rest">appears, shut down, unplug and reseat both ribbon ends.</tspan>
+  <text class="notes" x="38" y="994">
+    <tspan class="note-rest">check the list shows plain imx708. If no camera appears, shut down,</tspan>
+  </text>
+  <text class="notes" x="38" y="1011">
+    <tspan class="note-rest">unplug and reseat both ribbon ends.</tspan>
   </text>
 </svg>

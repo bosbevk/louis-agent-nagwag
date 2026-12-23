@@ -2220,8 +2220,9 @@ What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
-[The building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's projects, and
-[the pretend devices](Nagwag.Devices.Emulators.md), which fill its ports.
+[The building block view](../architecture/05-building-block-view.md), where it sits among Nagwag's projects,
+[the pretend devices](Nagwag.Devices.Emulators.md), which fill its ports, and
+[the Eye's parts and their drivers](the-eyes-parts.md), which part each driver here runs, as it was bought.
 
 ---
 [Docs index](../README.md) · Related: [Projects](README.md) · [The work log](../work-log.md)

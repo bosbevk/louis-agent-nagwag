@@ -49,13 +49,16 @@ the first step of [the switch's page](motor-switch/README.md#build-it-in-this-or
 
 ## GPIO17 is really taken
 
-The ReSpeaker that PiShop sells is the WM8960 board, the one whose schematic (v1.0, 16 August 2017) I read. Its header
-symbol routes pin 11, GPIO17, to the net GPIO17, which goes to the board's push button K1 and its resistor R4. Seeed's
-wiki says the same in words: "a User Button, connected to GPIO17". So the pin already has a button and a resistor on
+This is read from version 1's schematic, the WM8960 board (v1.0, 16 August 2017). Which version PiShop sends isn't known
+until it is checked, as below. That board's header symbol routes pin 11, GPIO17, to the net GPIO17, which goes to the
+board's push button K1 and its resistor R4. Seeed's wiki says the same in words: "a User Button, connected to GPIO17". So the pin already has a button and a resistor on
 it, and anything else wired to it would read a press as its own signal. It stays the button's, and nothing of ours
-uses it. The resistor's value and which way it pulls I read from the schematic's text, not its picture, so they are
-unverified. Seeed also sells a v2.0 of the board with another codec; check the version printed on the board when it
-arrives.
+uses it. R4, 10 kΩ, pulls GPIO17 up to 3.3 V and the button joins it to ground, so a press reads low (Seeed's Eagle
+source).
+
+Seeed also sells a version 2 with another codec, the TLV320AIC3104. On the bench `i2cdetect -y 1` tells them apart:
+0x1A is version 1, 0x18 is version 2. If it is version 2, stop: the WM8960 sheet and the speaker's volume limits don't
+fit it.
 
 ## The I2C bus
 
@@ -157,4 +160,4 @@ README, rpi-6.12.y, for `spi0-1cs` and `w1-gpio`. The DS18B20 sheet from the las
 
 ---
 
-[Docs index](../../../docs/README.md) · Related: [the electrical parts list](parts.md), [the order list](order-list.md), [the wiring and electrical review](wiring-and-electrical-review.md)
+[Docs index](../../../docs/README.md) · Related: [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md), [the electrical parts list](parts.md), [the order list](order-list.md), [the wiring and electrical review](wiring-and-electrical-review.md)

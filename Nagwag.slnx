@@ -212,6 +212,7 @@
     <File Path="docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md" />
     <File Path="docs/adr/0019-one-package-list-its-sources-mapped.md" />
     <File Path="docs/adr/0020-each-craft-builds-its-own-files.md" />
+    <File Path="docs/adr/0021-speech-is-made-on-the-main-computer.md" />
     <File Path="docs/adr/README.md" />
   </Folder>
   <Folder Name="/docs/architecture/">
@@ -235,8 +236,10 @@
   </Folder>
   <Folder Name="/docs/guides/">
     <File Path="docs/guides/README.md" />
+    <File Path="docs/guides/ask-the-eye-from-a-terminal.md" />
     <File Path="docs/guides/regenerate-a-golden-file.md" />
     <File Path="docs/guides/set-the-camera-on-the-bench.md" />
+    <File Path="docs/guides/start-the-eye-on-the-pi.md" />
   </Folder>
   <Folder Name="/docs/learning/">
     <File Path="docs/learning/README.md" />
@@ -269,6 +272,7 @@
     <File Path="docs/plans/nagwag-way-of-working.md" />
   </Folder>
   <Folder Name="/docs/projects/">
+    <File Path="docs/projects/Nagwag.Bench.Cli.md" />
     <File Path="docs/projects/Nagwag.Devices.Contract.md" />
     <File Path="docs/projects/Nagwag.Devices.Drivers.md" />
     <File Path="docs/projects/Nagwag.Devices.Emulators.md" />
@@ -276,6 +280,7 @@
     <File Path="docs/projects/Nagwag.DocDiagrams.md" />
     <File Path="docs/projects/Nagwag.Storage.md" />
     <File Path="docs/projects/README.md" />
+    <File Path="docs/projects/the-eyes-parts.md" />
   </Folder>
   <Folder Name="/src/">
     <File Path="src/README.md" />
@@ -296,7 +301,9 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/README.md" />
+    <Project Path="tests/Nagwag.Bench.Checks/Nagwag.Bench.Checks.csproj" />
     <Project Path="tests/Nagwag.Bench.Cli.Tests/Nagwag.Bench.Cli.Tests.csproj" />
+    <Project Path="tests/Nagwag.Bench.Testing/Nagwag.Bench.Testing.csproj" />
     <Project Path="tests/Nagwag.Devices.Contract.Tests/Nagwag.Devices.Contract.Tests.csproj" />
     <Project Path="tests/Nagwag.Devices.Drivers.IntegrationTests/Nagwag.Devices.Drivers.IntegrationTests.csproj" />
     <Project Path="tests/Nagwag.Devices.Drivers.ScriptedRpicamStill/Nagwag.Devices.Drivers.ScriptedRpicamStill.csproj" />
@@ -309,5 +316,6 @@
     <Project Path="tests/Nagwag.Rules.Tests/Nagwag.Rules.Tests.csproj" />
     <Project Path="tests/Nagwag.Storage.Testing/Nagwag.Storage.Testing.csproj" />
     <Project Path="tests/Nagwag.Storage.Tests/Nagwag.Storage.Tests.csproj" />
+    <Project Path="tests/Nagwag.Testing/Nagwag.Testing.csproj" />
   </Folder>
 </Solution>

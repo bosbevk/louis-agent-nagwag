@@ -1,0 +1,29 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "Start the Eye on the Pi: the steps",
+  "caption": "Check the Pi once, build on the PC, copy, and start. A refusal names what to fix. Once it runs, read the log, ask it once, and stop it with Ctrl+C.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "check", "label": "Pi: check it and\nadd its libraries", "icon": "chip", "tone": "blue", "shape": "terminal" },
+      { "id": "build", "label": "PC: build\nthe folder", "icon": "box", "tone": "green" },
+      { "id": "copy", "label": "PC: copy it\nto the Pi", "icon": "folder", "tone": "green" },
+      { "id": "start", "label": "Pi: start it with\nthe parts you choose", "icon": "terminal", "tone": "green" },
+      { "id": "up", "label": "Did it start?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "see", "label": "Read the log,\nask it once", "icon": "search", "tone": "green" },
+      { "id": "fix", "label": "Fix what the\nrefusal names", "icon": "code", "tone": "green" },
+      { "id": "stop", "label": "Stop it with Ctrl+C", "icon": "checks", "tone": "blue", "shape": "terminal" }
+    ],
+    "edges": [
+      { "from": "check", "to": "build" },
+      { "from": "build", "to": "copy" },
+      { "from": "copy", "to": "start" },
+      { "from": "start", "to": "up" },
+      { "from": "up", "to": "see", "word": "yes" },
+      { "from": "up", "to": "fix", "word": "no" },
+      { "from": "fix", "to": "start" },
+      { "from": "see", "to": "stop" }
+    ]
+  }
+}

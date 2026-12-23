@@ -3,11 +3,12 @@
 This is a reference: every electrical part, cable, plug and tool the Eye needs, where each is sold in South Africa,
 and what it cost when it was read. **It is a proposal, never an order, and Louis buys.** One section is different:
 "Ordered for the bench" names the parts Louis's own order pages showed as ordered on 22 December 2026, and the totals
-leave them out. Every other row is still a proposal.
+leave them out. Every other row is still written as a proposal, though Louis has since said he bought parts. What is known of
+that is under the totals.
 
 ![The order list at a glance: order now, the parts ordered for the bench, order later, the wires end to end, and delivery](diagrams/order-list-overview.svg)
 
-Every price was read on the shop's own page, or on Communica's search, on 21 and 22 December 2026. Prices include VAT
+Every price was read on the shop's own page, or on Communica's search, on 21 and 22 December 2026, but for the speaker's terminal blocks, read on 23 December. Prices include VAT
 and are for the whole quantity in the row. The list is kept by hand, so a price or a count is only as fresh as that
 date, and it is read again before paying. Screws, printing, foam, tape and heat paste are on the mechanical engineer's
 list.
@@ -16,14 +17,20 @@ list.
 |---|---|---|---|---|---|---|---|
 | Order now | R59.90 | R638.10 | | | | | **R698.00** |
 | The motors' bench, next | R169.50 | | R97.00 | R170.68 | | | **R437.18** |
-| Order later | R1805.02 | | | R151.48 | R213.75 | R0.00 | **R2170.25** |
+| Order later | R1816.41 | | | R151.48 | R213.75 | R0.00 | **R2181.64** |
 | Small parts for the boards, later | | | | R345.93 | | | **R345.93** |
 | Tools, only if he has none | R188.69 | | | | | | **R188.69** |
-| **All of it** | R2223.11 | R638.10 | R97.00 | R668.09 | R213.75 | R0.00 | **R3840.05** |
+| **All of it** | R2234.50 | R638.10 | R97.00 | R668.09 | R213.75 | R0.00 | **R3851.44** |
 
-**The motors' bench part at PiShop, R169.50, is also in the PiShop list kept for Louis, not yet known to be ordered.** That list comes
-to R314.35 before delivery, and [its lines are below](#the-pishop-list-kept-for-louis). So the R169.50 is paid once, with that list,
-and never as an order of its own. It is still counted in the table above.
+Each amount adds up the rows of that section whose pick is that shop.
+
+**Some of this may be bought already.** Louis said "I'll pay it now" of [the PiShop list kept for him](#the-pishop-list-kept-for-louis),
+and then "I bought the stuff". Which list each part came from hasn't been confirmed, so no row is marked as ordered on
+those words, and the table still counts them all. Look at his order pages before paying for anything here.
+
+**The motors' bench part at PiShop, R169.50, is also in that PiShop list,** which comes to R314.35 before delivery. So the
+R169.50 is paid once, with that list, and never as an order of its own. The list's other R144.85, for jumpers, a spare camera
+cable, screws and nuts, isn't in the table.
 
 The two SER0047 motors are ordered, so their R284.00 at DIYElectronics is out of these totals. Delivery and the making
 of the boards come on top. The top light, for last, isn't in here, and neither are
@@ -39,6 +46,7 @@ of the boards come on top. The top light, for last, isn't in here, and neither a
 - **The motors' bench, next:** read on the evening of 22 December 2026, on the shops' own pages, Communica's search and
   Takealot's product data. Some of Communica's single pages refused.
 - **The long ties, the 620 kΩ and the screw terminals:** read on the night of 22 December 2026.
+- **The speaker's terminal blocks:** read on PiShop's own page on 23 December 2026.
 - **DIYElectronics:** refused reads on the evening of 21 December 2026. The motors' price and stock are from earlier that day.
 
 ## Order now
@@ -71,45 +79,48 @@ Louis's own order pages showed these as ordered on 22 December 2026, so they are
 Each price is the one his order page showed. Takealot's and DIYElectronics' include VAT. PiShop's order pages show each
 line without VAT, so those are written as shown, with each order's total as its page gave it.
 
+"Arrived" gets the date and who saw the part. An empty cell means nobody has written it down yet, not that the part is here
+or late.
+
 **Takealot**, one order, delivery expected on 28 December 2026:
 
-| Part | How many | Price, with VAT | Takes the place of |
-|---|---|---|---|
-| Motor MG90S, no angle feedback https://www.takealot.com/x/PLID100767250 | 2 | R560 (R280 each) | nothing: they report no angle, so Nagwag's software never drives them, and they are out of [the bench motor kit](bench-motor-kit.md#what-may-turn-a-motor-here)'s wiring |
-| Adjustable DC-DC buck converter with display, the LM2596S https://www.takealot.com/x/PLID97549182 | 1 | R128 | the LM2596 with bare pads |
-| DC power sockets on red and black wire tails, 5.5 × 2.1 mm, pack of 10 https://www.takealot.com/x/PLID68092032 | 1 pack | R89 | the socket for the pack's plug |
-| Tracking radar, Hi-Link LD2450 https://www.takealot.com/x/PLID99134985 | 1 | R355 | |
+| Part | How many | Price, with VAT | Takes the place of | Arrived |
+|---|---|---|---|---|
+| Motor MG90S, no angle feedback https://www.takealot.com/x/PLID100767250 | 2 | R560 (R280 each) | nothing: they report no angle, so Nagwag's software never drives them, and they are out of [the bench motor kit](bench-motor-kit.md#what-may-turn-a-motor-here)'s wiring | |
+| Adjustable DC-DC buck converter with display, the LM2596S https://www.takealot.com/x/PLID97549182 | 1 | R128 | the LM2596 with bare pads | |
+| DC power sockets on red and black wire tails, 5.5 × 2.1 mm, pack of 10 https://www.takealot.com/x/PLID68092032 | 1 pack | R89 | the socket for the pack's plug | |
+| Tracking radar, Hi-Link LD2450 https://www.takealot.com/x/PLID99134985 | 1 | R355 | | |
 
 **PiShop, first order**, being processed on 22 December 2026. Its total, with R121.74 courier and VAT, is R727.70:
 
-| Part | How many | Price, without VAT |
-|---|---|---|
-| PIR, HC-SR501 | 1 | R19.04 |
-| Camera Module 3, standard 76° | 1 | R431.22 |
-| Clear acrylic stand for the camera (V2 and Module 3) with a Pi Zero mount | 1 | R60.78 |
+| Part | How many | Price, without VAT | Arrived |
+|---|---|---|---|
+| PIR, HC-SR501 | 1 | R19.04 | |
+| Camera Module 3, standard 76° | 1 | R431.22 | not yet, 23 December 2026 (Louis) |
+| Clear acrylic stand for the camera (V2 and Module 3) with a Pi Zero mount | 1 | R60.78 | |
 
 **PiShop, second order.** Its sub-total is R715.03, and R121.74 courier, both before VAT:
 
-| Part | How many | Price, without VAT | Takes the place of |
-|---|---|---|---|
-| Breadboard, 830 points | 1 | R17.30 | |
-| Jumper wires, 120 pieces, 10 cm | 1 kit | R69.48 | the 40 socket-to-socket wires; the bench kit proposed the 20 cm kit |
-| Microphone board, ReSpeaker 2-Mics Pi HAT | 1 | R311.22 | |
-| Speaker, 8 ohm 5 W | 1 | R69.48 | |
-| Angle reader, ADS1115, 4 channels | 1 | R42.52 | |
-| Speaker wire, 2.5 mm, red and black | 3 m | R30.42 (R10.14 a metre) | |
-| Power supply, 24 V 1.5 A, 5.5 × 2.1 mm plug, EU 2-pin mains plug | 1 | R165.13 | |
-| Speaker lead, JST-PH 2-pin, 200 mm, opposite direction | 1 | R9.48 | |
+| Part | How many | Price, without VAT | Takes the place of | Arrived |
+|---|---|---|---|---|
+| Breadboard, 830 points | 1 | R17.30 | | |
+| Jumper wires, 120 pieces, 10 cm | 1 kit | R69.48 | the 40 socket-to-socket wires; the bench kit proposed the 20 cm kit | |
+| Microphone board, ReSpeaker 2-Mics Pi HAT (PiShop's page titles it "Pi pHAT") | 1 | R311.22 | | |
+| Speaker, 8 ohm 5 W | 1 | R69.48 | | |
+| Angle reader, ADS1115, 4 channels | 1 | R42.52 | | |
+| Speaker wire, 2.5 mm, red and black | 3 m | R30.42 (R10.14 a metre) | | |
+| Power supply, 24 V 1.5 A, 5.5 × 2.1 mm plug, EU 2-pin mains plug | 1 | R165.13 | | |
+| Speaker lead, JST-PH 2-pin, 200 mm, opposite direction | 1 | R9.48 | | |
 
 **DIYElectronics**, shipped on 22 December 2026:
 
-| Part | How many | Price, with VAT |
-|---|---|---|
-| Motor with angle feedback, DFRobot SER0047, 9 g metal https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | 2 | R284 (R142 each), and R99 shipping, R383 in all |
+| Part | How many | Price, with VAT | Arrived |
+|---|---|---|---|
+| Motor with angle feedback, DFRobot SER0047, 9 g metal https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | 2 | R284 (R142 each), and R99 shipping, R383 in all | |
 
 The 24 V pack has a European 2-pin mains plug, so it needs a 2-pin socket, or an adapter, to go into a South African
-3-pin wall socket. The Euro to South African plug adapter isn't in either PiShop order, so it is still a proposal, in
-[the bench motor kit](bench-motor-kit.md).
+3-pin wall socket. The Euro to South African plug adapter isn't in either PiShop order above. It is
+in [the PiShop list kept for Louis](#the-pishop-list-kept-for-louis), and [the bench motor kit](bench-motor-kit.md) uses it.
 
 The pack's label, in its maker's photo, shows the plug's centre as plus. That is checked with a meter on the real pack before
 the converter is joined, as [stage 1 of the kit](bench-motor-kit.md#stage-1-the-supply-alone-with-todays-parts) says.
@@ -121,19 +132,20 @@ and the bench waits for the SER0047s instead.
 
 ## The motors' bench, next
 
-A proposal, not ordered. It is what the head's two SER0047s still need before they may move on
-[the bench motor kit](bench-motor-kit.md).
+This is what the head's two SER0047s still need before they may move on [the bench motor kit](bench-motor-kit.md). It is written
+as a proposal. Louis has said he bought parts, but not yet which of these, so look at his order pages before paying for a row.
 
-**PiShop: pay before 12:00 on 23 December 2026, the safe day.** Its blog says it "will stop shipping on the 24th of December", and
+**Anything still to pay at PiShop: before 12:00 on 23 December 2026, the safe day.** Its blog says it "will stop shipping on the 24th of December", and
 doesn't say whether orders still leave on the 24th. Pay through PayFast: PiShop's post on paying says a plain bank transfer takes
 about 12 hours to clear, and up to 48, and nothing is sent before it has. That post is from 19 November 2021, so it may be out of
 date. [Delivery](#delivery) has the rest.
 
 ### The PiShop list kept for Louis
 
-This is the PiShop list kept for Louis, not yet known to be ordered. The session on his computer made it and sent these lines on
-23 December 2026. **Before paying, look whether it was already placed.** The four rows of the motors' bench that are PiShop's are all
-in it, so don't order them again.
+The session on Louis's computer made this list and sent these lines on 23 December 2026. He said "I'll pay it now" of it, and
+then, through that session, "I bought the stuff". Which list each part came from hasn't been confirmed, and nobody here has seen an
+order page for this one. **So before paying, look whether it was already placed.** The four rows of the motors' bench that are
+PiShop's are all in it, so don't order them again.
 
 | Line | How many | Price | On this page |
 |---|---|---|---|
@@ -143,7 +155,7 @@ in it, so don't order them again.
 | Breadboard links, 140 in a box | 1 | R59.90 | the motors' bench |
 | *The motors' bench part* | | *R169.50* | |
 | Jumpers, male to female, 200 mm | 40 | R19.90 | no row, but worth having: the ones he ordered are 10 cm |
-| Spare camera cable, 200 mm | 1 | R18.89 | no row: only a spare, in case the one he has fails |
+| Spare camera cable, 200 mm | 1 | R18.89 | no row: only a spare, in case the one he has fails. He also has [a spare ribbon](#what-he-already-has-so-dont-order-it), whose kind isn't read yet |
 | Screws M2.5 × 6 | 60 | R54.00 | [the mechanical parts list](../parts.md) |
 | Screws M2.5 × 8 | 20 | R16.20 | the same |
 | Screws M2.5 × 10 | 10 | R8.10 | the same |
@@ -219,7 +231,7 @@ try the clip.
 **Buy them at a walk-in hardware shop.** Look for ties 2.5 mm wide and never over 2.7, 150 mm or longer, plain nylon, any colour. 14 are
 needed. No shelf's price was read, so the totals above leave them out.
 
-**If no shelf has them, the fallback is one pack of 100 from Social Media Guru, ordered on 23 December.** It costs R45.02, and R119
+**If no shelf has them, the fallback is one pack of 100 from Social Media Guru, to be ordered on 23 December.** It costs R45.02, and R119
 delivery on top. Neither is in the totals. It is the only shop whose own page showed the size in stock and no
 closing dates. It gives 3 to 7 working days, which by my count is 29 December to 5 January. It is a small
 shop in Potchefstroom that takes its stock from suppliers, and its page doesn't say where a pack ships from. So ask it that first:
@@ -278,6 +290,7 @@ done with this meter, and no motor is joined, since CR-1 is the motors' first st
 | Hookup wire 0.22 mm², 5 m each of black, red, yellow, brown, grey | 25 m | 17.65 m needed, from the wire table; the rest is spare and practice | 22 AWG silicone†, price not read https://www.takealot.com/x/PLID100616169 | Communica https://www.communica.co.za/products/cab01-22mbk https://www.communica.co.za/products/cab01-22mrd https://www.communica.co.za/products/cab01-22myl https://www.communica.co.za/products/cab01-22mbr https://www.communica.co.za/products/cab01-22mgy | **Communica**, R61.75 | available | the drawing: lengths. He has some wire, thickness not recorded |
 | Two-core wire 0.5 mm², red and black | 1 m | 24 V, socket to power board to light board | not searched there on 21 December 2026 | Communica https://www.communica.co.za/products/cab02-50riprdbk | **Communica**, R5.69 | available | the drawing |
 | Spiral wrap 6.4 mm, black | 1 m | the bundles in the body | 2 m†, width not given https://www.takealot.com/x/PLID90816217 | Communica https://www.communica.co.za/products/spiroband-6-4mm-blk | **Communica**, R6.88 | available | comes with the wire |
+| Screw terminal blocks that unplug, 2-pin, 5.08 mm, pack of 5 | 1 pack | join the speaker lead's bare wires to one speaker box | none that fits: 20 for R238 don't unplug https://www.takealot.com/x/PLID100834541 | PiShop https://www.pishop.co.za/store/2-pin-plug-in-screw-terminal-block-connector-508mm-pitchpack-of-5 | **PiShop**, R11.39 | 197, read on 23 December. The page gives 16 A and no wire thickness | the speaker: how thin its wires are, and whether a screw grips them |
 | 330 ohm 1 W resistor | 4 | bench: stands in for the light | none found | Communica https://www.communica.co.za/products/cfr100j-330r | **Communica**, R4.14 | available | the light's bench test |
 
 ### Small parts for the boards
@@ -327,7 +340,7 @@ From `hardware/eye/electronics/parts.md`, but for the meter, the iron and the ni
 
 - Pi Zero 2 WH with its case and 64 GB card. No second card is needed.
 - The Pi's 5 V micro-USB supply.
-- The 200 mm camera cable.
+- The 200 mm camera cable, and a spare camera ribbon still in its packaging, whose kind isn't read yet (Louis, 23 December 2026).
 - HC-SR501 PIR.
 - LD2410C radar. The LD2450 replaces it in the Eye.
 - **10 kΩ and 1 kΩ resistors.** How many isn't written down. The motors' bench uses five of 10 kΩ and five of 1 kΩ, beside
@@ -371,7 +384,7 @@ The PIR's run is still open in the housing, where a plug on its pins leaves the 
 | Body probe's board, beside the turning motor, to sensors' board, **stays in the body** | 3 | 0.15 m | 0.22 mm² | XH 3-way | XH 3-way | 6 | |
 | 24 V: socket to power board | 2 | 0.3 m | 0.5 mm² | screw | screw | | |
 | 24 V: power board to light board | 2 | 0.3 m | 0.5 mm² | screw | screw | | |
-| Speaker | 2 | 0.2 m, bought | ready made | JST-PH | JST-PH | | |
+| Speaker | 2 | 0.2 m, bought, one plug cut off | ready made | JST-PH 2-pin, into the ReSpeaker | bare wires, joined to one speaker box's red and black | | |
 | Camera to Pi, **through the joint** | flat | 0.5 m, bought | ready made | 15-pin | 22-pin | | |
 | Pi supply | | his own; its lead comes in through the gland beside the 24 V lead | ready made | wall | micro-USB | | |
 | **Total** | | **17.65 m of 0.22 mm²; 0.6 m of two-core 0.5 mm²** | | | | **101** | **13** |
@@ -398,4 +411,4 @@ The PIR's run is still open in the housing, where a plug on its pins leaves the 
 
 ---
 
-[Docs index](../../../docs/README.md) · Related: [the electrical parts list](parts.md), [the pins](pins.md), [the bench motor kit](bench-motor-kit.md), [the mechanical parts list](../parts.md)
+[Docs index](../../../docs/README.md) · Related: [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md), [the electrical parts list](parts.md), [the pins](pins.md), [the bench motor kit](bench-motor-kit.md), [the mechanical parts list](../parts.md)

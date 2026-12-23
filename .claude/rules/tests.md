@@ -6,10 +6,11 @@ paths: ["tests/**"]
 
 Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
 `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real
-socket. Beside them are four more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, the
-shared test library `Nagwag.Storage.Testing`, and two programs of the tests' own, `Nagwag.Devices.Service.FailingHost`
-and `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the camera's still utility. The C# rules in
-`csharp.md` apply to a test too.
+socket. Beside them are seven more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, three
+shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the
+tests' own, `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the
+camera's still utility, and `Nagwag.Bench.Checks`, which a person starts to play an eval with the real model. The C#
+rules in `csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -46,6 +47,9 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which the drivers' integration tests start, keeps the same three rules.
   `TestProjectReferenceTests`, in `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's
   `ProjectReferenceTests` does there.
+- **A support library may be a friend of a `src/` project**, as `Nagwag.Storage.Testing` and `Nagwag.Bench.Testing`
+  are, and the compiler keeps the project's internal types out of the library's public signatures. A `WallsTests` holds
+  the friends of the storage and of the device service to an exact list; none does for the bench's command line.
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
   real one, and the same tests run against both, on one shared contract
   ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).
@@ -68,6 +72,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   "at most" only for the middle one of many. A wait that happens once in a test gets many fresh tries.
 - **A test that must hold a message's words writes them out.** `MessageText.Format` on the same member only proves
   which message came and with what holes.
+- **A test of a program that reads user secrets points `APPDATA` at a temporary folder**, as `PersonsSettings` does,
+  so a person's own are never read.
 
 ## Which tests run, and when
 
@@ -89,8 +95,12 @@ What is left needs judgement, so no test can hold it, and every review checks it
 that brings a test for one takes it off the list in the same commit.
 
 - No message text inline, and the ask-the-type shapes (`csharp.md`).
+- The message texts of `Nagwag.Bench.Checks` and `Nagwag.Bench.Testing`, and that each one's holes fit its template:
+  `MessageEnumsTests` reads only `src/`.
 - Summaries a person could have written (`csharp-summaries.md`).
 - A doc's facts (`/check-a-doc`), and a finished part's write-up.
+- Each row of [the Eye's parts page](../../docs/projects/the-eyes-parts.md) is right for its part:
+  `EyesPartsPageTests` only checks that the names are there.
 - Prompt headers, until Nagwag's first prompt brings their test (`prompts.md`).
 - A limits object made, or a limit copied out, in a shape `LimitsAreGivenTests` doesn't read: a `new()` in an
   accessor's body, a method's return or an argument, a `using` alias, a part whose name ends in `Limits`, and a

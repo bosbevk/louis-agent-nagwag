@@ -83,7 +83,7 @@ join this list when Louis picks what the app and the wall display show.
   the service holds the operational limits, and a part's driver, with its hardware, protects it from heat and current
   whoever asked and whether or not the service runs; the Eye's light goes dark a set time after it was last asked for,
   and a working number may be a setting inside a limit in code, a protection never; before N2.2.1.8, a real driver is
-  wired in only on the Pi bench, by five exceptions, each with its own conditions: [record 0004][n0004].
+  wired in only on the Pi bench, by six exceptions, each with its own conditions: [record 0004][n0004].
 - A filter in code, by the camera's own wake rule, runs before the agent judges, and with no model every event that
   passed wakes the house: [record 0005][n0005].
 - The agent first only looks, turning the camera and lighting its own light included, gives a verdict code checks and
@@ -105,13 +105,10 @@ join this list when Louis picks what the app and the wall display show.
 - Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
   calls, but for two exceptions, on loopback only, until N2.4: [record 0007][n0007].
 - A device proves itself to the broker by its own name and key; no key is ever in the repository: [record 0008][n0008].
-- An event is written down before it is answered and finished after a restart, and in doubt the siren sounds again:
-  [record 0009][n0009].
-- The siren's board alone owns the armed state, area by area, and an unreadable state is a fault that acts as armed:
-  [record 0010][n0010].
+- An event is written down before it is answered, finished after a restart; in doubt, siren again: [record 0009][n0009].
+- Only the siren's board owns the armed state, by area; unreadable is a fault that acts as armed: [record 0010][n0010].
 - Arming and disarming never need the main board: keypad and app reach the siren's board directly: [record 0011][n0011].
-- The siren's board restarts itself in three layers, the service manager, its services' own reports and the chip's
-  timer: [record 0012][n0012].
+- The siren's board restarts itself in three layers, service manager, service reports, chip timer: [record 0012][n0012].
 - No port is opened on a farm: the boards and the app meet at our own relay: [record 0013][n0013].
 - The brain orders the house siren and only the siren's board switches it, within its limits, never refusing an order
   because its own sensors disagree; in an armed area, for an event the filter passed, the board starts it itself when
@@ -138,6 +135,8 @@ join this list when Louis picks what the app and the wall display show.
   `LouisAgent.*` from the framework's feed alone, the rest and the SDK's packs from nuget.org: [record 0019][n0019].
 - Each craft builds its own files, another craft reviews them read-only, no agent commits or pushes, a guard holds
   each builder to its paths, and the orchestrator never writes the work: [record 0020][n0020].
+- Speech is made on the main computer and sent as finished sound to its player, which holds its own limits; no camera
+  has a voice key; Louis, never the AI, chooses voices and stand-ins; an alarm sound isn't speech: [record 0021][n0021].
 
 [f0002]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0002-messages-api-tier-with-our-own-loop.md
 [f0003]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0003-provider-strategies.md
@@ -198,3 +197,4 @@ join this list when Louis picks what the app and the wall display show.
 [n0018]: ../../docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md
 [n0019]: ../../docs/adr/0019-one-package-list-its-sources-mapped.md
 [n0020]: ../../docs/adr/0020-each-craft-builds-its-own-files.md
+[n0021]: ../../docs/adr/0021-speech-is-made-on-the-main-computer.md

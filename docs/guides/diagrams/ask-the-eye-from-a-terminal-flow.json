@@ -1,0 +1,34 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "Ask the Eye from a terminal: the steps",
+  "caption": "Keep your key once, start a pretend Eye and the program, and ask. A call that acts waits for your y or n.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "key", "label": "Keep your key,\nonce", "icon": "settings", "tone": "blue", "shape": "terminal" },
+      { "id": "eye", "label": "Start a\npretend Eye", "icon": "server", "tone": "green" },
+      { "id": "start", "label": "Start the program", "icon": "terminal", "tone": "green" },
+      { "id": "stopped", "label": "Did it stop?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "ask", "label": "Ask or order", "icon": "message", "tone": "blue" },
+      { "id": "fix", "label": "Do what it says,\nsuch as set\nthe hash", "icon": "code", "tone": "green" },
+      { "id": "acts", "label": "Would a call act?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "yes", "label": "Read the call,\nthen y or n", "icon": "shield", "tone": "blue" },
+      { "id": "answer", "label": "Read the answer\nand its cost", "icon": "search", "tone": "green" },
+      { "id": "end", "label": "Type exit", "icon": "checks", "tone": "blue", "shape": "terminal" }
+    ],
+    "edges": [
+      { "from": "key", "to": "eye" },
+      { "from": "eye", "to": "start" },
+      { "from": "start", "to": "stopped" },
+      { "from": "stopped", "to": "fix", "word": "yes" },
+      { "from": "fix", "to": "start" },
+      { "from": "stopped", "to": "ask", "word": "no" },
+      { "from": "ask", "to": "acts" },
+      { "from": "acts", "to": "yes", "word": "yes" },
+      { "from": "acts", "to": "answer", "word": "no" },
+      { "from": "yes", "to": "answer" },
+      { "from": "answer", "to": "end" }
+    ]
+  }
+}

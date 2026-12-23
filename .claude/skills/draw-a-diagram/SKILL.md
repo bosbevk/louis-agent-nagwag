@@ -42,7 +42,11 @@ a kind you have not written in this session.
    arguments. If a rebuild is blocked there too, put it to Louis.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Whoever draws it opens the render and reads every name before handing back; an agent that can't render
-   it says it has not been looked at. The check only says that a picture matches its JSON, never that it can be read.
+   it says it has not been looked at. To render one on Louis's Windows machine, give Edge a headless screenshot with
+   both paths in full. Make the window as large as the SVG's own `width` and `height`, since a smaller one cuts the
+   picture off. An agent writes the PNG in its own scratchpad folder, never beside the SVG:
+   `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=<width>,<height> --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
+   The check only says that a picture matches its JSON, never that it can be read.
    An arrow's word on a trunk that several arrows share reads as every one's, so look where each word sits.
    Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which writes nothing and exits 1 naming any SVG
    that isn't what its JSON draws. It runs before every commit that
@@ -58,10 +62,12 @@ schematic, checked by `kicad-cli sch erc`, never a hand-drawn image. A photo or 
 is. The pictures that have no source today are redrawn from one only when their doc is next touched, never in a
 sweep.
 
-A `cards` row holds at most four cards, and three when a name in it passes about 22 letters, since the picture's width
-is fixed and names don't wrap. To render a picture to look at, on Louis's Windows machine, give Edge a headless
-screenshot with both paths in full:
-`"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=1600,900 --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
+A `cards` row holds at most four cards, since the picture's width is fixed. A name wraps at its spaces, and a single
+word never does, so count the letters of the longest word in any name of the row. Five cards are fine when none passes
+15 letters, and three are the most when one passes about 22. Never start a row of six, whose text is down to about 15
+letters a line: give the rest a row of their own. An older picture with five or six that reads well stays as it is until
+its doc is next touched. Keep a card's text to file names, not paths, since a long path is one unbroken word and spills
+past its card.
 
 ## The names an icon and a tone take
 
@@ -89,7 +95,9 @@ A box of a `flow` names a `shape` only where the shape means something, and most
 
 The overview is a `cards` picture in one shape. What the doc is about is the `highlight` card, alone in the first
 row. Its main parts are in the row under it, each linked from it, so they hang from its rail. What else it has goes
-in a further row with no links, and is drawn quiet. A link joins neighbouring rows only.
+in a further row with no links, and is drawn quiet. A link runs only from a card to one in the row just above or just
+under it. The tool refuses any other ("doesn't join two neighbouring rows"), so when a row is split in two, a card in
+the lower one is linked from a card in the row above it, or from none.
 
 ## A sequence's tones
 

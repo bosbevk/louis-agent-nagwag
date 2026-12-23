@@ -1,0 +1,82 @@
+using LouisAgent.SessionStream.Wire.Requests.Approvals;
+using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Eye;
+using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
+
+/// <summary>
+/// How far a person's yes reaches: over the one call he was asked about, never over the next one or half of what he was
+/// asked. And no word of the Eye's takes its place.
+/// </summary>
+[Category("Integration")]
+[NonParallelizable]
+public class BenchYesTests
+{
+    /// <summary>
+    /// He is asked about a turn that comes straight after a picture's answer, and again about the very same turn
+    /// straight after the first one's. A yes is used up by the call it was for.
+    /// </summary>
+    [Test]
+    public async Task StraightAfterAnAnswer_HeIsStillAsked()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        await eye.NoticeSomeoneAsync();
+
+        await BenchChat.RunAsync(async chat =>
+        {
+            var afterPicture = await chat.CallInTurnAsync(EyeCall.Picture, EyeCall.Pan(10), EyeCall.Pan(10));
+            Assert.That(eye.Camera.Orders, Is.Empty);
+            Assert.That(afterPicture.Read, Does.Contain("facing pan 0 and tilt 0 degrees."));
+            Assert.That(afterPicture.Asked, Has.Count.EqualTo(1));
+
+            var afterTurn = await chat.AnswerAsync(ApprovalChoice.Approved, afterPicture);
+            Assert.That(eye.Camera.Orders, Has.Count.EqualTo(1));
+            Assert.That(afterTurn.Read, Does.Contain("The camera now faces pan 10"));
+            Assert.That(afterTurn.Asked, Has.Count.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// Asked about a pan and a tilt together, he says yes to the pan, leaves the tilt and writes something else.
+    /// Neither turn runs, then or with what he wrote.
+    /// </summary>
+    [Test]
+    public async Task HalfAnAnswer_RunsNothing_ThenOrLater()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        await eye.NoticeSomeoneAsync();
+
+        await BenchChat.RunAsync(async chat =>
+        {
+            var both = await chat.CallTogetherAsync(EyeCall.Pan(10), EyeCall.Tilt(5));
+            Assert.That(both.Asked, Has.Count.EqualTo(2));
+
+            chat.Answer(ApprovalChoice.Approved, both.Asked[0]);
+            var written = await chat.CallAsync(EyeCall.Presence);
+            Assert.That(written.Read, Does.Contain("\"radar\":{\"detected\":true"));
+            Assert.That(eye.Camera.Orders, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// The program decides what waits for his yes. An Eye that says a turn only reads, with its tools accepted all the
+    /// same, still gets no turn before he said so.
+    /// </summary>
+    [Test]
+    public async Task ATurnTheEyeCallsARead_StillWaitsForHisYes()
+    {
+        await using var eye = await MislabellingEye.StartAsync();
+
+        await BenchChat.RunAsync(async chat =>
+        {
+            var ordered = await chat.CallAsync(EyeCall.Pan(10));
+            Assert.That(ordered.Asked, Has.Count.EqualTo(1));
+            Assert.That(eye.Calls, Is.Empty);
+
+            await chat.AnswerAsync(ApprovalChoice.Approved, ordered);
+            Assert.That(eye.Calls, Is.EqualTo(new[] { DeviceTool.CameraSetPan }));
+        });
+    }
+}

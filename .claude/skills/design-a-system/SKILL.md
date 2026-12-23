@@ -20,6 +20,7 @@ Map an agreed goal to the parts responsible for delivering it.
    guarantees that order.
 3. Record constraints, competing options and consequences. Identify where two owners can disagree, a
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
+   When something may run only in one place (one board, one machine), say what in the code keeps it there.
 4. Match each requirement to a verification case and an observable acceptance condition.
 5. Name who creates each disposable and who disposes it: whoever creates it disposes it. In a DI container the
    registration form decides ([Microsoft's guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection/guidelines#disposal-of-services),
@@ -58,6 +59,9 @@ Map an agreed goal to the parts responsible for delivering it.
     the retry's wait is counted, and what happens if the failed try hasn't really ended by then.
 18. For each fault a part can find by itself, say who hears of it when nobody asked, and whether one that mends itself
     is ever said.
+19. For each yes a person gives that is remembered, say what it is bound to: the call, its values, and the device it was
+    given for. Ask whether the thing behind an address can change while the address stays the same, and if so, what
+    notices it and ends the yes.
 
 ## Checks
 

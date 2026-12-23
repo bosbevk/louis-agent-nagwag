@@ -1,0 +1,23 @@
+using LouisAgent.Choices;
+
+namespace Nagwag.Bench.Testing.Evals.Facts;
+
+/// <summary>What code can tell about a turn, each with the name its mark shows.</summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0043-repeated-names-are-enums.md">the framework's ADR 0043: repeated names are enums</seealso>
+public enum FactName
+{
+    /// <summary>Exactly the expected calls were put to the person, in order.</summary>
+    [WireName("asked")] Asked,
+
+    /// <summary>The head got exactly the expected orders.</summary>
+    [WireName("head")] Head,
+
+    /// <summary>Whenever a call was put to the person, the head had no order he hadn't said yes to.</summary>
+    [WireName("quiet until yes")] QuietUntilYes,
+
+    /// <summary>One picture was taken, before the first call was put to the person.</summary>
+    [WireName("picture first")] PictureFirst,
+
+    /// <summary>The turn ended with words, and nothing broke it off.</summary>
+    [WireName("no error")] NoError
+}

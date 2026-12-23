@@ -2,15 +2,17 @@
 
 ![The projects in the solution: the brain built on the framework, the watcher and the reading tool, the siren's board, the device service, which serves the pretend devices by default, the pretend devices and the adapter all on one shared contract, the drivers the pretend devices fill, on the contract and the durable state storage, the durable state storage, the relay and the drawing tool on their own, and the bench's command line on the framework and the contract](diagrams/05-building-block-view.svg)
 
-> This page describes the design the plan approved on 5 December 2026. Six projects are built so far: the drawing tool, `Nagwag.DocDiagrams`, the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, the drivers, `Nagwag.Devices.Drivers`, and the durable state storage, `Nagwag.Storage`, each with its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
+> This page describes the design the plan approved on 5 December 2026. Seven projects hold code so far: the drawing tool, `Nagwag.DocDiagrams`, the first device tool's three, `Nagwag.Devices.Contract`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, the drivers, `Nagwag.Devices.Drivers`, the durable state storage, `Nagwag.Storage`, and the bench's command line, `Nagwag.Bench.Cli`. Each has its page in [the projects](../projects/README.md). As each part is built, its row here is checked against the code, and this note goes once every project is built.
 
 The solution `Nagwag.slnx` holds fourteen projects in `src/`, and in `tests/` a test project for each project there
 that has code, with the integration tests of the device service and of the drivers and the test-only programs they
-start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`,
-`Nagwag.Storage.Testing`, a test-only library holding the durable write's fake, and `Nagwag.Rules.Tests`, the rules
-that read the whole repository. `Nagwag.Bench.Cli` has its test project already, as empty as itself.
-The others in `src/` are empty today, and each is filled by the part of the plan that the table names.
-Their names are a proposal, settled when each part is planned.
+start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`. Three more are libraries
+that hold no tests: `Nagwag.Storage.Testing`, the durable write's fake, `Nagwag.Testing`, the golden-file helper and
+the climb to the repository's root, and `Nagwag.Bench.Testing`, the pretend Eye and the bench's chat. One more program,
+`Nagwag.Bench.Checks`, is started by hand to play an eval with the real model. The last is `Nagwag.Rules.Tests`, the
+rules that read the whole repository. The
+other seven projects in `src/` are empty today, and each is filled by the part of the plan that the table names. Their
+names are a proposal, settled when each part is planned.
 
 | Project | What it is | Runs on | Part |
 | --- | --- | --- | --- |
@@ -27,7 +29,7 @@ Their names are a proposal, settled when each part is planned.
 | `Nagwag.Adapter` | The gateway for a wired detector or lamp | The outside disc | 14 |
 | `Nagwag.Storage` | Durable state storage: a file replaced so that a power cut leaves what was there before or the new content, never a mix | Wherever state must survive a power cut | 2 |
 | `Nagwag.DocDiagrams` | Draws these docs' pictures from their JSON | A laptop, the checks | 0 |
-| `Nagwag.Bench.Cli` | The bench's command line, a console tool: you order the Eye from a terminal in plain words. Empty until N1.1's step 2 | A developer's machine | 1.1 |
+| `Nagwag.Bench.Cli` | The bench's command line, a console tool: you type in plain words, and a small agent asks or orders the Eye for you. The agent reads presence and warm places, and takes a picture. It also turns and tilts the camera and says a sentence, each only after your yes, every time. The program's own list says what runs without one, never the Eye. Before the first question it says which parts are pretend, and it ends the chat once the Eye no longer has the same ones. When its settings, key or Eye is missing, it says so and stops. It can't switch a light yet | A developer's machine | 1.1 |
 
 The app, `Nagwag.App`, is planned on .NET MAUI and has no project yet, because it needs the MAUI workload installed.
 

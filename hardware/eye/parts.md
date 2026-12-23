@@ -229,4 +229,5 @@ blocks, priced with VAT, but each would need the back of the ball redrawn and th
 | https://www.communica.co.za/products/sk567-100sa | 50 x 100, 25 high | R233.45 |
 
 ---
-[Docs index](../../docs/README.md) · Related: [the housing](housing.md), [electrical parts](electronics/parts.md), [the electrical order list](electronics/order-list.md), [the first casing's parts, kept as a record](archive/infrared-prototype/parts.md)
+[Docs index](../../docs/README.md) · Related: [the Eye's parts and their drivers](../../docs/projects/the-eyes-parts.md),
+[the housing](housing.md), [electrical parts](electronics/parts.md), [the electrical order list](electronics/order-list.md), [the first casing's parts, kept as a record](archive/infrared-prototype/parts.md)

@@ -3,9 +3,9 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace, and all but `Nagwag.DocDiagrams`, `Nagwag.Storage` and the four
-device projects, `Nagwag.Devices.Contract`, `Nagwag.Devices.Drivers`, `Nagwag.Devices.Emulators` and
-`Nagwag.Devices.Service`, are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
+Every project in `src/` is named for its namespace, and all but `Nagwag.Bench.Cli`, `Nagwag.DocDiagrams`,
+`Nagwag.Storage` and the four device projects, `Nagwag.Devices.Contract`, `Nagwag.Devices.Drivers`,
+`Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
 tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
 [the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag), and what each project is for is in [the building block view](../../docs/architecture/05-building-block-view.md).
 
@@ -116,36 +116,38 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
                                # or, given --docs <folder>, that folder's, as a plan's in
                                # the planning repository; its .Tests, the folder it draws
-src/Nagwag.Bench.Cli           # the bench's command line, a console tool: order the Eye in plain words (N1.1)
+src/Nagwag.Bench.Cli           # the bench's command line, a console tool: order the Eye in plain words (N1.1); its
+                               # agent (BenchComposition, BenchIdentity) has three reads, and pan, tilt and speech that
+                               # wait for a yes each time, by its own list (Approvals/); Opening/ says which Eye, and
+                               # Typing/ ends the chat when that changes; settings, prices, voice; words in Messages/
 tests/                         # one test project per project in src/, and Nagwag.Rules.Tests, the rules that read the
                                # whole repository, run whole on every step, over RepositoryFiles' walk from Nagwag.slnx,
                                # which skips bin, obj and any folder holding .git; today the storage's .Tests, its Linux
                                # calls and folder against the kernel's own answers and the journal_task table, and each
                                # replace stage on the fake, Nagwag.Storage.Testing's FolderPlatform, a library that
-                               # holds no tests, which fails a chosen n-th call; the drivers' .Tests, the lights' port's
-                               # values and the presence drivers, the camera's driver over the pretend camera hardware
-                               # and its adapter over a fake child, whose Gpio folder's mirror holds the fake of the
-                               # pins;
-                               # HardwareLibrariesTests, in Rules.Tests, keeps System.Device.Gpio and System.IO.Ports in
-                               # their adapters' folders (Presence/Hardware/Gpio and Serial) and their packages in the
-                               # drivers' project alone; GuardedStringsTests keeps the text rpicam- in the camera's
-                               # adapter folder and its two test mirrors; DriverPlacementTests, in Rules.Tests too, keeps
-                               # each part's driver in the drivers or the emulators, only an interface in the contract,
-                               # and the lights' hardware pretend; and the three
-                               # device projects' .Tests: the contract's names, range,
-                               # readings and event ids, the pretend devices, their event flow and the pictures'
-                               # manifest, the emulators' tests also running the presence contract on the real driver,
-                               # in three scenes, and the camera's contracts (Camera/Contract/), all but the aim
-                               # mount's on its real driver too, and the service's tools, guards, hosting over MCP,
-                               # health, state table, ledger, controller and its own work, the gate, the start and
-                               # stop, both composition settings, the real camera's deadlines, settings and log, the
-                               # bench path over MCP, and the lights' walls, with two golden files, the tools' texts and the
-                               # device's listing, its .Tests also taking Nagwag.Storage.Testing; and the service's .IntegrationTests, which
-                               # start FailingHost, a test's own program, and read its exit code when its controller
+                               # holds no tests, which fails a chosen n-th call; Nagwag.Testing, another, the
+                               # golden-file helper and the climb to the repository's root; the drivers' .Tests, the
+                               # lights' port's values and the presence drivers, the camera's driver over the pretend
+                               # camera hardware and its adapter over a fake child, whose Gpio folder's mirror holds the
+                               # fake of the pins; HardwareLibrariesTests, in Rules.Tests, keeps System.Device.Gpio and
+                               # System.IO.Ports in their adapters' folders and their packages in the drivers' project
+                               # alone; GuardedStringsTests keeps the text rpicam- in the camera's adapter folder and
+                               # its two test mirrors, and the kernel's pwm and w1 paths in theirs; PulseWritersTests
+                               # lets only the drivers' Motors/Loop/ call the motors' pulse and heartbeat ports;
+                               # DriverPlacementTests holds where drivers live; and the three device projects' .Tests,
+                               # each told in tests/README.md, the emulators' also running the device contracts on the
+                               # real drivers, and the service's taking Nagwag.Storage.Testing; and the service's
+                               # .IntegrationTests, which start FailingHost and read its exit code when its controller
                                # fails; and the drivers' .IntegrationTests, which start
                                # Nagwag.Devices.Drivers.ScriptedRpicamStill, a test's own program that plays the still
                                # utility's scenarios (a still, a failing exit, a held camera, no output, junk, too much,
-                               # a hang, a flood of errors, and a still with its metadata)
+                               # a hang, a flood of errors, a still with metadata); Nagwag.Bench.Testing, a library with
+                               # no tests: the pretend Eye (Eye/), the bench's chat on a scripted model keeping every
+                               # request (Chat/, Model/), an eval's conversation, player, facts and words (Evals/,
+                               # Messages/) and BenchProgram, the built command line; one of the service's three
+                               # friends; and Nagwag.Bench.Checks, run by hand on the paid model: LiveBench, the command
+                               # line's host on a pretend Eye, and EvalRun, ten plays of MoveNineLeft (Evals/), records
+                               # (Records/), why it stops, your stop too (Stops/); friend of none
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in

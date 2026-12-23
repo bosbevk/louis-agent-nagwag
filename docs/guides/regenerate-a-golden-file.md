@@ -5,22 +5,23 @@
 > in `.claude/rules/tests.md` and `.claude/rules/prompts.md`; what every test holds, in
 > [the tests' README](../../tests/README.md).
 
-![Regenerate a golden file at a glance: two golden files, the tools' texts and the device's listing, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
+![Regenerate a golden file at a glance: three golden files, the tools' texts, the device's listing and the bench's voice, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
 
 A golden file is a copy of some text, committed in the repository, that a test makes again on every run and compares
 with the copy. Nagwag keeps what the model reads this way. The model acts on a tool's words, its hints, its schema
-and the answers it gives, so none of them should change by accident. When one does change, the test goes red. When
-you meant the change, you write the file again. The diff of that file then shows you, and whoever reviews the step,
-exactly what the model will now read.
+and the answers it gives, and on what its voice tells it, so none of them should change by accident. When one does
+change, the test goes red. When you meant the change, you write the file again. The diff of that file then shows
+you, and whoever reviews the step, what will now be different.
 
-## The two golden files
+## The three golden files
 
-Both live in the device service's tests, each beside the test that holds it.
+Two live in the device service's tests and one in the bench's command line's, each beside the test that holds it.
 
 | Golden | Test | What it pins |
 |---|---|---|
 | `tests/Nagwag.Devices.Service.Tests/Messages/ToolMessageSnapshot.json` | `ToolMessageSnapshotTests` | Every `*ToolMessage` enum's template, the words the tools answer the model with |
 | `tests/Nagwag.Devices.Service.Tests/Hosting/DeviceListingSnapshot.json` | `DeviceListingSnapshotTests` | Everything a complete pretend camera with its lights fitted lists: its tools, its resources and its resource templates |
+| `tests/Nagwag.Bench.Cli.Tests/Identity/BenchVoiceSnapshot.md` | `BenchVoiceSnapshotTests` | The bench agent's voice, `agents/bench/voice.md`, without its header |
 
 The message golden finds its enums by their name. It takes every enum in the service whose name ends `ToolMessage`,
 with a `Messages` part somewhere in its namespace. So a new tool's texts are pinned the moment they exist.
@@ -36,10 +37,13 @@ schema is `null` for a tool that gives none. Then come the resources, read at a 
 whose address the caller fills in. Each has its name, title, address, MIME type and description. Today that is seven
 tools, `nagwag://infrared` and `nagwag://health`, and the `camera_frame` template.
 
-Both files are indented JSON, with `\n` line ends, one at the very end, and UTF-8 with no byte order mark. A `\n`
-inside a pinned text is the raw string's own line break, and the model is sent it just as it's written. A test finds
-its golden by climbing from where the tests run to the folder that holds `Nagwag.slnx`, so the path in the table is
-the path it reads.
+The voice's test reads the voice out of the built assembly. It takes the header off with the framework's own header
+reader, since the header is for the framework and the model never reads it. What's left is the golden, as Markdown.
+
+The service's two files are indented JSON. All three are written with `\n` line ends, one at the very end, and UTF-8
+with no byte order mark. A `\n` inside a pinned tool text is the raw string's own line break, and the model is sent it
+just as it's written. A test finds its golden by climbing from where the tests run to the folder that holds
+`Nagwag.slnx`, so the path in the table is the path it reads.
 
 ## When a golden test fails
 
@@ -48,22 +52,25 @@ writes it. A golden that differs fails naming the file and the first line that d
 as the golden has it and as the test made it. For example, changing "warn no one" to "warn nobody" in the lights
 tool's description fails at line 329 of the listing golden, with both versions of that description underneath.
 
-If you didn't mean that change, the code is what's wrong: fix it and run the test again. If you did, write the
+If you didn't mean that change, what you changed is wrong: fix it and run the test again. If you did, write the
 golden again, as below.
 
 ## Write it again
 
-![The steps: change a tool's words on purpose, the golden test names the first line that differs, run the tests with the variable set to 1, read the diff of the golden file written again, fix the code if it isn't what you meant, run again with the variable cleared, and commit the file with the change](diagrams/regenerate-a-golden-file-flow.svg)
+![The steps: change what the model reads on purpose, the golden test names the first line that differs, run the tests with the variable set to 1, read the diff of the golden file written again, fix the change if it isn't what you meant, run again with the variable cleared, and commit the file with the change](diagrams/regenerate-a-golden-file-flow.svg)
 
-1. Make the change you meant, such as a new word in a tool's `[Description]` or in a `*ToolMessage` template.
-2. Run the golden tests with `LOUIS_UPDATE_GOLDEN=1`. In Git Bash or on Linux:
+1. Make the change you meant, such as a new word in a tool's `[Description]`, in a `*ToolMessage` template or in the
+   bench's voice.
+2. Run the golden tests of what you changed with `LOUIS_UPDATE_GOLDEN=1`. In Git Bash or on Linux, the first line is
+   for the service's tool words and the second for the bench's voice:
 
    ```bash
    LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.Tests --filter "ToolMessageSnapshotTests|DeviceListingSnapshotTests"
+   LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Bench.Cli.Tests --filter "BenchVoiceSnapshotTests"
    ```
 
    In PowerShell, set the variable and clear it after the run, in a `finally`, so it's cleared even when the run
-   fails:
+   fails. For the bench's voice, put its project and filter in place of the service's:
 
    ```powershell
    $env:LOUIS_UPDATE_GOLDEN = '1'
@@ -72,8 +79,9 @@ golden again, as below.
    ```
 
    Each golden test writes its file and passes, saying which file it wrote.
-3. Read the diff with `git diff -- tests/Nagwag.Devices.Service.Tests`. It should show your change and nothing else.
-   If it shows more, or not what you meant, fix the code and go back to step 2.
+3. Read the diff with `git diff`, naming the test project you ran. It should show your change and nothing else. A
+   golden file git doesn't track yet shows no diff, so read the file itself. If you see more than you changed, or
+   not what you meant, fix the change and go back to step 2.
 4. Run the same tests again with the variable cleared. They pass, now by comparing.
 5. Commit the golden file in the same commit as the change that moved it, so the diff that reviews the change
    travels with it.
@@ -90,16 +98,18 @@ compare, and `git status` stays clean.
 
 ## Find the golden files
 
-The only code that reads the variable is a test project's golden helper, `Golden.cs`. So this lists the helpers, and
-from them the projects whose goldens a run may write:
+The tests that call `Golden.Match` are the golden tests. The helper behind it, `Golden`, is the only code that reads the
+variable. It sits in `tests/Nagwag.Testing`, a library the test projects share and that holds no tests. So this lists the
+golden tests, and from their folders the projects whose goldens a run may write:
 
 ```bash
-git grep -l LOUIS_UPDATE_GOLDEN -- '*.cs'
+git grep -l "Golden.Match" -- '*.cs'
 ```
 
-Today it names one, the device service's tests. The tests that call that helper's `Golden.Match` are the golden tests.
+Today it names the three in the table above: two in the device service's tests and one in the bench's command line's.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [The tests](../../tests/README.md) ·
-[Nagwag.Devices.Service](../projects/Nagwag.Devices.Service.md) · the framework's
+[Nagwag.Devices.Service](../projects/Nagwag.Devices.Service.md) ·
+[Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) · the framework's
 [Write and run tests](https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md#regenerate-a-golden-file)

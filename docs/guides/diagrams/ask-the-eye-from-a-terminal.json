@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "Ask the Eye from a terminal, at a glance",
+  "caption": "You type in plain words, anything that acts waits for your yes, and each answer shows its cost.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "terminal", "title": "Ask the Eye from a terminal", "look": "highlight", "text": "From PowerShell, against a pretend Eye." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "settings", "title": "Your key, once", "text": "Kept in user secrets." },
+        { "id": "c1", "icon": "server", "title": "Two pretend Eyes", "text": "The plain one watches. The held one turns." },
+        { "id": "c2", "icon": "shield", "title": "Your yes", "text": "Anything that acts waits for your yes." },
+        { "id": "c3", "icon": "info", "title": "When it stops", "text": "It says why and what to do." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "kind": "cards",
+  "title": "The Eye's parts at a glance",
+  "caption": "How far each part is, from proved on the bench to no driver at all. Nothing is proved yet.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "search",
+            "title": "The Eye's parts",
+            "look": "highlight",
+            "text": "Each part as bought, and the driver, pretend twin and setting that go with it."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "proved",
+            "icon": "checks",
+            "title": "Proved",
+            "text": "None yet: no bench run has used a driver of ours."
+          },
+          {
+            "id": "real",
+            "icon": "chip",
+            "title": "Not proved",
+            "text": "Real code, no bench run: the camera, the PIR, the LD2410C radar and the angle reader."
+          },
+          {
+            "id": "pretend",
+            "icon": "play",
+            "title": "Pretend only",
+            "text": "The head's motors, their switch and probes, the speaker, the thermal sensor, and the white light."
+          },
+          {
+            "id": "none",
+            "icon": "box",
+            "title": "No driver",
+            "text": "The LD2450 radar, the ReSpeaker, the mute switch, the top light and the rest."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "proved"
+      },
+      {
+        "from": "top",
+        "to": "real"
+      },
+      {
+        "from": "top",
+        "to": "pretend"
+      },
+      {
+        "from": "top",
+        "to": "none"
+      }
+    ]
+  }
+}

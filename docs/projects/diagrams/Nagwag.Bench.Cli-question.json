@@ -1,0 +1,84 @@
+{
+  "kind": "sequence",
+  "title": "Nagwag.Bench.Cli: one question, there and back",
+  "caption": "You ask, and the model picks one of the tools it was given. A read runs without asking you first, since the program's own list names it. The Eye's own gate decides whether the call is allowed in the state it is in. Its answer, or its refusal in its own words, goes back to the model, which tells you.",
+  "sequence": {
+    "participants": [
+      {
+        "id": "Y",
+        "icon": "user",
+        "tone": "blue",
+        "label": "You"
+      },
+      {
+        "id": "A",
+        "icon": "terminal",
+        "tone": "green",
+        "label": "The bench's agent"
+      },
+      {
+        "id": "M",
+        "icon": "message",
+        "tone": "red",
+        "label": "The model"
+      },
+      {
+        "id": "E",
+        "icon": "box",
+        "tone": "green",
+        "label": "The Eye"
+      }
+    ],
+    "steps": [
+      {
+        "step": "message",
+        "from": "Y",
+        "to": "A",
+        "text": "Do you notice anything?"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "M",
+        "text": "the voice, the question and the tools"
+      },
+      {
+        "step": "reply",
+        "from": "M",
+        "to": "A",
+        "text": "call eye_motion_get_presence"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "E",
+        "text": "motion_get_presence, over MCP on this machine"
+      },
+      {
+        "step": "note",
+        "over": [
+          "E"
+        ],
+        "text": "its gate: is this allowed in the state I'm in?"
+      },
+      {
+        "step": "reply",
+        "from": "E",
+        "to": "A",
+        "text": "what each sensor read, or why it was refused"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "M",
+        "text": "that answer"
+      },
+      {
+        "step": "reply",
+        "from": "M",
+        "to": "Y",
+        "text": "what each sensor noticed, in plain words"
+      }
+    ]
+  }
+}

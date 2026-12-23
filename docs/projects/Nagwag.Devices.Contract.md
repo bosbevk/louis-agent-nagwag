@@ -70,10 +70,11 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 ### 3. A mount that aims on two axes, shared by whatever turns
 
-`IAimMount` is what a mount that turns on two axes offers: the pretend one now, and later a real one's driver. It
-lives in `Aim/`, apart from the camera, because turning is a physical capability, not a camera's identity. A camera
-has such a mount, and so may another device, without pretending to be a camera. It turns left and right, the pan, and
-down and up, the tilt, and it is always aimed at both together, so it is never told half a move.
+`IAimMount` is what a mount that turns on two axes offers: the pretend camera, and the driver of the real head, which
+has run only over pretend motors so far. It lives in `Aim/`, apart from the camera, because turning is a physical
+capability, not a camera's identity. A camera has such a mount, and so may another device, without pretending to be a
+camera. It turns left and right, the pan, and down and up, the tilt, and it is always aimed at both together, so it is
+never told half a move.
 
 It tells you `Aim`, where it last stopped, as an `AimAngles`. Its driver keeps that in memory, so reading it never
 asks the hardware and answers at once, even while a move is under way. A pan's 0 is the straight ahead the mount was
@@ -88,11 +89,12 @@ that reported a cancellation while its motor still moved would let two moves ove
 the head stopped throws the head's `PartFailedException` with the reason `PositionLost`. Until it knows again, its
 health answers `PositionLost`, or a fault that only a new start ends when it holds one. It refuses every aim with what
 its health says, whoever asks, and neither axis moves, so a move the device service let in before it marked the head
-down can't turn a head nobody can place. The pretend camera's tests hold it, and part 7 runs them on the real head. A
-mount refuses to move past its own reach on either axis itself, whoever asks, and then neither axis moves. The device
-service asks its own ranges from the settings, one for each axis, before it asks the camera. When it starts, it checks
-each against the mount's reach on that axis, so it never widens what the camera can do. That a device's limits live in
-the device is [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
+down can't turn a head nobody can place. The same tests hold it on the pretend camera and on the real head's driver over
+pretend motors, and part 7 runs them on the real head. A mount refuses to move past its own reach on either axis itself,
+whoever asks, and then neither axis moves. The device service asks its own ranges from the settings, one for each axis,
+before it asks the camera. When it starts, it checks each against the mount's reach on that axis, so it never widens
+what the camera can do. That a device's limits live in the device is
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
 ### 4. A camera that takes pictures, and a picture that is its own
 
@@ -376,7 +378,7 @@ This is the place to look things up.
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one and a reason that isn't a driver's |
 | `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, and `IsDrivers(reason)`, which is no for a number that is no reason |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts` |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts`; and `Address`, `nagwag://health`, the one address every device serves it at |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
@@ -483,11 +485,12 @@ eighteen, such as listening, aren't named here yet. The name the agent will see 
 such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name still fit 64 together
 isn't checked here, since the prefix is made by the framework's side of part 1.
 
-The head's contract is held by the pretend camera alone. What a real head does at power-on, whether it drifts while
+The head's contract is held by the pretend camera and by the head's real driver, `HeadDriver`, which has run only over
+pretend motors and which the device service doesn't make yet. What a real head does at power-on, whether it drifts while
 unpowered, and what reading its position costs on its bus aren't known: part 7 measures them on the bench, with its
 startup check of home and the limits. A tilt is positive up and negative down on every head. Where a mount is fitted
-the other way round, its real driver turns the axis over itself, and that setting comes with the driver in part 7.
-What comes next is in [the work log](../work-log.md).
+the other way round, its real driver turns the axis over itself, through that axis's calibration, whose volts and pulse
+may each rise or fall as the angle rises. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

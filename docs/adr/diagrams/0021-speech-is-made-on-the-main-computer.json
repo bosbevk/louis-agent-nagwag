@@ -1,0 +1,18 @@
+{
+  "kind": "cards",
+  "title": "0021 at a glance",
+  "caption": "Speech is made on the main computer and sent as finished sound to whatever plays it.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "Speech is made indoors", "look": "highlight", "text": "Accepted, 23 December 2026." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "server", "title": "Finished sound", "text": "Made on the main computer, then sent." },
+        { "id": "c1", "icon": "shield", "title": "The key stays", "text": "Never on a camera." },
+        { "id": "c2", "icon": "checks", "title": "The player limits", "text": "Its own limits, whoever sent the sound." },
+        { "id": "c3", "icon": "user", "title": "Louis chooses", "text": "The voices and stand-ins, never the AI." }
+      ] },
+      { "cards": [ { "id": "alarm", "icon": "info", "title": "Not the alarm", "text": "A device's own alarm sound isn't speech." } ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

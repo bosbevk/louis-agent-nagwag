@@ -1,18 +1,18 @@
 {
   "kind": "cards",
   "title": "The Eye's electrical parts at a glance",
-  "caption": "What Louis already has, the camera, what is proposed for the heat sensor and the motors, the white light's list still to follow, the audio still to buy, and the infrared parts that are not used.",
+  "caption": "What Louis already has, the camera and the other parts on order, the parts still only proposed, and the infrared parts that are not used.",
   "cards": {
     "rows": [
-      { "cards": [ { "id": "top", "icon": "book", "title": "Electrical parts list", "look": "highlight", "text": "Reference: parts, prices, shops and stock, nothing ordered." } ] },
+      { "cards": [ { "id": "top", "icon": "book", "title": "Electrical parts list", "look": "highlight", "text": "Reference: parts, what each is for, sizes, shops and prices." } ] },
       { "cards": [
         { "id": "c0", "icon": "box", "title": "Already his", "text": "Pi, motion sensor, radar, resistors, supply." },
-        { "id": "c1", "icon": "tag", "title": "Camera", "text": "The standard Camera Module 3, still to buy." },
-        { "id": "c4", "icon": "search", "title": "Proposed", "text": "A heat sensor and two motors. The white light's list is to follow." },
-        { "id": "c2", "icon": "info", "title": "Audio", "text": "Microphones and speaker, still to buy." },
+        { "id": "c1", "icon": "tag", "title": "Camera", "text": "The standard Camera Module 3. Ordered, not arrived yet." },
+        { "id": "c2", "icon": "clock", "title": "Also ordered", "text": "Two motors with their angle reader and converter, the tracking radar, the microphone board and the speaker." },
+        { "id": "c4", "icon": "search", "title": "Only proposed", "text": "The heat sensor, the white light, the temperature probes and the speaker's screw terminals." },
         { "id": "c3", "icon": "shield", "title": "Infrared, not used", "text": "Kept as a reference; buy and build nothing." }
       ] }
     ],
-    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c4" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c4" }, { "from": "top", "to": "c3" } ]
   }
 }

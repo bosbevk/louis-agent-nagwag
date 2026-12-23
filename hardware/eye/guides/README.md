@@ -3,10 +3,11 @@
 ![The Eye's guides at a glance](diagrams/guides-overview.svg)
 
 How to do one thing with the Eye, step by step. Each guide is a how-to for someone who can already work with a
-screwdriver and a Raspberry Pi. The parts, the wiring and the electrical review are in
-[`electronics/`](../electronics/), and the housing, the pipe with a ball, with its fits, holders and test prints, is in
-[the housing doc](../housing.md). No guide for putting the pipe together exists yet: until one is written, the housing
-doc is where its holders, screws and way apart are.
+screwdriver and a Raspberry Pi. Which code drives each part, and how far it is, is in
+[the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md). The parts, the wiring and the electrical
+review are in [`electronics/`](../electronics/), and the housing, the pipe with a ball, with its fits, holders and test
+prints, is in [the housing doc](../housing.md). No guide for putting the pipe together exists yet: until one is written,
+the housing doc is where its holders, screws and way apart are.
 
 | Guide | What it helps you do |
 |---|---|

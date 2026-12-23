@@ -31,6 +31,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
 4. For each supply tabulate simultaneous worst-case demand and available capacity under the intended conditions.
    Show units, assumptions and remaining margin. Keep uncertain peaks open for measurement.
    Count every series drop from the supply to the load (a diode, a switch, a shunt), not only the load's own.
+   For a part plugged in live, estimate the inrush with its ringing, and weigh a series resistor before reaching for a switch.
    An eye-exposure sum uses the brightest sheet figure, the coldest night and the top of the current range, never a
    typical figure set against a limit. A reach sum uses the sheet's minimum.
    Give each housing part its heat budget, at rest and at worst, with the sun counted separately.
@@ -49,6 +50,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
    For each digital input, name its bias and what an open wire, a short to ground and a lost sensor supply each
    read, and how the bench proves the bias. On BCM2835-family chips the pull is write-only (`pinctrl` prints `--`),
    so never propose `pinctrl get` as the proof.
+   For a divider into a pin, give the pin's current with the bottom resistor loose.
 6. Before a part goes into a schematic, confirm a shop that [decision record 0001][n0001] allows has it in stock, read on that shop's own page that day,
    and record the line: shop, price and stock. Which shops those are, and how each is read, is in [`/buy-the-hardware`](../buy-the-hardware/SKILL.md). A part with no such line stays out of
    the schematic and goes to the orchestrator as missing. Every part carries two links, as that skill says. A price or stock that cannot be read is left marked for Louis to read, and until he has read it the part has no stock line, so it stays out unless the other shop's line was read.

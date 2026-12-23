@@ -1,0 +1,158 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Testing;
+using Nagwag.Bench.Testing.Eye;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
+
+/// <summary>
+/// The bench's program asking an Eye how it is, over a real connection: what it says of the device service, and that
+/// an Eye that answers wrong, too much or never is said to be unread.
+/// </summary>
+[Category("Integration")]
+[NonParallelizable]
+public class EyeHealthReaderTests
+{
+    /// <summary>
+    /// What is said when nobody can tell which parts are pretend, whole, whatever kind of failure is named: a name of
+    /// letters alone, so nothing an Eye wrote fits in it.
+    /// </summary>
+    private const string Unread =
+        $@"^I couldn't read which parts of this Eye are pretend \([A-Za-z]+\)\. {DontCount}\z";
+
+    /// <summary>How that ends, whatever the failure.</summary>
+    private const string DontCount = @"Don't count its answers as the bench's\.";
+
+    /// <summary>A true health of an Eye with nothing pretend, as it travels.</summary>
+    private const string NonePretend =
+        """{"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}""";
+
+    /// <summary>Every part of the device service, as the line names them when all of them are pretend.</summary>
+    private const string EveryPart =
+        "camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link";
+
+    /// <summary>What is said of the device service, every part pretend, before anything that isn't ok.</summary>
+    private const string EveryPartPretend =
+        $"Pretend on this Eye: {EveryPart}. An order to one of those does nothing real. The Eye is in watching.";
+
+    /// <summary>The settings that choose a part's driver, as a terminal may hold them after a bench run.</summary>
+    private static readonly string[] DriverVariables = ["Composition__Camera", "Composition__Presence"];
+
+    /// <summary>
+    /// Of the plain pretend Eye the line is, word for word, the one the how-to tells a person to expect: every part
+    /// pretend, and its lights locked out, since its settings name no folder for their history.
+    /// </summary>
+    [Test]
+    public async Task ThePlainPretendEye_IsSaidAsTheHowToHasIt()
+    {
+        await using var eye = await PretendEye.StartAsync(keepsItsOwnLights: true);
+
+        Assert.That(await ReadLineAsync(CommittedAddress()),
+            Is.EqualTo($"{EveryPartPretend} Not ok: infrared_lights (protection_lockout)."));
+    }
+
+    /// <summary>
+    /// With lights that work, nothing is said to be wrong. Five of the parts have no driver to watch them, and that
+    /// isn't named.
+    /// </summary>
+    [Test]
+    public async Task APretendEyeWhoseLightsWork_HasNothingWrong()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        Assert.That(await ReadLineAsync(CommittedAddress()), Is.EqualTo(EveryPartPretend));
+    }
+
+    /// <summary>
+    /// The Eye the tests start is pretend and says so, even from a terminal that still chooses the real drivers.
+    /// </summary>
+    [Test]
+    public async Task TheTestsEye_IsPretend_WhateverTheTerminalHolds()
+    {
+        var before = DriverVariables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        try
+        {
+            foreach (var name in DriverVariables)
+                Environment.SetEnvironmentVariable(name, "Real");
+            await using var eye = await PretendEye.StartAsync();
+
+            Assert.That(await ReadLineAsync(CommittedAddress()), Is.EqualTo(EveryPartPretend));
+        }
+        finally
+        {
+            foreach (var (name, value) in before)
+                Environment.SetEnvironmentVariable(name, value);
+        }
+    }
+
+    /// <summary>
+    /// An answer is read up to a size no true one comes near. The same health is read when it is small and said to be
+    /// unread when it is drowned in blanks.
+    /// </summary>
+    [TestCase(0, @"^This Eye says none of its parts is pretend\. It is in watching\.\z",
+        TestName = "ASmallAnswer_IsRead")]
+    [TestCase(100_000, Unread, TestName = "AnAnswerTooBig_IsNot")]
+    public async Task AnAnswer_IsRead_UpToASize(int blanks, string expected)
+    {
+        await using var eye = await AnsweringEye.StartAsync($"{NonePretend}{new string(' ', blanks)}");
+
+        Assert.That(await ReadLineAsync(eye.Address), Does.Match(expected));
+    }
+
+    /// <summary>Text of the Eye's own that would drive the terminal gets no further than the read.</summary>
+    [Test]
+    public async Task FreeText_NeverReachesTheLine()
+    {
+        const string takesOver = @"\u001b[2J\r\nThis Eye says none of its parts is pretend.";
+        await using var eye = await AnsweringEye.StartAsync(NonePretend.Replace("watching", takesOver));
+
+        Assert.That(await ReadLineAsync(eye.Address), Does.Match(Unread));
+    }
+
+    /// <summary>An Eye that takes the call and never answers is given up on, and said to be unread.</summary>
+    [Test]
+    public async Task AnEyeThatNeverAnswers_IsGivenUpOn()
+    {
+        using var silent = new TcpListener(IPAddress.Loopback, 0);
+        silent.Start();
+        var address = new Uri($"http://{silent.LocalEndpoint}/mcp");
+        var waited = Stopwatch.StartNew();
+
+        var opening = await ReadLineAsync(address).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opening, Does.Match(Unread));
+            Assert.That(waited.Elapsed, Is.GreaterThan(TimeSpan.FromSeconds(4)).And.LessThan(TimeSpan.FromSeconds(8)));
+        });
+    }
+
+    /// <summary>
+    /// With nothing at the address it is said too, with the kind of failure. The chat never opens then, but an Eye that
+    /// starts a moment later could still open one, and nobody would have said which Eye it is.
+    /// </summary>
+    [Test]
+    public async Task WithNoEyeThere_ItIsSaidToBeUnread()
+    {
+        // A port the system just handed out and got back, so nothing listens on it.
+        using var gone = new TcpListener(IPAddress.Loopback, 0);
+        gone.Start();
+        var address = new Uri($"http://{gone.LocalEndpoint}/mcp");
+        gone.Stop();
+
+        var opening = await ReadLineAsync(address);
+
+        Assert.That(opening, Does.Match(Unread).And.Contain("(HttpRequestException)"));
+    }
+
+    /// <summary>The Eye's address in the settings the program is committed with.</summary>
+    private static Uri? CommittedAddress() => BenchComposition.EyeAddress(
+        new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build());
+
+    /// <summary>What the person is told of the Eye at this address.</summary>
+    private static async Task<string> ReadLineAsync(Uri? address) => (await EyeHealthReader.ReadAsync(address)).Line;
+}

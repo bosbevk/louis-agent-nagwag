@@ -16,4 +16,8 @@ public sealed record HealthReply(
     IReadOnlyList<PartHealth> Parts,
     HeldWork? HeldWork,
     IReadOnlyList<MonitoringFault> Monitoring,
-    IReadOnlyList<DevicePart> PretendParts);
+    IReadOnlyList<DevicePart> PretendParts)
+{
+    /// <summary>The one address every device serves its health at, read through MCP's resources/read.</summary>
+    public const string Address = "nagwag://health";
+}

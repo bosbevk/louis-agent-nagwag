@@ -77,10 +77,13 @@ Do this first, and write the plan from what you found. Each writer does it for i
   in [.claude/rules/](../../rules/) for each kind of file the work touches, then the framework's decisions Nagwag
   keeps by their links in [design-rules.md](../../rules/design-rules.md). Count the files each new or grown folder
   will hold against `csharp.md`'s six, which `FolderSizeTests` holds, listing them from the tree with `ls <folder>`,
-  never from memory. Count the code lines of each file the plan grows against its 200 (a test file 400), which
-  `FileSizeTests` holds. For a new project ask what the docs' rules want: its design doc in `docs/projects/`,
-  which `DesignDocTests` holds once the project has code. For each rule the plan leans on, name the part that built
-  it, or the one that will.
+  never from memory. Count the rule tests' folders in `tests/Nagwag.Rules.Tests` too. Check the folder
+  dependencies in `src/`, which `SiblingFoldersTests` holds, and the file counts at the end of each step, not only the
+  last, most of all where a type lives only between two steps, since a cycle or a seventh file fails that step's
+  commit. Count the code lines of each file the plan grows against its 200 (a test file 400), which `FileSizeTests`
+  holds. For a new project ask what the docs' rules want: its design doc in `docs/projects/`, which
+  `DesignDocTests` holds once the project has code. For each rule the plan leans on, name the part that built it, or
+  the one that will.
 - **Nagwag's own questions**, each answered in the plan. Read [questions.md](questions.md) before you write the
   steps, and answer every one that reaches the work.
 - **The patterns that fit**, read on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's
@@ -137,6 +140,9 @@ Give each child its own task and link it to its parent. A plan's pictures sit be
 repository's `nagwag/docs/diagrams/`, drawn from Nagwag's checkout with
 `dotnet run --project src/Nagwag.DocDiagrams -- --docs ../louis-planning/nagwag/docs` and checked with `--check`
 after it, and are linked from the plan. Give reviewers the page URL, revision time, complete text and pictures.
+
+Every plan this one delays or makes out of date has a dated line saying so. If the plan saves anything about a
+person, Louis's page says every case where it stays.
 
 ## When the work is done
 

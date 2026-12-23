@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What a chat with the bench's agent is tested on: the pretend Eye, which is the device service running on its own
+       port with parts a test can watch and move, the bench's own agent on a scripted model, and the built command line.
+       It holds no tests and ships nowhere; a test project or a program under tests/ that needs one of them references
+       it. It is one of the service's three friends, and it hands out nothing of the service's insides. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Bench.Testing</RootNamespace>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NUnit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Service\Nagwag.Devices.Service.csproj" />
+    <ProjectReference Include="..\Nagwag.Testing\Nagwag.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

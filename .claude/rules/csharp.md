@@ -85,15 +85,15 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **A text the model reads holds no name and no date of who decided it**: a tool's `[Description]`, a tool's
   message. The rule and its reason are in `prompts.md`.
 - **Named types, declared, then passed.** No anonymous types and no `dynamic`, unless one is plainly the best
-  option, with a `//` line saying why.
+  option, with a `//` line saying why. Existing code changes as it is touched.
   - A message's holes are a record named `{Member}Holes`, in a `Holes/` folder beside its enum. The member names
     it: `[Holes(typeof(EndWithToolHoles))]`. Its properties equal the template's holes, and a template with holes
     names its record: `MessageEnumsTests`, in `tests/Nagwag.Rules.Tests/Messages/`, holds both through the
-    framework's `LouisAgent.Abstractions.Testing`.
+    framework's `LouisAgent.Abstractions.Testing`. A project is held once it uses `HolesAttribute`, `MessageText`
+    or `MessageLogging`, and `MessageUseTests` holds that.
   - An object built for a call (holes, an initializer) is first a local named for what it is, then passed:
     `var owedTool = new EndWithToolHoles(owed);` then `MessageText.Format(AgentToolMessage.EndWithTool, owedTool)`.
     It is never built inside the call's parentheses.
-  - Existing code changes as it is touched.
 
 *Decided in:* [the framework's ADR 0024][f0024], [0043][f0043], [0009][f0009], [0119][f0119].
 
@@ -162,12 +162,12 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
 
 - **Code and comments change only by editing the file.** Never a script that rewrites source files. A pure move
   may copy whole line ranges, proved byte-identical ([the framework's ADR 0054][f0054]).
-- **Layout changes only through the formatter**: Rider's *Reformat Code*, and then
-  `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word, since CI checks with it.
+- **Layout changes only through the formatter**: Rider's *Reformat Code*, never on an enum with `[Description]`
+  texts, then `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word: CI checks it.
 - **After Rider's reformat, check raw-string literals** (a tool's `[Description]`, say): Rider re-indents them to
-  their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it.
-  It can also join attributes onto one line. Check every `///` and `//` line over 120 too, and run `LineLengthTests`
-  alone as the quick check.
+  their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it. Undo each one you didn't
+  change. Rider can also join attributes onto one line. Check every `///` and `//` line over 120 too, and run
+  `LineLengthTests` alone as the quick check.
 - **A `//` or `///` line over 120 is wrapped by hand.** Rider never wraps a comment. Where no Rider runs, every
   long line is wrapped by hand.
 - **A rename goes through Rider's rename refactoring**, never search and replace.

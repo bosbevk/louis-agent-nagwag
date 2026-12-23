@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 556 1231" width="556" height="1231" role="img" aria-label="Regenerate a golden file: the steps" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 548 1231" width="548" height="1231" role="img" aria-label="Regenerate a golden file: the steps" xmlns="http://www.w3.org/2000/svg">
   <title>Regenerate a golden file: the steps</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -143,94 +143,94 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-edge-2" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="556" height="1231" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="548" height="1231" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a278 190 0 1 0 556 0a278 190 0 1 0 -556 0Z" />
+    <path class="mrq-light" d="M-24 74a274 190 0 1 0 548 0a274 190 0 1 0 -548 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Regenerate a golden file: the steps</text>
-    <text class="pic-group" x="492" y="14" text-anchor="end">Activity diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="508" height="1" rx="0" />
+    <text class="pic-group" x="484" y="14" text-anchor="end">Activity diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="500" height="1" rx="0" />
     <g class="flow" transform="translate(0 44)">
-      <path class="pic-line pic-edge tone-blue" d="M110.8 68L110.8 128" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M110.8 68L110.8 128" />
-      <path class="pic-line pic-edge tone-green" d="M110.8 212L110.8 272" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M110.8 212L110.8 272" />
-      <path class="pic-line pic-edge tone-green" d="M110.8 356L110.8 416" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M110.8 356L110.8 416" />
-      <path class="pic-line pic-edge tone-amber" d="M110.8 484L110.8 544" marker-end="url(#arrow-amber)" />
-      <path class="pic-march" d="M110.8 484L110.8 544" />
-      <path class="pic-line pic-edge tone-green" d="M110.8 612L110.8 678" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M110.8 612L110.8 678" />
-      <path class="pic-line pic-edge tone-green" d="M110.8 612L110.8 624Q110.8 636 122.8 636L329.4 636Q350.4 636 350.4 657L350.4 678" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M110.8 612L110.8 624Q110.8 636 122.8 636L329.4 636Q350.4 636 350.4 657L350.4 678" />
-      <path class="pic-line pic-edge tone-green" d="M110.8 746L110.8 806" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M110.8 746L110.8 806" />
-      <path class="pic-line pic-edge tone-green" d="M435.4 712L467.2 712Q491.2 712 491.2 688L491.2 338Q491.2 314 467.2 314L208.4 314" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M435.4 712L467.2 712Q491.2 712 491.2 688L491.2 338Q491.2 314 467.2 314L208.4 314" />
-      <rect class="pic-pill pic-edge tone-green" x="116.8" y="640" width="29" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="131.3" y="652" text-anchor="middle">yes</text>
-      <rect class="pic-pill pic-edge tone-green" x="356.4" y="640" width="22" height="18" rx="9" />
-      <text class="pic-pill-word pic-ink tone-green" x="367.4" y="652" text-anchor="middle">no</text>
-      <rect class="pic-panel flow-shape pic-edge tone-blue" x="0" y="0" width="221.6" height="68" rx="34" />
-      <rect class="pic-fill tone-blue" x="28" y="20" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(34 26) scale(0.6667)">
+      <path class="pic-line pic-edge tone-blue" d="M109 68L109 128" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M109 68L109 128" />
+      <path class="pic-line pic-edge tone-green" d="M109 212L109 272" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M109 212L109 272" />
+      <path class="pic-line pic-edge tone-green" d="M109 356L109 416" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M109 356L109 416" />
+      <path class="pic-line pic-edge tone-amber" d="M109 484L109 544" marker-end="url(#arrow-amber)" />
+      <path class="pic-march" d="M109 484L109 544" />
+      <path class="pic-line pic-edge tone-green" d="M109 612L109 678" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M109 612L109 678" />
+      <path class="pic-line pic-edge tone-green" d="M109 612L109 624Q109 636 121 636L324 636Q345 636 345 657L345 678" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M109 612L109 624Q109 636 121 636L324 636Q345 636 345 657L345 678" />
+      <path class="pic-line pic-edge tone-green" d="M109 746L109 806" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M109 746L109 806" />
+      <path class="pic-line pic-edge tone-green" d="M431.2 712L460 712Q484 712 484 688L484 338Q484 314 460 314L206.6 314" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M431.2 712L460 712Q484 712 484 688L484 338Q484 314 460 314L206.6 314" />
+      <rect class="pic-pill pic-edge tone-green" x="115" y="640" width="29" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="129.5" y="652" text-anchor="middle">yes</text>
+      <rect class="pic-pill pic-edge tone-green" x="351" y="640" width="22" height="18" rx="9" />
+      <text class="pic-pill-word pic-ink tone-green" x="362" y="652" text-anchor="middle">no</text>
+      <rect class="pic-panel flow-shape pic-edge tone-blue" x="2" y="0" width="214" height="68" rx="34" />
+      <rect class="pic-fill tone-blue" x="30" y="20" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(36 26) scale(0.6667)">
         <path d="M7 8l-4 4l4 4" />
         <path d="M17 8l4 4l-4 4" />
         <path d="M14 4l-4 16" />
       </g>
-      <text class="pic-name" x="64" y="31" text-anchor="start">Change a tool's</text>
-      <text class="pic-name" x="64" y="47" text-anchor="start">words on purpose</text>
-      <rect class="pic-panel" x="13.2" y="128" width="195.2" height="84" rx="10" />
-      <rect class="pic-fill tone-green" x="29.2" y="156" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(35.2 162) scale(0.6667)">
+      <text class="pic-name" x="66" y="31" text-anchor="start">Change what the</text>
+      <text class="pic-name" x="66" y="47" text-anchor="start">model reads</text>
+      <rect class="pic-panel" x="11.4" y="128" width="195.2" height="84" rx="10" />
+      <rect class="pic-fill tone-green" x="27.4" y="156" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(33.4 162) scale(0.6667)">
         <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
         <path d="M21 21l-6 -6" />
       </g>
-      <text class="pic-name" x="65.2" y="159" text-anchor="start">The golden test</text>
-      <text class="pic-name" x="65.2" y="175" text-anchor="start">names the first</text>
-      <text class="pic-name" x="65.2" y="191" text-anchor="start">line that differs</text>
-      <rect class="pic-panel" x="13.2" y="272" width="195.2" height="84" rx="10" />
-      <rect class="pic-fill tone-green" x="29.2" y="300" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(35.2 306) scale(0.6667)">
+      <text class="pic-name" x="63.4" y="159" text-anchor="start">The golden test</text>
+      <text class="pic-name" x="63.4" y="175" text-anchor="start">names the first</text>
+      <text class="pic-name" x="63.4" y="191" text-anchor="start">line that differs</text>
+      <rect class="pic-panel" x="11.4" y="272" width="195.2" height="84" rx="10" />
+      <rect class="pic-fill tone-green" x="27.4" y="300" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(33.4 306) scale(0.6667)">
         <path d="M5 7l5 5l-5 5" />
         <path d="M12 19l7 0" />
       </g>
-      <text class="pic-name" x="65.2" y="303" text-anchor="start">Run the tests</text>
-      <text class="pic-name" x="65.2" y="319" text-anchor="start">with the variable</text>
-      <text class="pic-name" x="65.2" y="335" text-anchor="start">set to 1</text>
-      <path class="pic-panel flow-shape pic-edge tone-amber" d="M26 416L213.6 416L195.6 484L8 484Z" />
-      <rect class="pic-fill tone-amber" x="36" y="436" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(42 442) scale(0.6667)">
+      <text class="pic-name" x="63.4" y="303" text-anchor="start">Run the tests</text>
+      <text class="pic-name" x="63.4" y="319" text-anchor="start">with the variable</text>
+      <text class="pic-name" x="63.4" y="335" text-anchor="start">set to 1</text>
+      <path class="pic-panel flow-shape pic-edge tone-amber" d="M24.2 416L211.8 416L193.8 484L6.2 484Z" />
+      <rect class="pic-fill tone-amber" x="34.2" y="436" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(40.2 442) scale(0.6667)">
         <path d="M14 3v4a1 1 0 0 0 1 1h4" />
         <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
         <path d="M9 9l1 0" />
         <path d="M9 13l6 0" />
         <path d="M9 17l6 0" />
       </g>
-      <text class="pic-name" x="72" y="447" text-anchor="start">The golden file,</text>
-      <text class="pic-name" x="72" y="463" text-anchor="start">written again</text>
-      <path class="pic-panel flow-shape pic-edge tone-green" d="M9.8 578L31.8 544L189.8 544L211.8 578L189.8 612L31.8 612Z" />
-      <rect class="pic-fill tone-green" x="99.8" y="551" width="22" height="4" rx="2" />
-      <text class="pic-name" x="110.8" y="575" text-anchor="middle">The diff is</text>
-      <text class="pic-name" x="110.8" y="591" text-anchor="middle">what you meant?</text>
-      <rect class="pic-panel" x="1.8" y="678" width="218" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="17.8" y="698" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(23.8 704) scale(0.6667)">
+      <text class="pic-name" x="70.2" y="447" text-anchor="start">The golden file,</text>
+      <text class="pic-name" x="70.2" y="463" text-anchor="start">written again</text>
+      <path class="pic-panel flow-shape pic-edge tone-green" d="M8 578L30 544L188 544L210 578L188 612L30 612Z" />
+      <rect class="pic-fill tone-green" x="98" y="551" width="22" height="4" rx="2" />
+      <text class="pic-name" x="109" y="575" text-anchor="middle">The diff is</text>
+      <text class="pic-name" x="109" y="591" text-anchor="middle">what you meant?</text>
+      <rect class="pic-panel" x="0" y="678" width="218" height="68" rx="10" />
+      <rect class="pic-fill tone-green" x="16" y="698" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(22 704) scale(0.6667)">
         <path d="M7 12l5 5l10 -10" />
         <path d="M2 12l5 5m5 -5l5 -5" />
       </g>
-      <text class="pic-name" x="53.8" y="709" text-anchor="start">Run again with</text>
-      <text class="pic-name" x="53.8" y="725" text-anchor="start">the variable cleared</text>
-      <rect class="pic-panel" x="265.4" y="678" width="170" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="281.4" y="698" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(287.4 704) scale(0.6667)">
+      <text class="pic-name" x="52" y="709" text-anchor="start">Run again with</text>
+      <text class="pic-name" x="52" y="725" text-anchor="start">the variable cleared</text>
+      <rect class="pic-panel" x="258.8" y="678" width="172.4" height="68" rx="10" />
+      <rect class="pic-fill tone-green" x="274.8" y="698" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(280.8 704) scale(0.6667)">
         <path d="M7 8l-4 4l4 4" />
         <path d="M17 8l4 4l-4 4" />
         <path d="M14 4l-4 16" />
       </g>
-      <text class="pic-name" x="317.4" y="717" text-anchor="start">Fix the code</text>
-      <rect class="pic-panel flow-shape pic-edge tone-blue" x="3.8" y="806" width="214" height="68" rx="34" />
-      <rect class="pic-fill tone-blue" x="31.8" y="826" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(37.8 832) scale(0.6667)">
+      <text class="pic-name" x="310.8" y="717" text-anchor="start">Fix the change</text>
+      <rect class="pic-panel flow-shape pic-edge tone-blue" x="2" y="806" width="214" height="68" rx="34" />
+      <rect class="pic-fill tone-blue" x="30" y="826" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(36 832) scale(0.6667)">
         <path d="M7 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
         <path d="M7 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
         <path d="M17 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
@@ -238,17 +238,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M9 18h6a2 2 0 0 0 2 -2v-5" />
         <path d="M14 14l3 -3l3 3" />
       </g>
-      <text class="pic-name" x="67.8" y="837" text-anchor="start">Commit the file</text>
-      <text class="pic-name" x="67.8" y="853" text-anchor="start">with the change</text>
-      <circle class="pic-port pic-edge tone-blue" cx="110.8" cy="68" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="110.8" cy="212" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="110.8" cy="356" r="4" />
-      <circle class="pic-port pic-edge tone-amber" cx="110.8" cy="484" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="110.8" cy="612" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="110.8" cy="746" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="435.4" cy="712" r="4" />
+      <text class="pic-name" x="66" y="837" text-anchor="start">Commit the file</text>
+      <text class="pic-name" x="66" y="853" text-anchor="start">with the change</text>
+      <circle class="pic-port pic-edge tone-blue" cx="109" cy="68" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="109" cy="212" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="109" cy="356" r="4" />
+      <circle class="pic-port pic-edge tone-amber" cx="109" cy="484" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="109" cy="612" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="109" cy="746" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="431.2" cy="712" r="4" />
     </g>
-    <rect class="mrq-rule" x="0" y="944" width="508" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="944" width="500" height="1" rx="0" />
     <text class="pic-group" x="0" y="966" text-anchor="start">How to read it</text>
     <rect class="pic-fill tone-blue" x="0" y="983" width="18" height="18" rx="6" />
     <text class="pic-means" x="28" y="996.5" text-anchor="start">starts it</text>
@@ -265,10 +265,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path class="flow-key pic-line pic-edge" d="M0 1048H30" marker-end="url(#arrow)" />
     <text class="pic-means" x="40" y="1052.5" text-anchor="start">a line has the colour of the box it leaves</text>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="492" y="966" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="484" y="966" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="1078" width="508" height="105" rx="8" />
+  <rect class="notebar" x="0" y="1078" width="500" height="105" rx="8" />
   <g class="note-icon" transform="translate(12 1088) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
