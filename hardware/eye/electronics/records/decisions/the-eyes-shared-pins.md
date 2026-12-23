@@ -60,7 +60,7 @@ wire and a new proof. I didn't pick it, but left it to the reviewer, and he advi
 pin 31, beside pin 33 and opposite pin 32, the two motors' pulse pins. The Pi's hardware goes on making those pulses after the program
 has died. So one slipped plug or one bridge of solder could feed the heartbeat with nobody driving, which is the very thing the switch
 must catch. GPIO8 is header pin 24, and its neighbours there go quiet when the program that uses them stops. So GPIO8 stays, and
-N7.7.2's check keeps SPI off it.
+N7.7.2's check refuses to run the motors while SPI holds it.
 
 ## Does the light still need its latch's read-back?
 
@@ -75,7 +75,7 @@ drawing may still show that the latch's read-back can go.
 
 | Step | What it must do |
 |---|---|
-| **N7.7.2**, before a motor first runs | The driver refuses to start while SPI holds GPIO8. Nothing in the code checks it yet, so until then only the three commands of [the switch's page](../../motor-switch/README.md#build-it-in-this-order) guard the pin. It is shown by turning SPI on without the overlay: the driver must refuse |
+| **N7.7.2**, before a motor first runs | The driver refuses to start while SPI holds GPIO8. The refusal is written, in `GpioHeartbeatLine`, but no program makes it yet, so until then only the three commands of [the switch's page](../../motor-switch/README.md#build-it-in-this-order) guard the pin. It is shown by turning SPI on without the overlay: the driver must refuse |
 | **N7.7.5**, once, on the two real probes | Tries each at 10 bits, since some copies of the DS18B20 stay at 12. **The 24 V is out and the service is stopped.** Each probe is set to 10 bits and saved with `echo save > eeprom_cmd`, loses its power for 10 s, and must still say 10. An error on setting it means a copy that stays at 12. Then each is put back to 12 bits, saved and read again, since the bench runs at 12. **Never save by writing `0` to `w1_slave`:** the kernel then waits 750 ms again. The typed lines are in [the embedded engineer's pick][probes], in the private planning repository |
 | **N7.4**, before its review and before a light's wire meets the Pi | Both read-backs on 0x49, and GPIO25 left alone. Its drawing holds [the read-backs' values](../../pins.md#what-the-lights-drawings-must-hold): 150 kΩ over 10 kΩ for the 24 V, 10 kΩ over 10 kΩ for the latch, both on the light's board, 10 kΩ in series at the reader's end, and a reader fed from 3.3 V. Its probes measure at 10 bits, and its own time limits are set anew, since today's were the infrared light's |
 | **N7.7.3**, before the power board is drawn or its tray printed | The switch drawn for the finished Eye, with its place, its wires and its plug, and the heartbeat's track kept away from both pulse tracks. The motors' probes at [10 bits, saved and checked at each start](../../pins.md#the-1-wire-lines-and-their-probes), and where they sit |

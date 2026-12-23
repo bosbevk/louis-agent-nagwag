@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapters over the board's own pulse chips and over the file the kernel keeps for each motor's probe; and what the kernel's own list says of the board, which pins SPI holds and whether this is the board a mark names](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the one owner of the board's GPIO pins, each given once and opened at its first use, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapters over the board's own pulse chips and over the file the kernel keeps for each motor's probe, and over the two wires of the motors' switch; and what the kernel's own list says of the board, which pins SPI holds and whether this is the board a mark names](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, its I2C bus and its pulses, and
@@ -37,7 +37,8 @@ Today the library holds the lights' hardware port, its limits and its readings, 
 limits, `PresenceLimits`, with the heat sensor's watch, `HeatSensorWatch`, and the radar's, `RadarWatch`; the radar's
 serial port, `IRadarSerialPort`, with the loop that reads it, `RadarReaderLoop`; and the presence sensor's driver,
 `PresenceSensorDriver`, with its lines' port, `ISensorLine`, and the loop that reads them, `LinesLoop`; the board's
-real lines on its GPIO pins, `GpioLines`, which fill that port; and the board's real serial port to the radar,
+real lines on its GPIO pins, `GpioLines`, which fill that port, and which own the pins of the motors' switch too, for its
+heartbeat, `GpioHeartbeatLine`, and its sense, `GpioSupplySense`; and the board's real serial port to the radar,
 `SerialRadarPort`, which fills the radar's; and the camera's hardware port, `ICameraHardware`, with its one adapter,
 `RpicamCameraHardware`, over Raspberry Pi's still utility, and the camera's driver over that port, `CameraDriver`; and
 the head's driver, `HeadDriver`, which knows where the head stands and turns it one aim at a time; and what it can read of
@@ -733,32 +734,46 @@ signals the same stop and waits for nothing.
 
 ### 22. The real lines, on the board's pins
 
-On the board, each sensor's output line reaches one of the Pi's GPIO pins, and `GpioLines`, in
-`Gpio/`, is what reads them. It reaches the pins through `System.Device.Gpio`, .NET's own library
-for a board's GPIO pins, and its `GpioController`. One `GpioLines` holds one controller, which every line it gives
-shares. `TakeLine(pin)` gives the line on a pin, by its BCM GPIO number, as a `GpioSensorLine`, whose `Read` asks the
-lines for that pin. It refuses a negative pin, and a pin it has already given, since two lines on one pin would each
-read the other's sensor. Giving a line opens nothing. `GpioLines` fills a small port of its own, `ISensorLines`, in
-`Presence/Hardware/`: `TakeLine(pin)` and `Dispose()`, so whatever builds the driver can hold the lines without naming
-the library. The pretend lines in [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fill the same port.
+On the board, each sensor's output line reaches one of the Pi's GPIO pins, and so do the two wires of the motors'
+switch. `GpioLines`, in `Gpio/`, is the one owner of all these pins. It reaches them through `System.Device.Gpio`, .NET's
+own library for a board's GPIO pins, and its `GpioController`. One `GpioLines` holds one controller, which everything on
+its pins shares.
 
-Nothing is made or opened until a line is first read. The library picks the board's driver as its controller is made,
-and that fails on a machine that isn't the board, so `Create` only says how to make the controller, and the first read
-makes it. So the lines can be made on a laptop or in CI without a throw. At a pin's first read the pin is opened with
-the chip's own pull-up, `PinMode.InputPullUp`, and no other mode, so a cut wire reads high, which the heat sensor's
-watch and the radar's then find. The pull is set on every open, since the chip's pull can't be read back and a run
-before may have left any.
+**A pin is given once.** Whoever wants one takes it by its BCM GPIO number, as an input or as an output. A negative number
+is refused, and so is a pin that is already given, whichever way it was taken the first time. Two sensors on one pin would
+each read the other's, and a sensor on the heartbeat's pin would read the heartbeat. Taking a pin opens nothing.
 
-A read that fails throws, and nothing is ever taken for a value. A controller that can't be made throws and stays
-unmade. An open that throws leaves the pin closed. The library opens a pin and then sets its mode, and a pin that
-can't take the pull-up throws there, so a pin counts as open only once both are done, and a pin without its pull is
-never read. In each case the next read tries again. The library's own exception passes through as it is, and the
-lines' loop, which catches each read on its own, notes it, as section 21 says. A read on a pin that is open asks the
-controller for its level and answers whether it is high. All of it runs under one lock, around work that never waits.
+A sensor's line comes from `TakeLine(pin)`, as a `GpioSensorLine`, whose `Read` asks the lines for that pin. `GpioLines`
+fills a small port of its own for this, `ISensorLines`, in `Presence/Hardware/`: `TakeLine(pin)` and `Dispose()`, so
+whatever builds the driver can hold the lines without naming the library. The pretend lines in
+[Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fill the same port. The motors' two wires take their pins as they
+are made, which section 32 tells.
 
-Disposing the lines disposes the controller, which closes every pin it opened and then disposes its own driver. A
-second dispose does nothing, and a read after it is refused with an `ObjectDisposedException` that asks nothing of the
-pins. The presence sensor's driver never disposes a line it was given, since a line has no dispose of its own: the
+Nothing is made or opened until a pin is first used. The library picks the board's driver as its controller is made,
+and that fails on a machine that isn't the board, so `Create` only says how to make the controller, and the first use
+makes it. So the lines can be made on a laptop or in CI without a throw.
+
+**Each pin opens in its own way.** A sensor's pin opens with the chip's own pull-up, so a cut wire reads high, which the
+heat sensor's watch and the radar's then find. The wire that says whether the motors have power opens with the pull-down,
+so a cut wire there reads as no power. The pull is set on every open, since the chip's pull can't be read back and a run
+before may have left any. An output opens low: it is told its level before it is made an output, so it never jumps high.
+
+A read or a write that fails throws, and nothing is ever taken for a value. A controller that can't be made throws and
+stays unmade. An open that throws leaves the pin closed. The library opens a pin and then sets its mode, and a pin that
+can't take its pull throws there, so a pin counts as open only once both are done, and a pin without its pull is
+never read. In each case the next use tries again. The library's own exception passes through as it is, and the
+lines' loop, which catches each read on its own, notes it, as section 21 says.
+
+Making the controller and opening a pin run under one lock, so two threads that come at once share one controller. The
+read or the write itself runs outside it. **So a read that hangs on one pin never holds up the heartbeat on another.**
+
+Disposing the lines refuses every new read and write from that moment, with an `ObjectDisposedException`, and asks nothing
+of the pins for them. A read or a write that is still under way is waited for, since the controller must not go away under
+it. Then the controller is disposed, which closes every pin it opened and disposes its own driver. `Dispose()` waits 2
+seconds for all this at most, as section 27 tells of a pulse. After that the letting go stays in line, and it happens as
+soon as the call that hung comes back. A second dispose does nothing.
+
+The presence sensor's driver never disposes a line it was given, since a line has no dispose of its own: the
 lines are let go by whoever made them. Only this folder, and its mirror in the tests, names the library in code, and
 only this project takes the package; `HardwareLibrariesTests`, in `Nagwag.Rules.Tests`, holds both.
 
@@ -1026,8 +1041,9 @@ set and a letting go take turns, under one lock.
 
 Letting go is two more writes to the kernel, and either could hang, or wait behind a pulse that hangs. So it runs on a
 thread of its own, and `Dispose()` waits for it 2 seconds at most, or one stuck call would keep the program from ever
-ending. When it gives up, the letting go stays in line, and the pulse stops as soon as the kernel answers. If the program
-ends first, the pin stays as the kernel last had it. A letting go that fails in time gives the kernel's own failure.
+ending. That wait is `BoundedRelease`, in `Stopping/`, and the board's pins are let go by the same one. When it gives up,
+the letting go stays in line, and the pulse stops as soon as the kernel answers. If the program ends first, the pin stays
+as the kernel last had it. A letting go that fails in time gives the kernel's own failure.
 
 A call that throws leaves the pulse unknown, and what to do then is the head's driver's to say. Only this folder,
 and its mirror in the tests, names the library or writes the kernel's path, which `HardwareLibrariesTests` and
@@ -1487,16 +1503,32 @@ keep making them, and a driver that is stuck can't.
 The switch is a small circuit of our own. Each edge on GPIO8 starts a timer chip again, a 74HCT4538E, and while that timer
 runs a transistor, an IRFZ44, lets the motors have their 5 V. GPIO25 reads that 5 V back, halved. By the drawing's sums the
 switch opens about 0.6 s after the last edge, and after 0.92 s at the extremes. **It isn't built yet, and nothing of it has
-been measured,** so all that follows has run only on the pretend switch. [The switch's page][sw] has every part, and the
-checks it must pass before a motor is joined.
+been measured,** so all that follows has run only on the pretend switch, and the two real wires only over a fake of the
+pins. [The switch's page][sw] has every part, and the checks it must pass before a motor is joined.
 
 `IHeartbeatLine`, in `Motors/Hardware/Supply/`, is that wire as a port, with one call, `MakeEdge()`: one call, one rising
 edge. The loop makes one as the last thing each whole pass does to the hardware, so about every 50 ms. Only while a start
 waits for the switch to open does it make none.
 
+**On the board an edge is one whole tap.** `GpioHeartbeatLine`, in `Gpio/`, fills the port. It sets its pin high, holds it,
+sets it low and holds that too, and only then comes back. So the pin always rests low, and the next tap has a rise to
+make. Each level is held for at least 10 µs, since two writes straight after each other could be too close for the switch
+to see. That is far too short for a sleep, which takes a millisecond or more, so the thread just goes round until a fine
+clock says that the time is up. The machine may take the thread away in the middle, and then a level lasts longer. That
+does no harm, since the switch counts from the rise.
+
+The first tap of a line sets the pin low and holds it before it rises, since nobody knows yet how long the pin has been low.
+**A tap whose write failed doesn't count.** It throws, and the next one begins from a low of its own in the same way, so it
+still makes one rise.
+
+Before all this it asks whether SPI leaves the pin free, which section 33 tells. If SPI holds it, or nobody can say, every
+tap is refused and the pin isn't touched. The driver takes that as it takes any edge that can't be made: a start fails with
+`start_supply_line_failed` in its note, both motors are told to stop, and no motor gets a pulse.
+
 **Whether the power is really there is a second wire.** `ISupplySense`, beside the heartbeat's port, has one call,
 `IsPowerOn()`. The loop asks it once, as the first thing in each pass. It throws when it can't tell, and the driver never
-takes that for power.
+takes that for power. On the board `GpioSupplySense`, in `Gpio/`, fills it. A high pin means power, and the pin is pulled
+down, so a cut wire reads as no power.
 
 **A start proves the switch before it sends any pulse.** A switch that is stuck closed would leave a stuck driver's motors
 their power. So the start makes it do its whole job once. It makes edges until the sense sees the power. Then it makes none,
@@ -1628,7 +1660,9 @@ carry the bench to another board. `IsThisBoard(tree)` says yes only when the two
 mark, a number that isn't there or is empty, and a read that fails are all a no, and nothing is thrown. **The number is
 private**, so no message, log or exception here holds it, and the record's own text leaves it out.
 
-Nothing uses either of them yet.
+The heartbeat's line asks `LeavesFree` before every tap. The answer is as old as the reading it was given when it was made,
+so SPI that is turned on later goes unseen. And a refusal stops only our own taps, never SPI's. Nothing uses `BenchBoard`
+yet, and nothing in the program reads either of them from the board.
 
 ## Structure
 
@@ -1678,8 +1712,12 @@ Nothing uses either of them yet.
 | `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/Hardware/ISensorLines.cs` | The set of lines as a port: `TakeLine(pin)`, one line a pin, and `Dispose()`, which lets every pin go |
-| `Gpio/GpioLines.cs` | The board's lines, filling `ISensorLines`, on one shared GPIO controller: `Create()`, the board's own controller made at the first read, `TakeLine(pin)`, each pin opened with the pull-up at its first read, and `Dispose()`, which closes the pins and the controller's driver |
+| `Gpio/GpioLines.cs` | The one owner of the board's pins, on one shared GPIO controller, filling `ISensorLines`: `Create()`, the board's own controller made at the first use, `TakeLine(pin)`, a sensor's line with the pull-up, and `Dispose()`, which refuses every new call and waits at most 2 seconds for those under way. For this folder's own lines, `TakeInput(pin, pull)`, `TakeOutput(pin)`, `Read(pin)` and `Write(pin, level)`; each pin is given once and opened at its first use |
+| `Gpio/LinePull.cs` | Which way an input is pulled while nothing drives it: `Up` or `Down` |
 | `Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
+| `Gpio/GpioHeartbeatLine.cs` | The heartbeat's port, `IHeartbeatLine`, on one pin: `MakeEdge()`, one whole tap, high and then low, each held for at least 10 µs, and refused while SPI holds the pin or nobody can say |
+| `Gpio/GpioSupplySense.cs` | The supply sense's port, `ISupplySense`, on one pin: `IsPowerOn()`, high for power, pulled down so that a cut wire reads as none |
+| `Stopping/BoundedRelease.cs` | A letting go that is waited for only so long: `Run(letGo, longest)`, and `Longest`, 2 seconds. A failure in time is thrown as it is, and one that hangs finishes later on its own |
 | `Presence/Hardware/Serial/SerialRadarPort.cs` | The board's serial port to the radar, made from its name, a blank one refused: `OpenAsync(token)`, a new port at 256000 baud, eight data bits, no parity, one stop bit and no flow control, opened for each link |
 | `Presence/Hardware/Serial/SerialRadarConnection.cs` | One link that owns its port: `ReadAsync(buffer, token)`, the port's stream read, and `DisposeAsync()`, which disposes the port once |
 | `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading` |
@@ -1979,8 +2017,9 @@ once for its own part, carrying the read's `IOException`, and a good read then a
 journal that throws never ends the loop.
 
 The real lines have their tests in `Gpio/`, on the library's own `GpioController` over
-`FakeGpioDriver`, a GPIO driver with no board beneath it that notes each pin opened, each mode set, each pin closed
-and its own disposal, holds each pin's level, and fails an open or a read when a test asks. `GpioLinesTests` holds
+`FakeGpioDriver`, a GPIO driver with no board beneath it that notes each pin opened, each mode set, each level written,
+each pin closed and its own disposal, holds each pin's level, and fails an open, a read or a write, or holds a read, when a
+test asks. `GpioLinesTests` holds the sensors' lines:
 that nothing is made or opened before the first read, which then opens the pin with the pull-up and no other mode;
 that a pin high reads true and one low reads false; that a pin that can't take the pull-up is refused in the library's
 words, twice, and never read; that an open that throws is thrown as it is, and the next read opens the pin again and
@@ -1989,6 +2028,21 @@ throws is thrown as it is, never a false; that many reads open each pin once, tw
 a pin already given is refused as an argument and a negative one as out of range, while a new pin and pin zero are
 given; that disposing closes every open pin and disposes the driver once, a second dispose doing nothing more; and that
 a read after disposing is refused and asks nothing of the driver. No test makes the board's own controller.
+
+`GpioHeadLinesTests`, beside it, holds the motors' two wires on the same pins. An output is told low before it is made an
+output, each input keeps its own pull, and a pin is refused the second time it is taken, as an input or an output. An input
+and an output first used at the same moment share one controller. A read that hangs delays no tap on another pin, and holds
+the letting go only for its bound, during which every new tap is refused. The controller goes once the read has come back,
+and once only. After the letting go a tap throws and tells the pin nothing.
+
+It holds the tap itself too, on the machine's own fine clock. No two changes of the pin are closer than 10 µs, over a
+hundred taps on one line and over the first tap on each of a hundred new ones. A busy machine can only make a wait longer,
+so the least is asked of every wait, and the most, 0.2 ms, only of the middle one of a hundred. A tap writes high and then
+low and nothing else, and after one that failed the next begins from a low of its own.
+
+`RefusedHeartbeatTests` holds that every tap is refused while SPI holds the pin or can't be read, whichever pin it is, and
+that the pin is then neither opened nor written. It runs the head's own driver on that refusal too: the start fails, its
+note says that a line of the switch threw, both motors are told to stop, and no pulse is ever sent.
 
 The real serial port has its tests in `Presence/Hardware/Serial/`. `SerialRadarConnectionTests` reads the link over a
 `MemoryStream` and over `HeldStream`, a stream with nothing coming in whose read waits until a test fails it, its
@@ -2359,11 +2413,15 @@ little, since a hold isn't trimmed.
 **No real probe has been read yet.** `OneWireTemperatureProbe` has run only on files the tests wrote, so no real motor's
 warmth is known, and the heat stop has run only over pretend probes. While the pan's probe hangs or throws, the tilt's isn't
 asked, so a tilt that gets too warm then is let go only at the stale age, with the pan.
-**Nothing on the board fills the ports of the switch's two wires**, so only the pretend switch has heard an edge or
-said whether there is power. The driver looks at the power once a pass, so a loss that begins and ends between two looks
-goes unseen, and a motor keeps its pulse through it.
+**The switch's two real wires have never run on the board.** `GpioHeartbeatLine` and `GpioSupplySense` have run only over a
+fake GPIO driver, and nothing in the program makes them. So only the pretend switch has heard an edge or said whether there
+is power, and how long a real tap keeps the pin high hasn't been measured. The tests hold how long each level was left
+alone in our code, which is not the wire itself. A tap that is cut in two as the pins are let go may leave the pin high.
+No edge comes after it, so the switch opens in its own time. The driver looks at the power once a pass, so a loss that
+begins and ends between two looks goes unseen, and a motor keeps its pulse through it.
 
-**Nothing asks yet which pins SPI holds, or whether this is the bench's board**, and `ProcDeviceTree` has never run on a Pi.
+**Nothing in the program asks yet which pins SPI holds, or whether this is the bench's board**, and `ProcDeviceTree` has
+never run on a Pi.
 Where the bus sits in the list and how its pins are written come from the kernel's own source. That this Pi gives its serial
 number at the top of the list is assumed.
 
@@ -2374,9 +2432,9 @@ product fills `IHeadJournal`, so the notes are read only by the tests.
 
 A head that sags slower than about 5 degrees a second still counts as steady, since its readings agree within a degree for
 the whole 0.2 s. The device service doesn't make the driver, and nothing makes the angle chip, `Ads1115`, a motor's real
-pulse, `PwmPulseOutput`, or a real probe, `OneWireTemperatureProbe`. None of the three has run on the board, and the driver
-has run only over the pretend motors, their pretend probes and the pretend switch. The numbers in `HeadLimits` are the
-makers' and arithmetic, provisional until the bench measures the head.
+pulse, `PwmPulseOutput`, a real probe, `OneWireTemperatureProbe`, or the switch's two real wires. None of them has run on
+the board, and the driver has run only over the pretend motors, their pretend probes and the pretend switch. The numbers in
+`HeadLimits` are the makers' and arithmetic, provisional until the bench measures the head.
 
 The device service makes the presence sensor's driver and the camera's, but only when it is asked to. By default both
 parts are their pretend twins. With `Composition:Presence` set to `Real` it makes `PresenceSensorDriver` over the

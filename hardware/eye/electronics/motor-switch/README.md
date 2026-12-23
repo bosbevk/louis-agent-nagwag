@@ -324,8 +324,8 @@ LED stays dark, and stays so until the driver's first tap.
 A person is at the 24 V plug from C1 on. **No motor is joined until C1 to C7 have passed, C6a among them.** C1 to C4 need no driver. C5 on waits for the
 head's driver in the device service and its boundary review, and the taps come only from that driver. No script or `pinctrl set`
 ever taps GPIO8. The driver, `HeadDriver`, is written and has run on pretend motors only. The device service can't pick it yet, and
-no code reaches a real switch or a real probe yet. The code for the motors' pulse and the angle reader is written, and has run only
-over fakes.
+no program reaches a real part yet. The code for the motors' pulse, the angle reader, the probes and the switch's two wires is written, and
+has run only over fakes.
 
 **At anything unexpected, pull the plug first.** That holds too for a converter display over 5.3 V, since nothing on this bench
 stops a failing converter from passing the 24 V on.

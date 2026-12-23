@@ -168,8 +168,8 @@ temperature probe on its case as the record asks:
 
 The edges come only from a completed pass of the head's driver's loop in the device service. **That driver, `HeadDriver`, is
 written, but it has run on pretend motors only, and the device service has no way to pick it yet.** The code that reaches a real
-part is written for the motors' pulse and for the angle reader, and both have run only over fakes. There is none yet for the
-switch or for the probes. So the checks that need the driver's taps, C5 on, wait for that. The switch is proved by stopping those edges and by killing the service, never by changing its time. The
+part is written for the motors' pulse, the angle reader, the probes and the switch's two wires. It has run only over fakes, and no program
+makes any of it yet. So the checks that need the driver's taps, C5 on, wait for that. The switch is proved by stopping those edges and by killing the service, never by changing its time. The
 checks and their pass marks are on [the switch's page](motor-switch/README.md#the-checks-with-power-in-order), worked out for these
 two motors and the 470 µF, and timed by hand with `gpiomon` on the sense line alone, never on GPIO8. A person stands at the
 24 V plug throughout, as the record asks of every run that powers a motor.

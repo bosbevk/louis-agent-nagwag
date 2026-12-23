@@ -64,9 +64,13 @@ sensor's driver then finds it as the first chip select rather than the second, w
 
 **On the bench, SPI stays off while the motors' switch is on GPIO8.** SPI's own chip select would tap the switch and hold
 the motors on. `pinctrl` can't show it, because the kernel sets that pin as a plain output. The three commands that do are
-the first step of [the switch's page](motor-switch/README.md#build-it-in-this-order). Nothing in our code checks this yet: the
-head's driver is to refuse to start while SPI holds GPIO8, and that is planned for N7.7.2, before a motor first runs. Until then
-those three commands, typed by hand, are all that guards the pin.
+the first step of [the switch's page](motor-switch/README.md#build-it-in-this-order). **Typed by hand, those three commands are all
+that guards the pin today.** Our own guard is written, `GpioHeartbeatLine`. It refuses every tap while SPI holds its pin, or when nobody
+can say, and the head's driver then sends no motor a pulse. But it has run only over a fake board, and no program makes it yet. N7.7.2
+is to join it before a motor first runs.
+
+**The commands stay the first step after that too.** The guard stops only our own taps, so it can't stop SPI's from holding the
+switch closed. And what SPI holds is read only once, so SPI turned on later goes unseen.
 
 The sound board's lights and the thermal sensor both need SPI. Whichever comes first, `dtoverlay=spi0-1cs,cs0_pin=7` goes
 in before anything uses SPI, and the first step of the switch's page then expects one chip select, on GPIO7.

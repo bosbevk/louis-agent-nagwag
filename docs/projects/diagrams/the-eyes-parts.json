@@ -27,13 +27,13 @@
             "id": "real",
             "icon": "chip",
             "title": "Not proved",
-            "text": "Real code, no bench run: the camera, the PIR, the LD2410C radar, the angle reader and the motors' two probes."
+            "text": "Real adapters, no bench run: the camera, the PIR, the LD2410C radar, and the head's motors with their switch, angle reader and probes."
           },
           {
             "id": "pretend",
             "icon": "play",
             "title": "Pretend only",
-            "text": "The head's motors and their switch, the speaker, the thermal sensor, and the white light."
+            "text": "The speaker, the thermal sensor, and the white light with its current sensor."
           },
           {
             "id": "none",
