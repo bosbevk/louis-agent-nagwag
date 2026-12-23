@@ -355,8 +355,9 @@ public sealed class SupplyLossTests
         var start = _rig.Driver.QualifyAsync(CancellationToken.None);
         await _rig.FirstPassAsync();
 
-        // The switch closes, opens and closes again. Its last edge before it opened came one pass before it had closed.
-        int passesToOpen = (int)(HeadRig.SwitchOpensAfter / Limits.LoopPeriod) - 1;
+        // The switch closes, opens and closes again. Its last edge before it opened came one pass before it had closed,
+        // and one pass more must see that it is open.
+        int passesToOpen = (int)(HeadRig.SwitchOpensAfter / Limits.LoopPeriod);
         await _rig.PassAsync(PassesToClose + passesToOpen + PassesToClose);
 
         return start;

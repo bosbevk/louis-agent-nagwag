@@ -274,6 +274,7 @@
           "+IsClosed, Edges, LongestGap",
           "+StickOpen(), StickClosed(), Mend()",
           "+FailTheNextEdge(), FailTheNextLook()",
+          "+MisreadTheNextLook()",
           "+HangLook(): HungCall",
           "+RunBeforeEachEdge(act), RunAfterEachEdge(act)"
         ]

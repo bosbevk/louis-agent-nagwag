@@ -27,8 +27,8 @@ public sealed record HeadNote(HeadFinding Finding, DateTimeOffset EndedUtc, Head
     public TimeSpan? Took { get; init; }
 
     /// <summary>
-    /// How long the switch in the motors' supply took to open at a start, from its last edge to the first look that
-    /// found the power gone. None for a turn, and for a start in which nobody saw that.
+    /// How long the switch in the motors' supply took to open at a start, from its last edge to the first of the two
+    /// looks in a row that found the power gone. None for a turn, and for a start in which nobody saw that.
     /// </summary>
     public TimeSpan? SwitchOpenedAfter { get; init; }
 

@@ -26,6 +26,7 @@ public sealed class PretendSupplySwitch(TimeProvider clock, TimeSpan opensAfter,
     private bool _isStuck;
     private bool _nextFails;
     private bool _nextLookFails;
+    private bool _nextLookIsWrong;
     private HungCall? _hungLook;
     private Action? _before;
     private Action? _after;
@@ -84,10 +85,15 @@ public sealed class PretendSupplySwitch(TimeProvider clock, TimeSpan opensAfter,
 
         lock (_gate)
         {
-            if (!_nextLookFails) return IsOnAt(Now);
+            if (_nextLookFails)
+            {
+                _nextLookFails = false;
+                throw new IOException();
+            }
 
-            _nextLookFails = false;
-            throw new IOException();
+            bool isWrong = _nextLookIsWrong;
+            _nextLookIsWrong = false;
+            return IsOnAt(Now) != isWrong;
         }
     }
 
@@ -133,6 +139,16 @@ public sealed class PretendSupplySwitch(TimeProvider clock, TimeSpan opensAfter,
     {
         lock (_gate)
             _nextLookFails = true;
+    }
+
+    /// <summary>
+    /// Makes the next look at the power say the opposite of what is true, as a loose wire may. The one after it is
+    /// right again, and the motors keep the power they really have.
+    /// </summary>
+    public void MisreadTheNextLook()
+    {
+        lock (_gate)
+            _nextLookIsWrong = true;
     }
 
     /// <summary>

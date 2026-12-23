@@ -224,6 +224,22 @@ public sealed class PretendSupplySwitchTests
     }
 
     /// <summary>
+    /// A misread look says the opposite of what is true, with the switch closed and with it open, and the next one is
+    /// right again. The switch itself stays as it was.
+    /// </summary>
+    [Test]
+    public void AMisreadLook_SaysTheOpposite_AndTheNextOneIsRight([Values] bool isClosed)
+    {
+        if (isClosed) _switch.MakeEdge();
+
+        _switch.MisreadTheNextLook();
+        Assert.That(_switch.IsClosed, Is.EqualTo(isClosed), "the switch itself");
+        Assert.That(_switch.IsPowerOn(), Is.EqualTo(!isClosed), "the misread look");
+
+        Assert.That(_switch.IsPowerOn(), Is.EqualTo(isClosed), "the look after it");
+    }
+
+    /// <summary>
     /// A look that hangs keeps its caller until the test lets it go, and then says what is true by that time. A test
     /// can still ask the switch anything meanwhile, and the look after it doesn't hang.
     /// </summary>

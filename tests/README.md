@@ -49,8 +49,8 @@ held, and every still refused for it, until the test mends it. `PretendServoTest
 its pulse as the test's clock moves, never at once, and each way a test can make it go wrong.
 `PretendTemperatureProbeTests` holds that the pretend probe on a motor's case is cool until a test says otherwise, and
 each way a test can make that one go wrong. `PretendSupplySwitchTests` holds that the pretend switch in the motors' supply
-closes at an edge and opens by itself once they stop, that it can be slow or stuck, and that a pretend motor behind it
-turns, and says where it stands, only with its power. `ClockPumpTests` holds that the pump, which moves a test's clock
+closes at an edge and opens by itself once they stop, that it can be slow, stuck or misread, and that a pretend motor behind
+it turns, and says where it stands, only with its power. `ClockPumpTests` holds that the pump, which moves a test's clock
 while a call needs time to go by, moves it no further than the call needs and never ahead of the loop. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
@@ -642,11 +642,12 @@ is noted once, with its motor and its time, and before the stop it leads to, and
 is too slow loses the newest notes and holds up nobody.
 
 Then comes that switch. `SupplyCheckTests` holds that no motor gets a pulse, and no angle counts, before it has closed,
-opened and closed again, and that a start always ends. `SupplyLossTests` holds that power that goes while the head runs
-lets go of both motors at once, that nothing turns when it comes back, and that a switch that no longer closes or opens in
-its time is a fault that stays. `HeartbeatTests` holds that each whole pass makes one edge for the switch, after all it
-tells the motors, also while the journal hangs, that none comes while an angle's read hangs or a motor couldn't be
-stopped, and that an edge that fails takes the head down. `HeadPauseTests` holds that a program that stood still stops
+opened and closed again, that one false look never passes for the opening, and that a start always ends.
+`SupplyLossTests` holds that power that goes while the head runs lets go of both motors at once, that nothing turns when it
+comes back, and that a switch that no longer closes or opens in its time is a fault that stays. `HeartbeatTests` holds
+that each whole pass makes one edge for the switch, after all it tells the motors, also while the journal hangs, that none
+comes while an angle's read hangs or a motor couldn't be stopped, and that an edge that fails takes the head down.
+`HeadPauseTests` holds that a program that stood still stops
 both motors before its next edge, that a call on the switch's wires that hangs leaves them to the switch and holds up
 neither a caller nor the head's stop, and that a time of day put right disturbs nothing.
 

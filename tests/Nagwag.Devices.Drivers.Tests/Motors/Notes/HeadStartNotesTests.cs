@@ -32,6 +32,9 @@ public sealed class HeadStartNotesTests
         /// <summary>The switch never opens.</summary>
         SwitchStuckClosed,
 
+        /// <summary>The switch opens almost at once after its last edge.</summary>
+        SwitchOpensTooSoon,
+
         /// <summary>The first edge can't be made.</summary>
         HeartbeatThrows,
 
@@ -78,6 +81,7 @@ public sealed class HeadStartNotesTests
     [TestCase(Start.SwitchStuckOpen, HeadFinding.StartPowerNeverCame, PartReason.HardwareFault)]
     [TestCase(Start.SwitchStuckOpenAndWiresDead, HeadFinding.StartPowerNeverCame, PartReason.HardwareFault)]
     [TestCase(Start.SwitchStuckClosed, HeadFinding.StartPowerStayedOn, PartReason.HardwareFault)]
+    [TestCase(Start.SwitchOpensTooSoon, HeadFinding.StartPowerWentTooSoon, PartReason.HardwareFault)]
     [TestCase(Start.HeartbeatThrows, HeadFinding.StartSupplyLineFailed, PartReason.HardwareFault)]
     [TestCase(Start.SenseThrows, HeadFinding.StartSupplyLineFailed, PartReason.HardwareFault)]
     [TestCase(Start.WiresDead, HeadFinding.StartNeverSteady, PartReason.PositionLost)]
@@ -276,7 +280,8 @@ public sealed class HeadStartNotesTests
                 Is.EqualTo(2).After(HeadRig.Patience.Seconds).Seconds.PollEvery(1).MilliSeconds);
 
         Assert.That(await rig.FinishAsync(start), Is.Null);
-        Assert.That(edgesAt[..2], Is.EqualTo(new[] { TimeSpan.Zero, HeadRig.SwitchOpensAfter }),
+        var secondLookOff = HeadRig.SwitchOpensAfter + HeadLimits.Provisional.LoopPeriod;
+        Assert.That(edgesAt[..2], Is.EqualTo(new[] { TimeSpan.Zero, secondLookOff }),
             "the slow edge was the last before the power was gone");
         AssertItOpenedInTime(OnlyNoteOf(rig));
     }
@@ -305,6 +310,13 @@ public sealed class HeadStartNotesTests
             // The next pass is the first one that should see the power.
             await rig.PassAsync((int)(SwitchClosesAfter / HeadLimits.Provisional.LoopPeriod) - 1);
             rig.Switch.FailTheNextLook();
+        }
+
+        if (way is Start.SwitchOpensTooSoon)
+        {
+            // One pass has seen the power by then, and one more made no edge.
+            await rig.PassAsync((int)(SwitchClosesAfter / HeadLimits.Provisional.LoopPeriod) + 1);
+            rig.Switch.StickOpen();
         }
 
         if (way is Start.GivenUp)

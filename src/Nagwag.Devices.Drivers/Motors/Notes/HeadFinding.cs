@@ -18,6 +18,9 @@ public enum HeadFinding
     /// <summary>The motors' power was still there long after the last edge.</summary>
     [WireName("start_power_stayed_on")] StartPowerStayedOn,
 
+    /// <summary>The motors' power went so soon after the last edge that it could go between two edges.</summary>
+    [WireName("start_power_went_too_soon")] StartPowerWentTooSoon,
+
     /// <summary>An edge couldn't be made, or the wire that senses the power couldn't be read.</summary>
     [WireName("start_supply_line_failed")] StartSupplyLineFailed,
 

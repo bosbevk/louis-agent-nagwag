@@ -23,6 +23,9 @@ internal sealed class SupplyProof(
     private long? _lastEdgeAt;
     private long? _poweredSince;
 
+    // How long after the last edge the check first saw the power gone, while no look since has seen it again.
+    private TimeSpan? _goneAfter;
+
     /// <summary>
     /// What the start's check has found so far, or a later look when that found the first fault. Any thread may ask.
     /// </summary>
@@ -146,7 +149,8 @@ internal sealed class SupplyProof(
     }
 
     /// <summary>
-    /// Lets the edges go on once the power is gone, which it must be in the switch's own time to open.
+    /// Lets the edges go on once the power is surely gone. It must go in the switch's own time to open, and no sooner
+    /// than a good one lets it.
     /// </summary>
     private HeadFinding? WaitForTheCut(bool isOn, long now)
     {
@@ -154,9 +158,25 @@ internal sealed class SupplyProof(
         if (_lastEdgeAt is not { } lastEdgeAt) return null;
 
         var sinceTheEdge = clock.GetElapsedTime(lastEdgeAt, now);
-        if (isOn) return sinceTheEdge >= limits.SupplyOpenTime ? HeadFinding.StartPowerStayedOn : null;
+        if (isOn)
+        {
+            // Power that is there again was never cut, so the look that missed it proves nothing.
+            _goneAfter = null;
+            return sinceTheEdge >= limits.SupplyOpenTime ? HeadFinding.StartPowerStayedOn : null;
+        }
 
-        _check = _check with { OpenedAfter = sinceTheEdge };
+        // One look may be wrong, so the next one must see it too.
+        if (_goneAfter is not { } openedAfter)
+        {
+            _goneAfter = sinceTheEdge;
+            return null;
+        }
+
+        _check = _check with { OpenedAfter = openedAfter };
+
+        // A look sees the power go late and never early, so a good switch is never refused for it.
+        if (openedAfter < limits.ShortestSwitchHold) return HeadFinding.StartPowerWentTooSoon;
+
         _stagesFirstEdgeAt = null;
         _stage = Stage.Returning;
         return null;

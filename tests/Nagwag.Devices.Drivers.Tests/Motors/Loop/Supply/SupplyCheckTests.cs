@@ -32,8 +32,8 @@ public sealed class SupplyCheckTests
     }
 
     /// <summary>
-    /// With nothing left running the head comes up in a second and one pass, both motors told to stop once. One pass
-    /// earlier it isn't ready.
+    /// With nothing left running the head comes up in 1.1 seconds, both motors told to stop once. One pass earlier it
+    /// isn't ready.
     /// </summary>
     [Test]
     public async Task ACleanStart_Qualifies()
@@ -45,13 +45,13 @@ public sealed class SupplyCheckTests
 
         await _rig.PassAsync(1);
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.Null);
-        Assert.That(_rig.Driver.PassesEnded, Is.EqualTo(22), "its first pass and 21 more");
+        Assert.That(_rig.Driver.PassesEnded, Is.EqualTo(23), "its first pass and 22 more");
         Assert.That(_rig.Stops, Is.EqualTo((1, 1)));
         await _rig.AssertHeadAndSupplyAsync(null, "once it is up");
     }
 
     /// <summary>
-    /// A switch as slow as the limits allow, to close and to open, still passes, and the head is up in 1.75 s. One pass
+    /// A switch as slow as the limits allow, to close and to open, still passes, and the head is up in 1.8 s. One pass
     /// earlier it isn't ready.
     /// </summary>
     [Test]
@@ -61,7 +61,7 @@ public sealed class SupplyCheckTests
             switchOpensAfter: Limits.SupplyOpenTime);
         var start = rig.Driver.QualifyAsync(CancellationToken.None);
         await rig.FirstPassAsync();
-        await rig.PassAsync(34);
+        await rig.PassAsync(35);
         await HeadRig.StaysOpenAsync(start, "one pass early");
 
         await rig.PassAsync(1);
@@ -82,6 +82,61 @@ public sealed class SupplyCheckTests
 
         Assert.That(await rig.StartAsync(), Is.EqualTo(PartReason.HardwareFault));
         Assert.That(rig.Journal.WaitForStarts(1).Single().Finding, Is.EqualTo(finding));
+    }
+
+    /// <summary>
+    /// A switch that never opens fails its check, though a look says off once, or twice with a true one between. Only
+    /// one that is stuck closed keeps a stuck driver's motors their power, so one wrong look must never hide it.
+    /// </summary>
+    [TestCase(100)]
+    [TestCase(500)]
+    [TestCase(950)]
+    [TestCase(500, 600)]
+    public async Task AStuckSwitch_WithFalseLooksOff_FailsItsCheck(params int[] misreadAfterMilliseconds)
+    {
+        _rig.Switch.StickClosed();
+
+        Assert.That(await StartWithMisreadLooksAsync(misreadAfterMilliseconds), Is.EqualTo(PartReason.HardwareFault));
+
+        var note = _rig.Journal.WaitForStarts(1).Single();
+        Assert.That((note.Finding, note.SwitchOpenedAfter),
+            Is.EqualTo((HeadFinding.StartPowerStayedOn, (TimeSpan?)null)));
+        await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "as the start ends");
+        Assert.That(_rig.Writes, Is.Empty);
+    }
+
+    /// <summary>
+    /// One false look off, long before the switch really opens, fails no good switch, and its note has the time the
+    /// switch really took.
+    /// </summary>
+    [Test]
+    public async Task OneFalseLookOff_FailsNoGoodSwitch()
+    {
+        Assert.That(await StartWithMisreadLooksAsync(100), Is.Null);
+
+        var note = _rig.Journal.WaitForStarts(1).Single();
+        Assert.That((note.Finding, note.SwitchOpenedAfter),
+            Is.EqualTo((HeadFinding.StartPassed, (TimeSpan?)HeadRig.SwitchOpensAfter)));
+    }
+
+    /// <summary>
+    /// A switch that opens sooner than the shortest hold fails its check, since it might open between two edges, and
+    /// the note still has its time. One that holds exactly that long passes.
+    /// </summary>
+    [TestCase(300, HeadFinding.StartPowerWentTooSoon, PartReason.HardwareFault)]
+    [TestCase(350, HeadFinding.StartPassed, null)]
+    public async Task ASwitchThatOpensTooSoon_FailsItsCheck(int opensAfterMilliseconds, HeadFinding finding,
+        PartReason? reason)
+    {
+        var opensAfter = TimeSpan.FromMilliseconds(opensAfterMilliseconds);
+        await using var rig = new HeadRig(switchOpensAfter: opensAfter);
+
+        Assert.That(await rig.StartAsync(), Is.EqualTo(reason));
+
+        var note = rig.Journal.WaitForStarts(1).Single();
+        Assert.That((note.Finding, note.SwitchOpenedAfter), Is.EqualTo((finding, (TimeSpan?)opensAfter)));
+        await rig.AssertHeadAndSupplyAsync(reason, "as the start ends");
+        Assert.That(rig.Writes, Is.Empty);
     }
 
     /// <summary>
@@ -346,6 +401,29 @@ public sealed class SupplyCheckTests
             Assert.That(await HeadRig.ReasonOfAsync(aim), Is.EqualTo(PartReason.PositionLost));
             Assert.That(_rig.Writes.Count(), Is.EqualTo(writes));
         }
+    }
+
+    /// <summary>
+    /// Starts the head with each look at the power misread that comes this long after the check's last edge, and gives
+    /// why the start failed, or none when it came up.
+    /// </summary>
+    private async Task<PartReason?> StartWithMisreadLooksAsync(params int[] afterMilliseconds)
+    {
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
+        await _rig.FirstPassAsync();
+
+        // The switch closes at the first pass's edge, so that one is also the last, and each pass looks once.
+        int passes = 0;
+        foreach (int after in afterMilliseconds)
+        {
+            int look = (int)(TimeSpan.FromMilliseconds(after) / Limits.LoopPeriod);
+            await _rig.PassAsync(look - 1 - passes);
+            _rig.Switch.MisreadTheNextLook();
+            await _rig.PassAsync(1);
+            passes = look;
+        }
+
+        return await _rig.FinishAsync(start);
     }
 
     /// <summary>

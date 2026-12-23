@@ -44,11 +44,11 @@ internal sealed class HeadRig : IAsyncDisposable
     public static readonly TimeSpan SwitchOpensAfter = TimeSpan.FromSeconds(0.6);
 
     /// <summary>
-    /// How many passes after a start's first one a reading counts: the switch opens after the first pass's edge, the
-    /// power is back one pass after that, and the wires get their time to settle.
+    /// How many passes after a start's first one a reading counts: the switch opens after the first pass's edge, one
+    /// more pass sees that too, the power is back in the pass after that, and the wires get their time to settle.
     /// </summary>
     public static readonly int PassesUntilReadingsCount =
-        (int)(SwitchOpensAfter / Usual.LoopPeriod) + 1 + (int)(Usual.SupplySettleTime / Usual.LoopPeriod);
+        (int)(SwitchOpensAfter / Usual.LoopPeriod) + 2 + (int)(Usual.SupplySettleTime / Usual.LoopPeriod);
 
     /// <summary>
     /// How many passes after the first one that sees the power back a quiet head is known: the wires settle, and then
@@ -59,9 +59,9 @@ internal sealed class HeadRig : IAsyncDisposable
 
     /// <summary>
     /// How many passes of a start make no edge, while the switch is watched to open. Its first pass made one, and the
-    /// pass that finds the power gone makes the next.
+    /// second pass in a row that finds the power gone makes the next.
     /// </summary>
-    private static readonly int PassesWithoutAnEdge = (int)(SwitchOpensAfter / Usual.LoopPeriod) - 1;
+    private static readonly int PassesWithoutAnEdge = (int)(SwitchOpensAfter / Usual.LoopPeriod);
 
     private readonly HeadLimits _limits;
     private HeadDriver _latest;
