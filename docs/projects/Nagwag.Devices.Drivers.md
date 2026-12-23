@@ -45,8 +45,9 @@ hardware that fills it and the contract tests every hardware must pass, then the
 it qualifies at the start, recommissioning, how it answers its health, the marker, its safety loop and watchdog, the
 trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame reader, the heat
 sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins them, the real
-lines on the board's pins and the real serial port to the radar, and last the camera's port, its adapter and the
-camera's driver. The table after them is the place to look things up.
+lines on the board's pins and the real serial port to the radar, then the camera's port, its adapter and the
+camera's driver, and last the port of a camera that is kept open, `ICameraFeedPort`, which no driver uses yet. The table
+after them is the place to look things up.
 
 ## How it works
 
@@ -918,6 +919,26 @@ the head with no motor, a child that outlived the stop, a sensor time missing an
 note goes out after the state's lock is let go, and a journal that throws is ignored. On a failed still the failure is
 kept first, then noted, then thrown, so a journal that goes wrong never stands in for it. No aim writes a note.
 
+### 26. The port of a camera that is kept open
+
+The still utility starts afresh for every picture. A camera can also be started once and left running, giving one
+picture after another, and `ICameraFeedPort`, in `Camera/Hardware/Feed/`, is the port for that. It has two parts, as the
+radar's serial port has. `OpenAsync` starts the camera and gives an `ICameraFeed`, and the feed's `ReadAsync` gives the
+next picture, waiting as long as none comes. Whoever opened a feed owns it and closes it. A feed that failed is thrown
+away, and the next try opens a new one.
+
+Each picture is a `FeedPicture`: its JPEG's bytes, and when the sensor took it. That moment is a timestamp of the
+device's own `TimeProvider`, the count that runs from the board's boot, and not a time of day. The board's clock is
+corrected now and then, and a picture's age mustn't change when that happens.
+
+A picture too big or broken, or a program that died, throws the same `CaptureFailedException` a still does, with its
+`CameraCause`, at that read and at every read after. A camera that has gone quiet throws nothing: the read waits, and
+whoever reads decides how long is too long. Closing a feed ends its program. One that couldn't be ended may still hold
+the camera, so the port says so in `HoldsAChild`, as the still's port does, and refuses to open another while it is held.
+
+Nothing fills this port on the board yet, and no driver uses it. Its pretend twin is in
+[the pretend devices' page](Nagwag.Devices.Emulators.md).
+
 ## Structure
 
 | File | What it holds |
@@ -980,6 +1001,9 @@ kept first, then noted, then thrown, so a journal that goes wrong never stands i
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, and `SensorTimeUtc`, when its sensor says the first row was exposed, if it said |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
+| `Camera/Hardware/Feed/ICameraFeedPort.cs` | The port of a camera kept open: `OpenAsync(token)`, a fresh feed its caller owns; `HoldsAChild`, whether a closed feed's program couldn't be ended, no other opened while it is held |
+| `Camera/Hardware/Feed/ICameraFeed.cs` | One open camera: `ReadAsync(token)`, the next picture, or the feed's failure at every read from then on; `DisposeAsync()` ends its program |
+| `Camera/Hardware/Feed/FeedPicture.cs` | One picture: its `Jpeg` bytes, which the caller owns, and `SensorTimestamp`, when its sensor took it, on the device's `TimeProvider` |
 | `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged; `HoldsAChild`, as its reaper says; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |

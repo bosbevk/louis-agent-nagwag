@@ -18,10 +18,11 @@ bought. The same tests later run on the real one.
 
 Today the library holds four pretend parts, a camera, a presence sensor, a thermal sensor and a speaker, and a pretend
 event flow for the siren's board's word. It also holds pretend hardware, for the real drivers to run over: the lights',
-the radar's serial port, the two sensors' output lines, and the camera's. The story below follows one pan of the camera,
+the radar's serial port, the two sensors' output lines, and the camera's. A camera that is kept open has a pretend twin
+here too, which no driver runs over yet. The story below follows one pan of the camera,
 then a picture it takes, then the three others, each set by a test, the health each one answers, the flow, the lights'
-hardware, the radar's serial port with the output lines, and last the camera's hardware. The table after it is the place
-to look things up.
+hardware, the radar's serial port with the output lines, the camera's hardware, and last the camera that is kept open.
+The table after it is the place to look things up.
 
 ## How it works
 
@@ -241,6 +242,29 @@ back after its call-off, or a child the port says it couldn't reap. A second hol
 refused. The pretend camera itself, in part 1, is still the camera the device service fits unless `Composition:Camera` is
 set to `Real`, which fits the real driver over the board's own camera. This pretend hardware is for the tests alone.
 
+### 12. A camera that is kept open
+
+A camera can also be opened once and left running, giving one picture after another. The drivers have a small port for
+that, `ICameraFeedPort`, and `PretendCameraFeedPort`, in `Camera/`, fills it with no camera behind it. Each open gives a
+fresh `PretendCameraFeed`, and `OpenedAsync(number)` lets a test wait for the feed of that open, counting from one and
+only the opens that worked. An open whose token is already cancelled starts nothing.
+
+A feed sends a picture every half second, on the clock the test gave the port, so a test moves an hour in a moment. Each
+picture is a copy of the first night picture, which the reader owns, and it carries the moment it was taken as a
+timestamp of that same clock. Pictures nobody read wait in their order, each with its own moment and not the moment it
+was read. A read that is called off ends only its own wait, and the next read gets the picture.
+
+A real camera can't be told to break on time, but this one can. `SendOversized`, `SendBroken` and `Die` each end the
+feed after the pictures already sent, and every read from then on throws a `CaptureFailedException` with its own cause,
+`JpegOversized`, `JpegInvalid` or `ExitFailed`. If more than one goes wrong, the first cause stays. `RefuseToEnd` shows
+only once the feed is closed: the port's `HoldsAChild` then says so, and every later open is refused as `Unreapable`,
+with no feed started.
+
+The other two are no failure of the feed, so they carry no cause. After `GoQuiet` a read just waits, however long, and
+whoever reads must decide how long is too long. `SendEvery(pace)` sends as fast as a test likes, and every picture still
+comes, in order, with its own moment. Closing the feed fails a read still waiting with an `ObjectDisposedException`, as
+the radar's link does. No driver reads a feed yet, and the device service opens none.
+
 ## Structure
 
 This is the place to look things up.
@@ -267,6 +291,8 @@ This is the place to look things up.
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 | `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted` |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
+| `Camera/PretendCameraFeedPort.cs` | The open camera's port with no camera, filling the drivers' `ICameraFeedPort`: each `OpenAsync` a fresh feed on the clock it was given; `OpenedAsync(number)`; `HoldsAChild`, once a feed that refuses to end is closed, each open refused from then on |
+| `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `Die()` and `RefuseToEnd()`; closing it fails a waiting read |
 
 ## Configuration
 
@@ -294,6 +320,14 @@ camera given no settings takes its own `night-001.jpg`.
 `PretendCameraHardwareTests` holds that a still that fails as unreapable, by the cause set or at a hold, leaves a
 child held, that every still is refused for it with none started until the test mends it, and that a still that fails
 for another cause holds none.
+
+`PretendCameraFeedTests` runs the camera that is kept open on a clock the test moves. It holds that three pictures come
+half a second apart, not a millisecond sooner, each whole and with its own timestamp, and that pictures read late keep
+their order, their moments and their own bytes. It holds that too big, broken, dead and refusing to end each show as
+their own cause, that a waiting read hears of a fault at once and later reads hear the first one, and that a picture sent
+before a fault is still given. A quiet feed keeps a read waiting for an hour, a read called off loses no picture, and a
+hundred pictures sent in one second all come. A feed that ended lets the next one open, one that refused to is held only
+once it is closed and no other opens, and an open already called off starts nothing.
 
 `PicturesManifestTests` reads `pictures.json` through records of its own, from the copy beside the tests. It holds
 that every picture has exactly one entry and every entry its picture, that each entry names its scene, author,
@@ -411,12 +445,13 @@ And it holds that the pretend lights state `LightsLimits.Provisional`'s twelve v
 ## Limits and plans
 
 Everything here happens at once: the camera turns at once and the speaker plays at once, so nothing takes time. What
-waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader gives up, and
-whatever a test holds on purpose. The device service serves the tools of all four parts, and nothing in the product
-reads `pictures.json`. The pretend radar port, the pretend lines and the pretend camera hardware are used by tests
-alone. The real drivers in [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over them there, and when the device
-service fits one of those drivers in the product, it runs over the board's own hardware. What comes next is in
-[the work log](../work-log.md).
+waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader gives up, a read
+of the pretend open camera, until its next picture is due on the test's clock, and whatever a test holds on purpose. The
+device service serves the tools of all four parts, and nothing in the product reads `pictures.json`. The pretend radar
+port, the pretend lines, the pretend camera hardware and the pretend open camera are used by tests alone. The real
+drivers in [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over all of them there but the open camera, and when
+the device service fits one of those drivers in the product, it runs over the board's own hardware. What comes next is
+in [the work log](../work-log.md).
 
 ## Related docs
 

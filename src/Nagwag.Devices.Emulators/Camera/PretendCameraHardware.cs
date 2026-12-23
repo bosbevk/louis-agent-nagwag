@@ -140,7 +140,7 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <summary>The first of the pretend camera's night pictures, by name, read once.</summary>
-    private static byte[] ReadFirstPicture()
+    internal static byte[] ReadFirstPicture()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures");
         var first = Directory.EnumerateFiles(folder, "*.jpg").Order(StringComparer.Ordinal).First();

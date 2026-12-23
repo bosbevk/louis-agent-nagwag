@@ -1,0 +1,8 @@
+namespace Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+
+/// <summary>
+/// One picture an open camera gave: its JPEG's bytes, which the caller owns, and when its sensor took it, as a
+/// timestamp of the device's own <see cref="TimeProvider"/>. That count runs from the board's boot and never jumps when
+/// its clock is corrected, so a picture's age, or whether it came after a call, is asked of it alone.
+/// </summary>
+public sealed record FeedPicture(byte[] Jpeg, long SensorTimestamp);

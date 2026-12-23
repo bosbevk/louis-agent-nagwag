@@ -1,0 +1,15 @@
+namespace Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+
+/// <summary>
+/// One open camera, giving one picture after another until it fails or is closed. Disposing it ends its program, ends
+/// a read still waiting by failing it, and may be asked more than once.
+/// </summary>
+public interface ICameraFeed : IAsyncDisposable
+{
+    /// <summary>
+    /// Gives the next picture, waiting as long as none comes; called off, only the wait ends. A picture too big or
+    /// broken, or a program that died, throws a <see cref="CaptureFailedException"/> naming it, now and at every read
+    /// after.
+    /// </summary>
+    Task<FeedPicture> ReadAsync(CancellationToken cancellationToken);
+}
