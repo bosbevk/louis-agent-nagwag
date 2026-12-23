@@ -117,7 +117,8 @@ src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from the
                                # or, given --docs <folder>, that folder's, as a plan's in
                                # the planning repository; its .Tests, the folder it draws
 src/Nagwag.Bench.Cli           # the bench's command line, a console tool: order the Eye in plain words (N1.1); its
-                               # agent (BenchComposition, BenchIdentity) asks three reads; settings, prices, voice
+                               # agent (BenchComposition, BenchIdentity) has three reads, and three acts, pan, tilt
+                               # and speech, that each wait for a yes; settings, prices, voice
 tests/                         # one test project per project in src/, and Nagwag.Rules.Tests, the rules that read the
                                # whole repository, run whole on every step, over RepositoryFiles' walk from Nagwag.slnx,
                                # which skips bin, obj and any folder holding .git; today the storage's .Tests, its Linux

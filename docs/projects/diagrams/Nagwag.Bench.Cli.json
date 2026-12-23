@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Bench.Cli at a glance",
-  "caption": "You ask in plain words, and a small agent asks the Eye. Today it only reads. It can't turn, speak or switch a light.",
+  "caption": "You ask or order in plain words, and a small agent carries it to the Eye. A read runs at once. A turn or a sentence waits for your yes. It can't switch a light.",
   "cards": {
     "rows": [
       {
@@ -11,7 +11,7 @@
             "icon": "terminal",
             "title": "Nagwag.Bench.Cli",
             "look": "highlight",
-            "text": "A console tool for the bench. You ask the Eye in plain words."
+            "text": "A console tool for the bench. You ask and order the Eye in plain words."
           }
         ]
       },
@@ -33,7 +33,7 @@
             "id": "settings",
             "icon": "settings",
             "title": "Settings and prices",
-            "text": "The model, the Eye's address and the three tools it may have. No secret in them."
+            "text": "The model, the Eye's address and the six tools it may have. No secret in them."
           },
           {
             "id": "held",

@@ -4,11 +4,12 @@ using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
 using LouisAgent.Core.Logging;
 using LouisAgent.Core.Mcp;
+using LouisAgent.SessionStream.Wire.Replies.Approvals;
+using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
-using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Model;
 
@@ -38,17 +39,20 @@ internal sealed class BenchChat
     /// <summary>The names of the tools the model was last offered.</summary>
     public IReadOnlyList<string> Offered => _model.Offered;
 
+    /// <summary>Opens a chat on the committed settings alone.</summary>
+    public static Task RunAsync(Func<BenchChat, Task> chat) => RunAsync([], chat);
+
     /// <summary>
-    /// Opens a chat with the Eye that is running, hands it to the test, and closes it. It fails when the agent can't
-    /// use the Eye's tools as they are served.
+    /// Opens a chat with the Eye that is running, these settings laid over the committed ones, hands it to the test,
+    /// and closes it. It fails when the agent can't use the Eye's tools as they are served.
     /// </summary>
-    public static async Task RunAsync(Func<BenchChat, Task> chat)
+    public static async Task RunAsync(Dictionary<string, string?> settings, Func<BenchChat, Task> chat)
     {
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         var model = new ScriptedModel();
         try
         {
-            var host = await ComposeAsync(folder, model);
+            var host = await ComposeAsync(folder, settings, model);
             await host.RunAgentAsync((context, _) =>
                 chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets))));
         }
@@ -64,22 +68,67 @@ internal sealed class BenchChat
         }
     }
 
-    /// <summary>Has the model call this tool of the Eye's, and gives back what came of it.</summary>
-    public async Task<CallOutcome> CallAsync(DeviceTool tool, Dictionary<string, object?>? arguments = null)
-    {
-        _model.CallNext(ServerToolName.Of(Toolset, tool.Wire()), arguments);
+    /// <summary>The person writes, and the model makes this one call.</summary>
+    public Task<CallOutcome> CallAsync(EyeCall call) => CallInTurnAsync(call);
 
-        var asked = false;
-        await foreach (var update in _engine.StreamPromptAsync(_conversation, "Go on."))
-            asked |= update.Contents.OfType<ToolApprovalRequestContent>().Any();
+    /// <summary>
+    /// The person writes once, and the model makes these calls one after another, each as soon as it has read what the
+    /// one before came to.
+    /// </summary>
+    public Task<CallOutcome> CallInTurnAsync(params IReadOnlyList<EyeCall> calls)
+    {
+        foreach (var call in calls)
+            _model.AddReply(Written(call));
+        return WriteAsync();
+    }
+
+    /// <summary>The person writes, and the model makes all of these calls in one reply.</summary>
+    public Task<CallOutcome> CallTogetherAsync(params IReadOnlyList<EyeCall> calls)
+    {
+        _model.AddReply(calls.Select(Written));
+        return WriteAsync();
+    }
+
+    /// <summary>The person gives this answer to every call that waits, and the chat goes on.</summary>
+    public Task<CallOutcome> AnswerAsync(ApprovalChoice choice, CallOutcome waiting)
+    {
+        foreach (var asked in waiting.Asked)
+            Answer(choice, asked);
+        return ReadTurnAsync(_engine.StreamAnswersAsync(_conversation));
+    }
+
+    /// <summary>The person answers this one call, and the chat waits for the rest.</summary>
+    public void Answer(ApprovalChoice choice, AskedCall asked)
+    {
+        var receipt = _engine.AnswerApproval(_conversation, asked.RequestId, choice);
+
+        Assert.That(receipt.Status, Is.EqualTo(ApprovalAnswerStatus.Recorded), $"The answer to {asked.Call}");
+    }
+
+    /// <summary>The person writes a line, which sets the model going.</summary>
+    private Task<CallOutcome> WriteAsync() => ReadTurnAsync(_engine.StreamPromptAsync(_conversation, "Go on."));
+
+    /// <summary>Follows a turn until it stops, and gives back what it came to.</summary>
+    private async Task<CallOutcome> ReadTurnAsync(IAsyncEnumerable<ChatResponseUpdate> turn)
+    {
+        _model.ForgetLastRead();
+
+        List<AskedCall> asked = [];
+        await foreach (var update in turn)
+            asked.AddRange(update.Contents.OfType<ToolApprovalRequestContent>().Select(AskedCall.Of));
         return new CallOutcome(_model.LastRead, asked);
     }
 
+    /// <summary>The call as the model writes it, under the name it knows the tool by.</summary>
+    private static FunctionCallContent Written(EyeCall call) =>
+        new(Guid.NewGuid().ToString("N"), ServerToolName.Of(Toolset, call.Tool.Wire()), call.Arguments);
+
     /// <summary>
-    /// The host as the program makes it, on the committed settings alone, never this machine's own, with its logs and
-    /// its working folder in the test's.
+    /// The host as the program makes it, on the committed settings and the test's own, never this machine's, with its
+    /// logs and its working folder in the test's.
     /// </summary>
-    private static async Task<IHost> ComposeAsync(string folder, ScriptedModel model)
+    private static async Task<IHost> ComposeAsync(string folder, Dictionary<string, string?> settings,
+        ScriptedModel model)
     {
         var workspace = Path.Combine(folder, "workspace");
         Directory.CreateDirectory(workspace);
@@ -101,7 +150,7 @@ internal sealed class BenchChat
             ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
             [McpServersOptions.KeyOf(Toolset, nameof(McpServerOptions.Hash))] = await AcceptAsync(builder.Configuration)
         };
-        builder.Configuration.AddInMemoryCollection(forThisTest);
+        builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
         builder.AddLouisAgent(agent =>
         {

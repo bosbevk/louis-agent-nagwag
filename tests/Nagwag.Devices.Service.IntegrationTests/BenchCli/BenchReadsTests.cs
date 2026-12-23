@@ -17,19 +17,22 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 [NonParallelizable]
 public class BenchReadsTests
 {
-    /// <summary>The model is offered the Eye's three reads and the framework's clock, and nothing else.</summary>
+    /// <summary>
+    /// The model is offered the Eye's three reads, its three acts and the framework's clock, and nothing else.
+    /// </summary>
     [Test]
-    public async Task TheModel_IsOffered_TheThreeReads_AndTheClock()
+    public async Task TheModel_IsOffered_SixOfTheEyesTools_AndTheClock()
     {
         await using var eye = await PretendEye.StartAsync();
 
         await BenchChat.RunAsync(async chat =>
         {
-            await chat.CallAsync(DeviceTool.MotionGetPresence);
+            await chat.CallAsync(EyeCall.Presence);
 
             var offered = new[]
             {
-                "GetToday", "eye_camera_capture_frame", "eye_motion_get_presence", "eye_thermal_get_hotspots"
+                "GetToday", "eye_motion_get_presence", "eye_thermal_get_hotspots", "eye_camera_capture_frame",
+                "eye_camera_set_pan", "eye_camera_set_tilt", "eye_audio_speak"
             };
             Assert.That(chat.Offered, Is.EquivalentTo(offered));
         });
@@ -43,15 +46,15 @@ public class BenchReadsTests
 
         await BenchChat.RunAsync(async chat =>
         {
-            var presence = await chat.CallAsync(DeviceTool.MotionGetPresence);
-            var hotspots = await chat.CallAsync(DeviceTool.ThermalGetHotspots);
+            var presence = await chat.CallAsync(EyeCall.Presence);
+            var warmPlaces = await chat.CallAsync(EyeCall.WarmPlaces);
 
             Assert.Multiple(() =>
             {
                 Assert.That(presence.Read, Does.Contain("\"radar\":{\"detected\":false"));
-                Assert.That(presence.AskedAPerson, Is.False);
-                Assert.That(hotspots.Read, Does.Contain("\"hotspots\":[]"));
-                Assert.That(hotspots.AskedAPerson, Is.False);
+                Assert.That(presence.Asked, Is.Empty);
+                Assert.That(warmPlaces.Read, Does.Contain("\"hotspots\":[]"));
+                Assert.That(warmPlaces.Asked, Is.Empty);
             });
         });
     }
@@ -64,7 +67,7 @@ public class BenchReadsTests
 
         await BenchChat.RunAsync(async chat =>
         {
-            var picture = await chat.CallAsync(DeviceTool.CameraCaptureFrame);
+            var picture = await chat.CallAsync(EyeCall.Picture);
 
             const string refusal =
                 "camera_capture_frame isn't allowed while the camera is in Watching, so nothing was asked.";
@@ -87,20 +90,20 @@ public class BenchReadsTests
 
         await BenchChat.RunAsync(async chat =>
         {
-            var before = await chat.CallAsync(DeviceTool.MotionGetPresence);
+            var before = await chat.CallAsync(EyeCall.Presence);
             await eye.NoticeSomeoneAsync();
-            var after = await chat.CallAsync(DeviceTool.MotionGetPresence);
+            var after = await chat.CallAsync(EyeCall.Presence);
 
             // An angle no camera starts at, so an answer that made one up would be seen.
-            await eye.Camera.AimAtAsync(new AimAngles(12, -7), CancellationToken.None);
-            var picture = await chat.CallAsync(DeviceTool.CameraCaptureFrame);
+            await eye.Camera.FaceAsync(new AimAngles(12, -7));
+            var picture = await chat.CallAsync(EyeCall.Picture);
 
             Assert.Multiple(() =>
             {
                 Assert.That(before.Read, Does.Contain("\"radar\":{\"detected\":false"));
                 Assert.That(after.Read, Does.Contain("\"radar\":{\"detected\":true,\"metres\":4"));
                 Assert.That(eye.Camera.Taken, Has.Count.EqualTo(1));
-                Assert.That(picture.AskedAPerson, Is.False);
+                Assert.That(picture.Asked, Is.Empty);
             });
             var taken = FrameTakenHoles.Of(eye.Camera.Taken[0], eye.Camera.Aim);
             Assert.That(picture.Read,
@@ -120,8 +123,8 @@ public class BenchReadsTests
         await BenchChat.RunAsync(async chat =>
         {
             var before = eye.Lights.Orders;
-            var lightsOff = new Dictionary<string, object?> { ["output"] = "off" };
-            var switched = await chat.CallAsync(DeviceTool.InfraredSetIllumination, lightsOff);
+            var off = new Dictionary<string, object?> { ["output"] = "off" };
+            var switched = await chat.CallAsync(new EyeCall(DeviceTool.InfraredSetIllumination, off));
 
             Assert.Multiple(() =>
             {
@@ -139,9 +142,9 @@ public class BenchReadsTests
 
         await BenchChat.RunAsync(async chat =>
         {
-            var before = await chat.CallAsync(DeviceTool.MotionGetPresence);
+            var before = await chat.CallAsync(EyeCall.Presence);
             await eye.DisposeAsync();
-            var lost = await chat.CallAsync(DeviceTool.MotionGetPresence);
+            var lost = await chat.CallAsync(EyeCall.Presence);
 
             Assert.Multiple(() =>
             {

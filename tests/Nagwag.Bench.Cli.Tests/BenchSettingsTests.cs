@@ -22,18 +22,12 @@ public sealed class BenchSettingsTests
     /// <summary>The one server the settings name.</summary>
     private const string Eye = "eye";
 
-    /// <summary>Why a tool waits: it acts, and each act has to wait for a person's yes first.</summary>
-    private const string JoinsIn3B = "joins in 3b";
-
     /// <summary>The words in a key's name that mark its value as a secret, or as a person's own yes.</summary>
     private static readonly string[] NeverCommitted = ["Key", "Hash", "Token", "Secret", "Password"];
 
     /// <summary>The Eye's tools the agent goes without, each with why.</summary>
     private static readonly Dictionary<DeviceTool, string> LeftOut = new()
     {
-        [DeviceTool.CameraSetPan] = JoinsIn3B,
-        [DeviceTool.CameraSetTilt] = JoinsIn3B,
-        [DeviceTool.AudioSpeak] = JoinsIn3B,
         [DeviceTool.InfraredSetIllumination] = "the Eye's lights are to change, and their new tool joins then"
     };
 

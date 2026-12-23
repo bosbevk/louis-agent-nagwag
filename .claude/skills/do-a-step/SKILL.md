@@ -65,29 +65,29 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    `tests/Nagwag.Devices.Emulators.Tests/Camera/` tests `src/Nagwag.Devices.Emulators/Camera/`. A fix starts with
    a test that reproduces the bug. With no test project yet, adding one adds packages, so the step stops before
    the test is written and puts the packages to Louis with [`/put-a-finding`](../put-a-finding/SKILL.md).
-2. **See it fail for the right reason.** Run just that test, with
-   `dotnet test <project> --filter "FullyQualifiedName~MyTests"`. Give a new member a stub,
-   `throw new NotImplementedException()`, so the test compiles and fails on its assertion; a test written only
-   through members that exist needs none. Where that throw would
-   fire before the assertion (a constructor, a member on the arrange path), stub with the emptiest answer instead (0,
-   false, a completed or faulted task, no check), so each case fails on its own assertion; a stub returning defaults
-   lets the cases that must stay quiet pass on the red run, so the step names them. Keep the output. A red case
-   inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack trace too
-   (N2.2.1.2.4's L1). A new test that is green from the start, such as a check of a guarantee that already holds (a
-   cross-check, a contract, a pin), is proved by putting the mistake in on purpose: seed it in the tree with Edit,
-   see the test fail, name its red output, and take it out. Or prove it on a changed copy in your own scratchpad
-   folder, made to fail, then remove the copy. Plant and revert a seeded defect as whole lines, mark it with one word,
-   and grep for that word after each revert. After the last revert, a file you touched only to plant in shows no line
-   in `git status`. A rules test the repository already passes is proved red by stubbing its readers to find nothing,
-   so its planted cases and self-check fail; with no code to stub, prove each planted case by an exact expected list, a
+2. **See it fail for the right reason.** Run just that test, with `dotnet test <project> --filter
+   "FullyQualifiedName~MyTests"`. Give a new member a stub, `throw new NotImplementedException()`, so the test compiles
+   and fails on its assertion; a test written only through members that exist needs none. Where that throw would fire
+   before the assertion (a constructor, a member on the arrange path), stub with the emptiest answer instead (0, false,
+   a completed or faulted task, no check), so each case fails on its own assertion; a stub returning defaults lets the
+   cases that must stay quiet pass on the red run, so the step names them. Keep the output. A red case inside
+   `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack trace too (N2.2.1.2.4's
+   L1). A new test that is green from the start, such as a check of a guarantee that already holds (a cross-check, a
+   contract, a pin), is proved by putting the mistake in on purpose: seed it in the tree with Edit, see the test fail,
+   name its red output, and take it out. Or prove it on a changed copy in your own scratchpad folder, made to fail, then
+   remove the copy. Where a case has two checks, put the count at
+   the part first, or the other check hides it. Plant and revert a seeded defect as whole lines, mark it with one word,
+   and grep for that word after each revert. After the last revert, a file you touched only to plant in shows no line in
+   `git status`. A rules test the repository already passes is proved red by stubbing its readers to find nothing, so
+   its planted cases and self-check fail; with no code to stub, prove each planted case by an exact expected list, a
    passing case beside each failing one (`AgentPointerTests`). Code on its own thread (`Task.Run`): move a
-   `FakeTimeProvider` one tick short of the deadline, let real time pass briefly, then move the last tick (N7.5).
-   Such a test waits through a helper that asserts it finished within the wait, so red fails on an assertion, not a
-   timeout. A test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only
-   command in its Bash call: the git guard refuses a chain after it. A test that fails only by chance gets the delay
-   that makes the race certain: the old test then fails, the new one passes, and the new one still fails when what it
-   waits for never comes. A planted mistake that goes red on the real thing and stays green on the fake means the
-   fake's test is too blunt: sharpen it until it goes red too.
+   `FakeTimeProvider` one tick short of the deadline, let real time pass briefly, then move the last tick (N7.5). Such a
+   test waits through a helper that asserts it finished within the wait, so red fails on an assertion, not a timeout. A
+   test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only command in its
+   Bash call: the git guard refuses a chain after it. A test that fails only by chance gets the delay that makes the
+   race certain: the old test then fails, the new one passes, and the new one still fails when what it waits for never
+   comes. A planted mistake that goes red on the real thing and stays green on the fake means the fake's test is too
+   blunt: sharpen it until it goes red too.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that

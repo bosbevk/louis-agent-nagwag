@@ -303,15 +303,15 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="771">
-    <tspan class="note-rest">You ask, and the model picks one of the three tools it was given. The framework runs a read without</tspan>
+    <tspan class="note-rest">You ask, and the model picks one of the tools it was given. The framework runs a read without asking</tspan>
   </text>
   <text class="notes" x="38" y="788">
-    <tspan class="note-rest">asking you first, since the settings trust the Eye's word that it only reads. The Eye's own gate</tspan>
+    <tspan class="note-rest">you first, since the settings trust the Eye's word that it only reads. The Eye's own gate decides</tspan>
   </text>
   <text class="notes" x="38" y="805">
-    <tspan class="note-rest">decides whether the call is allowed in the state it is in. Its answer, or its refusal in its own</tspan>
+    <tspan class="note-rest">whether the call is allowed in the state it is in. Its answer, or its refusal in its own words, goes</tspan>
   </text>
   <text class="notes" x="38" y="822">
-    <tspan class="note-rest">words, goes back to the model, which tells you.</tspan>
+    <tspan class="note-rest">back to the model, which tells you.</tspan>
   </text>
 </svg>

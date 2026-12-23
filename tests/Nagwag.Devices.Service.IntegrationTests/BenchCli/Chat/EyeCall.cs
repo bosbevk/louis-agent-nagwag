@@ -1,0 +1,36 @@
+using Nagwag.Devices.Contract.Tools;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Chat;
+
+/// <summary>One call to the Eye as the model makes it: the tool, and what the tool is given.</summary>
+internal sealed record EyeCall(DeviceTool Tool, Dictionary<string, object?>? Arguments = null)
+{
+    /// <summary>What the radar and the heat sensor notice.</summary>
+    public static EyeCall Presence { get; } = new(DeviceTool.MotionGetPresence);
+
+    /// <summary>The warm places in view.</summary>
+    public static EyeCall WarmPlaces { get; } = new(DeviceTool.ThermalGetHotspots);
+
+    /// <summary>A picture, which says where the camera faces.</summary>
+    public static EyeCall Picture { get; } = new(DeviceTool.CameraCaptureFrame);
+
+    /// <summary>A turn to this pan angle.</summary>
+    public static EyeCall Pan(int degrees) => Turn(DeviceTool.CameraSetPan, degrees);
+
+    /// <summary>A turn to this tilt angle.</summary>
+    public static EyeCall Tilt(int degrees) => Turn(DeviceTool.CameraSetTilt, degrees);
+
+    /// <summary>These words, said aloud.</summary>
+    public static EyeCall Speak(string text)
+    {
+        var words = new Dictionary<string, object?> { ["text"] = text };
+        return new EyeCall(DeviceTool.AudioSpeak, words);
+    }
+
+    /// <summary>A turn of one axis to this angle.</summary>
+    private static EyeCall Turn(DeviceTool tool, int degrees)
+    {
+        var angle = new Dictionary<string, object?> { ["degrees"] = degrees };
+        return new EyeCall(tool, angle);
+    }
+}

@@ -1,7 +1,7 @@
 {
   "kind": "sequence",
   "title": "Nagwag.Bench.Cli: one question, there and back",
-  "caption": "You ask, and the model picks one of the three tools it was given. The framework runs a read without asking you first, since the settings trust the Eye's word that it only reads. The Eye's own gate decides whether the call is allowed in the state it is in. Its answer, or its refusal in its own words, goes back to the model, which tells you.",
+  "caption": "You ask, and the model picks one of the tools it was given. The framework runs a read without asking you first, since the settings trust the Eye's word that it only reads. The Eye's own gate decides whether the call is allowed in the state it is in. Its answer, or its refusal in its own words, goes back to the model, which tells you.",
   "sequence": {
     "participants": [
       {

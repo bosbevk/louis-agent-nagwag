@@ -1,11 +1,13 @@
 using LouisAgent.Core.Mcp.Listing;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.State;
@@ -21,20 +23,30 @@ internal sealed class PretendEye : IAsyncDisposable
     /// <summary>How long the Eye may take to do what a test waits for.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Its area, and a sweep that rests far longer than any test, so every order its head gets is a caller's.
+    /// </summary>
+    private static readonly string[] Settings = ["--Device:Area=front-yard", "--Controller:SweepDwell=01:00:00"];
+
     private readonly PretendPresenceSensor _presence = new();
+    private readonly PretendEventFlow _flow = new();
     private readonly DeviceHost _service;
 
     /// <summary>An Eye put together and not started yet.</summary>
     private PretendEye() =>
         // The part fitted last wins, so these take the place of the composition's own.
-        _service = CameraComposition.Compose(["--Device:Area=front-yard"], new PretendEventFlow())
+        _service = CameraComposition.Compose(Settings, _flow)
             .WithCamera(Camera)
             .WithPresenceSensor(_presence)
+            .WithSpeaker(Speaker)
             .WithInfraredLights(_ => Lights)
             .Build();
 
     /// <summary>Its camera.</summary>
     public CountedCamera Camera { get; } = new();
+
+    /// <summary>Its speaker, which keeps all it was asked to say.</summary>
+    public PretendSpeaker Speaker { get; } = new();
 
     /// <summary>Its lights.</summary>
     public CountedLights Lights { get; } = new();
@@ -77,6 +89,15 @@ internal sealed class PretendEye : IAsyncDisposable
         _presence.Sense(new PresenceReading(new RadarReading(true, 4), new HeatReading(false)));
 
         await UntilAsync(() => State == OperatingState.Detection, "The camera's notice of someone");
+    }
+
+    /// <summary>Has the event flow ask for an alert, a state the Eye may speak in, and waits until it is on.</summary>
+    public async Task RaiseAlertAsync()
+    {
+        var alert = new FlowInput.AlertControl(AlertRequestId.New(), AlertControlKind.Request);
+        _flow.Send(alert);
+
+        await UntilAsync(() => State == OperatingState.Alert, "The alert");
     }
 
     /// <summary>Stops the Eye and lets its port go, as a pulled plug would.</summary>

@@ -1,7 +1,7 @@
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Chat;
 
 /// <summary>
-/// What one call the model made came to: what the model read of it, empty when nothing came back, and whether a person
-/// was asked first.
+/// What the model's calls came to by the time its turn stopped: the last answer it read, empty when none came back, and
+/// the calls that now wait for a person.
 /// </summary>
-internal sealed record CallOutcome(string Read, bool AskedAPerson);
+internal sealed record CallOutcome(string Read, IReadOnlyList<AskedCall> Asked);

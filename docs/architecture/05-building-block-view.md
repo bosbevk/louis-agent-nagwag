@@ -26,7 +26,7 @@ the plan that the table names. Their names are a proposal, settled when each par
 | `Nagwag.Adapter` | The gateway for a wired detector or lamp | The outside disc | 14 |
 | `Nagwag.Storage` | Durable state storage: a file replaced so that a power cut leaves what was there before or the new content, never a mix | Wherever state must survive a power cut | 2 |
 | `Nagwag.DocDiagrams` | Draws these docs' pictures from their JSON | A laptop, the checks | 0 |
-| `Nagwag.Bench.Cli` | The bench's command line, a console tool: you order the Eye from a terminal in plain words. Today it holds who its agent is and that agent's voice, and the agent answers with the Eye's three reads: presence, warm places and a picture. It can't turn the camera, speak or switch a light yet | A developer's machine | 1.1 |
+| `Nagwag.Bench.Cli` | The bench's command line, a console tool: you order the Eye from a terminal in plain words. Today it holds who its agent is and that agent's voice. The agent reads presence and warm places, and takes a picture. It also turns and tilts the camera and says a sentence, each only after your yes. It can't switch a light yet | A developer's machine | 1.1 |
 
 The app, `Nagwag.App`, is planned on .NET MAUI and has no project yet, because it needs the MAUI workload installed.
 
