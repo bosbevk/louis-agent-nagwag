@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Adc;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Protection;
 
 namespace Nagwag.Devices.Drivers.Motors.Loop;
 
@@ -32,7 +33,7 @@ internal sealed class HeadLoop
         _panAngle = new BoundedVoltageInput(panAngle, limits.AngleReadDeadline, clock);
         _tiltAngle = new BoundedVoltageInput(tiltAngle, limits.AngleReadDeadline, clock);
         _run = new SteadyRun(limits, clock);
-        _pulses = new HeadPulses(panPulse, tiltPulse, _run, state, limits);
+        _pulses = new HeadPulses(panPulse, tiltPulse, _run, new StallWatch(limits, clock), state, limits);
         _state = state;
         _limits = limits;
         _clock = clock;
@@ -86,9 +87,9 @@ internal sealed class HeadLoop
     }
 
     /// <summary>
-    /// Reads both angles, one after the other, takes the turn in hand one pass further, and stops both motors while
-    /// nobody knows where the head stands or what a pulse does. It says whether the head stands steady, or has had all
-    /// its time to.
+    /// Reads both angles, one after the other, lets go of a motor that has stalled, takes the turn in hand one pass
+    /// further, and stops both motors while nobody knows where the head stands or what a pulse does. It says whether
+    /// the head stands steady, or has had all its time to.
     /// </summary>
     private bool Pass(CancellationToken stopping)
     {
@@ -96,6 +97,9 @@ internal sealed class HeadLoop
         bool isJudged = Judge(Read(_panAngle, _limits.PanCalibration, stopping),
             Read(_tiltAngle, _limits.TiltCalibration, stopping));
         _state.FinishPass();
+
+        // Before the turn is carried, since this pass's reading says nothing of a pulse sent after it.
+        if (_pulses.TryLetGoOfStalled()) _turn?.Trip(PartReason.OverCurrent);
         _turn?.Carry();
 
         // In every such pass, not only the first: a head that stands nobody knows where must never be driven.

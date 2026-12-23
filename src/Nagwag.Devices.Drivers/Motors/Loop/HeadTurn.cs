@@ -79,6 +79,24 @@ internal sealed class HeadTurn(
         }
     }
 
+    /// <summary>
+    /// Begins to end it for this reason, now that a protection has just let one motor go. A turn on its way holds the
+    /// other motor first, and one that ends already keeps its own reason.
+    /// </summary>
+    public void Trip(PartReason reason)
+    {
+        switch (_reached)
+        {
+            case Phase.Waiting:
+                // It sent nothing, so the other motor keeps the pulse it has.
+                BeginToEnd(reason);
+                break;
+            case Phase.Moving:
+                Hold(reason);
+                break;
+        }
+    }
+
     /// <summary>Ends it at once as failed, for this reason, with nobody knowing where the head stands.</summary>
     public void Fail(PartReason reason) => Conclude(null, FindingOf(reason), FailureOf(reason));
 
@@ -201,6 +219,7 @@ internal sealed class HeadTurn(
     {
         PartReason.BadReadings => HeadFinding.TurnMissed,
         PartReason.NoResponse => HeadFinding.TurnOutOfTime,
+        PartReason.OverCurrent => HeadFinding.TurnStalled,
         PartReason.PositionLost => HeadFinding.TurnLostThePosition,
         PartReason.ProtectionLockout => HeadFinding.TurnStopped,
 

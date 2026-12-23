@@ -104,7 +104,7 @@ public sealed class HeadTrimTests
 
     /// <summary>
     /// A motor that stands still far from its aim isn't following its pulse, so nothing is added to it: a jam that let
-    /// go would swing the head far past its aim. Its turn runs out of time.
+    /// go would swing the head far past its aim. It has stalled, and is let go on the pulse it had.
     /// </summary>
     [Test]
     public async Task AMotorThatHasntMoved_IsNeverTrimmed()
@@ -113,11 +113,8 @@ public sealed class HeadTrimTests
         _rig.Pan.Freeze();
         var turn = await BeginATurnAsync(30, 10);
 
-        await _rig.PassAsync(HeadRig.PassesToTheMoveBound - 1);
-        await HeadRig.StaysOpenAsync(turn, "a pass early");
-        Assert.That(HeadRig.Microseconds(_rig.Pan), Is.EqualTo(new[] { 1500, 1833 }), "a pass early");
-
-        Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.NoResponse));
+        Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.OverCurrent));
+        Assert.That(HeadRig.Microseconds(_rig.Pan), Is.EqualTo(new[] { 1500, 1833 }));
         Assert.That(_rig.Driver.Aim, Is.EqualTo(new AimAngles(0, 10)));
     }
 
@@ -135,9 +132,12 @@ public sealed class HeadTrimTests
         await _rig.PassUntilSentAsync((4, 2));
         Assert.That(HeadRig.Microseconds(_rig.Pan), Is.EqualTo(new[] { 1500, 1833, 1889, 1900 }));
 
-        // It now stands 9 degrees from its pulse, so it has neither landed nor missed.
-        await _rig.PassAsync(10);
+        // It now stands 9 degrees from its pulse, so it has neither landed nor missed. Each new pulse gave it its whole
+        // time to follow, so it stalls half a second after the last, though it was 7 degrees off the one before.
+        await _rig.PassAsync(HeadRig.PassesToAStall);
         await HeadRig.StaysOpenAsync(turn, "far from its pulse");
+        Assert.That(_rig.Stops, Is.EqualTo((1, 1)), "far from its pulse");
+        Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.OverCurrent));
         Assert.That(_rig.Pan.Writes, Has.Count.EqualTo(4));
     }
 

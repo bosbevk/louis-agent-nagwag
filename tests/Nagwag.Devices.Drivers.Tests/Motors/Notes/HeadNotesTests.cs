@@ -166,7 +166,7 @@ public sealed class HeadNotesTests
     private async Task<Task> PlayAsync(HeadFinding ending)
     {
         if (ending is HeadFinding.TurnMissed) _rig.Pan.JamAt(28.4);
-        if (ending is HeadFinding.TurnOutOfTime) _rig.Pan.Freeze();
+        if (ending is HeadFinding.TurnStalled) _rig.Pan.Freeze();
         if (ending is HeadFinding.TurnUnanswered) _hung = _rig.Pan.HangWrite();
 
         var turn = _rig.AimAsync(30, 10, _givingUp.Token);
@@ -187,6 +187,15 @@ public sealed class HeadNotesTests
             _ => Task.CompletedTask
         });
         if (ending is HeadFinding.TurnLostThePosition) _rig.Pan.FailReads();
+        if (ending is HeadFinding.TurnOutOfTime)
+        {
+            // It never stands still for the turn's whole time, and does once it is held.
+            _rig.Pan.Wander(2);
+            await _rig.PassAsync(HeadRig.PassesToTheMoveBound);
+            _rig.WaitForWrites((3, 3));
+            _rig.Pan.Mend();
+        }
+
         if (ending is HeadFinding.TurnFaulted)
         {
             _rig.Pan.FailPulses();

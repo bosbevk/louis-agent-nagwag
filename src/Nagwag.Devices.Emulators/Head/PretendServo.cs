@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Emulators.Head;
 
 /// <summary>
 /// One pretend motor of the head, with its angle wire: it turns to where its pulse stands for as the test's clock
-/// moves, and stays put with no pulse. A test can freeze or jam it, make it start late, miss or drift, make its wire
-/// wander, stick or be wrong once, and hang or fail its calls.
+/// moves, and stays put with no pulse. A test can freeze or jam it, turn it by hand, make it start late, miss, drift or
+/// sag, make its wire wander, stick or be wrong once, and hang or fail its calls.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the motor's two ports, so the driver that will turn the real head runs over it unchanged. One is
@@ -134,6 +134,17 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     /// Makes the motor come to a stop at this one angle, whatever its pulse asks, until it is mended.
     /// </summary>
     public void JamAt(double degrees) => Change(() => _shaft.JamAt(degrees));
+
+    /// <summary>
+    /// Turns the motor to this angle at once, as a hand would, and keeps it there, pulse or no pulse, until it is
+    /// mended.
+    /// </summary>
+    public void TurnByHandTo(double degrees) => Change(() => _shaft.TurnByHandTo(degrees));
+
+    /// <summary>
+    /// Makes the motor turn by itself at this many degrees a second while it has no pulse, until it is mended.
+    /// </summary>
+    public void SagWhenLimpBy(double degreesPerSecond) => Change(() => _shaft.SagWhenLimpBy(degreesPerSecond));
 
     /// <summary>
     /// Makes the motor wait this long after each new pulse before it starts to turn, until it is mended.

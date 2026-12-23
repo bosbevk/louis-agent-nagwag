@@ -215,6 +215,7 @@
         "members": [
           "+Freeze(), JamAt(degrees), StartLateBy(delay)",
           "+LandOffBy(degrees), DriftBy(degrees), Wander(degrees)",
+          "+TurnByHandTo(degrees), SagWhenLimpBy(degreesPerSecond)",
           "+StickWireAt(volts), MisreadOnceAs(degrees)",
           "+FailReads(), FailWrites(), FailPulses(), Mend()",
           "+HangRead(), HangWrite(): HungCall",

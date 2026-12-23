@@ -20,6 +20,9 @@ public enum HeadFinding
     /// <summary>It didn't land in its time, and the head stands still where it was held.</summary>
     [WireName("turn_out_of_time")] TurnOutOfTime,
 
+    /// <summary>A motor stood too far from its pulse for too long, and was let go while the other held.</summary>
+    [WireName("turn_stalled")] TurnStalled,
+
     /// <summary>Nobody could say any more where the head stood, and both motors were let go.</summary>
     [WireName("turn_lost_the_position")] TurnLostThePosition,
 

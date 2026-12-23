@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Protection;
 
 namespace Nagwag.Devices.Drivers.Motors.Loop;
 
@@ -12,6 +13,7 @@ internal sealed class HeadPulses(
     IPulseOutput panPulse,
     IPulseOutput tiltPulse,
     SteadyRun run,
+    StallWatch stalls,
     HeadState state,
     HeadLimits limits)
 {
@@ -63,7 +65,24 @@ internal sealed class HeadPulses(
     /// however still it is.
     /// </summary>
     public bool AreFollowed(SteadyRun.Reading settled) => Both.All(motor =>
-        motor.SentTo is { } asked && Math.Abs(settled.DegreesOf(motor.Axis) - asked) <= limits.StallBandDegrees);
+        motor.SentTo is { } asked && !stalls.IsOff(settled.DegreesOf(motor.Axis), asked));
+
+    /// <summary>
+    /// Lets go of each motor that has stalled, by where it was last read, and says whether one had. The other keeps
+    /// the pulse it has.
+    /// </summary>
+    public bool TryLetGoOfStalled()
+    {
+        if (run.Latest is not { } latest) return false;
+
+        // Both are looked at before either is stopped, each on its own time.
+        var stalled = Both
+            .Where(motor => stalls.HasStalled(motor.Axis, latest.DegreesOf(motor.Axis), motor.SentTo))
+            .ToArray();
+        foreach (var motor in stalled) Stop(motor);
+
+        return stalled.Length > 0;
+    }
 
     /// <summary>Tells both motors to stop, the second even when the first can't be.</summary>
     public void StopBoth()

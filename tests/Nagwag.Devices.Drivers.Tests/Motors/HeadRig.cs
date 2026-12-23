@@ -30,6 +30,9 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>How many passes a turn has to land, from the one that takes it.</summary>
     public static readonly int PassesToTheMoveBound = (int)(Usual.MoveBound / Usual.LoopPeriod);
 
+    /// <summary>How many passes after the first one that reads a motor off its pulse it has stalled.</summary>
+    public static readonly int PassesToAStall = (int)(Usual.StallTime / Usual.LoopPeriod);
+
     private readonly HeadLimits _limits;
 
     /// <summary>Two motors at rest, here or where they usually do, and a driver that hasn't started.</summary>

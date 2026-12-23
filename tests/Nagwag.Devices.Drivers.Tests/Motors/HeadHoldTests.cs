@@ -288,29 +288,6 @@ public sealed class HeadHoldTests
         Assert.That(await _rig.TurnAsync(30, 10), Is.Null, "the next aim");
     }
 
-    /// <summary>
-    /// A motor that stands still far from its pulse has neither landed nor missed, so its turn goes on until its time
-    /// is up, and it is held where it stands.
-    /// </summary>
-    [Test]
-    public async Task AMovePastItsBound_OfAMotorThatIsStuck_HoldsItWhereItStands()
-    {
-        await using var rig = new HeadRig();
-        await rig.StartAsync();
-        rig.Pan.JamAt(15);
-        var turn = rig.AimAsync(30, 10);
-
-        await rig.PassAsync(HeadRig.PassesToTheMoveBound);
-        await HeadRig.StaysOpenAsync(turn, "a pass early");
-        Assert.That(HeadRig.Microseconds(rig.Pan), Is.EqualTo(new[] { 1578, 1833 }), "a pass early");
-        await rig.PassAsync(1);
-        rig.WaitForWrites((3, 3));
-
-        Assert.That(await rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.NoResponse));
-        Assert.That(HeadRig.Microseconds(rig.Pan), Is.EqualTo(new[] { 1578, 1833, 1667 }));
-        Assert.That(rig.Driver.Aim, Is.EqualTo(new AimAngles(15, 10)));
-    }
-
     /// <summary>Asks for this aim, and gives the call once both motors were sent to it.</summary>
     private async Task<Task> BeginATurnAsync(int panDegrees, int tiltDegrees)
     {

@@ -15,6 +15,8 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
     private long _pulsedAt = clock.GetTimestamp();
     private TimeSpan _startsLateBy;
     private bool _frozen;
+    private bool _isHeldByHand;
+    private double _sagDegreesPerSecond;
     private double _missDegrees;
     private double _driftDegrees;
     private double? _jamDegrees;
@@ -23,7 +25,8 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
     public double Degrees { get; private set; } = restDegrees;
 
     /// <summary>
-    /// Turns it as far as it got since the last look, no further than this pulse asks, and nowhere without one.
+    /// Turns it as far as it got since the last look, no further than this pulse asks. Without one it goes nowhere,
+    /// unless it sags.
     /// </summary>
     public void Turn(PulseWidth? pulse)
     {
@@ -31,7 +34,14 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
         var sinceTheLastLook = clock.GetElapsedTime(_turnedAt, now);
         var sinceItStarted = clock.GetElapsedTime(_pulsedAt, now) - _startsLateBy;
         _turnedAt = now;
-        if (pulse is null || _frozen || sinceItStarted < TimeSpan.Zero) return;
+        if (_isHeldByHand) return;
+        if (pulse is null)
+        {
+            Degrees += _sagDegreesPerSecond * sinceTheLastLook.TotalSeconds;
+            return;
+        }
+
+        if (_frozen || sinceItStarted < TimeSpan.Zero) return;
 
         // It has turned since the last look, or only since it started, when that came later.
         double furthest = Math.Min(sinceTheLastLook.TotalSeconds, sinceItStarted.TotalSeconds) * DegreesPerSecond;
@@ -60,14 +70,20 @@ internal sealed class PretendShaft(TimeProvider clock, MotorCalibration calibrat
     /// <summary>Makes it come to a stop at this angle, whichever pulse it has.</summary>
     public void JamAt(double degrees) => _jamDegrees = degrees;
 
+    /// <summary>Puts it at this angle and keeps it there, whichever pulse it has, or none.</summary>
+    public void TurnByHandTo(double degrees) => (Degrees, _isHeldByHand) = (degrees, true);
+
+    /// <summary>Makes it turn by itself, this many degrees a second, while it has no pulse.</summary>
+    public void SagWhenLimpBy(double degreesPerSecond) => _sagDegreesPerSecond = degreesPerSecond;
+
     /// <summary>Makes it wait this long after each new pulse before it turns.</summary>
     public void StartLateBy(TimeSpan delay) => _startsLateBy = delay;
 
     /// <summary>Makes it follow its pulse as it should again.</summary>
     public void Mend()
     {
-        _frozen = false;
-        _missDegrees = _driftDegrees = 0;
+        _frozen = _isHeldByHand = false;
+        _missDegrees = _driftDegrees = _sagDegreesPerSecond = 0;
         _jamDegrees = null;
         _startsLateBy = TimeSpan.Zero;
     }

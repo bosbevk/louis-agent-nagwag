@@ -230,6 +230,57 @@ public sealed class PretendServoTests
     }
 
     /// <summary>
+    /// A motor turned by hand stands at that angle at once and is kept there, with no pulse, with the one it has and
+    /// with a new one, until it is mended. Then it turns back to its pulse.
+    /// </summary>
+    [Test]
+    public async Task AMotorTurnedByHand_IsKeptThere_PulseOrNoPulse()
+    {
+        var servo = Resting(0);
+        servo.TurnByHandTo(10);
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(10), "with no pulse");
+        Assert.That(await DegreesReadAsync(servo), Is.EqualTo(10).Within(0.001));
+
+        servo.SendPulse(Bare.PulseAt(35));
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(10), "with a new pulse");
+
+        servo.TurnByHandTo(-6.1);
+        _clock.Advance(OnePass * 10);
+        Assert.That(servo.Degrees, Is.EqualTo(-6.1), "with its pulse on");
+
+        servo.Mend();
+        _clock.Advance(OnePass * 4);
+        Assert.That(servo.Degrees, Is.EqualTo(35).Within(0.001), "once mended");
+    }
+
+    /// <summary>
+    /// A motor that sags when limp turns as the clock moves for as long as it has no pulse, and follows its pulse as
+    /// usual while it has one. Once mended it stays where it is.
+    /// </summary>
+    [Test]
+    public void AMotorThatSagsWhenLimp_TurnsOnlyWithNoPulse()
+    {
+        var servo = Resting(0);
+        servo.SagWhenLimpBy(-10);
+
+        servo.SendPulse(Bare.PulseAt(20));
+        _clock.Advance(OnePass * 10);
+        Assert.That(servo.Degrees, Is.EqualTo(20).Within(0.001), "with its pulse on");
+
+        servo.StopPulse();
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(19.5).Within(0.001), "a pass without one");
+        _clock.Advance(OnePass);
+        Assert.That(servo.Degrees, Is.EqualTo(19).Within(0.001), "two passes without one");
+
+        servo.Mend();
+        _clock.Advance(OnePass * 10);
+        Assert.That(servo.Degrees, Is.EqualTo(19).Within(0.001), "once mended");
+    }
+
+    /// <summary>
     /// A slow starter stands still for its delay after each new pulse, the second as much as the first, and turns at
     /// its usual speed after that.
     /// </summary>
