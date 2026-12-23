@@ -10,8 +10,8 @@ using Nagwag.Devices.Drivers.Motors.Loop;
 namespace Nagwag.Devices.Drivers.Motors;
 
 /// <summary>
-/// The head's driver, over its two motors and their angle wires. It stops both motors as it starts and as it stops, and
-/// refuses every aim, since it can't yet say where the head stands.
+/// The head's driver, over its two motors and their angle wires. It knows where the head stands from steady readings,
+/// stops both motors whenever it doesn't, and refuses every aim, since it can't turn the head yet.
 /// </summary>
 /// <remarks>
 /// Ports and Adapters: the loop is written once, over <see cref="IPulseOutput"/> and <see cref="IVoltageInput"/>, so
@@ -47,12 +47,24 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     public AimReach Reach => _limits.Reach;
 
     /// <summary>
-    /// Stops both motors and starts the loop that watches them. It fails with the first reason the head may not turn,
-    /// and the loop goes on.
+    /// Stops both motors and waits until the head is steady, turning nothing. One that fails goes on being watched and
+    /// may be found later, while one its caller gives up on is stopped for good.
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
-        if (TryStartTheLoop()) await _loop.FirstPass.WaitAsync(cancellationToken);
+        try
+        {
+            if (TryStartTheLoop()) await _loop.FirstVerdict.WaitAsync(cancellationToken);
+
+            // Once more, for a caller who gave up just as the head settled.
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException)
+        {
+            // Not waited for, since a motor that hangs would hold the caller who has just left.
+            _ = SignalTheStop();
+            throw;
+        }
 
         if (State.CheckPosition().Reason is { } reason) throw Failure(reason);
     }
@@ -63,16 +75,23 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
             ? Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken)
             : Task.FromResult<IReadOnlyList<PartHealth>>([State.CheckPosition()]);
 
-    /// <summary>Refuses every aim at once, with the first reason the head may not turn, and turns nothing.</summary>
-    public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken) =>
-        cancellationToken.IsCancellationRequested
-            ? Task.FromCanceled(cancellationToken)
-            // Nothing here can turn the head, so with no other reason that is one, never a turn that landed.
-            : Task.FromException(Failure(State.CheckPosition().Reason ?? PartReason.HardwareFault));
+    /// <summary>
+    /// Refuses every aim at once and turns nothing: with the first reason the head may not turn, then as past the
+    /// reach.
+    /// </summary>
+    public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested) return Task.FromCanceled(cancellationToken);
+        if (State.CheckPosition().Reason is { } reason) return Task.FromException(Failure(reason));
+        if (!Reach.Allows(aim)) return Task.FromException(new ArgumentOutOfRangeException(nameof(aim), aim, null));
+
+        // Nothing here can turn the head, so an aim it could reach fails too, never as a turn that landed.
+        return Task.FromException(Failure(PartReason.HardwareFault));
+    }
 
     /// <summary>
     /// Stops both motors and ends the loop, and walks away as a cancellation when the caller's token ends, even from a
-    /// motor that hangs. A second stop tells no motor anything.
+    /// motor that hangs. It fails when a motor couldn't be stopped, and a second stop says the same and tells neither.
     /// </summary>
     public Task StopAsync(CancellationToken cancellationToken) => SignalTheStop().WaitAsync(cancellationToken);
 
@@ -103,16 +122,21 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         lock (_gate)
         {
             State.MarkStopped();
-            return _ending ??= EndTheLoopAsync(_running ?? Task.CompletedTask);
+            return _ending ??= EndTheLoopAsync(_running);
         }
     }
 
-    /// <summary>Tells the loop to end, and lets the stop's token go once nothing holds it any more.</summary>
-    private async Task EndTheLoopAsync(Task running)
+    /// <summary>
+    /// Tells the loop to end, lets the stop's token go once nothing holds it, and fails when a motor isn't off by then.
+    /// </summary>
+    private async Task EndTheLoopAsync(Task? running)
     {
         await _stopping.CancelAsync();
-        await running;
+        if (running is not null) await running;
         _stopping.Dispose();
+
+        // Asked last, once both motors have been told. A driver that never started told neither, so none failed it.
+        if (running is not null && !State.AreBothOff) throw Failure(PartReason.HardwareFault);
     }
 
     /// <summary>The failure of the head's position, for this reason.</summary>

@@ -254,9 +254,10 @@ does would never see a turn halfway. With no pulse it stays where it stands. A r
 measured that yet. How the shaft moves is a part of its own, `PretendShaft`, which a test reaches only through the motor.
 
 A test can make it go wrong. `Freeze` holds it still whatever its pulse asks. `LandOffBy` makes it come to rest a little
-beside its angle. `Wander` makes every second reading that far off while the motor itself stands still. `FailReads`
-makes its wire unreadable, and `FailWrites` makes every pulse and every stop throw, with the pulse left as it was. `Mend`
-ends them all. `HangRead` makes the next read hang, and hands the test a `HungCall`: `Reached` is done once the read is
+beside its angle. `Wander` makes every second reading that far off while the motor itself stands still, and `StickWireAt`
+makes every reading the same voltage whatever the motor does, one past its own ends too. `FailReads` makes its wire
+unreadable, and `FailWrites` makes every pulse and every stop throw, with the pulse left as it was. `Mend` ends them all.
+`HangRead` makes the next read hang, and hands the test a `HungCall`: `Reached` is done once the read is
 in, and `LetGo` lets it answer. A read that hangs ignores its caller's token, as a stuck bus would. `HangWrite` does the
 same to the next pulse or stop, and that one holds its caller's very thread, as a call stuck in the kernel would. So a
 test makes such a call on a thread it can spare. The motor keeps its old pulse until the test lets go.
@@ -291,7 +292,7 @@ This is the place to look things up.
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 | `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted` |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
-| `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `Freeze()`, `Wander(degrees)`, `LandOffBy(degrees)`, `FailReads()` and `FailWrites()` until `Mend()`; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
+| `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `Freeze()`, `Wander(degrees)`, `StickWireAt(volts)`, `LandOffBy(degrees)`, `FailReads()` and `FailWrites()` until `Mend()`; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
 | `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock allows, `Degrees`, `Freeze()`, `LandOffBy(degrees)` and `Mend()`; reached only through its motor, which holds the lock |
 | `Head/HungCall.cs` | One call that hangs: `Reached`, once it is in, and `LetGo()` |
 

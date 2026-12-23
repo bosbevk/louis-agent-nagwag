@@ -8,31 +8,21 @@ using Nagwag.Devices.Emulators.Head;
 namespace Nagwag.Devices.Drivers.Tests.Motors;
 
 /// <summary>
-/// The head's driver, over two pretend motors, starts and stops with both motors let go, whatever hangs under it.
+/// The head's driver, over two pretend motors, starts and stops with both motors let go, whatever hangs or fails under
+/// it.
 /// </summary>
 public sealed class HeadDriverTests
 {
-    private const double RestingPan = 7, RestingTilt = -4;
-
     private static readonly HeadLimits Limits = HeadLimits.Provisional;
 
-    /// <summary>The most real time a test waits for the loop, far past what it needs.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
-    private FakeTimeProvider _clock = null!;
-    private PretendServo _pan = null!;
-    private PretendServo _tilt = null!;
-    private HeadDriver _head = null!;
+    private HeadRig _rig = null!;
     private HungCall? _hung;
 
-    /// <summary>Two motors at rest away from home, and a driver that hasn't started.</summary>
+    /// <summary>A head at rest, with a driver that hasn't started.</summary>
     [SetUp]
     public void FitTheHead()
     {
-        _clock = new FakeTimeProvider();
-        _pan = new PretendServo(_clock, Limits.PanCalibration, RestingPan);
-        _tilt = new PretendServo(_clock, Limits.TiltCalibration, RestingTilt);
-        _head = new HeadDriver(_pan, _pan, _tilt, _tilt, Limits, _clock);
+        _rig = new HeadRig();
         _hung = null;
     }
 
@@ -41,44 +31,44 @@ public sealed class HeadDriverTests
     public async Task LetTheHeadGo()
     {
         _hung?.LetGo();
-        await _head.DisposeAsync();
+        await _rig.DisposeAsync();
     }
 
     /// <summary>Nobody knows what a pulse does until the start's stop of that very motor has come back.</summary>
     [Test]
     public async Task EveryPulse_StartsUnknown_UntilAStopOrAWriteReturns()
     {
-        Assert.That(Pulses(), Is.EqualTo((PulseState.Unknown, PulseState.Unknown)), "before the start");
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Unknown, PulseState.Unknown)), "before the start");
 
-        _hung = _tilt.HangWrite();
-        var start = _head.QualifyAsync(CancellationToken.None);
+        _hung = _rig.Tilt.HangWrite();
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
         await ReachAsync(_hung);
-        Assert.That(Pulses(), Is.EqualTo((PulseState.Off, PulseState.Unknown)), "with the second stop under way");
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Unknown)), "with the second stop under way");
 
         _hung.LetGo();
-        await ReasonOfAsync(start);
-        Assert.That(Pulses(), Is.EqualTo((PulseState.Off, PulseState.Off)), "once both have come back");
+        await _rig.FinishAsync(start);
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)), "once both have come back");
     }
 
     /// <summary>
-    /// A start asks both motors to stop, even with nothing running, and sends neither a pulse. Nobody can say yet where
-    /// the head stands, so it ends as a lost position, which health and an aim then say too.
+    /// A start asks both motors to stop once, even with nothing running, and sends neither a pulse. It ends well, and
+    /// health says so.
     /// </summary>
     [Test]
     public async Task ACleanStart_AsksBothMotorsToStop_AndEndsBothOff()
     {
-        var reason = await ReasonOfAsync(_head.QualifyAsync(CancellationToken.None));
+        var reason = await _rig.StartAsync();
 
         Assert.Multiple(() =>
         {
-            Assert.That(reason, Is.EqualTo(PartReason.PositionLost));
-            Assert.That((_pan.Stops, _tilt.Stops), Is.EqualTo((1, 1)));
-            Assert.That(Pulses(), Is.EqualTo((PulseState.Off, PulseState.Off)));
-            Assert.That(_pan.Writes.Concat(_tilt.Writes), Is.Empty);
+            Assert.That(reason, Is.Null);
+            Assert.That(_rig.Stops, Is.EqualTo((1, 1)));
+            Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
+            Assert.That(_rig.Writes, Is.Empty);
         });
 
-        var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost);
-        Assert.That(await _head.CheckHealthAsync(CancellationToken.None), Is.EqualTo(new[] { lost }));
+        Assert.That(await _rig.Driver.CheckHealthAsync(CancellationToken.None),
+            Is.EqualTo(new[] { PartHealth.Ok(DevicePart.HeadPosition) }));
     }
 
     /// <summary>
@@ -88,22 +78,22 @@ public sealed class HeadDriverTests
     [Test]
     public async Task Restart_WithAChannelLeftEnabledAtAStaleDuty_MovesNothingBeforeARequest()
     {
-        _pan.SendPulse(Limits.PanCalibration.PulseAt(35));
-        _tilt.SendPulse(Limits.TiltCalibration.PulseAt(-35));
+        _rig.Pan.SendPulse(Limits.PanCalibration.PulseAt(35));
+        _rig.Tilt.SendPulse(Limits.TiltCalibration.PulseAt(-35));
 
-        _hung = _pan.HangRead();
-        var start = _head.QualifyAsync(CancellationToken.None);
+        _hung = _rig.Pan.HangRead();
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
         await ReachAsync(_hung);
-        Assert.That((_pan.Stops, _tilt.Stops), Is.EqualTo((1, 1)), "before the first read");
+        Assert.That(_rig.Stops, Is.EqualTo((1, 1)), "before the first read");
 
         _hung.LetGo();
-        await ReasonOfAsync(start);
-        await PassAsync((int)(Limits.SteadyTime / Limits.LoopPeriod) + 10);
+        await _rig.FinishAsync(start);
+        await _rig.PassAsync(10);
 
         Assert.Multiple(() =>
         {
-            Assert.That((_pan.Degrees, _tilt.Degrees), Is.EqualTo((RestingPan, RestingTilt)));
-            Assert.That((_pan.Writes.Count, _tilt.Writes.Count), Is.EqualTo((1, 1)), "no pulse but the old ones");
+            Assert.That((_rig.Pan.Degrees, _rig.Tilt.Degrees), Is.EqualTo((7.0, -4.0)));
+            Assert.That((_rig.Pan.Writes.Count, _rig.Tilt.Writes.Count), Is.EqualTo((1, 1)), "only the old pulses");
         });
     }
 
@@ -114,34 +104,54 @@ public sealed class HeadDriverTests
     [TestCase(true)]
     public async Task EachPass_ReadsBothAngles(bool panCantBeRead)
     {
-        if (panCantBeRead) _pan.FailReads();
+        if (panCantBeRead) _rig.Pan.FailReads();
 
-        await ReasonOfAsync(_head.QualifyAsync(CancellationToken.None));
-        Assert.That((_pan.AnsweredReads, _tilt.AnsweredReads), Is.EqualTo((1, 1)), "the start's own pass");
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
+        await _rig.FirstPassAsync();
+        Assert.That((_rig.Pan.AnsweredReads, _rig.Tilt.AnsweredReads), Is.EqualTo((1, 1)), "the start's own pass");
 
-        await PassAsync(3);
-        Assert.That((_pan.AnsweredReads, _tilt.AnsweredReads), Is.EqualTo((4, 4)), "three passes later");
+        await _rig.PassAsync(3);
+        Assert.That((_rig.Pan.AnsweredReads, _rig.Tilt.AnsweredReads), Is.EqualTo((4, 4)), "three passes later");
+        await _rig.FinishAsync(start);
     }
 
     /// <summary>
-    /// A start's stop that throws leaves nobody sure of that motor's pulse, and its fault is still held once the head
-    /// is found again. The other motor is stopped all the same.
+    /// A start's stop that throws leaves nobody sure of that motor's pulse, which fails the start and stays held. The
+    /// other motor is stopped all the same.
     /// </summary>
     [TestCase(AimAxis.Pan, AimAxis.Tilt)]
     [TestCase(AimAxis.Tilt, AimAxis.Pan)]
     public async Task AFailedDisable_IsRecordedAsAStopNotMade(AimAxis failing, AimAxis other)
     {
-        (failing is AimAxis.Pan ? _pan : _tilt).FailWrites();
+        _rig.MotorOf(failing).FailWrites();
 
-        var reason = await ReasonOfAsync(_head.QualifyAsync(CancellationToken.None));
+        Assert.That(await _rig.StartAsync(), Is.EqualTo(PartReason.HardwareFault));
+        Assert.That(_rig.Stops, Is.EqualTo((1, 1)));
+        Assert.That(_rig.Driver.State.PulseOf(failing), Is.EqualTo(PulseState.Unknown));
+        Assert.That(_rig.Driver.State.PulseOf(other), Is.EqualTo(PulseState.Off));
 
-        Assert.That(reason, Is.EqualTo(PartReason.PositionLost));
-        Assert.That((_pan.Stops, _tilt.Stops), Is.EqualTo((1, 1)));
-        Assert.That(_head.State.PulseOf(failing), Is.EqualTo(PulseState.Unknown));
-        Assert.That(_head.State.PulseOf(other), Is.EqualTo(PulseState.Off));
+        await TheFaultStaysHeldAsync(failing);
+    }
 
-        _head.State.Settle(AimAngles.Home);
-        Assert.That(_head.State.CheckPosition().Reason, Is.EqualTo(PartReason.HardwareFault));
+    /// <summary>
+    /// The stop of a motor whose position was lost can throw too. Nobody is sure of that pulse then, and its fault
+    /// outlasts the lost position.
+    /// </summary>
+    [TestCase(AimAxis.Pan, AimAxis.Tilt)]
+    [TestCase(AimAxis.Tilt, AimAxis.Pan)]
+    public async Task AFailedDisable_OfAHeadThatWasLost_IsRecordedToo(AimAxis failing, AimAxis other)
+    {
+        await _rig.StartAsync();
+        _rig.MotorOf(failing).FailWrites();
+        _rig.MotorOf(failing).FailReads();
+
+        await _rig.PassAsync(2);
+
+        _rig.WaitForReason(PartReason.PositionLost);
+        Assert.That(() => _rig.Driver.State.PulseOf(failing), Is.EqualTo(PulseState.Unknown).After(1000, 1));
+        Assert.That(_rig.Driver.State.PulseOf(other), Is.EqualTo(PulseState.Off));
+
+        await TheFaultStaysHeldAsync(failing);
     }
 
     /// <summary>
@@ -151,32 +161,72 @@ public sealed class HeadDriverTests
     [Test]
     public async Task TheHeadsStop_DisablesBothThroughTheLoop_AndEndsWithinItsBound()
     {
-        await ReasonOfAsync(_head.QualifyAsync(CancellationToken.None));
-        var (pan, tilt) = (_pan.Stops, _tilt.Stops);
+        await _rig.StartAsync();
+        var (pan, tilt) = _rig.Stops;
 
         await StopWithinItsBoundAsync();
         await StopWithinItsBoundAsync();
 
         Assert.Multiple(() =>
         {
-            Assert.That((_pan.Stops, _tilt.Stops), Is.EqualTo((pan + 1, tilt + 1)));
-            Assert.That(Pulses(), Is.EqualTo((PulseState.Off, PulseState.Off)));
-            Assert.That(_pan.Writes.Concat(_tilt.Writes), Is.Empty);
+            Assert.That(_rig.Stops, Is.EqualTo((pan + 1, tilt + 1)));
+            Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
+            Assert.That(_rig.Writes, Is.Empty);
         });
+    }
+
+    /// <summary>
+    /// A motor that can't be stopped as the head stops fails that stop, so whoever stops the head hears of it. Both
+    /// motors were still told, once each, and a second stop says the same and tells neither.
+    /// </summary>
+    [TestCase(AimAxis.Pan, AimAxis.Tilt)]
+    [TestCase(AimAxis.Tilt, AimAxis.Pan)]
+    public async Task AMotorThatCantBeStopped_FailsTheHeadsStop(AimAxis failing, AimAxis other)
+    {
+        await _rig.StartAsync();
+        var (pan, tilt) = _rig.Stops;
+        _rig.MotorOf(failing).FailWrites();
+
+        Assert.That(await HeadRig.ReasonOfAsync(StopWithinItsBoundAsync()), Is.EqualTo(PartReason.HardwareFault));
+        Assert.That(await HeadRig.ReasonOfAsync(StopWithinItsBoundAsync()), Is.EqualTo(PartReason.HardwareFault),
+            "the second stop");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_rig.Stops, Is.EqualTo((pan + 1, tilt + 1)));
+            Assert.That(_rig.Driver.State.PulseOf(failing), Is.EqualTo(PulseState.Unknown));
+            Assert.That(_rig.Driver.State.PulseOf(other), Is.EqualTo(PulseState.Off));
+            Assert.That(async () => await _rig.Driver.DisposeAsync(), Throws.Nothing);
+        });
+    }
+
+    /// <summary>
+    /// A motor that couldn't be stopped at the start, and can be at the end, ends off, so the head's stop ends well.
+    /// </summary>
+    [Test]
+    public async Task AMotorThatCanBeStoppedAgain_LetsTheHeadsStopEndWell()
+    {
+        _rig.Pan.FailWrites();
+        await _rig.StartAsync();
+        _rig.Pan.Mend();
+
+        await StopWithinItsBoundAsync();
+
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
     }
 
     /// <summary>A read of an angle that never answers holds up neither the stop nor the start it was part of.</summary>
     [Test]
     public async Task TheHeadsStop_EndsWithinItsBound_WithAnAngleReadHung()
     {
-        _hung = _pan.HangRead();
-        var start = _head.QualifyAsync(CancellationToken.None);
+        _hung = _rig.Pan.HangRead();
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
         await ReachAsync(_hung);
 
         await StopWithinItsBoundAsync();
 
-        Assert.That((_pan.Stops, _tilt.Stops), Is.EqualTo((2, 2)));
-        Assert.That(await ReasonOfAsync(start), Is.EqualTo(PartReason.ProtectionLockout));
+        Assert.That(_rig.Stops, Is.EqualTo((2, 2)));
+        Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(PartReason.ProtectionLockout));
     }
 
     /// <summary>
@@ -186,18 +236,19 @@ public sealed class HeadDriverTests
     [Test]
     public async Task TheHeadsStop_EndsWithItsToken_WithAPulseWriteHung()
     {
-        await ReasonOfAsync(_head.QualifyAsync(CancellationToken.None));
-        _hung = _tilt.HangWrite();
+        await _rig.StartAsync();
+        _hung = _rig.Tilt.HangWrite();
         using var givingUp = new CancellationTokenSource();
 
-        var stop = Task.Run(() => _head.StopAsync(givingUp.Token));
+        var stop = Task.Run(() => _rig.Driver.StopAsync(givingUp.Token));
         await ReachAsync(_hung);
         bool endedEarly = stop.IsCompleted;
         await givingUp.CancelAsync();
 
         Assert.That(endedEarly, Is.False);
-        Assert.That(() => stop.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
-        Assert.That(() => Task.Run(() => _head.DisposeAsync().AsTask()).WaitAsync(Patience), Throws.Nothing);
+        Assert.That(() => stop.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(() => Task.Run(() => _rig.Driver.DisposeAsync().AsTask()).WaitAsync(HeadRig.Patience),
+            Throws.Nothing);
     }
 
     /// <summary>
@@ -206,46 +257,60 @@ public sealed class HeadDriverTests
     [Test]
     public async Task TheHeadsStop_WaitsForASlowStop_ThatComesBackInTime()
     {
-        await ReasonOfAsync(_head.QualifyAsync(CancellationToken.None));
-        _hung = _tilt.HangWrite();
+        await _rig.StartAsync();
+        _hung = _rig.Tilt.HangWrite();
 
-        var stop = Task.Run(() => _head.StopAsync(CancellationToken.None));
+        var stop = Task.Run(() => _rig.Driver.StopAsync(CancellationToken.None));
         await ReachAsync(_hung);
         _hung.LetGo();
 
-        Assert.That(() => stop.WaitAsync(Patience), Throws.Nothing);
-        Assert.That(Pulses(), Is.EqualTo((PulseState.Off, PulseState.Off)));
+        Assert.That(() => stop.WaitAsync(HeadRig.Patience), Throws.Nothing);
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
     }
 
     /// <summary>
-    /// A stopped head refuses an aim for being stopped, and one that runs refuses the same aim for not knowing where it
-    /// stands. Neither sends a pulse.
+    /// A stopped head refuses an aim for being stopped, and one that runs refuses it for not being able to turn.
+    /// Neither sends a pulse.
     /// </summary>
     [Test]
     public async Task AnAimAfterTheStop_IsRefused()
     {
-        var aim = new AimAngles(10, 0);
-        await ReasonOfAsync(_head.QualifyAsync(CancellationToken.None));
-        Assert.That(await ReasonOfAsync(_head.AimAtAsync(aim, CancellationToken.None)),
-            Is.EqualTo(PartReason.PositionLost), "before the stop");
+        await _rig.StartAsync();
+        Assert.That(await _rig.ReasonOfAimAsync(10, 0), Is.EqualTo(PartReason.HardwareFault), "before the stop");
 
         await StopWithinItsBoundAsync();
 
-        Assert.That(await ReasonOfAsync(_head.AimAtAsync(aim, CancellationToken.None)),
-            Is.EqualTo(PartReason.ProtectionLockout), "after it");
-        Assert.That(_pan.Writes.Concat(_tilt.Writes), Is.Empty);
+        Assert.That(await _rig.ReasonOfAimAsync(10, 0), Is.EqualTo(PartReason.ProtectionLockout), "after it");
+        Assert.That(_rig.Writes, Is.Empty);
     }
 
-    /// <summary>A head stopped before it ever started doesn't start, and says it is stopped.</summary>
+    /// <summary>
+    /// A head stopped before it ever started stops well, then doesn't start, and says it is stopped.
+    /// </summary>
     [Test]
     public async Task AStartAfterTheStop_StartsNothing()
     {
         await StopWithinItsBoundAsync();
 
-        var reason = await ReasonOfAsync(_head.QualifyAsync(CancellationToken.None));
+        var reason = await HeadRig.ReasonOfAsync(_rig.Driver.QualifyAsync(CancellationToken.None));
 
         Assert.That(reason, Is.EqualTo(PartReason.ProtectionLockout));
-        Assert.That((_pan.Stops, _pan.AnsweredReads), Is.EqualTo((0, 0)));
+        Assert.That((_rig.Pan.Stops, _rig.Pan.AnsweredReads), Is.EqualTo((0, 0)));
+    }
+
+    /// <summary>
+    /// A loop that breaks on something nobody foresaw ends the start it was part of, and both motors are told to stop
+    /// as it goes.
+    /// </summary>
+    [Test]
+    public async Task ALoopThatBreaks_EndsItsStart_WithBothMotorsStopped()
+    {
+        await using var head = _rig.DriverOn(new BrokenClock());
+
+        var reason = await HeadRig.ReasonOfAsync(head.QualifyAsync(CancellationToken.None));
+
+        Assert.That(reason, Is.EqualTo(PartReason.NoResponse));
+        Assert.That(_rig.Stops, Is.EqualTo((2, 2)));
     }
 
     /// <summary>
@@ -256,56 +321,50 @@ public sealed class HeadDriverTests
     {
         var givenUp = new CancellationToken(canceled: true);
 
-        Assert.That(() => _head.AimAtAsync(AimAngles.Home, givenUp), Throws.InstanceOf<OperationCanceledException>());
-        Assert.That(() => _head.CheckHealthAsync(givenUp), Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(() => _rig.Driver.AimAtAsync(AimAngles.Home, givenUp),
+            Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(() => _rig.Driver.CheckHealthAsync(givenUp), Throws.InstanceOf<OperationCanceledException>());
     }
 
-    /// <summary>What both motors' pulses do, as the driver holds it.</summary>
-    private (PulseState Pan, PulseState Tilt) Pulses() =>
-        (_head.State.PulseOf(AimAxis.Pan), _head.State.PulseOf(AimAxis.Tilt));
-
-    /// <summary>Lets this many passes go by, each one read to its end.</summary>
-    private async Task PassAsync(int passes)
+    /// <summary>
+    /// Mends the motor whose stop threw: its fault is still said once the head is steady, and to an aim past the reach
+    /// too. Only a new driver comes up.
+    /// </summary>
+    private async Task TheFaultStaysHeldAsync(AimAxis failing)
     {
-        for (int pass = 0; pass < passes; pass++)
-        {
-            int answered = _tilt.AnsweredReads;
-            _clock.Advance(Limits.LoopPeriod);
+        // The stop that works again is a pulse that changed, so the steady run begins a pass later.
+        _rig.MotorOf(failing).Mend();
+        await _rig.PassAsync(HeadRig.PassesToSettle + 2);
+        _rig.WaitForReason(PartReason.HardwareFault);
 
-            // The tilt is read last, so its answer says both were read.
-            long since = TimeProvider.System.GetTimestamp();
-            while (_tilt.AnsweredReads == answered && TimeProvider.System.GetElapsedTime(since) < Patience)
-                await Task.Delay(1);
-            Assert.That(_tilt.AnsweredReads, Is.GreaterThan(answered), "The loop made no pass.");
-        }
+        await _rig.PassAsync(10);
+        Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.HardwareFault));
+        Assert.That(await _rig.ReasonOfAimAsync(36, 0), Is.EqualTo(PartReason.HardwareFault), "past the reach");
+
+        await StopWithinItsBoundAsync();
+        await using var next = _rig.DriverOn(_rig.Clock);
+        Assert.That(await _rig.FinishAsync(next.QualifyAsync(CancellationToken.None)), Is.Null, "a new driver");
     }
 
     /// <summary>Stops the head, which must end before its token does.</summary>
     private async Task StopWithinItsBoundAsync()
     {
-        using var bound = new CancellationTokenSource(Patience);
-        await _head.StopAsync(bound.Token);
+        using var bound = new CancellationTokenSource(HeadRig.Patience);
+        await _rig.Driver.StopAsync(bound.Token);
         Assert.That(bound.IsCancellationRequested, Is.False);
     }
 
     /// <summary>Waits until the call that hangs is in.</summary>
     private static async Task ReachAsync(HungCall hung)
     {
-        await Task.WhenAny(hung.Reached, Task.Delay(Patience));
+        await Task.WhenAny(hung.Reached, Task.Delay(HeadRig.Patience));
         Assert.That(hung.Reached.IsCompleted, Is.True, "The call that hangs was never made.");
     }
 
-    /// <summary>Why the head failed this call, or none when it ended well.</summary>
-    private static async Task<PartReason?> ReasonOfAsync(Task call)
+    /// <summary>A clock that can't tell the time, which no part of the head expects.</summary>
+    private sealed class BrokenClock : FakeTimeProvider
     {
-        try
-        {
-            await call.WaitAsync(Patience);
-            return null;
-        }
-        catch (PartFailedException failed) when (failed.Part is DevicePart.HeadPosition)
-        {
-            return failed.Reason;
-        }
+        /// <inheritdoc />
+        public override long GetTimestamp() => throw new InvalidOperationException();
     }
 }

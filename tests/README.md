@@ -557,8 +557,9 @@ Its `Motors/` and `Adc/` tests hold what the head's driver stands on: that the h
 calibration hold together or are refused, which volts mean an angle, and that a voltage read always ends in time, with
 no second one started beside one that hangs. They also hold the parts of that driver that only think: when the head is
 steady and where, which reading may set a pulse, and which reason against a turn comes first. `HeadDriverTests` runs the
-driver itself over two pretend motors: both let go at the start and at the stop, whatever hangs. Under `Adc/I2c/` they hold
-the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure for whatever it can't
+driver itself over two pretend motors: both let go at the start and at the stop, whatever hangs or fails.
+`HeadPositionTests` holds that the driver knows where the head stands only from steady readings, and that while it
+doesn't both motors are stopped and every aim is refused. Under `Adc/I2c/` they hold the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure for whatever it can't
 answer. Under `Motors/Hardware/Pwm/` they hold a motor's pulse over fakes of the library's channel and the kernel's
 switch: no pulse before one is asked for, no stop believed before it is read back, and a letting go that never waits long
 for the kernel. What these tests, the camera's

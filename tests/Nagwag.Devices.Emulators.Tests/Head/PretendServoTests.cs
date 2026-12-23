@@ -125,6 +125,25 @@ public sealed class PretendServoTests
         Assert.That(quiet, Is.EqualTo(new[] { 7.0, 7.0 }).Within(0.001));
     }
 
+    /// <summary>
+    /// A wire stuck at one voltage gives it at every read, here past anything its motor can say, while the motor stands
+    /// where it did, until it is mended.
+    /// </summary>
+    [Test]
+    public async Task AWireStuckAtOneVoltage_ReadsIt_WhateverTheMotorDoes_UntilItIsMended()
+    {
+        var servo = Resting(7);
+
+        servo.StickWireAt(3.41);
+        double[] stuck = [await VoltsAsync(servo), await VoltsAsync(servo)];
+        Assert.That(stuck, Is.EqualTo(new[] { 3.41, 3.41 }));
+        Assert.That(await DegreesReadAsync(servo), Is.NaN);
+        Assert.That(servo.Degrees, Is.EqualTo(7));
+
+        servo.Mend();
+        Assert.That(await VoltsAsync(servo), Is.EqualTo(1.778).Within(0.001));
+    }
+
     /// <summary>A motor that fits badly comes to rest beside its pulse's angle, and on it once it is mended.</summary>
     [Test]
     public void AMotorThatLandsOff_RestsBesideItsPulsesAngle()

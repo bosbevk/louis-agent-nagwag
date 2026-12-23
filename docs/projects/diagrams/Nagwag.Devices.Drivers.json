@@ -39,7 +39,7 @@
             "id": "head",
             "icon": "shield",
             "title": "HeadDriver",
-            "text": "The head on its two motors: both let go at the start and at the stop, and every aim refused, since nothing judges where the head stands."
+            "text": "The head on its two motors: says where it stands from steady readings, lets both go whenever it can't, and refuses every aim, since it can't turn it yet."
           }
         ]
       },
@@ -73,7 +73,7 @@
             "id": "headloop",
             "icon": "exchange",
             "title": "HeadLoop",
-            "text": "On a thread of its own, the only one that tells a motor anything: stops both as it starts and as it ends, and reads both angles once a period."
+            "text": "On a thread of its own, the only one that tells a motor anything: reads and judges both angles once a period, and stops both at its start, its end and while the head is lost."
           }
         ]
       },

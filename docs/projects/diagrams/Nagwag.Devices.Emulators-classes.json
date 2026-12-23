@@ -214,7 +214,7 @@
         "kind": "class",
         "members": [
           "+Freeze(), Wander(degrees), LandOffBy(degrees)",
-          "+FailReads(), FailWrites(), Mend()",
+          "+StickWireAt(volts), FailReads(), FailWrites(), Mend()",
           "+HangRead(), HangWrite(): HungCall",
           "+Degrees, Pulse, Writes, Stops, AnsweredReads"
         ]

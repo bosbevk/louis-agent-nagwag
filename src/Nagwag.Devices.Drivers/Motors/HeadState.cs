@@ -55,6 +55,16 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
             return _pulses[axis];
     }
 
+    /// <summary>Whether both motors' pulses were read back as off.</summary>
+    public bool AreBothOff
+    {
+        get
+        {
+            lock (_gate)
+                return _pulses.Values.All(pulse => pulse is PulseState.Off);
+        }
+    }
+
     /// <summary>Keeps that the head stands steady here, which ends a lost position and no other fault.</summary>
     public void Settle(AimAngles aim)
     {

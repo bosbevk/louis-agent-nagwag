@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Emulators.Head;
 
 /// <summary>
 /// One pretend motor of the head, with its angle wire: it turns to where its pulse stands for as the test's clock
-/// moves, and stays put with no pulse. A test can freeze it, make it miss, make its wire wander, and hang or fail its
-/// calls.
+/// moves, and stays put with no pulse. A test can freeze it, make it miss, make its wire wander or stick, and hang or
+/// fail its calls.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the motor's two ports, so the driver that will turn the real head runs over it unchanged. One is
@@ -26,6 +26,7 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     private bool _writesFail;
     private double _wanderDegrees;
     private bool _isAstray;
+    private double? _stuckVolts;
     private HungCall? _hungRead;
     private HungCall? _hungWrite;
 
@@ -113,6 +114,11 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     /// </summary>
     public void Wander(double degrees) => Change(() => (_wanderDegrees, _isAstray) = (degrees, false));
 
+    /// <summary>
+    /// Makes every reading give these volts, whatever the motor itself does, until it is mended.
+    /// </summary>
+    public void StickWireAt(double volts) => Change(() => _stuckVolts = volts);
+
     /// <summary>Makes the motor come to rest this many degrees from its pulse's angle, until it is mended.</summary>
     public void LandOffBy(double degrees) => Change(() => _shaft.LandOffBy(degrees));
 
@@ -130,6 +136,7 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
         _shaft.Mend();
         _readsFail = _writesFail = false;
         _wanderDegrees = 0;
+        _stuckVolts = null;
     });
 
     /// <summary>
@@ -200,6 +207,7 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
             _shaft.Turn(_pulse);
             _answeredReads++;
             if (_readsFail) throw new IOException();
+            if (_stuckVolts is { } stuck) return stuck;
 
             double astray = _isAstray ? _wanderDegrees : 0;
             _isAstray = !_isAstray;
