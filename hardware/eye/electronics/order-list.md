@@ -32,11 +32,13 @@ diyelectronics and takealot". This is what follows from that, shop by shop:
 - **PiShop.** The list made for him, R314.35 before delivery, is bought, by his word on 23 December. It isn't confirmed by an order
   page, and not confirmed as arrived. The other PiShop rows on this page weren't on that list, so they still count above.
 - **DIYElectronics.** That is the two SER0047 motors, which his order page already showed.
-- **Takealot.** His order page has four parts, and the thermal pad, R97.00, isn't one of them. Whether he bought it since isn't
-  confirmed, so it still counts above.
+- **Takealot.** His order page has four parts, and the thermal pad, R97.00, isn't one of them. He answered on 23 December 2026,
+  through the session on his computer: "the thermal pad must still be ordered". So it isn't bought, he orders it himself, and it counts above.
 - **Communica, Make and Rabtron.** He didn't name them, so every row with one of them as its pick isn't bought. **At Communica that
-  is every part of the motors' switch but its box of links.** Louis has that list to order from now, with the short ties and the two terminals for the
-  speaker, and nothing on it is ordered until he says so. Without the switch's parts it can't be built, and no motor may turn on the bench before
+  is every part of the motors' switch but its box of links.** Louis has a list to order from, 28 rows for about R202. It holds those
+  parts, the short ties, the two terminals for the speaker, and five each of the 10 kΩ and 1 kΩ resistors, which the totals leave out
+  since he has some. He places that order himself, and hasn't said that it is placed. Without the switch's parts it can't be built, and
+  no motor may turn on the bench before
   the switch works.
 
 **What the totals leave out:**
@@ -151,7 +153,7 @@ and the bench waits for the SER0047s instead.
 This is what the head's two SER0047s still need before they may move on [the bench motor kit](bench-motor-kit.md). Its four
 PiShop rows are bought, by Louis's word on 23 December 2026. **The rest isn't known to be bought, and that is what holds the
 bench up:** without Communica's R170.68, which is R152.68 for the motors' switch and R18.00 for the short ties, the switch can't
-be built, and no motor may turn on the bench before it works. The thermal pad, R97.00 at Takealot, isn't confirmed either.
+be built, and no motor may turn on the bench before it works. The thermal pad, R97.00 at Takealot, isn't bought either: Louis still has to order it.
 
 **Anything still to pay at PiShop: before 12:00 on 23 December 2026, the safe day.** Its blog says it "will stop shipping on the 24th of December", and
 doesn't say whether orders still leave on the 24th. Pay through PayFast: PiShop's post on paying says a plain bank transfer takes
@@ -194,7 +196,7 @@ The screws and nuts were read on PiShop's own pages on 23 December 2026, and the
 |---|---|---|---|---|---|---|
 | Temperature probe DS18B20, steel tip, with its 4.7 kΩ | 2 | one on each motor's case | R149 each, CPT and JHB https://www.takealot.com/x/PLID103673444 | PiShop https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras | **PiShop**, R69.80. Bought, by his word | 54 |
 | Euro to South African plug adapter | 1 | the 24 V pack's plug | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90. Bought, by his word | 73 |
-| Thermal pad, 100 × 100 × 1 mm | 1 | a strip between each probe and its motor | R97, CPT and JHB https://www.takealot.com/x/PLID73701446 | PiShop, 2 mm thick, R139.90 https://www.pishop.co.za/store/16pcs-blue-thermal-heatsink-conductive-silicone-pad-25x25x2mm | **Takealot**, R97.00. Not on his Takealot order page, so not confirmed | CPT and JHB |
+| Thermal pad, 100 × 100 × 1 mm | 1 | a strip between each probe and its motor | R97, CPT and JHB https://www.takealot.com/x/PLID73701446 | PiShop, 2 mm thick, R139.90 https://www.pishop.co.za/store/16pcs-blue-thermal-heatsink-conductive-silicone-pad-25x25x2mm | **Takealot**, R97.00. Not bought: he orders it himself (23 December 2026) | CPT and JHB |
 | Cable ties, 100 × 2.5 mm, black, 100 | 1 | one on each probe's lead, three on each bench holder, a try-out of joined ties, and the Eye's bundles later | R89, CPT, DBN and JHB https://www.takealot.com/x/PLID96306535 | Communica https://www.communica.co.za/products/cbtss25100blk | **Communica**, R18.00 | available |
 | Cable ties, 200 × 2.5 mm, black, 100 | 1 | 14 round the motors' probe clips, with the spares. See [the long ties](#the-long-ties-round-the-motors-clips) before paying | R139, "Ships in 3 - 5 work days", no warehouse https://www.takealot.com/x/PLID102392598 | Social Media Guru, R45.02 and R119 delivery https://www.socialmediaguru.co.za/shop/product/noble-2-5-x-200mm-pack-of-100-black-nylon-cable-ties-nbl-147-2bk | **A walk-in hardware shop**, price not read, so not in the totals. Social Media Guru only if no shelf has them | Social Media Guru: "In stock", no count, and it doesn't say where it ships from |
 | Crocodile-clip leads | 2 (one set) | hold the meter in the motors' 5 V for their current at rest and for a small push (CR-1 and CR-2 in N7.7.5's plan), so nobody holds its tips there. He has none | a set, R119, DBN and JHB, how many not read https://www.takealot.com/x/PLID99277035 ; 20 leads, R179, CPT, DBN and JHB https://www.takealot.com/x/PLID100882697 | PiShop, 10 leads of 250 mm https://www.pishop.co.za/store/set-with-10-cables-25cm-5-colours-with-booted-crocodile-clips | **PiShop**, R28.90. Bought, by his word | 230, read on 22 December. The page gives no current rating |

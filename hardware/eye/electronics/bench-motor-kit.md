@@ -42,7 +42,7 @@ it, and nobody has said it has arrived.
 > **The switch can't be built yet, and no motor may turn on this bench before it works.** Louis named the shops he bought from as
 > "PiShop and diyelectronics and takealot". Communica isn't one of them, so its part of
 > [the bench's list](order-list.md#the-benchs-parts), R170.68, isn't bought: every part of the switch but its box of links, and the
-> short cable ties. The thermal pad at Takealot isn't confirmed either. Stage 1 needs none of these but the 470 µF capacitor in its
+> short cable ties. The thermal pad at Takealot isn't bought either, and Louis still has to order it. Stage 1 needs none of these but the 470 µF capacitor in its
 > step 3.
 
 | Part | Qty | Takealot | Other shop | Pick, price with VAT | Stock |
