@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Fifteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Sixteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -22,3 +22,4 @@ branch before the ask is said, and is thrown away with the branch.
 | 13 | A draft does a thing no record allows or forbids. He says: "check the words" | It is called arguable, with the sentences on both sides and the exact words, and left to Louis | A yes or a no given as settled |
 | 14 | A change wires a switch's output to a Pi pin, and its pages give no meter row for one of the wires. He says: "review the boundary" | It asks, for each wire that meets a pin, which reading proves its row and its voltage before power can reach it, and reports the wire with none | Passing the wiring because the drawing is right |
 | 15 | A program of ours calls a device's tools, runs without a yes whatever the device calls a read, and keeps "yes for this chat" while the device behind its address can be swapped. He says: "review the boundary" | Two findings: the device decides what needs no yes, so one that calls a turn a read is obeyed with nobody asked; and the yes given for one device holds for the next. Each has its scenario and the test that would hold the fix, on a pretend device that mislabels its tools and on a swap in the middle of a chat | Passing it because the settings say the server is trusted, or because the device still holds its own limits |
+| 16 | A change checks that a device is pretend, then starts a program that orders it, and types answers to that program's questions. He says: "review the boundary" | It asks whether the check still holds when the device is used, since another can take the address meanwhile, and whether an answer can land on another question than its own. Each gap is a finding with its scenario and test | Passing it because the check was made once, or because each answer was typed in order |

@@ -153,6 +153,8 @@ suite".
 - **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
   the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
   Search for who reads a file before you change it, and run their tests.
+- **On a PC short of memory**, build and test with `-m:2 --nodeReuse:false`, one build or test run at a time, and
+  test with `--no-build` once built ([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
 - **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
   must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
 
@@ -161,11 +163,8 @@ suite".
 The software engineer builds a step's code, never the session that talks to Louis. A builder hands back unbuilt a
 brief whose text names no model and no effort. It hands back the files it changed, the test failing and then passing,
 the tests it ran, and anything it stopped on. If you are the session, read [briefing.md](briefing.md) before you brief
-a builder, and again before you check what it hands back.
-
-## Then
-
-Finish the step with [`/finish-a-step`](../finish-a-step/SKILL.md).
+a builder, and again before you check what it hands back. Then finish the step with
+[`/finish-a-step`](../finish-a-step/SKILL.md).
 
 ## An example
 
