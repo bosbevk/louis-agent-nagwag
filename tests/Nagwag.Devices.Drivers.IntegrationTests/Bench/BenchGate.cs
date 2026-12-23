@@ -16,12 +16,12 @@ public sealed class BenchGate
     /// <summary>The variable that holds the bench board's mark.</summary>
     private const string MarkVariable = "Composition__BenchBoard";
 
-    /// <summary>The parts a case may drive, each with the exception that covers it.</summary>
-    private static readonly Dictionary<BenchPart, BenchAllowance> AllowedParts = new()
-    {
-        [BenchPart.Camera] = BenchAllowance.RealCamera,
-        [BenchPart.Presence] = BenchAllowance.PirAndRadar
-    };
+    /// <summary>The parts a case may drive, each with the exception that covers it and any proof it asks for.</summary>
+    private static readonly AllowedPart[] AllowedParts =
+    [
+        new AllowedPart(BenchPart.Camera, BenchAllowance.RealCamera, []),
+        new AllowedPart(BenchPart.Presence, BenchAllowance.PirAndRadar, [])
+    ];
 
     private readonly Func<string, string?> _readVariable;
     private readonly Func<string?, bool> _namesThisBoard;
@@ -54,7 +54,7 @@ public sealed class BenchGate
             return false;
         }
 
-        if (!AllowedParts.ContainsKey(part))
+        if (!AllowedParts.Any(allowed => allowed.Part == part))
         {
             shutBecause = "no record 0004 exception covers it";
             return false;

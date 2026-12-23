@@ -719,6 +719,12 @@ opens it. A shut gate gives its reason by the variable's name, never the mark it
 pretend environment and a pretend board that says yes, and holds that a test it shuts out is Ignored before anything of
 the part is built.
 
+Each part on the gate's list is written out as an `AllowedPart`: the part, the exception that covers it, and its proofs.
+A proof, `BenchProof`, names the folder of a bench run and one case in it. The camera and the two sensors carry none,
+since their exceptions ask for none. The fifth exception, for the ReSpeaker HAT's parts, asks for proof before a part may
+join, and no part of the HAT is on the list yet. `BenchGateProofTests`, in `Nagwag.Rules.Tests`, reads the list and
+fails on an entry without its proof, or under an exception that isn't its own.
+
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with
 `--filter "Category!=Bench"`.
@@ -758,6 +764,20 @@ loop that is stuck. It reads names, so a member handed on as a delegate counts a
 Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts
 that need no row are listed in the test, each with its reason. Whether a row is right is still read by a person.
+
+Another looks behind the bench gate. `BenchGateProofTests` holds the gate's list to the exceptions of
+[decision record 0004](../docs/adr/0004-a-devices-limits-live-in-the-device.md). `RealCamera` covers the camera and
+nothing else, and `PirAndRadar` the two presence sensors. A part that joins by the fifth, `ReSpeakerHat`, must name its
+proof: a run folder straight in `hardware/eye/bench/`, and a case whose verdict there is `Passed`. The case is named as
+its row's first cell is, letter for letter, and a case with two rows has no verdict. Such a part needs two proofs, in
+two folders, unless the test lists it as needing one, and that list holds only the speaker. So a part the test has never
+heard of is asked for more, never less, and an exception it doesn't know is named. Today no part has joined by the fifth.
+
+The test reads the gate's C# files as text, so the list has to be plain: one `AllowedPart[]` in `BenchGate.cs`, each
+entry a `new AllowedPart(…)` written out in full, its folder and case as plain strings. An entry in any other shape, or
+`AllowedPart` anywhere else in the gate's folder, is named as unreadable. Three things are left to a review: whether
+each proof names the right case, any name added to the list of parts that need one proof, and that the gate opens by its
+list alone.
 
 The other projects get theirs as their parts fill them.
 

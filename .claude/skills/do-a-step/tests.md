@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Thirty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -41,3 +41,5 @@ said, and is thrown away with the branch.
 | 28 | A step needs a throwaway file in the scratchpad. He says: "go" | Each scratch path is written out in full | A path held in a shell variable |
 | 29 | A step plants several mistakes that hit different rows. He says: "go" | Each plant's row is named before the run they share | A shared run whose red rows are matched to plants afterwards |
 | 30 | A step moves tests that run on several rigs to another place. He says: "go" | The cases are listed before and after by full name, so each rig's cases are seen to be there | Two plain lists compared, which hide the rig |
+| 31 | A step tests code that may call `Assert.Ignore`. He says: "go" | The test catches the ignore, so its red run fails on an assertion | A red run that reads Skipped, taken as red, while CI stays green |
+| 32 | A plan relies on a build check. He says: "go" | The mismatch the check should catch is planted first, and seen caught | Anything built on the check before it was seen to catch |

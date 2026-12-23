@@ -11,6 +11,9 @@ internal static class BenchEvidenceRules
     /// <summary>The exact first line of a run's measurements.csv.</summary>
     public const string MeasurementsHeader = "case_id,repeat,utc,instrument,unit,expected,observed,deviation,verdict";
 
+    /// <summary>The verdict of a case that met its acceptance.</summary>
+    public const string Passed = "Passed";
+
     private const string ReadmeName = "README.md";
     private const string TwinName = "twin-differences.md";
     private const string MeasurementsName = "measurements.csv";
@@ -18,7 +21,7 @@ internal static class BenchEvidenceRules
     private const int UtcColumn = 2;
 
     private static readonly string[] Headings = ["Unit", "Instruments", "Cases", "Not measured"];
-    private static readonly string[] Verdicts = ["Passed", "Failed", "Inconclusive", "Not run"];
+    private static readonly string[] Verdicts = [Passed, "Failed", "Inconclusive", "Not run"];
     private static readonly string[] Allowed = [".jpg", ".png", ".csv", ".log", ".txt", ".gz", ".md", ".json"];
     private static readonly string[] Audio = [".wav", ".mp3", ".flac", ".opus", ".m4a"];
     private static readonly string[] Media = [".jpg", ".png", ".csv", ".log", ".txt", ".gz", ".json"];
@@ -36,6 +39,23 @@ internal static class BenchEvidenceRules
             .SelectMany(run => CheckRun(root, run))
             .Order(StringComparer.Ordinal)
             .ToList();
+    }
+
+    /// <summary>
+    /// What a run's Cases table says of one case, named as its row's first cell is, letter for letter. A case with no
+    /// row, or with more than one, has no verdict.
+    /// </summary>
+    internal static string? VerdictOf(string run, string caseId)
+    {
+        string readme = Path.Combine(run, ReadmeName);
+        if (!File.Exists(readme)) return null;
+
+        var rows = CaseRows(File.ReadAllLines(readme));
+        if (rows.Count == 0) return null;
+
+        int verdict = Array.IndexOf(rows[0], "Verdict");
+        var named = rows.Skip(1).Where(row => row[0] == caseId).ToList();
+        return verdict >= 0 && named is [var only] && only.Length > verdict ? only[verdict] : null;
     }
 
     /// <summary>All the defects of one run folder.</summary>
@@ -116,7 +136,7 @@ internal static class BenchEvidenceRules
         {
             string said = row[verdict];
             if (!Verdicts.Contains(said)) yield return $"{at}: case {row[0]} verdict '{said}' is not one of the four";
-            if (said != "Passed") continue;
+            if (said != Passed) continue;
 
             var named = References(row[evidence], Allowed).ToList();
             if (named.Count == 0) yield return $"{at}: case {row[0]} is Passed with no evidence file";

@@ -167,6 +167,9 @@ No test can hold every rule. The rules left to judgement, which every review che
   `IReportsHealth`, worked out and never listed.
 - **The head's motors stay with its loop.** In `src/` only a file in the drivers' `Motors/Loop/` calls the pulse port
   or the heartbeat's, so it alone keeps pulses and edges. `PulseWritersTests` holds it.
+- **The bench gate's list is held to decision record 0004** by `BenchGateProofTests`: a part joining by the fifth
+  exception, the ReSpeaker HAT, names two Passed bench runs, the speaker one, and every other exception covers only its
+  own part.
 - **The bench's command line reaches the device service only through the contract.** Of our projects it references
   that one alone, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
   inside its project, and only `Nagwag.Bench.Cli` names a user secrets store (`BuildFileAllowListTests`).

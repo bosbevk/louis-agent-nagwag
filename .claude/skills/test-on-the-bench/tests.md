@@ -35,6 +35,7 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A run tests a program on the Pi | Say how it was started, what else could change its settings, and what proves what really ran | take the intended settings as what ran |
 | A run folder with its logs is ready to commit | See with `git add --dry-run` that git takes every file, and that no file holds a key, an address or a serial number | take a green check on the laptop as proof that git has the files |
 | The log is full of failures and one board serial number | Put `[removed]` where the number was, say so in the README, and filter on the Pi with `hide` before the copy, after its proof line prints 1 | drop a line, copy anything when the proof doesn't print 1, or push before the rule tests have read the run folder |
+| A run's case table is written | Put only the case's id in the *Case* cell, once in the table | add words to the cell, repeat an id, or rewrite a run already committed |
 | A bench run on a part is recorded | Update that part's row in the Eye's parts page | leave the page at the old state |
 | A script must stop a program when a test ends badly | Try the stop on a stand-in that ignores it, and see the trial fail without its mend | try it only on something that ends at once |
 | A script excuses a word in the log after a fault it planned | Match the whole word where it stands, and try a worse fault that carries the word too | excuse every line that holds it |

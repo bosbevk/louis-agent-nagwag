@@ -8,5 +8,11 @@ public enum BenchAllowance
     RealCamera,
 
     /// <summary>The second exception: the PIR and the radar.</summary>
-    PirAndRadar
+    PirAndRadar,
+
+    /// <summary>
+    /// The fifth exception: the ReSpeaker HAT's speaker, LEDs, button and microphones, each only once its proof is
+    /// committed.
+    /// </summary>
+    ReSpeakerHat
 }

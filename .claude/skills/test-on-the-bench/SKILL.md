@@ -126,7 +126,8 @@ A run folder holds:
   per acceptance case: id, stimulus, expected, observed, evidence file, and a verdict that is exactly `Passed`,
   `Failed`, `Inconclusive` or `Not run`. A row says `Passed` only with an observation and an evidence file, and a
   case that was only simulated says `Not run` and names the twin test. *Not measured* says what was not measured and
-  which revision must be retested.
+  which revision must be retested. The *Case* cell holds only the case's id, once in the table, since the bench gate's
+  proof is matched on it letter for letter. Runs already committed stay as they are.
 - `measurements.csv` (optional), one row per reading: `case_id,repeat,utc,instrument,unit,expected,observed,deviation,verdict`.
   Times are UTC with `Z`, and an unknown reading is left empty, never 0.
 - `twin-differences.md`, always present, one row per difference from the pretend twin: case, twin, device,
