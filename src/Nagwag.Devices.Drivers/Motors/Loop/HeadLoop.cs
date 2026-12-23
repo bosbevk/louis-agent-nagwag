@@ -199,10 +199,12 @@ internal sealed class HeadLoop
         // In every such pass, not only the first: a head that stands nobody knows where must never be driven. Health's
         // first reason can't decide it, since a lockout is said first and leaves the other motor its hold.
         var lost = _state.LostPosition;
+        bool isStopped = _state.IsStopped;
         if (lost is not null || !_state.Pulses.AreBothKnown) _pulses.StopBoth();
 
-        // The caller hears of it only now, with both motors told to stop.
-        if (lost is not null) _turn?.Fail(lost);
+        // The caller hears of it only now, with both motors told to stop. On a head that was stopped it hears the stop
+        // instead, once the loop has ended.
+        if (lost is not null && !isStopped) _turn?.Fail(lost);
     }
 
     /// <summary>

@@ -128,6 +128,35 @@ public sealed class SupplyCheckTests
     }
 
     /// <summary>
+    /// A look that hangs until the switch has opened fails no good switch, though it began sooner than any may open.
+    /// The time in the note is then a little long, and never short.
+    /// </summary>
+    [Test]
+    public async Task ASlowLook_RefusesNoGoodSwitch()
+    {
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
+        await _rig.FirstPassAsync();
+        await _rig.PassAsync(5);
+
+        // It begins 0.3 s after the last edge, and comes back 0.65 s after it.
+        int ended = _rig.Driver.PassesEnded;
+        _hung = _rig.Switch.HangLook();
+        _rig.Clock.Advance(Limits.LoopPeriod);
+        await _hung.Reached.WaitAsync(HeadRig.Patience);
+        _rig.Clock.Advance(TimeSpan.FromMilliseconds(350));
+        _hung.LetGo();
+
+        // That pass, and the one that came due meanwhile, before the clock moves on.
+        Assert.That(() => _rig.Driver.PassesEnded,
+            Is.EqualTo(ended + 2).After(HeadRig.Patience.Seconds).Seconds.PollEvery(1).MilliSeconds);
+
+        var reason = await _rig.FinishAsync(start);
+        var note = _rig.Journal.WaitForStarts(1).Single();
+        Assert.That((note.Finding, note.SwitchOpenedAfter, reason),
+            Is.EqualTo((HeadFinding.StartPassed, (TimeSpan?)TimeSpan.FromMilliseconds(650), (PartReason?)null)));
+    }
+
+    /// <summary>
     /// A switch that opens sooner than the shortest hold fails its check, since it might open between two edges, and
     /// the note still has its time. One that holds exactly that long passes.
     /// </summary>

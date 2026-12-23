@@ -54,8 +54,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         {
             if (FirstFault is not { } fault) return PartHealth.Ok(DevicePart.HeadPosition);
 
-            // The losses are asked and not the loop's own question, so a stopped head says its loss too.
-            bool isLossHidden = fault.Reason is not PartReason.PositionLost && _losses.All is not [];
+            bool isLossHidden = fault.Reason is not PartReason.PositionLost && IsPositionLost;
             return new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, fault.Reason,
                 isLossHidden ? PartReason.PositionLost : null);
         }
@@ -140,19 +139,19 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     }
 
     /// <summary>
-    /// Why nobody knows where a head that still runs stands, whatever else is held against it, or none when somebody
-    /// does. Health may name something worse first.
+    /// Why nobody knows where the head stands, whatever else is held against it, the driver's stop too, or none when
+    /// somebody does. Health may name something worse first.
     /// </summary>
     public HeadFault? LostPosition
     {
         get
         {
             lock (_gate)
-                return _stopped ? null : _losses.All.FirstOrDefault();
+                return _losses.All.FirstOrDefault();
         }
     }
 
-    /// <summary>Whether nobody knows where a head that still runs stands.</summary>
+    /// <summary>Whether nobody knows where the head stands, also once the driver was stopped.</summary>
     public bool IsPositionLost => LostPosition is not null;
 
     /// <summary>Whether the driver was stopped, which its health alone can't tell from a lockout.</summary>

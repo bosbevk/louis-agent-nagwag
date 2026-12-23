@@ -129,6 +129,31 @@ public sealed class HeadTurnLookTests
         Assert.That((ending.Failure as PartFailedException)?.Reason, Is.EqualTo(ending.Note.Reason));
     }
 
+    /// <summary>
+    /// A head that is lost just as it is stopped doesn't land its turn either, though it stands right on its aim. That
+    /// turn ends as the stop, while one on a stopped head that isn't lost still lands.
+    /// </summary>
+    [Test]
+    public async Task AHeadLostAsItIsStopped_EndsItsTurnAsTheStop([Values] bool isLost)
+    {
+        var turn = TurnOf(CancellationToken.None);
+        turn.Look();
+        turn.Carry();
+        for (int pass = 0; pass <= HeadRig.PassesToSettle; pass++) Read(30, 10);
+        Assert.That(_run.Settled, Is.Not.Null, "it stands steady");
+
+        if (isLost) _state.LosePosition();
+        _state.MarkStopped();
+        turn.Look();
+        turn.Carry();
+        Assert.That(turn.HasEnded, Is.EqualTo(!isLost), "by its last reading");
+
+        turn.CutShortForTheStop(new CancellationToken(true));
+        var ending = await turn.End;
+        Assert.That(ending.Note.Finding, Is.EqualTo(isLost ? HeadFinding.TurnStopped : HeadFinding.TurnLanded));
+        Assert.That(ending.Failure, isLost ? Is.InstanceOf<OperationCanceledException>() : Is.Null);
+    }
+
     /// <summary>A turn from home to pan 30 and tilt 10, which this token gives up on.</summary>
     private HeadTurn TurnOf(CancellationToken givenUp) =>
         new(new AimAngles(30, 10), givenUp, _run, _pulses, _state, Limits, _clock);

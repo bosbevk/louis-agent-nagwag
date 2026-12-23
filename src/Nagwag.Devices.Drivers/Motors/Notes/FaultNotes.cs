@@ -3,8 +3,8 @@ using Nagwag.Devices.Contract.Health;
 namespace Nagwag.Devices.Drivers.Motors.Notes;
 
 /// <summary>
-/// Notes each fault of the head once: in a hold at once, and in a start or a turn right after that one's own note. One
-/// that such a note has told is not noted again until the next turn begins.
+/// Notes each fault of the head once: in a hold at once, and in a start or a turn after that one's own note. One that
+/// such a note has told is not noted again until the next turn begins.
 /// </summary>
 internal sealed class FaultNotes(HeadNotes notes)
 {

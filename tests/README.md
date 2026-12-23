@@ -653,13 +653,14 @@ between two passes.
 
 The notes have tests of their own. `HeadNotesTests` holds that every turn leaves one note of how it ended, whatever the
 journal does with it, and `HeadStartNotesTests` the same of the head's start, with a code of its own for each way the
-switch in the motors' supply can fail its check. Both hold that a fault such a note leaves out is noted right behind it,
+switch in the motors' supply can fail its check. Both hold that a fault such a note leaves out is noted after it,
 even while the stop it led to hangs. `HeadHoldNotesTests` holds that a fault found while the head only holds
 is noted once, with its motor and its time, and before the stop it leads to, and `HeadNotesQueueTests` that a journal that
 is too slow loses the newest notes and holds up nobody.
 
 Then comes that switch. `SupplyCheckTests` holds that no motor gets a pulse, and no angle counts, before it has closed,
 opened and closed again, that one false look never passes for the opening, and that a start always ends.
+`SupplyProofTests` holds that a pause right after a look that saw the power never makes a good switch look stuck.
 `SupplyLossTests` holds that power that goes while the head runs lets go of both motors at once, that nothing turns when it
 comes back, and that a switch that no longer closes or opens in its time is a fault that stays. `HeartbeatTests` holds
 that each whole pass makes one edge for the switch, after all it tells the motors, also while the journal hangs, that none

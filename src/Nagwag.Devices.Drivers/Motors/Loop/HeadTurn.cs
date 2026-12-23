@@ -81,7 +81,7 @@ internal sealed class HeadTurn(
     public void Carry()
     {
         // This pass has found that nobody knows where the head stands, so its reading must not end the turn. The loop
-        // fails it once both motors were told to stop.
+        // fails it once both motors were told to stop, or the head's stop ends it.
         if (state.IsPositionLost) return;
 
         switch (_reached, run.Settled)

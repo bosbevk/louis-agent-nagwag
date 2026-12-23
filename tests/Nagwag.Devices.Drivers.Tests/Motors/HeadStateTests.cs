@@ -64,27 +64,23 @@ public sealed class HeadStateTests
 
     /// <summary>
     /// A head that is lost says so in its health, as the reason or beside a worse one, a stopped one too. The loop is
-    /// told the same but for a stopped head, since nothing waits for its position any more.
+    /// told the same, whatever else is held against the head.
     /// </summary>
     [Test]
     public void ALostPosition_IsKnown_UnderAnyWorseFault()
     {
-        Action<HeadState>[] worse = [LockedOut, FailedCall, FailedSupply];
+        Action<HeadState>[] worse = [Stopped, LockedOut, FailedCall, FailedSupply];
 
         Assert.Multiple(() =>
         {
             Assert.That(After(Lost).IsPositionLost, Is.True, "alone");
             Assert.That(After(Lost, Settled).IsPositionLost, Is.False, "found again");
-            Assert.That(After(Lost, Stopped).IsPositionLost, Is.False, "stopped");
             foreach (var happening in worse)
             {
-                Assert.That(After(happening).IsPositionLost, Is.False, $"{happening.Method.Name} alone");
-                Assert.That(After(Lost, happening).IsPositionLost, Is.True, $"with {happening.Method.Name}");
-            }
-
-            foreach (var happening in worse.Append(Stopped))
-            {
                 string name = happening.Method.Name;
+                Assert.That(After(happening).IsPositionLost, Is.False, $"{name} alone");
+                Assert.That(After(Lost, happening).IsPositionLost, Is.True, $"with {name}");
+
                 var alone = After(happening).CheckPosition();
                 Assert.That(alone.Beside, Is.Null, $"beside {name} alone");
                 Assert.That(After(Lost, happening).CheckPosition(), Is.EqualTo(WithTheLoss(alone)), $"beside {name}");

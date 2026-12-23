@@ -102,6 +102,31 @@ public sealed class HeadPauseTests
     }
 
     /// <summary>
+    /// A head that is marked as stopped during such a pause lets go of both motors before that pass's edge too. The
+    /// turn's caller hears that the head was stopped, and not that its position was lost.
+    /// </summary>
+    [Test]
+    public async Task APauseAsTheHeadIsStopped_StopsBothPulsesBeforeTheEdge()
+    {
+        var pulsesAtEachEdge = new List<(PulseState Pan, PulseState Tilt)>();
+        KeepTheStopsAtEachEdge(() => pulsesAtEachEdge.Add(_rig.Pulses));
+        _hung = _rig.Tilt.HangWrite();
+        var turn = _rig.AimAsync(30, 10);
+        var pass = _rig.PassAsync(1);
+        await _hung.Reached.WaitAsync(HeadRig.Patience);
+
+        _rig.Driver.State.MarkStopped();
+        _rig.Clock.Advance(Pause);
+        _hung.LetGo();
+        await pass;
+        await _rig.Driver.StopAsync(CancellationToken.None).WaitAsync(HeadRig.Patience);
+
+        Assert.That(_stopsAtEachEdge[0], Is.EqualTo((2, 2)), "at that pass's edge");
+        Assert.That(pulsesAtEachEdge[0], Is.EqualTo((PulseState.Off, PulseState.Off)), "at that pass's edge");
+        Assert.That(() => turn.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
+    }
+
+    /// <summary>
     /// A caller who gives up during the pause gets no hold after it, since a hold is a pulse too: the head sends no
     /// motor anything, and lets both go.
     /// </summary>

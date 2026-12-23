@@ -168,16 +168,17 @@ internal sealed class SupplyProof(
             return sinceTheEdge >= limits.SupplyOpenTime ? HeadFinding.StartPowerStayedOn : null;
         }
 
-        // One look may be wrong, so the next one must see it too.
+        // One look may be wrong, so the next one must see it too. This time is taken after the look, since the power
+        // may have gone while a slow one lasted.
         if (_goneAfter is not { } openedAfter)
         {
-            _goneAfter = sinceTheEdge;
+            _goneAfter = clock.GetElapsedTime(lastEdgeAt);
             return null;
         }
 
         _check = _check with { OpenedAfter = openedAfter };
 
-        // A look sees the power go late and never early, so a good switch is never refused for it.
+        // This time can read too long and never too short, so a slow look refuses no good switch.
         if (openedAfter < limits.ShortestSwitchHold) return HeadFinding.StartPowerWentTooSoon;
 
         _stagesFirstEdgeAt = null;
