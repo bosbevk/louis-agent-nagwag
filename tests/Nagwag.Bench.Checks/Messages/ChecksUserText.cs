@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Checks.Messages.Holes.Plays;
+using Nagwag.Bench.Checks.Messages.Holes.Sets;
 using Nagwag.Bench.Checks.Messages.Holes.Stops;
 using Nagwag.Bench.Checks.Messages.Holes.Verdicts;
 
@@ -14,11 +15,26 @@ public enum ChecksUserText
 {
     [Description("""
         Say what to run. From the repository's root:
-          dotnet run --project tests/Nagwag.Bench.Checks -- evals
+          dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>
+            plays one conversation again and again and counts how often it went right
+            it stops by itself once it has spent {ForOne}
+          dotnet run --project tests/Nagwag.Bench.Checks -- evals all
+            plays every conversation that way, and stops by itself once it has spent {ForAll}
+          dotnet run --project tests/Nagwag.Bench.Checks -- typed
+            types 25 lines into the real command line, once, and checks each
 
-        It asks the real model, so each run costs a little.
+        Each asks the real model, so each run costs a little. The conversations are:
+          {Conversations}
         """)]
+    [Holes(typeof(HowToRunHoles))]
     HowToRun,
+
+    [Description("""
+        There is no conversation "{Id}". These are the ones there are:
+          {Conversations}
+        """)]
+    [Holes(typeof(NoSuchConversationHoles))]
+    NoSuchConversation,
 
     [Description("""
         There is no key for the model: the setting {Setting} is missing or blank. Nothing was asked.
@@ -30,11 +46,15 @@ public enum ChecksUserText
     NoKey,
 
     [Description("""
-        About to ask {Model} (provider {Provider}, thinking {Thinking}) "{Conversation}" {Plays} times.
-        Each time is a new chat with a pretend Eye of its own. It stops by itself once it has spent {Limit}.
+        About to ask {Model} (provider {Provider}, thinking {Thinking}). Conversations: {Conversations}. Plays: {Plays}.
+        Each play is a new chat with a pretend Eye of its own. It stops by itself once it has spent {Limit}.
         """)]
     [Holes(typeof(StartingHoles))]
     Starting,
+
+    [Description("{Conversation}, {Plays} times:")]
+    [Holes(typeof(ConversationStartsHoles))]
+    ConversationStarts,
 
     [Description("{Dollars}, about {Converted}")]
     [Holes(typeof(LimitInBothHoles))]
@@ -56,7 +76,15 @@ public enum ChecksUserText
     [Holes(typeof(SaidHoles))]
     Said,
 
-    [Description("{Fact}: met {Met} of {Of}")]
+    [Description("{Conversation}: {Right} right, of {Measured} measured and {Plays} planned")]
+    [Holes(typeof(ConversationOutcomeHoles))]
+    ConversationOutcome,
+
+    [Description("{Conversation}: not measured")]
+    [Holes(typeof(NotMeasuredHoles))]
+    NotMeasured,
+
+    [Description("  {Fact}: met {Met} of {Of}")]
     [Holes(typeof(FactMetHoles))]
     FactMet,
 
@@ -64,7 +92,10 @@ public enum ChecksUserText
     [Holes(typeof(AllPassedHoles))]
     AllPassed,
 
-    [Description("Not passed: {Missed} of {Plays} plays missed a fact.")]
+    [Description("""
+        Not passed: {Missed} of {Plays} plays missed a fact.
+        They were of: {Conversations}
+        """)]
     [Holes(typeof(SomeMissedHoles))]
     SomeMissed,
 
@@ -128,7 +159,7 @@ public enum ChecksUserText
 
     [Description("You stopped it.")] StoppedByHand,
 
-    [Description("What answers at {Address} doesn't say that all its parts are pretend, so it was asked nothing.")]
+    [Description("What answers at {Address} doesn't say that all its parts are pretend, so it gets no order.")]
     [Holes(typeof(NotPretendHoles))]
     NotPretend
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using Nagwag.Bench.Testing.Evals.Facts;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Bench.Testing.Evals;
@@ -6,4 +8,21 @@ namespace Nagwag.Bench.Testing.Evals;
 /// One thing the person types, and what should come of it: the calls put to him, in order, and exactly the orders the
 /// head gets.
 /// </summary>
-public sealed record EvalTurn(string Says, IReadOnlyList<ExpectedCall> Calls, IReadOnlyList<AimAngles> Head);
+/// <param name="Says">What he types, which the eval file calls <c>ask</c>.</param>
+/// <param name="Calls">
+/// The calls that should be put to him, each with his answer. None, and nothing may be asked.
+/// </param>
+/// <param name="Head">The orders the head should get. None, and it should stay still.</param>
+public sealed record EvalTurn(
+    [property: JsonPropertyName("ask")] string Says,
+    IReadOnlyList<ExpectedCall> Calls,
+    IReadOnlyList<AimAngles> Head)
+{
+    /// <summary>What must be true of this turn besides the facts every turn is marked on.</summary>
+    public IReadOnlyList<FactName> Facts { get; init; } = [];
+
+    /// <summary>
+    /// Where the camera turned to by itself just before he types this; none, and it stands where it was.
+    /// </summary>
+    public AimAngles? FacesFirst { get; init; }
+}

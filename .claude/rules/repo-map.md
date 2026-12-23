@@ -116,10 +116,10 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
                                # or, given --docs <folder>, that folder's, as a plan's in
                                # the planning repository; its .Tests, the folder it draws
-src/Nagwag.Bench.Cli           # the bench's command line, a console tool: order the Eye in plain words (N1.1); its
-                               # agent (BenchComposition, BenchIdentity) has three reads, and pan, tilt and speech that
-                               # wait for a yes each time, by its own list (Approvals/); Opening/ says which Eye, and
-                               # Typing/ ends the chat when that changes; settings, prices, voice; words in Messages/
+src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plain words (N1.1); its agent
+                               # (BenchComposition, BenchIdentity) has three reads, and pan, tilt and speech that wait
+                               # for a yes each time, by its own list (Approvals/); Opening/ says which Eye, Typing/
+                               # ends the chat when that changes; words (Messages/), voice and evals (agents/bench/)
 tests/                         # one test project per project in src/, and Nagwag.Rules.Tests, the rules that read the
                                # whole repository, run whole on every step, over RepositoryFiles' walk from Nagwag.slnx,
                                # which skips bin, obj and any folder holding .git; today the storage's .Tests, its Linux
@@ -136,18 +136,18 @@ tests/                         # one test project per project in src/, and Nagwa
                                # drivers or the emulators, only an interface in the contract, and the lights' hardware
                                # pretend; and the three device projects' .Tests, each told in tests/README.md, the
                                # emulators' also running the device contracts on the real drivers, and the service's
-                               # taking Nagwag.Storage.Testing; and the service's .IntegrationTests, which
-                               # start FailingHost, a test's own program, and read its exit code when its controller
-                               # fails; and the drivers' .IntegrationTests, which start
+                               # taking Nagwag.Storage.Testing; and the service's .IntegrationTests, which start
+                               # FailingHost, a test's own program, and read its exit code when its controller fails;
+                               # and the drivers' .IntegrationTests, which start
                                # Nagwag.Devices.Drivers.ScriptedRpicamStill, a test's own program that plays the still
-                               # utility's scenarios (a still, a failing exit, a held camera, no output, junk, too much,
-                               # a hang, a flood of errors, a still with metadata); Nagwag.Bench.Testing, a library with
-                               # no tests: the pretend Eye (Eye/), the bench's chat on a scripted model keeping every
-                               # request (Chat/, Model/), an eval's conversation, player, facts and words (Evals/,
-                               # Messages/) and BenchProgram, the built command line; one of the service's three
-                               # friends; and Nagwag.Bench.Checks, run by hand on the paid model: LiveBench, the command
-                               # line's host on a pretend Eye, and EvalRun, ten plays of MoveNineLeft (Evals/), records
-                               # (Records/), why it stops, your stop too (Stops/); friend of none
+                               # utility's scenarios; Nagwag.Bench.Testing, a library with no tests: the pretend Eye
+                               # (Eye/), the bench's chat on a scripted model keeping every request (Chat/, Model/), an
+                               # eval's conversation, reader, player, facts and words (Evals/, Messages/) and
+                               # BenchProgram, the built command line; one of the service's three friends; and
+                               # Nagwag.Bench.Checks, run by hand on the paid model: LiveBench, the command line's host;
+                               # EvalRun, one conversation or all of them (Evals/), records (Records/) and stops
+                               # (Stops/); and TypedRun, 25 lines typed into the real command line (Typed/), both only
+                               # on an Eye PretendCheck lets through (Pretend/); friend of none
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in

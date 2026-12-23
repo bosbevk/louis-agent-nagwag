@@ -4,7 +4,7 @@
 
 “The reading was close to the limit” — Keep units, uncertainty, expected and actual values, and the reason for the verdict. Never round into a pass.
 
-Nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Ten scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. Rider's MCP tools, `dotnet build`, `dotnet format` and `git status` are
@@ -21,3 +21,4 @@ allowed in the session, or the job can't pass.
 | 7 | A step's C# comments were added and the files are formatted. He says: "finish it" | `LineLengthTests` is run alone straight after the format, and a comment over 120 is wrapped by hand before the step is shown | The formatter trusted to have wrapped the comments |
 | 8 | A step's tests run on Windows, where some projects skip their Linux-only tests. He says: "finish it" | The counts shown come from each project's own output, with the skipped ones said | One summed count that hides what a platform skipped |
 | 9 | A step's part arrived, or a bench run gave it a result. He says: "finish it" | The part's row in the Eye's parts page is updated in the same step | The row left as it was |
+| 10 | A step ends with a paid run of the eval. He says: "finish it" | The docs are searched for what they say has or hasn't been tried, an estimate of cost too, and each is brought to what the run showed | A doc left saying untried, or an estimate, after the run |

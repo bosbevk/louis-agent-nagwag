@@ -12,7 +12,7 @@ using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
 /// <summary>
-/// The evals' program as a real process, started from a folder that has nothing to do with it. Whatever is missing, it
+/// The checks' program as a real process, started from a folder that has nothing to do with it. Whatever is missing, it
 /// ends by itself with the exit code of a run that proved nothing and says why in plain words. No model is asked and no
 /// key of anyone's is used.
 /// </summary>
@@ -20,8 +20,14 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 [NonParallelizable]
 public class ChecksStartTests
 {
-    /// <summary>What a person adds to have the evals run.</summary>
-    private const string Evals = "evals";
+    /// <summary>What a person adds to have one conversation played.</summary>
+    private const string Evals = "evals move-9-degrees-left";
+
+    /// <summary>What a person adds to have them all played.</summary>
+    private const string AllEvals = "evals all";
+
+    /// <summary>What a person adds to have the lines typed into the real command line.</summary>
+    private const string Typed = "typed";
 
     /// <summary>The exit code of a run that is no pass and no fail.</summary>
     private const int Unfinished = 2;
@@ -29,41 +35,69 @@ public class ChecksStartTests
     /// <summary>How long the program may take to start an Eye, find the model gone and end.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
 
-    /// <summary>Started with nothing after its name, it says what to type and that it costs money.</summary>
-    [Test]
-    public async Task WithNothingAsked_ItSaysHowToRunIt()
+    /// <summary>
+    /// Started with nothing after its name, or without saying which conversation, it asks no model: it says what to
+    /// type, what each may cost, and which conversations there are.
+    /// </summary>
+    [TestCase("")]
+    [TestCase("evals")]
+    public async Task WithTooLittleAsked_ItSaysHowToRunIt(string asked)
     {
-        using var settings = new PersonsSettings([]);
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
 
-        var written = await RunToItsEndAsync(settings);
+        var written = await RunToItsEndAsync(settings, asked);
 
-        Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- evals"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>"));
+            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- evals all"));
+            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- typed"));
+            Assert.That(written, Does.Contain("spent $0.02").And.Contain("spent $0.10"));
+            Assert.That(written, Does.Contain("costs a little"));
+            Assert.That(written, Does.Contain("  move-9-degrees-left").And.Contain("  notice-with-the-radar-down"));
+            Assert.That(written, Does.Not.Contain("About to"));
+        });
+    }
+
+    /// <summary>An id that isn't in the file plays nothing, and the person reads the ones that are.</summary>
+    [Test]
+    public async Task WithAnUnknownConversation_ItNamesTheOnesThereAre()
+    {
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
+
+        var written = await RunToItsEndAsync(settings, "evals move-9-degrees-right");
+
+        Assert.That(written, Does.Contain("There is no conversation \"move-9-degrees-right\"."));
+        Assert.That(written, Does.Contain("  move-9-degrees-left").And.Not.Contain("About to"));
     }
 
     /// <summary>With no key it names the setting that should hold one, and starts no Eye.</summary>
-    [Test]
-    public async Task WithNoKey_ItNamesTheSetting()
+    [TestCase(Evals)]
+    [TestCase(AllEvals)]
+    [TestCase(Typed)]
+    public async Task WithNoKey_ItNamesTheSetting(string asked)
     {
         using var settings = Kept((PersonsSettings.KeySetting, " "));
 
-        var written = await RunToItsEndAsync(settings, Evals);
+        var written = await RunToItsEndAsync(settings, asked);
 
         Assert.That(written, Does.Contain($"the setting {PersonsSettings.KeySetting} is missing or blank."));
-        Assert.That(written, Does.Not.Contain("About to ask"));
+        Assert.That(written, Does.Not.Contain("About to"));
     }
 
     /// <summary>
     /// When something else has the Eye's port, such as a tunnel to the bench, it says so, and never says a word to
     /// whatever is there.
     /// </summary>
-    [Test]
-    public async Task WithThePortTaken_ItStops_AndOrdersNothing()
+    [TestCase(Evals)]
+    [TestCase(Typed)]
+    public async Task WithThePortTaken_ItStops_AndOrdersNothing(string asked)
     {
         using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
         using var taken = new TcpListener(IPAddress.Loopback, 5100);
         taken.Start();
 
-        var written = await RunToItsEndAsync(settings, Evals);
+        var written = await RunToItsEndAsync(settings, asked);
 
         Assert.Multiple(() =>
         {
@@ -96,6 +130,29 @@ public class ChecksStartTests
     }
 
     /// <summary>
+    /// Asked for all of them with no model there, it stops at the first, and says of every other that it was not
+    /// measured, so none can be taken for one that went right.
+    /// </summary>
+    [Test]
+    public async Task WithNoModelToReach_NoneOfTheSetIsMeasured()
+    {
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey),
+            (PersonsSettings.HashSetting, await AcceptedHashAsync()));
+
+        var written = await RunToItsEndAsync(settings, AllEvals);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("Conversations: 20. Plays: 220."));
+            Assert.That(written, Does.Contain("once it has spent $0.10, about R2.00."));
+            Assert.That(written, Does.Contain("move-9-degrees-left: not measured"));
+            Assert.That(written, Does.Contain("notice-with-the-radar-down: not measured"));
+            Assert.That(written, Does.Contain("Measured: 0 of 220 plays."));
+        });
+        await AssertTheKeyIsNowhereAsync(settings, written);
+    }
+
+    /// <summary>
     /// A model that answers but refuses was reached, so the person is told to look at the key. The key it was sent is
     /// the one in the command line's user secrets, and though its answer repeats that key, as a gateway in between may
     /// do, it is on no line and in no file, the log's included.
@@ -120,6 +177,33 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("If the model refused, check the key and the account."));
             Assert.That(written, Does.Contain("Measured: 0 of 10 plays."));
             Assert.That(written, Does.Not.Contain("couldn't be reached"));
+            Assert.That(settings.FindRecords(), Has.Length.EqualTo(1));
+        });
+        await AssertTheKeyIsNowhereAsync(settings, written);
+    }
+
+    /// <summary>
+    /// The real command line writes a refusal's own words to its screen, the key it repeats among them. The person who
+    /// has the lines typed is told that the chat broke off and what to check, and the key is on no line and in no file.
+    /// </summary>
+    [TestCase(StatusCodes.Status401Unauthorized)]
+    [TestCase(StatusCodes.Status500InternalServerError)]
+    public async Task WithAModelThatRefusesATypedLine_ItSaysToCheckTheKey_AndNeverShowsIt(int status)
+    {
+        var keys = new ConcurrentQueue<string>();
+        await using var model = await StartRefusingModelAsync(status, keys);
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey),
+            (PersonsSettings.HashSetting, await AcceptedHashAsync()),
+            ("Llm:Profiles:anthropic:Endpoint", model.Urls.Single()));
+
+        var written = await RunToItsEndAsync(settings, Typed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(keys, Is.Not.Empty.And.All.EqualTo(PersonsSettings.StandInKey));
+            Assert.That(written, Does.Contain("The chat broke off with an error."));
+            Assert.That(written, Does.Contain("then the key and the account."));
+            Assert.That(written, Does.Contain("Lines typed and judged: 0."));
         });
         await AssertTheKeyIsNowhereAsync(settings, written);
     }
@@ -128,8 +212,9 @@ public class ChecksStartTests
     /// A stop key pressed while the Eye still starts, when the agent's own host isn't there to hear it, ends the
     /// program with the model never asked.
     /// </summary>
-    [Test]
-    public async Task AStopKeyWhileTheEyeStarts_IsHeard()
+    [TestCase(Evals)]
+    [TestCase(Typed)]
+    public async Task AStopKeyWhileTheEyeStarts_IsHeard(string asked)
     {
         var keys = new ConcurrentQueue<string>();
         await using var model = await StartRefusingModelAsync(StatusCodes.Status401Unauthorized, keys);
@@ -141,7 +226,7 @@ public class ChecksStartTests
         {
             await StopMoment.WaitUntilTheEyeListensAsync();
             await StopMoment.PressAsync(program);
-        }, Evals);
+        }, asked);
 
         Assert.Multiple(() =>
         {
@@ -183,7 +268,7 @@ public class ChecksStartTests
     {
         Assert.That(written, Does.Not.Contain(PersonsSettings.StandInKey));
         var files = Directory.GetFiles(settings.Logs, "*", SearchOption.AllDirectories);
-        Assert.That(files, Has.Some.EndsWith(".json").And.Some.EndsWith(".log"), "The run's file and its log.");
+        Assert.That(files, Has.Some.EndsWith(".log"), "The run's log.");
         foreach (var file in files)
             Assert.That(await File.ReadAllTextAsync(file), Does.Not.Contain(PersonsSettings.StandInKey), file);
     }
@@ -207,12 +292,12 @@ public class ChecksStartTests
     /// Starts the program with these words after its name, in the settings' own folder, and gives back all it wrote. It
     /// fails when the program doesn't end, ends as a pass or a fail, or shows a stack trace.
     /// </summary>
-    private static Task<string> RunToItsEndAsync(PersonsSettings settings, params string[] args) =>
-        RunToItsEndAsync(settings, _ => Task.CompletedTask, args);
+    private static Task<string> RunToItsEndAsync(PersonsSettings settings, string asked) =>
+        RunToItsEndAsync(settings, _ => Task.CompletedTask, asked);
 
     /// <summary>The same, doing this to the program while it runs.</summary>
     private static async Task<string> RunToItsEndAsync(PersonsSettings settings, Func<Process, Task> meanwhile,
-        params string[] args)
+        string asked)
     {
         // The child is started with this process's variables, which the settings already cleaned.
         var start = new ProcessStartInfo("dotnet")
@@ -223,8 +308,8 @@ public class ChecksStartTests
             WorkingDirectory = settings.Root
         };
         start.ArgumentList.Add(typeof(LiveBench).Assembly.Location);
-        foreach (var arg in args)
-            start.ArgumentList.Add(arg);
+        foreach (var word in asked.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            start.ArgumentList.Add(word);
         StopMoment.Prepare(start);
 
         using var program = Process.Start(start)!;

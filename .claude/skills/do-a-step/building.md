@@ -1,0 +1,38 @@
+# Building and testing a step
+
+Part of [`/do-a-step`](SKILL.md).
+
+## Which tests to run while you build
+
+Louis, 2026-11-07: "We should only run the tests of the code we touched, and when done at the end run a full
+suite".
+
+- **The projects the step touches.** That is the step's own test project, and the project that tests anything it changed.
+- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
+  `FolderSizeTests` hold `csharp.md`'s sizes, `SolutionListsEveryProjectTests` that `Nagwag.slnx` lists exactly the
+  projects of `src/` and `tests/`, and `ProjectNameTests` that a project is named for its namespace, starting
+  `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages; no test sees Louis's yes
+  for a new line, so a review finds it in the plan
+  ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)).
+- **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
+  the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
+  Search for who reads a file before you change it, and run their tests.
+- **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
+  must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
+
+## On a PC short of memory
+
+Build and test with `-m:2 -nodeReuse:false`, one run at a time, then `--no-build`. `dotnet run` doesn't pass that
+setting on and leaves MSBuild processes behind, so build first and start it with `dotnet run --no-build`
+([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
+
+## While builds are paused
+
+Write the shapes, the stubs and the tests first, and leave the red run for later. No body is filled in until its test
+has been seen red.
+
+## Scratch paths
+
+Write a scratch path out in full. The path guard refuses a shell variable in a path it has to judge.
+
+[f0075]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0075-test-what-you-touch.md
