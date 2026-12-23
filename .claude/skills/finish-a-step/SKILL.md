@@ -49,6 +49,13 @@ Software steps need no hardware form.
    bench result updates that part's row in [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md). After a paid or bench run, search the
    docs for what they say has or hasn't been tried, and change what the run made untrue.
 
+   **The lighter rule** ([The loop of a step](../../../docs/CLAUDE.md#the-loop-of-a-step)): when every code file the
+   step changes is under `tests/`, what it needs in `tests/README.md`, `repo-map.md`, the rules files and the skills
+   waits. The step's report names it, with what earlier steps still hold, and it is written once before the pull
+   request, so its review reads it. The project's page in `docs/projects/` still goes with the step, and so does any
+   doc `Nagwag.Rules.Tests` needs to pass at this commit. Work on the camera, the motors, the siren or safety keeps
+   the full process, and every test and the review before the merge stay.
+
    A word changed in many files, or a thing deleted, needs three more looks. Louis's quotes keep their words, and a
    string a test compares (a golden, a pinned name) changes only on purpose. A count of what was deleted is searched
    for in the tests, since a test may still hold the old number. And a name Rider's rename can't reach, such as a

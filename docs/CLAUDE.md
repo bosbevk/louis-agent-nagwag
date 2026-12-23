@@ -14,7 +14,6 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
 3. **Plan first.** Save Louis's approved plan in the private nagwag/docs folder before step 1 and link it to the Nagwag task.
    Keep the model and effort for each kind of work. Record changes under *Approved during the build*.
    Move lasting decisions into approved records, project docs or write-ups and mark the plan Done.
-
 4. **Explain every change** in plain words, the way a friend would: what it means first, then what changed, why this
    design and not the alternatives, and what to look at closely; say what a term means the first time; name code only
    where Louis needs to find it. This holds for every explanation: a step, a finding, a review, an answer.
@@ -68,9 +67,10 @@ before such a number, so a number is never read as one of Nagwag's own.
 One step is one commit. These waits hold whether or not a skill is loaded.
 
 1. **Do it**, with `/do-a-step`. The test comes first and is seen failing for the expected reason, then the code. For a device
-   tool, the pretend twin's test comes before the real device's. A docs-only or configuration-only step has no
-   test first.
-2. **Finish it**, with `/finish-a-step`. Test what the step touches, bring the docs and pictures along, and format the commit's C# files.
+   tool, the pretend twin's test comes before the real device's. A docs-only or configuration-only step has no test first.
+2. **Finish it**, with `/finish-a-step`. Test what the step touches, bring the docs and pictures along, and format the
+   commit's C# files. A step whose code is all under `tests/` leaves the shared docs and rules to one write before the
+   pull request (Louis, 2026-12-23: "yes lighter rule"); camera, motor, siren and safety work never does.
 3. **Show it, and wait.** The files it changes, the commit message and the explanation, with the test failing
    before the code and passing after. No commit before Louis's ok.
 4. **Commit it on its own**, test and code together, and stop (rule 5). Never push without asking (rule 7).
