@@ -285,7 +285,7 @@ From `hardware/eye/electronics/parts.md`, but for the meter, the iron and the ni
 
 - Pi Zero 2 WH with its case and 64 GB card. No second card is needed.
 - The Pi's 5 V micro-USB supply.
-- The 200 mm camera cable.
+- The 200 mm camera cable, and a spare camera ribbon still in its packaging, whose kind isn't read yet (Louis, 23 December 2026).
 - HC-SR501 PIR.
 - LD2410C radar. The LD2450 replaces it in the Eye.
 - **10 kΩ and 1 kΩ resistors.** How many isn't written down. The motors' bench uses five of 10 kΩ and five of 1 kΩ, beside
