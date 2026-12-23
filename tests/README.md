@@ -39,12 +39,14 @@ that a second hold of a kind before the first is reached is refused, while one a
 another, that a stopped current or a stopped temperature is read by no read while the other still is, that a current
 measured again is read again, and that a leak keeps its current past the inhibit. The camera's and the presence sensor's
 contracts run here too, on the pretend parts and on the real drivers over pretend hardware, so a twin and its real driver
-can't drift apart. Only the aim mount's part of the camera's contract is the pretend camera's alone, since the real head
-has no motor. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is held, and
-every still refused for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to its pulse
-as the test's clock moves, never at once, and each way a test can make it go wrong. `ClockPumpTests` holds that the pump,
-which moves a test's clock while a call needs time to go by, moves it no further than the call needs and never ahead of
-the loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+can't drift apart. The camera's contract has three parts. The two about pictures and a failing module run on the real
+camera's driver, and the one about aiming on the head's, `HeadDriver`, over two pretend motors. `HeadDriverRigTests`
+holds that the rig behind that one is ready as soon as it is made, though its driver needs time to go by first.
+`PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is held, and every still refused
+for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to its pulse as the test's clock
+moves, never at once, and each way a test can make it go wrong. `ClockPumpTests` holds that the pump, which moves a test's
+clock while a call needs time to go by, moves it no further than the call needs and never ahead of the loop. Run them
+with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no

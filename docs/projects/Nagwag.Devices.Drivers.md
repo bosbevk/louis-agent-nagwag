@@ -1672,6 +1672,10 @@ every note changes nothing a caller sees, and that the next aim lands while a sl
 `RecordingHeadJournal` keeps the notes, and throws or waits when a test asks. Every test that runs the driver shares
 `HeadRig`, which holds the motors, the driver, its journal and the clock.
 
+The aim mount's shared tests run on the driver too, the very ones the pretend camera keeps. They live with the pretend
+devices' tests, in `AimMountContract`, over a `HeadDriverRig`, and
+[the pretend devices' doc](Nagwag.Devices.Emulators.md) tells how that rig moves the test's clock.
+
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
 and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
 

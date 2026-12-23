@@ -31,6 +31,10 @@ public class PretendCameraTests
     [TearDown]
     public void RemoveThePictures() => Directory.Delete(_folder, recursive: true);
 
+    /// <summary>A pretend camera just made faces home.</summary>
+    [Test]
+    public void ANewPretendCamera_FacesHome() => Assert.That(new PretendCamera().Aim, Is.EqualTo(AimAngles.Home));
+
     /// <summary>
     /// A tilt of -10 is down: the camera says so as a tilt of -10, the direction and not only the range.
     /// </summary>

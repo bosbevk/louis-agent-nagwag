@@ -246,7 +246,8 @@ set to `Real`, which fits the real driver over the board's own camera. This pret
 The pretend camera of part 1 has no motor at all. The real head has two, and each has a wire that says where it stands.
 `PretendServo`, in `Head/`, is one of them. It fills both of the drivers' ports for a motor, the pulse that goes in,
 `IPulseOutput`, and the volts that come out, `IVoltageInput`. A test makes one for each axis, on that axis's own
-calibration and at the angle it rests at. The head's real driver, `HeadDriver`, runs over two of them in its own tests.
+calibration and at the angle it rests at. The head's real driver, `HeadDriver`, runs over two of them, in its own tests
+and in the camera's shared tests below.
 
 Give it a pulse, and it turns to the angle the pulse stands for as the test's clock moves, at 60 degrees in 0.13 s, the
 maker's slowest figure for a motor with nothing on its shaft. It never jumps there, since a driver tested on a motor that
@@ -319,12 +320,12 @@ the real one.
 
 `tests/Nagwag.Devices.Emulators.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 `PretendCameraTests` holds what only the pretend camera does, beside the contract it keeps, which the camera's
-contract tests below hold. Aimed at a tilt of -10, it reports -10, the direction and not only the range. An aim
-changes both axes as one: a reader, reading while the camera is aimed twenty thousand times between two aims, never
-sees the pan of one with the tilt of the other. For pictures, it writes `b.jpg` and then `a.jpg` into a folder of its
-own, and holds that a capture answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that `missing.jpg`,
-`../a.jpg` and `A.JPG` are refused while `a.jpg` stays shown. It holds that an empty folder is refused, and that a
-camera given no settings takes its own `night-001.jpg`.
+contract tests below hold. A new one faces home. Aimed at a tilt of -10, it reports -10, the direction and not only the
+range. An aim changes both axes as one: a reader, reading while the camera is aimed twenty thousand times between two
+aims, never sees the pan of one with the tilt of the other. For pictures, it writes `b.jpg` and then `a.jpg` into a
+folder of its own, and holds that a capture answers `a.jpg`, that after `Show("b.jpg")` it answers `b.jpg`, and that
+`missing.jpg`, `../a.jpg` and `A.JPG` are refused while `a.jpg` stays shown. It holds that an empty folder is refused,
+and that a camera given no settings takes its own `night-001.jpg`.
 
 `PretendCameraHardwareTests` holds that a still that fails as unreapable, by the cause set or at a hold, leaves a
 child held, that every still is refused for it with none started until the test mends it, and that a still that fails
@@ -382,17 +383,27 @@ The camera has a contract of its own, in `Camera/Contract/`, written against the
 alone. It is split into three generic fixtures, because not every camera can do everything, and each fixture asks for
 a rig in the role it needs. The rigs, in `Camera/Rigs/`, say which roles they can play. An `ICameraRig` gives the
 camera, the clock it stamps its pictures with, and the light of the scene in front of it. An `ICameraFaultRig` can also
-make the camera module stop giving frames. An `IAimMountRig` gives a mount with a head that turns, which it can make
-fail or lose where it is. A rig is listed only on the fixtures it can serve, so no case is ever skipped. There are two
-rigs. `PretendCameraRig` is the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15
-UTC on 6 December 2026. It plays every role, failing its module as not answering, its head as a hardware fault and its
-position as lost, each through the health a test sets. `CameraDriverRig` is the real camera driver from
+make the camera module stop giving frames. An `IAimMountRig` gives a mount with a head that turns and says where that
+head rests, and it can make the head fail or lose where it is. A rig is listed only on the fixtures it can serve, so no
+case is ever skipped. There are three rigs.
+
+`PretendCameraRig` is the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15 UTC on
+6 December 2026. It plays every role, failing its module as not answering, its head as a hardware fault and its position
+as lost, each through the health a test sets. `CameraDriverRig` is the real camera driver from
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) over `PretendCameraHardware`, qualified as the device service
 qualifies it, on a clock fixed at 21:00 UTC on 22 December 2026, with a journal nobody reads, since the contract asks
 nothing of what the driver notes. It judges no scene, so its scene is `Unknown`, and it fails its module as a port
 that stopped answering in time. Its head has no motor, so it is a camera rig and a fault rig, but never an aim rig.
 Only the clock's time of day is fixed: its monotonic clock runs in real time, so the driver's hold-off after a failed
 still would pass there in real time, and the fault contract reads the module's health at once, well inside it.
+
+The third, `HeadDriverRig`, is the head's real driver over two `PretendServo`s, within the provisional limits, qualified
+before a test gets it, with a journal nobody reads. It takes no pictures, so it is an aim rig alone.
+Its head rests at pan 7 and tilt -4, so a driver that only ever says home, or one with its two motors swapped, is caught.
+Each motor lands 0.3 degrees beside its pulse's angle, which is too little to change a whole degree. It fails its head by
+making every pulse and every stop throw, and loses its position by making both angle wires unreadable. When a test lets it
+go, it mends both motors, stops the driver and waits for its loop to end. Its motors take time to turn, so its clock has
+to move, and how it does is told below.
 
 `CameraContract` holds, for every camera, that a capture answers within ten seconds, the start's qualification
 deadline by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's
@@ -404,12 +415,15 @@ new camera's module is ok. A check already cancelled ends as a cancellation. `Ca
 module failed, a capture and a scene read each fail naming the module, for the reason its health gives, which isn't
 ok.
 
-`AimMountContract` takes every angle from the mount's own reach. It holds that a new mount faces home, can move on both
-axes and answers its head ok, and that aimed at each corner of its reach and at a point inside it, the mount faces each
-exactly. One degree past each of its four ends, or far past one, it refuses naming `aim`, and neither axis moves. An aim
-already cancelled moves neither axis either. With its head failed, an aim inside the reach and one past it each fail
-naming the head, for the reason its health gives, and neither axis moves. A head that lost its position fails every
-aim as `PositionLost`, at home, inside the reach and past it, moves neither axis, and goes on answering `PositionLost`.
+`AimMountContract` runs on the pretend camera and on the head's real driver, and takes every angle from the mount's own
+reach, or from its rig. It holds that a new mount faces where its head rests, which for the pretend camera is home, that
+it can move on both axes and answers its head ok, and that aimed at each corner of its reach and at a point inside it,
+the mount faces each exactly. One degree past each of its four ends, or far past one, it refuses naming `aim`, and neither
+axis moves. An aim already cancelled moves neither axis either. With its head failed, an aim inside the reach and one past
+it each fail naming the head, for the reason its health gives, and neither axis moves. A head that lost its position fails
+every aim as `PositionLost`, at home, inside the reach and past it, moves neither axis, and goes on answering
+`PositionLost`. An aim that hasn't ended after 15 s of real time fails its test, so a mount that never answers is named and
+doesn't hang the run.
 
 `PretendSensorLineTests`, in `Presence/`, holds that a held read blocks its thread until it is let go and then answers
 the line's level, and that reads after that pass at once.
@@ -455,8 +469,13 @@ loop has read again. A call that has ended moves it no further. `PumpedMount` wr
 the pump. A call that takes longer than the time it was given fails by its name, after a last wait in real time, since a
 call that has ended may be slow to say so. `ClockPumpTests` holds this over `ScriptedMount`, a mount with no head that does
 what each test says: it lands in its third pass, never lands, refuses at once, is held up in a pass, lands late, or stops
-reading. It also holds that the pump never needs its caller's own thread, which a test may be blocking. Only
-this mount goes through it today.
+reading. It also holds that the pump never needs its caller's own thread, which a test may be blocking.
+
+`HeadDriverRig` is what uses it. The driver's start goes through the pump, and so does every aim the shared tests ask for.
+Each gets the longest the driver's own limits let it take, and two passes more: 1.1 s for the start and 4.6 s for an aim,
+on the test's clock. That costs little real time, and the shared aim tests on the head take a second or two together.
+`HeadDriverRigTests`, in `Head/`, holds that a new rig's head is ready with nobody moving its clock, and that the clock
+has moved by at least the time a head must stand steady.
 
 ## Limits and plans
 

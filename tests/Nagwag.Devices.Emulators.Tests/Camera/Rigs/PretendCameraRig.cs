@@ -33,6 +33,9 @@ public sealed class PretendCameraRig : ICameraFaultRig, IAimMountRig
     /// <inheritdoc />
     public IAimMount Mount => _camera;
 
+    /// <summary>The pretend camera always starts at home.</summary>
+    public AimAngles Resting => AimAngles.Home;
+
     /// <inheritdoc />
     public TimeProvider Clock { get; }
 
