@@ -1,6 +1,7 @@
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests;
 

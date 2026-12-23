@@ -1,13 +1,13 @@
 using System.Text;
 
-namespace Nagwag.Bench.Cli.Tests;
+namespace Nagwag.Testing;
 
 /// <summary>
 /// Holds a text to its golden file in the repository, so a change to what the model reads is made on purpose and its
 /// diff is reviewed. With LOUIS_UPDATE_GOLDEN=1 it writes the file instead, except on CI, where a golden is never
 /// written.
 /// </summary>
-internal static class Golden
+public static class Golden
 {
     /// <summary>The variable that, set to 1, writes each golden instead of comparing it.</summary>
     private const string UpdateVariable = "LOUIS_UPDATE_GOLDEN";

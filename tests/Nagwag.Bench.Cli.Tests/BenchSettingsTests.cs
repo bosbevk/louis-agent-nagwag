@@ -7,6 +7,7 @@ using LouisAgent.Core.Mcp;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests;
 

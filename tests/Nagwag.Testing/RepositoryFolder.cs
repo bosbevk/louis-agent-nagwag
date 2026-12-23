@@ -1,7 +1,7 @@
-namespace Nagwag.Bench.Cli.Tests;
+namespace Nagwag.Testing;
 
 /// <summary>The repository the tests run in, for the files they read from it as they are committed.</summary>
-internal static class RepositoryFolder
+public static class RepositoryFolder
 {
     /// <summary>The file that marks the repository's root.</summary>
     private const string Solution = "Nagwag.slnx";

@@ -2,6 +2,7 @@ using LouisAgent.Core.Prompting;
 using LouisAgent.Core.Prompting.Headers;
 using LouisAgent.Core.Prompting.Roles;
 using Nagwag.Bench.Cli.Identity;
+using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Identity;
 

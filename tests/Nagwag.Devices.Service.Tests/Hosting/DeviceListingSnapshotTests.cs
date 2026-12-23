@@ -5,6 +5,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Testing;
 
 namespace Nagwag.Devices.Service.Tests.Hosting;
 

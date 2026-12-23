@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli;
+using Nagwag.Testing;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 
@@ -8,11 +9,8 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 /// </summary>
 internal static class BenchProgram
 {
-    /// <summary>The file that marks the repository's root.</summary>
-    private const string Solution = "Nagwag.slnx";
-
     /// <summary>The program's own folder in the repository.</summary>
-    public static string Folder => Path.Combine(FindRepositoryRoot(), "src", "Nagwag.Bench.Cli");
+    public static string Folder => RepositoryFolder.PathOf(Path.Combine("src", "Nagwag.Bench.Cli"));
 
     /// <summary>
     /// The built program, which <c>dotnet</c> starts, in its own output. The copy beside these tests can't start:
@@ -31,15 +29,4 @@ internal static class BenchProgram
 
     /// <summary>The full path of one of the program's committed files.</summary>
     public static string PathOf(string file) => Path.Combine(Folder, file);
-
-    /// <summary>The folder holding Nagwag.slnx, found by climbing from where the tests run.</summary>
-    private static string FindRepositoryRoot()
-    {
-        var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, Solution)))
-            folder = folder.Parent;
-
-        Assert.That(folder, Is.Not.Null, "The tests don't run inside the repository.");
-        return folder!.FullName;
-    }
 }
