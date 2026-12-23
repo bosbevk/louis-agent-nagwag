@@ -58,6 +58,7 @@ Every limit is written twice, once for the real device and once for its pretend 
 - [The plan, *The device tools and their emulators*](../plans/nagwag-plan.md#the-device-tools-and-their-emulators)
 - [Record 0017](0017-the-camera-keeps-its-own-operating-state.md), the camera's own operating state apart from the farm's safety state
 - [Record 0006](0006-what-nagwag-may-do-alone.md), where a motor too warm to turn holds where it is until a reading shows it cool
+- [Record 0021](0021-speech-is-made-on-the-main-computer.md), where speech is made; whatever plays it holds its own limits on it
 - [The electronics engineer's picks for the motors' switch](../../hardware/eye/electronics/records/decisions/n7.7-s2-s4.md), the shops searched for a ready module and the circuit proposed in its place
 
 ---

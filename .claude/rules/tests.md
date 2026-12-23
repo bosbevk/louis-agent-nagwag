@@ -99,6 +99,8 @@ that brings a test for one takes it off the list in the same commit.
   `MessageEnumsTests` reads only `src/`.
 - Summaries a person could have written (`csharp-summaries.md`).
 - A doc's facts (`/check-a-doc`), and a finished part's write-up.
+- Each row of [the Eye's parts page](../../docs/projects/the-eyes-parts.md) is right for its part:
+  `EyesPartsPageTests` only checks that the names are there.
 - Prompt headers, until Nagwag's first prompt brings their test (`prompts.md`).
 - A limits object made, or a limit copied out, in a shape `LimitsAreGivenTests` doesn't read: a `new()` in an
   accessor's body, a method's return or an argument, a `using` alias, a part whose name ends in `Limits`, and a
@@ -121,7 +123,8 @@ that brings a test for one takes it off the list in the same commit.
   `Composition:Presence` set to `Real` is run over it only on the Pi bench. The unit tests run the real drivers over the
   pretend camera hardware, lines and radar port.
 - Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
-  a doc, skill, rule or agent file by the technical writer.
+  a doc, skill, rule or agent file by the technical writer. When a software engineer builds beside the writer in the
+  same step, the engineer adds the lines for both.
 - A change under `.claude/hooks/` or `.claude/agents/`, or to a `.claude/settings*.json`, carries Louis's own word,
   never an owner's pick, since each changes what the guards enforce (rule 10 of `docs/CLAUDE.md`).
 - A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still

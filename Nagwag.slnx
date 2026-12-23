@@ -212,6 +212,7 @@
     <File Path="docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md" />
     <File Path="docs/adr/0019-one-package-list-its-sources-mapped.md" />
     <File Path="docs/adr/0020-each-craft-builds-its-own-files.md" />
+    <File Path="docs/adr/0021-speech-is-made-on-the-main-computer.md" />
     <File Path="docs/adr/README.md" />
   </Folder>
   <Folder Name="/docs/architecture/">
@@ -279,6 +280,7 @@
     <File Path="docs/projects/Nagwag.DocDiagrams.md" />
     <File Path="docs/projects/Nagwag.Storage.md" />
     <File Path="docs/projects/README.md" />
+    <File Path="docs/projects/the-eyes-parts.md" />
   </Folder>
   <Folder Name="/src/">
     <File Path="src/README.md" />

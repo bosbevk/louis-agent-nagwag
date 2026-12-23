@@ -605,4 +605,8 @@ pretend. A driver written anywhere else, in the contract too, would count as pre
 tests' own project in the contract's place, since the contract can't keep a stray driver just to be caught. So it shows
 that a class there is named and an interface isn't, and the rule read over `src/` holds the contract itself.
 
+Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
+every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts
+that need no row are listed in the test, each with its reason. Whether a row is right is still read by a person.
+
 The other projects get theirs as their parts fill them.
