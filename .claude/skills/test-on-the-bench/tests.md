@@ -37,3 +37,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A script must stop a program when a test ends badly | Try the stop on a stand-in that ignores it, and see the trial fail without its mend | try it only on something that ends at once |
 | A script excuses a word in the log after a fault it planned | Match the whole word where it stands, and try a worse fault that carries the word too | excuse every line that holds it |
 | A script freezes the program while it reads a chip | Ask what each read in progress gives back when it wakes | take a late reading as a fresh one |
+| A script learns to excuse a line in the log | Go through the person's stop rules the same day, give them one sentence, and keep the excused words for the reader of the log | leave a stop rule that stops them on the excused line |

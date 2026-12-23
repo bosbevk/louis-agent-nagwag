@@ -64,9 +64,9 @@ Map an agreed goal to the parts responsible for delivering it.
     namespace). When a seam takes a test's own part, say how a test uses the program's default for it.
 13. For every angle, speed or distance, say which thing it's measured on, and what sits between that and the motor or
     sensor: gears, a lever, a direction. For a rule that sets a motor's pulse, say where the nearest physical stop is.
-14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too. For a
-    hold that waits for another part's word, say who sends it in every composition, the pretend one too, or the hold
-    never ends. An optional argument that guards something fails shut when it is left out. When something may pass a
+14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too. For each
+    thing that waits for another part's word or signal, a hold too, say who gives it in every composition, the pretend
+    one too, and what happens when that one is stuck or already gone, or the wait never ends. An optional argument that guards something fails shut when it is left out. When something may pass a
     limit, ask whether its failures pass too.
 15. For every wait that grows, say what is lost at its longest during an armed event, and what may cut it short.
     Weigh it against a wait that doesn't grow at all. When two limits can refuse one act, say which wait the caller

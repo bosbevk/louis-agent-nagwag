@@ -25,7 +25,8 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - Does a sentence say that something is let go? Look up who holds it, and give the step that makes the holder the test.
 - Does a case end "like another"? Read that other ending in full, and check that the step has all it needs.
 - Does it add a lock or a switch? Search the later plans for "anything else" rules that would fall under it.
-- Does it buy something? Each buy says whether it is already in an order, and which, so nothing is paid for twice.
+- Does it buy something? Each buy says what the part is for, whether it is bought, and which order already holds it, so
+  nothing is paid for twice. Prices and totals stay on the order list alone.
 - Does it change what a number in a log means? Then say whether earlier measurements that use it come first, or the log
   keeps the old number too.
 - Does it split a part? Search for every plan that waits for one of its steps, every test that assumed the order, and the

@@ -29,3 +29,5 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A type lives only from one step of a plan to a later one, and a step adds a file to a rule tests' folder | Check the folder dependencies and the file counts at each of those steps, the rule tests' folders counted too | check the end state alone |
 | A plan delays another plan, and saves something about a person | Put a dated line in the delayed plan, and say on Louis's page every case where the saved thing stays | leave the other plan silent, or name only the usual deletion |
 | A pick adds a test to a step of a plan he approved | Change the step, the pictures and every sentence with the old rule, count again and tell him | record the pick only under Approved during the build |
+| A pick adds a type to a plan, and its folder holds six | Count the folder again, and name the new folder in the plan | add the seventh file with no word |
+| A plan's step needs a part to be bought | Say what it is for and whether it is bought, and leave prices and totals on the order list | copy a price or a total into the plan |

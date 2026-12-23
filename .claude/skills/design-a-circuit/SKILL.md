@@ -26,6 +26,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
    Before one circuit is drawn, make a whole-device table of every part: its supply, its peak draw, its pins and its
    bus address. Check it for clashes (a pin used twice, two parts on one address, a supply over budget).
    Keep one pins file per device in `hardware/<device>/electronics/`, and change it in the same work as any pin.
+   It lists every settings line that turns a bus on, and a page that uses a bus says which line is its own.
    When the bench borrows a pin the finished design gives to something else, name there, that day, the step that ends
    the loan.
 3. Draw the proposed connections in the handover. Label supply, reference, connector orientation and test
@@ -50,6 +51,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
    A protection's temperature sensor reads the part it protects. A bench offset from a sensor elsewhere is used only
    across a heat source with one load, where the offset was measured.
    A safety or privacy switch, such as a mute, is read back supervised, so a cut wire never reads as the safe state.
+   Give every pull-up, pull-down and divider its value and its worst case, never only "a pull-down".
    For each digital input, name its bias and what an open wire, a short to ground and a lost sensor supply each
    read, and how the bench proves the bias. On BCM2835-family chips the pull is write-only (`pinctrl` prints `--`),
    so never propose `pinctrl get` as the proof.
