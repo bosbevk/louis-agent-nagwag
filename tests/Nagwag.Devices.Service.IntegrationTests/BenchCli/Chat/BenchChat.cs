@@ -1,4 +1,5 @@
 using LouisAgent.Choices;
+using LouisAgent.Cli;
 using LouisAgent.Core.Agent;
 using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
@@ -10,6 +11,8 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Typing;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Model;
 
@@ -46,15 +49,54 @@ internal sealed class BenchChat
     /// Opens a chat with the Eye that is running, these settings laid over the committed ones, hands it to the test,
     /// and closes it. It fails when the agent can't use the Eye's tools as they are served.
     /// </summary>
-    public static async Task RunAsync(Dictionary<string, string?> settings, Func<BenchChat, Task> chat)
+    public static Task RunAsync(Dictionary<string, string?> settings, Func<BenchChat, Task> chat)
     {
-        var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         var model = new ScriptedModel();
+        return RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))));
+    }
+
+    /// <summary>
+    /// The person sits at the terminal's own chat: he writes, the model makes this one call, and this is the next line
+    /// he types. Gives back all the terminal showed him.
+    /// </summary>
+    public static async Task<string> TypeAsync(EyeCall call, string typed)
+    {
+        var model = new ScriptedModel();
+        model.AddReply(Written(call));
+
+        var (input, output) = (Console.In, Console.Out);
+        var shown = new StringWriter();
+        // What he types passes the program's own look at each line first. The Eye never changes here.
+        var eye = new HealthRead(null, "A pretend Eye.");
+        using var lines = new TypedLines(new StringReader($"Go on.\n{typed}\nexit\n"), eye,
+            () => Task.FromResult(eye), shown);
         try
         {
-            var host = await ComposeAsync(folder, settings, model);
-            await host.RunAgentAsync((context, _) =>
-                chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets))));
+            Console.SetIn(lines);
+            Console.SetOut(shown);
+            await RunHostAsync(model, [], host => host.RunCliAsync([], BenchComposition.Toolsets, eye.Line));
+        }
+        finally
+        {
+            Console.SetIn(input);
+            Console.SetOut(output);
+        }
+
+        return shown.ToString();
+    }
+
+    /// <summary>
+    /// Runs a host with this model and these settings laid over the committed ones, in a folder of its own that goes
+    /// afterwards.
+    /// </summary>
+    private static async Task RunHostAsync(ScriptedModel model, Dictionary<string, string?> settings,
+        Func<IHost, Task> run)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            await run(await ComposeAsync(folder, settings, model));
         }
         catch (ToolsetException unusable)
         {
@@ -132,6 +174,8 @@ internal sealed class BenchChat
     {
         var workspace = Path.Combine(folder, "workspace");
         Directory.CreateDirectory(workspace);
+        // The terminal's chat won't open in a folder without the settings file.
+        File.Copy(BenchProgram.PathOf("appsettings.json"), Path.Combine(workspace, "appsettings.json"));
         var bare = new HostApplicationBuilderSettings
         {
             ContentRootPath = workspace,

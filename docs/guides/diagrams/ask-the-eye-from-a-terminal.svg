@@ -228,7 +228,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 19l7 0" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">Ask the Eye from a terminal</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">From Windows PowerShell, against a pretend Eye.</text>
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">From PowerShell, against a pretend Eye.</text>
       <rect class="mrq-glass" x="0" y="186" width="207.5" height="114" rx="14" />
       <rect class="mrq-edge" x="28" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
@@ -258,7 +258,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="523" y="227" text-anchor="start">Your yes</text>
       <text class="pic-text" x="477" y="262" text-anchor="start">Anything that acts waits for</text>
-      <text class="pic-text" x="477" y="280" text-anchor="start">y.</text>
+      <text class="pic-text" x="477" y="280" text-anchor="start">your yes.</text>
       <rect class="mrq-glass" x="688.5" y="186" width="207.5" height="114" rx="14" />
       <rect class="mrq-edge" x="716.5" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="706.5" y="204" width="34" height="34" rx="10" />

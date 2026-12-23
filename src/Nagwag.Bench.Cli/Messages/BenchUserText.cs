@@ -31,8 +31,9 @@ public enum BenchUserText
     [Description("""
         There is no Anthropic key: the setting {Setting} is missing or blank.
 
-        Keep the key in your user secrets, outside the repository. From this folder:
-          dotnet user-secrets set "{Setting}" "<your key>"
+        Keep the key in your user secrets, outside the repository. From this folder, in PowerShell 7.1 or newer:
+          dotnet user-secrets set "{Setting}" (Read-Host "Paste your key" -MaskInput)
+        It asks for the key and shows only asterisks, so the key never stands on your screen.
         """)]
     [Holes(typeof(NoModelKeyHoles))]
     NoModelKey,

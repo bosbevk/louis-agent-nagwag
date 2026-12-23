@@ -1,13 +1,13 @@
 # Ask the Eye from a terminal
 
-> **How-to.** Ask and order the Eye, Nagwag's camera device, in plain words from a Windows PowerShell terminal.
+> **How-to.** Ask and order the Eye, Nagwag's camera device, in plain words from a PowerShell terminal on Windows.
 > **Elsewhere:** how the program works is in [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md), and what the Eye
 > allows is in [Nagwag.Devices.Service](../projects/Nagwag.Devices.Service.md).
 
 ![Ask the Eye from a terminal at a glance: your Anthropic key is kept once, a pretend Eye is started, a question or an order is typed in plain words, anything that acts waits for your yes, and each answer shows its cost](diagrams/ask-the-eye-from-a-terminal.svg)
 
 You type something like "do you notice anything?" or "move 10 degrees left", and a small agent turns it into calls to
-the Eye. A reading needs nothing more from you. Anything that acts in the world waits for your `y`, every time. The page
+the Eye. A reading needs nothing more from you. Anything that acts in the world waits for your yes, every time. The page
 goes in the order you'd do it: your key, a pretend Eye, the first start, asking, ordering, and ending.
 
 ![The steps: keep your key once, start a pretend Eye, start the program, do what it says if it stops, ask or order, answer y or n when a call would act, read the answer and its cost, and type exit](diagrams/ask-the-eye-from-a-terminal-flow.svg)
@@ -17,18 +17,23 @@ goes in the order you'd do it: your key, a pretend Eye, the first start, asking,
 You need this repository on your machine, building. Its packages come partly from the framework's feed, which asks for
 a GitHub username and token. [`nuget.config`](../../nuget.config) says which two environment variables hold them.
 
-You also need an Anthropic key. Keep it in .NET's user secrets, from the program's own folder:
+You also need an Anthropic key, and PowerShell 7.1 or newer to keep it with the command below. That is the version
+[that added `-MaskInput`](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/read-host#-maskinput),
+so the older Windows PowerShell 5.1 can't run it. `$PSVersionTable.PSVersion` shows which one you're in. Keep the key in
+.NET's user secrets, from the program's own folder:
 
 ```powershell
 cd src/Nagwag.Bench.Cli
-dotnet user-secrets set "Llm:Profiles:anthropic:ApiKey" "<your key>"
+dotnet user-secrets set "Llm:Profiles:anthropic:ApiKey" (Read-Host "Paste your key" -MaskInput)
 ```
+
+It asks for the key, and what you paste shows as asterisks. So the key doesn't stay on the screen, where it would be
+copied along when you paste the terminal's text somewhere. The command line holds no key either, so there's none in it
+for PowerShell's history file to keep.
 
 That store is a file outside the repository, under `%APPDATA%\Microsoft\UserSecrets`. It is
 [not encrypted](https://learn.microsoft.com/aspnet/core/security/app-secrets), and each Windows user has their own.
-Never paste the key, or the GitHub token, into a chat or a file. PowerShell also keeps a history file of what you type.
-[Microsoft says](https://learn.microsoft.com/powershell/module/psreadline/about/about_psreadline) it leaves out a line
-that holds `apikey`, as this one does.
+Never paste the key, or the GitHub token, into a chat or a file.
 
 ## Start the pretend Eye
 
@@ -184,8 +189,8 @@ Read the angle before you say yes, because the model did the sum. Then answer:
 
 | You type | What happens |
 |---|---|
-| `y` | That one call runs, once |
-| `n`, or anything else, or nothing | Nothing runs |
+| `y` or `yes`, in any case | That one call runs, once |
+| `n` or `no`, anything else such as `ok` or `yes please`, or nothing | Nothing runs |
 | `a` | Nothing runs. In this program it counts as a no |
 | Ctrl+C | No to every call in that reply |
 
@@ -245,7 +250,7 @@ Each stop at the start ends the program, before any model is asked.
 | `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
 | `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
-| `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, with your key in it |
+| `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |
 | `Unknown toolset(s): eye` | The settings name no Eye | Put the `eye` server back under `McpServers:Servers` in `appsettings.json` |
 | `The server eye hasn't answered since this host started` | No Eye is on port 5100, or the tunnel is closed | Start an Eye or open the tunnel, then start the program again |
 | `McpServers:Servers:eye:Hash isn't set` | You haven't accepted the tools' words | Read them, set the hash, start again |
@@ -267,10 +272,13 @@ the tunnel the same way. The held Eye stops by itself after ten minutes.
 
 ## Not tried by hand yet
 
-Tests hold the program's stops and its orders, with a scripted stand-in for the model. No real model has been asked by
-hand, so how well one follows an order isn't known. Nobody has pressed Ctrl+C at a question in a real terminal either,
-so it may wait for Enter before it says it stopped. And nobody has tried on Windows whether ssh really stops when port
-5100 is taken.
+Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
+Claude Haiku 5.5, has also been asked, with the pretend Eyes. It was asked only once for each line, so how often it goes
+wrong isn't known.
+
+Some things are still untried. Nobody has pressed Ctrl+C at a question in a real terminal, so it may wait for Enter
+before it says it stopped. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops
+when port 5100 is taken. And none of this has been tried on the bench.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) ·
