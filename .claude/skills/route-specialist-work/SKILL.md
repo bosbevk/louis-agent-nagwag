@@ -24,7 +24,8 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    time estimate when it starts.
 4. Give each agent the repository, revision, scope, governing decisions, relevant files, permitted actions,
    required skill and evidence to return. Provide only the context needed. Specialists report to this session.
-   Give every input file's full path, and copy a file from another session's scratchpad into this one's first.
+   Give every input file's full path and the time it was last changed, and say whether it is final or still being
+   written. Copy a file from another session's scratchpad into this one's first.
    Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:
    "always pass opus high"). Every brief's first line names the model and the effort, and why; a reviewer's is
    "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
@@ -41,8 +42,9 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 6. Give the builder of the craft the approved scope, specialist brief, expected failure and any existing
    reproduction. A software engineer writes and runs the failing test when the step requires one. Apply
    existing review, approval and shipping rules. Keep a single writer for each file.
-7. Hold a small correction until the agent hands back, and send it with the next brief, unless it stops the work
-   being done: a wrong path or a wrong premise is sent at once, a wording fix waits.
+7. Hold each small correction until the agent hands back, and send them all in one brief then, since a message in the
+   middle can cancel the calls the agent is running. Only what stops the work being done is sent at once: a wrong path
+   or a wrong premise is, a wording fix waits.
 8. A brief for a records change, the decision records or their index, pastes the pull request body whole for its
    reviewer, never a summary of it, since the body is what the reviewer checks the change against.
 

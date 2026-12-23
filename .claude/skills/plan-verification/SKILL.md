@@ -101,6 +101,7 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     the proof is that the next act didn't happen.
 31. When a rule lists the only reasons for a refusal, give each reason a case, and one case where a reason not on the
     list gets through. When two places or two limits refuse with one answer, write a case for each where only it acts.
+    Every refusal has a control beside it that must pass, or a check that always says no goes green.
 32. Each call the design says can hang has its own case, or a reason why not. A check that runs at two points in a pass
     gets, at each, a case the other can't see. For each way to put a setting back, ask whether it still works when the
     card can't be written.

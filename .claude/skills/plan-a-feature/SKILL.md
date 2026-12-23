@@ -14,8 +14,8 @@ Nothing is built before its plan is approved. Six stops come first.
    shows the plan to Louis.
 2. **Research before you write it.** A plan written from memory is a guess. The part below says what to look
    up. Nothing in a plan is assumed.
-3. **No step before Louis approves the plan.** Show it to him as one page, with its pictures drawn in place, and
-   wait for his word.
+3. **No step before Louis approves the plan.** Show him one page, at most about 450 words, its pictures drawn in place,
+   and wait for his word. Whoever writes its questions gets that limit in the brief.
 4. **An approved plan is not rewritten.** A change he approves during the build, and an owner's pick taken under rule
    10, go under *Approved during the build*, dated, his in his words. The rest the build learns goes in the commit.
 5. **At most about ten steps, a step's sub-commits (4a to 4f) counted too.** Bigger work is a parent with dotted

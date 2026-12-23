@@ -36,11 +36,15 @@ Map an agreed goal to the parts responsible for delivering it.
 6. For every state that is stored, say what happens at the first start, with a damaged file, when a save fails, after a
    power cut mid-save, on a machine that can't save safely, on a disk that no longer takes writes, and with a file an
    older version wrote. Each answer says whether the state is kept, reset or refused, who sees it, and what test proves
-   it. For each saved or configured choice, say what a blank, a list and a number read as, and put the safest member
-   first. When saved values are refused, say how a person gets out, and check that the natural way out doesn't raise the
-   same fault. When a file is trusted or refused as a whole, check every later plan that adds a value to it.
+   it. For every setting, say what a blank, a null, and text where a number belongs read as. For a choice, say it for a
+   list and a number too, and put the safest member first. When saved values are refused, say how a person gets out, and
+   check that the natural way out doesn't raise the same fault. When a file is trusted or refused as a whole, check
+   every later plan that adds a value to it.
+   When a setting that decides how long something is kept changes, say what happens to what is already there. For every
+   delete of more than one thing, give the order, and say what a power cut leaves after each step.
    For anything private, held in memory only too, say whether the system can write that memory to a disk, by swap or a
-   crash copy.
+   crash copy. For a secret, list each library error that could quote it, also when it is pasted into the wrong setting
+   or its file is damaged.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
    side of the call it is taken, and which way it can be wrong.
@@ -56,6 +60,7 @@ Map an agreed goal to the parts responsible for delivering it.
    For a state that runs long, such as a visit, say how it ends, and what happens when the ending can't be observed.
    When a part stops to protect itself, say which promise each protection breaks, what the Eye says then, what goes
    on, and which pages name that promise. A part that never started leaves no last message, so say who expects it.
+   For a record over time, say how the time the device was off shows.
 10. For every rule that names a sensor, say what holds while that sensor isn't fitted. A rule that grants a permissive
     outcome, such as leaving an armed area asleep, names every sensor that can start the event, not only the one it
     leans on, and says what holds while each one's reading can't be counted.
@@ -79,7 +84,7 @@ Map an agreed goal to the parts responsible for delivering it.
     hears.
 16. For each self-test, say what one false failure switches off, for how long, and what still watches meanwhile.
     A check that passes on one look can be passed by one wrong look, so say how many looks prove it, and what a too
-    good answer means.
+    good answer means. When a safety check turns bad, say what happens to the work already in hand.
 17. Before a retry is made faster, read what the part keeps from the failed try, and for how long. Say from which moment
     the retry's wait is counted, and what happens if the failed try hasn't really ended by then.
 18. For each fault a part can find by itself, say who hears of it when nobody asked, and whether one that mends itself
@@ -106,6 +111,8 @@ Map an agreed goal to the parts responsible for delivering it.
 23. For each call that turns input into a result, say what an empty input gives, and which declared failure carries it.
     For everything a device sends us to keep, say what bounds its size, its count and its time if that device lies, and
     whether it can push out what we already have. A cap on a reply needs a cap on each list inside it.
+24. For each guard, say what goes wrong without it in the part being built now. If nothing does, leave it out, and write
+    down which later part brings it back.
 
 ## Checks
 

@@ -29,3 +29,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Health gains a field, and a test compares a whole health | Find each such test, and ask whether both sides have settled | change only the test that went red |
 | Two writers race for one state | Wait for a sign that only the writer under test gives | a plant that goes red in one order only |
 | A plan claims that no open picture is in any file or log | Put a marker in the picture, search for every form of it, and show that the same search finds it once | pass on a search that has never found anything |
+| A seal must refuse a file with one byte changed | Put a control beside it: the same file unchanged opens | hold the refusals alone, which a check that refuses everything passes |

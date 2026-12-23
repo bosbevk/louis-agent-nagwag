@@ -38,7 +38,8 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - Does it split a part? Search for every plan that waits for one of its steps, every test that assumed the order, and the
   repository for its cases' names as well as its number. Before a review, search the plans for this part's id, list what
   each page expects of which step, and read each *Done when* line against the table it sums up.
-- Does it carry work to a later part? Put the words on that part's issue in the same fold, not only in this plan.
+- Does it carry work to a later part? Put the words on that part's issue in the same fold, not only in this plan. A
+  question that outlives the plan goes in the row of the later part that must answer it.
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
 [n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md

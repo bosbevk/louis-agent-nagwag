@@ -24,5 +24,9 @@ both, and which rule then holds. Before words go to Louis, search every draft no
 record, so he never approves two that clash, and check that the plan he reads beside them already carries the picks they
 rest on.
 
+When words give a time, ask what counts it, from which moment, and everything that can make it longer. Words that lean
+on another exception name no end date of their own. For each question to Louis, ask whether a safe default makes it
+needless, or whether it can wait for a later part.
+
 When a record neither allows nor forbids a thing, call it arguable, give the sentences on both sides and the exact
 words, and leave it to Louis.

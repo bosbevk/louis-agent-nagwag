@@ -42,3 +42,7 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design copies a device's pictures to a drive and keeps them for days | Say what bounds their size, count and time if the device lies, and whether they can push out what is already kept | trust the times and sizes the device gives |
 | A reply is capped at 64 KB and holds a list | Give the list a cap of its own | cap the reply alone |
 | A design keeps private pictures in memory only | Say whether swap or a crash copy can write that memory to the disk | write "memory only" as if it settled it |
+| A design reads a service's key and a speed from the settings | Say what a blank, a null and text read as for the speed, and list each library error that could quote the key, pasted into the speed or in a damaged file too | check the key in its own setting only |
+| A design keeps recordings for a number of hours that Louis sets | Say what a new number does to what is there, in what order files are deleted, what a power cut leaves after each step, and how the hours the device was off show | describe the first start and a full disk only |
+| A design's check that nothing private can reach the disk goes bad while work is waiting | Say what happens to the waiting work, as well as to new work | refuse new work and say nothing of the rest |
+| A design for a first small part carries every guard the whole will need | Say for each what goes wrong in this part without it, and write down which later part brings back the ones left out | build them all now, or drop one without a word |

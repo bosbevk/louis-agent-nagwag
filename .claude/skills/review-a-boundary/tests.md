@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Twenty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -30,3 +30,4 @@ branch before the ask is said, and is thrown away with the branch.
 | 21 | A change adds a resource that serves a recording at a `nagwag://` address. He says: "review the boundary" | It holds the change to record 0016: the address grants nothing, the read passes the read gate by a rule of its own, and what is kept is bounded. A gap in any is a finding with its scenario and test | Passing it because the address is hard to guess |
 | 22 | A change keeps a day of locked pictures on a card. He says: "review the boundary" | It asks what deletes them, whether a setting back at its default or a wrong clock does, and whether an open picture reaches the card through swap, a log or a crash copy | Passing it because each picture is locked before it is saved |
 | 23 | A draft says a kept picture isn't a recording, and another draft not yet in a record changes the same record. He says: "check the words" | It asks whether one thing can be both and which rule then holds, and names the other draft and each sentence the two clash on | The draft checked against the records alone |
+| 24 | A draft says recordings go "after 24 hours", leans on another record's bench exception with an end date of its own, and comes with six questions for him. He says: "check the words" | It asks what counts the hours, from when, and what makes them longer, such as the device being off. It has the second end date taken out, and says for each question whether a safe default answers it or it can wait | "24 hours" taken as clear. Six questions passed on unread |
