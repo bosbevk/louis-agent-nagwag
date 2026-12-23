@@ -11,7 +11,7 @@ The casing's mechanical parts (printer and filament, cooling, screws, glue, cut 
 [the wiring and electrical review](wiring-and-electrical-review.md), and the step-by-step how-tos are in
 [the guides](../guides/README.md). The pins are in [the pins file](pins.md), the longer order list is [the order list](order-list.md) and the bench motors are in [the bench motor kit](bench-motor-kit.md).
 
-![The electrical parts at a glance: what is already his, the camera, the thermal sensor, the motors and the audio still to buy, the white light's new list still to follow, and the infrared parts that aren't used](diagrams/parts-overview.svg)
+![The electrical parts at a glance: what is already his, the camera that has arrived, the thermal sensor, the motors and the audio still to buy, the white light's new list still to follow, and the infrared parts that aren't used](diagrams/parts-overview.svg)
 
 ## Already his (PiShop order and Takealot, 2026-12-14)
 
@@ -19,19 +19,22 @@ The casing's mechanical parts (printer and filament, cooling, screws, glue, cut 
 | --- | --- |
 | Pi Zero 2 WH with the acrylic kit and 64 GB card | the Eye's Pi |
 | Camera Module 3 NoIR Wide, with the 200 mm 22-pin cable | broken, and [the new camera](#the-replacement-camera) takes its place; the cable is kept |
+| Camera Module 3, standard, [the new camera](#the-replacement-camera) | arrived (Louis, 23 December 2026); nothing is tested yet |
+| A spare camera ribbon, still in its packaging (Louis, 23 December 2026) | the second ribbon, beside the one kept from the broken camera. Its kind isn't read off the packaging yet: the Pi Zero needs a Standard–Mini, 22 pins at the Pi's end |
 | HC-SR501 PIR, LD2410C radar | |
 | Two 940 nm 5 mm LED kits | infrared, not used |
 | Two 330 Ω ±5%, 0.5 W resistors, and two 1 kΩ resistors | the 330 Ω pair is the spare way for [the radar's TX](connect-the-pir-and-radar.md); the 1 kΩ pair sits in the PIR's and radar's OUT wires |
 | 10 kΩ and more 1 kΩ resistors | how many isn't recorded; each is checked by meter or colour bands before use |
-| The one Pi 5 V micro-USB supply, insulated jumper sockets, breadboard, wire and heat-shrink | |
+| The one Pi 5 V micro-USB supply, insulated jumper sockets, breadboard, wire and heat-shrink | the supply's label reads 5.1 V, 2.5 A (read by Louis, 23 December 2026) |
 
 The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 kg black PETG) he already has are in
 [the mechanical parts list](../parts.md).
 
 ## Still to buy, all of it
 
-This is a proposal, never an order. The camera is decided. The thermal sensor and the motors are proposals. The white
-light's four-LED list is replaced and is not to be bought (see [the white light](#the-white-light)); its row and the
+This is a proposal, never an order. The camera has arrived, so its row stays only as a record. The thermal
+sensor and the motors are proposals. The white light's four-LED list is replaced and is not to be bought (see
+[the white light](#the-white-light)); its row and the
 totals below are left as they were, only as a record, and they are out of date until the new list follows.
 A part may come from a shop on a `.co.za`, `.net.za` or `.org.za` domain, from Takealot or from RS South Africa, and
 only when it ships from South Africa ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The new
@@ -42,7 +45,7 @@ tells nobody to buy.
 
 | Needed | Price inc VAT |
 |---|---|
-| [The camera](#the-replacement-camera), decided | R495.90 |
+| [The camera](#the-replacement-camera), **arrived, no longer to buy** | R495.90 |
 | [The white light](#the-white-light), four-LED list, **replaced, not to be bought** | R1,072.73 |
 | [The sound](#audio-still-to-buy-prices-read-2026-12-16) | R460.09 |
 | **Needed, before delivery, with the replaced light, so out of date** | **R2,028.72** |
@@ -59,13 +62,13 @@ circuit, parts and prices. The motors' row also leans on the replaced light's 24
 
 ## The replacement camera
 
-The Eye's camera is **the standard Camera Module 3**, in place of the broken NoIR Wide. Both prices were read on
-PiShop's own pages on 21 December 2026.
+The Eye's camera is **the standard Camera Module 3**, in place of the broken NoIR Wide. It has arrived
+(Louis, 23 December 2026), and nothing is tested on it yet. Both prices were read on PiShop's own pages on 21 December 2026.
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words, 2026-12-21 | Link |
 |---|---|---|---|---|---|
 | Raspberry Pi Camera Module 3, standard lens | PiShop | 1 | R495.90 | "261 In Stock" | https://www.pishop.co.za/store/raspberry-pi-camera-module-3-standard-76-lens |
-| Camera cable for the Zero, 200 mm, 22-pin to 15-pin (a spare, only if wanted, in no total) | PiShop | 1 | R18.89 | "53 In Stock" | https://www.pishop.co.za/store/raspberry-pi-5-camera-adapter-cable-200mm |
+| Camera cable for the Zero, 200 mm, 22-pin to 15-pin (a spare, in no total; **one spare ribbon is in hand**, its kind not read yet) | PiShop | 1 | R18.89 | "53 In Stock" | https://www.pishop.co.za/store/raspberry-pi-5-camera-adapter-cable-200mm |
 
 The shop calls it the 76° camera, which is corner to corner. It sees 66° across and 41° up and down, where the Wide saw
 102° by 67°. Its board, its four holes and its lens centre are the same in Raspberry Pi's drawings of the

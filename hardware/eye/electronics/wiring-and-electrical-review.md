@@ -22,7 +22,7 @@ maker's figure was found, so it is measured on the bench.
 
 | Part | Powered from | Most it draws | Pins on the Pi |
 | --- | --- | --- | --- |
-| Pi Zero 2 W | its own 5 V micro-USB pack | the maker asks for a 5 V 2.5 A supply | |
+| Pi Zero 2 W | its own 5 V micro-USB pack | the maker asks for a 5 V 2.5 A supply; the label on Louis's reads 5.1 V, 2.5 A (his reading, 23 December 2026) | |
 | Camera Module 3, standard | the Pi, through the ribbon | not found | the camera socket |
 | HC-SR501 motion sensor | the Pi's 5 V | under 0.05 mA, by the shop | GPIO23 |
 | LD2410C radar | the Pi's 5 V | about 80 mA on average, by the shop | GPIO24 for its output; GPIO14 and 15 planned for its serial line, of which [only TX is joined, once checked](#pir-and-radar-pin-plan) |
@@ -36,7 +36,8 @@ maker's figure was found, so it is measured on the bench.
 
 **No two parts want the same pin**, except where sharing is meant to work. GPIO2 and 3 are one shared line where each
 part answers to its own address: 0x40 for the thermal camera, 0x41 for the current sensor and 0x48 for the angle reader.
-The microphone board has an address there too, which is read off the board first. Only GPIO8 stays free.
+The microphone board has an address there too, which is read off the board first. No GPIO pin stays free: GPIO8 is kept for
+the top light's command, later, and on the bench it is planned for the motors' switch, as [the pins](pins.md) show.
 
 Two things are still to be checked. The microphone board's own little lamps sit on the thermal camera's data line and
 may flicker while it is read. And that board offers GPIO12 and 13 on a spare plug, so nothing goes into that plug once
