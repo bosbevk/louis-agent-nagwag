@@ -3,6 +3,8 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Notes;
+using Nagwag.Devices.Drivers.Motors.Temperature;
 
 namespace Nagwag.Devices.Drivers.Tests.Motors;
 
@@ -83,6 +85,65 @@ public sealed class HeadStateTests
     }
 
     /// <summary>
+    /// The head lists every fault it holds, however they came, with a cause before what may follow from it: the lost
+    /// position, the lockout, each failure in the order they came, and what is wrong with the motors' warmth.
+    /// </summary>
+    [Test]
+    public void TheStateListsEveryFaultItHolds()
+    {
+        HeadFault panLost = new(PartReason.PositionLost, AimAxis.Pan);
+        HeadFault tiltLost = new(PartReason.PositionLost, AimAxis.Tilt);
+        HeadFault lost = new(PartReason.PositionLost);
+        HeadFault lockedOut = new(PartReason.ProtectionLockout);
+        HeadFault panFailed = new(PartReason.HardwareFault, AimAxis.Pan);
+        HeadFault tiltFailed = new(PartReason.HardwareFault, AimAxis.Tilt);
+        HeadFault supplyFailed = new(PartReason.HardwareFault);
+
+        Assert.Multiple(() =>
+        {
+            AssertHolds("all at once",
+                [WarmTiltAndBadPanProbe, FailedTiltCall, LockedOut, FailedCall, FailedTiltCall, PanLost],
+                panLost, lockedOut, tiltFailed, panFailed, new HeadFault(PartReason.Overheated, AimAxis.Tilt),
+                new HeadFault(PartReason.BadReadings, AimAxis.Pan));
+
+            AssertHolds("a head that is well", []);
+            AssertHolds("a stopped one", [Stopped]);
+            Assert.That(new HeadState(HeadLimits.Provisional, _clock).HeldFaults, Is.Empty, "one that never settled");
+            AssertHolds("a lockout", [LockedOut], lockedOut);
+            AssertHolds("a failed edge", [FailedSupply], supplyFailed);
+            AssertHolds("a failed call, then a stop that works", [FailedCall, state => state.KeepOff(AimAxis.Pan)],
+                panFailed);
+            AssertHolds("a failed edge, then the pan's failed stop", [FailedSupply, FailedCall],
+                supplyFailed, panFailed);
+            AssertHolds("a motor too warm", [PanTooWarm], new HeadFault(PartReason.Overheated, AimAxis.Pan));
+            AssertHolds("one probe that can't be read", [TiltUnread],
+                new HeadFault(PartReason.BadReadings, AimAxis.Tilt));
+            AssertHolds("neither read", [NeitherRead], new HeadFault(PartReason.NoResponse));
+
+            AssertHolds("the power's loss, then the pan's angle", [Lost, PanLost], lost, panLost);
+            AssertHolds("the pan's angle, then a loss with nothing to blame", [PanLost, Lost], panLost);
+            AssertHolds("the pan's angle, then both", [PanLost, BothLost], panLost, tiltLost);
+            AssertHolds("both at once", [BothLost], lost);
+            AssertHolds("lost, then found", [Lost, PanLost, Settled]);
+
+            var waiting = After(state => state.KeepWarmth(WarmthPair.Awaited));
+            Assert.That(waiting.HeldFaults, Is.Empty, "a first temperature still due");
+            Assert.That(waiting.CheckPosition().Reason, Is.EqualTo(PartReason.NoResponse), "and its health");
+        });
+    }
+
+    /// <summary>
+    /// Holds that a head these have happened to lists these faults, and that its health names the first when it is the
+    /// only one.
+    /// </summary>
+    private void AssertHolds(string when, Action<HeadState>[] happenings, params HeadFault[] faults)
+    {
+        var state = After(happenings);
+        Assert.That(state.HeldFaults, Is.EqualTo(faults), when);
+        if (faults is [var only]) Assert.That(state.CheckPosition().Reason, Is.EqualTo(only.Reason), when);
+    }
+
+    /// <summary>
     /// Finding the position again, and motors that are cool again, each end their own fault and leave every other one
     /// held.
     /// </summary>
@@ -145,16 +206,16 @@ public sealed class HeadStateTests
         state.Settle(Resting);
         Assert.That(state.CheckPosition().Reason, Is.EqualTo(PartReason.NoResponse), "before any temperature");
 
-        state.KeepWarmth(null, PartReason.Overheated);
+        state.KeepWarmth(new WarmthPair(null, PartReason.Overheated));
         Assert.That(state.CheckPosition().Reason, Is.EqualTo(PartReason.Overheated), "tilt too warm");
 
-        state.KeepWarmth(PartReason.NoResponse, PartReason.Overheated);
+        state.KeepWarmth(new WarmthPair(PartReason.NoResponse, PartReason.Overheated));
         Assert.That(state.CheckPosition().Reason, Is.EqualTo(PartReason.Overheated), "and pan unread");
 
-        state.KeepWarmth(PartReason.BadReadings, null);
+        state.KeepWarmth(new WarmthPair(PartReason.BadReadings, null));
         Assert.That(state.CheckPosition().Reason, Is.EqualTo(PartReason.BadReadings), "pan unread alone");
 
-        state.KeepWarmth(null, null);
+        state.KeepWarmth(new WarmthPair(null, null));
         Assert.That(state.CheckPosition().Reason, Is.Null, "both cool");
     }
 
@@ -316,19 +377,35 @@ public sealed class HeadStateTests
     /// <summary>A call to a motor threw.</summary>
     private static void FailedCall(HeadState state) => state.KeepFailedCall(AimAxis.Pan);
 
+    /// <summary>A call to the tilt's motor threw.</summary>
+    private static void FailedTiltCall(HeadState state) => state.KeepFailedCall(AimAxis.Tilt);
+
+    /// <summary>The tilt's motor was too warm, and the pan's probe gave no temperature that can be true.</summary>
+    private static void WarmTiltAndBadPanProbe(HeadState state) =>
+        state.KeepWarmth(new WarmthPair(PartReason.BadReadings, PartReason.Overheated));
+
     /// <summary>The motors' supply failed.</summary>
     private static void FailedSupply(HeadState state) => state.KeepFailedSupply();
 
     /// <summary>The pan's motor was too warm, whatever is known of the tilt's.</summary>
     private static void PanTooWarm(HeadState state) =>
-        state.KeepWarmth(PartReason.Overheated, state.Warmth.ReasonOf(AimAxis.Tilt));
+        state.KeepWarmth(new WarmthPair(PartReason.Overheated, state.Warmth.ReasonOf(AimAxis.Tilt)));
 
     /// <summary>The tilt's probe gave no temperature that can be true, whatever is known of the pan's motor.</summary>
     private static void TiltUnread(HeadState state) =>
-        state.KeepWarmth(state.Warmth.ReasonOf(AimAxis.Pan), PartReason.BadReadings);
+        state.KeepWarmth(new WarmthPair(state.Warmth.ReasonOf(AimAxis.Pan), PartReason.BadReadings));
 
     /// <summary>Both motors were cool.</summary>
-    private static void Cool(HeadState state) => state.KeepWarmth(null, null);
+    private static void Cool(HeadState state) => state.KeepWarmth(new WarmthPair(null, null));
+
+    /// <summary>Neither motor's temperature is known any more.</summary>
+    private static void NeitherRead(HeadState state) => state.KeepWarmth(WarmthPair.Unread);
+
+    /// <summary>The position was lost by the pan's angle alone.</summary>
+    private static void PanLost(HeadState state) => state.LosePosition(AimAxis.Pan);
+
+    /// <summary>The position was lost by both motors' angles at once.</summary>
+    private static void BothLost(HeadState state) => state.LosePosition(AimAxis.Pan, AimAxis.Tilt);
 
     /// <summary>The head stood steady again.</summary>
     private static void Settled(HeadState state) => state.Settle(Resting);

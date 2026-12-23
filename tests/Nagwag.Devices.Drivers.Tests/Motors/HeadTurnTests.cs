@@ -384,7 +384,7 @@ public sealed class HeadTurnTests
 
         Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.ProtectionLockout));
         Assert.That(_rig.Writes, Is.Empty);
-        Assert.That(_rig.Journal.Turns.Single().Finding, Is.EqualTo(found));
+        Assert.That(_rig.Journal.WaitForTurns(1).Single().Finding, Is.EqualTo(found));
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
 using Nagwag.Devices.Drivers.Motors.Notes;
+using Nagwag.Devices.Drivers.Tests.Motors.Hardware;
 using Nagwag.Devices.Emulators.Head;
 
 namespace Nagwag.Devices.Drivers.Tests.Motors.Temperature;
@@ -156,7 +157,7 @@ public sealed class HeadWarmStartTests
         await _rig.PassAsync(1);
 
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(reason));
-        var note = _rig.Journal.Notes.Single();
+        var note = _rig.Journal.WaitForStarts(1).Single();
         Assert.That((note.Finding, note.Reason), Is.EqualTo((HeadFinding.StartNotKnownCool, (PartReason?)reason)));
         Assert.That((note.Pan.SettledVolts, note.Tilt.SettledVolts), Is.EqualTo(((double?)null, (double?)null)));
         Assert.That(_rig.Writes, Is.Empty);
@@ -190,7 +191,7 @@ public sealed class HeadWarmStartTests
 
         PartReason? reason = isKnocked ? PartReason.PositionLost : null;
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(reason));
-        var note = _rig.Journal.Notes.Single();
+        var note = _rig.Journal.WaitForStarts(1).Single();
         Assert.That((note.Finding, note.Reason),
             Is.EqualTo((isKnocked ? HeadFinding.StartNeverSteady : HeadFinding.StartPassed, reason)));
 
@@ -221,7 +222,33 @@ public sealed class HeadWarmStartTests
 
         Assert.That(await HeadRig.ReasonOfAsync(_rig.Driver.QualifyAsync(CancellationToken.None)),
             Is.EqualTo(again));
-        Assert.That(_rig.Journal.Notes, Has.Count.EqualTo(1));
+        Assert.That(_rig.Journal.WaitForStarts(1), Has.Count.EqualTo(1));
+    }
+
+    /// <summary>
+    /// A start that failed keeps its own reason when it is asked again, though stalls have locked the head out since.
+    /// Only a stop, which gives that same reason, would change what it says.
+    /// </summary>
+    [Test]
+    public async Task AStartThatFailed_SaysTheSame_ThoughStallsLockedTheHeadOutSince()
+    {
+        await using var rig = new HeadRig(AimAngles.Home, HeadSamples.Limits(stallsToLockout: 1));
+        var silent = rig.PanProbe.HangRead();
+        Assert.That(await rig.FinishAsync(rig.Driver.QualifyAsync(CancellationToken.None),
+            HeadRig.PassesToTheStaleAge), Is.EqualTo(PartReason.NoResponse));
+
+        silent.LetGo();
+        await rig.NextRoundAsync();
+        Assert.That(rig.Driver.State.CheckPosition().Reason, Is.Null, "once the probe has answered");
+
+        rig.Pan.Freeze();
+        await rig.TurnAsync(30, 10);
+        Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout));
+
+        Assert.That(await HeadRig.ReasonOfAsync(rig.Driver.QualifyAsync(CancellationToken.None)),
+            Is.EqualTo(PartReason.NoResponse), "asked again");
+        rig.Journal.WaitForTurns(1);
+        Assert.That(rig.Journal.WaitForStarts(1), Has.Count.EqualTo(1));
     }
 
     /// <summary>

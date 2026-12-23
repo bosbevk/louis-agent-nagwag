@@ -30,7 +30,8 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     private readonly HeadLoop _loop;
     private readonly TemperatureReader _temperatures;
     private readonly HeadLimits _limits;
-    private readonly IHeadJournal _journal;
+    private readonly HeadNotes _notes;
+    private readonly FaultNotes _faults;
     private readonly TimeProvider _clock;
     private Task? _running;
     private Task? _reading;
@@ -47,12 +48,13 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         // Kept apart from its source, which the stop lets go of while a late aim may still ask.
         _stopped = _stopping.Token;
         _limits = limits;
-        _journal = journal;
+        _notes = new HeadNotes(journal);
+        _faults = new FaultNotes(_notes);
         _clock = clock;
         State = new HeadState(limits, clock);
         _temperatures = new TemperatureReader(pan.Probe, tilt.Probe, limits, clock);
         _loop = new HeadLoop(pan.Pulse, pan.Angle, tilt.Pulse, tilt.Angle, _temperatures, heartbeat, sense, State,
-            limits, clock);
+            _faults, limits, clock);
     }
 
     /// <summary>What the driver holds of the head.</summary>
@@ -94,12 +96,13 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
             throw;
         }
 
-        // Asked once, after the wait: a stop wins, a failed start keeps its own reason, and a fault that has come since
-        // fails a good one.
-        var now = State.CheckPosition().Reason;
-        var reason = now is PartReason.ProtectionLockout ? now : ended?.Reason ?? now;
-        NoteTheStart(FindingOf(reason), reason, ended?.Settled);
-        if (reason is { } against) throw Failure(against);
+        // The stop is asked for first and by itself, since stalls lock the head out with the same reason. A stop wins,
+        // a failed start keeps its own fault, and one that has come since fails a good start. A stop never clears, so
+        // one that comes between the two looks is still seen by the second.
+        var itsOwn = State.IsStopped ? null : ended?.Fault;
+        var fault = itsOwn ?? State.FirstFault;
+        NoteTheStart(FindingOf(fault), fault, ended?.Settled);
+        if (fault is not null) throw Failure(fault.Reason);
     }
 
     /// <inheritdoc />
@@ -124,14 +127,15 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
             _stopped.ThrowIfCancellationRequested();
             ThrowIfRefused(aim);
             ending = await TurnAsync(aim, cancellationToken);
+
+            // Before the next turn may begin, so the notes of two turns never change places.
+            _notes.Hand(ending.Note);
         }
         finally
         {
             _turns.Release();
         }
 
-        // By the call and never the loop, and only once the next turn may begin, so a slow journal holds up neither.
-        Note(ending.Note);
         if (ending.Failure is { } failure) throw failure;
     }
 
@@ -183,38 +187,41 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     {
         // A loop that has ended told both motors to stop first, so the call can say it was the head's stop.
         if (_loop.End.IsCompleted && _stopped.IsCancellationRequested)
-            turn.TryCutShort(HeadFinding.TurnStopped, new OperationCanceledException(_stopped));
-        else if (turn.TryCutShort(HeadFinding.TurnUnanswered, Failure(PartReason.PositionLost)))
+            turn.CutShortForTheStop(_stopped);
+        else if (turn.TryCutShortUnanswered())
             State.LosePosition();
     }
 
-    /// <summary>The note's own code for a start that ended with this reason against the head, or none.</summary>
-    private HeadFinding FindingOf(PartReason? reason) => reason switch
+    /// <summary>The note's own code for a start that ended with this fault of the head, or none.</summary>
+    private HeadFinding FindingOf(HeadFault? fault) => fault switch
     {
         null => HeadFinding.StartPassed,
-        PartReason.PositionLost => HeadFinding.StartNeverSteady,
+        { Reason: PartReason.PositionLost } => HeadFinding.StartNeverSteady,
 
-        // Without a fault of the supply only a motor's stop can have failed, since a start sends no pulse.
-        PartReason.HardwareFault => _loop.SupplyCheck.Fault ?? HeadFinding.StartStopFailed,
+        // One that names no motor is the supply's. A motor's own is a stop that failed, since a start sends no pulse.
+        { Reason: PartReason.HardwareFault, Axis: null } => _loop.SupplyCheck.Fault ?? HeadFinding.StartStopFailed,
+        { Reason: PartReason.HardwareFault } => HeadFinding.StartStopFailed,
 
         // Before a first turn nothing locks the head out but its own stop.
-        PartReason.ProtectionLockout => HeadFinding.StartGivenUp,
+        { Reason: PartReason.ProtectionLockout } => HeadFinding.StartGivenUp,
         _ => HeadFinding.StartNotKnownCool
     };
 
     /// <summary>
-    /// Writes how the head's one start ended, once however often it is asked for, and never when it didn't begin.
+    /// Notes how the head's one start ended, once however often it is asked for, and never when it didn't begin.
     /// </summary>
-    private void NoteTheStart(HeadFinding finding, PartReason? reason, SteadyRun.Reading? settled)
+    private void NoteTheStart(HeadFinding finding, HeadFault? fault, SteadyRun.Reading? settled)
     {
         if (!TakeTheStartsNote()) return;
 
         var note = new HeadNote(finding, _clock.GetUtcNow(), NoteOf(AimAxis.Pan), NoteOf(AimAxis.Tilt))
         {
-            Reason = reason,
+            Reason = fault?.Reason,
+            Axis = fault?.Axis,
             SwitchOpenedAfter = _loop.SupplyCheck.OpenedAfter
         };
-        Note(note);
+        _notes.Hand(note);
+        _faults.EndStart(fault);
         return;
 
         HeadNote.Motor NoteOf(AimAxis axis) =>
@@ -229,19 +236,6 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
             bool isOwed = _running is not null && !_isStartNoted;
             _isStartNoted |= isOwed;
             return isOwed;
-        }
-    }
-
-    /// <summary>Sends the journal a note; what the journal does wrong is its own.</summary>
-    private void Note(HeadNote note)
-    {
-        try
-        {
-            _journal.Write(note);
-        }
-        catch (Exception)
-        {
-            // The journal is the program's, and a note that couldn't be written changes nothing it tells of.
         }
     }
 

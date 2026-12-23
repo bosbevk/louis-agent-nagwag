@@ -81,7 +81,7 @@ public sealed class SupplyCheckTests
             switchOpensAfter: Limits.SupplyOpenTime + TimeSpan.FromTicks(ticksToOpen));
 
         Assert.That(await rig.StartAsync(), Is.EqualTo(PartReason.HardwareFault));
-        Assert.That(rig.Journal.Notes.Select(note => note.Finding), Is.EqualTo(new[] { finding }));
+        Assert.That(rig.Journal.WaitForStarts(1).Single().Finding, Is.EqualTo(finding));
     }
 
     /// <summary>
@@ -251,7 +251,7 @@ public sealed class SupplyCheckTests
         }
 
         await AssertItEndsAsLostAsync(start, startedAt);
-        var note = _rig.Journal.Notes.Single();
+        var note = _rig.Journal.WaitForStarts(1).Single();
         Assert.That((note.Finding, note.Reason),
             Is.EqualTo((HeadFinding.StartNeverSteady, (PartReason?)PartReason.PositionLost)));
         Assert.That(_rig.Writes, Is.Empty);
@@ -304,8 +304,7 @@ public sealed class SupplyCheckTests
         slowStop.LetGo();
 
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(PartReason.HardwareFault));
-        Assert.That(_rig.Journal.Notes.Select(note => note.Finding),
-            Is.EqualTo(new[] { HeadFinding.StartStopFailed }));
+        Assert.That(_rig.Journal.WaitForStarts(1).Single().Finding, Is.EqualTo(HeadFinding.StartStopFailed));
         Assert.That(_rig.Switch.Edges, Is.Zero);
     }
 

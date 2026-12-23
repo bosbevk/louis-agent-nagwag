@@ -195,6 +195,23 @@ internal sealed class HeadRig : IAsyncDisposable
     }
 
     /// <summary>
+    /// Moves the clock on in small steps until one more pass has ended than this many, or than have by now. A pass with
+    /// a read that hangs takes longer than its period.
+    /// </summary>
+    public async Task PassWithAReadHungAsync(int? ended = null)
+    {
+        int before = ended ?? _latest.PassesEnded;
+        long since = TimeProvider.System.GetTimestamp();
+        while (_latest.PassesEnded == before && TimeProvider.System.GetElapsedTime(since) < Patience)
+        {
+            Clock.Advance(TimeSpan.FromMilliseconds(10));
+            await Task.Delay(1);
+        }
+
+        Assert.That(_latest.PassesEnded, Is.GreaterThan(before), "The loop ended no pass.");
+    }
+
+    /// <summary>
     /// Lets passes go by until the next round of temperatures has ended, and one more, which goes by what it said.
     /// </summary>
     public async Task NextRoundAsync()

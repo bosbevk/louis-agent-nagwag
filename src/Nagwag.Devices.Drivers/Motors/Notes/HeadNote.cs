@@ -5,12 +5,20 @@ using Nagwag.Devices.Drivers.Motors.Hardware;
 namespace Nagwag.Devices.Drivers.Motors.Notes;
 
 /// <summary>
-/// How one start or one turn of the head ended, and when, with where each motor came to stand.
+/// How one start or one turn of the head ended, and when, with where each motor came to stand. Or one fault found while
+/// the head held, with the time it was found and nothing of where the motors stand.
 /// </summary>
 public sealed record HeadNote(HeadFinding Finding, DateTimeOffset EndedUtc, HeadNote.Motor Pan, HeadNote.Motor Tilt)
 {
-    /// <summary>What its caller was told was wrong, or none when nothing was or the caller gave up.</summary>
+    /// <summary>
+    /// What was wrong, as its caller was told when there was one. None when nothing was, or when the caller gave up.
+    /// </summary>
     public PartReason? Reason { get; init; }
+
+    /// <summary>
+    /// The axis of the motor whose fault alone that was, or none when it was the head's, its supply's or both motors'.
+    /// </summary>
+    public AimAxis? Axis { get; init; }
 
     /// <summary>The aim a turn was asked for, and none for a start.</summary>
     public AimAngles? Asked { get; init; }
@@ -23,6 +31,17 @@ public sealed record HeadNote(HeadFinding Finding, DateTimeOffset EndedUtc, Head
     /// found the power gone. None for a turn, and for a start in which nobody saw that.
     /// </summary>
     public TimeSpan? SwitchOpenedAfter { get; init; }
+
+    /// <summary>The note of this fault, which the loop found at this time while the head held.</summary>
+    internal static HeadNote Of(HeadFault fault, DateTimeOffset foundUtc)
+    {
+        var notSaid = new Motor(null, null, 0);
+        return new HeadNote(HeadFinding.FaultWhileHolding, foundUtc, notSaid, notSaid)
+        {
+            Reason = fault.Reason,
+            Axis = fault.Axis
+        };
+    }
 
     /// <summary>
     /// How often one motor's pulse was trimmed, and where it stood still: its angle wire's volts, and the head's

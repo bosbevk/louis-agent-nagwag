@@ -27,5 +27,5 @@ public sealed class WarmthPairTests
     [TestCase(PartReason.BadReadings, PartReason.NoResponse, PartReason.BadReadings)]
     [TestCase(PartReason.BadReadings, PartReason.BadReadings, PartReason.BadReadings)]
     public void EveryPair_GivesItsFirstReason(PartReason? pan, PartReason? tilt, PartReason? first) =>
-        Assert.That(new WarmthPair(pan, tilt).First, Is.EqualTo(first));
+        Assert.That(new WarmthPair(pan, tilt).First?.Reason, Is.EqualTo(first));
 }

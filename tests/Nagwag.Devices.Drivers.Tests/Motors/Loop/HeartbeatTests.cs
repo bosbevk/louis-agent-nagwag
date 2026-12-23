@@ -148,25 +148,69 @@ public sealed class HeartbeatTests
     }
 
     /// <summary>
-    /// A journal that hangs on the note of a turn that landed holds up only that turn's caller. The head holds, and
-    /// each pass still makes its edge.
+    /// A journal that never comes back from the note of a turn holds up nobody. That turn's call has ended, each pass
+    /// still makes its edge, the next aim lands and the head can be stopped.
     /// </summary>
     [Test]
     public async Task AJournalThatHangs_HoldsUpNoEdge()
     {
         await _rig.StartAsync();
+        _rig.Journal.WaitForStarts(1);
         using var held = _rig.Journal.HoldTheNext();
-        var turn = await _rig.BeginATurnAsync();
-        await PassUntilAsync(() => _rig.Journal.Turns.Count > 0);
+        Assert.That(await _rig.TurnAsync(30, 10), Is.Null, "the turn whose note is held");
+        _rig.Journal.WaitForTurns(1);
 
         await _rig.PassAsync(10);
-
         AssertAnEdgeForEachPass("with the note held");
         _rig.AssertBothHold("with the note held");
-        await HeadRig.StaysOpenAsync(turn, "with its note held");
+
+        Assert.That(await _rig.TurnAsync(-30, -10), Is.Null, "the next aim");
+        await AssertItStopsAsync();
+        held.Set();
+    }
+
+    /// <summary>
+    /// The same with the note of a stall in a hold: its motor is let go in the pass that finds it, and the edges go on.
+    /// A fault found meanwhile is noted with the time it was found, not with the time its note was written.
+    /// </summary>
+    [Test]
+    public async Task AJournalThatHangs_OnAFaultInAHold_HoldsUpNoEdge([Values] bool comesBack)
+    {
+        await HoldAsync();
+        _rig.Journal.WaitForNotes(2);
+        _hung = _rig.TiltProbe.HangRead();
+        await _rig.NextRoundAsync();
+        _rig.TiltProbe.Show(55);
+
+        using var held = _rig.Journal.HoldTheNext();
+        _rig.Pan.TurnByHandTo(20);
+        await _rig.PassAsync(HeadRig.PassesToAStall + 1);
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Driving)), "in the pass that found the stall");
+        _rig.Journal.WaitForNotes(3);
+
+        await _rig.AnswerAsync(_hung);
+        var foundAt = _rig.Clock.GetUtcNow();
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)), "in the pass that found the heat");
+        await _rig.PassAsync(9);
+        AssertAnEdgeForEachPass("with the note held");
+        if (!comesBack)
+        {
+            await AssertItStopsAsync();
+            held.Set();
+            return;
+        }
 
         held.Set();
-        Assert.That(await HeadRig.ReasonOfAsync(turn), Is.Null);
+        var warm = _rig.Journal.WaitForNotes(4)[3];
+        Assert.That((warm.Reason, warm.Axis), Is.EqualTo((PartReason.Overheated, AimAxis.Tilt)));
+        Assert.That(warm.EndedUtc, Is.EqualTo(foundAt));
+    }
+
+    /// <summary>Holds that the head's stop ends well before its own token ends.</summary>
+    private async Task AssertItStopsAsync()
+    {
+        using var limit = new CancellationTokenSource(HeadRig.Patience);
+        Assert.That(await HeadRig.ReasonOfAsync(_rig.Driver.StopAsync(limit.Token)), Is.Null, "the head's stop");
     }
 
     /// <summary>
@@ -207,7 +251,7 @@ public sealed class HeartbeatTests
 
         for (int pass = 1; pass <= 4; pass++)
         {
-            await PassWithAReadHungAsync();
+            await _rig.PassWithAReadHungAsync();
             Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.PositionLost));
             Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
             Assert.That(_rig.Switch.Edges, Is.EqualTo(edges).And.Positive, $"in pass {pass}");
@@ -305,7 +349,7 @@ public sealed class HeartbeatTests
         await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "in that same pass");
 
         Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.HardwareFault));
-        var note = _rig.Journal.Turns.Single();
+        var note = _rig.Journal.WaitForTurns(1).Single();
         Assert.That(note.Finding, Is.EqualTo(HeadFinding.TurnFaulted));
         Assert.That(note.Pan.SettledDegrees, Is.Not.Null, "where the pan came to stand");
         Assert.That(note.Tilt.SettledDegrees, Is.Not.Null, "where the tilt came to stand");
@@ -439,22 +483,6 @@ public sealed class HeartbeatTests
         }
 
         Assert.That(isSo(), Is.True, "It never came to that.");
-    }
-
-    /// <summary>
-    /// Moves the clock on until one more pass has ended, which takes longer than its period when a read holds it.
-    /// </summary>
-    private async Task PassWithAReadHungAsync()
-    {
-        int ended = _rig.Driver.PassesEnded;
-        long since = TimeProvider.System.GetTimestamp();
-        while (_rig.Driver.PassesEnded == ended && TimeProvider.System.GetElapsedTime(since) < HeadRig.Patience)
-        {
-            _rig.Clock.Advance(TimeSpan.FromMilliseconds(10));
-            await Task.Delay(1);
-        }
-
-        Assert.That(_rig.Driver.PassesEnded, Is.GreaterThan(ended), "The loop ended no pass.");
     }
 
     /// <summary>Holds that each pass so far made one edge, but for those that watched the switch open.</summary>

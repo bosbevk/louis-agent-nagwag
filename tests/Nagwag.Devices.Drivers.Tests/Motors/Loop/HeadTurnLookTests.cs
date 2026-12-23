@@ -6,6 +6,8 @@ using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Loop;
 using Nagwag.Devices.Drivers.Motors.Notes;
 using Nagwag.Devices.Drivers.Motors.Protection;
+using Nagwag.Devices.Drivers.Motors.Temperature;
+using Nagwag.Devices.Drivers.Tests.Motors.Notes;
 using Nagwag.Devices.Emulators.Head;
 
 namespace Nagwag.Devices.Drivers.Tests.Motors.Loop;
@@ -24,6 +26,7 @@ public sealed class HeadTurnLookTests
     private SteadyRun _run = null!;
     private HeadState _state = null!;
     private HeadPulses _pulses = null!;
+    private readonly RecordingHeadJournal _journal = new();
 
     /// <summary>A steady head at home, with both motors cool. Each test makes its passes itself.</summary>
     [SetUp]
@@ -39,7 +42,7 @@ public sealed class HeadTurnLookTests
         _pulses.StopBoth();
         for (int pass = 0; pass <= HeadRig.PassesToSettle; pass++) Read(0);
         _state.Settle(AimAngles.Home);
-        _state.KeepWarmth(null, null);
+        _state.KeepWarmth(new WarmthPair(null, null));
     }
 
     /// <summary>
@@ -79,7 +82,7 @@ public sealed class HeadTurnLookTests
     public async Task ATurnRefusedForAMotorsWarmth_SaysSo_InACodeOfItsOwn(PartReason reason, HeadFinding finding)
     {
         var turn = TurnOf(CancellationToken.None);
-        _state.KeepWarmth(reason, null);
+        _state.KeepWarmth(new WarmthPair(reason, null));
 
         turn.Look();
         turn.Carry();
@@ -94,7 +97,8 @@ public sealed class HeadTurnLookTests
 
     /// <summary>A turn from home to pan 30 and tilt 10, which this token gives up on.</summary>
     private HeadTurn TurnOf(CancellationToken givenUp) =>
-        new(new AimAngles(30, 10), givenUp, _run, _pulses, _state, Limits, _clock);
+        new(new AimAngles(30, 10), givenUp, _run, _pulses, _state, new FaultNotes(new HeadNotes(_journal)), Limits,
+            _clock);
 
     /// <summary>How many pulses each motor was sent.</summary>
     private (int Pan, int Tilt) Writes() => (_pan.Writes.Count, _tilt.Writes.Count);

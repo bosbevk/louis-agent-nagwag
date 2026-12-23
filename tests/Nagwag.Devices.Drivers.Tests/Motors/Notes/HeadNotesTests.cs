@@ -51,8 +51,8 @@ public sealed class HeadNotesTests
         var turn = await PlayAsync(ending);
         await EndAsync(turn, ending);
 
-        Assert.That(_rig.Journal.Turns.Select(note => note.Finding), Is.EqualTo(new[] { ending }));
-        var written = _rig.Journal.Turns[0];
+        var written = _rig.Journal.WaitForTurns(1).Single();
+        Assert.That(written.Finding, Is.EqualTo(ending));
         Assert.That(written.Asked, Is.EqualTo(new AimAngles(30, 10)));
         Assert.That(written.Reason, Is.EqualTo((turn.Exception?.InnerException as PartFailedException)?.Reason));
 
@@ -74,7 +74,7 @@ public sealed class HeadNotesTests
         Assert.That(await _rig.TurnAsync(30, 10), Is.Null);
 
         // Two passes to turn and four to stand still, then one to follow its trim and four to stand still again.
-        var note = _rig.Journal.Turns.Single();
+        var note = _rig.Journal.WaitForTurns(1).Single();
         Assert.That(note.Took, Is.EqualTo(TimeSpan.FromMilliseconds(550)));
         Assert.That(note.Pan.SettledVolts, Is.EqualTo(2.2).Within(0.001));
         Assert.That(note.Pan.SettledDegrees, Is.EqualTo(30).Within(0.001));
@@ -98,7 +98,7 @@ public sealed class HeadNotesTests
         _rig.Tilt.FailReads();
 
         Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.PositionLost));
-        var lost = _rig.Journal.Turns.Single();
+        var lost = _rig.Journal.WaitForTurns(1).Single();
         Assert.That(lost.Pan, Is.EqualTo(new HeadNote.Motor(null, null, 1)));
         Assert.That(lost.Tilt, Is.EqualTo(new HeadNote.Motor(null, null, 0)));
 
@@ -106,7 +106,7 @@ public sealed class HeadNotesTests
         await _rig.PassAsync(HeadRig.PassesToSettle + 2);
         _rig.WaitForReason(null);
         Assert.That(await _rig.TurnAsync(0, 0), Is.Null);
-        Assert.That(_rig.Journal.Turns[1].Pan.Trims, Is.Zero);
+        Assert.That(_rig.Journal.WaitForTurns(2)[1].Pan.Trims, Is.Zero);
     }
 
     /// <summary>
@@ -124,7 +124,8 @@ public sealed class HeadNotesTests
         Assert.That(() => waiting.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
 
         Assert.That(await _rig.FinishTurnAsync(first), Is.Null);
-        Assert.That(_rig.Journal.Turns.Select(note => note.Asked), Is.EqualTo(new[] { new AimAngles(30, 10) }));
+        var note = _rig.Journal.WaitForTurns(1).Single();
+        Assert.That(note.Asked, Is.EqualTo(new AimAngles(30, 10)));
     }
 
     /// <summary>
@@ -141,31 +142,50 @@ public sealed class HeadNotesTests
         var throwing = await PlayThreeTurnsAsync(other);
 
         Assert.That(throwing, Is.EqualTo(working));
-        Assert.That(other.Journal.Turns, Has.Count.EqualTo(5), "what the journal was sent");
+        Assert.That(other.Journal.WaitForTurns(5), Has.Count.EqualTo(5), "what the journal was sent");
     }
 
     /// <summary>
-    /// While a journal holds the note of one turn, the loop goes on and the next aim lands. Only the caller of the turn
-    /// it is told of waits.
+    /// A journal that throws at the note of a fault found in a hold is still handed the next one.
+    /// </summary>
+    [Test]
+    public async Task AJournalThatThrows_IsHandedTheNextNote_OfAFaultInAHold()
+    {
+        _rig.Journal.Break();
+        await _rig.StartAsync();
+        Assert.That(await _rig.TurnAsync(0, 0), Is.Null);
+        _rig.Journal.WaitForNotes(2);
+
+        _rig.Pan.TurnByHandTo(10);
+        await _rig.PassAsync(HeadRig.PassesToAStall + 1);
+        var stall = _rig.Journal.WaitForNotes(3)[2];
+        _rig.TiltProbe.Show(55);
+        await _rig.NextRoundAsync();
+        var warm = _rig.Journal.WaitForNotes(4)[3];
+
+        Assert.That((stall.Reason, stall.Axis), Is.EqualTo((PartReason.OverCurrent, AimAxis.Pan)));
+        Assert.That((warm.Reason, warm.Axis), Is.EqualTo((PartReason.Overheated, AimAxis.Tilt)));
+    }
+
+    /// <summary>
+    /// While a journal hangs on the note of one turn, that turn's call has ended all the same, and the next aim lands.
+    /// Its note comes once the journal goes on.
     /// </summary>
     [Test]
     public async Task ASlowJournal_HoldsUpNoOtherTurn()
     {
         await _rig.StartAsync();
+        _rig.Journal.WaitForStarts(1);
         using var held = _rig.Journal.HoldTheNext();
-        var first = _rig.AimAsync(30, 10);
-        for (int pass = 0; pass < HeadRig.PassesToTheMoveBound && _rig.Journal.Turns.Count == 0; pass++)
-        {
-            await _rig.PassAsync(1);
-            await Task.Delay(5);
-        }
 
+        Assert.That(await _rig.TurnAsync(30, 10), Is.Null, "with its note held");
         Assert.That(await _rig.TurnAsync(-30, -10), Is.Null, "the next aim");
         Assert.That(_rig.Driver.Aim, Is.EqualTo(new AimAngles(-30, -10)));
-        await HeadRig.StaysOpenAsync(first, "with its note held");
+        Assert.That(_rig.Journal.WaitForTurns(1), Has.Count.EqualTo(1), "with the journal still busy");
 
         held.Set();
-        Assert.That(await HeadRig.ReasonOfAsync(first), Is.Null);
+        Assert.That(_rig.Journal.WaitForTurns(2).Select(note => note.Asked),
+            Is.EqualTo(new[] { new AimAngles(30, 10), new AimAngles(-30, -10) }));
     }
 
     /// <summary>Each way a turn can end, which its code's first word tells from a start's.</summary>

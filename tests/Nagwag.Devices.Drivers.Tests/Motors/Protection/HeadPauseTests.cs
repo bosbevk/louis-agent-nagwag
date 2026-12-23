@@ -269,7 +269,8 @@ public sealed class HeadPauseTests
         var turn = await rig.BeginATurnAsync();
         clock.Jump(TimeSpan.FromHours(1));
         Assert.That(await rig.FinishTurnAsync(turn), Is.Null);
-        Assert.That(rig.Journal.Turns.Single().EndedUtc, Is.EqualTo(clock.GetUtcNow()).Within(1).Seconds);
+        Assert.That(rig.Journal.WaitForTurns(1).Single().EndedUtc,
+            Is.EqualTo(clock.GetUtcNow()).Within(1).Seconds);
         AssertItGoesOn("after the turn");
 
         clock.Jump(TimeSpan.FromHours(1));

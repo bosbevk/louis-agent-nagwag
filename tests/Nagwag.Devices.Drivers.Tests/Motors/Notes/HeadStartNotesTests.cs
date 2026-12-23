@@ -89,8 +89,8 @@ public sealed class HeadStartNotesTests
         PartReason? reason)
     {
         var heard = await PlayAsync(_rig, start);
-        Assert.That(_rig.Journal.Notes.Select(note => note.Finding), Is.EqualTo(new[] { finding }));
-        var written = _rig.Journal.Notes[0];
+        var written = OnlyNoteOf(_rig);
+        Assert.That(written.Finding, Is.EqualTo(finding));
         Assert.That((heard, written.Reason), Is.EqualTo((reason, reason)));
         Assert.That(written.EndedUtc, Is.EqualTo(_rig.Clock.GetUtcNow()).Within(HeadLimits.Provisional.LoopPeriod));
         Assert.That(written.EndedUtc.Offset, Is.EqualTo(TimeSpan.Zero));
@@ -243,13 +243,11 @@ public sealed class HeadStartNotesTests
     {
         await PlayAsync(_rig, Start.Good);
         await _rig.PassAsync(100);
-        Assert.That(_rig.Journal.Notes, Has.Count.EqualTo(1), "a hundred passes later");
-
         Assert.That(await HeadRig.ReasonOfAsync(_rig.Driver.QualifyAsync(CancellationToken.None)), Is.Null);
-        Assert.That(_rig.Journal.Notes, Has.Count.EqualTo(1), "asked to start once more");
 
+        // Notes come in order, so one that came before the turn's would stand before it.
         await _rig.TurnAsync(30, 10);
-        Assert.That(_rig.Journal.Notes.Select(note => note.Finding),
+        Assert.That(_rig.Journal.WaitForNotes(2).Select(note => note.Finding),
             Is.EqualTo(new[] { HeadFinding.StartPassed, HeadFinding.TurnLanded }));
     }
 
@@ -283,12 +281,8 @@ public sealed class HeadStartNotesTests
         AssertItOpenedInTime(OnlyNoteOf(rig));
     }
 
-    /// <summary>The one note this head has written.</summary>
-    private static HeadNote OnlyNoteOf(HeadRig rig)
-    {
-        Assert.That(rig.Journal.Notes, Has.Count.EqualTo(1));
-        return rig.Journal.Notes[0];
-    }
+    /// <summary>The one note of this head's start, once it is there.</summary>
+    private static HeadNote OnlyNoteOf(HeadRig rig) => rig.Journal.WaitForStarts(1).Single();
 
     /// <summary>Holds that this note's time is the pretend switch's own, or at most one pass more.</summary>
     private static void AssertItOpenedInTime(HeadNote note) =>

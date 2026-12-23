@@ -192,7 +192,7 @@ public sealed class HeadStallTests
         Assert.That(HeadRig.Microseconds(_rig.Pan), Is.EqualTo(new[] { 1500, 1833 }));
         Assert.That(HeadRig.Microseconds(_rig.Tilt), Is.EqualTo(new[] { 1500, 1611 }));
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.HardwareFault));
-        Assert.That(_rig.Journal.Turns.Single().Finding, Is.EqualTo(HeadFinding.TurnFaulted));
+        Assert.That(_rig.Journal.WaitForTurns(1).Single().Finding, Is.EqualTo(HeadFinding.TurnFaulted));
     }
 
     /// <summary>

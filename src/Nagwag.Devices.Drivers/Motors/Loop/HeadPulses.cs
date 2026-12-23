@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Notes;
 using Nagwag.Devices.Drivers.Motors.Protection;
 
 namespace Nagwag.Devices.Drivers.Motors.Loop;
@@ -41,14 +42,18 @@ internal sealed class HeadPulses(
     {
         if (!state.MayHold) return false;
 
-        var driven = Both.Where(motor => motor.SentTo is not null).ToArray();
+        if (run.Latest is not { } latest || run.Before is not { } before)
+        {
+            state.LosePosition();
+            return false;
+        }
 
         // All are judged before any is sent a pulse, so one wrong reading moves neither.
-        if (run.Latest is { } latest && run.Before is { } before &&
-            driven.All(motor => MayHoldAt(motor, latest, before)))
-            return driven.All(motor => TryDrive(motor, latest.DegreesOf(motor.Axis)));
+        var driven = Both.Where(motor => motor.SentTo is not null).ToArray();
+        var misread = driven.Where(motor => !MayHoldAt(motor, latest, before)).Select(motor => motor.Axis).ToArray();
+        if (misread.Length == 0) return driven.All(motor => TryDrive(motor, latest.DegreesOf(motor.Axis)));
 
-        state.LosePosition();
+        state.LosePosition(misread);
         return false;
     }
 
@@ -71,45 +76,41 @@ internal sealed class HeadPulses(
         motor.SentTo is { } asked && !stalls.IsOff(settled.DegreesOf(motor.Axis), asked));
 
     /// <summary>
-    /// Lets go of each motor that has stalled, is too warm or can't be read for its warmth, and gives the first reason
-    /// for that, or none when neither was let go. The other motor keeps the pulse it has.
+    /// Lets go of each motor with one of these stalls, and of each that is too warm or can't be read for its warmth. It
+    /// gives every fault that was for, the first one first, or nothing when neither was let go.
     /// </summary>
-    public PartReason? LetGoOfFaulty(bool isAboutToHold)
+    public IReadOnlyList<HeadFault> LetGoOfFaulty(IReadOnlyList<HeadFault> found)
     {
-        // Stalls first, since a motor whose pulse is stopped for its warmth can't be seen to have stalled any more.
-        bool hasStalled = TryLetGoOfStalled(isAboutToHold);
+        foreach (var motor in Both.Where(motor => found.Any(stall => stall.Axis == motor.Axis))) Stop(motor);
 
-        var warm = Both
-            .Where(motor => motor.SentTo is not null && state.Warmth.ReasonOf(motor.Axis) is not null)
-            .ToArray();
+        // A motor just let go for its stall isn't told a second time.
+        var warmth = state.Warmth;
+        var warm = Both.Where(motor => motor.SentTo is not null && warmth.ReasonOf(motor.Axis) is not null).ToArray();
         foreach (var motor in warm) Stop(motor);
 
-        if (hasStalled) return PartReason.OverCurrent;
-        return warm.Length > 0 ? state.Warmth.First : null;
+        return warm.Length > 0 ? [.. found, .. warmth.Faults] : found;
     }
 
     /// <summary>
-    /// Lets go of each motor that has stalled, by where this pass read it, and says whether one had. A stall too many
+    /// Gives the stall of each motor that has one, by where this pass read it, and lets go of none. A stall too many
     /// locks the head out, and a motor that is about to be held stalls sooner.
     /// </summary>
-    private bool TryLetGoOfStalled(bool isAboutToHold)
+    public IReadOnlyList<HeadFault> FindStalls(bool isAboutToHold)
     {
         // The last reading of a head that is lost may be an old one, or from when the motors had no power. It says
         // nothing of a stall, and both motors are let go in this pass anyway.
-        if (state.IsPositionLost || run.Latest is not { } latest) return false;
+        if (state.IsPositionLost || run.Latest is not { } latest) return [];
 
         // Both are looked at before either is stopped, each on its own time.
         var stalled = Both
             .Where(motor =>
                 stalls.HasStalled(motor.Axis, latest.DegreesOf(motor.Axis), motor.SentTo, isAboutToHold))
             .ToArray();
-        if (stalled.Length == 0) return false;
+        if (stalled.Length == 0) return [];
 
-        // Before the stop, since a stop that hangs must still leave the head locked out.
+        // Before either is stopped, since a stop that hangs must still leave the head locked out.
         if (stalls.AreTooMany) state.LockOut();
-        foreach (var motor in stalled) Stop(motor);
-
-        return true;
+        return [.. stalled.Select(motor => new HeadFault(PartReason.OverCurrent, motor.Axis))];
     }
 
     /// <summary>Tells both motors to stop, the second even when the first can't be.</summary>

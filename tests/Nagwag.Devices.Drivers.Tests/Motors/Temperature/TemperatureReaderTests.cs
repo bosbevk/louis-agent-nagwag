@@ -15,9 +15,8 @@ namespace Nagwag.Devices.Drivers.Tests.Motors.Temperature;
 public sealed class TemperatureReaderTests
 {
     private static readonly HeadLimits Limits = HeadLimits.Provisional;
-    private static readonly (PartReason?, PartReason?) BothCool = (null, null);
-    private static readonly (PartReason?, PartReason?) BothUnread = (PartReason.NoResponse, PartReason.NoResponse);
-    private static readonly (PartReason?, PartReason?) PanTooWarm = (PartReason.Overheated, null);
+    private static readonly WarmthPair BothCool = new(null, null);
+    private static readonly WarmthPair PanTooWarm = new(PartReason.Overheated, null);
 
     private FakeTimeProvider _clock = null!;
     private PretendTemperatureProbe _pan = null!;
@@ -72,12 +71,12 @@ public sealed class TemperatureReaderTests
     {
         _pan.Show(celsius);
         await StartAsync();
-        Assert.That(_reader.Judge(), Is.EqualTo((reason, (PartReason?)null)), "pan");
+        Assert.That(_reader.Judge(), Is.EqualTo(new WarmthPair(reason, null)), "pan");
 
         _pan.Show(25);
         _tilt.Show(celsius);
         await NextRoundAsync();
-        Assert.That(_reader.Judge(), Is.EqualTo(((PartReason?)null, reason)), "tilt");
+        Assert.That(_reader.Judge(), Is.EqualTo(new WarmthPair(null, reason)), "tilt");
     }
 
     /// <summary>
@@ -93,7 +92,7 @@ public sealed class TemperatureReaderTests
     {
         _tilt.Refuse(fault);
         await StartAsync();
-        Assert.That(_reader.Judge(), Is.EqualTo(((PartReason?)null, (PartReason?)reason)));
+        Assert.That(_reader.Judge(), Is.EqualTo(new WarmthPair(null, reason)));
 
         _tilt.Show(25);
         await NextRoundAsync();
@@ -106,17 +105,36 @@ public sealed class TemperatureReaderTests
     [Test]
     public async Task NoMotorIsCool_BeforeBothProbesHaveAnswered()
     {
-        Assert.That(_reader.Judge(), Is.EqualTo(BothUnread), "before the start");
+        Assert.That(_reader.Judge(), Is.EqualTo(WarmthPair.Awaited), "before the start");
 
         var hung = HangNextReadOf(_tilt);
         _ = _reader.RunAsync(_stopping.Token);
         await ReachAsync(hung);
         Assert.That(_pan.AnsweredReads, Is.EqualTo(1));
-        Assert.That(_reader.Judge(), Is.EqualTo(BothUnread), "with only pan's answer");
+        Assert.That(_reader.Judge(), Is.EqualTo(WarmthPair.Awaited), "with only pan's answer");
 
         hung.LetGo();
         await RoundHasEndedAsync(0);
         Assert.That(_reader.Judge(), Is.EqualTo(BothCool), "with both");
+    }
+
+    /// <summary>
+    /// A first round is awaited for as long as a round would count, from the reader's start. From then on it is
+    /// missing, and that is no longer the same answer.
+    /// </summary>
+    [Test]
+    public async Task AFirstRound_IsAwaitedUntilTheStaleAge_AndMissingFromThen()
+    {
+        _clock.Advance(Limits.SampleStaleAge);
+        _ = _reader.RunAsync(_stopping.Token);
+        await ReachAsync(HangNextReadOf(_pan));
+
+        _clock.Advance(Limits.SampleStaleAge - TimeSpan.FromTicks(1));
+        Assert.That(_reader.Judge(), Is.EqualTo(WarmthPair.Awaited).And.Not.EqualTo(WarmthPair.Unread),
+            "one tick early");
+
+        _clock.Advance(TimeSpan.FromTicks(1));
+        Assert.That(_reader.Judge(), Is.EqualTo(WarmthPair.Unread), "at the stale age");
     }
 
     /// <summary>
@@ -144,7 +162,7 @@ public sealed class TemperatureReaderTests
 
         await NextRoundAsync();
         Assert.That(StartedReads(), Is.EqualTo((3, 2)), "once it has come back");
-        Assert.That(_reader.Judge(), Is.EqualTo(((PartReason?)PartReason.Overheated, (PartReason?)null)));
+        Assert.That(_reader.Judge(), Is.EqualTo(PanTooWarm));
     }
 
     /// <summary>
@@ -166,7 +184,7 @@ public sealed class TemperatureReaderTests
         Assert.That(_reader.Judge(), Is.EqualTo(BothCool), "at the stale age");
 
         _clock.Advance(TimeSpan.FromTicks(1));
-        Assert.That(_reader.Judge(), Is.EqualTo(BothUnread), "one tick past it");
+        Assert.That(_reader.Judge(), Is.EqualTo(WarmthPair.Unread), "one tick past it");
     }
 
     /// <summary>
@@ -224,7 +242,7 @@ public sealed class TemperatureReaderTests
         _clock.Advance(Limits.SampleStaleAge - Limits.SampleReadPeriod);
         Assert.That(_reader.Judge(), Is.EqualTo(PanTooWarm), "at the first round's stale age");
         _clock.Advance(TimeSpan.FromTicks(1));
-        Assert.That(_reader.Judge(), Is.EqualTo(BothUnread), "one tick past it");
+        Assert.That(_reader.Judge(), Is.EqualTo(WarmthPair.Unread), "one tick past it");
     }
 
     /// <summary>
@@ -255,7 +273,7 @@ public sealed class TemperatureReaderTests
     {
         _tilt.FailReads();
         await StartAsync();
-        Assert.That(_reader.Judge(), Is.EqualTo(BothUnread));
+        Assert.That(_reader.Judge(), Is.EqualTo(WarmthPair.Awaited));
 
         _tilt.Show(25);
         await NextRoundAsync();

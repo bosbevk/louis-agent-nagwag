@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Notes;
 
 namespace Nagwag.Devices.Drivers.Motors.Loop;
 
@@ -38,8 +39,8 @@ internal sealed class StartVerdict(SteadyRun run, HeadState state, HeadLimits li
         if (isOutOfTime && !isJudged && IsOnlyThePositionMissing()) state.LosePosition();
 
         // Asked once, so what decides the start is also what its caller hears.
-        var reason = state.CheckPosition().Reason;
-        bool isDecided = reason switch
+        var fault = state.FirstFault;
+        bool isDecided = fault?.Reason switch
         {
             PartReason.Overheated or PartReason.HardwareFault => true,
 
@@ -47,16 +48,16 @@ internal sealed class StartVerdict(SteadyRun run, HeadState state, HeadLimits li
             PartReason.NoResponse or PartReason.BadReadings => isOutOfTime,
             _ => isJudged || isOutOfTime
         };
-        if (isDecided) End(reason, run.Settled);
+        if (isDecided) End(fault, run.Settled);
     }
 
     /// <summary>Ends a start that nobody will look at any more. One that was decided stays as it was.</summary>
-    public void End() => End(state.CheckPosition().Reason, null);
+    public void End() => End(state.FirstFault, null);
 
-    /// <summary>Ends the start with this reason against the head, or none, and where the head stands.</summary>
-    private void End(PartReason? reason, SteadyRun.Reading? settled)
+    /// <summary>Ends the start with this fault of the head, or none, and where the head stands.</summary>
+    private void End(HeadFault? fault, SteadyRun.Reading? settled)
     {
-        var ending = new Ending(reason, settled);
+        var ending = new Ending(fault, settled);
         _given.TrySetResult(ending);
     }
 
@@ -77,5 +78,5 @@ internal sealed class StartVerdict(SteadyRun run, HeadState state, HeadLimits li
     /// How the start ended: why it failed, or none when it passed, and where the head stands when it is steady. Both
     /// are from one pass.
     /// </summary>
-    internal sealed record Ending(PartReason? Reason, SteadyRun.Reading? Settled);
+    internal sealed record Ending(HeadFault? Fault, SteadyRun.Reading? Settled);
 }

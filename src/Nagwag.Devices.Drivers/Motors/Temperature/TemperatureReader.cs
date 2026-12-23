@@ -23,6 +23,9 @@ internal sealed class TemperatureReader(
     private Task _lastRead = Task.CompletedTask;
     private int _roundsEnded;
 
+    // Set before the head's loop, which asks for it, begins.
+    private long? _beganAt;
+
     /// <summary>
     /// How many rounds have ended, those that got no answer included. Nothing in the driver asks: the tests do, since
     /// a round has no pass to end with.
@@ -30,10 +33,17 @@ internal sealed class TemperatureReader(
     public int RoundsEnded => Volatile.Read(ref _roundsEnded);
 
     /// <summary>Why each motor may not be used for its warmth now, or none for a motor that is cool.</summary>
-    public (PartReason? Pan, PartReason? Tilt) Judge() =>
-        _latest is { } sample && clock.GetElapsedTime(sample.StartedAt) <= limits.SampleStaleAge
-            ? (ReasonAgainst(sample.Pan), ReasonAgainst(sample.Tilt))
-            : (PartReason.NoResponse, PartReason.NoResponse);
+    public WarmthPair Judge()
+    {
+        if (_latest is { } sample)
+            return clock.GetElapsedTime(sample.StartedAt) <= limits.SampleStaleAge
+                ? new WarmthPair(ReasonAgainst(sample.Pan), ReasonAgainst(sample.Tilt))
+                : WarmthPair.Unread;
+
+        // The first answer is late from the moment the head's start would give up on it.
+        bool isLate = _beganAt is { } beganAt && clock.GetElapsedTime(beganAt) >= limits.SampleStaleAge;
+        return isLate ? WarmthPair.Unread : WarmthPair.Awaited;
+    }
 
     /// <summary>
     /// Reads both probes now and then once a period, until the token is cancelled. It ends only once the last read has
@@ -41,6 +51,7 @@ internal sealed class TemperatureReader(
     /// </summary>
     public async Task RunAsync(CancellationToken stopping)
     {
+        _beganAt = clock.GetTimestamp();
         using var timer = new PeriodicTimer(limits.SampleReadPeriod, clock);
         do
         {

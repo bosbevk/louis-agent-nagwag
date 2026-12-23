@@ -562,7 +562,8 @@ go at once.
 Its `Motors/` and `Adc/` tests hold what the head's driver stands on: that the head's limits and each axis's
 calibration hold together or are refused, which volts mean an angle, and that a voltage read always ends in time, with
 no second one started beside one that hangs. They also hold the parts of that driver that only think: when the head is
-steady and where, at which reading a motor may be held, which reason against a turn comes first, and what any two pulses
+steady and where, at which reading a motor may be held, which reason against a turn comes first, which faults it holds at
+once and in what order, and what any two pulses
 say together: both off, both known, or either one driving. `HeadDriverTests` runs the driver itself over two pretend
 motors: both let go at the start and at the stop, whatever hangs or fails.
 `HeadPositionTests` holds that the driver knows where the head stands only from steady readings, and that while it
@@ -573,13 +574,17 @@ stopped, and `HeadHoldTests` that one given up on, or out of time, is held only 
 `HeadFalseStallTests` what only looks like that and is never counted, `HeadCancelledPushTests` that a caller who gives up
 doesn't wipe out how long a motor has pushed, `HeadLockoutTests` that three such stalls lock the head out until a new
 driver starts, and in which cases no motor is held, and `HeadNotesTests` that every turn leaves one note of how it ended,
-whatever the journal does with it. `HeadStartNotesTests` holds the same of the head's start, with a code of its own for each
-way the switch in the motors' supply can fail its check, and `SupplyCheckTests` that no motor gets a pulse, and no angle
-counts, before that switch has closed, opened and closed again, and that a start always ends. `SupplyLossTests` holds that
-power that goes while the head runs lets go of both motors at once, that nothing turns when it comes back, and that a
-switch that no longer closes or opens in its time is a fault that stays. `HeadTurnLookTests` holds that a turn hears its
-caller once in a pass, and `HeadLoopTests` that the rig all of these share moves its clock only between two passes.
-`HeartbeatTests` holds that each whole pass makes one edge for the switch in the motors' supply, as its last act, that none
+whatever the journal does with it. `HeadHoldNotesTests` holds that a fault found while the head only holds is noted once,
+with its motor and its time, and before the stop it leads to, and `HeadNotesQueueTests` that a journal that is too slow
+loses the newest notes and holds up nobody. `HeadStartNotesTests` holds the same as `HeadNotesTests` of the head's
+start, with a code of its own for each way the switch in the motors' supply can fail its check, and
+`SupplyCheckTests` that no motor gets a pulse, and no angle counts, before that switch has closed, opened and closed
+again, and that a start always ends. `SupplyLossTests` holds that power that goes while the head runs lets go of both
+motors at once, that nothing turns when it comes back, and that a switch that no longer closes or opens in its time is
+a fault that stays. `HeadTurnLookTests` holds that a turn hears its caller once in a pass, and `HeadLoopTests` that
+the rig all of these share moves its clock only between two passes.
+`HeartbeatTests` holds that each whole pass makes one edge for the switch in the motors' supply, after all it tells the
+motors, also while the journal hangs, that none
 comes while an angle's read hangs or a motor couldn't be stopped, and that an edge that fails takes the head down.
 `HeadPauseTests` holds that a program that stood still stops both motors before its next edge, that a call on the switch's
 wires that hangs leaves them to the switch and holds up neither a caller nor the head's stop, and that a time of day put

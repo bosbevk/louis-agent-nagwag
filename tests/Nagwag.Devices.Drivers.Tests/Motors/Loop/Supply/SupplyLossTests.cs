@@ -137,7 +137,7 @@ public sealed class SupplyLossTests
         _rig.Switch.Mend();
 
         Assert.That(await _rig.FinishAsync(start), Is.Null);
-        Assert.That(_rig.Journal.Notes.Single().Finding, Is.EqualTo(HeadFinding.StartPassed));
+        Assert.That(_rig.Journal.WaitForStarts(1).Single().Finding, Is.EqualTo(HeadFinding.StartPassed));
         Assert.That(ReasonOfSupply(), Is.Null);
     }
 
@@ -158,7 +158,7 @@ public sealed class SupplyLossTests
         await _rig.PassAsync(1);
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(PartReason.HardwareFault));
 
-        var note = _rig.Journal.Notes.Single();
+        var note = _rig.Journal.WaitForStarts(1).Single();
         Assert.That((note.Finding, note.Reason),
             Is.EqualTo((HeadFinding.StartPowerNeverCame, (PartReason?)PartReason.HardwareFault)));
         Assert.That(note.SwitchOpenedAfter,

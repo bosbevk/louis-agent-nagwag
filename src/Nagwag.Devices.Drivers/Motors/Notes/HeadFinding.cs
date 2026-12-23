@@ -4,7 +4,7 @@ namespace Nagwag.Devices.Drivers.Motors.Notes;
 
 /// <summary>
 /// How a start or a turn of the head ended, as a code the program can log in its own words. Each way of ending has its
-/// own.
+/// own, and one more stands for a fault found while the head holds.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum HeadFinding
@@ -69,5 +69,8 @@ public enum HeadFinding
     [WireName("turn_stopped")] TurnStopped,
 
     /// <summary>The loop gave no answer in the call's own time, as when a motor's pulse never comes back.</summary>
-    [WireName("turn_unanswered")] TurnUnanswered
+    [WireName("turn_unanswered")] TurnUnanswered,
+
+    /// <summary>A fault was found while no start and no turn was under way to tell of it.</summary>
+    [WireName("fault_while_holding")] FaultWhileHolding
 }
