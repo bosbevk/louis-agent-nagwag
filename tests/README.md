@@ -680,7 +680,10 @@ warm or its probe can't be read, while the other holds the head, and starts agai
 Under `Adc/I2c/` they hold the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure
 for whatever it can't answer. Under `Motors/Hardware/Pwm/` they hold a motor's pulse over fakes of the library's channel
 and the kernel's switch: no pulse before one is asked for, no stop believed before it is read back, and a letting go that
-never waits long for the kernel. What these tests, the camera's and the presence sensor's hold, file by file, is in
+never waits long for the kernel. Under `Motors/Hardware/OneWire/` they hold a real probe's reader over files each test writes:
+a good one is its temperature, each bad one is refused with its own reason, and nothing is ever thrown for a probe that can't
+be read. Those files are assumed from the kernel's source, since no real probe has been read. What these tests, the
+camera's and the presence sensor's hold, file by file, is in
 [the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 

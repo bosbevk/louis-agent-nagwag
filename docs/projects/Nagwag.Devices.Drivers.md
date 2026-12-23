@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapter over the board's own pulse chips](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the board's real lines on its GPIO pins, each opened with the chip's pull-up at its first read, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapters over the board's own pulse chips and over the file the kernel keeps for each motor's probe](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, its I2C bus and its pulses, and
@@ -47,8 +47,9 @@ its safety loop and watchdog, the trips for over-current and heat, the exposure 
 reader, the heat sensor's watch, the radar's watch, the radar's reader loop, the presence sensor's driver that joins
 them, the real lines on the board's pins and the real serial port to the radar, then the camera's port, its adapter
 and the camera's driver, then the two adapters the head's driver stands on, the angle chip and a motor's pulse, then the
-parts of that driver that only think, then how it starts, turns the head and stops, then how warm its motors are, and last
-the heartbeat that keeps the motors' power on. The table after them is the place to look things up.
+parts of that driver that only think, then how it starts, turns the head and stops, then how warm its motors are, with the
+adapter that reads a real probe, and last the heartbeat that keeps the motors' power on. The table after them is the place
+to look things up.
 
 ### Which part each driver runs
 
@@ -67,7 +68,7 @@ stands in for it until then, is on [the page of the Eye's parts](the-eyes-parts.
 | `HeadDriver` | [DFRobot SER0047 servo with angle feedback, two][turn] | [the motors][ds-m] | [GPIO12 turns, GPIO13 nods][pins] | [the motor kit][kit] |
 | `HeadDriver` | [ADS1115 angle reader][turn] | [the sound board and the bus][ds-b] | [I2C 0x48][i2c], [the angles on AIN0 and AIN1][ain] | [the motor kit][kit] |
 | `HeadDriver` | [the motors' switch, our own circuit][turn] | [the motors' switch][ds-s] | [GPIO8 taps it, GPIO25 reads it back][pins] | [the switch's page][sw] |
-| `HeadDriver` | [DS18B20 temperature probe, one on each motor's case][heat] | none listed yet | [1-Wire on GPIO4][pins] | [the motor kit, joining the two probes][kit-probes] |
+| `HeadDriver` | [DS18B20 temperature probe, one on each motor's case][heat] | [the temperature probes][ds-t] | [1-Wire on GPIO4][pins] | [the motor kit, joining the two probes][kit-probes] |
 
 ## How it works
 
@@ -1389,8 +1390,43 @@ warmth nobody can say any more.
 
 `ITemperatureProbe`, in `Motors/Hardware/Temperature/`, is one probe as a port. A read gives a `TemperatureReading`: a
 temperature, or a `TemperatureFault` that says why there is none, and never a number that isn't finite, since such a number
-is neither warm nor cool. A probe that can't be read is an answer too, never an exception. Nothing on the board fills this
-port yet.
+is neither warm nor cool. A probe that can't be read is an answer too, never an exception.
+
+`OneWireTemperatureProbe`, in `Motors/Hardware/OneWire/`, fills that port for a real probe, a DS18B20. Such a probe talks
+over a single wire that it may share with others, called 1-Wire, and Linux has a driver of its own for it. For each probe
+it finds, the kernel keeps a folder under `/sys/bus/w1/devices`, named for the probe's own number, such as
+`28-0123456789ab`. In it is a small text file, `w1_slave`. **Reading that file makes the probe measure**, so every read is a
+fresh temperature, and it takes as long as the probe does, up to 750 ms at the 12 bits a probe comes with. The answer is
+two lines, as [the kernel's page](https://docs.kernel.org/w1/slaves/w1_therm.html) tells:
+
+```
+72 01 4b 46 7f ff 0e 10 57 : crc=57 YES
+72 01 4b 46 7f ff 0e 10 57 t=23125
+```
+
+The first line has the nine bytes the probe sent, and a YES when they fit their own check byte. The second ends with the
+temperature in thousandths of a degree, so this motor is at 23.125 °C.
+
+The adapter believes only a file that looks just like that. An empty file is no answer, as told below. Any other without
+exactly two whole lines, nine bytes, a YES and a number has failed its check. A last line that doesn't end in a line break
+counts as cut short, since half a number would read as cool. Nine zeros are a dead line, although they do pass the check,
+because a shorted wire would otherwise read as a cool 0 °C. Nine bytes of ones are a dead line too. By its source, the Pi's
+kernel writes neither those nor a NO, and both are refused in case another kernel does. Under -55 °C or over 125 °C is out of
+range. And a probe that has just got its power says 85 °C until it has measured. The adapter knows that value by the first,
+second and seventh byte alone, since the fifth and the last change with the number of bits the probe measures at. A motor
+that really is at 85 °C still reads as 85 °C.
+
+A probe with no file, one whose file is empty or fails while it is read, and one this program may not read are all missing.
+So a wrong permission looks just like a probe that isn't there. **A probe that has come loose says `no_response` from the
+start.** By its source, the Pi's kernel gives an empty file when no probe answers, and takes the file away only about 100 s
+later. It gives an empty file too when the bytes never fitted their check in five tries, or when the reading was cut short.
+The adapter can't tell these apart, so it says only that no answer came.
+
+The adapter is made from the probe's id. That id becomes part of a path, so anything but `28-` and twelve lowercase hex digits
+is refused right there, and making it touches nothing on the board. It only ever reads. It never sets how many bits a probe
+measures at, and it knows no pin and no line, so a probe that moves to another line keeps its id and needs no new code. A
+read holds its caller's thread until the kernel answers, and only a token that was cancelled before it began ends it. Only
+this folder, and its mirror in the tests, writes the kernel's path, which `GuardedStringsTests` holds.
 
 A probe takes far longer for one reading than the 0.05 s between two passes of the head's loop. So the loop never reads a
 probe itself. `TemperatureReader`, in `Motors/Temperature/`, does, on a task of its own. It reads the pan's probe and then
@@ -1403,7 +1439,7 @@ stands at once, since the tilt's probe may never answer after it. That sample ke
 longer. A cool answer does wait: only a round in which both answered can say that a motor is cool again.
 
 At 45 °C or more on its probe, `TooWarmCelsius`, a motor is too warm, and under it the motor is cool. There is no second
-number to wait for. A fault stands against its own motor alone: no probe or a dead line counts as `no_response`, and a
+number to wait for. A fault stands against its own motor alone: no answer or a dead line counts as `no_response`, and a
 failed check, the value a probe holds from power on, or a temperature it can't measure as `bad_readings`.
 
 A probe that never answers is another matter. Both probes may hang on one wire, so while a read hasn't come back no other is
@@ -1666,7 +1702,8 @@ and no edge comes. Once it returns, both motors are stopped before that pass mak
 | `Motors/Hardware/Supply/ISupplySense.cs` | The wire that says whether the motors' power is there, as a port: `IsPowerOn()`, which throws when it can't tell |
 | `Motors/Hardware/Temperature/ITemperatureProbe.cs` | The probe on one motor's case as a port: `ReadAsync(token)`, which may hold its caller's thread, and answers with a fault, never an exception, when it can't be read |
 | `Motors/Hardware/Temperature/TemperatureReading.cs` | What a probe answered: `Celsius`, always finite, or `Fault` |
-| `Motors/Hardware/Temperature/TemperatureFault.cs` | Why there is no temperature: the probe missing, its line dead, a check failed, the power-on value, or out of range |
+| `Motors/Hardware/Temperature/TemperatureFault.cs` | Why there is no temperature: no answer from the probe, its line dead, a check failed, the power-on value, or out of range |
+| `Motors/Hardware/OneWire/OneWireTemperatureProbe.cs` | The probe's port, `ITemperatureProbe`, over the file the Linux kernel keeps for one DS18B20: made from the probe's id, one that isn't an id refused; `ReadAsync(token)`, which makes the probe measure and holds its caller's thread until the kernel answers |
 | `Motors/Hardware/Pwm/PwmPulseOutput.cs` | The pulse's port, `IPulseOutput`, over the library's channel: `Create(chip, channel)`, `SendPulse(width)`, which makes the channel at the first pulse, once any old one has been read as off, `StopPulse()` on the kernel's own switch, and `Dispose()`, which waits at most 2 seconds for the kernel |
 | `Motors/Hardware/Pwm/IPwmEnable.cs` | The kernel's switch for one pulse: `IsOn()` and `TurnOff()` |
 | `Motors/Hardware/Pwm/SysfsPwmEnable.cs` | That switch as the kernel's file: exports a missing channel once, waits up to a second for its files, and takes only 1 and 0 for an answer |
@@ -1996,6 +2033,15 @@ runs the kernel's switch on an ordinary folder laid out as the kernel's is, with
 looks. A missing channel is exported once and waited for, whichever file comes last or can't be written yet, and for a
 second at most. One already there isn't exported again, and only 1 and 0 are an answer.
 
+`OneWireTemperatureProbeTests`, in `Motors/Hardware/OneWire/`, runs the probe's adapter on an ordinary folder laid out as the
+kernel's is. A good file is its temperature, below zero, at both ends of the range and at a true 0 °C and 85 °C too. Each bad
+file is refused with its own reason: a file that isn't two whole lines, a NO, no number, one degree past either end, a dead
+line although its check passes, and the value a probe holds from power on, at 12 bits and at 10. An empty file is no answer,
+like a file that isn't there. Each id reads its own file, and one that isn't an id is refused before any file is asked for. A
+file that isn't there or fails while it is read never throws, and a read that was cancelled before it began ends as a
+cancellation. **The samples are assumed:** their layout is the kernel's source and their check bytes are worked out, and none
+comes from a real probe.
+
 `MotorCalibrationTests`, in `Motors/Hardware/`, holds which volts are an angle and which mean a loose wire, an axis
 turned through gears, whose volts and pulse fall as its angle rises, every angle counted from home, which angles a pulse
 can stand for, how many degrees a change of the pulse is, and what is refused.
@@ -2255,10 +2301,10 @@ reading still rounds onto its aim or after a hold, isn't seen as stalled and may
 is given up on in the first pass after its pulse, since one reading off a pulse is no time yet, or one that pushes for less
 than 0.2 s each time and turns away in between. A motor that settles a little past each pulse goes past its hold by the same
 little, since a hold isn't trimmed.
-**Nothing on the board fills the probe's port**, so no real motor's warmth has been read, and the heat stop has run only
-over pretend probes. While the pan's probe hangs or throws, the tilt's isn't asked, so a tilt that gets too warm then is let
-go only at the stale age, with the pan.
-**Nothing on the board fills the ports of the switch's two wires either**, so only the pretend switch has heard an edge or
+**No real probe has been read yet.** `OneWireTemperatureProbe` has run only on files the tests wrote, so no real motor's
+warmth is known, and the heat stop has run only over pretend probes. While the pan's probe hangs or throws, the tilt's isn't
+asked, so a tilt that gets too warm then is let go only at the stale age, with the pan.
+**Nothing on the board fills the ports of the switch's two wires**, so only the pretend switch has heard an edge or
 said whether there is power. The driver looks at the power once a pass, so a loss that begins and ends between two looks
 goes unseen, and a motor keeps its pulse through it.
 
@@ -2268,10 +2314,10 @@ without its note. And if a loop breaks in a hold and a last stop hangs too, that
 product fills `IHeadJournal`, so the notes are read only by the tests.
 
 A head that sags slower than about 5 degrees a second still counts as steady, since its readings agree within a degree for
-the whole 0.2 s. The device service doesn't make the driver, and nothing makes the angle chip, `Ads1115`, or a motor's real
-pulse, `PwmPulseOutput`. Both have run only over their fakes, never on the board, and the driver only over the pretend
-motors, their pretend probes and the pretend switch. The numbers in `HeadLimits` are the makers' and arithmetic,
-provisional until the bench measures the head.
+the whole 0.2 s. The device service doesn't make the driver, and nothing makes the angle chip, `Ads1115`, a motor's real
+pulse, `PwmPulseOutput`, or a real probe, `OneWireTemperatureProbe`. None of the three has run on the board, and the driver
+has run only over the pretend motors, their pretend probes and the pretend switch. The numbers in `HeadLimits` are the
+makers' and arithmetic, provisional until the bench measures the head.
 
 The device service makes the presence sensor's driver and the camera's, but only when it is asked to. By default both
 parts are their pretend twins. With `Composition:Presence` set to `Real` it makes `PresenceSensorDriver` over the
@@ -2316,3 +2362,4 @@ What comes next is in [the work log](../work-log.md).
 [ds-b]: ../../hardware/eye/electronics/records/datasheets.md#the-pi-its-sound-board-and-the-bus
 [ds-m]: ../../hardware/eye/electronics/records/datasheets.md#the-motors
 [ds-s]: ../../hardware/eye/electronics/records/datasheets.md#the-motors-switch
+[ds-t]: ../../hardware/eye/electronics/records/datasheets.md#the-temperature-probes-the-thermal-board-and-the-screw-terminals

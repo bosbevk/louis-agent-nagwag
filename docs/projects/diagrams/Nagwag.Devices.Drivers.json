@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Drivers at a glance",
-  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills too: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility; and the head's driver, whose one loop alone tells the two motors anything, over ports that Ads1115 and PwmPulseOutput fill on the board.",
+  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills too: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility; and the head's driver, whose one loop alone tells the two motors anything, over ports that Ads1115, PwmPulseOutput and OneWireTemperatureProbe fill on the board.",
   "cards": {
     "rows": [
       {
@@ -158,6 +158,12 @@
             "icon": "chart",
             "title": "TemperatureReader",
             "text": "For the head's loop, which only looks at its last answer: reads the probe on each motor's case every 2 seconds, and never calls a motor cool that nobody has just read."
+          },
+          {
+            "id": "probe",
+            "icon": "exchange",
+            "title": "OneWireTemperatureProbe",
+            "text": "For that reader, one real probe from the file the kernel keeps for it: its temperature, or why there is none, and never a guess."
           }
         ]
       }

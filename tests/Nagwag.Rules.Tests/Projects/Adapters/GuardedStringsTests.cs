@@ -54,10 +54,11 @@ public sealed class GuardedStringsTests
         Assert.That(FindStringsOutside(CSharpFiles.All), Is.Empty);
 
     /// <summary>
-    /// The scan reads the camera adapter's program and the pulse adapter's folder, so it can't pass by reading nothing.
+    /// The scan reads the camera adapter's program, the pulse adapter's folder, and the probe adapter's with its
+    /// tests', so it can't pass by reading nothing.
     /// </summary>
     [Test]
-    public void TheScan_ReadsTheCameraAndPulseAdapters()
+    public void TheScan_ReadsTheCameraPulseAndProbeAdapters()
     {
         var writing = CSharpFiles.All
             .SelectMany(file => StringsIn(file).Select(found => $"{file.Path} writes {found.Guarded.Text}"));
@@ -66,7 +67,9 @@ public sealed class GuardedStringsTests
             Is.SupersetOf(new[]
             {
                 $"{DriversFolder}/Camera/Hardware/Rpicam/RpicamCameraHardware.cs writes {Rpicam}",
-                $"{DriversFolder}/Motors/Hardware/Pwm/SysfsPwmEnable.cs writes {PulsePath}"
+                $"{DriversFolder}/Motors/Hardware/Pwm/SysfsPwmEnable.cs writes {PulsePath}",
+                $"{DriversFolder}/Motors/Hardware/OneWire/OneWireTemperatureProbe.cs writes {ProbePath}",
+                $"{DriversTestsFolder}/Motors/Hardware/OneWire/OneWireTemperatureProbeTests.cs writes {ProbePath}"
             }));
     }
 
@@ -140,12 +143,12 @@ public sealed class GuardedStringsTests
     }
 
     /// <summary>
-    /// The rows whose folder holds no adapter today are these and no others, so a row that reads nothing is known, and
-    /// an adapter's arrival or a misnamed folder shows here.
+    /// Every row's folder holds its adapter, so no row reads nothing, and a misnamed folder or an adapter that has gone
+    /// shows here.
     /// </summary>
     [Test]
-    public void TheRowsWithNoAdapterYet_AreTheseAndNoOthers() =>
-        Assert.That(FindRowsWithNoAdapter(CSharpFiles.All), Is.EquivalentTo(new[] { ProbePath }));
+    public void EveryRow_HasItsAdapter() =>
+        Assert.That(FindRowsWithNoAdapter(CSharpFiles.All), Is.Empty);
 
     /// <summary>Writes a file, and its folder, into this test's own planted tree.</summary>
     private void Plant(string relativePath, string content) =>

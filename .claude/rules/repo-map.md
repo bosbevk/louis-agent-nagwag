@@ -75,7 +75,8 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # HeadDriver, which has run on pretend motors only: Loop/ (Angles/ reads them, Supply/
                                # proves the motors' switch, SupplyProof), Notes/ (HeadFault), Protection/ (the stall
                                # watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and Hardware/, its
-                               # ports, with Pwm/, Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the
+                               # ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read from the
+                               # kernel's file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the
                                # bounded voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
