@@ -24,6 +24,12 @@
             "text": "The agent's parts, put together once: Claude, a chat, the Eye's tools and who it is."
           },
           {
+            "id": "opening",
+            "icon": "info",
+            "title": "EyeHealthReader",
+            "text": "Which Eye this is, said before you ask: its pretend parts, its state, what isn't ok."
+          },
+          {
             "id": "identity",
             "icon": "user",
             "title": "BenchIdentity",
@@ -46,6 +52,7 @@
     ],
     "links": [
       { "from": "top", "to": "composition" },
+      { "from": "top", "to": "opening" },
       { "from": "top", "to": "identity" },
       { "from": "top", "to": "settings" },
       { "from": "top", "to": "held" }

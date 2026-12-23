@@ -4,7 +4,9 @@ using Nagwag.Bench.Cli.Messages.Holes;
 
 namespace Nagwag.Bench.Cli.Messages;
 
-/// <summary>What the program itself says to the person at the terminal, when it can't open a chat.</summary>
+/// <summary>
+/// What the program itself says to the person at the terminal: why it can't open a chat, or which Eye the chat is with.
+/// </summary>
 public enum BenchUserText
 {
     [Description("""
@@ -31,5 +33,20 @@ public enum BenchUserText
         More about both is in docs/projects/Nagwag.Bench.Cli.md.
         """)]
     [Holes(typeof(EyeNotReadyHoles))]
-    EyeNotReady
+    EyeNotReady,
+
+    [Description("Pretend on this Eye: {Parts}. An order to one of those does nothing real. The Eye is in {State}.")]
+    [Holes(typeof(PretendPartsHoles))]
+    PretendParts,
+
+    [Description("This Eye says none of its parts is pretend. It is in {State}.")]
+    [Holes(typeof(NoPretendPartsHoles))]
+    NoPretendParts,
+
+    [Description("Not ok: {Parts}.")]
+    [Holes(typeof(PartsNotOkHoles))]
+    PartsNotOk,
+
+    [Description("I couldn't read which parts of this Eye are pretend. Don't count its answers as the bench's.")]
+    PretendPartsUnread
 }

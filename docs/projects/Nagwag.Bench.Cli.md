@@ -4,11 +4,12 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the device it
 > orders is in [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, and the committed settings and prices, each held by a test](diagrams/Nagwag.Bench.Cli.svg)
+![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, which Eye it talks to, EyeHealthReader, who the agent is and what it is told, BenchIdentity and voice.md, and the committed settings and prices, each held by a test](diagrams/Nagwag.Bench.Cli.svg)
 
 It's a console tool for a developer's machine, never for one of Nagwag's boards. You type a question or an order in
 plain words, and a small agent carries it to the Eye, Nagwag's camera device. This page starts with how you start it,
-then who the agent is, which tools it gets, what happens to one question, and what happens to one order.
+then who the agent is, which tools it gets, how it tells you which Eye this is, what happens to one question, and what
+happens to one order.
 
 ## Purpose
 
@@ -42,14 +43,16 @@ looks for your Anthropic key. If that is missing or blank, it names the setting 
 
 Last it asks the Eye for its tools. If no Eye answers, or you haven't accepted its tools yet, you get the framework's
 own reason. Under it are the two commands above, and the one that accepts the tools, which section 5 explains. It never
-opens a chat without the Eye's tools.
+opens a chat without the Eye's tools. When the chat does open, its first line tells you which Eye you have, and
+section 6 is about that line.
 
 Those three stops are all it knows. Anything else that goes wrong at the start, such as an address that isn't one,
 still ends in .NET's own error with its stack trace. The program can't say what to do about it, so it doesn't hide it.
 
 The pretend Eye's sensors notice nothing, so it stays in Watching, the state it rests in. There it answers for its
 sensors and its warm places, and refuses a picture, a turn and a sentence, whatever you say yes to. That is the Eye
-working as it should, and section 7 tells more.
+working as it should, and section 8 tells more. To see it take a picture or turn, start the held Eye instead, which
+*Tests* below explains.
 
 `Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
 where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
@@ -124,7 +127,42 @@ line breaks and writes any character that doesn't show as its number, so they ca
 drive the terminal. The reason under them holds none of the Eye's words. It is made of our own settings'
 names and a hash the framework worked out itself.
 
-### 6. One question, there and back
+### 6. Which Eye this is
+
+A pretend Eye answers just like a real one. It says the camera turned, and nothing moved. The agent can't tell the two
+apart either, so the program tells you itself, before your first question:
+
+```
+Pretend on this Eye: head_position, speaker. An order to one of those does nothing real. The Eye is in watching.
+```
+
+It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader` reads it once, at
+the start, over a connection of its own. The line is for you alone and never becomes part of the conversation, so the
+agent doesn't see it. Ask one question with no chat and you get the same line, on the error stream, so an answer you
+send to a file stays clean.
+
+An Eye with nothing pretend says "This Eye says none of its parts is pretend. It is in watching." When a part is
+degraded or unavailable, its name and the reason come after that: "Not ok: radar (no_response)." A part that is ok, not
+fitted or not monitored isn't named there. The plain pretend Eye, started with the command in section 1,
+does name one: "infrared_lights (protection_lockout)". Its settings name no folder for the lights' protection history,
+and with that history missing it keeps its lights locked out.
+
+If the read fails, you are told that too: "I couldn't read which parts of this Eye are pretend. Don't count its answers
+as the bench's." It is said for any failure at all, because a missing line would look as if there was nothing to warn
+you of. When no Eye answers, the chat never opens, and you only see the stop from section 1.
+
+The line is on your screen, so the Eye doesn't get to write any of it. The answer is read into the contract's own
+records, and only the names those know are printed. One unknown word, a number in place of a name or a value that is
+missing, and the whole answer counts as unread. The read takes at most 5 seconds, follows no redirect, and gives up on
+a reply over 16 KB, where a true one is about 2 KB. As the last guard, the framework writes any character that doesn't
+show as its number.
+
+The line is true for the moment the chat opened. The Eye may change state later, or be started again with other parts,
+and the line doesn't change with it.
+
+*Decided in:* [the framework's ADR 0041](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md).
+
+### 7. One question, there and back
 
 ![One question to the bench's agent: you ask, the model picks a tool, the framework calls the Eye over MCP, the Eye's gate lets the read in or refuses it, and the model answers from what came back](diagrams/Nagwag.Bench.Cli-question.svg)
 
@@ -143,7 +181,7 @@ the program never gives up on one that is still being taken.
 *Decided in:* [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md),
 [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
-### 7. One order, and your yes
+### 8. One order, and your yes
 
 ![One order to the bench's agent: you ask for ten degrees left, a picture says where the camera faces, the model orders the new angle, the program shows you that call and waits, and only your yes sends it to the Eye, whose gate still decides](diagrams/Nagwag.Bench.Cli-order.svg)
 
@@ -176,9 +214,9 @@ place. A sentence would be said twice, though the Eye refuses one that comes wit
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md),
 [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
-### 8. No token yet
+### 9. No token yet
 
-A call to a device should carry a short-lived token, and this one carries none. That is allowed for now, on a
+A call to a device should carry a short-lived token, and this program's carry none, the health read among them. That is allowed for now, on a
 developer's machine and in the tests, while the Eye runs over no real hardware and reaches no siren's board. It holds
 on loopback only, the machine talking to itself, and the settings' address is `127.0.0.1`.
 
@@ -188,10 +226,12 @@ on loopback only, the machine talking to itself, and the settings' address is `1
 
 | File | What it is |
 |---|---|
-| `Program.cs` | The start: it looks for what is missing, builds the host, runs the chat with the Eye's tools, and gives the exit code |
-| `BenchComposition.cs` | The agent's parts, the one set of tools it is given, and whether the settings hold a key |
-| `Messages/BenchUserText.cs` | What the program says to you when there is no key, or the Eye's tools can't be used |
-| `Messages/Holes/EyeNotReadyHoles.cs` | The framework's reason, which fills the second of those texts |
+| `Program.cs` | The start: it looks for what is missing, builds the host, asks which Eye this is, runs the chat with the Eye's tools, and gives the exit code |
+| `BenchComposition.cs` | The agent's parts, the one set of tools it is given, the Eye's address, and whether the settings hold a key |
+| `Opening/EyeHealthReader.cs` | Reads the Eye's health once and makes the line that says which Eye this is |
+| `Opening/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one read |
+| `Messages/BenchUserText.cs` | What the program says to you: which Eye this is, or why there is no chat |
+| `Messages/Holes/` | What fills those texts: the framework's reason, the pretend parts with the state, the state alone, and the parts that aren't ok |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and no packs |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
@@ -230,7 +270,8 @@ currency. Nothing of yours is in that question, and with no answer the costs are
 
 Its project file names five packages, each at the version on its line of `Directory.Packages.props`. Three are the
 framework's: `LouisAgent.Cli`, `LouisAgent.Core.Anthropic` and `LouisAgent.Core.Mcp`. The other two are
-`Microsoft.Extensions.FileProviders.Embedded`, which builds the voice in, and `ModelContextProtocol`.
+`Microsoft.Extensions.FileProviders.Embedded`, which builds the voice in, and `ModelContextProtocol`, whose client reads
+the Eye's health.
 
 ## Extending it
 
@@ -249,7 +290,10 @@ takes its header off with the framework's own reader, and compares it with `Iden
 `BenchSettingsTests` reads the committed files. It holds that the Eye is the one server, on this machine, that every
 tool a device can serve is either allowed or left out with a reason, that no key or hash is committed, that the model
 has a price, and that the launch profile sets the environment alone. `BenchCompositionTests` holds that a missing or
-blank key counts as none, and that the framework reads the same setting the same way.
+blank key counts as none, that the framework reads the same setting the same way, and that the health is read from the
+address the framework calls the Eye's tools at. `EyeHealthReaderTests` holds the opening line for each kind of answer:
+what is pretend, what isn't ok, an answer that isn't a whole health, and one that carries free text with control
+characters.
 
 The way to the Eye is tested in `BenchCli/`, a folder of the device service's integration tests, since they already
 start a service on port 5100. `BenchReadsTests` starts a pretend Eye and has a scripted model, one that makes the call
@@ -261,7 +305,11 @@ the key, the Eye, or the accepted hash. Each time it holds that the program ends
 stack trace and says the right words. For the Eye those are the two commands, letter for letter. For the hash they are
 the Eye's words, the hash and the command that accepts it. A program that forgot to name the `eye` tools would open a
 chat instead, and the test without an Eye would fail. None of them reads your secrets: they start the program outside
-Development, with a stand-in where a key is needed.
+Development, with a stand-in where a key is needed. One more test starts it with nothing missing, and holds that the last
+thing it says before it asks for a question is which Eye this is.
+
+A second `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads that line over a real connection: from the pretend Eye,
+from one whose answer is too big or holds free text, from one that never answers, and from an address where nothing is.
 
 The acting tools have two files of their own, and both count what reached the pretend camera and the pretend speaker,
 never what an answer claims. `BenchOrdersTests` holds what becomes of one order: nothing before the yes and exactly
@@ -269,6 +317,18 @@ one act after it, nothing after a no, the two refusals, a lost answer, and that 
 camera faces now. `BenchYesTests` holds how far a yes reaches: over one call, never over the next one, another angle, or
 half of a pair. The pretend Eye they start rests an hour between the steps of its own sweep, so every order its camera
 gets came from the chat.
+
+`HeldEyeTests` is there for you, not for a check. It starts a pretend Eye that has noticed someone, facing pan -17, and
+holds it in Detection for ten minutes, so you can ask for a picture or a turn from another terminal. It prints each
+order as the head gets it, so you see what really arrived, whatever the chat says. Close the plain Eye first, since both
+use port 5100, and stop this one early with Ctrl+C. From the repository's root:
+
+```
+dotnet test tests/Nagwag.Devices.Service.IntegrationTests --tl:off --filter "FullyQualifiedName~HeldEye"
+```
+
+Without `--tl:off`, `dotnet test` doesn't show those lines in a terminal. The test is marked `Explicit`, so it runs only
+when a filter picks it. A run of the whole project, which is what CI does, skips it.
 
 `PromptHeaderTests`, in `tests/Nagwag.Rules.Tests`, reads every prompt in `src/` with the framework's reader. It fails
 on a prompt with no header, one the reader refuses, or one whose level isn't its folder's.

@@ -51,6 +51,9 @@ internal sealed class PretendEye : IAsyncDisposable
     /// <summary>Its lights.</summary>
     public CountedLights Lights { get; } = new();
 
+    /// <summary>The state the camera is in now.</summary>
+    public OperatingState State => _service.Services.GetRequiredService<CameraStates>().Current;
+
     /// <summary>
     /// Starts an Eye and waits until it watches with every part checked. It fails when the port is taken, rather than
     /// let a test talk to somebody else's Eye.
@@ -102,9 +105,6 @@ internal sealed class PretendEye : IAsyncDisposable
 
     /// <summary>Stops the Eye and lets its port go, as a pulled plug would.</summary>
     public ValueTask DisposeAsync() => _service.DisposeAsync();
-
-    /// <summary>The state the camera is in now.</summary>
-    private OperatingState State => _service.Services.GetRequiredService<CameraStates>().Current;
 
     /// <summary>
     /// Whether the camera watches, every part has had its first check, and the lights had their own order to go out.
