@@ -2,7 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Verdicts;
 
-namespace Nagwag.Bench.Checks.Evals.Records;
+namespace Nagwag.Bench.Checks.Kept;
 
 /// <summary>The file one run is kept in, named for when it started and what it was of.</summary>
 public sealed class RunFile<TRun> where TRun : class, IKeptRun<TRun>

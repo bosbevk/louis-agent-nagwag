@@ -557,8 +557,8 @@ run then says how many there were and that it cost at least the amount shown. A 
 by itself, after a busy moment, isn't among them.
 
 `EvalRunTests`, `LiveBenchTests` and `ChecksStartTests`, in `BenchCli/Evals/`, `EvalSetTests`, in its `Sets/`, for a run
-of several conversations, `KeptRunsTests`, in its `Records/`, for a file read back, and `EvalFileReaderTests`, in its
-`Files/`, hold all of that on a scripted model, a closed port, or a server of the test's own that refuses every request
+of several conversations, `EvalFileReaderTests`, in its `Files/`, and `KeptRunsTests`, in `BenchCli/Kept/`, for a file
+read back, hold all of that on a scripted model, a closed port, or a server of the test's own that refuses every request
 and repeats the key it was sent. One presses a
 real stop key while the program's Eye still starts: Ctrl+Break on Windows, where a test can't send Ctrl+C, and Ctrl+C on
 Linux. `PersonsSettings` stands in for your user secrets there, so none of them reads yours. `PretendCheckTests`, in

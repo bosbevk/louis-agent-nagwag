@@ -2,6 +2,7 @@ using LouisAgent.Core.Usage.Records;
 using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Evals.Records.Plays;
 using Nagwag.Bench.Checks.Evals.Stops;
+using Nagwag.Bench.Checks.Kept;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Eye;
 

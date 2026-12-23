@@ -1,9 +1,9 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using LouisAgent.Core.Usage.Records;
-using LouisAgent.Core.Usage.Reports;
 using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Evals.Stops;
+using Nagwag.Bench.Checks.Kept;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Checks.Messages.Holes.Plays;
@@ -15,6 +15,8 @@ namespace Nagwag.Bench.Checks.Evals;
 /// <summary>Tells the person how a run goes, on this screen, while it goes and when it is over.</summary>
 public sealed class EvalReport(TextWriter screen)
 {
+    private readonly RunEnding _ending = new(screen);
+
     /// <summary>Says which model is about to be asked, how much there is to play, and what it may cost.</summary>
     public void TellStart(EvalRunRecord run, SpendingLimit limit)
     {
@@ -71,18 +73,7 @@ public sealed class EvalReport(TextWriter screen)
 
         screen.WriteLine();
         screen.WriteLine(DescribeVerdict(run));
-        screen.WriteLine();
-        screen.WriteLine(UsageText.Summary(requests, run.ShownIn));
-        if (run.FailedRequests > 0)
-        {
-            var failed = new RequestsFailedHoles(run.FailedRequests);
-            screen.WriteLine(MessageText.Format(ChecksUserText.RequestsFailed, failed));
-        }
-
-        // A run that couldn't be saved says so in its verdict already.
-        if (!file.Holds(run)) return;
-        var kept = new KeptInHoles(file.FullPath);
-        screen.WriteLine(MessageText.Format(ChecksUserText.KeptIn, kept));
+        _ending.Tell(run, requests, file);
     }
 
     /// <summary>What one conversation came to, or that nothing is known of it.</summary>

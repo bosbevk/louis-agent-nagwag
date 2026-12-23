@@ -3,6 +3,7 @@ using LouisAgent.Core.Config.Choices;
 using LouisAgent.Core.Pricing.Rates;
 using LouisAgent.Core.Usage.Reports;
 using Nagwag.Bench.Checks.Evals.Records.Plays;
+using Nagwag.Bench.Checks.Kept;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Files;
 using Nagwag.Devices.Contract.Time;
@@ -52,13 +53,11 @@ public sealed record EvalRunRecord(
     [JsonRequired]
     public UsageTotal? Usage { get; init; }
 
-    /// <summary>
-    /// How many requests failed after they were asked. With any, the run cost at least what its usage says.
-    /// </summary>
+    /// <inheritdoc />
     [JsonRequired]
     public int FailedRequests { get; init; }
 
-    /// <summary>The currency the person is shown the cost in, with its rate and that rate's day.</summary>
+    /// <inheritdoc />
     [JsonRequired]
     public DisplayCurrency? ShownIn { get; init; }
 

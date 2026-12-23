@@ -1,11 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Nagwag.Bench.Checks.Evals.Records;
+using Nagwag.Bench.Checks.Kept;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets.ScriptedBench;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Records;
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Kept;
 
 /// <summary>
 /// A kept run read back. The file is one the program itself wrote, of a run with a right play, a wrong one with a call
