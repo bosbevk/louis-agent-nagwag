@@ -725,6 +725,26 @@ since their exceptions ask for none. The fifth exception, for the ReSpeaker HAT'
 join, and no part of the HAT is on the list yet. `BenchGateProofTests`, in `Nagwag.Rules.Tests`, reads the list and
 fails on an entry without its proof, or under an exception that isn't its own.
 
+What a bench run reads goes into one file, `measurements.csv`, in the folder that `NAGWAG_BENCH_OUT` names.
+`BenchMeasurements`, in `Bench/Measurements/`, writes it, and no test hands it a real reading yet. The run has one
+writer, `BenchMeasurements.ForTheRun`, and it writes one row at a time, so two that come at the same moment never mix.
+The first row makes the file, with the header above it. If a `measurements.csv` is already there, every row of the run
+is refused, since one folder holds one run. So give each run a folder of its own, and make it before you start: a folder
+that isn't named or isn't there fails the row too, and nothing is written anywhere else.
+
+A write that fails, on a full disk for one, may leave half a row in the file. So its caller gets the error, and the file
+takes no more rows from this run, or the next one would be glued onto that half and could pass for a whole row. The
+refusal names the file, and you start the run again in a new folder. That leaves a torn row as the last thing in its
+file, where `BenchEvidenceTests` finds it: a committed `measurements.csv` must end its last line, and each row must have
+the header's nine cells.
+
+A row is a `MeasurementRow`. Its time is written in UTC with a `Z`, and its numbers with a point, whatever language the
+machine speaks. What wasn't read stays empty and never becomes a 0. The row is told what to expect by whoever owns that
+limit, and works out the deviation itself, as what was read minus what was expected. A name with a comma or a line break
+in it is refused, since it would split the row. `BenchMeasurementsTests` holds all of this in a temporary folder. The
+header has to be the very line the rules on a run's evidence ask for, which `BenchEvidenceTests`, in
+`Nagwag.Rules.Tests`, holds.
+
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with
 `--filter "Category!=Bench"`.

@@ -190,20 +190,30 @@ internal static class BenchEvidenceRules
         new[] { run, Path.Combine(run, "photos"), Path.Combine(run, "logs") }
             .Any(folder => File.Exists(Path.Combine(folder, named)));
 
-    /// <summary>The header must be exact and every row's utc must end in Z.</summary>
+    /// <summary>The header must be exact, every row whole with a utc that ends in Z, and the last line ended.</summary>
     private static IEnumerable<string> CheckMeasurements(string root, string run)
     {
         string csv = Path.Combine(run, MeasurementsName);
         if (!File.Exists(csv)) yield break;
 
         string at = RepositoryFiles.PathFromRoot(root, csv);
-        string[] lines = File.ReadAllLines(csv);
-        if (lines.FirstOrDefault() != MeasurementsHeader) yield return $"{at}: header is not {MeasurementsHeader}";
+        string text = File.ReadAllText(csv);
+        string[] lines = text.Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
+        if (lines[0] != MeasurementsHeader) yield return $"{at}: header is not {MeasurementsHeader}";
         foreach (var (line, index) in lines.Skip(1).Select((l, i) => (l, i + 2)).Where(p => p.l.Length > 0))
-        {
-            string[] cells = line.Split(',');
-            if (cells.Length <= UtcColumn || !cells[UtcColumn].EndsWith('Z'))
-                yield return $"{at}: row {index} utc does not end in Z";
-        }
+            if (FindRowDefect(line.Split(',')) is { } defect)
+                yield return $"{at}: row {index} {defect}";
+
+        // Every whole row ends its line, so a file that doesn't was cut off while its last one was written.
+        if (!text.EndsWith('\n')) yield return $"{at}: its last row is cut short";
+    }
+
+    /// <summary>What is wrong with one row of the measurements, or nothing.</summary>
+    private static string? FindRowDefect(string[] cells)
+    {
+        int whole = MeasurementsHeader.Split(',').Length;
+        if (cells.Length != whole) return $"has {cells.Length} cells, not {whole}";
+
+        return cells[UtcColumn].EndsWith('Z') ? null : "utc does not end in Z";
     }
 }

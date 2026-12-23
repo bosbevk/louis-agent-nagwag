@@ -371,7 +371,7 @@ public sealed class BenchGateProofTests
             : null;
 
     /// <summary>The text of one plain string literal, or null for anything else.</summary>
-    private static string? ReadText(ExpressionSyntax value) =>
+    internal static string? ReadText(ExpressionSyntax value) =>
         value is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression)
             ? literal.Token.ValueText
             : null;

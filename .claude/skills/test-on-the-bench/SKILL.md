@@ -129,7 +129,8 @@ A run folder holds:
   which revision must be retested. The *Case* cell holds only the case's id, once in the table, since the bench gate's
   proof is matched on it letter for letter. Runs already committed stay as they are.
 - `measurements.csv` (optional), one row per reading: `case_id,repeat,utc,instrument,unit,expected,observed,deviation,verdict`.
-  Times are UTC with `Z`, and an unknown reading is left empty, never 0.
+  Times are UTC with `Z`, and an unknown reading is left empty, never 0. Every row has the header's nine cells and the
+  file ends in a whole line, or the rule test names the run; after a failed write, the run starts again in a new folder.
 - `twin-differences.md`, always present, one row per difference from the pretend twin: case, twin, device,
   difference, and its explanation or the link to its investigation. A run with none says "none found" and names the
   cases compared.

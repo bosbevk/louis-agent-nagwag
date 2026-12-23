@@ -1,3 +1,8 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Nagwag.Rules.Tests.Layout;
+
 namespace Nagwag.Rules.Tests.Hardware;
 
 /// <summary>
@@ -9,6 +14,11 @@ public sealed class BenchEvidenceTests
     private const string Bench = "hardware/eye/bench/";
     private const string Good = "2026-12-21-pir-radar-live";
     private const string Photo = "photos/c1_20261221T103005Z.jpg";
+
+    private const string WriterFile =
+        "tests/Nagwag.Devices.Drivers.IntegrationTests/Bench/Measurements/BenchMeasurements.cs";
+
+    private const string UnreadableHeader = "a header in a shape this test can't read";
 
     private const string GoodReadme = """
                                       # Bench run
@@ -250,6 +260,61 @@ public sealed class BenchEvidenceTests
                 $"{Bench}2026-12-22-header/measurements.csv: header is not {BenchEvidenceRules.MeasurementsHeader}",
                 $"{Bench}2026-12-22-zone/measurements.csv: row 3 utc does not end in Z"
             }));
+    }
+
+    /// <summary>
+    /// A row a failed write cut short is named, whether another row was glued onto it, it lost a cell, or it is the
+    /// last one and only its line end shows that something is gone.
+    /// </summary>
+    [TestCase("c1,2,2026-12-21T10:30:06Z,pir,sc1,3,2026-12-21T10:30:07Z,pir,s,3,4,1,Passed\n",
+        "row 3 has 13 cells, not 9")]
+    [TestCase("c1,2,2026-12-21T10:30:06Z,pir,s,3,4,1\n", "row 3 has 8 cells, not 9")]
+    [TestCase("c1,2,2026-12-21T10:30:06Z,pir,s,3,4,1,", "its last row is cut short")]
+    public void AMeasurementsFileWithATornRow_IsNamed(string torn, string defect)
+    {
+        PlantRun("2026-12-22-torn");
+        WriteTo("2026-12-22-torn", "measurements.csv",
+            $"{BenchEvidenceRules.MeasurementsHeader}\nc1,1,2026-12-21T10:30:05Z,pir,s,3,4,1,Passed\n{torn}");
+
+        Assert.That(
+            BenchEvidenceRules.Find(_base),
+            Is.EqualTo(new[] { $"{Bench}2026-12-22-torn/measurements.csv: {defect}" }));
+    }
+
+    /// <summary>The bench's own writer starts its file with the very line this rule asks for.</summary>
+    [Test]
+    public void TheBenchWriter_WritesTheEvidenceHeader() =>
+        Assert.That(ReadWriterHeader(RepositoryFiles.FindRoot()), Is.EqualTo(BenchEvidenceRules.MeasurementsHeader));
+
+    /// <summary>A writer's header is read only where it is one plain string, and is never guessed.</summary>
+    [TestCase("const string Header = \"case,utc\";", "case,utc")]
+    [TestCase("const string Header = $\"case,{Time}\";", UnreadableHeader)]
+    [TestCase("const string Header = \"case,\" + \"utc\";", UnreadableHeader)]
+    [TestCase("const string Header = Columns;", UnreadableHeader)]
+    [TestCase("static string Header = \"case,utc\";", UnreadableHeader)]
+    [TestCase("static string Header => \"case,utc\";", UnreadableHeader)]
+    [TestCase("const string FirstLine = \"case,utc\";", UnreadableHeader)]
+    public void AWritersHeader_IsReadOnlyFromOnePlainString(string member, string read)
+    {
+        string file = Path.Combine(_base, WriterFile);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, $"class BenchMeasurements\n{{\n    {member}\n}}");
+
+        Assert.That(ReadWriterHeader(_base), Is.EqualTo(read));
+    }
+
+    /// <summary>The writer's header under this root, or that it can't be read.</summary>
+    private static string ReadWriterHeader(string root)
+    {
+        var writer = CSharpFiles.In(root).Single(file => file.Path == WriterFile);
+        var constants = writer.Root.DescendantNodes().OfType<FieldDeclarationSyntax>()
+            .Where(field => field.Modifiers.Any(SyntaxKind.ConstKeyword))
+            .SelectMany(field => field.Declaration.Variables);
+        var header = constants.SingleOrDefault(constant => constant.Identifier.ValueText == "Header");
+
+        return header?.Initializer is { } written
+            ? BenchGateProofTests.ReadText(written.Value) ?? UnreadableHeader
+            : UnreadableHeader;
     }
 
     /// <summary>Plants a run that keeps every rule, with this README unless another is given.</summary>
