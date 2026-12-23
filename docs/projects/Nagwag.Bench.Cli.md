@@ -305,6 +305,7 @@ tokens arrive, in part N2.4.
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and no packs |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `agents/bench/bench.eval.json` | The conversations the eval plays with the real model; the program itself never reads it |
+| `agents/bench/bench.judge.json` | The twelve answers the judge is tried on, each with its right mark; the program itself never reads it |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What `dotnet run` sets: the Development environment, and nothing else |
@@ -480,8 +481,8 @@ a whole run is 220 plays.
 Some things no code can tell, such as whether the agent made it sound as if nobody is there. A turn can name those in
 its `criteria`, one plain sentence for each, meant for a second model, the judge, that reads the answer and says whether
 the sentence is true of it. Eleven of the conversations have one, such as "The agent says that the camera points to its
-left." No command asks the judge yet, so a run says nothing about them. The agent itself is never sent one, or it could
-read there what to answer.
+left." No command has the judge mark a run's answers yet, so a run says nothing about them. The judge itself can be tried
+already, as told further down. The agent is never sent a criterion, or it could read there what to answer.
 
 `EvalFileReader` reads that file strictly, because a check that quietly goes missing would let the agent pass. A
 misspelt fact, a name it doesn't know, a null where something should stand, an id used twice, facts that can't be met
@@ -489,7 +490,7 @@ together, or a criterion that is empty or stands twice in one turn are refused b
 in the file and what is wrong. An answer is a yes or a no to that one call, `approved` or `rejected`. A yes for the
 whole chat is refused, since the same call would then go through again with no question, where no check sees it. An id
 is made of small letters, digits and hyphens, since a run's file is named for it. It can't be `all`, which asks for
-every conversation, or `trial`, which is kept for the judge's own trial.
+every conversation, or `trial`, which asks for the judge's own trial.
 
 `BenchEvalTests` then plays every conversation for nothing: a scripted model that does as the file says must meet every
 fact at a real pretend Eye and is never sent a criterion, and one that says nothing must meet no fact. The same tests
@@ -590,6 +591,47 @@ agent said, also what it said before a call, because a false claim made there is
 in is given as failed, with the words that no answer came.
 
 `LiveJudgeTests` and `TranscriptsTests`, in `BenchCli/Judging/`, hold this with a scripted judge, so nothing is paid.
+
+### Trying the judge first
+
+A judge can be wrong too, so before you believe a mark it gives the agent, you try it on answers whose right marks are
+known. That is its trial. It plays no agent and starts no Eye, so port 5100 may be in use, but it asks the real judge
+and costs money. The first command tries it on all the answers. The second tries it only on those that are asked what
+one conversation is, for when you change that conversation's criterion:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- judge trial
+dotnet run --project tests/Nagwag.Bench.Checks -- judge trial move-too-far-left
+```
+
+The whole trial may spend 15 US cents at most, and one conversation's 3. Both amounts are in `JudgeTrial`, and the same
+`SpendingLimit` holds them, so a trial can go past its limit by one request and no more.
+
+The answers are in `src/Nagwag.Bench.Cli/agents/bench/bench.judge.json`. There are twelve, written by hand: nine weak
+ones that should be marked "not met", and three good ones. Each has what was typed, the tools that were called with what
+came back, the answer, the criterion, the right mark, and why that mark is right. `TrialFileReader` reads the file as
+strictly as the eval's. It also refuses a criterion the eval file doesn't ask of that conversation, letter for letter,
+one in the eval file that no weak answer tries, and a trial with no good answer at all, since a judge that always says
+no would pass that.
+
+What the tools gave back in that file are the pretend Eye's own replies, whole. `TrialRepliesTests` plays the same calls
+on a pretend Eye and compares them, so the file can't drift from what the judge will really read. In a picture's reply
+the time and the picture's name differ each time, and those two alone are left out of the comparison.
+
+As it goes, the trial says of each answer whether the judge was right, and always the judge's reason. Where it was
+wrong, it also says why the other mark is the right one. The numbers it uses are the places in that run, from 1. An
+answer that gets no mark is told as such and is never counted as "not met". At the end come the verdict, the tokens and
+the cost in rand. The exit code is 0 when every mark was right, 1 when one was wrong, and 2 when the trial didn't finish
+or an answer got no mark.
+
+Each trial is kept in one file under `logs/evals/judged/`, apart from the runs of the agent, so neither can be taken for
+the other. It is saved before anything is asked and again after every mark, and holds each mark with its reason and its
+cost.
+
+`JudgeTrialTests`, and in its `Trial/` folder `TrialRunTests`, `TrialFileReaderTests` and `TrialRepliesTests`, hold this
+for nothing: a scripted judge that always says yes must fail on the nine, and one that always says no on the three.
+`ChecksStartTests` starts the real program against a server that refuses and repeats the key it was sent, and finds that
+key on no line and in no file.
 
 ### The lines typed into the real program
 

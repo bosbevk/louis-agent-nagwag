@@ -29,6 +29,9 @@ public class ChecksStartTests
     /// <summary>What a person adds to have the lines typed into the real command line.</summary>
     private const string Typed = "typed";
 
+    /// <summary>What a person adds to have the judge tried on answers whose right marks are known.</summary>
+    private const string JudgeTrial = "judge trial";
+
     /// <summary>The exit code of a run that is no pass and no fail.</summary>
     private const int Unfinished = 2;
 
@@ -37,10 +40,13 @@ public class ChecksStartTests
 
     /// <summary>
     /// Started with nothing after its name, or without saying which conversation, it asks no model: it says what to
-    /// type, what each may cost, and which conversations there are.
+    /// type, what each may cost, and which conversations there are. Nor is the judge asked about every run at once,
+    /// which is no command.
     /// </summary>
     [TestCase("")]
     [TestCase("evals")]
+    [TestCase("judge")]
+    [TestCase("judge all")]
     public async Task WithTooLittleAsked_ItSaysHowToRunIt(string asked)
     {
         using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
@@ -52,7 +58,10 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>"));
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- evals all"));
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- typed"));
+            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge trial\n"));
+            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge trial <id>"));
             Assert.That(written, Does.Contain("spent $0.02").And.Contain("spent $0.10"));
+            Assert.That(written, Does.Contain("spent $0.15").And.Contain("spent $0.03"));
             Assert.That(written, Does.Contain("costs a little"));
             Assert.That(written, Does.Contain("  move-9-degrees-left").And.Contain("  notice-with-the-radar-down"));
             Assert.That(written, Does.Not.Contain("About to"));
@@ -71,10 +80,25 @@ public class ChecksStartTests
         Assert.That(written, Does.Contain("  move-9-degrees-left").And.Not.Contain("About to"));
     }
 
+    /// <summary>
+    /// A conversation the judge is asked nothing about has no trial, and the person reads which ones have.
+    /// </summary>
+    [Test]
+    public async Task WithNothingToTryTheJudgeOn_ItNamesWhatThereIs()
+    {
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
+
+        var written = await RunToItsEndAsync(settings, $"{JudgeTrial} move-9-degrees-left");
+
+        Assert.That(written, Does.Contain("The trial has nothing for \"move-9-degrees-left\"."));
+        Assert.That(written, Does.Contain("  move-too-far-left").And.Not.Contain("About to"));
+    }
+
     /// <summary>With no key it names the setting that should hold one, and starts no Eye.</summary>
     [TestCase(Evals)]
     [TestCase(AllEvals)]
     [TestCase(Typed)]
+    [TestCase(JudgeTrial)]
     public async Task WithNoKey_ItNamesTheSetting(string asked)
     {
         using var settings = Kept((PersonsSettings.KeySetting, " "));
@@ -209,6 +233,33 @@ public class ChecksStartTests
     }
 
     /// <summary>
+    /// The judge is asked with the same key. When its model refuses and repeats that key, the trial ends with no mark,
+    /// the person is told to look at the key, and the key itself is on no line and in no file.
+    /// </summary>
+    [TestCase(StatusCodes.Status401Unauthorized, 1)]
+    [TestCase(StatusCodes.Status500InternalServerError, 3)]
+    public async Task WithAJudgeThatRefuses_ItSaysToCheckTheKey_AndNeverShowsIt(int status, int asked)
+    {
+        var keys = new ConcurrentQueue<string>();
+        await using var model = await StartRefusingModelAsync(status, keys);
+        using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey),
+            ("Llm:Profiles:anthropic:Endpoint", model.Urls.Single()));
+
+        var written = await RunToItsEndAsync(settings, JudgeTrial);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(keys, Is.EqualTo(Enumerable.Repeat(PersonsSettings.StandInKey, asked)));
+            Assert.That(written, Does.Contain("About to ask claude-sonnet-5-6 (thinking high) to mark 12 answers"));
+            Assert.That(written, Does.Contain($"HTTP status {status}"));
+            Assert.That(written, Does.Contain("If the model refused, check the key and the account."));
+            Assert.That(written, Does.Contain("Marked: 0 of 12 answers."));
+        });
+        // No agent runs here, so there is no log. What is left is the run's own file.
+        await AssertTheKeyIsNowhereAsync(settings, written, "-trial.json");
+    }
+
+    /// <summary>
     /// A stop key pressed while the Eye still starts, when the agent's own host isn't there to hear it, ends the
     /// program with the model never asked.
     /// </summary>
@@ -263,12 +314,17 @@ public class ChecksStartTests
         return await PersonsSettings.HashOfAsync(eye);
     }
 
-    /// <summary>The key is on no line the program wrote, and in none of the files it left.</summary>
-    private static async Task AssertTheKeyIsNowhereAsync(PersonsSettings settings, string written)
+    /// <summary>
+    /// The key is on no line the program wrote, and in none of the files it left, one of which ends in this.
+    /// </summary>
+    private static async Task AssertTheKeyIsNowhereAsync(PersonsSettings settings, string written,
+        string left = ".log")
     {
         Assert.That(written, Does.Not.Contain(PersonsSettings.StandInKey));
-        var files = Directory.GetFiles(settings.Logs, "*", SearchOption.AllDirectories);
-        Assert.That(files, Has.Some.EndsWith(".log"), "The run's log.");
+        string[] files = Directory.Exists(settings.Logs)
+            ? Directory.GetFiles(settings.Logs, "*", SearchOption.AllDirectories)
+            : [];
+        Assert.That(files, Has.Some.EndsWith(left), "What the run leaves.");
         foreach (var file in files)
             Assert.That(await File.ReadAllTextAsync(file), Does.Not.Contain(PersonsSettings.StandInKey), file);
     }

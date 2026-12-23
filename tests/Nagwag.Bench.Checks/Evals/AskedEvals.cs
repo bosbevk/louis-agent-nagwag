@@ -1,6 +1,6 @@
 using LouisAgent.Abstractions.Messages;
-using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Evals.Stops;
+using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Sets;
 using Nagwag.Bench.Testing.Evals;
@@ -41,6 +41,15 @@ public sealed record AskedEvals(IReadOnlyList<EvalConversation> Conversations, s
         };
     }
 
+    /// <summary>What a person can type, what each may cost, and the ids there are in this eval.</summary>
+    public static string TellHowToRun(EvalFile file)
+    {
+        var how = new HowToRunHoles(SpendingLimit.InDollars(EvalRun.MostUsdForOne),
+            SpendingLimit.InDollars(EvalRun.MostUsdForSet), SpendingLimit.InDollars(JudgeTrial.MostUsdForAll),
+            SpendingLimit.InDollars(JudgeTrial.MostUsdForOne), Listed(file));
+        return MessageText.Format(ChecksUserText.HowToRun, how);
+    }
+
     /// <summary>No conversation goes by this id, and these do.</summary>
     private static string TellUnknown(string id, EvalFile file)
     {
@@ -48,13 +57,6 @@ public sealed record AskedEvals(IReadOnlyList<EvalConversation> Conversations, s
         return MessageText.Format(ChecksUserText.NoSuchConversation, unknown);
     }
 
-    /// <summary>What a person can type, what each may cost, and the ids there are.</summary>
-    private static string TellHowToRun(EvalFile file)
-    {
-        var how = new HowToRunHoles(SpendingLimit.InDollars(EvalRun.MostUsdForOne),
-            SpendingLimit.InDollars(EvalRun.MostUsdForSet), Listed(file));
-        return MessageText.Format(ChecksUserText.HowToRun, how);
-    }
 
     /// <summary>The ids in the file, each on a line of its own.</summary>
     private static string Listed(EvalFile file) =>

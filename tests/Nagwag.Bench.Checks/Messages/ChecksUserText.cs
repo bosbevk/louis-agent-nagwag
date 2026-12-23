@@ -22,6 +22,11 @@ public enum ChecksUserText
             plays every conversation that way, and stops by itself once it has spent {ForAll}
           dotnet run --project tests/Nagwag.Bench.Checks -- typed
             types 25 lines into the real command line, once, and checks each
+          dotnet run --project tests/Nagwag.Bench.Checks -- judge trial
+            has the judge mark answers whose right marks we know, and says where it was wrong
+            it stops by itself once it has spent {ForTrial}
+          dotnet run --project tests/Nagwag.Bench.Checks -- judge trial <id>
+            does so only for what that conversation is judged on, and stops by itself once it has spent {ForTrialOfOne}
 
         Each asks the real model, so each run costs a little. The conversations are:
           {Conversations}

@@ -37,6 +37,11 @@ public static class EvalsSettings
     }
 
     /// <summary>
+    /// The folder a run of the judge is kept in, apart from the plays, so neither can be taken for the other.
+    /// </summary>
+    public static string JudgedFolder => Path.Combine(Folder, "judged");
+
+    /// <summary>
     /// The command line's own host builder, wherever this program was started: its folder holds the settings and its
     /// name finds the user secrets, which .NET reads only in Development.
     /// </summary>
