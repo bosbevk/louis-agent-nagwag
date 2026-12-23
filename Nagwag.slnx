@@ -238,6 +238,7 @@
     <File Path="docs/guides/ask-the-eye-from-a-terminal.md" />
     <File Path="docs/guides/regenerate-a-golden-file.md" />
     <File Path="docs/guides/set-the-camera-on-the-bench.md" />
+    <File Path="docs/guides/start-the-eye-on-the-pi.md" />
   </Folder>
   <Folder Name="/docs/learning/">
     <File Path="docs/learning/README.md" />

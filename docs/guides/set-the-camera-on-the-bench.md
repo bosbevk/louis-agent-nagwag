@@ -18,6 +18,8 @@ says about a real camera comes from the code and its tests.
 
 You need the .NET SDK and a checkout of the repository. A real camera also needs Raspberry Pi's still program at
 `/usr/bin/rpicam-still`. That path is written in the code, and no setting changes it.
+To run the service on the Pi, follow [Start the Eye on the Pi](start-the-eye-on-the-pi.md), and add this page's settings to
+its start line.
 
 The real camera runs only beside the pretend event flow. The service's program always gives it that one, so there's
 nothing for you to set.
