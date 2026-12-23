@@ -7,11 +7,11 @@ namespace Nagwag.Devices.Drivers.Motors.Hardware;
 public interface IPulseOutput
 {
     /// <summary>Sends this pulse from now on, starting it when none is running.</summary>
-    void Set(PulseWidth width);
+    void SendPulse(PulseWidth width);
 
     /// <summary>
     /// Stops the pulse, whoever started it, and comes back only once it has been read as off. With no pulse running it
     /// succeeds.
     /// </summary>
-    void Stop();
+    void StopPulse();
 }

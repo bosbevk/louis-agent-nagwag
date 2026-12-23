@@ -32,7 +32,7 @@
           {
             "id": "hardware",
             "icon": "chip",
-            "title": "Four kinds of hardware",
+            "title": "Five kinds of hardware",
             "text": "The two rows under the parts: each fills a port that a real driver runs over."
           }
         ]
@@ -78,6 +78,12 @@
             "icon": "box",
             "title": "PretendCameraHardware",
             "text": "The camera's port with no camera: each still a night picture, held or failed by a test, and a child it couldn't end held until mended."
+          },
+          {
+            "id": "servo",
+            "icon": "box",
+            "title": "PretendServo",
+            "text": "One motor of the head and its angle wire: turns to its pulse as the test's clock moves, and can be frozen, astray, hung or failed by a test."
           }
         ]
       },
@@ -109,7 +115,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine and ICameraHardware."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, IPulseOutput and IVoltageInput."
           }
         ]
       }

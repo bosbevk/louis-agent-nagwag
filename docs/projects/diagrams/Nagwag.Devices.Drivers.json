@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Drivers at a glance",
-  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills too: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility.",
+  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills too: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility; and the head's driver, whose one loop alone tells the two motors anything, over ports that Ads1115 and PwmPulseOutput fill on the board.",
   "cards": {
     "rows": [
       {
@@ -34,6 +34,12 @@
             "icon": "shield",
             "title": "CameraDriver",
             "text": "The camera on a head with no motor: no still until one has proved it at the start, held down for a while after a failed one, and a stop that calls off a still in flight."
+          },
+          {
+            "id": "head",
+            "icon": "shield",
+            "title": "HeadDriver",
+            "text": "The head on its two motors: both let go at the start and at the stop, and every aim refused, since nothing judges where the head stands."
           }
         ]
       },
@@ -62,6 +68,12 @@
             "icon": "exchange",
             "title": "ICameraHardware",
             "text": "The camera's port: one call takes a still and hands back its JPEG, a failed capture throws its cause as a code, and it says whether a program it couldn't end may still hold the camera."
+          },
+          {
+            "id": "headloop",
+            "icon": "exchange",
+            "title": "HeadLoop",
+            "text": "On a thread of its own, the only one that tells a motor anything: stops both as it starts and as it ends, and reads both angles once a period."
           }
         ]
       },
@@ -112,6 +124,12 @@
             "icon": "checks",
             "title": "RadarFrameReader",
             "text": "For the radar's loop, its serial bytes in, its checked reports out; every broken, short or out-of-sync frame refused and counted, never read as nobody."
+          },
+          {
+            "id": "pwm",
+            "icon": "exchange",
+            "title": "PwmPulseOutput",
+            "text": "For the head's loop, one motor's pulse from the board's own pulse chip: a stop believed only once it is read back, and a letting go that waits at most 2 seconds."
           }
         ]
       },
@@ -142,6 +160,8 @@
       { "from": "top", "to": "driver" },
       { "from": "top", "to": "presence" },
       { "from": "top", "to": "camera" },
+      { "from": "top", "to": "head" },
+      { "from": "head", "to": "headloop" },
       { "from": "driver", "to": "port" },
       { "from": "presence", "to": "radarloop" },
       { "from": "presence", "to": "lines" },

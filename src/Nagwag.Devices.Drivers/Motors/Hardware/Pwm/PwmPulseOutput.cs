@@ -21,19 +21,27 @@ public sealed class PwmPulseOutput : IPulseOutput, IDisposable
     /// <summary>The time from one pulse's start to the next's.</summary>
     private const double PeriodMicroseconds = 1_000_000.0 / PulsesPerSecond;
 
+    /// <summary>
+    /// How long letting go waits for the kernel. A healthy call may already wait a second for a channel's files.
+    /// </summary>
+    private static readonly TimeSpan LongestLettingGo = TimeSpan.FromSeconds(2);
+
     private readonly Func<int, double, PwmChannel> _makeChannel;
     private readonly IPwmEnable _enable;
+    private readonly TimeSpan _longestLettingGo;
     private readonly Lock _gate = new();
     private PwmChannel? _channel;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     /// <summary>
     /// The pulse on the channel this makes, given the pulses a second and the part of each one's time that is on.
+    /// Letting it go waits this long at most.
     /// </summary>
-    internal PwmPulseOutput(Func<int, double, PwmChannel> makeChannel, IPwmEnable enable)
+    internal PwmPulseOutput(Func<int, double, PwmChannel> makeChannel, IPwmEnable enable, TimeSpan longestLettingGo)
     {
         _makeChannel = makeChannel;
         _enable = enable;
+        _longestLettingGo = longestLettingGo;
     }
 
     /// <summary>
@@ -42,10 +50,10 @@ public sealed class PwmPulseOutput : IPulseOutput, IDisposable
     /// </summary>
     public static PwmPulseOutput Create(int chip, int channel) =>
         new((frequency, duty) => PwmChannel.Create(chip, channel, frequency, duty),
-            SysfsPwmEnable.Create(chip, channel));
+            SysfsPwmEnable.Create(chip, channel), LongestLettingGo);
 
     /// <inheritdoc />
-    public void Set(PulseWidth width)
+    public void SendPulse(PulseWidth width)
     {
         double duty = width.Microseconds / PeriodMicroseconds;
 
@@ -70,19 +78,36 @@ public sealed class PwmPulseOutput : IPulseOutput, IDisposable
     }
 
     /// <inheritdoc />
-    public void Stop()
+    public void StopPulse()
     {
         // Even one let go may be stopped: a pulse outlives everything here, and off is always allowed.
         lock (_gate) StopAndReadBack();
     }
 
-    /// <summary>Lets the pulse go, which stops the one it set. No pulse starts here again.</summary>
+    /// <summary>
+    /// Lets the pulse go, which stops the one it set, and comes back after a while even when the kernel doesn't answer.
+    /// No pulse starts here again.
+    /// </summary>
     public void Dispose()
+    {
+        _disposed = true;
+
+        // Letting go is the kernel's work too, and a call that hangs there must not keep the program from ending.
+        var lettingGo = Task.Run(LetGo);
+
+        // Left alone, it still stops the pulse as soon as the kernel answers.
+        if (Task.WaitAny([lettingGo], _longestLettingGo) < 0) return;
+
+        // It has ended by now, so this waits for nothing, and a failure comes out as it was thrown.
+        lettingGo.GetAwaiter().GetResult();
+    }
+
+    /// <summary>Lets the channel go, when there is one.</summary>
+    private void LetGo()
     {
         // Under the same lock as a pulse being set, so none starts on a channel that is being let go.
         lock (_gate)
         {
-            _disposed = true;
             _channel?.Dispose();
             _channel = null;
         }

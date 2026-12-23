@@ -23,6 +23,7 @@ public sealed class PwmPulseOutputTests
     private FakePwmEnable _enable = null!;
     private PwmPulseOutput _pulse = null!;
     private Action _whileMaking = null!;
+    private Action _whileLettingGo = null!;
 
     /// <summary>A pulse that is off, with the log its channel and its switch share.</summary>
     [SetUp]
@@ -30,8 +31,8 @@ public sealed class PwmPulseOutputTests
     {
         _log = [];
         _enable = new FakePwmEnable(_log);
-        _whileMaking = () => { };
-        _pulse = new PwmPulseOutput(MakeChannel, _enable);
+        _whileMaking = _whileLettingGo = () => { };
+        _pulse = new PwmPulseOutput(MakeChannel, _enable, longestLettingGo: Patience);
     }
 
     /// <summary>Lets the pulse go.</summary>
@@ -45,11 +46,11 @@ public sealed class PwmPulseOutputTests
     [Test]
     public void APulse_StartsOnlyWhenAsked_AtTheWidthForTheAngleJustRead()
     {
-        _pulse.Stop();
+        _pulse.StopPulse();
         string[] beforeTheRequest = [.. _log];
         _log.Clear();
 
-        _pulse.Set(JustRead);
+        _pulse.SendPulse(JustRead);
 
         Assert.That(beforeTheRequest, Is.EqualTo(new[] { "read off" }));
         Assert.That(_log, Is.EqualTo(new[] { "read off", "made at 50 a second, 0.075 on", "started" }));
@@ -64,7 +65,7 @@ public sealed class PwmPulseOutputTests
     {
         _enable.On = true;
 
-        _pulse.Set(JustRead);
+        _pulse.SendPulse(JustRead);
 
         Assert.That(_log,
             Is.EqualTo(new[] { "read on", "turned off", "read off", "made at 50 a second, 0.075 on", "started" }));
@@ -77,7 +78,7 @@ public sealed class PwmPulseOutputTests
         _enable.On = true;
         _enable.StuckOn = true;
 
-        Assert.That(() => _pulse.Set(JustRead), Throws.TypeOf<IOException>());
+        Assert.That(() => _pulse.SendPulse(JustRead), Throws.TypeOf<IOException>());
         Assert.That(_log, Is.EqualTo(new[] { "read on", "turned off", "read on" }));
     }
 
@@ -88,7 +89,7 @@ public sealed class PwmPulseOutputTests
     [Test]
     public void AStop_WithNothingRunning_Succeeds_AndSetsNoPeriodOrDuty()
     {
-        _pulse.Stop();
+        _pulse.StopPulse();
 
         Assert.That(_log, Is.EqualTo(new[] { "read off" }));
     }
@@ -99,10 +100,10 @@ public sealed class PwmPulseOutputTests
     {
         _enable.On = true;
         _enable.StuckOn = true;
-        Assert.That(() => _pulse.Stop(), Throws.TypeOf<IOException>());
+        Assert.That(() => _pulse.StopPulse(), Throws.TypeOf<IOException>());
 
         _enable.StuckOn = false;
-        Assert.That(() => _pulse.Stop(), Throws.Nothing);
+        Assert.That(() => _pulse.StopPulse(), Throws.Nothing);
 
         Assert.That(_log,
             Is.EqualTo(new[] { "read on", "turned off", "read on", "read on", "turned off", "read off" }));
@@ -114,7 +115,7 @@ public sealed class PwmPulseOutputTests
     {
         _enable.ReadFailure = new IOException();
 
-        Assert.That(() => _pulse.Stop(), Throws.TypeOf<IOException>());
+        Assert.That(() => _pulse.StopPulse(), Throws.TypeOf<IOException>());
         Assert.That(_log, Is.EqualTo(new[] { "read nothing" }));
     }
 
@@ -125,11 +126,11 @@ public sealed class PwmPulseOutputTests
     [Test]
     public void AStopAfterAPulse_IsReadBack_AndTheNextPulseSetsItsDutyFirst()
     {
-        _pulse.Set(JustRead);
+        _pulse.SendPulse(JustRead);
         _log.Clear();
 
-        _pulse.Stop();
-        _pulse.Set(Another);
+        _pulse.StopPulse();
+        _pulse.SendPulse(Another);
 
         Assert.That(_log,
             Is.EqualTo(new[] { "read on", "turned off", "read off", "set to 0.035 on", "started" }));
@@ -140,7 +141,7 @@ public sealed class PwmPulseOutputTests
     [TestCase(false)]
     public void LettingThePulseGo_LetsItsChannelGo_Once(bool wasMade)
     {
-        if (wasMade) _pulse.Set(JustRead);
+        if (wasMade) _pulse.SendPulse(JustRead);
         _log.Clear();
 
         _pulse.Dispose();
@@ -153,15 +154,15 @@ public sealed class PwmPulseOutputTests
     [Test]
     public void AfterItIsLetGo_NoPulseStarts_AndAStopStillWorks()
     {
-        _pulse.Set(JustRead);
+        _pulse.SendPulse(JustRead);
         _pulse.Dispose();
         _log.Clear();
 
-        Assert.That(() => _pulse.Set(Another), Throws.TypeOf<ObjectDisposedException>());
+        Assert.That(() => _pulse.SendPulse(Another), Throws.TypeOf<ObjectDisposedException>());
         Assert.That(_log, Is.Empty);
 
         _enable.On = true;
-        _pulse.Stop();
+        _pulse.StopPulse();
         Assert.That(_log, Is.EqualTo(new[] { "read on", "turned off", "read off" }));
     }
 
@@ -180,7 +181,7 @@ public sealed class PwmPulseOutputTests
             goOn.Task.Wait(Patience);
         };
 
-        var setting = Task.Run(() => _pulse.Set(JustRead));
+        var setting = Task.Run(() => _pulse.SendPulse(JustRead));
         await Task.WhenAny(reached.Task, Task.Delay(Patience));
         Assert.That(reached.Task.IsCompleted, Is.True, "The pulse was never set.");
         var lettingGo = Task.Run(_pulse.Dispose);
@@ -196,6 +197,57 @@ public sealed class PwmPulseOutputTests
     }
 
     /// <summary>
+    /// A kernel that hangs, as the channel is made or as it is let go, holds the letting go only for its bound. No
+    /// pulse starts after that, and once the kernel answers the pulse still ends off.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task LettingAPulseGo_WhileTheKernelHangs_ComesBackAtItsBound(bool whileMaking)
+    {
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var goOn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Action hang = () =>
+        {
+            reached.TrySetResult();
+            goOn.Task.Wait(Patience);
+        };
+        if (whileMaking) _whileMaking = hang;
+        else _whileLettingGo = hang;
+        _pulse = new PwmPulseOutput(MakeChannel, _enable, longestLettingGo: TimeSpan.FromMilliseconds(50));
+
+        // Either the pulse hangs as it is first set, or it runs well and hangs as it is let go.
+        var setting = Task.Run(() => _pulse.SendPulse(JustRead));
+        await Task.WhenAny(whileMaking ? reached.Task : setting, Task.Delay(Patience));
+        var lettingGo = Task.Run(_pulse.Dispose);
+        await Task.WhenAny(Task.WhenAll(reached.Task, lettingGo), Task.Delay(LongEnoughToGoWrong * 5));
+        bool cameBack = lettingGo.IsCompletedSuccessfully;
+        var late = Task.Run(() => _pulse.SendPulse(Another));
+        goOn.SetResult();
+
+        Assert.That(reached.Task.IsCompleted, Is.True, "The kernel was never asked.");
+        Assert.That(cameBack, Is.True, "It waited for the kernel.");
+        Assert.That(() => late.WaitAsync(Patience), Throws.TypeOf<ObjectDisposedException>());
+        await setting.WaitAsync(Patience);
+        await UntilLetGoAsync();
+        Assert.That(_log, Has.Exactly(1).EqualTo("let go"));
+        Assert.That(_enable.On, Is.False);
+    }
+
+    /// <summary>A letting go that fails in time gives the kernel's own failure.</summary>
+    [Test]
+    public void LettingAPulseGo_ThatFails_GivesTheKernelsOwnFailure()
+    {
+        var failure = new IOException();
+        _whileLettingGo = () => throw failure;
+        _pulse.SendPulse(JustRead);
+
+        Assert.That(_pulse.Dispose, Throws.Exception.SameAs(failure));
+
+        // The test's own letting go then works.
+        _whileLettingGo = () => { };
+    }
+
+    /// <summary>
     /// The one made from numbers touches nothing until it is asked, and then looks for its own chip in the kernel's
     /// folder. No board has a chip with this number, so it fails there, on any machine.
     /// </summary>
@@ -204,15 +256,24 @@ public sealed class PwmPulseOutputTests
     {
         using var real = PwmPulseOutput.Create(987654, 1);
 
-        Assert.That(() => real.Stop(),
+        Assert.That(() => real.StopPulse(),
             Throws.TypeOf<DirectoryNotFoundException>().With.Message.Contains("pwmchip987654"));
     }
 
     /// <summary>The library's channel, on the same switch and in the same log.</summary>
     private PwmChannel MakeChannel(int frequency, double dutyCycle)
     {
-        var channel = new FakePwmChannel(_log, _enable, frequency, dutyCycle);
+        var channel =
+            new FakePwmChannel(_log, _enable, frequency, dutyCycle) { WhileLettingGo = () => _whileLettingGo() };
         _whileMaking();
         return channel;
+    }
+
+    /// <summary>Waits until the channel was let go and its switch is off, for a while at most.</summary>
+    private async Task UntilLetGoAsync()
+    {
+        long since = TimeProvider.System.GetTimestamp();
+        while ((!_log.Contains("let go") || _enable.On) && TimeProvider.System.GetElapsedTime(since) < Patience)
+            await Task.Delay(1);
     }
 }

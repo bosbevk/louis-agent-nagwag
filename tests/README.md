@@ -553,13 +553,15 @@ one child at a time, bounded in time and size, and a picture judged whole or not
 child whose kill or whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let
 go at once.
 
-Its `Motors/` and `Adc/` tests hold what the motors' driver will stand on: that the head's limits and each axis's
+Its `Motors/` and `Adc/` tests hold what the head's driver stands on: that the head's limits and each axis's
 calibration hold together or are refused, which volts mean an angle, and that a voltage read always ends in time, with
 no second one started beside one that hangs. They also hold the parts of that driver that only think: when the head is
-steady and where, which reading may set a pulse, and which reason against a turn comes first. Under `Adc/I2c/` they hold
+steady and where, which reading may set a pulse, and which reason against a turn comes first. `HeadDriverTests` runs the
+driver itself over two pretend motors: both let go at the start and at the stop, whatever hangs. Under `Adc/I2c/` they hold
 the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure for whatever it can't
 answer. Under `Motors/Hardware/Pwm/` they hold a motor's pulse over fakes of the library's channel and the kernel's
-switch: no pulse before one is asked for, and no stop believed before it is read back. What these tests, the camera's
+switch: no pulse before one is asked for, no stop believed before it is read back, and a letting go that never waits long
+for the kernel. What these tests, the camera's
 and the presence sensor's hold, file by file, is in
 [the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
@@ -578,5 +580,9 @@ drivers or the pretend devices, that the contract holds only the parts' interfac
 pretend. A driver written anywhere else, in the contract too, would count as pretend. The case for the contract puts the
 tests' own project in the contract's place, since the contract can't keep a stray driver just to be caught. So it shows
 that a class there is named and an interface isn't, and the rule read over `src/` holds the contract itself.
+
+Another keeps the head's motors in one pair of hands. `PulseWritersTests` holds that in `src/` only a file in the
+drivers' `Motors/Loop/` calls the motors' pulse port, a stop included, so nothing else can start a pulse the loop believes
+is off. It reads names, so a member handed on as a delegate counts as a call, and a comment doesn't.
 
 The other projects get theirs as their parts fill them.

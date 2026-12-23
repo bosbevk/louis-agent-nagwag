@@ -27,6 +27,7 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     private double _wanderDegrees;
     private bool _isAstray;
     private HungCall? _hungRead;
+    private HungCall? _hungWrite;
 
     /// <summary>Where the motor really stands, in the head's degrees from home, whatever its wire says.</summary>
     public double Degrees
@@ -82,30 +83,24 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     }
 
     /// <inheritdoc />
-    public void Set(PulseWidth width)
+    public void SendPulse(PulseWidth width)
     {
-        lock (_gate)
-        {
-            _writes.Add(width);
-            Follow(width);
-        }
+        lock (_gate) _writes.Add(width);
+        Follow(width);
     }
 
     /// <inheritdoc />
-    public void Stop()
+    public void StopPulse()
     {
-        lock (_gate)
-        {
-            _stops++;
-            Follow(null);
-        }
+        lock (_gate) _stops++;
+        Follow(null);
     }
 
     /// <inheritdoc />
     public async Task<double> ReadVoltsAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (TakeTheHungRead() is { } hung) await hung.WaitAsync();
+        if (Take(ref _hungRead) is { } hung) await hung.WaitAsync();
 
         return Answer();
     }
@@ -128,7 +123,7 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     public void FailWrites() => Change(() => _writesFail = true);
 
     /// <summary>
-    /// Makes the motor and its wire work as they should again. A read that hangs still waits for its test.
+    /// Makes the motor and its wire work as they should again. A call that hangs still waits for its test.
     /// </summary>
     public void Mend() => Change(() =>
     {
@@ -148,6 +143,17 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
         return hung;
     }
 
+    /// <summary>
+    /// Makes the next call to its pulse, a stop too, block its caller's thread until the test lets it go.
+    /// </summary>
+    public HungCall HangWrite()
+    {
+        var hung = new HungCall();
+        Change(() => _hungWrite = hung);
+
+        return hung;
+    }
+
     /// <summary>Changes how the motor behaves from this moment, and not before it.</summary>
     private void Change(Action change)
     {
@@ -158,23 +164,29 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
         }
     }
 
-    /// <summary>Gives the motor this pulse, or none, unless its writes fail. Under the gate.</summary>
+    /// <summary>Gives the motor this pulse, or none, unless its writes fail or, for a while, hang.</summary>
     private void Follow(PulseWidth? pulse)
     {
-        if (_writesFail) throw new IOException();
+        // Never under the gate, so a test can still look at a motor whose call hangs.
+        Take(ref _hungWrite)?.Wait();
 
-        // It turned by its old pulse until this moment.
-        _shaft.Turn(_pulse);
-        _pulse = pulse;
+        lock (_gate)
+        {
+            if (_writesFail) throw new IOException();
+
+            // It turned by its old pulse until this moment.
+            _shaft.Turn(_pulse);
+            _pulse = pulse;
+        }
     }
 
-    /// <summary>Takes the hang meant for the next read, so it holds only one.</summary>
-    private HungCall? TakeTheHungRead()
+    /// <summary>Takes the hang meant for the next call, so it holds only one.</summary>
+    private HungCall? Take(ref HungCall? waiting)
     {
         lock (_gate)
         {
-            var hung = _hungRead;
-            _hungRead = null;
+            var hung = waiting;
+            waiting = null;
 
             return hung;
         }

@@ -180,7 +180,10 @@ public sealed record HeadLimits
     /// <summary>How old the last temperatures may grow before they count as unread.</summary>
     public TimeSpan SampleStaleAge { get; }
 
-    /// <summary>The longest the switch may go between two heartbeat edges before a standstill is suspected.</summary>
+    /// <summary>
+    /// The longest the switch may go between two heartbeat edges before a standstill is suspected. Two angle readings
+    /// further apart than this don't count as one steady run either.
+    /// </summary>
     public TimeSpan LongestEdgeGap { get; }
 
     /// <summary>The shortest the switch stays closed after its last heartbeat edge.</summary>

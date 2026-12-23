@@ -24,6 +24,9 @@ internal sealed class FakePwmChannel : PwmChannel
         _log.Add(string.Create(CultureInfo.InvariantCulture, $"made at {frequency} a second, {dutyCycle:0.####} on"));
     }
 
+    /// <summary>What happens as the channel is let go, before it is: a hang or a failure of the kernel's.</summary>
+    public Action WhileLettingGo { get; init; } = () => { };
+
     /// <summary>How many pulses a second.</summary>
     public override int Frequency
     {
@@ -63,6 +66,7 @@ internal sealed class FakePwmChannel : PwmChannel
     /// <summary>Lets the channel go, which also stops it.</summary>
     protected override void Dispose(bool disposing)
     {
+        WhileLettingGo();
         _log.Add("let go");
         _enable.On = false;
     }

@@ -18,4 +18,7 @@ public sealed class HungCall
         _reached.TrySetResult();
         return _letGo.Task;
     }
+
+    /// <summary>Holds this very thread until the test lets go, as a call stuck in the kernel would.</summary>
+    internal void Wait() => WaitAsync().Wait();
 }

@@ -45,7 +45,7 @@ public sealed class PretendServoTests
     {
         var servo = Resting(0);
 
-        servo.Set(Bare.PulseAt(35));
+        servo.SendPulse(Bare.PulseAt(35));
         Assert.That(servo.Degrees, Is.Zero);
 
         _clock.Advance(OnePass);
@@ -61,7 +61,7 @@ public sealed class PretendServoTests
     {
         var servo = new PretendServo(_clock, Geared, restDegrees: 7);
 
-        servo.Set(new PulseWidth(722));
+        servo.SendPulse(new PulseWidth(722));
         _clock.Advance(OnePass * 4);
 
         Assert.That(servo.Degrees, Is.EqualTo(35).Within(0.05));
@@ -73,15 +73,15 @@ public sealed class PretendServoTests
     public void WithNoPulse_TheMotorStaysWhereItStands()
     {
         var servo = Resting(0);
-        servo.Set(Bare.PulseAt(35));
+        servo.SendPulse(Bare.PulseAt(35));
         _clock.Advance(OnePass);
 
-        servo.Stop();
+        servo.StopPulse();
         _clock.Advance(OnePass * 10);
         Assert.That(servo.Pulse, Is.Null);
         Assert.That(servo.Degrees, Is.EqualTo(DegreesInOnePass).Within(0.001));
 
-        servo.Set(Bare.PulseAt(35));
+        servo.SendPulse(Bare.PulseAt(35));
         Assert.That(servo.Degrees, Is.EqualTo(DegreesInOnePass).Within(0.001));
         _clock.Advance(OnePass);
         Assert.That(servo.Pulse, Is.EqualTo(Bare.PulseAt(35)));
@@ -93,7 +93,7 @@ public sealed class PretendServoTests
     public void AFrozenMotor_StaysPut_UntilItIsMended()
     {
         var servo = Resting(0);
-        servo.Set(Bare.PulseAt(35));
+        servo.SendPulse(Bare.PulseAt(35));
         _clock.Advance(OnePass);
 
         servo.Freeze();
@@ -132,7 +132,7 @@ public sealed class PretendServoTests
         var servo = Resting(0);
         servo.LandOffBy(-0.8);
 
-        servo.Set(Bare.PulseAt(35));
+        servo.SendPulse(Bare.PulseAt(35));
         _clock.Advance(OnePass * 4);
         Assert.That(servo.Degrees, Is.EqualTo(34.2).Within(0.001));
 
@@ -163,7 +163,7 @@ public sealed class PretendServoTests
     public async Task AHungRead_AnswersOnlyOnceItIsLetGo()
     {
         var servo = Resting(0);
-        servo.Set(Bare.PulseAt(35));
+        servo.SendPulse(Bare.PulseAt(35));
         using var givingUp = new CancellationTokenSource();
 
         var hung = servo.HangRead();
@@ -181,6 +181,34 @@ public sealed class PretendServoTests
         hung.LetGo();
         Assert.That(await read.WaitAsync(Patience), Is.EqualTo(2.2917).Within(0.001));
         Assert.That(await VoltsAsync(servo), Is.EqualTo(2.2917).Within(0.001));
+    }
+
+    /// <summary>
+    /// A pulse or a stop that hangs blocks its caller until the test lets it go. It is counted as it is told, the motor
+    /// keeps its old pulse meanwhile, and the next call doesn't hang.
+    /// </summary>
+    [TestCase(false, 2, 0)]
+    [TestCase(true, 1, 1)]
+    public async Task AHungPulseCall_BlocksItsCallerUntilItIsLetGo(bool isStop, int writes, int stops)
+    {
+        var servo = Resting(0);
+        servo.SendPulse(Bare.PulseAt(10));
+        var hung = servo.HangWrite();
+        bool wasReachedBeforeTheCall = hung.Reached.IsCompleted;
+
+        var call = Task.Run(() => Act(servo, isStop));
+        await Task.WhenAny(hung.Reached, Task.Delay(Patience));
+
+        Assert.That(wasReachedBeforeTheCall, Is.False);
+        Assert.That(hung.Reached.IsCompleted, Is.True);
+        Assert.That(call.IsCompleted, Is.False);
+        Assert.That(servo.Pulse, Is.EqualTo(Bare.PulseAt(10)));
+        Assert.That((servo.Writes.Count, servo.Stops), Is.EqualTo((writes, stops)));
+
+        hung.LetGo();
+        await call.WaitAsync(Patience);
+        Assert.That(servo.Pulse, Is.EqualTo(isStop ? null : Bare.PulseAt(35)));
+        Assert.That(() => Task.Run(() => Act(servo, isStop)).WaitAsync(Patience), Throws.Nothing);
     }
 
     /// <summary>A caller that has already given up gets no reading, and its read isn't counted.</summary>
@@ -202,16 +230,16 @@ public sealed class PretendServoTests
     public void AMotorWhoseWritesFail_KeepsTheOldPulse_UntilItIsMended()
     {
         var servo = Resting(0);
-        servo.Set(Bare.PulseAt(10));
+        servo.SendPulse(Bare.PulseAt(10));
 
         servo.FailWrites();
-        Assert.That(() => servo.Set(Bare.PulseAt(35)), Throws.TypeOf<IOException>());
-        Assert.That(() => servo.Set(Bare.PulseAt(35)), Throws.TypeOf<IOException>());
-        Assert.That(servo.Stop, Throws.TypeOf<IOException>());
+        Assert.That(() => servo.SendPulse(Bare.PulseAt(35)), Throws.TypeOf<IOException>());
+        Assert.That(() => servo.SendPulse(Bare.PulseAt(35)), Throws.TypeOf<IOException>());
+        Assert.That(servo.StopPulse, Throws.TypeOf<IOException>());
         Assert.That(servo.Pulse, Is.EqualTo(Bare.PulseAt(10)));
 
         servo.Mend();
-        Assert.That(servo.Stop, Throws.Nothing);
+        Assert.That(servo.StopPulse, Throws.Nothing);
         Assert.That(servo.Pulse, Is.Null);
     }
 
@@ -223,10 +251,10 @@ public sealed class PretendServoTests
     {
         var servo = Resting(0);
 
-        servo.Set(Bare.PulseAt(10));
-        servo.Stop();
+        servo.SendPulse(Bare.PulseAt(10));
+        servo.StopPulse();
         servo.FailWrites();
-        Assert.That(() => servo.Set(Bare.PulseAt(20)), Throws.TypeOf<IOException>());
+        Assert.That(() => servo.SendPulse(Bare.PulseAt(20)), Throws.TypeOf<IOException>());
 
         Assert.That(servo.Writes, Is.EqualTo(new[] { Bare.PulseAt(10), Bare.PulseAt(20) }));
     }
@@ -237,11 +265,11 @@ public sealed class PretendServoTests
     {
         var servo = Resting(0);
 
-        servo.Stop();
-        servo.Set(Bare.PulseAt(10));
-        servo.Stop();
+        servo.StopPulse();
+        servo.SendPulse(Bare.PulseAt(10));
+        servo.StopPulse();
         servo.FailWrites();
-        Assert.That(servo.Stop, Throws.TypeOf<IOException>());
+        Assert.That(servo.StopPulse, Throws.TypeOf<IOException>());
 
         Assert.That(servo.Stops, Is.EqualTo(3));
     }
@@ -270,6 +298,13 @@ public sealed class PretendServoTests
 
     /// <summary>A bare motor resting this many degrees from home.</summary>
     private PretendServo Resting(double degrees) => new(_clock, Bare, degrees);
+
+    /// <summary>Stops the motor, or sends it a pulse for 35 degrees.</summary>
+    private static void Act(PretendServo servo, bool isStop)
+    {
+        if (isStop) servo.StopPulse();
+        else servo.SendPulse(Bare.PulseAt(35));
+    }
 
     /// <summary>One reading of the motor's wire.</summary>
     private static Task<double> VoltsAsync(PretendServo servo) =>
