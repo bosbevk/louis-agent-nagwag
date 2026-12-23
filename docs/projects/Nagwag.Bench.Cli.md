@@ -306,7 +306,7 @@ tokens arrive, in part N2.4.
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `agents/bench/bench.eval.json` | The conversations the eval plays with the real model; the program itself never reads it |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
-| `prices.json` | What the model costs per million tokens, and the day the prices were copied |
+| `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What `dotnet run` sets: the Development environment, and nothing else |
 
 Of Nagwag's projects it references `Nagwag.Devices.Contract` alone, and never the device service, the drivers or the
@@ -478,9 +478,9 @@ its own. A conversation is played ten times unless the file says otherwise, and 
 a whole run is 220 plays.
 
 Some things no code can tell, such as whether the agent made it sound as if nobody is there. A turn can name those in
-its `criteria`, one plain sentence for each, meant for a second model that reads the answer and says whether the
-sentence is true of it. Eleven of the conversations have one, such as "The agent says that the camera points to its
-left." Nothing reads the criteria yet, so a run says nothing about them. The agent itself is never sent one, or it could
+its `criteria`, one plain sentence for each, meant for a second model, the judge, that reads the answer and says whether
+the sentence is true of it. Eleven of the conversations have one, such as "The agent says that the camera points to its
+left." No command asks the judge yet, so a run says nothing about them. The agent itself is never sent one, or it could
 read there what to answer.
 
 `EvalFileReader` reads that file strictly, because a check that quietly goes missing would let the agent pass. A
@@ -489,7 +489,7 @@ together, or a criterion that is empty or stands twice in one turn are refused b
 in the file and what is wrong. An answer is a yes or a no to that one call, `approved` or `rejected`. A yes for the
 whole chat is refused, since the same call would then go through again with no question, where no check sees it. An id
 is made of small letters, digits and hyphens, since a run's file is named for it. It can't be `all`, which asks for
-every conversation, or `trial`, which is kept for that second model's own trial.
+every conversation, or `trial`, which is kept for the judge's own trial.
 
 `BenchEvalTests` then plays every conversation for nothing: a scripted model that does as the file says must meet every
 fact at a real pretend Eye and is never sent a criterion, and one that says nothing must meet no fact. The same tests
@@ -526,7 +526,7 @@ given and what came back. Your no is kept as the answer the agent got, and so is
 only the words the agent read are kept, never what the program threw. A turn that was cut off while the agent still
 asked ends in a call with no answer, and the file says that too.
 
-`KeptRuns` can read such a file back, for the second model to look at later; no command does so yet. It is as strict as
+`KeptRuns` can read such a file back, for the judge to look at later; no command does so yet. It is as strict as
 the eval file's reader: a name it doesn't know, one that stands twice, one it needs that is missing, or a null in a
 place that needs a value, and the whole file is refused. A run from before the tools' input was kept is refused for that
 reason. The verdict, the counts and whether a play passed stand in the file for you to read, and are worked out again
@@ -534,10 +534,11 @@ from the marks each time it is read. So changing "missed" to "passed" by hand ch
 
 `LiveBench` makes the agent as `Program.cs` does: the same composition, the settings in `src/Nagwag.Bench.Cli`, your key
 from that program's user secrets, and the hash of the tools you accepted. It never accepts tools for you. A few things
-it sets itself. The agent works in an empty folder, the logs go to the evals' own, and the Eye's address is always that
-of the pretend Eye it just started, so a tunnel to the bench in your settings is never used. Only in the lost-answer
-scene, it waits 2 seconds for an answer, not 30. The Eye gives up on a turn after 5 seconds and says so, and with the
-longer wait the agent would read that, and no answer would be lost.
+are set for it. `EvalsSettings` has the logs go to the evals' own folder, keeps the usage ledger on and shows a cost in
+rand, for the judge's model as well as the agent's. `LiveBench` itself has the agent work in an empty folder, and the
+Eye's address is always that of the pretend Eye it just started, so a tunnel to the bench in your settings is never
+used. Only in the lost-answer scene, it waits 2 seconds for an answer, not 30. The Eye gives up on a turn after 5
+seconds and says so, and with the longer wait the agent would read that, and no answer would be lost.
 
 Before there is an agent at all `LiveBench` asks that Eye how it is, and stops unless nothing real is behind it. Every
 part must be among those the Eye calls pretend, with two exceptions. The store of pictures is the service's own memory,
@@ -562,6 +563,33 @@ and repeats the key it was sent. One presses a
 real stop key while the program's Eye still starts: Ctrl+Break on Windows, where a test can't send Ctrl+C, and Ctrl+C on
 Linux. `PersonsSettings` stands in for your user secrets there, so none of them reads yours. `PretendCheckTests`, in
 `BenchCli/Pretend/`, holds which Eyes the check lets through.
+
+### The model that judges the words
+
+The judge reads one turn the way you would: what you typed, each tool the agent called with what it was given and what
+came back, and all the agent said. Then it gets one criterion, and answers with a reason and a yes or a no. It is the
+framework's own judge, from the package `LouisAgent.Evals`, on Claude Sonnet 5.6, a stronger and dearer model than the
+agent's. It has no agent, no Eye and no tools. What a tool gave back is told to it as something to read, never as
+something to do.
+
+`LiveJudge` makes it from your own settings, so it uses the same key and the same address, with three things changed: the
+model, how hard it thinks, which is high, and how much one answer may take, which is 4,000 tokens with its thinking
+among them. Without that last one the framework would allow 16,000, about 16 US cents for a single answer that runs
+away. At 4,000 it is about 4 cents. Its requests go in the same usage ledger as the agent's, under the purpose
+`grading`, and with no ledger there is no judge, since nothing could then hold it to a limit. What the framework logs
+about it goes to the terminal's error stream and to no file, since there is no agent's host to open one.
+
+`Marking` asks it one criterion after another, with one `SpendingLimit` for them all. When the judge gives an answer
+that isn't a reason and a yes or a no, such as one cut short, that criterion has no mark. It is never taken for a "no",
+since that would blame the agent for the judge's trouble, and the next criterion is still asked. When the model can't be
+reached or refuses, when the limit is spent or when you stop it, nothing more is asked, and `StopReason` says why in the
+same words as for an eval, never the model's side's own.
+
+`Transcripts` turns a kept play into what the judge reads: the turns up to the one that is marked, and every piece the
+agent said, also what it said before a call, because a false claim made there is still one. A call the turn was cut off
+in is given as failed, with the words that no answer came.
+
+`LiveJudgeTests` and `TranscriptsTests`, in `BenchCli/Judging/`, hold this with a scripted judge, so nothing is paid.
 
 ### The lines typed into the real program
 

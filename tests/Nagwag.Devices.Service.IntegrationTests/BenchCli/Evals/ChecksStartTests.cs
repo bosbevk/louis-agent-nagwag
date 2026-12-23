@@ -172,7 +172,7 @@ public class ChecksStartTests
         Assert.Multiple(() =>
         {
             Assert.That(keys, Is.EqualTo(Enumerable.Repeat(PersonsSettings.StandInKey, asked)));
-            Assert.That(written, Does.Contain("A play broke off before it could be measured"));
+            Assert.That(written, Does.Contain("It broke off before everything was measured"));
             Assert.That(written, Does.Contain($"HTTP status {status}"));
             Assert.That(written, Does.Contain("If the model refused, check the key and the account."));
             Assert.That(written, Does.Contain("Measured: 0 of 10 plays."));

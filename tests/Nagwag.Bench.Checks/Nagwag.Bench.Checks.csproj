@@ -12,6 +12,11 @@
     <IsTestProject>false</IsTestProject>
   </PropertyGroup>
 
+  <!-- The framework's judge, a second model that says whether a sentence is true of what the agent answered. -->
+  <ItemGroup>
+    <PackageReference Include="LouisAgent.Evals" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
     <ProjectReference Include="..\Nagwag.Bench.Testing\Nagwag.Bench.Testing.csproj" />

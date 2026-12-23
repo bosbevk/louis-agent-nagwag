@@ -34,13 +34,13 @@ public class LiveBenchTests
             [PersonsSettings.KeySetting] = PersonsSettings.StandInKey
         }))
         {
-            Assert.That(LiveBench.CreateBuilder().Configuration[PersonsSettings.KeySetting],
+            Assert.That(EvalsSettings.CreateBuilder().Configuration[PersonsSettings.KeySetting],
                 Is.EqualTo(PersonsSettings.StandInKey));
-            Assert.That(new LiveBench().FindWhatIsMissing(), Is.Null);
+            Assert.That(EvalsSettings.FindWhatIsMissing(), Is.Null);
         }
 
         using (var _ = new PersonsSettings([]))
-            Assert.That(new LiveBench().FindWhatIsMissing(), Does.Contain(PersonsSettings.KeySetting));
+            Assert.That(EvalsSettings.FindWhatIsMissing(), Does.Contain(PersonsSettings.KeySetting));
     }
 
     /// <summary>
@@ -55,7 +55,7 @@ public class LiveBenchTests
         try
         {
             using (var _ = new PersonsSettings([]))
-                Assert.That(LiveBench.CreateBuilder().Configuration["Llm:Profiles:anthropic:Model"],
+                Assert.That(EvalsSettings.CreateBuilder().Configuration["Llm:Profiles:anthropic:Model"],
                     Is.EqualTo("claude-haiku-5-5"));
 
             Assert.That(Environment.GetEnvironmentVariable(name), Is.EqualTo("a-model-of-this-machine"));
@@ -72,7 +72,7 @@ public class LiveBenchTests
     {
         using var settings = new PersonsSettings([]);
 
-        var builder = LiveBench.CreateBuilder();
+        var builder = EvalsSettings.CreateBuilder();
 
         Assert.Multiple(() =>
         {

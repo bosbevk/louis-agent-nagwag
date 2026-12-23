@@ -2,8 +2,9 @@ using System.Net;
 using Anthropic.Exceptions;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Agent.Toolsets;
+using LouisAgent.Core.Pricing.Rates;
 using LouisAgent.Core.Usage.Budgets;
-using Nagwag.Bench.Checks.Evals.Records;
+using LouisAgent.Evals.Grading;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Stops;
 using Nagwag.Bench.Checks.Pretend;
@@ -12,21 +13,24 @@ using NUnit.Framework;
 namespace Nagwag.Bench.Checks.Evals.Stops;
 
 /// <summary>
-/// Says in plain words why a run stopped before every play was measured, and what to do about it. What the model's side
+/// Says in plain words why a run stopped before everything was measured, and what to do about it. What the model's side
 /// wrote is never among them, since an answer from outside can repeat the key it was sent.
 /// </summary>
 public static class StopReason
 {
     /// <summary>
-    /// The words for this failure, in this run with this limit. Once a person has asked for a stop, that is why,
-    /// whatever broke because of it.
+    /// The words for this failure, in a run that asks this model within this limit, a cost shown in this currency.
+    /// Once a person has asked for a stop, that is why, whatever broke because of it.
     /// </summary>
-    public static string Of(Exception broken, EvalRunRecord run, SpendingLimit limit, CancellationToken stopping) =>
+    public static string Of(Exception broken, string? model, DisplayCurrency? shownIn, SpendingLimit limit,
+        CancellationToken stopping) =>
         broken switch
         {
             _ when stopping.IsCancellationRequested => MessageText.Format(ChecksUserText.StoppedByHand),
-            BudgetReachedException when !limit.KnowsTheCost => TellPriceUnknown(run),
-            BudgetReachedException => TellLimitReached(run, limit),
+            // The framework's judge wraps what broke its model, and says it again in words that can't be shown.
+            JudgeFailedException { InnerException: { } beneath } => Of(beneath, model, shownIn, limit, stopping),
+            BudgetReachedException when !limit.KnowsTheCost => TellPriceUnknown(model),
+            BudgetReachedException => TellLimitReached(limit, shownIn),
             ToolsetException unusable => TellToolsNotReady(unusable),
             // Both are written for a person already: the port is taken, or what answers there isn't pretend.
             AssertionException or NotPretendException => broken.Message,
@@ -36,17 +40,17 @@ public static class StopReason
             _ => TellBroken(broken)
         };
 
-    /// <summary>A request had no known price.</summary>
-    private static string TellPriceUnknown(EvalRunRecord run)
+    /// <summary>A request to this model had no known price.</summary>
+    private static string TellPriceUnknown(string? model)
     {
-        var model = new PriceUnknownHoles(run.Model);
-        return MessageText.Format(ChecksUserText.PriceUnknown, model);
+        var unpriced = new PriceUnknownHoles(model);
+        return MessageText.Format(ChecksUserText.PriceUnknown, unpriced);
     }
 
     /// <summary>The limit is spent.</summary>
-    private static string TellLimitReached(EvalRunRecord run, SpendingLimit limit)
+    private static string TellLimitReached(SpendingLimit limit, DisplayCurrency? shownIn)
     {
-        var reached = new LimitReachedHoles(limit.Describe(run.ShownIn));
+        var reached = new LimitReachedHoles(limit.Describe(shownIn));
         return MessageText.Format(ChecksUserText.LimitReached, reached);
     }
 
@@ -88,7 +92,7 @@ public static class StopReason
         return MessageText.Format(ChecksUserText.ModelNotReached, failure);
     }
 
-    /// <summary>The play broke off, by the kind of failure it was.</summary>
+    /// <summary>It broke off, by the kind of failure it was.</summary>
     private static string TellBrokeOff(string failure)
     {
         var brokeOff = new PlayBrokeOffHoles(failure);

@@ -9,15 +9,14 @@ using Nagwag.Bench.Checks.Typed.Steps;
 var asked = args is ["typed"] ? null : AskedEvals.From(args);
 if (asked?.WhyNone is { } why) return Stop(why);
 
-var bench = new LiveBench();
-if (bench.FindWhatIsMissing() is { } missing) return Stop(missing);
+if (EvalsSettings.FindWhatIsMissing() is { } missing) return Stop(missing);
 
 // Heard here for the whole run: the hosts beneath it come and go with every play, and each hears a stop only while it
 // is up.
 using var stop = new PersonsStop();
 if (asked is null) return (int)await new TypedRun(Console.Out).RunAsync(TypedSteps.All, stop.Token);
 
-var run = await new EvalRun(bench, Console.Out).RunAsync(asked.Conversations, stop.Token);
+var run = await new EvalRun(new LiveBench(), Console.Out).RunAsync(asked.Conversations, stop.Token);
 return (int)run.Verdict;
 
 // Tells the person why nothing was asked, and gives the exit code of a run that proved nothing.

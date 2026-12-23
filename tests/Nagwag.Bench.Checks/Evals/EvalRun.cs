@@ -25,9 +25,6 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
     /// </summary>
     public const decimal MostUsdForSet = 0.10m;
 
-    /// <summary>What the usage ledger calls this program.</summary>
-    private const string HostName = "evals";
-
     private readonly EvalReport _report = new(screen);
 
     /// <summary>
@@ -39,10 +36,10 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
     {
         var run = EvalRunRecord.Of(conversations, TimeProvider.System.GetUtcNow());
         // Saved before anything is asked: a folder that can't be written to is found while nothing is spent.
-        var file = new RunFile<EvalRunRecord>(bench.Folder, run);
+        var file = new RunFile<EvalRunRecord>(EvalsSettings.Folder, run);
         run = file.Save(run);
 
-        using var spent = UsageScope.Begin(host: HostName);
+        using var spent = UsageScope.Begin(host: EvalsSettings.Name);
         // One limit for them all, so what the first conversations cost counts for the last.
         var limit = new SpendingLimit(spent, conversations.Count > 1 ? MostUsdForSet : MostUsdForOne);
         foreach (var conversation in conversations.SelectMany(asked => Enumerable.Repeat(asked, asked.Repeats)))
@@ -97,7 +94,7 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
         // paid for before it still counts.
         catch (Exception broken)
         {
-            run = run with { Stopped = StopReason.Of(broken, run, limit, stopping) };
+            run = run with { Stopped = StopReason.Of(broken, run.Model, run.ShownIn, limit, stopping) };
         }
 
         return run;

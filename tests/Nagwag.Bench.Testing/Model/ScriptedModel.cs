@@ -48,6 +48,9 @@ public sealed class ScriptedModel : IChatClient
     /// </summary>
     public void AddDone(ChatFinishReason? because = null) => _replies.Enqueue(Reply([Done], because));
 
+    /// <summary>Adds a reply to its script that makes no call, and says these words.</summary>
+    public void AddWords(string words) => _replies.Enqueue(Reply([new TextContent(words)]));
+
     /// <summary>Forgets the last result, so an old one is never taken for a new one.</summary>
     public void ForgetLastRead() => LastRead = "";
 

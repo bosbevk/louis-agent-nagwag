@@ -1,0 +1,79 @@
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Nagwag.Bench.Checks.Messages;
+using Nagwag.Bench.Checks.Messages.Holes;
+using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Testing;
+
+namespace Nagwag.Bench.Checks.Evals;
+
+/// <summary>
+/// The settings every paid model of this program runs on, the agent's and the judge's: the command line's own, with a
+/// person's key, but for where a run is kept, what a spending limit needs and the currency a cost is shown in.
+/// </summary>
+public static class EvalsSettings
+{
+    /// <summary>What the usage ledger calls this program, and its folder among the logs.</summary>
+    public const string Name = "evals";
+
+    /// <summary>The setting that says where the logs go.</summary>
+    private const string LogDirectory = "Agent:LogDirectory";
+
+    /// <summary>The setting that says where the prices are.</summary>
+    private const string PricesFile = "Agent:PricesFile";
+
+    /// <summary>
+    /// The folder a run is kept in, with its logs: the evals' own, in the command line's logs folder.
+    /// </summary>
+    public static string Folder
+    {
+        get
+        {
+            using var settings = CreateBuilder().Configuration;
+            return settings[LogDirectory]!;
+        }
+    }
+
+    /// <summary>
+    /// The command line's own host builder, wherever this program was started: its folder holds the settings and its
+    /// name finds the user secrets, which .NET reads only in Development.
+    /// </summary>
+    public static HostApplicationBuilder CreateBuilder()
+    {
+        var asTheCommandLine = new HostApplicationBuilderSettings
+        {
+            ApplicationName = typeof(BenchComposition).Assembly.GetName().Name,
+            ContentRootPath = BenchProgram.Folder,
+            EnvironmentName = Environments.Development
+        };
+        var builder = Host.CreateApplicationBuilder(asTheCommandLine);
+        var forARun = new Dictionary<string, string?>
+        {
+            [LogDirectory] = PathFrom(builder.Configuration, LogDirectory, Name),
+            [PricesFile] = PathFrom(builder.Configuration, PricesFile),
+            ["Agent:UsageLedger"] = "true",
+            ["Agent:DisplayCurrency"] = "ZAR"
+        };
+        builder.Configuration.AddInMemoryCollection(forARun);
+        return builder;
+    }
+
+    /// <summary>
+    /// What a run can't start without, in words that say how to fix it; none when nothing is missing.
+    /// </summary>
+    public static string? FindWhatIsMissing()
+    {
+        using var settings = CreateBuilder().Configuration;
+        if (!BenchComposition.HasModel(settings)) return MessageText.Format(BenchUserText.NoModelChosen);
+        if (BenchComposition.FindMissingKey(settings) is not { } setting) return null;
+
+        var noKey = new NoKeyHoles(setting);
+        return MessageText.Format(ChecksUserText.NoKey, noKey);
+    }
+
+    /// <summary>The path this setting holds, seen from the command line's own folder, and this beneath it.</summary>
+    private static string PathFrom(IConfiguration settings, string name, string beneath = "") =>
+        Path.GetFullPath(Path.Combine(settings[name] ?? "", beneath), BenchProgram.Folder);
+}

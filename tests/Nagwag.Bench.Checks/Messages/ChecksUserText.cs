@@ -146,7 +146,7 @@ public enum ChecksUserText
     ModelNotReached,
 
     [Description("""
-        A play broke off before it could be measured ({Failure}).
+        It broke off before everything was measured ({Failure}).
         If the model refused, check the key and the account. Its own words aren't shown, since they can repeat the key.
         """)]
     [Holes(typeof(PlayBrokeOffHoles))]

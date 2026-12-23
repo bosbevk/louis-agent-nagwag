@@ -19,6 +19,7 @@
     <PackageVersion Include="LouisAgent.Core.Mcp" Version="0.2.2" />
     <PackageVersion Include="LouisAgent.Diagrams" Version="0.2.0" />
     <PackageVersion Include="LouisAgent.Diagrams.Engine" Version="0.2.0" />
+    <PackageVersion Include="LouisAgent.Evals" Version="0.2.2" />
   </ItemGroup>
 
   <!-- Everything else, restored only from nuget.org. -->
