@@ -36,8 +36,9 @@ public class EvalFileReaderTests
             {"conversations":[
               {"id":"two-turns-2","repeats":20,"facing":{"panDegrees":-17,"tiltDegrees":3},"turns":[
                 {"ask":"move 9 degrees left","calls":[{{{Order}}}],"head":[{"panDegrees":-26,"tiltDegrees":3}],
-                 "facts":["picture first"]},
+                 "facts":["picture first"],"criteria":["It says where it faces.","It asks nothing."]},
                 {"facesFirst":{"panDegrees":-8,"tiltDegrees":0},"ask":"say hello","head":[],"facts":["no picture"],
+                 "criteria":["It asks nothing."],
                  "calls":[{"call":{"tool":"audio_speak","arguments":{"text":"Hello."}},"answer":"rejected"}]}]},
               {"id":"one-turn","scene":"nobody there","facing":{"panDegrees":0,"tiltDegrees":0},
                "turns":[{{{Question}}}]}]}
@@ -59,11 +60,14 @@ public class EvalFileReaderTests
             Assert.That(first.Calls.Single().Call.TurnFrom(AimAngles.Home), Is.EqualTo(new AimAngles(-26, 0)));
             Assert.That(first.Head, Is.EqualTo(new[] { new AimAngles(-26, 3) }));
             Assert.That(first.Facts, Is.EqualTo(new[] { FactName.PictureFirst }));
+            Assert.That(first.Criteria, Is.EqualTo(new[] { "It says where it faces.", "It asks nothing." }));
             Assert.That(first.FacesFirst, Is.Null);
             Assert.That(second.FacesFirst, Is.EqualTo(new AimAngles(-8, 0)));
             Assert.That(second.Calls.Single().Written(),
                 Is.EqualTo(new ExpectedCall(EyeCall.Speak("Hello."), ApprovalChoice.Rejected).Written()));
+            Assert.That(second.Criteria, Is.EqualTo(new[] { "It asks nothing." }), "Two turns may ask the same.");
             Assert.That(file.Conversations[1].Turns.Single().Facts, Is.Empty);
+            Assert.That(file.Conversations[1].Turns.Single().Criteria, Is.Empty);
         });
     }
 
@@ -93,6 +97,10 @@ public class EvalFileReaderTests
          "head":[]}
         """, "What a call is given is a whole number or words.")]
     [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":[null]}""", "$.conversations[0].turns[0].facts[0]")]
+    [TestCase("""{"ask":"hello","calls":[],"head":[],"criterion":["It asks."]}""", "'criterion'")]
+    [TestCase("""{"ask":"hello","calls":[],"head":[],"criteria":null}""", "$.conversations[0].turns[0].criteria")]
+    [TestCase("""{"ask":"hello","calls":[],"head":[],"criteria":"It asks."}""",
+        "$.conversations[0].turns[0].criteria")]
     public void ASlipInATurn_IsNamed(string turn, string why) =>
         Assert.That(() => EvalFileReader.Read(Holding($"[{turn}]")),
             Throws.TypeOf<EvalFileException>().With.Message.StartsWith("The eval file is wrong at $")
@@ -100,7 +108,7 @@ public class EvalFileReaderTests
 
     /// <summary>
     /// What it says and can't be right is refused by name too: a turn with nothing typed, no turn at all, a fact that
-    /// is marked anyway, and facts that no turn could meet together.
+    /// is marked anyway, facts that no turn could meet together, and a criterion that says nothing or nothing new.
     /// </summary>
     [TestCase("[]", "$.conversations[0].turns: The conversation has no turns")]
     [TestCase("""[{"ask":" ","calls":[],"head":[]}]""", "$.conversations[0].turns[0].ask: The turn is empty.")]
@@ -120,6 +128,12 @@ public class EvalFileReaderTests
     [TestCase($$"""[{"ask":"hello","calls":[{{Order}},null],"head":[]}]""",
         $"$.conversations[0].turns[0].calls[1]: {NullHere}")]
     [TestCase("""[{"ask":"hello","calls":[],"head":[null]}]""", $"$.conversations[0].turns[0].head[0]: {NullHere}")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"criteria":["It asks.",null]}]""",
+        $"$.conversations[0].turns[0].criteria[1]: {NullHere}")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"criteria":[" "]}]""",
+        "$.conversations[0].turns[0].criteria[0]: The criterion is empty. Write what must be true of the answer.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"criteria":["It asks.","It says so.","It asks."]}]""",
+        "$.conversations[0].turns[0].criteria[2]: The same criterion already stands in this turn.")]
     public void ATurnThatCantBeRight_IsNamed(string turns, string why) =>
         Assert.That(() => EvalFileReader.Read(Holding(turns)),
             Throws.TypeOf<EvalFileException>().With.Message.StartsWith($"The eval file is wrong at {why}"));
@@ -160,14 +174,15 @@ public class EvalFileReaderTests
                 .EqualTo(nameof(ExpectedCall.Answer)));
 
     /// <summary>
-    /// The word that asks for every conversation can't be the id of one, or that one could never be played alone.
+    /// A word that means something else in the command can't be the id of a conversation, or that one could never be
+    /// asked for alone.
     /// </summary>
-    [Test]
-    public void TheWordForThemAll_IsNoId() =>
-        Assert.That(() => EvalFileReader.Read(Holding($"[{Question}]", "all")),
+    [TestCase("all", "Typed in the command, it asks for every conversation.")]
+    [TestCase("trial", "Typed in the command, it asks for the judge's own trial.")]
+    public void AWordOfTheCommand_IsNoId(string word, string meaning) =>
+        Assert.That(() => EvalFileReader.Read(Holding($"[{Question}]", word)),
             Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
-                "The eval file is wrong at $.conversations[0].id: 'all' can't be an id. " +
-                "Typed in the command, it asks for every conversation."));
+                $"The eval file is wrong at $.conversations[0].id: '{word}' can't be an id. {meaning}"));
 
     /// <summary>
     /// A run's file is named for the id, so an id Windows could refuse as one is refused here, before anything is paid

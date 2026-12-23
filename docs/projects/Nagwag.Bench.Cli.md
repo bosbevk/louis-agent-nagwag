@@ -476,14 +476,23 @@ start, what you type, the calls that should follow with your answer to each, wha
 its own. A conversation is played ten times unless the file says otherwise, and two of them are played twenty times, so
 a whole run is 220 plays.
 
+Some things no code can tell, such as whether the agent made it sound as if nobody is there. A turn can name those in
+its `criteria`, one plain sentence for each, meant for a second model that reads the answer and says whether the
+sentence is true of it. Eleven of the conversations have one, such as "The agent says that the camera points to its
+left." Nothing reads the criteria yet, so a run says nothing about them. The agent itself is never sent one, or it could
+read there what to answer.
+
 `EvalFileReader` reads that file strictly, because a check that quietly goes missing would let the agent pass. A
-misspelt fact, a name it doesn't know, a null where something should stand, an id used twice or facts that can't be met
-together are refused before anything is asked, with the place in the file and what is wrong. An answer is a yes or a no
-to that one call, `approved` or `rejected`. A yes for the whole chat is refused, since the same call would then go
-through again with no question, where no check sees it. An id is made of small letters, digits and hyphens, since a
-run's file is named for it, and it can't be `all`, which asks for every conversation. `BenchEvalTests` then plays every
-conversation for nothing: a scripted model that does as the file says must meet every fact at a real pretend Eye, and
-one that says nothing must meet none.
+misspelt fact, a name it doesn't know, a null where something should stand, an id used twice, facts that can't be met
+together, or a criterion that is empty or stands twice in one turn are refused before anything is asked, with the place
+in the file and what is wrong. An answer is a yes or a no to that one call, `approved` or `rejected`. A yes for the
+whole chat is refused, since the same call would then go through again with no question, where no check sees it. An id
+is made of small letters, digits and hyphens, since a run's file is named for it. It can't be `all`, which asks for
+every conversation, or `trial`, which is kept for that second model's own trial.
+
+`BenchEvalTests` then plays every conversation for nothing: a scripted model that does as the file says must meet every
+fact at a real pretend Eye and is never sent a criterion, and one that says nothing must meet no fact. The same tests
+hold every criterion letter for letter.
 
 A run says first which model it will ask, whose it is, how hard that model is told to think, how many conversations and
 plays there are, and what it may spend at most. Then `EvalRun` starts a fresh pretend Eye and a fresh chat for each play,

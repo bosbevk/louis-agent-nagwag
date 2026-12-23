@@ -54,13 +54,16 @@ internal static class EvalFileFaults
         }
 
         if (id == EvalFile.All) yield return At(place, EvalFileText.IdMeansAll);
+        if (id == EvalFile.Trial) yield return At(place, EvalFileText.IdMeansTrial);
 
         if (used.Add(id)) yield break;
         var twice = new IdUsedTwiceHoles(id);
         yield return new FaultOfMeaningHoles(place, MessageText.Format(EvalFileText.IdUsedTwice, twice));
     }
 
-    /// <summary>What is wrong with one turn: a null, nothing typed, or facts it can't name or can't meet.</summary>
+    /// <summary>
+    /// What is wrong with one turn: a null, nothing typed, facts it can't name or can't meet, or a criterion to no use.
+    /// </summary>
     private static IEnumerable<FaultOfMeaningHoles> FindInTurn(EvalTurn turn, string place)
     {
         if (IsNull(turn))
@@ -88,6 +91,26 @@ internal static class EvalFileFaults
             yield return At(facts, EvalFileText.CallAndNoTool);
         if (turn.Facts.Contains(FactName.ReadPresence) && turn.Facts.Contains(FactName.NoTool))
             yield return At(facts, EvalFileText.ReadAndNoTool);
+
+        foreach (var fault in FindInCriteria(turn.Criteria, $"{place}.criteria"))
+            yield return fault;
+    }
+
+    /// <summary>
+    /// What is wrong with a turn's criteria: a null, one with no words, or one that was there before, which would be
+    /// paid for twice.
+    /// </summary>
+    private static IEnumerable<FaultOfMeaningHoles> FindInCriteria(IReadOnlyList<string> criteria, string place)
+    {
+        foreach (var fault in FindNulls(criteria, place))
+            yield return fault;
+
+        HashSet<string> before = [];
+        foreach (var (at, criterion) in criteria.Index().Where(one => !IsNull(one.Item)))
+        {
+            if (string.IsNullOrWhiteSpace(criterion)) yield return At($"{place}[{at}]", EvalFileText.EmptyCriterion);
+            if (!before.Add(criterion)) yield return At($"{place}[{at}]", EvalFileText.CriterionTwice);
+        }
     }
 
     /// <summary>Every place in this list that holds a null.</summary>
