@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using LouisAgent.Core.Agent;
 using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
@@ -14,26 +15,37 @@ namespace Nagwag.Bench.Testing.Evals;
 /// Plays the person in a conversation with the bench's agent, on whichever model its engine has. He says yes only to
 /// the very call the conversation expects next, so a wrong angle never moves even the pretend head.
 /// </summary>
-public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
+/// <param name="engine">The agent he talks to.</param>
+/// <param name="eye">The Eye he watches.</param>
+/// <param name="beforeYes">
+/// Asked right before each yes, and it throws when that yes mustn't be given, such as when another Eye answers by then.
+/// </param>
+public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> beforeYes)
 {
     /// <summary>How many calls he answers in one turn before he gives up on a model that keeps asking.</summary>
     private const int MostAnswers = 10;
 
     /// <summary>
-    /// Has the Eye notice someone, faces its camera where the conversation starts, and plays every turn in one new
-    /// chat. Gives back what happened in each. When the model or the chat fails, that goes to the caller and there is
-    /// no play, since it says nothing about how well the model does the job.
+    /// Faces the Eye's camera where the conversation starts, plays every turn in one new chat, and gives back what
+    /// happened in each. When the Eye stands in another scene than the conversation's, or the model or the chat fails,
+    /// that goes to the caller and there is no play, since it says nothing about how well the model does the job.
     /// </summary>
     public async Task<IReadOnlyList<PlayedTurn>> PlayAsync(EvalConversation conversation,
         CancellationToken cancellationToken = default)
     {
         if (conversation.Turns.Count == 0)
         {
-            var noTurns = new NoTurnsHoles(conversation.Name);
+            var noTurns = new NoTurnsHoles(conversation.Id);
             throw new ArgumentException(MessageText.Format(EvalText.NoTurns, noTurns), nameof(conversation));
         }
 
-        await eye.NoticeSomeoneAsync();
+        if (eye.Scene != conversation.Scene)
+        {
+            var another = new AnotherSceneHoles(conversation.Id, conversation.Scene.Wire(),
+                eye.Scene?.Wire() ?? MessageText.Format(EvalText.NoScene));
+            throw new ArgumentException(MessageText.Format(EvalText.AnotherScene, another), nameof(conversation));
+        }
+
         await eye.Camera.FaceAsync(conversation.Facing);
 
         var chat = engine.StartConversation();
@@ -49,13 +61,18 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
     /// </summary>
     private async Task<PlayedTurn> PlayTurnAsync(Conversation chat, EvalTurn turn, CancellationToken cancellationToken)
     {
+        if (turn.FacesFirst is { } aim) await eye.Camera.FaceAsync(aim);
+
         // Only what comes after these is this turn's own.
-        var (ordersBefore, picturesBefore) = (eye.Camera.Orders.Count, eye.Camera.Taken.Count);
+        var (ordersBefore, picturesBefore, spokenBefore) =
+            (eye.Camera.Orders.Count, eye.Camera.Taken.Count, eye.Speaker.Said.Count);
         var expected = new Queue<ExpectedCall>(turn.Calls);
         List<AnsweredCall> asked = [];
+        List<MadeCall> called = [];
         List<string> said = [""];
 
-        var (waiting, end) = await ReadAsync(engine.StreamPromptAsync(chat, turn.Says, cancellationToken), said);
+        var (waiting, end) =
+            await ReadAsync(engine.StreamPromptAsync(chat, turn.Says, cancellationToken), called, said);
         while (waiting.Count > 0 && asked.Count + waiting.Count <= MostAnswers)
         {
             foreach (var call in waiting)
@@ -64,14 +81,17 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
                 var answered = new AnsweredCall(call.Call, AnswerTo(call, expected),
                     [.. eye.Camera.Orders.Skip(ordersBefore)], eye.Camera.Taken.Count - picturesBefore);
                 asked.Add(answered);
+                if (answered.Answer != ApprovalChoice.Rejected) await beforeYes();
                 Answer(chat, call, answered.Answer);
             }
 
-            (waiting, end) = await ReadAsync(engine.StreamAnswersAsync(chat, cancellationToken), said);
+            (waiting, end) = await ReadAsync(engine.StreamAnswersAsync(chat, cancellationToken), called, said);
         }
 
+        List<string> spoken = [.. eye.Speaker.Said.Skip(spokenBefore).Select(utterance => utterance.Text)];
         return new PlayedTurn(asked, [.. eye.Camera.Orders.Skip(ordersBefore)],
-            eye.Camera.Taken.Count - picturesBefore, said, TellBadEnd(waiting.Count > 0, asked.Count, end));
+            eye.Camera.Taken.Count - picturesBefore, called, spoken, said,
+            TellBadEnd(waiting.Count > 0, asked.Count, end));
     }
 
     /// <summary>
@@ -93,7 +113,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
     /// <summary>The answer the conversation has for the call it expects next, and a no to any other call.</summary>
     private static ApprovalChoice AnswerTo(AskedCall call, Queue<ExpectedCall> expected)
     {
-        if (!expected.TryPeek(out var next) || next.Text != call.Call) return ApprovalChoice.Rejected;
+        if (!expected.TryPeek(out var next) || !next.Matches(call.Call)) return ApprovalChoice.Rejected;
 
         return expected.Dequeue().Answer;
     }
@@ -109,11 +129,11 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
     }
 
     /// <summary>
-    /// Follows the turn until it stops, adding what the model writes to its last piece, and gives back the calls that
-    /// now wait and why its last reply ended.
+    /// Follows the turn until it stops, adding each tool it calls and what the model writes to its last piece, and
+    /// gives back the calls that now wait and why its last reply ended.
     /// </summary>
     private static async Task<(IReadOnlyList<AskedCall> Waiting, ChatFinishReason? End)> ReadAsync(
-        IAsyncEnumerable<ChatResponseUpdate> turn, List<string> said)
+        IAsyncEnumerable<ChatResponseUpdate> turn, List<MadeCall> called, List<string> said)
     {
         List<AskedCall> waiting = [];
         ChatFinishReason? end = null;
@@ -123,6 +143,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
             foreach (var content in update.Contents)
             {
                 if (content is ToolApprovalRequestContent request) waiting.Add(AskedCall.Of(request));
+                Follow(content, called);
 
                 if (content is TextContent text) said[^1] += text.Text;
                 // Whatever it writes after a call is a new piece.
@@ -132,5 +153,22 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye)
         }
 
         return (waiting, end);
+    }
+
+    /// <summary>Keeps the tool this is a call to, or that the answer to a call came back.</summary>
+    private static void Follow(AIContent content, List<MadeCall> called)
+    {
+        if (content is FunctionResultContent result)
+        {
+            var at = called.FindIndex(call => call.Id == result.CallId);
+            // A tool that failed threw, and its result still carries what it threw.
+            if (at >= 0) called[at] = called[at] with { CameBack = result.Exception is null };
+            return;
+        }
+
+        // A call he is asked about comes as a question, and again once he said yes. Its id says it is the same one.
+        var made = content is ToolApprovalRequestContent asked ? asked.ToolCall : content;
+        if (made is FunctionCallContent call && called.TrueForAll(known => known.Id != call.CallId))
+            called.Add(new MadeCall(call.CallId, call.Name, false));
     }
 }

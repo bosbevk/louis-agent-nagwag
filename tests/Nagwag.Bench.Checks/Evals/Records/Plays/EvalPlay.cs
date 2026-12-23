@@ -1,7 +1,7 @@
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Facts;
 
-namespace Nagwag.Bench.Checks.Evals.Records;
+namespace Nagwag.Bench.Checks.Evals.Records.Plays;
 
 /// <summary>One play of a conversation, whole: each of its turns, marked.</summary>
 public sealed record EvalPlay(IReadOnlyList<MarkedTurn> Turns)

@@ -12,16 +12,15 @@ namespace Nagwag.Bench.Checks.Evals.Stops;
 /// The most one run may spend. The framework asks it before every request to the model, so a run goes past it by one
 /// request at most.
 /// </summary>
-/// <param name="run">The whole run's scope, which hears what every request that was answered cost.</param>
+/// <param name="run">
+/// The whole run's scope, which hears what every request that was answered cost, whichever conversation it was for.
+/// </param>
+/// <param name="mostUsd">
+/// The limit, in the US dollars the model is paid in, so it holds on a day with no exchange rate too.
+/// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0007-measure-every-request.md">the framework's ADR 0007: measure every request</seealso>
-public sealed class SpendingLimit(UsageScope run) : IBudgetCheck
+public sealed class SpendingLimit(UsageScope run, decimal mostUsd) : IBudgetCheck
 {
-    /// <summary>
-    /// The limit, in the US dollars the model is paid in, so it holds on a day with no exchange rate too. It is several
-    /// times what ten plays cost, so only a run that goes wrong meets it.
-    /// </summary>
-    public const decimal MostUsd = 0.02m;
-
     /// <summary>What the framework calls this limit.</summary>
     private const string Id = "evals-run";
 
@@ -46,23 +45,26 @@ public sealed class SpendingLimit(UsageScope run) : IBudgetCheck
         cancellationToken.ThrowIfCancellationRequested();
 
         var spent = run.Total().Cost ?? 0;
-        if (KnowsTheCost && spent < MostUsd)
+        if (KnowsTheCost && spent < mostUsd)
         {
             _asked++;
             return ValueTask.FromResult(BudgetVerdict.Go);
         }
 
-        var reached = new BudgetReached(Id, spent, MostUsd, null);
+        var reached = new BudgetReached(Id, spent, mostUsd, null);
         return ValueTask.FromResult(new BudgetVerdict(reached, []));
     }
 
+    /// <summary>An amount in US dollars, as a person reads it on any machine.</summary>
+    public static string InDollars(decimal usd) => string.Create(CultureInfo.InvariantCulture, $"${usd}");
+
     /// <summary>The limit as a person reads it: in dollars, and about how much that is in the currency shown.</summary>
-    public static string Describe(DisplayCurrency? shownIn)
+    public string Describe(DisplayCurrency? shownIn)
     {
-        var dollars = string.Create(CultureInfo.InvariantCulture, $"${MostUsd}");
+        var dollars = InDollars(mostUsd);
         if (shownIn is not { Converts: true }) return dollars;
 
-        var converted = string.Create(CultureInfo.InvariantCulture, $"{shownIn.Symbol}{MostUsd * shownIn.Rate:0.00}");
+        var converted = string.Create(CultureInfo.InvariantCulture, $"{shownIn.Symbol}{mostUsd * shownIn.Rate:0.00}");
         var inBoth = new LimitInBothHoles(dollars, converted);
         return MessageText.Format(ChecksUserText.LimitInBoth, inBoth);
     }

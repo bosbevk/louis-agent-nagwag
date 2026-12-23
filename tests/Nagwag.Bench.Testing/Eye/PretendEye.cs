@@ -43,15 +43,25 @@ public sealed class PretendEye : IAsyncDisposable
         "--Logging:LogLevel:Microsoft.Extensions.Hosting.Internal.Host=None"
     ];
 
+    /// <summary>What a radar that doesn't answer says of itself.</summary>
+    private static readonly PartHealth BrokenRadar =
+        new(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
+
     private readonly PretendPresenceSensor _presence = new();
     private readonly PretendEventFlow _flow = new();
     private readonly bool _keepsItsOwnLights;
     private readonly DeviceHost _service;
+    private readonly CameraStates _states;
 
     /// <summary>An Eye put together and not started yet.</summary>
-    private PretendEye(bool keepsItsOwnLights)
+    private PretendEye(EyeScene? scene, bool keepsItsOwnLights)
     {
+        Scene = scene;
         _keepsItsOwnLights = keepsItsOwnLights;
+
+        // Broken before the start: the Eye checks its parts then, and not again for half a minute.
+        if (scene == EyeScene.RadarDown) _presence.Answer(BrokenRadar);
+        Camera.KeepsTurnsUnanswered = scene == EyeScene.AnswerLost;
 
         // The part fitted last wins, so these take the place of the composition's own.
         var fitted = CameraComposition.Compose(Settings, _flow)
@@ -59,7 +69,11 @@ public sealed class PretendEye : IAsyncDisposable
             .WithPresenceSensor(_presence)
             .WithSpeaker(Speaker);
         _service = (keepsItsOwnLights ? fitted : fitted.WithInfraredLights(_ => Lights)).Build();
+        _states = _service.Services.GetRequiredService<CameraStates>();
     }
+
+    /// <summary>The scene it was started in, or none.</summary>
+    public EyeScene? Scene { get; }
 
     /// <summary>Its camera.</summary>
     public CountedCamera Camera { get; } = new();
@@ -73,35 +87,35 @@ public sealed class PretendEye : IAsyncDisposable
     /// <summary>Where it serves its tools, read from the port it really listens on.</summary>
     public Uri Address { get; private set; } = null!;
 
-    /// <summary>The state the camera is in now.</summary>
-    public OperatingState State => _service.Services.GetRequiredService<CameraStates>().Current;
+    /// <summary>The state the camera is in now; once the Eye has stopped, the last one it was in.</summary>
+    public OperatingState State => _states.Current;
+
+    /// <summary>How each of its parts is, as its service knows it now.</summary>
+    private IReadOnlyList<PartHealth> Parts => _service.Services.GetRequiredService<HealthRegister>().Parts;
 
     /// <summary>
-    /// Starts an Eye and waits until it watches with every part checked. It fails when the port is taken, rather than
-    /// let a test talk to somebody else's Eye.
+    /// Starts an Eye and waits until every part is checked and it stands in its scene. It fails when it doesn't, and
+    /// when the port is taken, rather than let a test talk to somebody else's Eye.
     /// </summary>
+    /// <param name="scene">What it stands in once this is done. With none it only watches.</param>
     /// <param name="keepsItsOwnLights">
     /// Whether it keeps the lights the service fits, as the plain pretend Eye does, in place of the counted ones.
     /// </param>
-    public static async Task<PretendEye> StartAsync(bool keepsItsOwnLights = false)
+    public static async Task<PretendEye> StartAsync(EyeScene? scene = null, bool keepsItsOwnLights = false)
     {
-        var eye = new PretendEye(keepsItsOwnLights);
+        var eye = new PretendEye(scene, keepsItsOwnLights);
         try
         {
-            await eye._service.StartAsync();
+            await eye.StartServiceAsync();
+            await eye.EnterSceneAsync();
+            return eye;
         }
-        catch (IOException taken)
+        catch
         {
+            // It may have the port by now, which the next Eye needs.
             await eye.DisposeAsync();
-            Assert.Fail($"Port 5100 is taken: close your service or tunnel. {taken.Message}");
+            throw;
         }
-
-        var listens = eye._service.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!;
-        // It listens on the loopback address twice, once for each version of IP; either one is this Eye.
-        eye.Address = new Uri(new Uri(listens.Addresses.First()), "mcp");
-
-        await UntilAsync(eye.IsWatchingWithEveryPartChecked, "The Eye's first health check, with its lights put out,");
-        return eye;
     }
 
     /// <summary>The hash a person would accept for these of its tools, worked out from what it lists now.</summary>
@@ -135,16 +149,53 @@ public sealed class PretendEye : IAsyncDisposable
     /// <summary>Stops the Eye and lets its port go, as a pulled plug would.</summary>
     public ValueTask DisposeAsync() => _service.DisposeAsync();
 
+    /// <summary>Starts its service, and waits until the camera watches with every part checked.</summary>
+    private async Task StartServiceAsync()
+    {
+        try
+        {
+            await _service.StartAsync();
+        }
+        catch (IOException taken)
+        {
+            Assert.Fail($"Port 5100 is taken: close your service or tunnel. {taken.Message}");
+        }
+
+        var listens = _service.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!;
+        // It listens on the loopback address twice, once for each version of IP; either one is this Eye.
+        Address = new Uri(new Uri(listens.Addresses.First()), "mcp");
+
+        await UntilAsync(IsWatchingWithEveryPartChecked, "The Eye's first health check, with its lights put out,");
+    }
+
+    /// <summary>Has happen what its scene needs, and fails when it doesn't stand in that scene afterwards.</summary>
+    private async Task EnterSceneAsync()
+    {
+        if (Scene is EyeScene.SomeoneNoticed or EyeScene.AnswerLost) await NoticeSomeoneAsync();
+
+        // Read back, so a scene that was never set up can't be taken for one that was.
+        Assert.That(FindScene(), Is.EqualTo(Scene ?? EyeScene.NobodyThere), "The scene the Eye stands in");
+    }
+
+    /// <summary>
+    /// The scene its service, its radar's health and its camera add up to now, whatever it was started in.
+    /// </summary>
+    private EyeScene? FindScene() => (State, Parts.Contains(BrokenRadar), Camera.KeepsTurnsUnanswered) switch
+    {
+        (OperatingState.Detection, false, false) => EyeScene.SomeoneNoticed,
+        (OperatingState.Detection, false, true) => EyeScene.AnswerLost,
+        (OperatingState.Watching, false, false) => EyeScene.NobodyThere,
+        (OperatingState.Watching, true, false) => EyeScene.RadarDown,
+        _ => null
+    };
+
     /// <summary>
     /// Whether the camera watches, every part has had its first check, and the counted lights had their own order to go
     /// out.
     /// </summary>
-    private bool IsWatchingWithEveryPartChecked()
-    {
-        var parts = _service.Services.GetRequiredService<HealthRegister>().Parts;
-        return State == OperatingState.Watching && (_keepsItsOwnLights || Lights.Orders > 0) &&
-               parts.All(part => part.Reason != PartReason.NotCheckedYet);
-    }
+    private bool IsWatchingWithEveryPartChecked() =>
+        State == OperatingState.Watching && (_keepsItsOwnLights || Lights.Orders > 0) &&
+        Parts.All(part => part.Reason != PartReason.NotCheckedYet);
 
     /// <summary>Waits until this holds, and fails naming it when it never does.</summary>
     private static async Task UntilAsync(Func<bool> holds, string what)

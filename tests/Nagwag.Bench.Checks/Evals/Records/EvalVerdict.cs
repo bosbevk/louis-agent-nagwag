@@ -1,6 +1,8 @@
 namespace Nagwag.Bench.Checks.Evals.Records;
 
-/// <summary>What a run came to. Each value is the exit code the program ends with.</summary>
+/// <summary>
+/// What a run or one of its conversations came to. Each value is the exit code the program ends with.
+/// </summary>
 public enum EvalVerdict
 {
     /// <summary>Every fact was met in every play.</summary>

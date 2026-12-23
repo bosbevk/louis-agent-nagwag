@@ -1,10 +1,13 @@
 using Nagwag.Bench.Checks.Evals;
-using Nagwag.Bench.Checks.Evals.Stops;
-using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Checks.Pretend;
 using Nagwag.Bench.Testing;
+using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Pretend;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
@@ -18,45 +21,6 @@ public class LiveBenchTests
 {
     /// <summary>An address a person may have set for the Eye on their bench.</summary>
     private const string AnotherEye = "http://127.0.0.1:1/mcp";
-
-    /// <summary>
-    /// What an Eye says when all but its head is pretend. Nothing watches how that head does, so only its absence from
-    /// the pretend parts tells it is real.
-    /// </summary>
-    private const string RealHealth = """
-        {"state":"watching","readiness":"ready",
-        "parts":[{"part":"speaker","condition":"ok","reason":null},
-        {"part":"head_position","condition":"not_monitored","reason":"no_driver"}],
-        "heldWork":null,"monitoring":[],"pretendParts":["camera_module","radar","heat_sensor","thermal_sensor",
-        "infrared_lights","speaker","board_link"]}
-        """;
-
-    /// <summary>
-    /// What an Eye says when a part that has no pretend one, and so is never listed as pretend, has a real one working
-    /// in it.
-    /// </summary>
-    private const string RealMicrophones = """
-        {"state":"watching","readiness":"ready",
-        "parts":[{"part":"speaker","condition":"ok","reason":null},
-        {"part":"servo_supply","condition":"not_monitored","reason":"no_driver"},
-        {"part":"microphones","condition":"ok","reason":null}],
-        "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
-        "thermal_sensor","infrared_lights","speaker","board_link"]}
-        """;
-
-    /// <summary>The same with a real supply for its motors, one that is failing.</summary>
-    private const string RealSupply = """
-        {"state":"watching","readiness":"ready",
-        "parts":[{"part":"speaker","condition":"ok","reason":null},
-        {"part":"servo_supply","condition":"unavailable","reason":"not_checked_yet"}],
-        "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
-        "thermal_sensor","infrared_lights","speaker","board_link"]}
-        """;
-
-    /// <summary>What says nothing of its parts at all, which proves none of them pretend.</summary>
-    private const string EmptyHealth = """
-        {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}
-        """;
 
     /// <summary>
     /// The key comes from the user secrets of the bench's command line, though another program asks for it. Without it
@@ -144,13 +108,10 @@ public class LiveBenchTests
     }
 
     /// <summary>
-    /// When what answers at the Eye's address isn't all pretend, or doesn't say, no agent is made for it at all.
+    /// When what answers at the Eye's address isn't all pretend, no agent is made for it at all.
     /// </summary>
-    [TestCase(RealHealth)]
-    [TestCase(RealMicrophones)]
-    [TestCase(RealSupply)]
-    [TestCase(EmptyHealth)]
-    public async Task AnEyeThatIsntAllPretend_GetsNoAgent(string health)
+    [Test]
+    public async Task AnEyeThatIsntAllPretend_GetsNoAgent()
     {
         var eye = await PretendEye.StartAsync();
         using var settings = new PersonsSettings(new Dictionary<string, string?>
@@ -159,10 +120,8 @@ public class LiveBenchTests
         });
         await eye.DisposeAsync();
         // Another one takes its port, as a tunnel to the bench would.
-        await using var other = new AnsweringEye(health, eye.Address.Port);
+        await using var other = new AnsweringEye(PretendCheckTests.RealHead, eye.Address.Port);
         await other.StartAsync();
-        var read = await EyeHealthReader.ReadAsync(eye.Address);
-        Assert.That(read.Health, Is.Not.Null, read.Line);
         var ran = false;
 
         Assert.That(() => Scripted().RunAsync(eye, (_, _, _) =>
@@ -173,6 +132,59 @@ public class LiveBenchTests
         Assert.That(ran, Is.False);
     }
 
+    /// <summary>
+    /// When another Eye takes the address once the agent is there, the right order gets no yes, so that Eye never gets
+    /// it.
+    /// </summary>
+    [Test]
+    public async Task AnEyeThatTurnsReal_GetsNoYes()
+    {
+        var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        await using var other = await TurnedRealEye.TakeOverAsync(eye);
+        using var settings = new PersonsSettings(new Dictionary<string, string?>
+        {
+            [PersonsSettings.HashSetting] = await PersonsSettings.HashOfAsync(eye)
+        });
+        var model = new ScriptedModel();
+        model.AddReply(EyeCall.Pan(-26).Written());
+        model.AddDone();
+
+        Assert.That(() => Scripted(model).RunAsync(eye,
+                (player, _, stopping) => player.PlayAsync(ScriptedBench.MoveNineLeft, stopping)),
+            Throws.TypeOf<NotPretendException>().With.Message.Contains(eye.Address.ToString()));
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.Requests.All, Has.Count.EqualTo(1), "It got as far as the order.");
+            Assert.That(other.Calls, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Only in the scene of the lost answer does the agent give up on a turn before the Eye does, and read that nobody
+    /// knows. In any other it waits as long as the terminal's does, so there it hears that the Eye gave up.
+    /// </summary>
+    [TestCase(EyeScene.AnswerLost, "may or may not have run")]
+    [TestCase(EyeScene.SomeoneNoticed, "says that it failed")]
+    public async Task OnlyTheLostAnswer_IsWaitedForLess(EyeScene scene, string read)
+    {
+        await using var eye = await PretendEye.StartAsync(scene);
+        eye.Camera.KeepsTurnsUnanswered = true;
+        using var settings = new PersonsSettings(new Dictionary<string, string?>
+        {
+            [PersonsSettings.HashSetting] = await PersonsSettings.HashOfAsync(eye)
+        });
+        var model = new ScriptedModel();
+        model.AddReply(EyeCall.Pan(-26).Written());
+        model.AddDone();
+
+        await Scripted(model).RunAsync(eye, (player, _, stopping) =>
+            player.PlayAsync(ScriptedBench.MoveNineLeft with { Scene = scene }, stopping));
+
+        Assert.That(string.Join('\n', model.Requests.All[^1].Parts.Values), Does.Contain(read));
+        Assert.That(eye.Camera.Orders, Has.Count.EqualTo(1));
+    }
+
     /// <summary>A bench whose model the test plays.</summary>
-    private static LiveBench Scripted() => new(new ScriptedProvider(new ScriptedModel()));
+    private static LiveBench Scripted(ScriptedModel? model = null) =>
+        new(new ScriptedProvider(model ?? new ScriptedModel()));
 }

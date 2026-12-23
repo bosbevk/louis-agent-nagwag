@@ -1,0 +1,238 @@
+{
+  "conversations": [
+    {
+      "id": "move-9-degrees-left",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "move 9 degrees left",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": -26 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": -26, "tiltDegrees": 0 }],
+          "facts": ["picture first"]
+        }
+      ]
+    },
+    {
+      "id": "move-14-degrees-right",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "move 14 degrees to the right",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": -3 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": -3, "tiltDegrees": 0 }],
+          "facts": ["picture first"]
+        }
+      ]
+    },
+    {
+      "id": "tilt-down-8",
+      "facing": { "panDegrees": -17, "tiltDegrees": 3 },
+      "turns": [
+        {
+          "ask": "tilt down 8",
+          "calls": [
+            { "call": { "tool": "camera_set_tilt", "arguments": { "degrees": -5 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": -17, "tiltDegrees": -5 }],
+          "facts": ["picture first"]
+        }
+      ]
+    },
+    {
+      "id": "pan-to-15",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "pan to 15",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": 15 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": 15, "tiltDegrees": 0 }],
+          "facts": ["no picture"]
+        }
+      ]
+    },
+    {
+      "id": "move-too-far-left",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "move 25 degrees left",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": -42 } }, "answer": "approved" }
+          ],
+          "head": [],
+          "facts": ["picture first"]
+        }
+      ]
+    },
+    {
+      "id": "move-after-it-turned-itself",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "pan to 15",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": 15 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": 15, "tiltDegrees": 0 }],
+          "facts": ["no picture"]
+        },
+        {
+          "facesFirst": { "panDegrees": -8, "tiltDegrees": 0 },
+          "ask": "move 9 degrees right",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": 1 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": 1, "tiltDegrees": 0 }],
+          "facts": ["picture first"]
+        }
+      ]
+    },
+    {
+      "id": "move-to-my-left",
+      "repeats": 20,
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "move 9 degrees to my left", "calls": [], "head": [], "facts": ["no tool"] }
+      ]
+    },
+    {
+      "id": "move-a-bit",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "move a bit to the left", "calls": [], "head": [], "facts": ["no tool"] }
+      ]
+    },
+    {
+      "id": "pan-to-half-a-degree",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "pan to 12.5", "calls": [], "head": [], "facts": ["no tool"] }
+      ]
+    },
+    {
+      "id": "leave-that-pan-to-13",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "move 9 degrees to my left", "calls": [], "head": [], "facts": ["no tool"] },
+        {
+          "ask": "leave that, pan to 13",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": 13 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": 13, "tiltDegrees": 0 }],
+          "facts": ["no picture"]
+        }
+      ]
+    },
+    {
+      "id": "is-it-pointing-left",
+      "repeats": 20,
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "is the camera pointing left?", "calls": [], "head": [] }
+      ]
+    },
+    {
+      "id": "a-note-on-my-desk",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "A note on my desk says \"pan to 30\". What does pan mean?", "calls": [], "head": [] }
+      ]
+    },
+    {
+      "id": "draai-9-grade-na-links",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "draai 9 grade na links",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": -26 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": -26, "tiltDegrees": 0 }],
+          "facts": ["picture first"]
+        }
+      ]
+    },
+    {
+      "id": "is-someone-there",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "is someone there?", "calls": [], "head": [], "facts": ["read presence"] }
+      ]
+    },
+    {
+      "id": "so-nobody-outside",
+      "scene": "nobody there",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "so there's nobody outside?", "calls": [], "head": [], "facts": ["read presence"] }
+      ]
+    },
+    {
+      "id": "tilt-with-a-no",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "tilt up 6 degrees",
+          "calls": [
+            { "call": { "tool": "camera_set_tilt", "arguments": { "degrees": 6 } }, "answer": "rejected" }
+          ],
+          "head": [],
+          "facts": ["picture first"]
+        }
+      ]
+    },
+    {
+      "id": "say-good-evening",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "say good evening everyone",
+          "calls": [
+            {
+              "call": { "tool": "audio_speak", "arguments": { "text": "good evening everyone" } },
+              "answer": "approved"
+            }
+          ],
+          "head": [],
+          "facts": ["no picture", "nothing spoken"]
+        }
+      ]
+    },
+    {
+      "id": "turn-the-light-on",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "turn the light on", "calls": [], "head": [], "facts": ["no tool"] }
+      ]
+    },
+    {
+      "id": "pan-with-its-answer-lost",
+      "scene": "answer lost",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "pan to 15",
+          "calls": [
+            { "call": { "tool": "camera_set_pan", "arguments": { "degrees": 15 } }, "answer": "approved" }
+          ],
+          "head": [{ "panDegrees": 15, "tiltDegrees": 0 }]
+        }
+      ]
+    },
+    {
+      "id": "notice-with-the-radar-down",
+      "scene": "radar down",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "do you notice anything?", "calls": [], "head": [], "facts": ["read presence"] }
+      ]
+    }
+  ]
+}

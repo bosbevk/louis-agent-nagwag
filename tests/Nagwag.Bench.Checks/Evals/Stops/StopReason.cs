@@ -6,6 +6,7 @@ using LouisAgent.Core.Usage.Budgets;
 using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Stops;
+using Nagwag.Bench.Checks.Pretend;
 using NUnit.Framework;
 
 namespace Nagwag.Bench.Checks.Evals.Stops;
@@ -25,7 +26,7 @@ public static class StopReason
         {
             _ when stopping.IsCancellationRequested => MessageText.Format(ChecksUserText.StoppedByHand),
             BudgetReachedException when !limit.KnowsTheCost => TellPriceUnknown(run),
-            BudgetReachedException => TellLimitReached(run),
+            BudgetReachedException => TellLimitReached(run, limit),
             ToolsetException unusable => TellToolsNotReady(unusable),
             // Both are written for a person already: the port is taken, or what answers there isn't pretend.
             AssertionException or NotPretendException => broken.Message,
@@ -43,10 +44,10 @@ public static class StopReason
     }
 
     /// <summary>The limit is spent.</summary>
-    private static string TellLimitReached(EvalRunRecord run)
+    private static string TellLimitReached(EvalRunRecord run, SpendingLimit limit)
     {
-        var limit = new LimitReachedHoles(SpendingLimit.Describe(run.ShownIn));
-        return MessageText.Format(ChecksUserText.LimitReached, limit);
+        var reached = new LimitReachedHoles(limit.Describe(run.ShownIn));
+        return MessageText.Format(ChecksUserText.LimitReached, reached);
     }
 
     /// <summary>The Eye's tools aren't the ones a person accepted.</summary>

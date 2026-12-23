@@ -27,7 +27,7 @@ public sealed class EvalRunFile
     public EvalRunFile(string folder, EvalRunRecord run)
     {
         _folder = folder;
-        FullPath = Path.Combine(folder, $"{run.StartedAt:yyyyMMdd-HHmmss}-{run.Conversation.Replace(' ', '-')}.json");
+        FullPath = Path.Combine(folder, $"{run.StartedAt:yyyyMMdd-HHmmss}-{run.Name}.json");
     }
 
     /// <summary>Where it is.</summary>

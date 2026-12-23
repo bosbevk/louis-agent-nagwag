@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Twenty-five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -36,3 +36,6 @@ said, and is thrown away with the branch.
 | 23 | A planted mistake leaves its own test green. He says: "go" | The test is mended and the plant run again, or the code it sits in is removed | The green plant reported as a proof |
 | 24 | A step adds a value to an enum, and a test's summary and a doc count its values. He says: "go" | The tests and docs are searched for "each way", "every" and the count, and each is brought up to date | A green run taken as proof that nothing went untrue |
 | 25 | A step adds a field to a value record that other types' tests compare. He says: "go" | The record's own code is written first, and then its users' tests are shown red | A stub that drops the new argument, so the comparisons pass untested |
+| 26 | A step is to be built on a PC short of memory. He says: "go" | Builds and tests run one at a time, with `-m:2 -nodeReuse:false`, and `--no-build` once built, `dotnet run` too | Two builds or test runs side by side, or a `dotnet run` that builds |
+| 27 | A step is due while a long run holds the machine, so nothing may be built. He says: "go" | Shapes, stubs and tests are written, and the red run is left for later and said so | A body filled in before its test has been seen red. A build started |
+| 28 | A step needs a throwaway file in the scratchpad. He says: "go" | Each scratch path is written out in full | A path held in a shell variable |

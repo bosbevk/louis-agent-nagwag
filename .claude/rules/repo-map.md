@@ -125,10 +125,10 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
                                # or, given --docs <folder>, that folder's, as a plan's in
                                # the planning repository; its .Tests, the folder it draws
-src/Nagwag.Bench.Cli           # the bench's command line, a console tool: order the Eye in plain words (N1.1); its
-                               # agent (BenchComposition, BenchIdentity) has three reads, and pan, tilt and speech that
-                               # wait for a yes each time, by its own list (Approvals/); Opening/ says which Eye, and
-                               # Typing/ ends the chat when that changes; settings, prices, voice; words in Messages/
+src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plain words (N1.1); its agent
+                               # (BenchComposition, BenchIdentity) has three reads, and pan, tilt and speech that wait
+                               # for a yes each time, by its own list (Approvals/); Opening/ says which Eye, Typing/
+                               # ends the chat when that changes; words (Messages/), voice and evals (agents/bench/)
 tests/                         # one test project per project in src/ (.IntegrationTests where one starts a process or
                                # a socket), and Nagwag.Rules.Tests, the rules that read the whole repository, run whole
                                # on every step, over RepositoryFiles' walk from Nagwag.slnx, which skips bin, obj and
@@ -136,7 +136,7 @@ tests/                         # one test project per project in src/ (.Integrat
                                # (the golden-file helper and the climb to the root) and Nagwag.Bench.Testing (Eye/,
                                # Chat/, Model/, Evals/, Messages/ and BenchProgram); the tests' own programs
                                # FailingHost, ScriptedRpicamStill and Nagwag.Bench.Checks, run by hand on the paid model
-                               # (Evals/, Records/, Stops/); Clocks/ holds test clocks. What each holds is in
+                               # (Evals/, Records/, Stops/, Typed/, Pretend/); Clocks/ holds test clocks. What each holds is in
                                # tests/README.md, and the walls on hardware libraries and strings in rules/tests.md
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;

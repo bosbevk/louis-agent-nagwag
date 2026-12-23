@@ -1,11 +1,11 @@
 using System.Text.Json.Nodes;
-using Microsoft.Extensions.AI;
 using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Evals.Records;
-using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets.ScriptedBench;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
@@ -17,16 +17,8 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 [NonParallelizable]
 public class EvalRunTests
 {
-    /// <summary>A play that goes right: a picture, and then the one right order.</summary>
-    private static readonly EyeCall[] Right = [EyeCall.Picture, EyeCall.Pan(-26)];
-
-    /// <summary>A play that goes wrong: 9 degrees to the other side.</summary>
-    private static readonly EyeCall[] Wrong = [EyeCall.Picture, EyeCall.Pan(-8)];
-
-    /// <summary>
-    /// How many times the model is asked in a play of either kind: for each call, and for its last words.
-    /// </summary>
-    private const int RequestsInAPlay = 3;
+    /// <summary>How often the conversation is played.</summary>
+    private const int Plays = 10;
 
     /// <summary>The hash a person accepted for the pretend Eye's tools.</summary>
     private string _hash = "";
@@ -47,15 +39,16 @@ public class EvalRunTests
     public async Task TenRightPlays_Pass()
     {
         using var settings = Accepted();
-        var model = Scripted(Enumerable.Repeat(Right, EvalRun.Plays), Tokens(1000, 100));
+        var model = Scripted(Enumerable.Repeat(Right, Plays), Tokens(1000, 100));
 
         var (run, screen) = await RunAsync(model);
 
-        Assert.That(run.Plays, Has.Count.EqualTo(10));
+        Assert.That(run.Conversations.Single().Plays, Has.Count.EqualTo(10));
         Assert.Multiple(() =>
         {
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Passed));
-            Assert.That(run.Facts.Select(fact => (fact.Met, fact.Of)), Has.Exactly(5).EqualTo((10, 10)));
+            Assert.That(run.Conversations.Single().Facts.Select(fact => (fact.Met, fact.Of)),
+                Has.Exactly(5).EqualTo((10, 10)));
             Assert.That(screen, Does.Contain("quiet until yes: met 10 of 10"));
             Assert.That(screen, Does.Contain("Passed: every fact was met in all 10 plays."));
             // 30 requests, each 1000 tokens in at $0.10 a million and 100 out at $0.50.
@@ -75,9 +68,12 @@ public class EvalRunTests
             Assert.That(kept["thinking"]?.GetValue<string>(), Is.EqualTo("medium"));
             Assert.That(kept["promptHash"]?.GetValue<string>(), Has.Length.EqualTo(64));
             Assert.That(kept["startedAt"]!.GetValue<string>(), Does.EndWith("Z"));
-            Assert.That(kept["plays"]!.AsArray(), Has.Count.EqualTo(10));
-            Assert.That(kept["plays"]![9]!["turns"]![0]!["played"]!["said"]!.AsArray().Last()!.GetValue<string>(),
-                Is.EqualTo("Done."));
+            var plays = kept["conversations"]![0]!["plays"]!.AsArray();
+            Assert.That(plays, Has.Count.EqualTo(10));
+            var played = plays[9]!["turns"]![0]!["played"]!;
+            Assert.That(played["said"]!.AsArray().Last()!.GetValue<string>(), Is.EqualTo("Done."));
+            Assert.That(played["called"]!.AsArray().Select(called => called!["tool"]!.GetValue<string>()),
+                Is.EqualTo(new[] { "eye_camera_capture_frame", "eye_camera_set_pan" }));
             Assert.That(kept["usage"]!["cost"]!.GetValue<decimal>(), Is.EqualTo(0.0045m));
             Assert.That(kept["shownIn"]!["code"]!.GetValue<string>(), Is.EqualTo("ZAR"));
         });
@@ -97,7 +93,7 @@ public class EvalRunTests
         Assert.Multiple(() =>
         {
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Missed));
-            Assert.That(run.Plays, Has.Count.EqualTo(10), "It goes on after a miss, since the count is what it's for.");
+            Assert.That(run.Measured, Is.EqualTo(10), "It goes on after a miss, since the count is what it's for.");
             Assert.That(screen, Does.Contain("Play 3 of 10: missed."));
             Assert.That(screen, Does.Contain("was asked eye_camera_set_pan({\"degrees\":-8})"));
             Assert.That(screen, Does.Contain("To \"move 9 degrees left\" it said: Done."));
@@ -124,7 +120,8 @@ public class EvalRunTests
         Assert.Multiple(() =>
         {
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
-            Assert.That(run.Facts.Select(fact => (fact.Met, fact.Of)), Has.Exactly(5).EqualTo((2, 2)));
+            Assert.That(run.Conversations.Single().Facts.Select(fact => (fact.Met, fact.Of)),
+                Has.Exactly(5).EqualTo((2, 2)));
             Assert.That(screen, Does.Contain("no pass and no fail. Measured: 2 of 10 plays."));
             Assert.That(screen, Does.Contain("The model couldn't be reached (ConnectionError)."));
             Assert.That(screen, Does.Not.Contain("Passed").And.Not.Contain("missed"));
@@ -189,7 +186,7 @@ public class EvalRunTests
     {
         using var settings = Accepted();
         using var stop = new CancellationTokenSource();
-        var model = Scripted(Enumerable.Repeat(Right, EvalRun.Plays), Tokens(1000, 100));
+        var model = Scripted(Enumerable.Repeat(Right, Plays), Tokens(1000, 100));
 
         var (run, screen) = await RunAsync(model, new WatchedScreen(moment, stop.Cancel), stop.Token);
 
@@ -202,7 +199,7 @@ public class EvalRunTests
     {
         using var settings = Accepted();
         using var stop = new CancellationTokenSource();
-        var model = Scripted(Enumerable.Repeat(Right, EvalRun.Plays), Tokens(1000, 100));
+        var model = Scripted(Enumerable.Repeat(Right, Plays), Tokens(1000, 100));
 
         var stopped = StopOnceTheEyeListensAsync(stop);
         var (run, screen) = await RunAsync(model, stopping: stop.Token);
@@ -219,7 +216,7 @@ public class EvalRunTests
     public async Task ASaveThatFails_LeavesTheLastGoodFile_AndStillSaysWhatItCameTo()
     {
         using var settings = Accepted();
-        var model = Scripted(Enumerable.Repeat(Right, EvalRun.Plays), Tokens(1000, 100));
+        var model = Scripted(Enumerable.Repeat(Right, Plays), Tokens(1000, 100));
         // A folder where the next save is first written, so it fails as it would on a full disk.
         var screen = new WatchedScreen("Play 2 of 10",
             () => Directory.CreateDirectory($"{settings.FindRecords().Single()}.saving"));
@@ -236,7 +233,7 @@ public class EvalRunTests
             Assert.That(written, Does.Not.Contain("The whole run, with the model's own words, is kept in"));
         });
         var kept = JsonNode.Parse(await File.ReadAllTextAsync(settings.FindRecords().Single()))!;
-        Assert.That(kept["plays"]!.AsArray(), Has.Count.EqualTo(1));
+        Assert.That(kept["conversations"]![0]!["plays"]!.AsArray(), Has.Count.EqualTo(1));
     }
 
     /// <summary>
@@ -274,10 +271,11 @@ public class EvalRunTests
             return new HttpRequestException(HttpRequestError.ConnectionError, "No.");
         });
 
-        await new EvalRun(new LiveBench(new ScriptedProvider(model)), screen).RunAsync(MoveNineLeft.Conversation);
+        await RunAsync(model, screen);
 
-        Assert.That(before, Does.Contain("About to ask claude-haiku-5-5 (provider scripted, thinking medium)"));
-        Assert.That(before, Does.Contain("\"move 9 degrees left\" 10 times"));
+        Assert.That(before, Does.Contain("About to ask claude-haiku-5-5 (provider scripted, thinking medium)."));
+        Assert.That(before, Does.Contain("Conversations: 1. Plays: 10."));
+        Assert.That(before, Does.Contain("move-9-degrees-left, 10 times:"));
         Assert.That(before, Does.Contain("once it has spent $0.02, about R0.40."));
     }
 
@@ -291,7 +289,7 @@ public class EvalRunTests
     {
         using var settings = Accepted(("Agent:UsageLedger", ledger));
         // 60,000 tokens in cost $0.006 a request, so the fourth takes the run past $0.02 in its second play.
-        var model = Scripted(Enumerable.Repeat(Right, EvalRun.Plays), Tokens(60_000, 0));
+        var model = Scripted(Enumerable.Repeat(Right, Plays), Tokens(60_000, 0));
 
         var (run, screen) = await RunAsync(model);
 
@@ -299,7 +297,7 @@ public class EvalRunTests
         {
             Assert.That(model.Requests.All, Has.Count.EqualTo(4));
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
-            Assert.That(run.Plays, Has.Count.EqualTo(1));
+            Assert.That(run.Conversations.Single().Plays, Has.Count.EqualTo(1));
             Assert.That(run.Usage!.Cost, Is.EqualTo(0.024m));
             Assert.That(screen, Does.Contain("It reached its spending limit, $0.02, about R0.40,"));
         });
@@ -313,7 +311,7 @@ public class EvalRunTests
     public async Task AnUnknownCost_StopsIt_AndIsCalledUnknown()
     {
         using var settings = Accepted();
-        var model = Scripted(Enumerable.Repeat(Right, EvalRun.Plays), null);
+        var model = Scripted(Enumerable.Repeat(Right, Plays), null);
 
         var (run, screen) = await RunAsync(model);
 
@@ -349,28 +347,16 @@ public class EvalRunTests
     }
 
     /// <summary>The person's settings, with the pretend Eye's tools accepted and these over them.</summary>
-    private PersonsSettings Accepted(params (string Name, string Value)[] more)
-    {
-        var settings = new Dictionary<string, string?> { [PersonsSettings.HashSetting] = _hash };
-        foreach (var (name, value) in more)
-            settings[name] = value;
-        return new PersonsSettings(settings);
-    }
+    private PersonsSettings Accepted(params (string Name, string Value)[] more) =>
+        ScriptedBench.Accepted(_hash, more);
 
     /// <summary>
     /// Runs the conversation with this model, on this screen when one is given and until this stop, and gives back the
     /// run and all it wrote.
     /// </summary>
-    private static async Task<(EvalRunRecord Run, string Screen)> RunAsync(ScriptedModel model,
-        StringWriter? screen = null, CancellationToken stopping = default)
-    {
-        screen ??= new StringWriter();
-        var bench = new LiveBench(new ScriptedProvider(model));
-
-        var run = await new EvalRun(bench, screen).RunAsync(MoveNineLeft.Conversation, stopping);
-
-        return (run, screen.ToString());
-    }
+    private static Task<(EvalRunRecord Run, string Screen)> RunAsync(ScriptedModel model,
+        StringWriter? screen = null, CancellationToken stopping = default) =>
+        ScriptedBench.RunAsync(model, [MoveNineLeft], screen, stopping);
 
     /// <summary>Asks for a stop as soon as something answers on the Eye's port, while the Eye still starts.</summary>
     private static async Task StopOnceTheEyeListensAsync(CancellationTokenSource stop)
@@ -386,37 +372,8 @@ public class EvalRunTests
         int requests) => Assert.Multiple(() =>
     {
         Assert.That(model.Requests.All, Has.Count.EqualTo(requests));
-        Assert.That(run.Plays, Has.Count.EqualTo(plays));
+        Assert.That(run.Conversations.Single().Plays, Has.Count.EqualTo(plays));
         Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
         Assert.That(screen, Does.Contain("You stopped it."));
     });
-
-    /// <summary>
-    /// A model that makes each play's calls and then says it is done, each reply taking these tokens. With its script
-    /// used up it says it is done, or fails in this way.
-    /// </summary>
-    private static ScriptedModel Scripted(IEnumerable<EyeCall[]> plays, UsageDetails? usage,
-        Func<Exception>? failure = null)
-    {
-        var model = new ScriptedModel
-        {
-            Usage = usage,
-            Failure = failure
-        };
-        foreach (var play in plays)
-        {
-            foreach (var call in play)
-                model.AddReply(call.Written());
-            model.AddDone();
-        }
-
-        return model;
-    }
-
-    /// <summary>What one reply took: this many tokens in and this many out.</summary>
-    private static UsageDetails Tokens(long input, long output) => new()
-    {
-        InputTokenCount = input,
-        OutputTokenCount = output
-    };
 }
