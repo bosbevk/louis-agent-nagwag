@@ -22,10 +22,10 @@ internal sealed class HeadRig : IAsyncDisposable
 
     private static readonly HeadLimits Usual = HeadLimits.Provisional;
 
-    /// <summary>How many passes after its first one a quiet head takes to be steady.</summary>
+    /// <summary>How many passes after the first one whose reading counts a quiet head takes to be steady.</summary>
     public static readonly int PassesToSettle = (int)(Usual.SteadyTime / Usual.LoopPeriod);
 
-    /// <summary>How many passes after its first one a start has to settle the head.</summary>
+    /// <summary>How many passes after the first one whose reading counts the head has to be steady.</summary>
     public static readonly int PassesToTheBound = (int)(Usual.SettleBound / Usual.LoopPeriod);
 
     /// <summary>How many passes a turn has to land, from the one that takes it.</summary>
@@ -43,29 +43,51 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>How long after its last edge the pretend switch opens, as a real one may.</summary>
     public static readonly TimeSpan SwitchOpensAfter = TimeSpan.FromSeconds(0.6);
 
+    /// <summary>
+    /// How many passes after a start's first one a reading counts: the switch opens after the first pass's edge, the
+    /// power is back one pass after that, and the wires get their time to settle.
+    /// </summary>
+    public static readonly int PassesUntilReadingsCount =
+        (int)(SwitchOpensAfter / Usual.LoopPeriod) + 1 + (int)(Usual.SupplySettleTime / Usual.LoopPeriod);
+
+    /// <summary>
+    /// How many passes after the first one that sees the power back a quiet head is known: the wires settle, and then
+    /// the head stands steady.
+    /// </summary>
+    public static readonly int PassesFromPowerToSteady =
+        (int)((Usual.SupplySettleTime + Usual.SteadyTime) / Usual.LoopPeriod);
+
+    /// <summary>
+    /// How many passes of a start make no edge, while the switch is watched to open. Its first pass made one, and the
+    /// pass that finds the power gone makes the next.
+    /// </summary>
+    private static readonly int PassesWithoutAnEdge = (int)(SwitchOpensAfter / Usual.LoopPeriod) - 1;
+
     private readonly HeadLimits _limits;
     private HeadDriver _latest;
     private long? _latestSince;
 
     /// <summary>
-    /// Two motors at rest, here or where they usually do, and a driver that hasn't started, all on this clock or on a
-    /// plain one.
+    /// Two motors at rest, here or where they usually do, behind a switch that closes at once and wires that wake at
+    /// once unless told otherwise, and a driver that hasn't started, all on this clock or on a plain one.
     /// </summary>
-    public HeadRig(AimAngles? resting = null, HeadLimits? limits = null, FakeTimeProvider? clock = null)
+    public HeadRig(AimAngles? resting = null, HeadLimits? limits = null, FakeTimeProvider? clock = null,
+        TimeSpan switchClosesAfter = default, TimeSpan? switchOpensAfter = null, TimeSpan wiresWakeAfter = default)
     {
         Clock = clock ?? new FakeTimeProvider();
         _limits = limits ?? HeadLimits.Provisional;
         var rest = resting ?? Resting;
+        Switch = new PretendSupplySwitch(Clock, switchOpensAfter ?? SwitchOpensAfter, switchClosesAfter);
         Pan = new PretendServo(Clock, _limits.PanCalibration, rest.PanDegrees);
         Tilt = new PretendServo(Clock, _limits.TiltCalibration, rest.TiltDegrees);
-        Switch = new PretendSupplySwitch(Clock, SwitchOpensAfter);
+        foreach (var motor in new[] { Pan, Tilt }) motor.TakePowerFrom(Switch, wiresWakeAfter);
         Driver = DriverOn(Clock);
     }
 
     /// <summary>The clock both motors and the driver run on.</summary>
     public FakeTimeProvider Clock { get; }
 
-    /// <summary>Where the driver writes how each turn ended.</summary>
+    /// <summary>Where the driver writes how its start and each turn ended.</summary>
     public RecordingHeadJournal Journal { get; } = new();
 
     /// <summary>The motor that turns the head sideways, with its wire.</summary>
@@ -112,20 +134,36 @@ internal sealed class HeadRig : IAsyncDisposable
         _latestSince = null;
         var pan = new MotorPorts(Pan, Pan, PanProbe);
         var tilt = new MotorPorts(Tilt, Tilt, TiltProbe);
-        return _latest = new HeadDriver(pan: pan, tilt: tilt, Switch, _limits, Journal, clock);
+        return _latest = new HeadDriver(pan: pan, tilt: tilt, Switch, Switch, _limits, Journal, clock);
     }
 
     /// <summary>Starts the head, and gives why it failed, or none when it came up.</summary>
     public Task<PartReason?> StartAsync() => FinishAsync(Driver.QualifyAsync(CancellationToken.None));
 
-    /// <summary>Lets passes go by until this start ends, and gives why it failed, or none when it came up.</summary>
-    public async Task<PartReason?> FinishAsync(Task start)
+    /// <summary>
+    /// Lets passes go by until this start ends, and gives why it failed, or none when it came up. It gets as many as a
+    /// head that never stands steady takes, or this many.
+    /// </summary>
+    public async Task<PartReason?> FinishAsync(Task start, int? within = null)
     {
         await FirstPassAsync();
-        for (int pass = 0; pass < PassesToTheBound && !start.IsCompleted; pass++)
+        int passes = within ?? PassesUntilReadingsCount + PassesToTheBound;
+        for (int pass = 0; pass < passes && !start.IsCompleted; pass++)
+        {
             await PassAsync(1);
 
+            // A start ends a moment after the pass that decides it.
+            await Task.WhenAny(start, Task.Delay(1));
+        }
+
         return await ReasonOfAsync(start);
+    }
+
+    /// <summary>Lets passes go by, from a start's first one, up to the first one whose reading counts.</summary>
+    public async Task PassUntilReadingsCountAsync()
+    {
+        await FirstPassAsync();
+        await PassAsync(PassesUntilReadingsCount);
     }
 
     /// <summary>
@@ -227,6 +265,12 @@ internal sealed class HeadRig : IAsyncDisposable
 
         return turn;
     }
+
+    /// <summary>
+    /// How many edges a head that has come up owes by now: one for each pass that has ended, but for those of its start
+    /// that watched the switch open.
+    /// </summary>
+    public int EdgesOwed => Driver.PassesEnded - PassesWithoutAnEdge;
 
     /// <summary>Holds that both motors still have the pulses of their turn.</summary>
     public void AssertBothHold(string when)

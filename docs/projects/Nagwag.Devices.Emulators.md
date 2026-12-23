@@ -286,7 +286,7 @@ the next read hang and hands the test a `HungCall`. Such a read holds its caller
 wire that is stuck would. `IsHanging` says whether one is held now. `StartedReads` and `AnsweredReads` count, so a test can
 tell that no read began beside one that hangs.
 
-Both motors will get their power through one switch, and `PretendSupplySwitch`, beside them, plays it. It fills the
+Both motors get their power through one switch, and `PretendSupplySwitch`, beside them, plays it. It fills the
 drivers' port for the wire that keeps that switch closed, `IHeartbeatLine`. Each `MakeEdge` closes it, and it opens by
 itself once a set time has gone by without another, which whoever makes it chooses. `IsClosed` says which it is now,
 `Edges` counts, and `LongestGap` is the longest time between two edges. `FailTheNextEdge` makes one edge throw, and that one
@@ -433,8 +433,8 @@ Only the clock's time of day is fixed: its monotonic clock runs in real time, so
 still would pass there in real time, and the fault contract reads the module's health at once, well inside it.
 
 The third, `HeadDriverRig`, is the head's real driver over two `PretendServo`s, two pretend probes that stay cool and the
-pretend switch, which no test asks here. It runs within the provisional limits, qualified before a test gets it, with a
-journal nobody reads. It takes no pictures, so it is an aim rig alone. Its head rests at pan 7 and tilt -4, so a driver that
+pretend switch, which gives both motors their power and which no test asks here. It runs within the provisional limits,
+qualified before a test gets it, so the driver has proved the switch by then, with a journal nobody reads. It takes no pictures, so it is an aim rig alone. Its head rests at pan 7 and tilt -4, so a driver that
 only ever says home, or one with its two motors swapped, is caught. Each motor lands 0.3 degrees beside its pulse's angle,
 which is too little to change a whole degree. It fails its head by making every pulse and every stop throw, and loses its
 position by making both angle wires unreadable. When a test lets it go, it mends both motors, stops the driver and waits for
@@ -523,7 +523,8 @@ long for a probe, and 4.6 s for an aim, on the test's clock. When a round of tem
 until both probes have answered too, so a slow machine never makes a temperature look old. That costs little real time, and
 the shared aim tests on the head take a second or two together.
 `HeadDriverRigTests`, in `Head/`, holds that a new rig's head is ready with nobody moving its clock, and that the clock
-has moved by at least the time a head must stand steady.
+has moved by at least the time the motors' power must be there before an angle counts, and the time a head must stand
+steady.
 
 ## Limits and plans
 

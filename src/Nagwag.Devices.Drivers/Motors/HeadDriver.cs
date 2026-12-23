@@ -35,13 +35,14 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     private Task? _running;
     private Task? _reading;
     private Task? _ending;
+    private bool _isStartNoted;
 
     /// <summary>
-    /// A driver over these two motors and the heartbeat line of the switch in their supply, within these limits, that
-    /// hasn't started. Name the two motors when you make one, since swapping them would still compile.
+    /// A driver over these two motors and the two wires of the switch in their supply, within these limits, that hasn't
+    /// started. Name the two motors when you make one, since swapping them would still compile.
     /// </summary>
-    public HeadDriver(MotorPorts pan, MotorPorts tilt, IHeartbeatLine heartbeat, HeadLimits limits,
-        IHeadJournal journal, TimeProvider clock)
+    public HeadDriver(MotorPorts pan, MotorPorts tilt, IHeartbeatLine heartbeat, ISupplySense sense,
+        HeadLimits limits, IHeadJournal journal, TimeProvider clock)
     {
         // Kept apart from its source, which the stop lets go of while a late aim may still ask.
         _stopped = _stopping.Token;
@@ -50,8 +51,8 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         _clock = clock;
         State = new HeadState(limits, clock);
         _temperatures = new TemperatureReader(pan.Probe, tilt.Probe, limits, clock);
-        _loop = new HeadLoop(pan.Pulse, pan.Angle, tilt.Pulse, tilt.Angle, _temperatures, heartbeat, State, limits,
-            clock);
+        _loop = new HeadLoop(pan.Pulse, pan.Angle, tilt.Pulse, tilt.Angle, _temperatures, heartbeat, sense, State,
+            limits, clock);
     }
 
     /// <summary>What the driver holds of the head.</summary>
@@ -70,14 +71,17 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     public AimReach Reach => _limits.Reach;
 
     /// <summary>
-    /// Stops both motors and waits until the head is steady and both motors are known to be cool, turning nothing. One
-    /// that fails goes on being watched and may get ready later, while one its caller gives up on is stopped for good.
+    /// Stops both motors, checks the switch in their supply, and waits until the head is steady and both motors are
+    /// known to be cool, turning nothing. One that fails goes on being watched, and unless its hardware is at fault it
+    /// may get ready later, while one its caller gives up on is stopped for good. Asked again, a start that failed says
+    /// the same.
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
+        StartVerdict.Ending? ended = null;
         try
         {
-            if (TryStartTheLoop()) await _loop.FirstVerdict.WaitAsync(cancellationToken);
+            if (TryStartTheLoop()) ended = await _loop.FirstVerdict.WaitAsync(cancellationToken);
 
             // Once more, for a caller who gave up just as the head settled.
             cancellationToken.ThrowIfCancellationRequested();
@@ -86,10 +90,16 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         {
             // Not waited for, since a motor that hangs would hold the caller who has just left.
             _ = SignalTheStop();
+            NoteTheStart(HeadFinding.StartGivenUp, null, null);
             throw;
         }
 
-        if (State.CheckPosition().Reason is { } reason) throw Failure(reason);
+        // Asked once, after the wait: a stop wins, a failed start keeps its own reason, and a fault that has come since
+        // fails a good one.
+        var now = State.CheckPosition().Reason;
+        var reason = now is PartReason.ProtectionLockout ? now : ended?.Reason ?? now;
+        NoteTheStart(FindingOf(reason), reason, ended?.Settled);
+        if (reason is { } against) throw Failure(against);
     }
 
     /// <inheritdoc />
@@ -178,6 +188,50 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
             State.LosePosition();
     }
 
+    /// <summary>The note's own code for a start that ended with this reason against the head, or none.</summary>
+    private HeadFinding FindingOf(PartReason? reason) => reason switch
+    {
+        null => HeadFinding.StartPassed,
+        PartReason.PositionLost => HeadFinding.StartNeverSteady,
+
+        // Without a fault of the supply only a motor's stop can have failed, since a start sends no pulse.
+        PartReason.HardwareFault => _loop.SupplyCheck.Fault ?? HeadFinding.StartStopFailed,
+
+        // Before a first turn nothing locks the head out but its own stop.
+        PartReason.ProtectionLockout => HeadFinding.StartGivenUp,
+        _ => HeadFinding.StartNotKnownCool
+    };
+
+    /// <summary>
+    /// Writes how the head's one start ended, once however often it is asked for, and never when it didn't begin.
+    /// </summary>
+    private void NoteTheStart(HeadFinding finding, PartReason? reason, SteadyRun.Reading? settled)
+    {
+        if (!TakeTheStartsNote()) return;
+
+        var note = new HeadNote(finding, _clock.GetUtcNow(), NoteOf(AimAxis.Pan), NoteOf(AimAxis.Tilt))
+        {
+            Reason = reason,
+            SwitchOpenedAfter = _loop.SupplyCheck.OpenedAfter
+        };
+        Note(note);
+        return;
+
+        HeadNote.Motor NoteOf(AimAxis axis) =>
+            HeadNote.Motor.Of(_limits.CalibrationOf(axis), settled?.DegreesOf(axis), trims: 0);
+    }
+
+    /// <summary>Whether the start's one note is still to be written. Only the first to ask is told so.</summary>
+    private bool TakeTheStartsNote()
+    {
+        lock (_gate)
+        {
+            bool isOwed = _running is not null && !_isStartNoted;
+            _isStartNoted |= isOwed;
+            return isOwed;
+        }
+    }
+
     /// <summary>Sends the journal a note; what the journal does wrong is its own.</summary>
     private void Note(HeadNote note)
     {
@@ -187,7 +241,7 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         }
         catch (Exception)
         {
-            // The journal is the program's, and a note that couldn't be written never changes how a turn ended.
+            // The journal is the program's, and a note that couldn't be written changes nothing it tells of.
         }
     }
 

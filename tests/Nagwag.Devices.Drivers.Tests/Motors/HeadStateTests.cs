@@ -94,7 +94,7 @@ public sealed class HeadStateTests
         _state.Settle(Resting);
         Assert.That(Reasons(), Is.EqualTo(new PartReason?[] { null, null }), "nothing wrong");
 
-        _state.KeepFailedEdge();
+        _state.KeepFailedSupply();
         var both = new PartReason?[] { PartReason.HardwareFault, PartReason.HardwareFault };
         Assert.That(Reasons(), Is.EqualTo(both), "a failed edge");
 

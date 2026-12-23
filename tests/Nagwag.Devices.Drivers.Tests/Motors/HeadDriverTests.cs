@@ -321,18 +321,18 @@ public sealed class HeadDriverTests
     }
 
     /// <summary>
-    /// A loop that breaks on something nobody foresaw ends the start it was part of, and both motors are told to stop
-    /// as it goes.
+    /// A loop that breaks before it has told a motor anything still ends the start it was part of, and both motors are
+    /// told to stop as it goes.
     /// </summary>
     [Test]
     public async Task ALoopThatBreaks_EndsItsStart_WithBothMotorsStopped()
     {
-        await using var head = _rig.DriverOn(new BrokenClock());
+        await using var head = _rig.DriverOn(new TimelessClock());
 
         var reason = await HeadRig.ReasonOfAsync(head.QualifyAsync(CancellationToken.None));
 
-        Assert.That(reason, Is.EqualTo(PartReason.NoResponse));
-        Assert.That(_rig.Stops, Is.EqualTo((2, 2)));
+        Assert.That(reason, Is.EqualTo(PartReason.PositionLost));
+        Assert.That(_rig.Stops, Is.EqualTo((1, 1)));
     }
 
     /// <summary>
@@ -354,9 +354,9 @@ public sealed class HeadDriverTests
     /// </summary>
     private async Task TheFaultStaysHeldAsync(AimAxis failing)
     {
-        // The stop that works again is a pulse that changed, so the steady run begins a pass later.
+        // The stop that works again lets the first edge be made, so a start's whole check of the switch comes first.
         _rig.MotorOf(failing).Mend();
-        await _rig.PassAsync(HeadRig.PassesToSettle + 2);
+        await _rig.PassAsync(HeadRig.PassesUntilReadingsCount + HeadRig.PassesToSettle + 2);
         _rig.WaitForReason(PartReason.HardwareFault);
 
         await _rig.PassAsync(10);
@@ -383,8 +383,8 @@ public sealed class HeadDriverTests
         Assert.That(hung.Reached.IsCompleted, Is.True, "The call that hangs was never made.");
     }
 
-    /// <summary>A clock that can't tell the time, which no part of the head expects.</summary>
-    private sealed class BrokenClock : FakeTimeProvider
+    /// <summary>A clock that can never tell the time, which no part of the head expects.</summary>
+    private sealed class TimelessClock : FakeTimeProvider
     {
         /// <inheritdoc />
         public override long GetTimestamp() => throw new InvalidOperationException();

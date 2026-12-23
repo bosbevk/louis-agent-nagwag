@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
+using Nagwag.Devices.Drivers.Motors.Notes;
 using Nagwag.Devices.Emulators.Head;
 
 namespace Nagwag.Devices.Drivers.Tests.Motors.Temperature;
@@ -42,8 +43,10 @@ public sealed class HeadWarmStartTests
     {
         _hung = _rig.ProbeOf(silent).HangRead();
         var start = _rig.Driver.QualifyAsync(CancellationToken.None);
-        await _rig.FirstPassAsync();
-        await _rig.PassAsync(HeadRig.PassesToTheBound);
+        await _rig.PassUntilReadingsCountAsync();
+
+        // A second after its start the head is steady, and the read is still in time.
+        await _rig.PassAsync(HeadRig.PassesToSettle * 2);
 
         Assert.That((_rig.PanProbe.AnsweredReads, _rig.TiltProbe.AnsweredReads), Is.EqualTo((answeredByPan, 0)));
         await HeadRig.StaysOpenAsync(start, "with a probe silent");
@@ -72,6 +75,7 @@ public sealed class HeadWarmStartTests
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(PartReason.Overheated));
         Assert.That(await _rig.ReasonOfAimAsync(30, 10), Is.EqualTo(PartReason.Overheated), "an aim");
 
+        // The start ended before the switch was checked, and that check has passed well before the next round.
         _rig.ProbeOf(warm).Show(44.9375);
         await _rig.NextRoundAsync();
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.Null, "once it is cool");
@@ -107,7 +111,7 @@ public sealed class HeadWarmStartTests
     {
         _rig.TiltProbe.Refuse(TemperatureFault.PowerOnValue);
         var start = _rig.Driver.QualifyAsync(CancellationToken.None);
-        await _rig.FirstPassAsync();
+        await _rig.PassUntilReadingsCountAsync();
         await _rig.PassAsync(HeadRig.PassesToTheBound);
         await HeadRig.StaysOpenAsync(start, "with a wrong answer");
 
@@ -132,6 +136,114 @@ public sealed class HeadWarmStartTests
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(PartReason.BadReadings));
     }
 
+    /// <summary>
+    /// A steady head that only waits for a probe is knocked as the start's time runs out. The probe is what it waited
+    /// for, so that is what its caller hears and the note says. The note has no volts, since the last pass saw the
+    /// knock.
+    /// </summary>
+    [TestCase(AimAxis.Pan, PartReason.NoResponse)]
+    [TestCase(AimAxis.Tilt, PartReason.BadReadings)]
+    public async Task AHeadKnockedAtTheLastMoment_KeepsTheProbesReason(AimAxis missing, PartReason reason)
+    {
+        if (reason is PartReason.NoResponse) _hung = _rig.ProbeOf(missing).HangRead();
+        else _rig.ProbeOf(missing).Refuse(TemperatureFault.PowerOnValue);
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
+        await _rig.FirstPassAsync();
+        await _rig.PassAsync(HeadRig.PassesToTheStaleAge - 1);
+        await HeadRig.StaysOpenAsync(start, "one pass early");
+
+        _rig.Pan.TurnByHandTo(10);
+        await _rig.PassAsync(1);
+
+        Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(reason));
+        var note = _rig.Journal.Notes.Single();
+        Assert.That((note.Finding, note.Reason), Is.EqualTo((HeadFinding.StartNotKnownCool, (PartReason?)reason)));
+        Assert.That((note.Pan.SettledVolts, note.Tilt.SettledVolts), Is.EqualTo(((double?)null, (double?)null)));
+        Assert.That(_rig.Writes, Is.Empty);
+    }
+
+    /// <summary>
+    /// The first cool sample comes in with the start's last pass. It brings up a head that stands still, but not one
+    /// that was knocked just before, since nobody has seen that one steady where it is now.
+    /// </summary>
+    [Test]
+    public async Task ACoolSampleAsTheHeadIsKnocked_DoesNotPassTheStart([Values] bool isKnocked)
+    {
+        // Away from home, so the aim tells whether the head was found.
+        _rig.Pan.TurnByHandTo(7);
+        _rig.TiltProbe.Refuse(TemperatureFault.PowerOnValue);
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
+        await _rig.FirstPassAsync();
+
+        // The round that begins at 6 s waits at the pan's probe, and is still in time at the start's last pass.
+        await _rig.PassAsync(HeadRig.PassesToARound * 3 - 1);
+        _hung = _rig.PanProbe.HangRead();
+        await _rig.PassAsync(HeadRig.PassesToTheStaleAge - HeadRig.PassesToARound * 3);
+        Assert.That(_rig.PanProbe.IsHanging, Is.True);
+        _rig.TiltProbe.Show(25);
+        await HeadRig.StaysOpenAsync(start, "one pass early");
+        Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.BadReadings));
+        Assert.That(_rig.Driver.Aim, Is.EqualTo(new AimAngles(7, 0)));
+
+        if (isKnocked) _rig.Pan.TurnByHandTo(17);
+        await _rig.AnswerAsync(_hung);
+
+        PartReason? reason = isKnocked ? PartReason.PositionLost : null;
+        Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(reason));
+        var note = _rig.Journal.Notes.Single();
+        Assert.That((note.Finding, note.Reason),
+            Is.EqualTo((isKnocked ? HeadFinding.StartNeverSteady : HeadFinding.StartPassed, reason)));
+
+        await _rig.PassAsync(HeadRig.PassesToSettle);
+        await _rig.AssertHeadAndSupplyAsync(null, "once it has stood steady");
+        Assert.That(_rig.Writes, Is.Empty);
+    }
+
+    /// <summary>
+    /// A start that failed says the same when it is asked again, though the head has recovered since, unless the head
+    /// was stopped. One that came up is not ready any more once a motor is too warm.
+    /// </summary>
+    [TestCase(true, false, PartReason.NoResponse)]
+    [TestCase(true, true, PartReason.ProtectionLockout)]
+    [TestCase(false, false, PartReason.Overheated)]
+    public async Task AStartIsDecidedOnce_ButNeverReadyForABadHead(bool isSilent, bool isStopped, PartReason again)
+    {
+        if (isSilent) _hung = _rig.PanProbe.HangRead();
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
+        Assert.That(await _rig.FinishAsync(start, HeadRig.PassesToTheStaleAge),
+            Is.EqualTo(isSilent ? PartReason.NoResponse : null));
+
+        if (!isSilent) _rig.PanProbe.Show(55);
+        _hung?.LetGo();
+        await _rig.NextRoundAsync();
+        Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(isSilent ? null : PartReason.Overheated));
+        if (isStopped) await _rig.Driver.StopAsync(CancellationToken.None).WaitAsync(HeadRig.Patience);
+
+        Assert.That(await HeadRig.ReasonOfAsync(_rig.Driver.QualifyAsync(CancellationToken.None)),
+            Is.EqualTo(again));
+        Assert.That(_rig.Journal.Notes, Has.Count.EqualTo(1));
+    }
+
+    /// <summary>
+    /// A head that is stopped after its start was decided, and before its caller has heard, says that it was stopped
+    /// and not what the start had found.
+    /// </summary>
+    [Test]
+    public async Task AStopBeforeTheCallerHears_WinsOverTheStartsOwnReason()
+    {
+        _rig.TiltProbe.Refuse(TemperatureFault.PowerOnValue);
+        var start = _rig.Driver.QualifyAsync(CancellationToken.None);
+        var busy = new BusyCaller();
+        var late = busy.Call(() => _rig.Driver.QualifyAsync(CancellationToken.None));
+        Assert.That(await _rig.FinishAsync(start, HeadRig.PassesToTheStaleAge), Is.EqualTo(PartReason.BadReadings));
+
+        var goOn = await busy.Next.WaitAsync(HeadRig.Patience);
+        await _rig.Driver.StopAsync(CancellationToken.None).WaitAsync(HeadRig.Patience);
+        goOn();
+
+        Assert.That(await HeadRig.ReasonOfAsync(late), Is.EqualTo(PartReason.ProtectionLockout));
+    }
+
     /// <summary>A head that can't be found fails its start in its own time, and doesn't wait for a probe.</summary>
     [Test]
     public async Task AHeadThatIsLost_DoesNotWaitForAProbe()
@@ -139,7 +251,7 @@ public sealed class HeadWarmStartTests
         _hung = _rig.PanProbe.HangRead();
         _rig.Tilt.Wander(3);
         var start = _rig.Driver.QualifyAsync(CancellationToken.None);
-        await _rig.FirstPassAsync();
+        await _rig.PassUntilReadingsCountAsync();
 
         await _rig.PassAsync(HeadRig.PassesToTheBound);
 
@@ -201,5 +313,32 @@ public sealed class HeadWarmStartTests
         _hung = _rig.PanProbe.HangRead();
         await _rig.NextRoundAsync();
         Assert.That(_rig.PanProbe.IsHanging, Is.True);
+    }
+
+    /// <summary>A caller that is too busy to go on after what it waited for, until the test says so.</summary>
+    private sealed class BusyCaller : SynchronizationContext
+    {
+        private readonly TaskCompletionSource<Action> _next = new();
+
+        /// <summary>Done once what it waited for is there, with what makes it go on.</summary>
+        public Task<Action> Next => _next.Task;
+
+        /// <summary>Makes this call as the busy caller.</summary>
+        public Task Call(Func<Task> call)
+        {
+            var before = Current;
+            SetSynchronizationContext(this);
+            try
+            {
+                return call();
+            }
+            finally
+            {
+                SetSynchronizationContext(before);
+            }
+        }
+
+        /// <inheritdoc />
+        public override void Post(SendOrPostCallback d, object? state) => _next.TrySetResult(() => d(state));
     }
 }

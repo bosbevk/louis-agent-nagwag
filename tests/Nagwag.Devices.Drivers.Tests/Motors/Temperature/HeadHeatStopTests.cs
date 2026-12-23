@@ -184,7 +184,7 @@ public sealed class HeadHeatStopTests
         await _rig.PassAsync(3);
         Assert.That(HeadRig.Microseconds(_rig.Pan), Is.EqualTo(new[] { 1500, 1833 }));
         Assert.That(HeadRig.Microseconds(_rig.Tilt), Is.EqualTo(new[] { 1500, 1611, 1644 }));
-        Assert.That(_rig.Journal.Notes.Single().Finding, Is.EqualTo(finding));
+        Assert.That(_rig.Journal.Turns.Single().Finding, Is.EqualTo(finding));
     }
 
     /// <summary>Turns the head to pan 10 and tilt 5, where both motors then hold it.</summary>

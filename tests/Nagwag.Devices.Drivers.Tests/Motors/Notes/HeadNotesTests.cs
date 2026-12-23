@@ -1,6 +1,6 @@
+using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
 using Nagwag.Devices.Drivers.Motors.Notes;
@@ -36,24 +36,25 @@ public sealed class HeadNotesTests
     }
 
     /// <summary>
-    /// However a turn ends, it leaves one note, with a code of that ending's own and a time in UTC. Every code is
-    /// tried.
+    /// However a turn ends, it leaves one note, with a code of that ending's own, the reason its caller hears and a
+    /// time in UTC. Every code of a turn is tried.
     /// </summary>
-    [Test]
-    public async Task EachMove_WritesOneNote([Values] HeadFinding ending)
+    [TestCaseSource(nameof(TurnEndings))]
+    public async Task EachMove_WritesOneNote(HeadFinding ending)
     {
         // A board two hours ahead of UTC, or a local time would pass for one in UTC.
         _rig.Clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("ahead", TimeSpan.FromHours(2), null, null));
         await _rig.StartAsync();
-        Assert.That(_rig.Journal.Notes, Is.Empty, "before any turn");
+        Assert.That(_rig.Journal.Turns, Is.Empty, "before any turn");
 
         var takenUtc = _rig.Clock.GetUtcNow() + HeadLimits.Provisional.LoopPeriod;
         var turn = await PlayAsync(ending);
         await EndAsync(turn, ending);
 
-        Assert.That(_rig.Journal.Notes.Select(note => note.Finding), Is.EqualTo(new[] { ending }));
-        var written = _rig.Journal.Notes[0];
+        Assert.That(_rig.Journal.Turns.Select(note => note.Finding), Is.EqualTo(new[] { ending }));
+        var written = _rig.Journal.Turns[0];
         Assert.That(written.Asked, Is.EqualTo(new AimAngles(30, 10)));
+        Assert.That(written.Reason, Is.EqualTo((turn.Exception?.InnerException as PartFailedException)?.Reason));
 
         // From the pass that took it, since the clock may have moved on by a pass once the call has ended.
         Assert.That(written.EndedUtc - written.Took, Is.EqualTo(takenUtc));
@@ -73,7 +74,7 @@ public sealed class HeadNotesTests
         Assert.That(await _rig.TurnAsync(30, 10), Is.Null);
 
         // Two passes to turn and four to stand still, then one to follow its trim and four to stand still again.
-        var note = _rig.Journal.Notes.Single();
+        var note = _rig.Journal.Turns.Single();
         Assert.That(note.Took, Is.EqualTo(TimeSpan.FromMilliseconds(550)));
         Assert.That(note.Pan.SettledVolts, Is.EqualTo(2.2).Within(0.001));
         Assert.That(note.Pan.SettledDegrees, Is.EqualTo(30).Within(0.001));
@@ -97,7 +98,7 @@ public sealed class HeadNotesTests
         _rig.Tilt.FailReads();
 
         Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.PositionLost));
-        var lost = _rig.Journal.Notes.Single();
+        var lost = _rig.Journal.Turns.Single();
         Assert.That(lost.Pan, Is.EqualTo(new HeadNote.Motor(null, null, 1)));
         Assert.That(lost.Tilt, Is.EqualTo(new HeadNote.Motor(null, null, 0)));
 
@@ -105,7 +106,7 @@ public sealed class HeadNotesTests
         await _rig.PassAsync(HeadRig.PassesToSettle + 2);
         _rig.WaitForReason(null);
         Assert.That(await _rig.TurnAsync(0, 0), Is.Null);
-        Assert.That(_rig.Journal.Notes[1].Pan.Trims, Is.Zero);
+        Assert.That(_rig.Journal.Turns[1].Pan.Trims, Is.Zero);
     }
 
     /// <summary>
@@ -123,7 +124,7 @@ public sealed class HeadNotesTests
         Assert.That(() => waiting.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
 
         Assert.That(await _rig.FinishTurnAsync(first), Is.Null);
-        Assert.That(_rig.Journal.Notes.Select(note => note.Asked), Is.EqualTo(new[] { new AimAngles(30, 10) }));
+        Assert.That(_rig.Journal.Turns.Select(note => note.Asked), Is.EqualTo(new[] { new AimAngles(30, 10) }));
     }
 
     /// <summary>
@@ -140,7 +141,7 @@ public sealed class HeadNotesTests
         var throwing = await PlayThreeTurnsAsync(other);
 
         Assert.That(throwing, Is.EqualTo(working));
-        Assert.That(other.Journal.Notes, Has.Count.EqualTo(5), "what the journal was sent");
+        Assert.That(other.Journal.Turns, Has.Count.EqualTo(5), "what the journal was sent");
     }
 
     /// <summary>
@@ -153,7 +154,7 @@ public sealed class HeadNotesTests
         await _rig.StartAsync();
         using var held = _rig.Journal.HoldTheNext();
         var first = _rig.AimAsync(30, 10);
-        for (int pass = 0; pass < HeadRig.PassesToTheMoveBound && _rig.Journal.Notes.Count == 0; pass++)
+        for (int pass = 0; pass < HeadRig.PassesToTheMoveBound && _rig.Journal.Turns.Count == 0; pass++)
         {
             await _rig.PassAsync(1);
             await Task.Delay(5);
@@ -166,6 +167,10 @@ public sealed class HeadNotesTests
         held.Set();
         Assert.That(await HeadRig.ReasonOfAsync(first), Is.Null);
     }
+
+    /// <summary>Each way a turn can end, which its code's first word tells from a start's.</summary>
+    private static IEnumerable<HeadFinding> TurnEndings() =>
+        Enum.GetValues<HeadFinding>().Where(ending => ending.Wire().StartsWith("turn_", StringComparison.Ordinal));
 
     /// <summary>Turns the head to 30 and 10 and makes that turn end this way, all but its last passes.</summary>
     private async Task<Task> PlayAsync(HeadFinding ending)

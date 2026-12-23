@@ -134,7 +134,7 @@ public sealed class HeadLockoutTests
         AssertNoHoldWasSent(rig);
 
         Assert.That(await rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.OverCurrent));
-        Assert.That(rig.Journal.Notes.Single().Finding, Is.EqualTo(HeadFinding.TurnStalled));
+        Assert.That(rig.Journal.Turns.Single().Finding, Is.EqualTo(HeadFinding.TurnStalled));
         Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout));
     }
 
@@ -315,7 +315,7 @@ public sealed class HeadLockoutTests
 
         Assert.That(await rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.ProtectionLockout));
         AssertNoHoldWasSent(rig);
-        Assert.That(rig.Journal.Notes.Single().Finding, Is.EqualTo(HeadFinding.TurnStopped));
+        Assert.That(rig.Journal.Turns.Single().Finding, Is.EqualTo(HeadFinding.TurnStopped));
     }
 
     /// <summary>
@@ -336,7 +336,7 @@ public sealed class HeadLockoutTests
         Assert.That(rig.Pulses, Is.EqualTo((PulseState.Unknown, PulseState.Off)));
         Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout));
         AssertNoHoldWasSent(rig);
-        Assert.That(rig.Journal.Notes.Single().Finding, Is.EqualTo(HeadFinding.TurnLockedOut));
+        Assert.That(rig.Journal.Turns.Single().Finding, Is.EqualTo(HeadFinding.TurnLockedOut));
     }
 
     /// <summary>

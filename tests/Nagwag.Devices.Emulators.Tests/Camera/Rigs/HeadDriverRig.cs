@@ -38,10 +38,12 @@ public sealed class HeadDriverRig : IAimMountRig
         _pan.LandOffBy(LandsOffDegrees);
         _tilt.LandOffBy(LandsOffDegrees);
         var supplySwitch = new PretendSupplySwitch(Clock, SwitchOpensAfter);
+        _pan.TakePowerFrom(supplySwitch);
+        _tilt.TakePowerFrom(supplySwitch);
         var pan = new MotorPorts(_pan, _pan, _panProbe);
         var tilt = new MotorPorts(_tilt, _tilt, _tiltProbe);
         var journal = new UnreadJournal();
-        _driver = new HeadDriver(pan: pan, tilt: tilt, supplySwitch, limits, journal, Clock);
+        _driver = new HeadDriver(pan: pan, tilt: tilt, supplySwitch, supplySwitch, limits, journal, Clock);
 
         var pump = new ClockPump(Clock, limits.LoopPeriod, () => PassesRead(limits), Patience);
 

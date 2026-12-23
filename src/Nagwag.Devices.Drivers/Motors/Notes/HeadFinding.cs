@@ -3,11 +3,38 @@ using LouisAgent.Choices;
 namespace Nagwag.Devices.Drivers.Motors.Notes;
 
 /// <summary>
-/// How a turn of the head ended, as a code the program can log in its own words. Each way of ending has its own.
+/// How a start or a turn of the head ended, as a code the program can log in its own words. Each way of ending has its
+/// own.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum HeadFinding
 {
+    /// <summary>The switch passed its check, the head stands steady and both motors are cool.</summary>
+    [WireName("start_passed")] StartPassed,
+
+    /// <summary>The motors' power didn't come, or didn't come back, though the edges ran.</summary>
+    [WireName("start_power_never_came")] StartPowerNeverCame,
+
+    /// <summary>The motors' power was still there long after the last edge.</summary>
+    [WireName("start_power_stayed_on")] StartPowerStayedOn,
+
+    /// <summary>An edge couldn't be made, or the wire that senses the power couldn't be read.</summary>
+    [WireName("start_supply_line_failed")] StartSupplyLineFailed,
+
+    /// <summary>
+    /// Nobody could say in time where the head stands: it didn't stand steady, or an angle's read hung.
+    /// </summary>
+    [WireName("start_never_steady")] StartNeverSteady,
+
+    /// <summary>A motor couldn't be told to stop, so nobody knows what its pulse does.</summary>
+    [WireName("start_stop_failed")] StartStopFailed,
+
+    /// <summary>A motor was too warm, or nobody could say in time how warm it was.</summary>
+    [WireName("start_not_known_cool")] StartNotKnownCool,
+
+    /// <summary>Its caller gave up, or the head was stopped, before the start was decided.</summary>
+    [WireName("start_given_up")] StartGivenUp,
+
     /// <summary>The head faces the aim it was asked for.</summary>
     [WireName("turn_landed")] TurnLanded,
 

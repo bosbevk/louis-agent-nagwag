@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Adc;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Hardware.Supply;
+using Nagwag.Devices.Drivers.Motors.Loop.Supply;
 using Nagwag.Devices.Drivers.Motors.Protection;
 using Nagwag.Devices.Drivers.Motors.Temperature;
 
@@ -11,12 +12,11 @@ namespace Nagwag.Devices.Drivers.Motors.Loop;
 /// <summary>
 /// The head's one loop, on whose thread alone a motor is ever told anything: it reads both angles once a period, says
 /// where the head stands, carries the turn in hand, and stops both motors while nobody knows. A motor, an angle wire or
-/// the heartbeat's line that throws becomes the head's fault, never the loop's end.
+/// one of the supply switch's wires that throws becomes the head's fault, never the loop's end.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class HeadLoop
 {
-    private readonly TaskCompletionSource _firstVerdict = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _end = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly BoundedVoltageInput _panAngle;
     private readonly BoundedVoltageInput _tiltAngle;
@@ -24,6 +24,7 @@ internal sealed class HeadLoop
     private readonly SupplyProof _supply;
     private readonly SteadyRun _run;
     private readonly HeadPulses _pulses;
+    private readonly StartVerdict _verdict;
     private readonly HeadState _state;
     private readonly HeadLimits _limits;
     private readonly TimeProvider _clock;
@@ -32,29 +33,30 @@ internal sealed class HeadLoop
     private int _passesEnded;
 
     /// <summary>
-    /// A loop over these two motors, their angle wires and this heartbeat line, which keeps what it finds in this
-    /// state.
+    /// A loop over these two motors, their angle wires and the two wires of the switch in their supply, which keeps
+    /// what it finds in this state.
     /// </summary>
     public HeadLoop(IPulseOutput panPulse, IVoltageInput panAngle, IPulseOutput tiltPulse, IVoltageInput tiltAngle,
-        TemperatureReader temperatures, IHeartbeatLine heartbeat, HeadState state, HeadLimits limits,
-        TimeProvider clock)
+        TemperatureReader temperatures, IHeartbeatLine heartbeat, ISupplySense sense, HeadState state,
+        HeadLimits limits, TimeProvider clock)
     {
         _temperatures = temperatures;
-        _supply = new SupplyProof(heartbeat, limits, clock);
+        _supply = new SupplyProof(heartbeat, sense, limits, clock);
         _panAngle = new BoundedVoltageInput(panAngle, limits.AngleReadDeadline, clock);
         _tiltAngle = new BoundedVoltageInput(tiltAngle, limits.AngleReadDeadline, clock);
         _run = new SteadyRun(limits, clock);
         _pulses = new HeadPulses(panPulse, tiltPulse, _run, new StallWatch(limits, clock), state, limits);
+        _verdict = new StartVerdict(_run, state, limits, clock);
         _state = state;
         _limits = limits;
         _clock = clock;
     }
 
-    /// <summary>
-    /// Done once the start is decided: the head has settled with both motors cool, or what it waits for came too late
-    /// or as a fault. Also done once the loop has ended, however it ended.
-    /// </summary>
-    public Task FirstVerdict => _firstVerdict.Task;
+    /// <summary>Done once the start is over, with why it failed or where the head stands.</summary>
+    public Task<StartVerdict.Ending> FirstVerdict => _verdict.Given;
+
+    /// <summary>What the start's check of the switch in the motors' supply has found so far.</summary>
+    public SupplyProof.StartCheck SupplyCheck => _supply.Check;
 
     /// <summary>Done once the loop has ended, with both motors told to stop.</summary>
     public Task End => _end.Task;
@@ -84,49 +86,42 @@ internal sealed class HeadLoop
     {
         using var timer = new PeriodicTimer(_limits.LoopPeriod, _clock);
 
-        // Before anything else, whatever the last program left on.
-        _pulses.StopBoth();
-
         try
         {
-            long startedAt = _clock.GetTimestamp();
-            _run.AllowItsWholeTime();
+            // The start's time counts the two stops too, since either may take long.
+            _verdict.Begin();
+
+            // Before anything else is asked of a motor, whatever the last program left on.
+            _pulses.StopBoth();
             do
             {
-                if (IsStartDecided(Pass(stopping), startedAt)) _firstVerdict.TrySetResult();
+                _verdict.Look(Pass(stopping));
                 Interlocked.Increment(ref _passesEnded);
             } while (WaitForTheNextPass(timer, stopping));
         }
         finally
         {
-            // The last act too, whatever the state says: being told to stop once too often harms no motor.
+            // Nobody looks at the head any more. Kept before the stops, since either may hang.
+            _state.LosePosition();
+
+            // The last thing a motor is told too, whatever the state says: one stop too many harms none.
             _pulses.StopBoth();
-            _firstVerdict.TrySetResult();
+            _verdict.End();
             _end.TrySetResult();
         }
     }
 
     /// <summary>
-    /// Whether a start that began then has nothing left to wait for. A motor that is too warm ends it at once, while a
-    /// probe that gives no temperature is waited for until the stale age is over.
-    /// </summary>
-    private bool IsStartDecided(bool isJudged, long startedAt) => _state.CheckPosition().Reason switch
-    {
-        PartReason.Overheated => true,
-
-        // Once the head is judged only a probe gives these, since it has either settled or is lost.
-        PartReason.NoResponse or PartReason.BadReadings =>
-            isJudged && _clock.GetElapsedTime(startedAt) >= _limits.SampleStaleAge,
-        _ => isJudged
-    };
-
-    /// <summary>
-    /// Reads both angles, one after the other, lets go of a motor that has stalled or isn't known to be cool, takes the
-    /// turn in hand one pass further, stops both motors while nobody knows where the head stands or what a pulse does,
-    /// and ends with the heartbeat's edge. It says whether the head stands steady, or has had all its time to.
+    /// Looks at the motors' power, reads both angles, one after the other, lets go of a motor that has stalled or isn't
+    /// known to be cool, takes the turn in hand one pass further, stops both motors while nobody knows where the head
+    /// stands or what a pulse does, and ends with the heartbeat's edge. It says whether the head stands steady, or has
+    /// had all its time to.
     /// </summary>
     private bool Pass(CancellationToken stopping)
     {
+        // First of all, so an angle is read only after a look that says whether its wire has power.
+        if (!_supply.TryLook(_clock.GetTimestamp())) LetGoForTheSupply();
+
         TakeWhatWasAsked();
         var pan = Read(_panAngle, _limits.PanCalibration, stopping);
         var tilt = Read(_tiltAngle, _limits.TiltCalibration, stopping);
@@ -168,8 +163,8 @@ internal sealed class HeadLoop
     }
 
     /// <summary>
-    /// Makes the pass's one edge, unless a motor couldn't be stopped. An edge that can't be made is a fault of the
-    /// head's, and both motors are let go.
+    /// Makes the pass's one edge, unless a motor couldn't be stopped or the switch is being watched to open. An edge
+    /// that can't be made is a fault of the head's, and both motors are let go.
     /// </summary>
     private void EndWithAnEdge()
     {
@@ -181,10 +176,16 @@ internal sealed class HeadLoop
             LetGoOfAHeadNobodyKnows();
         }
 
-        if (!_state.Pulses.AreBothKnown || _supply.TryMakeEdge(now)) return;
+        if (!_state.Pulses.AreBothKnown || _supply.HoldsEdgesBack || _supply.TryMakeEdge(now)) return;
 
+        LetGoForTheSupply();
+    }
+
+    /// <summary>Keeps that the motors' supply isn't to be trusted, and lets go of both motors.</summary>
+    private void LetGoForTheSupply()
+    {
         // Kept before the stop, since a stop that hangs must still leave the fault, and told to the caller after it.
-        _state.KeepFailedEdge();
+        _state.KeepFailedSupply();
         _pulses.StopBoth();
         _turn?.Trip(PartReason.HardwareFault);
     }
@@ -206,10 +207,18 @@ internal sealed class HeadLoop
 
     /// <summary>
     /// Keeps what one pass's angles say of where the head stands, and says whether it stands steady, or has had all its
-    /// time to.
+    /// time to. A pass whose angles don't count finds no position and loses none.
     /// </summary>
     private bool Judge(double? pan, double? tilt)
     {
+        if (!_supply.DoReadingsCount)
+        {
+            _run.StartAgain();
+            return false;
+        }
+
+        if (_supply.IsFirstToCount) _run.AllowItsWholeTime();
+
         if (pan is { } panDegrees && tilt is { } tiltDegrees)
         {
             _run.Count(new SteadyRun.Reading(panDegrees, tiltDegrees));

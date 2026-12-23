@@ -23,7 +23,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     private bool _positionLost;
     private bool _lockedOut;
     private bool _callFailed;
-    private bool _edgeFailed;
+    private bool _supplyFailed;
     private bool _stopped;
     private long? _lastPassAt;
 
@@ -53,7 +53,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     {
         lock (_gate)
         {
-            var supply = _edgeFailed
+            var supply = _supplyFailed
                 ? new PartHealth(DevicePart.ServoSupply, PartCondition.Unavailable, PartReason.HardwareFault)
                 : PartHealth.Ok(DevicePart.ServoSupply);
 
@@ -61,11 +61,14 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         }
     }
 
-    /// <summary>Keeps that an edge of the heartbeat couldn't be made, a fault only a new start clears.</summary>
-    public void KeepFailedEdge()
+    /// <summary>
+    /// Keeps that the motors' supply isn't to be trusted: its switch failed a check, or one of its two wires threw.
+    /// Only a new start clears that.
+    /// </summary>
+    public void KeepFailedSupply()
     {
         lock (_gate)
-            _edgeFailed = true;
+            _supplyFailed = true;
     }
 
     /// <summary>
@@ -204,7 +207,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         { _stopped: true } => PartReason.ProtectionLockout,
         _ when IsLost() => PartReason.PositionLost,
         { _lockedOut: true } => PartReason.ProtectionLockout,
-        { _callFailed: true } or { _edgeFailed: true } => PartReason.HardwareFault,
+        { _callFailed: true } or { _supplyFailed: true } => PartReason.HardwareFault,
         { _warmth.First: { } warmth } => warmth,
         { _hasSettled: false } => PartReason.NoResponse,
         _ => null

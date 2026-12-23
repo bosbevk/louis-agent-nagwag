@@ -226,20 +226,20 @@ internal sealed class HeadTurn(
     /// <summary>Tells its caller how it ended and fills in its note, unless that was done already.</summary>
     private bool TryTell(SteadyRun.Reading? settled, HeadFinding finding, Exception? failure)
     {
-        var note = new HeadNote(finding, clock.GetUtcNow(), aim, clock.GetElapsedTime(_takenAt),
-            NoteOf(AimAxis.Pan, settled), NoteOf(AimAxis.Tilt, settled));
+        var note = new HeadNote(finding, clock.GetUtcNow(), NoteOf(AimAxis.Pan, settled),
+            NoteOf(AimAxis.Tilt, settled))
+        {
+            Reason = (failure as PartFailedException)?.Reason,
+            Asked = aim,
+            Took = clock.GetElapsedTime(_takenAt)
+        };
 
         return _end.TrySetResult(new Ending(note, failure));
     }
 
     /// <summary>What the turn's note says of this axis's motor.</summary>
-    private HeadNote.Motor NoteOf(AimAxis axis, SteadyRun.Reading? settled)
-    {
-        double? degrees = settled?.DegreesOf(axis);
-
-        return new HeadNote.Motor(degrees is { } known ? limits.CalibrationOf(axis).VoltsAt(known) : null, degrees,
-            _trims[axis]);
-    }
+    private HeadNote.Motor NoteOf(AimAxis axis, SteadyRun.Reading? settled) =>
+        HeadNote.Motor.Of(limits.CalibrationOf(axis), settled?.DegreesOf(axis), _trims[axis]);
 
     /// <summary>The note's own code for a turn the head's own state ended for this reason.</summary>
     private HeadFinding FindingOf(PartReason reason) => reason switch

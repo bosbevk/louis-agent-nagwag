@@ -23,6 +23,9 @@ internal sealed class RecordingHeadJournal : IHeadJournal
         }
     }
 
+    /// <summary>The notes of turns alone, without the one its start wrote.</summary>
+    public IReadOnlyList<HeadNote> Turns => [.. Notes.Where(note => note.Asked is not null)];
+
     /// <summary>Makes every write from now on throw, after it keeps its note.</summary>
     public void Break() => _throws = true;
 

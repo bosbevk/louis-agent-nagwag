@@ -111,7 +111,7 @@ public sealed class HeadPositionTests
     {
         _rig.Pan.Wander(2);
         var start = _rig.Driver.QualifyAsync(CancellationToken.None);
-        await _rig.FirstPassAsync();
+        await _rig.PassUntilReadingsCountAsync();
 
         await _rig.PassAsync(HeadRig.PassesToTheBound - 1);
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.NoResponse), "still settling");
@@ -132,7 +132,7 @@ public sealed class HeadPositionTests
     public async Task AStartThatSettlesJustInTime_ComesUp()
     {
         var start = _rig.Driver.QualifyAsync(CancellationToken.None);
-        await _rig.FirstPassAsync();
+        await _rig.PassUntilReadingsCountAsync();
 
         // The last wandering reading is an astray one, so the steady run begins only after the mend.
         int lastPass = HeadRig.PassesToTheBound - 1;
@@ -157,7 +157,7 @@ public sealed class HeadPositionTests
         _rig.Pan.Wander(2);
         using var givingUp = new CancellationTokenSource();
         var start = _rig.Driver.QualifyAsync(givingUp.Token);
-        await _rig.FirstPassAsync();
+        await _rig.PassUntilReadingsCountAsync();
         await _rig.PassAsync(HeadRig.PassesToTheBound / 2);
         var (pan, tilt) = _rig.Stops;
 
@@ -219,7 +219,8 @@ public sealed class HeadPositionTests
 
     /// <summary>
     /// A loop that stood still for two seconds has lost the head, and good readings from before the gap don't count
-    /// towards finding it: that takes a whole new steady run.
+    /// towards finding it. The switch has opened by then, so that takes its power back for a while and a whole new
+    /// steady run.
     /// </summary>
     [Test]
     public async Task ALostPosition_AfterAGapInThePasses_ClearsOnlyOnAWholeNewRun()
@@ -231,14 +232,15 @@ public sealed class HeadPositionTests
         _rig.WaitForReason(PartReason.PositionLost);
         Assert.That(() => _rig.Tilt.AnsweredReads, Is.GreaterThan(answered).After(1000, 1));
 
-        for (int pass = 1; pass < HeadRig.PassesToSettle; pass++)
+        for (int pass = 1; pass < HeadRig.PassesFromPowerToSteady; pass++)
         {
             await _rig.PassAsync(1);
             _rig.WaitForReason(PartReason.PositionLost);
         }
 
+        // A tick may be due after the gap, so the power is first seen at that very moment or one pass later.
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.PositionLost));
-        await _rig.PassAsync(1);
+        await _rig.PassAsync(2);
         _rig.WaitForReason(null);
         Assert.That(_rig.Writes, Is.Empty);
     }

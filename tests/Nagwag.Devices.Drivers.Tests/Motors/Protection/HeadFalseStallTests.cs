@@ -152,10 +152,12 @@ public sealed class HeadFalseStallTests
         Assert.That(await _rig.TurnAsync(panDegrees, tiltDegrees), Is.Null);
     }
 
-    /// <summary>Lets passes go by until a head that was lost has stood steady again.</summary>
+    /// <summary>
+    /// Lets passes go by until a head that was lost has stood steady again, its motors' power gone for a while too.
+    /// </summary>
     private async Task FindTheHeadAgainAsync()
     {
-        await _rig.PassAsync(HeadRig.PassesToSettle + 3);
+        await _rig.PassAsync(HeadRig.PassesFromPowerToSteady + 3);
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.Not.EqualTo(PartReason.PositionLost));
     }
 

@@ -573,8 +573,11 @@ stopped, and `HeadHoldTests` that one given up on, or out of time, is held only 
 `HeadFalseStallTests` what only looks like that and is never counted, `HeadCancelledPushTests` that a caller who gives up
 doesn't wipe out how long a motor has pushed, `HeadLockoutTests` that three such stalls lock the head out until a new
 driver starts, and in which cases no motor is held, and `HeadNotesTests` that every turn leaves one note of how it ended,
-whatever the journal does with it. `HeadTurnLookTests` holds that a turn hears its caller once in a pass, and
-`HeadLoopTests` that the rig all of these share moves its clock only between two passes. `HeartbeatTests` holds that each
+whatever the journal does with it. `HeadStartNotesTests` holds the same of the head's start, with a code of its own for each
+way the switch in the motors' supply can fail its check, and `SupplyCheckTests` that no motor gets a pulse, and no angle
+counts, before that switch has closed, opened and closed again, and that a start always ends. `HeadTurnLookTests` holds
+that a turn hears its caller once in a pass, and `HeadLoopTests` that the rig all of these share moves its clock only
+between two passes. `HeartbeatTests` holds that each
 whole pass makes one edge for the switch in the motors' supply, as its last act, that none comes while an angle's read
 hangs or a motor couldn't be stopped, and that an edge that fails takes the head down. `HeadPauseTests` holds that a program
 that stood still stops both motors before its next edge, that an edge's call that hangs leaves them to the switch and holds
@@ -584,7 +587,8 @@ Under `Motors/Temperature/`, `TemperatureReaderTests` holds that both motors' pr
 starts beside one that hangs, that a motor nobody has just read is never called cool, and that a motor's warmth counts
 before the other probe has answered. `WarmthPairTests` holds that, of what stands against the two motors, one that is too
 warm comes before a probe that can't be read. `HeadWarmStartTests` holds that the head begins no turn until both motors
-are cool, and that a probe that hangs holds up neither a turn nor the loop. `HeadHeatStopTests` holds that a motor that
+are cool, that a start keeps the reason it was decided with but is never ready for a bad head, and that a probe that hangs
+holds up neither a turn nor the loop. `HeadHeatStopTests` holds that a motor that
 has a pulse is let go once it is too warm or its probe can't be read, while the other holds the head, and starts again
 only for a new aim.
 

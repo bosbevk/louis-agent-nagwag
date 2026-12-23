@@ -81,14 +81,23 @@ public sealed class HeartbeatTests
     }
 
     /// <summary>
-    /// Every pass from the first makes one edge, a loop's period after the one before. A probe that takes 750 ms, or
-    /// never answers, changes nothing about that.
+    /// Once the start has checked the switch, every pass makes one edge, a loop's period after the one before. A probe
+    /// that takes 750 ms, or never answers, changes nothing about that.
     /// </summary>
     [Test]
     public async Task EachCompletePass_MakesOneEdge_HoweverSlowAProbeIs([Values] bool answers)
     {
         await _rig.StartAsync();
         AssertAnEdgeForEachPass("after the start");
+
+        // From here, since the start itself held the edges back until the switch was open.
+        long lastEdgeAt = _rig.Clock.GetTimestamp();
+        var gaps = new List<TimeSpan>();
+        _rig.Switch.RunBeforeEachEdge(() =>
+        {
+            gaps.Add(_rig.Clock.GetElapsedTime(lastEdgeAt));
+            lastEdgeAt = _rig.Clock.GetTimestamp();
+        });
 
         _hung = _rig.PanProbe.HangRead();
         await PassUntilAsync(() => _rig.PanProbe.IsHanging);
@@ -97,7 +106,7 @@ public sealed class HeartbeatTests
 
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(answers ? null : PartReason.NoResponse));
         AssertAnEdgeForEachPass("after the slow read");
-        Assert.That(_rig.Switch.LongestGap, Is.EqualTo(HeadLimits.Provisional.LoopPeriod));
+        Assert.That(gaps, Is.Not.Empty.And.All.EqualTo(HeadLimits.Provisional.LoopPeriod));
     }
 
     /// <summary>
@@ -145,7 +154,7 @@ public sealed class HeartbeatTests
         await _rig.StartAsync();
         using var held = _rig.Journal.HoldTheNext();
         var turn = await _rig.BeginATurnAsync();
-        await PassUntilAsync(() => _rig.Journal.Notes.Count > 0);
+        await PassUntilAsync(() => _rig.Journal.Turns.Count > 0);
 
         await _rig.PassAsync(10);
 
@@ -220,7 +229,7 @@ public sealed class HeartbeatTests
         Strike(fault);
         await PassUntilAsync(() => _rig.Pulses.Pan is PulseState.Unknown, PassesToShow(fault));
         int edges = _rig.Switch.Edges;
-        Assert.That(edges, Is.EqualTo(_rig.Driver.PassesEnded - 1), "in every pass but that one");
+        Assert.That(edges, Is.EqualTo(_rig.EdgesOwed - 1), "in every pass but that one");
 
         await _rig.PassAsync(PassesToAnOpenSwitch);
         Assert.That(_rig.Switch.Edges, Is.EqualTo(edges));
@@ -277,7 +286,7 @@ public sealed class HeartbeatTests
         await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "in that same pass");
 
         Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.HardwareFault));
-        var note = _rig.Journal.Notes.Single();
+        var note = _rig.Journal.Turns.Single();
         Assert.That(note.Finding, Is.EqualTo(HeadFinding.TurnFaulted));
         Assert.That(note.Pan.SettledDegrees, Is.Not.Null, "where the pan came to stand");
         Assert.That(note.Tilt.SettledDegrees, Is.Not.Null, "where the tilt came to stand");
@@ -426,7 +435,7 @@ public sealed class HeartbeatTests
         Assert.That(_rig.Driver.PassesEnded, Is.GreaterThan(ended), "The loop ended no pass.");
     }
 
-    /// <summary>Holds that each pass so far made one edge.</summary>
+    /// <summary>Holds that each pass so far made one edge, but for those that watched the switch open.</summary>
     private void AssertAnEdgeForEachPass(string when) =>
-        Assert.That(_rig.Switch.Edges, Is.EqualTo(_rig.Driver.PassesEnded).And.Positive, when);
+        Assert.That(_rig.Switch.Edges, Is.EqualTo(_rig.EdgesOwed).And.Positive, when);
 }

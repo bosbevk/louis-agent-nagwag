@@ -13,7 +13,8 @@ public sealed class HeadDriverRigTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// A new rig's head is ready with nobody moving its clock, and the clock says it was watched until it was steady.
+    /// A new rig's head is ready with nobody moving its clock, and the clock says the power had its time to settle and
+    /// the head was then watched until it was steady.
     /// </summary>
     [Test]
     public async Task HeadDriverRig_QualifiesThroughThePump()
@@ -28,7 +29,7 @@ public sealed class HeadDriverRigTests
             Assert.That(health,
                 Is.EqualTo(new[] { PartHealth.Ok(DevicePart.HeadPosition), PartHealth.Ok(DevicePart.ServoSupply) }));
             Assert.That(rig.Clock.GetUtcNow() - rig.Clock.Start,
-                Is.GreaterThanOrEqualTo(HeadLimits.Provisional.SteadyTime));
+                Is.GreaterThanOrEqualTo(HeadLimits.Provisional.SupplySettleTime + HeadLimits.Provisional.SteadyTime));
         });
     }
 }
