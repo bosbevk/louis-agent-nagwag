@@ -98,7 +98,8 @@ public sealed class BenchChat
         {
             Console.SetIn(lines);
             Console.SetOut(shown);
-            await RunHostAsync(model, [], host => host.RunCliAsync([], BenchComposition.Toolsets, eye.Line));
+            await RunHostAsync(model, [],
+                host => host.RunCliAsync([], BenchComposition.Toolsets, eye.Line, ChatLook.Of(eye)));
         }
         finally
         {

@@ -212,6 +212,30 @@ public class BenchStartTests
     }
 
     /// <summary>
+    /// The chat opens under the name people know it by, with what it is for, what it runs on, and how the Eye's camera
+    /// is. The ordinary lines of the log stay off the screen and in the run's file.
+    /// </summary>
+    [Test]
+    public async Task TheChat_OpensUnderItsName_WithTheCamerasRow_AndNoOrdinaryLogLine()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0);
+
+        var log = await File.ReadAllTextAsync(
+            Directory.GetFiles(Path.Combine(_folder, "logs"), "*.log", SearchOption.AllDirectories).Single());
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.StartWith("=== louis-agent Eye ==="), log);
+            Assert.That(written, Does.Contain("A security camera you can talk to. Still being built."));
+            Assert.That(written, Does.Contain("Runs on louis-agent 0.4.0"));
+            Assert.That(written, Does.Match(@"  Camera   ok   pretend\r?\n"));
+            Assert.That(log, Does.Contain("[INFO]"));
+            Assert.That(written, Does.Not.Contain("[INFO]"));
+        });
+    }
+
+    /// <summary>
     /// The Eye goes while the program waits for a line, and another takes its port. What is typed then goes to nobody,
     /// the model included: the program says that the Eye changed, and ends.
     /// </summary>

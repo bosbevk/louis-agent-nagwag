@@ -11,6 +11,17 @@ namespace Nagwag.Bench.Cli.Messages;
 /// </summary>
 public enum BenchUserText
 {
+    [Description("louis-agent Eye")] ChatName,
+
+    [Description("A security camera you can talk to. Still being built.")]
+    ChatPurpose,
+
+    [Description("Camera")] CameraRow,
+
+    [Description("real")] RealPart,
+
+    [Description("pretend")] PretendPart,
+
     [Description("""
         Put your whole question inside quotes. Without them only its first word would be asked, so nothing was:
           dotnet run -- "Do you notice anything?"

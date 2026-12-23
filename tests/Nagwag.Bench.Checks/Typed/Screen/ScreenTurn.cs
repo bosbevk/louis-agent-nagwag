@@ -24,6 +24,9 @@ public sealed record ScreenTurn(string Text, IReadOnlyList<string> Asked, bool H
     /// <summary>What stands before the word a call's result starts with.</summary>
     private const string BeforeResult = "    ";
 
+    /// <summary>Each way the chat says a call ended.</summary>
+    private static readonly string[] Outcomes = ["done", "failed", "refused", "not run", "may have run"];
+
     /// <summary>How the chat starts the line about what broke a turn off.</summary>
     private const string Error = "Error: ";
 
@@ -65,8 +68,8 @@ public sealed record ScreenTurn(string Text, IReadOnlyList<string> Asked, bool H
         line.StartsWith(Reply, StringComparison.Ordinal) ? line[Reply.Length..] : line);
 
     /// <summary>
-    /// Whether the program wrote this line about a call: its question, that it runs, or its result, which is one word
-    /// such as "done" and a colon, whichever word that is.
+    /// Whether the program wrote this line about a call: its question, that it runs, or its result, which is how the
+    /// call ended and a colon, with the call between the two when several were open.
     /// </summary>
     private static bool IsAboutACall(string line)
     {
@@ -74,7 +77,8 @@ public sealed record ScreenTurn(string Text, IReadOnlyList<string> Asked, bool H
         if (line.StartsWith(Call, StringComparison.Ordinal)) return true;
         if (!line.StartsWith(BeforeResult, StringComparison.Ordinal)) return false;
 
-        var word = line[BeforeResult.Length..].Split(": ")[0];
-        return word.Length > 0 && word.All(char.IsAsciiLetter);
+        var result = line[BeforeResult.Length..];
+        return Outcomes.Any(outcome => result.StartsWith($"{outcome}: ", StringComparison.Ordinal)
+                                       || result.StartsWith($"{outcome}, ", StringComparison.Ordinal));
     }
 }

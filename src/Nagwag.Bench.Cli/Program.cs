@@ -28,7 +28,7 @@ try
     // The chat reads what a person types from the console, so each line passes here first.
     using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye), Console.Error);
     Console.SetIn(lines);
-    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, opening.Line);
+    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, opening.Line, ChatLook.Of(opening));
     return lines.HasEnded ? Stop(MessageText.Format(BenchUserText.AnotherEye)) : 0;
 }
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.
