@@ -561,8 +561,9 @@ go at once.
 Its `Motors/` and `Adc/` tests hold what the head's driver stands on: that the head's limits and each axis's
 calibration hold together or are refused, which volts mean an angle, and that a voltage read always ends in time, with
 no second one started beside one that hangs. They also hold the parts of that driver that only think: when the head is
-steady and where, at which reading a motor may be held, and which reason against a turn comes first. `HeadDriverTests`
-runs the driver itself over two pretend motors: both let go at the start and at the stop, whatever hangs or fails.
+steady and where, at which reading a motor may be held, which reason against a turn comes first, and what any two pulses
+say together: both off, both known, or either one driving. `HeadDriverTests` runs the driver itself over two pretend
+motors: both let go at the start and at the stop, whatever hangs or fails.
 `HeadPositionTests` holds that the driver knows where the head stands only from steady readings, and that while it
 doesn't both motors are stopped and every aim is refused. `HeadTurnTests` holds how a turn begins, lands or is
 stopped, and `HeadHoldTests` that one given up on, or out of time, is held only at a reading that can be true.
@@ -580,9 +581,11 @@ up neither a caller nor the head's stop, and that a time of day put right distur
 
 Under `Motors/Temperature/`, `TemperatureReaderTests` holds that both motors' probes are read once a period, that no read
 starts beside one that hangs, that a motor nobody has just read is never called cool, and that a motor's warmth counts
-before the other probe has answered. `HeadWarmStartTests` holds that the head begins no turn until both motors are cool, and
-that a probe that hangs holds up neither a turn nor the loop. `HeadHeatStopTests` holds that a motor that has a pulse is let
-go once it is too warm or its probe can't be read, while the other holds the head, and starts again only for a new aim.
+before the other probe has answered. `WarmthPairTests` holds that, of what stands against the two motors, one that is too
+warm comes before a probe that can't be read. `HeadWarmStartTests` holds that the head begins no turn until both motors
+are cool, and that a probe that hangs holds up neither a turn nor the loop. `HeadHeatStopTests` holds that a motor that
+has a pulse is let go once it is too warm or its probe can't be read, while the other holds the head, and starts again
+only for a new aim.
 
 Under `Adc/I2c/` they hold the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure
 for whatever it can't answer. Under `Motors/Hardware/Pwm/` they hold a motor's pulse over fakes of the library's channel

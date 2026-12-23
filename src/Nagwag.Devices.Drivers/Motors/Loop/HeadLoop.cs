@@ -161,7 +161,7 @@ internal sealed class HeadLoop
     {
         // In every such pass, not only the first: a head that stands nobody knows where must never be driven.
         bool isLost = _state.CheckPosition().Reason is PartReason.PositionLost;
-        if (isLost || !_state.AreBothKnown) _pulses.StopBoth();
+        if (isLost || !_state.Pulses.AreBothKnown) _pulses.StopBoth();
 
         // The caller hears of it only now, with both motors told to stop.
         if (isLost) _turn?.Fail(PartReason.PositionLost);
@@ -181,7 +181,7 @@ internal sealed class HeadLoop
             LetGoOfAHeadNobodyKnows();
         }
 
-        if (!_state.AreBothKnown || _supply.TryMakeEdge(now)) return;
+        if (!_state.Pulses.AreBothKnown || _supply.TryMakeEdge(now)) return;
 
         // Kept before the stop, since a stop that hangs must still leave the fault, and told to the caller after it.
         _state.KeepFailedEdge();
@@ -193,7 +193,7 @@ internal sealed class HeadLoop
     /// Whether the last edge is so long ago that the switch may have opened, with a motor still on its old pulse. The
     /// next edge would then give that motor its power back in the middle of a turn.
     /// </summary>
-    private bool HasStoodStillWithAPulse(long now) => _supply.IsLate(now) && _state.IsEitherDriving;
+    private bool HasStoodStillWithAPulse(long now) => _supply.IsLate(now) && _state.Pulses.IsEitherDriving;
 
     /// <summary>Takes the turn that was asked for, once the one before it has ended.</summary>
     private void TakeWhatWasAsked()

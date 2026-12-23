@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Temperature;
 
 namespace Nagwag.Devices.Drivers.Motors;
 
@@ -14,15 +15,9 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     private readonly Lock _gate = new();
 
     // A program that died may have left a pulse running, so neither motor is off until a stop has said so.
-    private readonly Dictionary<AimAxis, PulseState> _pulses = new()
-    {
-        [AimAxis.Pan] = PulseState.Unknown,
-        [AimAxis.Tilt] = PulseState.Unknown
-    };
+    private PulsePair _pulses = PulsePair.Unknown;
 
-    // Nobody knows yet how warm either motor is, and that is no better than a probe that can't be read.
-    private (PartReason? Pan, PartReason? Tilt) _warmth = (PartReason.NoResponse, PartReason.NoResponse);
-
+    private WarmthPair _warmth = WarmthPair.Unread;
     private AimAngles _aim = AimAngles.Home;
     private bool _hasSettled;
     private bool _positionLost;
@@ -82,7 +77,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         get
         {
             lock (_gate)
-                return !_stopped && !IsLost() && !_pulses.ContainsValue(PulseState.Unknown);
+                return !_stopped && !IsLost() && _pulses.AreBothKnown;
         }
     }
 
@@ -96,60 +91,29 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         }
     }
 
-    /// <summary>What this axis's pulse does, as far as anyone can say.</summary>
-    public PulseState PulseOf(AimAxis axis)
-    {
-        lock (_gate)
-            return _pulses[axis];
-    }
-
     /// <summary>
-    /// Why the motors' warmth stands against the head now, or none while both are cool. A motor that is too warm comes
-    /// before one that can't be read.
+    /// What both motors' pulses do now, as far as anyone can say. Read it again after each call to a motor, since a
+    /// copy kept from before would hide a stop that failed.
     /// </summary>
-    public PartReason? Warmth
+    public PulsePair Pulses
     {
         get
         {
             lock (_gate)
-                return FirstWarmth();
+                return _pulses;
         }
     }
 
-    /// <summary>Why this axis's motor may not have a pulse for its own warmth, or none while it is cool.</summary>
-    public PartReason? WarmthOf(AimAxis axis)
-    {
-        lock (_gate)
-            return axis is AimAxis.Pan ? _warmth.Pan : _warmth.Tilt;
-    }
+    /// <summary>What this axis's pulse does, as far as anyone can say.</summary>
+    public PulseState PulseOf(AimAxis axis) => Pulses.StateOf(axis);
 
-    /// <summary>Whether both motors' pulses were read back as off.</summary>
-    public bool AreBothOff
+    /// <summary>What stands against each motor's warmth now.</summary>
+    public WarmthPair Warmth
     {
         get
         {
             lock (_gate)
-                return _pulses.Values.All(pulse => pulse is PulseState.Off);
-        }
-    }
-
-    /// <summary>Whether either motor has a pulse now.</summary>
-    public bool IsEitherDriving
-    {
-        get
-        {
-            lock (_gate)
-                return _pulses.ContainsValue(PulseState.Driving);
-        }
-    }
-
-    /// <summary>Whether each motor's pulse is known, off or on, since its last call came back well.</summary>
-    public bool AreBothKnown
-    {
-        get
-        {
-            lock (_gate)
-                return !_pulses.ContainsValue(PulseState.Unknown);
+                return _warmth;
         }
     }
 
@@ -175,14 +139,14 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     public void KeepOff(AimAxis axis)
     {
         lock (_gate)
-            _pulses[axis] = PulseState.Off;
+            _pulses = _pulses.With(axis, PulseState.Off);
     }
 
     /// <summary>Keeps that this motor was given a pulse.</summary>
     public void KeepDriving(AimAxis axis)
     {
         lock (_gate)
-            _pulses[axis] = PulseState.Driving;
+            _pulses = _pulses.With(axis, PulseState.Driving);
     }
 
     /// <summary>Keeps that a call to this motor threw, a fault only a new start clears.</summary>
@@ -190,7 +154,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     {
         lock (_gate)
         {
-            _pulses[axis] = PulseState.Unknown;
+            _pulses = _pulses.With(axis, PulseState.Unknown);
             _callFailed = true;
         }
     }
@@ -210,7 +174,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     {
         // Both at once, so nobody sees one motor's old answer beside the other's new one.
         lock (_gate)
-            _warmth = (pan, tilt);
+            _warmth = new WarmthPair(pan, tilt);
     }
 
     /// <summary>Keeps that the loop has just read both angles, which is not yet the end of its pass.</summary>
@@ -241,15 +205,10 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         _ when IsLost() => PartReason.PositionLost,
         { _lockedOut: true } => PartReason.ProtectionLockout,
         { _callFailed: true } or { _edgeFailed: true } => PartReason.HardwareFault,
-        _ when FirstWarmth() is { } warmth => warmth,
+        { _warmth.First: { } warmth } => warmth,
         { _hasSettled: false } => PartReason.NoResponse,
         _ => null
     };
-
-    /// <summary>What stands against the motors' warmth, the first of both, under the gate.</summary>
-    private PartReason? FirstWarmth() => _warmth is (PartReason.Overheated, _) or (_, PartReason.Overheated)
-        ? PartReason.Overheated
-        : _warmth.Pan ?? _warmth.Tilt;
 
     /// <summary>Whether nobody knows where the head stands, under the gate.</summary>
     private bool IsLost() => _positionLost || HasStoodStill();

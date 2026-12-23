@@ -223,6 +223,37 @@ public sealed class HeadStateTests
     }
 
     /// <summary>
+    /// Each of the nine pairs says whether both pulses are off, whether both are known, and whether either motor has
+    /// one.
+    /// </summary>
+    [Test]
+    public void EveryPairOfPulses_AnswersForBothMotors()
+    {
+        (PulsePair Pair, bool AreBothOff, bool AreBothKnown, bool IsEitherDriving)[] answers =
+        [
+            (new PulsePair(PulseState.Unknown, PulseState.Unknown), false, false, false),
+            (new PulsePair(PulseState.Unknown, PulseState.Off), false, false, false),
+            (new PulsePair(PulseState.Unknown, PulseState.Driving), false, false, true),
+            (new PulsePair(PulseState.Off, PulseState.Unknown), false, false, false),
+            (new PulsePair(PulseState.Off, PulseState.Off), true, true, false),
+            (new PulsePair(PulseState.Off, PulseState.Driving), false, true, true),
+            (new PulsePair(PulseState.Driving, PulseState.Unknown), false, false, true),
+            (new PulsePair(PulseState.Driving, PulseState.Off), false, true, true),
+            (new PulsePair(PulseState.Driving, PulseState.Driving), false, true, true)
+        ];
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (pair, areBothOff, areBothKnown, isEitherDriving) in answers)
+            {
+                Assert.That(pair.AreBothOff, Is.EqualTo(areBothOff), $"{pair}, both off");
+                Assert.That(pair.AreBothKnown, Is.EqualTo(areBothKnown), $"{pair}, both known");
+                Assert.That(pair.IsEitherDriving, Is.EqualTo(isEitherDriving), $"{pair}, either driving");
+            }
+        });
+    }
+
+    /// <summary>
     /// The reason a head that had settled, with both motors cool, gives once these have happened to it, in this order.
     /// </summary>
     private PartReason? ReasonOf(params Action<HeadState>[] happenings)

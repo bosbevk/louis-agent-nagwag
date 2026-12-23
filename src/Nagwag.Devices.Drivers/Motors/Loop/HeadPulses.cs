@@ -79,11 +79,13 @@ internal sealed class HeadPulses(
         // Stalls first, since a motor whose pulse is stopped for its warmth can't be seen to have stalled any more.
         bool hasStalled = TryLetGoOfStalled(isAboutToHold);
 
-        var warm = Both.Where(motor => motor.SentTo is not null && state.WarmthOf(motor.Axis) is not null).ToArray();
+        var warm = Both
+            .Where(motor => motor.SentTo is not null && state.Warmth.ReasonOf(motor.Axis) is not null)
+            .ToArray();
         foreach (var motor in warm) Stop(motor);
 
         if (hasStalled) return PartReason.OverCurrent;
-        return warm.Length > 0 ? state.Warmth : null;
+        return warm.Length > 0 ? state.Warmth.First : null;
     }
 
     /// <summary>

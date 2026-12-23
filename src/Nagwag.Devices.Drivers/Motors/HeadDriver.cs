@@ -229,7 +229,7 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
 
         // Asked once both motors have been told, and before a probe that may hang, since a motor that may still have a
         // pulse is the worse news. A driver that never started told neither, so none failed it.
-        if (running is not null && !State.AreBothOff) throw Failure(PartReason.HardwareFault);
+        if (running is not null && !State.Pulses.AreBothOff) throw Failure(PartReason.HardwareFault);
 
         // A read that hangs is never called done, so whoever stops the head hears of it when its own time is up.
         if (reading is not null) await reading;
