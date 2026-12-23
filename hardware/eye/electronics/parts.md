@@ -348,13 +348,15 @@ speaker is in [the housing](../housing.md). How the first, infrared casing held 
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words, 2026-12-16 | Link |
 |---|---|---|---|---|---|
-| Waterproof DS18B20 temperature sensor with resistor, 6 x 30 steel probe on a 91 cm lead (one on each motor's case on the bench, one on the white light's metal plate) | PiShop | 3 | R34.90 each | "54 In Stock" | https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras |
+| Waterproof DS18B20 temperature sensor with resistor, 6 x 30 steel probe on a 91 cm lead (one on the white light's metal plate, once N7.4 has settled that its chip can be trusted) | PiShop | 1 | R34.90 each | "54 In Stock" | https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras |
 
-The steel probe is used in two places. Two go on the motors' cases on the bench, which
-[decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions) requires. One goes on the
-white light's plate, to tell the software how warm it is, and two bare ones read the air at the camera and by the turning
-motor. The motors' two are bought, by Louis's word on 23 December 2026. No order page confirms that, and nobody has said they
-have arrived. The other three aren't known to be bought. All are in [the order list](order-list.md).
+The steel probe goes on the white light's plate, to tell the software how warm it is, and two bare ones read the air at the
+camera and by the turning motor. The motors' cases on the bench get two more, which
+[decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions) requires, and **those two are not the
+steel kind.** Many probes sold as a DS18B20 are copies, and some can say "cool" when they aren't, so the motors take only the maker's
+own three-legged DS18B20+. [The shopping rule](order-list.md#the-motors-two-probes-only-the-makers-own) says how to know one, and no
+shop with a proven one is confirmed yet. PiShop's bare one names no maker, so it isn't for the motors. None of these probes is bought:
+the two steel ones once meant for the motors were not ordered, 24 December 2026.
 
 The first casing's housing items (the disc, the screws, glue and foam) are kept in
 [its archived parts list](../archive/infrared-prototype/parts.md), and the pipe's own are in

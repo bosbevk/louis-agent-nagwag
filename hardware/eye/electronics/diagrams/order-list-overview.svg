@@ -265,10 +265,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="477" y="262" text-anchor="start">The bench next, and</text>
       <text class="crd-name" x="477" y="283" text-anchor="start">later</text>
-      <text class="pic-text" x="477" y="311" text-anchor="start">What the motors' bench</text>
-      <text class="pic-text" x="477" y="329" text-anchor="start">needs, bought by Louis's</text>
-      <text class="pic-text" x="477" y="347" text-anchor="start">word or still to buy, then</text>
-      <text class="pic-text" x="477" y="365" text-anchor="start">the parts that wait.</text>
+      <text class="pic-text" x="477" y="311" text-anchor="start">What the motors' bench still</text>
+      <text class="pic-text" x="477" y="329" text-anchor="start">needs, its two probes with</text>
+      <text class="pic-text" x="477" y="347" text-anchor="start">no shop yet, then the parts</text>
+      <text class="pic-text" x="477" y="365" text-anchor="start">that wait.</text>
       <rect class="mrq-glass" x="688.5" y="186" width="207.5" height="199" rx="14" />
       <rect class="mrq-edge" x="716.5" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="706.5" y="204" width="34" height="34" rx="10" />
@@ -297,7 +297,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-head">Every electrical part, cable, plug and tool, with a Takealot link and one other South African shop, priced as read on</tspan>
   </text>
   <text class="notes" x="38" y="538">
-    <tspan class="note-head">21 to 23 December 2026. A proposal:</tspan>
+    <tspan class="note-head">21 to 24 December 2026. A proposal:</tspan>
     <tspan class="note-rest">Louis buys.</tspan>
   </text>
 </svg>

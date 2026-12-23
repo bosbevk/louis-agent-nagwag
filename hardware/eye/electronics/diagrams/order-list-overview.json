@@ -1,14 +1,14 @@
 {
   "kind": "cards",
   "title": "The order list at a glance",
-  "caption": "Every electrical part, cable, plug and tool, with a Takealot link and one other South African shop, priced as read on 21 to 23 December 2026. A proposal: Louis buys.",
+  "caption": "Every electrical part, cable, plug and tool, with a Takealot link and one other South African shop, priced as read on 21 to 24 December 2026. A proposal: Louis buys.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "tag", "title": "Order list", "look": "highlight", "text": "Reference: what to buy, where, at what price, and what Louis has already ordered." } ] },
       { "cards": [
         { "id": "c0", "icon": "box", "title": "Order now", "text": "The camera cable, the crimp tool and the plugs and pins, which no drawing can change." },
         { "id": "c1", "icon": "book", "title": "Ordered for the bench", "text": "The bench parts Louis ordered on 22 December 2026, left out of the totals." },
-        { "id": "c2", "icon": "clock", "title": "The bench next, and later", "text": "What the motors' bench needs, bought by Louis's word or still to buy, then the parts that wait." },
+        { "id": "c2", "icon": "clock", "title": "The bench next, and later", "text": "What the motors' bench still needs, its two probes with no shop yet, then the parts that wait." },
         { "id": "c3", "icon": "info", "title": "Wires and delivery", "text": "Every wire end to end, its plugs and length, and each shop's delivery." }
       ] }
     ],
