@@ -110,7 +110,8 @@ public sealed class SupplyLossTests
         await _rig.PassAsync(PassesToClose - 2);
         Assert.That(ReasonOfSupply(), Is.Null, "one pass before the switch's time is up");
         await _rig.PassAsync(2);
-        await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "one pass after it, with the power still gone");
+        await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "one pass after it, with the power still gone",
+            beside: PartReason.PositionLost);
 
         _rig.Switch.Mend();
         await AssertNothingTurnsAsync(supply: PartReason.HardwareFault);
@@ -163,7 +164,8 @@ public sealed class SupplyLossTests
             Is.EqualTo((HeadFinding.StartPowerNeverCame, (PartReason?)PartReason.HardwareFault)));
         Assert.That(note.SwitchOpenedAfter,
             Is.InRange(HeadRig.SwitchOpensAfter, HeadRig.SwitchOpensAfter + Limits.LoopPeriod));
-        await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "with the power still gone");
+        await _rig.AssertHeadAndSupplyAsync(PartReason.HardwareFault, "with the power still gone",
+            beside: PartReason.PositionLost);
     }
 
     /// <summary>A head whose power stays up keeps its hold for as long as it likes.</summary>

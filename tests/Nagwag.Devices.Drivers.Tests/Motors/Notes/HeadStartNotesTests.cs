@@ -323,6 +323,9 @@ public sealed class HeadStartNotesTests
         {
             await givingUp.CancelAsync();
             Assert.That(() => start.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
+
+            // The caller waits for no stop, and only once the loop has ended does health say the position is lost.
+            await rig.Driver.StopAsync(CancellationToken.None).WaitAsync(HeadRig.Patience);
             return null;
         }
 

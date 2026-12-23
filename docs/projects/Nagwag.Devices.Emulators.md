@@ -125,11 +125,11 @@ nothing.
 
 A failure a test sets also changes what the part does, the way a real driver's fault does. Anything but ok counts, a
 degraded part too. With its head failed, the camera can't turn: every aim fails with a `PartFailedException` naming
-the head and the reason the test gave, one past its reach too, since the head is asked before the reach, and the
-camera stays where it was. With its camera module failed, a picture fails
-the same way, naming the module, while the head still turns; and a failed head alone still takes a picture. A failed
-thermal sensor fails a search for hotspots, and a failed speaker fails an utterance and keeps nothing as said, each
-naming itself.
+the head and the reason the test gave, and the second one beside it if the test gave that too. An aim past the reach
+fails the same, since the head is asked before the reach, and the camera stays where it was. With its camera module
+failed, a picture fails the same way, naming the module, while the head still turns; and a failed head alone
+still takes a picture. A failed thermal sensor fails a search for hotspots, and a failed speaker fails an
+utterance and keeps nothing as said, each naming itself.
 
 The presence sensor is the one that never fails a reading. A failed radar or heat sensor still reads, and the device
 service learns of it from the part's health, never from a fault the reading reports.
@@ -329,7 +329,7 @@ This is the place to look things up.
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
 | `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)`, and failed, an utterance fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
-| `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused; `FaultOf(part)`, the `PartFailedException` a real driver would throw for a part set anything but ok |
+| `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused; `FaultOf(part)`, the `PartFailedException` a real driver would throw for a part set anything but ok, with its reason and any second one beside it |
 | `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then, once `OpenAsync` connected, `ReadAllAsync` answers each input in the order sent, until the reader cancels or `Drop()` cuts it as lost; `HoldDown()` makes each open lost until `Restore()`, and `Attempts` counts the opens |
 | `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `Limits`, the drivers' `LightsLimits.Provisional` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
@@ -382,8 +382,9 @@ also holds that a test's list changed afterwards changes nothing, and the speake
 kept.
 
 For health, `PretendCameraTests` holds that a failure set for the head is answered while the camera module stays ok,
-and that the radar's health given to the camera is refused naming `health`. With only its module failed an aim still
-turns, and with only its head failed a picture is still taken. `PretendCameraSceneTests` holds the scene's light: a
+and that the radar's health given to the camera is refused naming `health`. A head set lost beside a lockout refuses an
+aim with both reasons. With only its module failed an aim still turns, and with only its head failed a picture is still
+taken. `PretendCameraSceneTests` holds the scene's light: a
 new camera can't judge it, a scene set is what a read answers and changes the next answer when set again, each read is
 counted, a read already cancelled isn't counted, and with only its head failed a read still answers.
 `PretendPresenceSensorTests`

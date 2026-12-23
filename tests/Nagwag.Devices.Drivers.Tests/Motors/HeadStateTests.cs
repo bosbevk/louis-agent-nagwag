@@ -63,8 +63,8 @@ public sealed class HeadStateTests
     }
 
     /// <summary>
-    /// A head that is lost says so to whoever asks for just that, whatever worse thing its health names. Only a stopped
-    /// one doesn't, since nothing waits for its position any more.
+    /// A head that is lost says so in its health, as the reason or beside a worse one, a stopped one too. The loop is
+    /// told the same but for a stopped head, since nothing waits for its position any more.
     /// </summary>
     [Test]
     public void ALostPosition_IsKnown_UnderAnyWorseFault()
@@ -81,7 +81,25 @@ public sealed class HeadStateTests
                 Assert.That(After(happening).IsPositionLost, Is.False, $"{happening.Method.Name} alone");
                 Assert.That(After(Lost, happening).IsPositionLost, Is.True, $"with {happening.Method.Name}");
             }
+
+            foreach (var happening in worse.Append(Stopped))
+            {
+                string name = happening.Method.Name;
+                var alone = After(happening).CheckPosition();
+                Assert.That(alone.Beside, Is.Null, $"beside {name} alone");
+                Assert.That(After(Lost, happening).CheckPosition(), Is.EqualTo(WithTheLoss(alone)), $"beside {name}");
+                Assert.That(After(Lost, happening, Settled).CheckPosition(), Is.EqualTo(alone), $"{name}, then found");
+            }
+
+            // A loss that is the reason itself is never said twice.
+            var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost);
+            Assert.That(After(Lost).CheckPosition(), Is.EqualTo(lost), "alone, in health");
+            Assert.That(After(PanTooWarm, Lost).CheckPosition(), Is.EqualTo(lost), "lost and too warm");
         });
+        return;
+
+        PartHealth WithTheLoss(PartHealth health) =>
+            new(health.Part, health.Condition, health.Reason, PartReason.PositionLost);
     }
 
     /// <summary>
@@ -169,16 +187,51 @@ public sealed class HeadStateTests
         });
 
     /// <summary>
+    /// The motors' supply is ok only once its switch has passed its check, and while the loop goes on reading. A stop
+    /// ends that for good, and a supply that failed keeps its own fault under one.
+    /// </summary>
+    [Test]
+    public void TheSupply_IsOkOnlyWhileItIsProvedAndWatched()
+    {
+        _state.Settle(Resting);
+        _state.FinishReads();
+        Assert.That(Supply(), Is.EqualTo(PartReason.NoResponse), "new");
+
+        _state.KeepProvenSupply();
+        Assert.That(Supply(), Is.Null, "proved");
+
+        _clock.Advance(HeadLimits.Provisional.SupplyOpenTime);
+        Assert.That(Supply(), Is.Null, "with no reads for the switch's time to open");
+        _clock.Advance(TimeSpan.FromTicks(1));
+        Assert.That(Supply(), Is.EqualTo(PartReason.NoResponse), "one tick later");
+
+        _state.FinishReads();
+        Assert.That(Supply(), Is.Null, "read again");
+
+        _state.MarkStopped();
+        Assert.That(Supply(), Is.EqualTo(PartReason.ProtectionLockout), "stopped");
+
+        _state = After(state => state.KeepProvenSupply(), FailedSupply, Stopped);
+        Assert.That(Supply(), Is.EqualTo(PartReason.HardwareFault), "failed, then stopped");
+        return;
+
+        PartReason? Supply() =>
+            _state.CheckHealth().Single(health => health.Part is DevicePart.ServoSupply).Reason;
+    }
+
+    /// <summary>
     /// An edge that couldn't be made is a fault of the supply and of the head, and nothing that mends the head's own
     /// faults ends it. A motor's failed call says nothing of the supply.
     /// </summary>
     [Test]
     public void AFailedEdge_TakesTheHeadAndTheSupplyDown()
     {
+        _state.KeepProvenSupply();
         FailedCall(_state);
         Assert.That(Reasons(), Is.EqualTo(new PartReason?[] { PartReason.HardwareFault, null }), "a failed call");
 
         SetUp();
+        _state.KeepProvenSupply();
         _state.Settle(Resting);
         Assert.That(Reasons(), Is.EqualTo(new PartReason?[] { null, null }), "nothing wrong");
 

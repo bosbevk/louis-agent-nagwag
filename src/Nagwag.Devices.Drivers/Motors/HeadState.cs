@@ -8,7 +8,7 @@ namespace Nagwag.Devices.Drivers.Motors;
 
 /// <summary>
 /// What the head's driver holds: where the head last stood still, what each motor's pulse does, and every reason it
-/// may not turn. Its health is the first of those reasons.
+/// may not turn. Its health is the first of those reasons, with a lost position beside a worse one.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
@@ -21,8 +21,8 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     // A program that died may have left a pulse running, so neither motor is off until a stop has said so.
     private PulsePair _pulses = PulsePair.Unknown;
 
-    // Why nobody knows where the head stands, each cause once: the first, and any later one of another motor.
-    private readonly List<HeadFault> _losses = [];
+    // It has no lock of its own, so it is only ever asked or told under the gate.
+    private readonly PositionLosses _losses = new(limits, clock);
 
     // What only a new start ends, each once and in the order it came.
     private readonly List<HeadFault> _failures = [];
@@ -32,7 +32,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     private bool _hasSettled;
     private bool _lockedOut;
     private bool _stopped;
-    private long? _lastPassAt;
+    private bool _isSupplyProven;
 
     /// <summary>Where the head last stood still, in whole degrees, and home until it first has.</summary>
     public AimAngles Aim
@@ -44,10 +44,22 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         }
     }
 
-    /// <summary>How the head's position is now, with the first reason held against it.</summary>
-    public PartHealth CheckPosition() => FirstFault is { } fault
-        ? new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, fault.Reason)
-        : PartHealth.Ok(DevicePart.HeadPosition);
+    /// <summary>
+    /// How the head's position is now, with the first reason held against it. A lost position is said beside a worse
+    /// one.
+    /// </summary>
+    public PartHealth CheckPosition()
+    {
+        lock (_gate)
+        {
+            if (FirstFault is not { } fault) return PartHealth.Ok(DevicePart.HeadPosition);
+
+            // The losses are asked and not the loop's own question, so a stopped head says its loss too.
+            bool isLossHidden = fault.Reason is not PartReason.PositionLost && _losses.All is not [];
+            return new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, fault.Reason,
+                isLossHidden ? PartReason.PositionLost : null);
+        }
+    }
 
     /// <summary>
     /// The first thing held against the head, as its health names it, or none when it may turn. What only a new start
@@ -62,7 +74,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
                 {
                     { _stopped: true } or { _lockedOut: true } => new HeadFault(PartReason.ProtectionLockout),
                     { _failures: [var failure, ..] } => failure,
-                    _ when Losses() is [var loss, ..] => loss,
+                    _ when _losses.All is [var loss, ..] => loss,
                     { _warmth.First: { } warmth } => warmth,
 
                     // Last, since a fault found on the way there says more.
@@ -83,7 +95,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
             lock (_gate)
             {
                 // A stop ends the reads, so an angle that doesn't come any more is no news either.
-                IReadOnlyList<HeadFault> losses = _stopped ? [] : Losses();
+                IReadOnlyList<HeadFault> losses = _stopped ? [] : _losses.All;
                 HeadFault[] lockout = _lockedOut ? [new HeadFault(PartReason.ProtectionLockout)] : [];
                 return [.. losses, .. lockout, .. _failures, .. _warmth.Faults];
             }
@@ -94,13 +106,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     public IReadOnlyList<PartHealth> CheckHealth()
     {
         lock (_gate)
-        {
-            var supply = _failures.Contains(SupplysFault)
-                ? new PartHealth(DevicePart.ServoSupply, PartCondition.Unavailable, PartReason.HardwareFault)
-                : PartHealth.Ok(DevicePart.ServoSupply);
-
-            return [CheckPosition(), supply];
-        }
+            return [CheckPosition(), CheckSupply()];
     }
 
     /// <summary>
@@ -113,6 +119,13 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
             KeepFailure(SupplysFault);
     }
 
+    /// <summary>Keeps that the switch in the motors' supply has passed its check.</summary>
+    public void KeepProvenSupply()
+    {
+        lock (_gate)
+            _isSupplyProven = true;
+    }
+
     /// <summary>
     /// Whether a motor that has a pulse may be given one that holds it where it stands. Fewer reasons forbid that than
     /// a turn, since letting go of a good motor for another's fault would only let the head sag.
@@ -122,20 +135,20 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         get
         {
             lock (_gate)
-                return !_stopped && Losses() is [] && _pulses.AreBothKnown;
+                return !_stopped && _losses.All is [] && _pulses.AreBothKnown;
         }
     }
 
     /// <summary>
     /// Why nobody knows where a head that still runs stands, whatever else is held against it, or none when somebody
-    /// does. Health may name something worse.
+    /// does. Health may name something worse first.
     /// </summary>
     public HeadFault? LostPosition
     {
         get
         {
             lock (_gate)
-                return _stopped ? null : Losses().FirstOrDefault();
+                return _stopped ? null : _losses.All.FirstOrDefault();
         }
     }
 
@@ -196,13 +209,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     public void LosePosition(params AimAxis[] atFault)
     {
         lock (_gate)
-        {
-            var added = atFault.Select(axis => new HeadFault(PartReason.PositionLost, axis)).Except(_losses).ToArray();
-
-            // Two at once is neither motor's own fault, and neither is a loss with no angle to blame.
-            if (added is [var one]) _losses.Add(one);
-            else if (_losses.Count == 0) _losses.Add(new HeadFault(PartReason.PositionLost));
-        }
+            _losses.Keep(atFault);
     }
 
     /// <summary>Keeps that this motor's pulse was read back as off.</summary>
@@ -250,11 +257,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     public void FinishReads()
     {
         lock (_gate)
-        {
-            // The motors had no power while the loop stood still, so a pass alone doesn't say where the head is.
-            if (HasStoodStill()) LosePosition();
-            _lastPassAt = clock.GetTimestamp();
-        }
+            _losses.FinishReads();
     }
 
     /// <summary>Marks the driver stopped, for good.</summary>
@@ -270,14 +273,23 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         if (!_failures.Contains(failure)) _failures.Add(failure);
     }
 
-    /// <summary>Every cause for which nobody knows where the head stands, under the gate, or none.</summary>
-    private IReadOnlyList<HeadFault> Losses() =>
-        _losses.Count == 0 && HasStoodStill() ? [new HeadFault(PartReason.PositionLost)] : _losses;
-
     /// <summary>
-    /// Whether the loop has read no angles for longer than the switch takes to open, under the gate. Before its first
-    /// pass there is nothing to judge.
+    /// How the motors' supply is now, under the gate: ok only once its switch has passed its check, and while the loop
+    /// goes on looking.
     /// </summary>
-    private bool HasStoodStill() =>
-        _lastPassAt is { } lastPassAt && clock.GetElapsedTime(lastPassAt) > limits.SupplyOpenTime;
+    private PartHealth CheckSupply()
+    {
+        PartReason? reason = this switch
+        {
+            _ when _failures.Contains(SupplysFault) => PartReason.HardwareFault,
+            { _stopped: true } => PartReason.ProtectionLockout,
+            { _isSupplyProven: false } => PartReason.NoResponse,
+            _ when _losses.HasStoodStill => PartReason.NoResponse,
+            _ => null
+        };
+
+        return reason is { } why
+            ? new PartHealth(DevicePart.ServoSupply, PartCondition.Unavailable, why)
+            : PartHealth.Ok(DevicePart.ServoSupply);
+    }
 }

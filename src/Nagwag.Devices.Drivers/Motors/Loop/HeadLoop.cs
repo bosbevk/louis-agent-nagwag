@@ -131,6 +131,7 @@ internal sealed class HeadLoop
 
         // Before any read, so an angle is read only after a look that says whether its wire has power.
         if (!_supply.TryLook(_clock.GetTimestamp())) LetGoForTheSupply();
+        if (_supply.HasPassed) _state.KeepProvenSupply();
 
         // Before the reads, since power that comes back while they last must find no pulse on.
         if (_supply.IsPowerGone) LoseThePosition();

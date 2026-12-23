@@ -31,6 +31,9 @@ internal sealed class SupplyProof(
     /// </summary>
     public StartCheck Check => _check;
 
+    /// <summary>Whether the switch has passed its check at this start, whatever it did since.</summary>
+    public bool HasPassed => _stage is Stage.Passed;
+
     /// <summary>Whether the pass must make no edge, since the switch is being watched to open.</summary>
     public bool HoldsEdgesBack => _stage is Stage.Opening;
 

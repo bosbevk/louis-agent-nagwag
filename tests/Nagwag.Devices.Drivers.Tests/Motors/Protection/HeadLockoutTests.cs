@@ -113,7 +113,8 @@ public sealed class HeadLockoutTests
 
     /// <summary>
     /// A motor that still holds a locked-out head is let go in the pass that loses the position, whether its angle
-    /// can't be read or its power is gone. Health goes on saying the lockout, which only a new driver ends.
+    /// can't be read or its power is gone. Health and a refused aim go on saying the lockout, which only a new driver
+    /// ends, and say the loss beside it for as long as it lasts.
     /// </summary>
     [Test]
     public async Task ALockedOutHead_ThatIsLost_IsLetGoAllTheSame([Values] bool losesItsPower)
@@ -129,7 +130,24 @@ public sealed class HeadLockoutTests
         await rig.PassAsync(1);
 
         Assert.That(rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)), "in the pass that lost it");
-        Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout));
+        await AssertLockedOutAsync(PartReason.PositionLost, "while it is lost");
+
+        rig.Switch.Mend();
+        rig.Tilt.Mend();
+        await rig.PassAsync(HeadRig.PassesFromPowerToSteady + HeadRig.PassesToTheBound);
+        await AssertLockedOutAsync(null, "once it stands steady again");
+        return;
+
+        async Task AssertLockedOutAsync(PartReason? beside, string when)
+        {
+            var lockedOut = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable,
+                PartReason.ProtectionLockout, beside);
+            var health = await rig.Driver.CheckHealthAsync(CancellationToken.None);
+            Assert.That(health.Single(part => part.Part is DevicePart.HeadPosition), Is.EqualTo(lockedOut), when);
+
+            var refused = Assert.ThrowsAsync<PartFailedException>(() => rig.AimAsync(0, 0));
+            Assert.That((refused.Reason, refused.Beside), Is.EqualTo((PartReason.ProtectionLockout, beside)), when);
+        }
     }
 
     /// <summary>

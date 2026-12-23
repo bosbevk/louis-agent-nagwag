@@ -595,11 +595,11 @@ A sensor that isn't working gives no reading at all, even when its driver still 
 `PresenceEvidence`, the one filter the controller's sampler reads presence through too, in part 16. It asks the
 health register of part 12 how far each sensor can be trusted twice, once just before the read and once just after,
 and keeps a half only when its sensor was trusted both times. A half it doesn't keep is empty. When its sensor is
-down after the read, `leftOut` names it as the register holds it: the part, its condition and the code of why, by
-their wire names, such as `radar`, `unavailable` and `no_response`. So a radar marked down that still reads "someone
-at 2 metres" is left out, and the heat sensor's half comes back on its own. This matters because a failed sensor's
-"nobody there" looks just like a working one's. With both sensors down, the gate of part 18 refuses the call before
-it gets here.
+down after the read, `leftOut` names it as the register holds it: the part, its condition and the code of why, with a
+second one beside it if there is one, by their wire names, such as `radar`, `unavailable` and `no_response`. So a
+radar marked down that still reads "someone at 2 metres" is left out, and the heat sensor's half comes back on its own.
+This matters because a failed sensor's "nobody there" looks just like a working one's. With both sensors down, the gate
+of part 18 refuses the call before it gets here.
 
 A sensor can also be ok by its last health and still not be trusted, when its health check can't see it now, as part
 12 tells. Its last ok is old news, and a sensor nobody can check might say "nobody there" for any reason. So a sensor
@@ -722,10 +722,10 @@ part says nothing of the hardware. Its parts are shown as unseen, in the reply's
 `Monitoring` list as `health_check_failed`, and the other drivers are still answered. Because the register knows each
 driver's parts, even a driver that fails its very first check, before it ever answered, still names them. When it
 answers again, only its own parts are seen again, so another driver still failing stays shown. A
-`PartFailedException` from a check is the driver's answer for that part alone: the part is marked down with its code,
-as a call's fault is, and is seen, while the driver's other parts keep their last health and are shown unseen, since
-the check said nothing of them, until a whole answer sees them again. A one-part driver's fault is a whole answer, so
-it leaves nothing unseen. A fault the check names for a part that isn't the driver's own is a
+`PartFailedException` from a check is the driver's answer for that part alone: the part is marked down with its code and
+any second one, as a call's fault is, and is seen, while the driver's other parts keep their last health and are shown
+unseen, since the check said nothing of them, until a whole answer sees them again. A one-part driver's fault is a whole
+answer, so it leaves nothing unseen. A fault the check names for a part that isn't the driver's own is a
 wrong answer: it marks no part down, its parts stay or become unseen, and a warning says which part it named, once,
 as they become unseen. A driver's own cancellation, such as its timeout, is a failure like any other. Only the
 caller's own cancellation goes back to the caller, and leaves nothing unseen.
@@ -757,10 +757,11 @@ then it waits. So a radar that fails beside a heat sensor that works leaves the 
 
 The other half is `PartCalls`, the one way a call is meant to reach a driver. It runs a driver's call for the parts
 the call concerns. When the driver throws a `PartFailedException` for one of them, the register marks that part
-unavailable at once, with the reason code the exception carries, and the caller still gets the same exception. The
-register logs the mark-down, and only when it changed the part, once, as a warning naming the part and the code, with
-the driver's own words, if it gave any, cleaned onto one line by `DiagnosticText`. Of long words it keeps the last
-200 letters, since a program such as the camera's says why it failed at the end, after its start-up lines. So a
+unavailable at once, with the reason code the exception carries and the second one beside it, if any, and the caller
+still gets the same exception. So a head that is locked out and lost is kept as both. The register logs the mark-down,
+and only when it changed the part, once, as a warning naming the part and the first code, with the driver's own words, if
+it gave any, cleaned onto one line by `DiagnosticText`. Of long words it keeps the last 200 letters, since a program such
+as the camera's says why it failed at the end, after its start-up lines. So a
 mark-down reads the same in the log whether a call or a health check found it. So a radar that fails at every
 sample is logged once, not twice a second. A cancellation, an argument the driver refused, or any other error marks
 nothing down, since none of them says the hardware failed.
@@ -890,9 +891,10 @@ runs as pretend, the list the resource was made with: empty for a composition wi
 a device put together by hand, which is given no composition and so names none, whatever it runs. That's the
 contract's `HealthReply`, and the resource writes it as one JSON text, `application/json`, with the MCP SDK's own
 JSON settings, so every state, part, condition and code is written by its wire name, such as `camera_module`,
-`not_fitted`, `camera_operation_failed` and `presence_sampling_failed`. A read only reports what the
-register holds. It asks no driver, so reading the health never reaches the hardware. The read gate lets it through in
-every state, Fault above all, as part 18 tells.
+`not_fitted`, `camera_operation_failed` and `presence_sampling_failed`. When a part's `reason`
+would hide a second one, that one is in its `beside`. A read only reports what the register holds. It asks no driver, so
+reading the health never reaches the hardware. The read gate lets it through in every state, Fault above all, as part 18
+tells.
 
 When the infrared lights are fitted, their latest reading has an address of its own, `nagwag://infrared`, listed under
 `infrared` with the title `infrared.reading`. `LightsResource` serves it from the driver's memory: `ReadLatest` gives
@@ -2158,9 +2160,12 @@ module a failed check left unseen stays unseen through the head's fault, and a w
 speaker's fault, its driver's only part, leaves nothing unseen and logs only the mark-down. An older check's head fault
 after a newer answer changes nothing. And a fault for the speaker from the camera's check changes no part: after a
 failed check the camera's parts stay unseen, after an answer they become unseen, and over three checks one warning names
-the speaker. `HealthResourceTests`, in `Health/Reporting/`, reads the health through a real client and server joined in
-memory. The server lists it at `nagwag://health` under `health`, as JSON. A read answers one JSON text of the state, the
-readiness, and every part in the inventory's order by its wire name, an ok camera module with no reason, a thermal
+the speaker. `HealthRegisterBesideTests` holds that a head's fault with a lost position beside a lockout is reported
+with both, from a failed call and from a health check that throws it.
+
+`HealthResourceTests`, in `Health/Reporting/`, reads the health through a real client and server joined in memory. The
+server lists it at `nagwag://health` under `health`, as JSON. A read answers one JSON text of the state, the readiness,
+and every part in the inventory's order by its wire name, an ok camera module with no reason, a thermal
 sensor not fitted, `not_fitted`, and microphones not monitored, `no_driver`, among them, and no held work. Held work is
 read with its state and its code, `controller_work_failed`. The pretend parts it was made with are read as given, each
 by its wire name, an empty list is written as `[]`, never left out, and the readiness and every part read the same

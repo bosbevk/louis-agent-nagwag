@@ -129,6 +129,22 @@ public sealed class EyeHealthReaderTests
         Assert.That(await DescribeAsync(Whole), Is.EqualTo(WholeSaid));
 
     /// <summary>
+    /// A reason that stands beside a part's first is read with it. The whole health above says none, and is read all
+    /// the same.
+    /// </summary>
+    [Test]
+    public async Task ASecondReason_IsReadBesideTheFirst()
+    {
+        var health = Whole.Replace("\"bad_readings\"", "\"bad_readings\",\"beside\":\"position_lost\"");
+
+        var read = await EyeHealthReader.ReadAsync(Task.FromResult(health));
+
+        var both = new PartHealth(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings,
+            PartReason.PositionLost);
+        Assert.That(read.Health?.Parts, Is.EqualTo(new[] { both }));
+    }
+
+    /// <summary>
     /// A health with one thing missing, or with one word the contract doesn't have, isn't guessed at: it is read whole
     /// or not at all.
     /// </summary>
@@ -138,6 +154,7 @@ public sealed class EyeHealthReaderTests
     [TestCase(",\"reason\":\"bad_readings\"", "", TestName = "Unread_NoReason")]
     [TestCase("\"bad_readings\"", "null", TestName = "Unread_ANullReason")]
     [TestCase("\"bad_readings\"", "\"tired\"", TestName = "Unread_AnUnknownReason")]
+    [TestCase("\"bad_readings\"", "\"bad_readings\",\"beside\":\"tired\"", TestName = "Unread_AnUnknownSecondReason")]
     [TestCase("\"heldWork\":null,", "", TestName = "Unread_NoWordOnHeldWork")]
     [TestCase(",\"pretendParts\":[\"speaker\"]", "", TestName = "Unread_NoListOfPretendParts")]
     [TestCase("[\"speaker\"]", "null", TestName = "Unread_ANullList")]

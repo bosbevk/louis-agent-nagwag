@@ -154,11 +154,13 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     }
 
     /// <summary>
-    /// Refuses an aim with the first reason the head may not turn, and only then as past its reach.
+    /// Refuses an aim with all that health says against the head, and only then as past its reach.
     /// </summary>
     private void ThrowIfRefused(AimAngles aim)
     {
-        if (State.CheckPosition().Reason is { } reason) throw Failure(reason);
+        var position = State.CheckPosition();
+        if (position.Reason is { } reason)
+            throw new PartFailedException(position.Part, reason, beside: position.Beside);
         if (!Reach.Allows(aim)) throw new ArgumentOutOfRangeException(nameof(aim), aim, null);
     }
 

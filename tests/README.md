@@ -14,7 +14,8 @@ readiness travels as `waiting`, `ready` or `lost`, and those three are all there
 `camera_operation_failed` or `controller_work_failed`, the only two. A way of watching that fails travels as
 `presence_sampling_failed` or `health_check_failed`, the only two, and its fault refuses a kind or a part that isn't
 a code. Each of a part's twelve reasons has its owner written out, the register's five and a driver's seven, and a
-driver's fault refuses a reason that isn't its own, or a part that isn't one. It also holds the contract's
+driver's fault refuses a reason that isn't its own, or a part that isn't one. A health and a fault each keep a second
+reason beside the first, and refuse one that can't stand there. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
 endless. An aim's reach brings an aim outside it to the nearest one it allows, each axis to its own range's end, and
@@ -168,7 +169,8 @@ is reported beside the parts' last health, which stays as it was, each part it c
 them again. Asked about one need, the
 register says presence is met while either sensor is ok, and unmet with both down, naming each with its own reason;
 a part degraded, not checked yet, not fitted or not monitored never meets a need. A mark-down answers whether it
-changed the part. `PartCallsTests` holds that a fault for the call's part marks it down at once with its code and
+changed the part. `HealthRegisterBesideTests` holds that a fault with a second reason is reported with both, from a call
+and from a health check. `PartCallsTests` holds that a fault for the call's part marks it down at once with its code and
 still reaches the caller, that the mark-down is logged once, the driver's words cleaned onto one line, that a
 cancellation or a refused argument marks nothing, through `RecordingLogger` as the register's own log, since the
 register logs what it marks down, and that a fault named for another part marks and logs nothing and reaches the
@@ -621,8 +623,9 @@ tested. `Faults/` holds the count of faults inside a window, which the heat sens
 Its `Motors/` and `Adc/` tests hold what the head's driver stands on: that the head's limits and each axis's calibration
 hold together or are refused, which volts mean an angle, and that a voltage read always ends in time, with no second one
 started beside one that hangs. They also hold the parts of that driver that only think: when the head is steady and where,
-at which reading a motor may be held, which reason against a turn comes first, which faults it holds at once and in what
-order, and what any two pulses say together: both off, both known, or either one driving.
+at which reading a motor may be held, which reason against a turn comes first and when a lost position is said beside it,
+when the motors' supply is ok, which faults it holds at once and in what order, and what any two pulses say together:
+both off, both known, or either one driving.
 
 `HeadDriverTests` runs the driver itself over two pretend motors: both let go at the start and at the stop, whatever hangs
 or fails. `HeadPositionTests` holds that the driver knows where the head stands only from steady readings, and that while it

@@ -367,7 +367,8 @@ has a price, and that the launch profile sets the environment alone. `BenchCompo
 blank key counts as none, that it is looked for in the profile the settings choose, and that the health is read from the
 address the framework calls the Eye's tools at. `EyeHealthReaderTests` holds the opening line for each kind of answer:
 what is pretend, what isn't ok, what the Eye can't see, an answer that isn't a whole health, and one that carries free
-text with control characters.
+text with control characters. It also holds that a second reason beside the first is read, and that one it doesn't know
+makes the answer unread.
 
 `AskBeforeActingTests` holds that the three reads and the clock run and that anything else asks, whatever the Eye says of
 it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another state, an

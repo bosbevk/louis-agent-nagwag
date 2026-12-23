@@ -297,16 +297,17 @@ internal sealed class HeadRig : IAsyncDisposable
     }
 
     /// <summary>
-    /// Holds that health answers the head and the motors' supply, both ok, or both held down by this reason.
+    /// Holds that health answers the head and the motors' supply, both ok, or both held down by this reason, with this
+    /// one beside it for the head alone.
     /// </summary>
-    public async Task AssertHeadAndSupplyAsync(PartReason? reason, string when)
+    public async Task AssertHeadAndSupplyAsync(PartReason? reason, string when, PartReason? beside = null)
     {
-        PartHealth[] both = [HealthOf(DevicePart.HeadPosition), HealthOf(DevicePart.ServoSupply)];
+        PartHealth[] both = [HealthOf(DevicePart.HeadPosition, beside), HealthOf(DevicePart.ServoSupply)];
         Assert.That(await Driver.CheckHealthAsync(CancellationToken.None), Is.EqualTo(both), when);
         return;
 
-        PartHealth HealthOf(DevicePart part) =>
-            reason is { } held ? new PartHealth(part, PartCondition.Unavailable, held) : PartHealth.Ok(part);
+        PartHealth HealthOf(DevicePart part, PartReason? second = null) =>
+            reason is { } held ? new PartHealth(part, PartCondition.Unavailable, held, second) : PartHealth.Ok(part);
     }
 
     /// <summary>

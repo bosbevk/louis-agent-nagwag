@@ -33,13 +33,21 @@ public sealed class SupplyCheckTests
 
     /// <summary>
     /// With nothing left running the head comes up in 1.1 seconds, both motors told to stop once. One pass earlier it
-    /// isn't ready.
+    /// isn't ready. While the switch is still watched to open, power that is there doesn't make the supply ok yet.
     /// </summary>
     [Test]
     public async Task ACleanStart_Qualifies()
     {
         var start = _rig.Driver.QualifyAsync(CancellationToken.None);
-        await _rig.PassUntilReadingsCountAsync();
+        await _rig.FirstPassAsync();
+
+        // The second pass sees the power, and makes no edge, so that the switch must open.
+        await _rig.PassAsync(1);
+        Assert.That((_rig.Switch.IsPowerOn(), _rig.Switch.Edges), Is.EqualTo((true, 1)), "watched to open");
+        var supply = _rig.Driver.State.CheckHealth().Single(health => health.Part is DevicePart.ServoSupply);
+        Assert.That(supply.Reason, Is.EqualTo(PartReason.NoResponse), "watched to open");
+
+        await _rig.PassAsync(HeadRig.PassesUntilReadingsCount - 1);
         await _rig.PassAsync(HeadRig.PassesToSettle - 1);
         await HeadRig.StaysOpenAsync(start, "one pass early");
 
@@ -246,7 +254,8 @@ public sealed class SupplyCheckTests
 
     /// <summary>
     /// A pulse that a dead program left on and that can't be stopped keeps the switch open: no edge is ever made, so
-    /// the motor never moves. That is the motor's fault and not the supply's. One that can be stopped is no fault.
+    /// the motor never moves. That is the motor's fault, and nobody knows of the supply. One that can be stopped is no
+    /// fault.
     /// </summary>
     [Test]
     public async Task AChannelLeftOnThatCantBeDisabled_StartsNoEdge_AndQualifyingFails([Values] bool canBeStopped)
@@ -274,7 +283,7 @@ public sealed class SupplyCheckTests
                 Is.EqualTo(new[]
                 {
                     new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault),
-                    PartHealth.Ok(DevicePart.ServoSupply)
+                    new PartHealth(DevicePart.ServoSupply, PartCondition.Unavailable, PartReason.NoResponse)
                 }), when);
             Assert.That(_rig.Switch.Edges, Is.Zero, when);
             Assert.That(_rig.Pan.Degrees, Is.EqualTo(7), when);
