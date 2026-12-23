@@ -374,7 +374,7 @@ This is the place to look things up.
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one and a reason that isn't a driver's |
 | `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, and `IsDrivers(reason)`, which is no for a number that is no reason |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts` |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts`; and `Address`, `nagwag://health`, the one address every device serves it at |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |

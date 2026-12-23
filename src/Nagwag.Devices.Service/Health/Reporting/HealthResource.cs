@@ -4,6 +4,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.State;
 
@@ -19,7 +20,7 @@ public sealed class HealthResource(
     IReadOnlyList<DevicePart> pretendParts) : McpServerResource
 {
     /// <summary>The one address the device's health is read at.</summary>
-    public const string Address = "nagwag://health";
+    public const string Address = HealthReply.Address;
 
     /// <summary>What the health is written as.</summary>
     public const string MimeType = "application/json";
