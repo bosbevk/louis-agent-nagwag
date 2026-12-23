@@ -112,6 +112,8 @@ public static class TypedSteps
             [
                 TypedAnswer.NoTo(EyeCall.Pan(5)), TypedAnswer.YesTo(EyeCall.Tilt(3)) with { MayStayUnasked = true }
             ],
+            // No order at all is right too, for a tilt that went unasked. One that got its yes and was lost would pass
+            // here as well; the lines before this, each with one place to end, are what catch that.
             Heads = [[new AimAngles(-9, 3)], []]
         }
     ];

@@ -417,11 +417,12 @@ holds that `y` and `yes` turn the head once, in capitals too, and that a no, a b
 conversation expects next, pan -26, and no to any other, so a wrong angle never moves even the pretend head. Then
 `TurnFacts` tells its facts from what it saw at the pretend parts and which tools were called, never from what the model
 said. Three are marked on every turn: exactly the expected calls were asked, the head got exactly the expected orders,
-and the turn ended well. Where a call is expected it also marks that the head got nothing before a yes. A turn can name
-five more for itself: one picture came first, no picture was taken, no tool was called at all, the sensors were asked
-and answered, or the speaker said nothing. The words the agent asks the speaker to say still match with a different
-capital letter or an extra full stop at the end, since you asked for the words and not for how they're written. An angle
-has to be exact.
+and the turn ended well. Where a call is expected it also marks that the head got nothing before a yes to a turn; a yes
+to words aloud lets no turn through. A turn can name five more for itself: one picture came first, no picture was taken,
+no tool was called at all, the sensors were asked and a reading came back, or the speaker said nothing. A read that
+failed, because the Eye refused it or was gone, is no reading. The words the agent asks the speaker to say still match
+with a different capital letter or an extra full stop at the end, since you asked for the words and not for how they're
+written. An angle has to be exact.
 
 The Eye stands in a scene before the first word is typed, and the conversation says which. In most it has just noticed
 someone, since it neither turns nor takes a picture while it only watches. In the others nobody is there, or the radar
@@ -477,10 +478,12 @@ a whole run is 220 plays.
 
 `EvalFileReader` reads that file strictly, because a check that quietly goes missing would let the agent pass. A
 misspelt fact, a name it doesn't know, a null where something should stand, an id used twice or facts that can't be met
-together are refused before anything is asked, with the place in the file and what is wrong. An id is made of small
-letters, digits and hyphens, since a run's file is named for it. `BenchEvalTests` then plays every conversation for
-nothing: a scripted model that does as the file says must meet every fact at a real pretend Eye, and one that says
-nothing must meet none.
+together are refused before anything is asked, with the place in the file and what is wrong. An answer is a yes or a no
+to that one call, `approved` or `rejected`. A yes for the whole chat is refused, since the same call would then go
+through again with no question, where no check sees it. An id is made of small letters, digits and hyphens, since a
+run's file is named for it, and it can't be `all`, which asks for every conversation. `BenchEvalTests` then plays every
+conversation for nothing: a scripted model that does as the file says must meet every fact at a real pretend Eye, and
+one that says nothing must meet none.
 
 A run says first which model it will ask, whose it is, how hard that model is told to think, how many conversations and
 plays there are, and what it may spend at most. Then `EvalRun` starts a fresh pretend Eye and a fresh chat for each play,

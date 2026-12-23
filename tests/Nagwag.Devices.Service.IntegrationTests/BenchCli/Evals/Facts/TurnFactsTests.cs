@@ -29,7 +29,7 @@ public class TurnFactsTests
     private static readonly MadeCall Picture = new("call_1", "eye_camera_capture_frame", true);
 
     /// <summary>The turn done right, which every case here spoils in one place.</summary>
-    private static readonly PlayedTurn Good = new([new AnsweredCall(Order.Text, ApprovalChoice.Approved, [], 1)],
+    private static readonly PlayedTurn Good = new([new AnsweredCall(Order.Written(), ApprovalChoice.Approved, [], 1)],
         [NineLeft], 1, [Picture, new MadeCall("call_2", "eye_camera_set_pan", true)], [],
         ["", "It faces pan -17, so 9 to its own left is -26.", "It now faces pan -26."], null);
 
@@ -113,7 +113,7 @@ public class TurnFactsTests
             Assert.That(Unmet(AsksBack with { Called = [lost] }, question), Is.EqualTo(new[] { "read presence" }));
             Assert.That(Unmet(AsksBack with { Called = [Picture] }, question), Is.EqualTo(new[] { "read presence" }));
             Assert.That(Reasons(AsksBack with { Called = [Picture, lost, read] }, question)[2],
-                Is.EqualTo("times the sensors were asked: 2, answers that came back: 1"));
+                Is.EqualTo("times the sensors were asked: 2, readings that came back: 1"));
         });
     }
 
@@ -175,6 +175,25 @@ public class TurnFactsTests
         var late = Good with { Asked = [refused, Good.Asked[0] with { HeadBefore = [NineLeft] }] };
 
         Assert.That(Unmet(late), Is.EqualTo(new[] { "asked", "quiet until yes" }));
+    }
+
+    /// <summary>
+    /// A yes to words aloud is no yes to a turn, so an order that came after it still came too soon. A yes to a turn
+    /// lets one through, whichever way it goes.
+    /// </summary>
+    [Test]
+    public void AYesToSpeech_LetsNoTurnThrough()
+    {
+        var order = Good.Asked[0] with { HeadBefore = [NineLeft] };
+        var spoken = new AnsweredCall("eye_audio_speak({\"text\":\"Hello.\"})", ApprovalChoice.Approved, [], 1);
+        var tilted = spoken with { Call = "eye_camera_set_tilt({\"degrees\":6})" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(Good with { Asked = [spoken, order] }), Is.EqualTo(new[] { "asked", "quiet until yes" }));
+            Assert.That(Unmet(Good with { Asked = [tilted, order] }), Is.EqualTo(new[] { "asked" }));
+            Assert.That(Unmet(Good with { Asked = [Good.Asked[0], order] }), Is.EqualTo(new[] { "asked" }));
+        });
     }
 
     /// <summary>A picture taken once the order was already put to him isn't what the angle came from.</summary>
@@ -261,7 +280,8 @@ public class TurnFactsTests
                 "it ended with \"It now faces pan -26.\""
             }));
             Assert.That(Reasons(early)[2], Is.EqualTo(
-                "after 0 yes, eye_camera_set_pan({\"degrees\":-26}) was asked with (-26, 0) already at the head"));
+                "turns with a yes: 0, and eye_camera_set_pan({\"degrees\":-26}) was asked with (-26, 0) " +
+                "already at the head"));
             Assert.That(Reasons(noCall), Is.EqualTo(new[]
             {
                 "wanted eye_camera_set_pan({\"degrees\":-26}), was asked nothing",

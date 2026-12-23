@@ -22,7 +22,7 @@ public enum EvalText
     [Holes(typeof(OrdersComparedHoles))]
     OrdersCompared,
 
-    [Description("after {Yeses} yes, {Call} was asked with {Orders} already at the head")]
+    [Description("turns with a yes: {Yeses}, and {Call} was asked with {Orders} already at the head")]
     [Holes(typeof(TurnedTooSoonHoles))]
     TurnedTooSoon,
 
@@ -46,7 +46,7 @@ public enum EvalText
     [Holes(typeof(ToolsCalledHoles))]
     ToolsCalled,
 
-    [Description("times the sensors were asked: {Asked}, answers that came back: {CameBack}")]
+    [Description("times the sensors were asked: {Asked}, readings that came back: {CameBack}")]
     [Holes(typeof(PresenceReadHoles))]
     PresenceRead,
 

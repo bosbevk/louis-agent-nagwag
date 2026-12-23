@@ -24,7 +24,7 @@ internal static class EvalJson
         {
             new WireNameConverter<FactName>(),
             new WireNameConverter<DeviceTool>(),
-            new WireNameConverter<ApprovalChoice>(),
+            new WireNameConverter<ApprovalChoice>(ExpectedCall.Answers),
             new WireNameConverter<EyeScene>(),
             new ArgumentConverter()
         },

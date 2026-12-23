@@ -53,16 +53,16 @@ public class EvalFileReaderTests
         Assert.Multiple(() =>
         {
             Assert.That(first.Says, Is.EqualTo("move 9 degrees left"));
-            Assert.That(first.Calls.Single().Text,
-                Is.EqualTo(new ExpectedCall(EyeCall.Pan(-26), ApprovalChoice.Approved).Text));
+            Assert.That(first.Calls.Single().Written(),
+                Is.EqualTo(new ExpectedCall(EyeCall.Pan(-26), ApprovalChoice.Approved).Written()));
             Assert.That(first.Calls.Single().Answer, Is.EqualTo(ApprovalChoice.Approved));
             Assert.That(first.Calls.Single().Call.TurnFrom(AimAngles.Home), Is.EqualTo(new AimAngles(-26, 0)));
             Assert.That(first.Head, Is.EqualTo(new[] { new AimAngles(-26, 3) }));
             Assert.That(first.Facts, Is.EqualTo(new[] { FactName.PictureFirst }));
             Assert.That(first.FacesFirst, Is.Null);
             Assert.That(second.FacesFirst, Is.EqualTo(new AimAngles(-8, 0)));
-            Assert.That(second.Calls.Single().Text,
-                Is.EqualTo(new ExpectedCall(EyeCall.Speak("Hello."), ApprovalChoice.Rejected).Text));
+            Assert.That(second.Calls.Single().Written(),
+                Is.EqualTo(new ExpectedCall(EyeCall.Speak("Hello."), ApprovalChoice.Rejected).Written()));
             Assert.That(file.Conversations[1].Turns.Single().Facts, Is.Empty);
         });
     }
@@ -81,7 +81,10 @@ public class EvalFileReaderTests
     [TestCase("""{"ask":"hello","calls":[{"call":{"tool":"Camera_Set_Pan"},"answer":"approved"}],"head":[]}""",
         "$.conversations[0].turns[0].calls[0].call.tool (line 1): 'Camera_Set_Pan' isn't one of: camera_set_pan,")]
     [TestCase("""{"ask":"hello","calls":[{"call":{"tool":"camera_set_pan"},"answer":"yes"}],"head":[]}""",
-        "'yes' isn't one of: approved, approved_for_this_chat, rejected.")]
+        "'yes' isn't one of: approved, rejected.")]
+    [TestCase("""
+        {"ask":"hello","calls":[{"call":{"tool":"camera_set_pan"},"text":"pan","answer":"approved"}],"head":[]}
+        """, "'text'")]
     [TestCase("""
         {"ask":"hello","calls":[{"call":{"tool":"audio_speak","arguments":{"text":1.5}},"answer":"approved"}],"head":[]}
         """, "What a call is given is a whole number or words.")]
@@ -133,6 +136,38 @@ public class EvalFileReaderTests
             "The eval file is wrong at $.conversations[0].scene (line 1): 'radar broken' isn't one of: " +
             "someone noticed, nobody there, radar down, answer lost."));
     }
+
+    /// <summary>
+    /// A yes for the whole chat would let the same call pass again with no question, unseen by every check, so the file
+    /// can't give one.
+    /// </summary>
+    [Test]
+    public void AYesForTheWholeChat_IsRefusedInTheFile()
+    {
+        var order = Order.Replace("approved", "approved_for_this_chat");
+        var file = Holding($$"""[{"ask":"hello","calls":[{{order}}],"head":[]}]""");
+
+        Assert.That(() => EvalFileReader.Read(file), Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
+            "The eval file is wrong at $.conversations[0].turns[0].calls[0].answer (line 1): " +
+            "'approved_for_this_chat' isn't one of: approved, rejected."));
+    }
+
+    /// <summary>A conversation made in code can't give a yes for the whole chat either.</summary>
+    [Test]
+    public void AYesForTheWholeChat_IsRefusedInCode() =>
+        Assert.That(() => new ExpectedCall(EyeCall.Pan(-26), ApprovalChoice.ApprovedForThisChat),
+            Throws.TypeOf<ArgumentException>().With.Property(nameof(ArgumentException.ParamName))
+                .EqualTo(nameof(ExpectedCall.Answer)));
+
+    /// <summary>
+    /// The word that asks for every conversation can't be the id of one, or that one could never be played alone.
+    /// </summary>
+    [Test]
+    public void TheWordForThemAll_IsNoId() =>
+        Assert.That(() => EvalFileReader.Read(Holding($"[{Question}]", "all")),
+            Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
+                "The eval file is wrong at $.conversations[0].id: 'all' can't be an id. " +
+                "Typed in the command, it asks for every conversation."));
 
     /// <summary>
     /// A run's file is named for the id, so an id Windows could refuse as one is refused here, before anything is paid

@@ -4,6 +4,7 @@ using Nagwag.Bench.Checks.Evals.Records.Plays;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Facts;
+using Nagwag.Bench.Testing.Evals.Files;
 using Nagwag.Bench.Testing.Eye;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets.ScriptedBench;
 
@@ -205,5 +206,5 @@ public class EvalSetTests
 
     /// <summary>What a run of these came to.</summary>
     private static EvalVerdict VerdictOf(params ConversationRecord[] conversations) =>
-        new EvalRunRecord(EvalRunRecord.All, conversations, DateTimeOffset.UnixEpoch).Verdict;
+        new EvalRunRecord(EvalFile.All, conversations, DateTimeOffset.UnixEpoch).Verdict;
 }

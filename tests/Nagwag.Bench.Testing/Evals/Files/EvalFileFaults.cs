@@ -53,6 +53,8 @@ internal static class EvalFileFaults
             yield return new FaultOfMeaningHoles(place, MessageText.Format(EvalFileText.NotAnId, unsafeId));
         }
 
+        if (id == EvalFile.All) yield return At(place, EvalFileText.IdMeansAll);
+
         if (used.Add(id)) yield break;
         var twice = new IdUsedTwiceHoles(id);
         yield return new FaultOfMeaningHoles(place, MessageText.Format(EvalFileText.IdUsedTwice, twice));

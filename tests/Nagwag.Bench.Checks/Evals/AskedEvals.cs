@@ -34,7 +34,7 @@ public sealed record AskedEvals(IReadOnlyList<EvalConversation> Conversations, s
 
         return args switch
         {
-            [Evals, EvalRunRecord.All] => new AskedEvals(file.Conversations),
+            [Evals, EvalFile.All] => new AskedEvals(file.Conversations),
             [Evals, var id] when file.Find(id) is { } conversation => new AskedEvals([conversation]),
             [Evals, var id] => new AskedEvals([], TellUnknown(id, file)),
             _ => new AskedEvals([], TellHowToRun(file))

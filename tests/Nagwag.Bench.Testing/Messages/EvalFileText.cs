@@ -32,6 +32,9 @@ public enum EvalFileText
     [Holes(typeof(NotAnIdHoles))]
     NotAnId,
 
+    [Description("'all' can't be an id. Typed in the command, it asks for every conversation.")]
+    IdMeansAll,
+
     [Description("The id '{Id}' is used twice.")]
     [Holes(typeof(IdUsedTwiceHoles))]
     IdUsedTwice,

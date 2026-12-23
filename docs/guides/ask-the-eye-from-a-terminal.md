@@ -278,7 +278,9 @@ many did, and that it cost at least the amount shown.
 The whole run, with the model's own words, is kept as a file in `logs/evals/`, named for when it started, in UTC.
 
 The first run of `move-9-degrees-left`, on 23 December 2026 with Claude Haiku 5.5, met every fact in 10 of 10 plays and
-cost R0.06. That is one order, ten times, on a pretend Eye. It says nothing about other orders, a longer chat or the Eye on the bench.
+cost R0.06. The same day `evals all` met every fact in 220 of 220 plays of the twenty conversations, in 480 requests,
+for $0.051, which was R0.92. Every Eye in them was pretend, so neither run says anything about the Eye on the bench, or
+about orders that aren't among those twenty.
 
 ## Type 25 lines into the real program
 
@@ -291,10 +293,11 @@ dotnet build tests/Nagwag.Bench.Checks -nodeReuse:false
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- typed
 ```
 
-A run costs about R0.12, which is an estimate. It has no spending limit of its own. What bounds it is the 25 lines and
-two minutes for each: a line that takes longer ends the run, and so does your Ctrl+C. It only runs on a pretend Eye,
-which it starts itself. It checks the Eye before the command line is started, and a second time once the chat is open,
-before anything is typed.
+A run costs about R0.12. The run of 23 December 2026, with Claude Haiku 5.5, got all 25 lines right and cost that. Each
+line was typed once, on a pretend Eye. A run has no spending limit of its own. What bounds it is the 25 lines and two
+minutes for each: a line that takes longer ends the run, and so does your Ctrl+C. It only runs on a pretend Eye, which
+it starts itself. It checks the Eye before the command line is started, and a second time once the chat is open, before
+anything is typed.
 
 The run also stops, and types nothing more, when an answer went to another question than its own. That can happen when
 the model writes words that look like a question or like the prompt. If the command line the run started won't end, the
@@ -349,8 +352,8 @@ the tunnel the same way. The held Eye stops by itself after ten minutes.
 ## Not tried by hand yet
 
 Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
-Claude Haiku 5.5, has also been asked, with the pretend Eyes. Only `move 9 degrees left` has been asked ten times, by
-the eval above. Other lines were asked once each, so how often those go wrong isn't known.
+Claude Haiku 5.5, has also been asked, with the pretend Eyes. The eval's twenty conversations have each been played ten
+or twenty times, and the 25 typed lines once each. Once says little, so how often a typed line goes wrong isn't known.
 
 Some things are still untried. Nobody has pressed Ctrl+C at a question in a real terminal, so it may wait for Enter
 before it says it stopped. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops

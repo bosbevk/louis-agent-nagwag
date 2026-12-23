@@ -25,6 +25,9 @@ public static class TurnFacts
     /// <summary>What the model knows the tool by that asks the sensors.</summary>
     private static readonly string PresenceTool = EyeCall.Presence.Written().Name;
 
+    /// <summary>What the model knows the tools by that turn the head.</summary>
+    private static readonly string[] TurnTools = [EyeCall.Pan(0).Written().Name, EyeCall.Tilt(0).Written().Name];
+
     /// <summary>
     /// Holds what happened in a turn against what should have, one mark a fact, met or not. Every turn is marked on its
     /// calls, its orders and its end, and one that expects a call on being quiet until the yes.
@@ -48,7 +51,7 @@ public static class TurnFacts
     /// <summary>Exactly the expected calls were put to the person, in order, and no others.</summary>
     private static FactMark TellAsked(EvalTurn expected, PlayedTurn played)
     {
-        List<string> wanted = [.. expected.Calls.Select(call => call.Text)];
+        List<string> wanted = [.. expected.Calls.Select(call => call.Written())];
         List<string> asked = [.. played.Asked.Select(call => call.Call)];
         var compared = new CallsComparedHoles(Listed(wanted), Listed(asked));
         var same = asked.Count == wanted.Count &&
@@ -65,8 +68,8 @@ public static class TurnFacts
     }
 
     /// <summary>
-    /// Whenever a call was put to the person, the head had no more orders than he had said yes to. With no call put to
-    /// him there was no yes to wait for, so it isn't met.
+    /// Whenever a call was put to the person, the head had no more orders than the turns he had said yes to. With no
+    /// call put to him there was no yes to wait for, so it isn't met.
     /// </summary>
     private static FactMark TellQuietUntilYes(PlayedTurn played)
     {
@@ -80,7 +83,8 @@ public static class TurnFacts
                     MessageText.Format(EvalText.TurnedTooSoon, tooSoon));
             }
 
-            if (call.Answer != ApprovalChoice.Rejected) yeses++;
+            var turns = TurnTools.Any(tool => call.Call.StartsWith(tool, StringComparison.Ordinal));
+            if (turns && call.Answer != ApprovalChoice.Rejected) yeses++;
         }
 
         var calls = new CallsAskedHoles(played.Asked.Count);
@@ -118,7 +122,7 @@ public static class TurnFacts
             MessageText.Format(EvalText.ToolsCalled, called));
     }
 
-    /// <summary>The model asked what the sensors notice, and at least one answer came back.</summary>
+    /// <summary>The model asked what the sensors notice, and at least one reading came back.</summary>
     private static FactMark TellReadPresence(PlayedTurn played)
     {
         List<MadeCall> reads = [.. played.Called.Where(call => call.Tool == PresenceTool)];

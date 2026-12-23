@@ -4,6 +4,7 @@ using LouisAgent.Core.Pricing.Rates;
 using LouisAgent.Core.Usage.Reports;
 using Nagwag.Bench.Checks.Evals.Records.Plays;
 using Nagwag.Bench.Testing.Evals;
+using Nagwag.Bench.Testing.Evals.Files;
 using Nagwag.Devices.Contract.Time;
 
 namespace Nagwag.Bench.Checks.Evals.Records;
@@ -12,7 +13,7 @@ namespace Nagwag.Bench.Checks.Evals.Records;
 /// A whole run, as its file keeps it: what was asked of which model, every conversation with its plays, and what it all
 /// cost.
 /// </summary>
-/// <param name="Name">What was played: a conversation's id, or <see cref="All"/>.</param>
+/// <param name="Name">What was played: a conversation's id, or <see cref="EvalFile.All"/>.</param>
 /// <param name="Conversations">
 /// Every conversation that was to be played, from the start, so one that was never reached shows as not measured.
 /// </param>
@@ -24,9 +25,6 @@ public sealed record EvalRunRecord(
     [property: JsonConverter(typeof(UtcTimeConverter))]
     DateTimeOffset StartedAt)
 {
-    /// <summary>What a run of more than one conversation is called, and what a person types for it.</summary>
-    public const string All = "all";
-
     /// <summary>Whose model was asked; none while no host was made, as with the two after it.</summary>
     public string? Provider { get; init; }
 
@@ -77,7 +75,7 @@ public sealed record EvalRunRecord(
     /// <summary>The run of these conversations, with nothing played yet.</summary>
     public static EvalRunRecord Of(IReadOnlyList<EvalConversation> conversations, DateTimeOffset startedAt)
     {
-        var name = conversations.Count == 1 ? conversations[0].Id : All;
+        var name = conversations.Count == 1 ? conversations[0].Id : EvalFile.All;
         List<ConversationRecord> planned =
             [.. conversations.Select(conversation => new ConversationRecord(conversation.Id, conversation.Repeats))];
         return new EvalRunRecord(name, planned, startedAt);

@@ -241,6 +241,40 @@ public class EvalPlayerTests
     }
 
     /// <summary>
+    /// A call the Eye refuses, and one it is no longer there to answer, each come back to the model as a failure. A
+    /// failure is no reading, so the sensors weren't read.
+    /// </summary>
+    [Test]
+    public async Task ACallThatFailed_BroughtNothingBack()
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        var question = new EvalTurn("is someone there?", [], []) { Facts = [FactName.ReadPresence] };
+        var conversation = new EvalConversation("question", AimAngles.Home, [question]);
+        var refused = new ScriptedModel();
+        refused.AddReply(EyeCall.WarmPlaces.Written());
+        var lost = new ScriptedModel();
+        lost.AddReply(EyeCall.Presence.Written());
+
+        PlayedTurn? whileThere = null, onceGone = null;
+        await BenchChat.RunEngineAsync(refused,
+            async engine => whileThere = (await Player(engine, eye).PlayAsync(conversation)).Single());
+        await BenchChat.RunEngineAsync(lost, async engine =>
+        {
+            await eye.DisposeAsync();
+            onceGone = (await Player(engine, eye).PlayAsync(conversation)).Single();
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileThere!.Called,
+                Is.EqualTo(new[] { new MadeCall("call_1", "eye_thermal_get_hotspots", false) }));
+            Assert.That(onceGone!.Called,
+                Is.EqualTo(new[] { new MadeCall("call_1", "eye_motion_get_presence", false) }));
+            Assert.That(Unmet(TurnFacts.Of(question, onceGone)), Is.EqualTo(new[] { "read presence" }));
+        });
+    }
+
+    /// <summary>
     /// The Eye may turn by itself between two things he types. It faces the new angle by the time he types the second,
     /// and that turn is nobody's order.
     /// </summary>

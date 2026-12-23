@@ -161,7 +161,8 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
         if (content is FunctionResultContent result)
         {
             var at = called.FindIndex(call => call.Id == result.CallId);
-            if (at >= 0) called[at] = called[at] with { CameBack = true };
+            // A tool that failed threw, and its result still carries what it threw.
+            if (at >= 0) called[at] = called[at] with { CameBack = result.Exception is null };
             return;
         }
 
