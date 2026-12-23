@@ -110,7 +110,9 @@ internal sealed class HeadRig : IAsyncDisposable
     public HeadDriver DriverOn(TimeProvider clock)
     {
         _latestSince = null;
-        return _latest = new HeadDriver(Pan, Pan, PanProbe, Tilt, Tilt, TiltProbe, Switch, _limits, Journal, clock);
+        var pan = new MotorPorts(Pan, Pan, PanProbe);
+        var tilt = new MotorPorts(Tilt, Tilt, TiltProbe);
+        return _latest = new HeadDriver(pan: pan, tilt: tilt, Switch, _limits, Journal, clock);
     }
 
     /// <summary>Starts the head, and gives why it failed, or none when it came up.</summary>
