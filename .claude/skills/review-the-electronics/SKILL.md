@@ -49,6 +49,8 @@ List each interface, source, expected range, margin and unresolved risk. Separat
 - Try each new mark on the fault it is for and on a healthy part, and give the room on both sides. Test each stop mark
   against the most a healthy part may draw, plus the meter's own step.
 - When you correct a sentence that Louis's yes rested on, say so to him, even if the pick stands.
+- When a guide takes something off, see that it says how it goes back.
+- For each expected result in a list of steps, ask whether it would still appear if that step had failed.
 
 End the review with a table of which check depends on which part: one row for each check, naming the part it rests on, such as a resistor, a regulator or a connector. When a part is swapped, the rows that name it are reopened and no others are assumed still true.
 

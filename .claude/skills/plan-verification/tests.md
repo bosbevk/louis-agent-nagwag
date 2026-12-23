@@ -21,3 +21,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A guard that dies and the work it guards end the same way | Ask the test for the guard's own words | assert only that the run stopped |
 | A table of faults drives one test of losing and coming back | Check that each fault can do every step, and leave out of the return one that lasts until a new start | expect every fault to come back |
 | A case expects nothing to happen | Look only after the time when it would have happened, and end with the thing happening | look at once, or never show that it could happen |
+| A test expects the newest of two answers from a fake | Check first that the fake can give two different answers | lean on a fake that only ever answers one way |
+| Planted mistakes for a test that runs on Windows and Linux | Follow each one to its check on both systems | take a red on one system as a red on both |

@@ -43,6 +43,8 @@ Choose evidence that could disprove each requirement.
 20. When a guard's death and the work it guards give the same result, the test asks for the guard's own words.
 21. In a table of faults, check that each fault can do every step of the test. One that lasts until a new start can't
     come back.
+22. Before a "the newest one" test leans on a fake, check that the fake can give two different answers.
+23. Follow each planted mistake to its check on every system the test runs on, Windows and Linux.
 
 ## Checks
 

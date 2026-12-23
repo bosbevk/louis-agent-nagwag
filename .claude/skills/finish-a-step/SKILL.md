@@ -45,7 +45,8 @@ Software steps need no hardware form.
    its JSON and redraw it with Nagwag's own tool, by [`/draw-a-diagram`](../draw-a-diagram/SKILL.md), and run its
    `-- --check` before the commit. Never an SVG edited by hand. On the last step, use [`/finish-a-feature`](../finish-a-feature/SKILL.md), or
    [`/fix-a-bug`](../fix-a-bug/SKILL.md) for a fix. The plan changes only under *Approved during the build*. New text goes in the doc of
-   its type.
+   its type. A step that changes a driver, its port, adapter, pretend twin or setting updates that part's row in
+   [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md).
 
    A word changed in many files, or a thing deleted, needs three more looks. Louis's quotes keep their words, and a
    string a test compares (a golden, a pinned name) changes only on purpose. A count of what was deleted is searched
