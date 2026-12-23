@@ -22,8 +22,9 @@ suite".
 
 ## On a PC short of memory
 
-Build and test with `-m:3 -nodeReuse:false`, one run at a time, then `--no-build`. `dotnet run` doesn't pass that
-setting on and leaves MSBuild processes behind, so build first and start it with `dotnet run --no-build`
+Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have used without running short, or with
+`-m:2` beside another session's run. Start one run at a time, then use `--no-build`. `dotnet run` doesn't pass those
+switches on and leaves MSBuild processes behind, so build first and start it with `dotnet run --no-build`
 ([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
 
 ## While builds are paused
