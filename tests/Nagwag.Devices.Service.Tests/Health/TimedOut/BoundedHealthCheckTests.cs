@@ -158,6 +158,8 @@ public class BoundedHealthCheckTests
         await _register.RefreshAsync(CancellationToken.None);
         _presence.Checks.Hold();
         var refresh = _register.RefreshAsync(CancellationToken.None);
+        // The check runs on a thread of its own, so the clock moves only once it has reached the driver.
+        await UntilAsync(() => _presence.Checks.Reached == 2, "The held check");
         await PastTheDeadlineAsync();
         await refresh.WaitAsync(Patience);
     }

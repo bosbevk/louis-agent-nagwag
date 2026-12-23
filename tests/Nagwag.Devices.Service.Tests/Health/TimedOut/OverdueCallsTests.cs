@@ -460,6 +460,8 @@ public class OverdueCallsTests
         _hold.Hold();
         var running = _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, OnCancellation,
             CancellationToken.None);
+        // The call runs on a thread of its own, so the clock moves only once it has reached the driver.
+        await UntilAsync(() => _hold.Reached == 1, "The call reaching the driver");
         _clock.Advance(Deadline);
         await FailureOfAsync(running);
     }
