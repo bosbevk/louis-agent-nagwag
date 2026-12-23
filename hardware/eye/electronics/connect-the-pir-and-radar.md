@@ -201,4 +201,4 @@ A meter misses a spike of a few millionths of a second, and the oscilloscope che
 proved harmless.
 
 ---
-[Docs index](../../../docs/README.md) · Related: [the pins](pins.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the bench motor kit](bench-motor-kit.md), [the guides](../guides/README.md)
+[Docs index](../../../docs/README.md) · Related: [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md), [the pins](pins.md), [the wiring and electrical review](wiring-and-electrical-review.md), [the bench motor kit](bench-motor-kit.md), [the guides](../guides/README.md)

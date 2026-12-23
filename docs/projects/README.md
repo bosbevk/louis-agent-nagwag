@@ -19,5 +19,8 @@ What each of the others is for is in [the building block view](../architecture/0
 | [Nagwag.DocDiagrams](Nagwag.DocDiagrams.md) | Console tool | Keeps every picture in the docs what its JSON draws, and with `--check` fails on one that isn't |
 | [Nagwag.Bench.Cli](Nagwag.Bench.Cli.md) | Console tool | The bench's command line: you talk to the Eye in plain words, and a small agent reads its sensors, takes a picture, and after your yes turns the camera or says a sentence; it can't switch a light |
 
+One page here is about no single project. [The Eye's parts and their drivers](the-eyes-parts.md) goes from each part you
+can hold to the code that drives it, and says how far each one is.
+
 ---
 [Docs index](../README.md) · Related: [The building block view](../architecture/05-building-block-view.md)

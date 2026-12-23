@@ -141,6 +141,9 @@ repository's `nagwag/docs/diagrams/`, drawn from Nagwag's checkout with
 `dotnet run --project src/Nagwag.DocDiagrams -- --docs ../louis-planning/nagwag/docs` and checked with `--check`
 after it, and are linked from the plan. Give reviewers the page URL, revision time, complete text and pictures.
 
+Every plan this one delays or makes out of date has a dated line saying so. If the plan saves anything about a
+person, Louis's page says every case where it stays.
+
 ## When the work is done
 
 Mark the plan Done and keep its history. First move what lasts: a decision later work must follow into a decision

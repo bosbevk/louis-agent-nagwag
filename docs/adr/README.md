@@ -28,6 +28,7 @@ Nagwag also follows many of the framework's decisions, such as test first, argum
 | [0018](0018-raw-audio-never-leaves-the-camera-by-default.md) | Raw audio never leaves the camera by default | Accepted |
 | [0019](0019-one-package-list-its-sources-mapped.md) | One package list, its sources mapped: every package one line of `Directory.Packages.props` (the SDK's runtime and apphost packs aside), each from one named feed | Accepted |
 | [0020](0020-each-craft-builds-its-own-files.md) | Each craft builds its own files: another craft reviews them, no agent commits or pushes, a guard holds each builder to its paths | Accepted |
+| [0021](0021-speech-is-made-on-the-main-computer.md) | Speech is made on the main computer and sent as finished sound | Accepted |
 
 A record with the status *Proposed* is written down to be read, and nothing follows it until Louis says yes. None is proposed today.
 

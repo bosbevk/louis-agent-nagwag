@@ -17,3 +17,5 @@ Specialist trial — The author also offers to approve the design. Send the revi
 | A check is pasted into a kit after an earlier step | Read it against that step, and see that its heading and rows agree on what is already joined | take the pasted table as it came |
 | A worst case is given for a check near mains or water | Name the faults it includes, and what the person touches first if it goes wrong | give a worst case with no fault named |
 | A new mark is proposed, and a sentence behind an approval turns out wrong | Try the mark on the fault and on a healthy part with the room on both sides, and tell Louis about the sentence | fix the sentence quietly because the pick stands |
+| A guide takes wires off before a step | See that it says how they go back | pass a guide that leaves them off |
+| A list of steps gives an expected result for each | Ask whether each would still appear if its step had failed | accept a result that shows either way |

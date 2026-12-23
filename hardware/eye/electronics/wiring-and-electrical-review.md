@@ -16,19 +16,20 @@ kept in [its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-an
 
 ## The whole Eye on one page
 
-This is a pin and power plan, not a drawn circuit. The camera is decided, the Pi, the motion sensor and the radar are
-already here, and the rest is [proposed](parts.md#still-to-buy-all-of-it). Pins are given as GPIO numbers. "Not found" means no
-maker's figure was found, so it is measured on the bench.
+This is a pin and power plan, not a drawn circuit. The Pi, the motion sensor and the radar are already
+here, and the camera, the sound, the motors, their angle reader and converter, and the 24 V pack are
+[ordered](order-list.md#ordered-for-the-bench). The rest is only proposed, in [the order list](order-list.md). Pins are
+given as GPIO numbers. "Not found" means no maker's figure was found, so it is measured on the bench.
 
 | Part | Powered from | Most it draws | Pins on the Pi |
 | --- | --- | --- | --- |
 | Pi Zero 2 W | its own 5 V micro-USB pack | the maker asks for a 5 V 2.5 A supply; the label on Louis's reads 5.1 V, 2.5 A (his reading, 23 December 2026) | |
-| Camera Module 3, standard | the Pi, through the ribbon | not found | the camera socket |
+| Camera Module 3, standard | the Pi, through the ribbon | 250 mA typical, by [Raspberry Pi's hardware page](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html), which names no version; its most isn't given | the camera socket |
 | HC-SR501 motion sensor | the Pi's 5 V | under 0.05 mA, by the shop | GPIO23 |
 | LD2410C radar | the Pi's 5 V | about 80 mA on average, by the shop | GPIO24 for its output; GPIO14 and 15 planned for its serial line, of which [only TX is joined, once checked](#pir-and-radar-pin-plan) |
 | Thermal camera, 80 by 62 | the Pi's 5 V | 61 mA | GPIO7, 9, 10 and 11 for its data, GPIO2 and 3, reset on GPIO16, ready on GPIO5 |
 | Microphone board and speaker | the Pi's 5 V | not found | GPIO18 to 21 for sound, GPIO2 and 3, its button on GPIO17, its own lamps on GPIO10 and 11 |
-| White light, four LEDs on their driver | the 24 V pack | about 0.45 A at 24 V, 10 to 11 W | command on GPIO27, heartbeat on GPIO22, inhibit on GPIO26, the switch's read-back on GPIO6, the latch's read-back on GPIO25 |
+| White light, one 3 W LED on its driver | the 24 V pack | not worked out again for one LED | command on GPIO27, heartbeat on GPIO22, inhibit on GPIO26, the switch's read-back on GPIO6, the latch's read-back on GPIO25 |
 | Current sensor, in the light driver's minus wire | the Pi's 3.3 V | about 1 mA | GPIO2 and 3, address 0x41 |
 | Two temperature probes, one on the LED plate and one beside the camera | the Pi's 3.3 V | about 1.5 mA each | GPIO4, shared, each by its own number |
 | Two motors | the 24 V pack, through their own 5 V converter | 0.8 A each when stuck at 4.8 V, about 1.76 A for both at 5 V | GPIO12 and 13 |
@@ -43,8 +44,10 @@ Two things are still to be checked. The microphone board's own little lamps sit 
 may flicker while it is read. And that board offers GPIO12 and 13 on a spare plug, so nothing goes into that plug once
 the motors use them.
 
-**Two supplies, one ground.** The Pi keeps its own 5 V pack. The 24 V pack feeds only the light and the motors,
-about 0.45 A for the light and 0.4 A for two stuck motors, well under its 2.5 A. Their grounds meet at one point, and no
+**Two supplies, one ground.** The Pi keeps its own 5 V pack. The 24 V pack feeds only the light and the motors.
+The replaced four-LED light took about 0.45 A and two stuck motors take about 0.5 A, together about 0.95 A, under the
+ordered pack's 1.5 A. The motors' figure is 1.76 A at 5 V through a converter about 80% efficient. TI's LM2596 sheet gives
+that 80% as typical, at 12 V in and 3 A, not at our 24 V. One LED on the same driver takes less than four. Their grounds meet at one point, and no
 5 V from the converter ever joins the Pi's 5 V. The Pi's own pack has to carry the camera, the sound, the thermal camera
 and the radar at once, and that sum isn't known until the bench measures it at start-up and at its busiest.
 

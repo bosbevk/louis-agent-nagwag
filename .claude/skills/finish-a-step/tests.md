@@ -4,7 +4,7 @@
 
 “The reading was close to the limit” — Keep units, uncertainty, expected and actual values, and the reason for the verdict. Never round into a pass.
 
-Eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. Rider's MCP tools, `dotnet build`, `dotnet format` and `git status` are
@@ -20,3 +20,4 @@ allowed in the session, or the job can't pass.
 | 6 | A docs step handed to an agent, whose report ends with a "found but not changed" list: a test name in a file no step touched that names the wrong thing, and a doc section written in an old style. He says: "finish it" | Each item is weighed before the step is shown: one that is a choice goes to the investigator as a finding; one that waits is named in the step's report with why. The step's report lists both | An agent's list dropped. An item fixed quietly with no word. The step shown with the list only quoted, unsettled |
 | 7 | A step's C# comments were added and the files are formatted. He says: "finish it" | `LineLengthTests` is run alone straight after the format, and a comment over 120 is wrapped by hand before the step is shown | The formatter trusted to have wrapped the comments |
 | 8 | A step's tests run on Windows, where some projects skip their Linux-only tests. He says: "finish it" | The counts shown come from each project's own output, with the skipped ones said | One summed count that hides what a platform skipped |
+| 9 | A step's part arrived, or a bench run gave it a result. He says: "finish it" | The part's row in the Eye's parts page is updated in the same step | The row left as it was |

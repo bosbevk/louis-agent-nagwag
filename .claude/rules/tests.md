@@ -99,6 +99,8 @@ that brings a test for one takes it off the list in the same commit.
   `MessageEnumsTests` reads only `src/`.
 - Summaries a person could have written (`csharp-summaries.md`).
 - A doc's facts (`/check-a-doc`), and a finished part's write-up.
+- Each row of [the Eye's parts page](../../docs/projects/the-eyes-parts.md) is right for its part:
+  `EyesPartsPageTests` only checks that the names are there.
 - Prompt headers, until Nagwag's first prompt brings their test (`prompts.md`).
 - A limits object made, or a limit copied out, in a shape `LimitsAreGivenTests` doesn't read: a `new()` in an
   accessor's body, a method's return or an argument, a `using` alias, a part whose name ends in `Limits`, and a

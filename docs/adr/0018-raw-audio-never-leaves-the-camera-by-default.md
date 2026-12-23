@@ -27,6 +27,7 @@ Transcription runs on a 512 MB board, so an engine that doesn't fit means a smal
 ## Links
 
 - [Record 0004](0004-a-devices-limits-live-in-the-device.md), a device's limits live in the device, and [record 0016](0016-camera-captures-are-returned-by-reference.md), what a camera hands over and how
+- [Record 0021](0021-speech-is-made-on-the-main-computer.md), speech going the other way, made on the main computer
 - [The plan, *Microphones*](../plans/nagwag-plan.md#microphones)
 - [N2.2.1's plan](../plans/N2.2.1-the-complete-camera.md), the microphone, the mute and the hardware gates
 - Rev L, [`design/rev-l/nagwag-camera-design-rev-l.html` at `f7039ac`](https://github.com/bosbevk/louis-agent-nagwag/blob/f7039acd7ef4eb23aebc849889c3151a8842dd29/design/rev-l/nagwag-camera-design-rev-l.html), its audio privacy boundary
