@@ -77,7 +77,7 @@ internal sealed class HeadLoop
     /// </summary>
     public HeadTurn Ask(AimAngles aim, CancellationToken givenUp)
     {
-        var turn = new HeadTurn(aim, givenUp, _run, _pulses, _state, _faults, _limits, _clock);
+        var turn = new HeadTurn(aim, givenUp, _run, _pulses, _state, _limits, _clock);
         Interlocked.Exchange(ref _asked, turn);
 
         return turn;
@@ -152,7 +152,8 @@ internal sealed class HeadLoop
         _turn?.Look();
         var stalls = _pulses.FindStalls(_turn is { IsAboutToHold: true });
 
-        // Before any stop, so what a stop is for is noted even when that stop hangs.
+        // Before any stop, so one that hangs can't hide what it is for. In a start or a turn, that is noted right after
+        // its own note.
         LookForFaults(stalls);
         var letGoFor = _pulses.LetGoOfFaulty(stalls);
 
@@ -186,7 +187,7 @@ internal sealed class HeadLoop
     /// <summary>Keeps that nobody knows where the head stands any more, and lets go of both motors at once.</summary>
     private void LoseThePosition()
     {
-        // Noted before the stops, since one that hangs must still leave the fault behind.
+        // Looked for before the stops, since one that hangs must still leave the fault behind.
         _state.LosePosition();
         LookForFaults();
         LetGoOfAHeadNobodyKnows();
@@ -222,7 +223,8 @@ internal sealed class HeadLoop
     /// <summary>Keeps that the motors' supply isn't to be trusted, and lets go of both motors.</summary>
     private void LetGoForTheSupply()
     {
-        // Kept and noted before the stops, since one that hangs must still leave the fault. The caller is told after.
+        // Kept and looked for before the stops, since one that hangs must still leave the fault. The caller is told
+        // after.
         _state.KeepFailedSupply();
         LookForFaults();
         _pulses.StopBoth();

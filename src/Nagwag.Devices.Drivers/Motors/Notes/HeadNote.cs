@@ -5,8 +5,8 @@ using Nagwag.Devices.Drivers.Motors.Hardware;
 namespace Nagwag.Devices.Drivers.Motors.Notes;
 
 /// <summary>
-/// How one start or one turn of the head ended, and when, with where each motor came to stand. Or one fault found while
-/// the head held, with the time it was found and nothing of where the motors stand.
+/// How one start or one turn of the head ended, and when, with where each motor came to stand. Or one fault that no
+/// such note tells, with the time it was found and nothing of where the motors stand.
 /// </summary>
 public sealed record HeadNote(HeadFinding Finding, DateTimeOffset EndedUtc, HeadNote.Motor Pan, HeadNote.Motor Tilt)
 {
@@ -32,7 +32,7 @@ public sealed record HeadNote(HeadFinding Finding, DateTimeOffset EndedUtc, Head
     /// </summary>
     public TimeSpan? SwitchOpenedAfter { get; init; }
 
-    /// <summary>The note of this fault, which the loop found at this time while the head held.</summary>
+    /// <summary>The note of this fault alone, which the loop found at this time.</summary>
     internal static HeadNote Of(HeadFault fault, DateTimeOffset foundUtc)
     {
         var notSaid = new Motor(null, null, 0);

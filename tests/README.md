@@ -635,12 +635,14 @@ stopped, and `HeadHoldTests` that one given up on, or out of time, is held only 
 `HeadStallTests` that one that stands too far from its pulse for half a second is let go while the other holds,
 `HeadFalseStallTests` what only looks like that and is never counted, `HeadCancelledPushTests` that a caller who gives up
 doesn't wipe out how long a motor has pushed, `HeadLockoutTests` that three such stalls lock the head out until a new
-driver starts, and in which cases no motor is held. `HeadTurnLookTests` holds that a turn hears its caller once in a pass,
-and `HeadLoopTests` that the rig all of these share moves its clock only between two passes.
+driver starts, and in which cases no motor is held. `HeadTurnLookTests` holds that a turn hears its caller once in a pass
+and never ends by the reading of a head just lost, and `HeadLoopTests` that the rig all of these share moves its clock only
+between two passes.
 
 The notes have tests of their own. `HeadNotesTests` holds that every turn leaves one note of how it ended, whatever the
 journal does with it, and `HeadStartNotesTests` the same of the head's start, with a code of its own for each way the
-switch in the motors' supply can fail its check. `HeadHoldNotesTests` holds that a fault found while the head only holds
+switch in the motors' supply can fail its check. Both hold that a fault such a note leaves out is noted right behind it,
+even while the stop it led to hangs. `HeadHoldNotesTests` holds that a fault found while the head only holds
 is noted once, with its motor and its time, and before the stop it leads to, and `HeadNotesQueueTests` that a journal that
 is too slow loses the newest notes and holds up nobody.
 

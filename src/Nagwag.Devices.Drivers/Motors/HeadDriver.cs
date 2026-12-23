@@ -128,8 +128,10 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
             ThrowIfRefused(aim);
             ending = await TurnAsync(aim, cancellationToken);
 
-            // Before the next turn may begin, so the notes of two turns never change places.
+            // Before the next turn may begin, so the notes of two turns never change places. What this note leaves out
+            // is noted here too and not by the loop, which may hang for good.
             _notes.Hand(ending.Note);
+            _faults.EndTurn(ending.Fault);
         }
         finally
         {
@@ -170,6 +172,7 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     /// </summary>
     private async Task<HeadTurn.Ending> TurnAsync(AimAngles aim, CancellationToken cancellationToken)
     {
+        _faults.BeginTurn();
         var turn = _loop.Ask(aim, cancellationToken);
         try
         {

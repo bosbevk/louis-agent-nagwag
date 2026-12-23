@@ -186,7 +186,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <g class="pic-badge-icon" transform="translate(25.8 410) scale(0.6667)">
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
-      <text class="pic-name" x="55.8" y="399" text-anchor="start">Note a new fault,</text>
+      <text class="pic-name" x="55.8" y="399" text-anchor="start">Look for a fault,</text>
       <text class="pic-name" x="55.8" y="415" text-anchor="start">then let go of a</text>
       <text class="pic-name" x="55.8" y="431" text-anchor="start">stalled or warm</text>
       <text class="pic-name" x="55.8" y="447" text-anchor="start">motor</text>

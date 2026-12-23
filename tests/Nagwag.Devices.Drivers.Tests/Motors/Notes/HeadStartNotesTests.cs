@@ -58,6 +58,7 @@ public sealed class HeadStartNotesTests
     }
 
     private HeadRig _rig = null!;
+    private HungCall? _hung;
 
     /// <summary>
     /// A head at rest behind a switch that takes its time to close, on a board two hours ahead of UTC.
@@ -69,9 +70,14 @@ public sealed class HeadStartNotesTests
         _rig.Clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("ahead", TimeSpan.FromHours(2), null, null));
     }
 
-    /// <summary>Lets go of the head.</summary>
+    /// <summary>Lets go of a call that still hangs, and of the head.</summary>
     [TearDown]
-    public async Task LetTheHeadGo() => await _rig.DisposeAsync();
+    public async Task LetTheHeadGo()
+    {
+        _hung?.LetGo();
+        _hung = null;
+        await _rig.DisposeAsync();
+    }
 
     /// <summary>
     /// However a start ends, one note is there by then, with a code of that ending's own, the reason its caller hears
@@ -284,6 +290,34 @@ public sealed class HeadStartNotesTests
         Assert.That(edgesAt[..2], Is.EqualTo(new[] { TimeSpan.Zero, secondLookOff }),
             "the slow edge was the last before the power was gone");
         AssertItOpenedInTime(OnlyNoteOf(rig));
+    }
+
+    /// <summary>
+    /// Power that goes in a start costs the head its position. That is noted right behind the start's own note once the
+    /// caller gives up, though the stop it led to still hangs.
+    /// </summary>
+    [Test]
+    public async Task PowerLostInAStartThatIsGivenUp_IsNoted_WhileItsStopHangs()
+    {
+        // The switch has passed its check by then, and the wires have only just their power back.
+        await using var rig = new HeadRig();
+        using var givingUp = new CancellationTokenSource();
+        var start = rig.Driver.QualifyAsync(givingUp.Token);
+        await rig.FirstPassAsync();
+        await rig.PassAsync(HeadRig.PassesUntilReadingsCount - 1);
+
+        rig.Switch.StickOpen();
+        _hung = rig.Pan.HangWrite();
+        rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+        await _hung.Reached.WaitAsync(HeadRig.Patience);
+        var foundUtc = rig.Clock.GetUtcNow();
+        await givingUp.CancelAsync();
+        Assert.That(() => start.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
+
+        var noted = rig.Journal.WaitForNotes(2);
+        Assert.That(noted[0].Finding, Is.EqualTo(HeadFinding.StartGivenUp));
+        Assert.That((noted[1].Reason, noted[1].Axis, noted[1].EndedUtc),
+            Is.EqualTo((PartReason.PositionLost, (AimAxis?)null, foundUtc)));
     }
 
     /// <summary>The one note of this head's start, once it is there.</summary>

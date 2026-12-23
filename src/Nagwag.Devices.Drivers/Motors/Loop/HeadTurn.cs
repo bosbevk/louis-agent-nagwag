@@ -14,7 +14,6 @@ internal sealed class HeadTurn(
     SteadyRun run,
     HeadPulses pulses,
     HeadState state,
-    FaultNotes faults,
     HeadLimits limits,
     TimeProvider clock)
 {
@@ -25,7 +24,9 @@ internal sealed class HeadTurn(
 
     private readonly TaskCompletionSource<Ending> _end = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly SteadyRun.Reading _asked = SteadyRun.Reading.Of(aim);
-    private readonly Dictionary<AimAxis, int> _trims = Enum.GetValues<AimAxis>().ToDictionary(axis => axis, _ => 0);
+
+    // Swapped whole, since a caller whose turn got no answer reads it while the loop may still count.
+    private volatile Trims _trims = Trims.None;
     private Phase _reached;
     private Cause _cause = GivenUp;
     private long _takenAt = clock.GetTimestamp();
@@ -63,12 +64,8 @@ internal sealed class HeadTurn(
     public bool IsAboutToHold =>
         IsMoving && (_isGivenUp || _isPastItsBound) && !(run.Settled is { } settled && EndsAt(settled));
 
-    /// <summary>Starts the time it has to land. From here on its own note may tell what goes wrong.</summary>
-    public void Take()
-    {
-        _takenAt = clock.GetTimestamp();
-        faults.BeginTurn();
-    }
+    /// <summary>Starts the time it has to land.</summary>
+    public void Take() => _takenAt = clock.GetTimestamp();
 
     /// <summary>
     /// Looks, once in each pass, whether its caller has given up and whether its time is up. The whole pass goes by
@@ -83,6 +80,10 @@ internal sealed class HeadTurn(
     /// <summary>Takes this turn as far as the pass's readings, and its last look, allow.</summary>
     public void Carry()
     {
+        // This pass has found that nobody knows where the head stands, so its reading must not end the turn. The loop
+        // fails it once both motors were told to stop.
+        if (state.IsPositionLost) return;
+
         switch (_reached, run.Settled)
         {
             case (_, { } settled) when EndsAt(settled):
@@ -161,11 +162,12 @@ internal sealed class HeadTurn(
         pulses.AreFollowed(settled) && MissedAxes(settled).Any(axis => !MayTrim(axis, settled));
 
     /// <summary>The axes that stand still beside their aim.</summary>
-    private AimAxis[] MissedAxes(SteadyRun.Reading settled) => [.. _trims.Keys.Where(axis => Misses(axis, settled))];
+    private AimAxis[] MissedAxes(SteadyRun.Reading settled) =>
+        [.. Enum.GetValues<AimAxis>().Where(axis => Misses(axis, settled))];
 
     /// <summary>Whether this axis has a trim left, and one could help it.</summary>
     private bool MayTrim(AimAxis axis, SteadyRun.Reading settled) =>
-        _trims[axis] < limits.TrimsPerMove && pulses.CanTrim(axis, settled, _asked);
+        _trims.CountOf(axis) < limits.TrimsPerMove && pulses.CanTrim(axis, settled, _asked);
 
     /// <summary>Trims each motor that stands still beside its aim, and leaves alone one that is far from it.</summary>
     private void Trim(SteadyRun.Reading settled)
@@ -178,7 +180,7 @@ internal sealed class HeadTurn(
                 return;
             }
 
-            _trims[axis]++;
+            _trims = _trims.WithOneMore(axis);
         }
     }
 
@@ -237,16 +239,14 @@ internal sealed class HeadTurn(
             _ => new OperationCanceledException(givenUp)
         };
         TryTell(settled, cause?.Finding ?? HeadFinding.TurnLanded, failure, cause?.Fault);
-
-        // By what its caller was told, which was something else when the turn was cut short.
-        faults.EndTurn(End.Result.Fault);
     }
 
     /// <summary>Tells its caller how it ended and fills in its note, unless that was done already.</summary>
     private bool TryTell(SteadyRun.Reading? settled, HeadFinding finding, Exception? failure, HeadFault? fault)
     {
-        var note = new HeadNote(finding, clock.GetUtcNow(), NoteOf(AimAxis.Pan, settled),
-            NoteOf(AimAxis.Tilt, settled))
+        var trims = _trims;
+        var note = new HeadNote(finding, clock.GetUtcNow(), NoteOf(AimAxis.Pan, settled, trims),
+            NoteOf(AimAxis.Tilt, settled, trims))
         {
             Reason = (failure as PartFailedException)?.Reason,
             Axis = fault?.Axis,
@@ -258,8 +258,8 @@ internal sealed class HeadTurn(
     }
 
     /// <summary>What the turn's note says of this axis's motor.</summary>
-    private HeadNote.Motor NoteOf(AimAxis axis, SteadyRun.Reading? settled) =>
-        HeadNote.Motor.Of(limits.CalibrationOf(axis), settled?.DegreesOf(axis), _trims[axis]);
+    private HeadNote.Motor NoteOf(AimAxis axis, SteadyRun.Reading? settled, Trims trims) =>
+        HeadNote.Motor.Of(limits.CalibrationOf(axis), settled?.DegreesOf(axis), trims.CountOf(axis));
 
     /// <summary>What a turn ends for when this fault of the head's ends it.</summary>
     private Cause CauseOf(HeadFault fault) => new(FindingOf(fault.Reason), fault.Reason, fault);
@@ -294,4 +294,18 @@ internal sealed class HeadTurn(
     /// gave up, and the head's own fault, if it was one.
     /// </summary>
     private sealed record Cause(HeadFinding Finding, PartReason? Reason = null, HeadFault? Fault = null);
+
+    /// <summary>How often this turn has trimmed each motor's pulse.</summary>
+    private sealed record Trims(int Pan, int Tilt)
+    {
+        /// <summary>Neither yet.</summary>
+        public static Trims None { get; } = new(0, 0);
+
+        /// <summary>How often this axis's was.</summary>
+        public int CountOf(AimAxis axis) => axis is AimAxis.Pan ? Pan : Tilt;
+
+        /// <summary>The same, with one more for this axis.</summary>
+        public Trims WithOneMore(AimAxis axis) =>
+            axis is AimAxis.Pan ? this with { Pan = Pan + 1 } : this with { Tilt = Tilt + 1 };
+    }
 }

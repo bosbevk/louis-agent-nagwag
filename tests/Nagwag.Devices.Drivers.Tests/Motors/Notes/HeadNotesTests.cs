@@ -1,6 +1,7 @@
 using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
 using Nagwag.Devices.Drivers.Motors.Notes;
@@ -188,6 +189,71 @@ public sealed class HeadNotesTests
             Is.EqualTo(new[] { new AimAngles(30, 10), new AimAngles(-30, -10) }));
     }
 
+    /// <summary>
+    /// A stall in a turn is noted even when the stop it leads to never comes back. It stands behind the note of the
+    /// turn that got no answer, with the time of the pass that found it, and what follows from the hang is no news.
+    /// </summary>
+    [Test]
+    public async Task AStallWhoseStopHangs_IsNotedOnceItsCallerIsTold()
+    {
+        await _rig.StartAsync();
+        _rig.Pan.Freeze();
+        var turn = await _rig.BeginATurnAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall);
+        int ended = _rig.Driver.PassesEnded;
+
+        var foundUtc = await HangAPassAsync();
+        Assert.That(await HeadRig.ReasonOfAsync(turn), Is.EqualTo(PartReason.PositionLost));
+        var noted = _rig.Journal.WaitForNotes(3);
+        Assert.That(noted[1].Finding, Is.EqualTo(HeadFinding.TurnUnanswered), "while the stop hangs");
+        Assert.That((noted[2].Reason, noted[2].Axis, noted[2].EndedUtc),
+            Is.EqualTo((PartReason.OverCurrent, AimAxis.Pan, foundUtc)), "while the stop hangs");
+
+        await AssertAWarmTiltIsTheNextNoteAsync(3, ended);
+    }
+
+    /// <summary>
+    /// A turn whose pulse never comes back, with nothing else wrong, leaves its own note alone. The lost position that
+    /// one tells isn't noted again.
+    /// </summary>
+    [Test]
+    public async Task AnUnansweredTurn_WithNothingElseWrong_LeavesOneNote()
+    {
+        await _rig.StartAsync();
+        int ended = _rig.Driver.PassesEnded;
+        var turn = _rig.AimAsync(30, 10);
+
+        await HangAPassAsync();
+        Assert.That(await HeadRig.ReasonOfAsync(turn), Is.EqualTo(PartReason.PositionLost));
+        Assert.That(_rig.Journal.WaitForNotes(2)[1].Finding, Is.EqualTo(HeadFinding.TurnUnanswered));
+
+        await AssertAWarmTiltIsTheNextNoteAsync(2, ended);
+    }
+
+    /// <summary>
+    /// A stall is noted too when the head is stopped straight after it, before the other motor stands still. The turn's
+    /// own note says only that the head was stopped.
+    /// </summary>
+    [Test]
+    public async Task AStallInATurnThatTheHeadsStopEnds_IsStillNoted()
+    {
+        await _rig.StartAsync();
+        _rig.Pan.Freeze();
+        var turn = await _rig.BeginATurnAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall + 1);
+        var foundUtc = _rig.Clock.GetUtcNow();
+        Assert.That(_rig.Pulses.Pan, Is.EqualTo(PulseState.Off), "that pass found the stall");
+        Assert.That(turn.IsCompleted, Is.False, "the tilt doesn't stand still yet");
+
+        await _rig.Driver.StopAsync(CancellationToken.None).WaitAsync(HeadRig.Patience);
+        Assert.That(() => turn.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
+
+        var noted = _rig.Journal.WaitForNotes(3);
+        Assert.That(noted[1].Finding, Is.EqualTo(HeadFinding.TurnStopped));
+        Assert.That((noted[2].Reason, noted[2].Axis, noted[2].EndedUtc),
+            Is.EqualTo((PartReason.OverCurrent, AimAxis.Pan, foundUtc)));
+    }
+
     /// <summary>Each way a turn can end, which its code's first word tells from a start's.</summary>
     private static IEnumerable<HeadFinding> TurnEndings() =>
         Enum.GetValues<HeadFinding>().Where(ending => ending.Wire().StartsWith("turn_", StringComparison.Ordinal));
@@ -264,6 +330,41 @@ public sealed class HeadNotesTests
 
         await Task.WhenAny(turn, Task.Delay(HeadRig.Patience));
         Assert.That(turn.IsCompleted, Is.True, "The turn never ended.");
+    }
+
+    /// <summary>
+    /// Lets the next pass hang in what it tells the pan, for longer than a caller waits, and gives the time that pass
+    /// began.
+    /// </summary>
+    private async Task<DateTimeOffset> HangAPassAsync()
+    {
+        _hung = _rig.Pan.HangWrite();
+        _rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+        await _hung.Reached.WaitAsync(HeadRig.Patience);
+        var beganUtc = _rig.Clock.GetUtcNow();
+        _rig.Clock.Advance(HeadLimits.Provisional.LongestCall);
+
+        return beganUtc;
+    }
+
+    /// <summary>
+    /// Lets the pass go that hung after this many had ended, and holds that a tilt too warm is the very next note after
+    /// these.
+    /// </summary>
+    private async Task AssertAWarmTiltIsTheNextNoteAsync(int notes, int ended)
+    {
+        // That pass, and the one that came due meanwhile.
+        _hung!.LetGo();
+        Assert.That(() => _rig.Driver.PassesEnded,
+            Is.EqualTo(ended + 2).After(HeadRig.Patience.Seconds).Seconds.PollEvery(1).MilliSeconds);
+
+        // Twice, since a round that came due in the hang may only end now.
+        _rig.TiltProbe.Show(55);
+        await _rig.NextRoundAsync();
+        await _rig.NextRoundAsync();
+
+        var next = _rig.Journal.WaitForNotes(notes + 1)[notes];
+        Assert.That((next.Reason, next.Axis), Is.EqualTo((PartReason.Overheated, AimAxis.Tilt)), "the next note");
     }
 
     /// <summary>

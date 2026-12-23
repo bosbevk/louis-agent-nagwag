@@ -7,14 +7,13 @@ using Nagwag.Devices.Drivers.Motors.Loop;
 using Nagwag.Devices.Drivers.Motors.Notes;
 using Nagwag.Devices.Drivers.Motors.Protection;
 using Nagwag.Devices.Drivers.Motors.Temperature;
-using Nagwag.Devices.Drivers.Tests.Motors.Notes;
 using Nagwag.Devices.Emulators.Head;
 
 namespace Nagwag.Devices.Drivers.Tests.Motors.Loop;
 
 /// <summary>
 /// What a turn makes of one pass, with no loop: a caller who gives up just after its look must never get a hold that
-/// nobody judged, and a head that may not turn any more ends it before anything is sent.
+/// nobody judged, a head that may not turn any more ends it before anything is sent, and one just lost never lands it.
 /// </summary>
 public sealed class HeadTurnLookTests
 {
@@ -26,7 +25,6 @@ public sealed class HeadTurnLookTests
     private SteadyRun _run = null!;
     private HeadState _state = null!;
     private HeadPulses _pulses = null!;
-    private readonly RecordingHeadJournal _journal = new();
 
     /// <summary>A steady head at home, with both motors cool. Each test makes its passes itself.</summary>
     [SetUp]
@@ -95,18 +93,56 @@ public sealed class HeadTurnLookTests
         Assert.That(Writes(), Is.EqualTo((0, 0)));
     }
 
+    /// <summary>
+    /// A pass that has lost the head ends no turn by its reading, neither one that stands right on its aim nor one that
+    /// ends for a stall already. It fails as a lost position, and with nothing lost each ends as it should.
+    /// </summary>
+    [Test]
+    public async Task AHeadJustLost_EndsNoTurnByItsLastReading([Values] bool isEnding, [Values] bool isLost)
+    {
+        var turn = TurnOf(CancellationToken.None);
+        turn.Look();
+        turn.Carry();
+        Read(5);
+        if (isEnding)
+        {
+            _pulses.Stop(AimAxis.Pan);
+            turn.Trip(new HeadFault(PartReason.OverCurrent, AimAxis.Pan));
+        }
+
+        for (int pass = 0; pass <= HeadRig.PassesToSettle; pass++) Read(30, 10);
+        Assert.That(_run.Settled, Is.Not.Null, "it stands steady");
+
+        if (isLost) _state.LosePosition();
+        turn.Look();
+        turn.Carry();
+        Assert.That(turn.HasEnded, Is.EqualTo(!isLost), "by its last reading");
+        if (_state.LostPosition is { } lost) turn.Fail(lost);
+
+        var ending = await turn.End;
+        Assert.That(ending.Note.Finding, Is.EqualTo((isLost, isEnding) switch
+        {
+            (true, _) => HeadFinding.TurnLostThePosition,
+            (_, true) => HeadFinding.TurnStalled,
+            _ => HeadFinding.TurnLanded
+        }));
+        Assert.That((ending.Failure as PartFailedException)?.Reason, Is.EqualTo(ending.Note.Reason));
+    }
+
     /// <summary>A turn from home to pan 30 and tilt 10, which this token gives up on.</summary>
     private HeadTurn TurnOf(CancellationToken givenUp) =>
-        new(new AimAngles(30, 10), givenUp, _run, _pulses, _state, new FaultNotes(new HeadNotes(_journal)), Limits,
-            _clock);
+        new(new AimAngles(30, 10), givenUp, _run, _pulses, _state, Limits, _clock);
 
     /// <summary>How many pulses each motor was sent.</summary>
     private (int Pan, int Tilt) Writes() => (_pan.Writes.Count, _tilt.Writes.Count);
 
     /// <summary>Counts one pass's reading, with both motors at this angle.</summary>
-    private void Read(double degrees)
+    private void Read(double degrees) => Read(degrees, degrees);
+
+    /// <summary>Counts one pass's reading, with the motors at these two angles.</summary>
+    private void Read(double panDegrees, double tiltDegrees)
     {
         _clock.Advance(Limits.LoopPeriod);
-        _run.Count(new SteadyRun.Reading(degrees, degrees));
+        _run.Count(new SteadyRun.Reading(panDegrees, tiltDegrees));
     }
 }
