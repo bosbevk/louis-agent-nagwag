@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The bench's command line's tests, offline. Empty until the command line has its first code. -->
+  <!-- The bench's command line's tests, offline: who its agent is, its voice held to a golden file, and the settings,
+       prices and launch profile it is committed with. The tests that start it, or ask a running Eye through it, are in
+       the device service's integration tests, which already bind that service's port. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Bench.Cli.Tests</RootNamespace>
   </PropertyGroup>
@@ -14,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
+    <ProjectReference Include="..\Nagwag.Testing\Nagwag.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

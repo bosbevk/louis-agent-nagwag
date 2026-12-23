@@ -58,6 +58,9 @@ Map an agreed goal to the parts responsible for delivering it.
     the retry's wait is counted, and what happens if the failed try hasn't really ended by then.
 18. For each fault a part can find by itself, say who hears of it when nobody asked, and whether one that mends itself
     is ever said.
+19. For each yes a person gives that is remembered, say what it is bound to: the call, its values, and the device it was
+    given for. Ask whether the thing behind an address can change while the address stays the same, and if so, what
+    notices it and ends the yes.
 
 ## Checks
 

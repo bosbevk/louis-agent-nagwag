@@ -46,6 +46,8 @@ Nagwag's docs are in `docs/`. Six stops come first.
    costs*, stays as it is, and the hand-back names it for the commit that brings the end.
    Where a record or a summary needs a rule's conditions again, point at the rule and name only what it adds, never
    a copied list ([the docs rules](../../rules/docs.md#decision-records)).
+   When the code is still being built while you write, read every message the doc quotes again in the code just before
+   you hand back, and name each one whose words differ from the brief's.
 7. **Show it** before and after, with the facts list ticked off.
 
 ## The four kinds, and the shape of each

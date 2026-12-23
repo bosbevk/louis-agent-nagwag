@@ -17,6 +17,8 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - Does it need a part? Every part is printed at home or bought in South Africa, read on a South African shop's
   own page that day ([decision record 0001][n0001]). A part only an overseas shop has is a finding.
 - Does a motor work through gears? Then say whether each angle is the motor's or the part's.
+- Does it copy a helper, such as a test project's own? Then the plan lists every copy there is, on `main` and on each
+  open branch too, found with `git grep -l <its name> <branch>`, one branch at a time, and says whether they become one.
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
 [n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md

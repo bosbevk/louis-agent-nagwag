@@ -83,7 +83,7 @@ join this list when Louis picks what the app and the wall display show.
   the service holds the operational limits, and a part's driver, with its hardware, protects it from heat and current
   whoever asked and whether or not the service runs; the Eye's light goes dark a set time after it was last asked for,
   and a working number may be a setting inside a limit in code, a protection never; before N2.2.1.8, a real driver is
-  wired in only on the Pi bench, by five exceptions, each with its own conditions: [record 0004][n0004].
+  wired in only on the Pi bench, by six exceptions, each with its own conditions: [record 0004][n0004].
 - A filter in code, by the camera's own wake rule, runs before the agent judges, and with no model every event that
   passed wakes the house: [record 0005][n0005].
 - The agent first only looks, turning the camera and lighting its own light included, gives a verdict code checks and

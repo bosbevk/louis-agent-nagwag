@@ -1,0 +1,134 @@
+{
+  "kind": "sequence",
+  "title": "Nagwag.Bench.Cli: one order, and your yes",
+  "caption": "You order a turn by an amount. A picture says where the camera faces, and the model orders the new angle. The program shows you that call and waits. Once you typed y it checks that the Eye is still the one the chat opened with. Only then does the call go to the Eye, once, and the Eye's own gate and limits still decide. After a no, nothing reaches the Eye. When the answer is lost, the model reads that the call may or may not have run, and nothing is sent again by itself.",
+  "sequence": {
+    "participants": [
+      {
+        "id": "Y",
+        "icon": "user",
+        "tone": "blue",
+        "label": "You"
+      },
+      {
+        "id": "A",
+        "icon": "terminal",
+        "tone": "green",
+        "label": "The bench's agent"
+      },
+      {
+        "id": "M",
+        "icon": "message",
+        "tone": "red",
+        "label": "The model"
+      },
+      {
+        "id": "E",
+        "icon": "box",
+        "tone": "green",
+        "label": "The Eye"
+      }
+    ],
+    "steps": [
+      {
+        "step": "message",
+        "from": "Y",
+        "to": "A",
+        "text": "10 degrees left"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "M",
+        "text": "the voice, the order and the tools"
+      },
+      {
+        "step": "reply",
+        "from": "M",
+        "to": "A",
+        "text": "call eye_camera_capture_frame"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "E",
+        "text": "a read, so it runs at once"
+      },
+      {
+        "step": "reply",
+        "from": "E",
+        "to": "A",
+        "text": "taken now, facing pan 20"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "M",
+        "text": "that answer"
+      },
+      {
+        "step": "reply",
+        "from": "M",
+        "to": "A",
+        "text": "call eye_camera_set_pan, degrees 10"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "Y",
+        "text": "run this call, with 10?"
+      },
+      {
+        "step": "note",
+        "over": [
+          "A"
+        ],
+        "text": "nothing is sent while it waits"
+      },
+      {
+        "step": "reply",
+        "from": "Y",
+        "to": "A",
+        "text": "y"
+      },
+      {
+        "step": "note",
+        "over": [
+          "A"
+        ],
+        "text": "is it still the same Eye? if not, the chat ends"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "E",
+        "text": "camera_set_pan, degrees 10, once"
+      },
+      {
+        "step": "note",
+        "over": [
+          "E"
+        ],
+        "text": "its own gate and limits decide"
+      },
+      {
+        "step": "reply",
+        "from": "E",
+        "to": "A",
+        "text": "where the camera faces now, or why it was refused"
+      },
+      {
+        "step": "message",
+        "from": "A",
+        "to": "M",
+        "text": "that answer"
+      },
+      {
+        "step": "reply",
+        "from": "M",
+        "to": "Y",
+        "text": "where it faces now, in plain words"
+      }
+    ]
+  }
+}

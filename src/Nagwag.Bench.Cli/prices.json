@@ -1,0 +1,25 @@
+// What the bench's model costs, per million tokens, read by the framework's usage ledger. The date is the day the
+// prices were copied from https://platform.claude.com/docs/en/about-claude/pricing. When they change, change both.
+// A model that isn't here is counted at an unknown cost, never as free. A request whose whole prompt is longer than
+// above_tokens pays the long_prompt prices.
+{
+  "as_of": "2026-12-23",
+  "currency": "USD",
+  "models": {
+    "claude-haiku-5-5": {
+      "input": 0.10,
+      "output": 0.50,
+      "cache_read": 0.01,
+      "cache_write_5m": 0.125,
+      "cache_write_1h": 0.20,
+      "long_prompt": {
+        "above_tokens": 100000,
+        "input": 0.50,
+        "output": 2.50,
+        "cache_read": 0.05,
+        "cache_write_5m": 0.625,
+        "cache_write_1h": 1.00
+      }
+    }
+  }
+}

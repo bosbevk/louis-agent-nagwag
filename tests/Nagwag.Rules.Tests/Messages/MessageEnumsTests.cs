@@ -13,7 +13,7 @@ public sealed class MessageEnumsTests
     /// The src assemblies that use the framework's messages, which are expected to hold message enums.
     /// </summary>
     private static readonly Assembly[] MessageAssemblies =
-        [.. MessageEnums.LoadSourceAssemblies().Where(MessageEnums.UsesMessages)];
+        [.. MessageEnums.LoadSourceAssemblies().Where(assembly => MessageEnums.UsesMessages(assembly.Location))];
 
     /// <summary>Every message enum in those assemblies.</summary>
     private static readonly Type[] SourceMessageEnums =

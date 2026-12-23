@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Lights;
+using Nagwag.Testing;
 
 namespace Nagwag.Devices.Service.Tests.Messages;
 

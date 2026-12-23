@@ -64,6 +64,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | Untrusted input | What reaches the model from outside (a camera's picture, an event, a person on the app), and is it framed as data? |
 | The agent | What can the model now ask for that it couldn't before, and does it stay a verdict code checks (0006)? |
 | A tool | Does it take its arguments as data ([the framework's ADR 0004][f0004]), and does the device hold its limit (0004)? |
+| A client of ours that uses another program's tools, such as the bench's command line | Who decides that a tool needs no yes: a list in our own code, or what the other program says of its own tools? Does a remembered yes outlive the thing it was given for, such as the device behind an address? |
 | The device service | Is the token checked before the tool runs (0007), and the limit checked whoever asks (0004)? |
 | The broker and its topics | Who may write and read each topic, and does that follow from who the device proved to be (0008)? |
 | The token server | Who gets a token, how long it lasts, and what a backup unit needs (0007)? |

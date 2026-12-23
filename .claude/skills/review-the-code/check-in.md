@@ -14,7 +14,9 @@ check-in turn and no reading of `/tasks`.
 1. **Start the reviewer** with model `opus` and effort `high` passed on the call, and a brief whose first line is
    exactly: "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus
    high")". The brief then gives what is reviewed, and for a code or boundary review the pull request's CI result on
-   its last push, with its commit, and whether a boundary review runs beside it.
+   its last push, with its commit, and whether a boundary review runs beside it. For a reviewer that writes a review
+   file, the code and the boundary reviewer, it names the file's whole path, in that reviewer's own scratchpad folder,
+   since the path guard refuses it anywhere else.
 2. **The reviewer accepts that line as its check.** It reads no `/tasks`, and the model hook refuses any reviewer
    start but Opus at high. It still stops, with no review and not even a first look, if the brief lacks that line or
    names any other pair. Its report's first line names the pair as the brief gave it.

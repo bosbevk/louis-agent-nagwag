@@ -41,6 +41,7 @@ the way it is? It only reports. How a doc reads, and every rewrite, is `/write-t
 | A design not built yet | The decision record or the plan the doc names. The architecture pages say so in their opening note, and a decision record is a rule for code to come |
 | One of Nagwag's decisions | Its decision record in `docs/adr/`, named "decision record 00xx" and linked |
 | One of the framework's decisions | The framework's ADR on louis-agent's `origin/main` after a fetch, naming its commit, written "the framework's ADR 00xx" with its full link |
+| What the framework's code does, such as what a chat prints or a stop says | louis-agent's source at the release Nagwag takes, in a read-only checkout, naming its commit. Held only when a test there or here holds it |
 | Something we don't own, such as a board, a package or a protocol | Its own docs, read on the web that day and linked; "Not stated" where they don't say |
 
 ## The verdicts

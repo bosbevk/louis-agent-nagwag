@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What test projects share whatever they test: a text held to its golden file, and the repository's files as they
+       are committed. It holds no tests and ships nowhere; a test project that needs either references it, since no test
+       project references another. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Testing</RootNamespace>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NUnit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

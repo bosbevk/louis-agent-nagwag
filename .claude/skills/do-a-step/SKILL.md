@@ -38,12 +38,14 @@ Capture this in the step's existing record without adding a reporting task.
   before the change, and change every reader in the same step.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
-  "yet", "nothing makes", "today", "pretend" and "only" beside its name.
+  "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
   `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six.
   `FileSizeTests` and `FolderSizeTests` hold both once the step is built. A file or a folder the step would push
   over is a finding to put before the code, with where the new part could go instead, never found after the test
   passes.
+- **A project's first code.** Rules that skipped the project while it was empty now read it. As soon as
+  `Nagwag.Rules.Tests` references it, run those tests whole, right then, not at the step's end.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit, and `ProgramsTests` fails when they stop matching
   ([repo-map.md](../../rules/repo-map.md)).
@@ -63,29 +65,29 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    `tests/Nagwag.Devices.Emulators.Tests/Camera/` tests `src/Nagwag.Devices.Emulators/Camera/`. A fix starts with
    a test that reproduces the bug. With no test project yet, adding one adds packages, so the step stops before
    the test is written and puts the packages to Louis with [`/put-a-finding`](../put-a-finding/SKILL.md).
-2. **See it fail for the right reason.** Run just that test, with
-   `dotnet test <project> --filter "FullyQualifiedName~MyTests"`. Give a new member a stub,
-   `throw new NotImplementedException()`, so the test compiles and fails on its assertion; a test written only
-   through members that exist needs none. Where that throw would
-   fire before the assertion (a constructor, a member on the arrange path), stub with the emptiest answer instead (0,
-   false, a completed or faulted task, no check), so each case fails on its own assertion; a stub returning defaults
-   lets the cases that must stay quiet pass on the red run, so the step names them. Keep the output. A red case
-   inside `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack trace too
-   (N2.2.1.2.4's L1). A check of a guarantee that already holds (a cross-check, a contract, a pin) can't fail against
-   today's code: seed the defect in the tree with Edit, name its red output, and revert it, or prove it on a
-   changed copy in your own scratchpad folder, made to fail, then remove the copy. Plant and revert a seeded defect
-   as whole lines, mark it with one word, and grep for that word after each revert. After the last revert, a file you
-   touched only to plant in shows no line in `git status`. A rules test the repository
-   already passes is proved red by stubbing its readers to find nothing, so its planted cases and self-check fail;
-   with no code to stub, prove each planted case by an exact expected list, a passing case beside each failing one
-   (`AgentPointerTests`). Code on its own thread (`Task.Run`): move a `FakeTimeProvider` one tick short of the
-   deadline, let real time pass briefly, then move the last tick (N7.5).
-   Such a test waits through a helper that asserts it finished within the wait, so red fails on an assertion, not a
-   timeout. A test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only
-   command in its Bash call: the git guard refuses a chain after it. A test that fails only by chance gets the delay
-   that makes the race certain: the old test then fails, the new one passes, and the new one still fails when what it
-   waits for never comes. A planted mistake that goes red on the real thing and stays green on the fake means the
-   fake's test is too blunt: sharpen it until it goes red too.
+2. **See it fail for the right reason.** Run just that test, with `dotnet test <project> --filter
+   "FullyQualifiedName~MyTests"`. Give a new member a stub, `throw new NotImplementedException()`, so the test compiles
+   and fails on its assertion; a test written only through members that exist needs none. Where that throw would fire
+   before the assertion (a constructor, a member on the arrange path), stub with the emptiest answer instead (0, false,
+   a completed or faulted task, no check), so each case fails on its own assertion; a stub returning defaults lets the
+   cases that must stay quiet pass on the red run, so the step names them. Keep the output. A red case inside
+   `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack trace too (N2.2.1.2.4's
+   L1). A new test that is green from the start, such as a check of a guarantee that already holds (a cross-check, a
+   contract, a pin), is proved by putting the mistake in on purpose: seed it in the tree with Edit, see the test fail,
+   name its red output, and take it out. Or prove it on a changed copy in your own scratchpad folder, made to fail, then
+   remove the copy. Where a case has two checks, put the count at
+   the part first, or the other check hides it. Plant and revert a seeded defect as whole lines, mark it with one word,
+   and grep for that word after each revert. After the last revert, a file you touched only to plant in shows no line in
+   `git status`. A rules test the repository already passes is proved red by stubbing its readers to find nothing, so
+   its planted cases and self-check fail; with no code to stub, prove each planted case by an exact expected list, a
+   passing case beside each failing one (`AgentPointerTests`). Code on its own thread (`Task.Run`): move a
+   `FakeTimeProvider` one tick short of the deadline, let real time pass briefly, then move the last tick (N7.5). Such a
+   test waits through a helper that asserts it finished within the wait, so red fails on an assertion, not a timeout. A
+   test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only command in its
+   Bash call: the git guard refuses a chain after it. A test that fails only by chance gets the delay that makes the
+   race certain: the old test then fails, the new one passes, and the new one still fails when what it waits for never
+   comes. A planted mistake that goes red on the real thing and stays green on the fake means the fake's test is too
+   blunt: sharpen it until it goes red too. Read each red test's message: a failure the stub itself threw is no red.
 3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that
@@ -114,10 +116,15 @@ A wall test, one that reads compiled code for who may call a method, proves each
 a type of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name.
 Nested in the wall's class it is charged to the class, which already calls the target (N2.2.1.2.4's L1).
 
+Loosening a rule test, so that it holds less than before, takes three things. A direct test of the loosened reading,
+with a case that lasts whatever the repository later holds, as `MessageUseTests` compiles its own. A look for other
+ways round the rule that the new reading leaves open. And what the rule holds, listed before and after and compared,
+so nothing drops out unseen.
+
 A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A
 removed test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown. A
 test that must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded
-defect where cheap. A step that changes a rule searches the tests for each case pinning the old one, and names them.
+defect. A step that changes a rule searches the tests for each case pinning the old one, and names them.
 
 A refactor that changes no behaviour has no new test first either. Fowler's refactoring changes the code's inside
 "without changing its observable behavior", so the tests already there hold it, passing before and after, unchanged.
