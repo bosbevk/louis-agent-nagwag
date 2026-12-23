@@ -13,16 +13,16 @@ using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Typing;
-using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
-using Nagwag.Devices.Service.IntegrationTests.BenchCli.Model;
+using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Model;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Chat;
+namespace Nagwag.Bench.Testing.Chat;
 
 /// <summary>
 /// A chat with the bench's own agent, on its own composition and its committed settings, with only its model played
 /// by the test and the Eye's tools accepted as a person accepts them.
 /// </summary>
-internal sealed class BenchChat
+public sealed class BenchChat
 {
     /// <summary>The one toolset the bench names, which its tools' names start with.</summary>
     private static readonly string Toolset = BenchComposition.Toolsets.Single();
@@ -58,7 +58,7 @@ internal sealed class BenchChat
 
     /// <summary>
     /// The person sits at the terminal's own chat: he writes, the model makes this one call, and this is the next line
-    /// he types. Gives back all the terminal showed him.
+    /// he types. Gives back what the chat wrote on its output, not its error stream.
     /// </summary>
     public static async Task<string> TypeAsync(EyeCall call, string typed)
     {

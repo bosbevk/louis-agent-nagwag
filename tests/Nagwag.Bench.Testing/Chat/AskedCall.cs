@@ -1,12 +1,12 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Chat;
+namespace Nagwag.Bench.Testing.Chat;
 
 /// <summary>
 /// A call that waits for a person: the request his answer names, and the call written out with every value whole.
 /// </summary>
-internal sealed record AskedCall(string RequestId, string Call)
+public sealed record AskedCall(string RequestId, string Call)
 {
     /// <summary>The call this request is about.</summary>
     public static AskedCall Of(ToolApprovalRequestContent request)

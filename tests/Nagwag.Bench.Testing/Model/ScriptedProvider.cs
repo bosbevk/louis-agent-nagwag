@@ -2,10 +2,10 @@ using LouisAgent.Core.Config;
 using LouisAgent.Core.Llm.Providers;
 using Microsoft.Extensions.AI;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Model;
+namespace Nagwag.Bench.Testing.Model;
 
 /// <summary>Hands the framework the test's own model, so nothing is asked of a real one.</summary>
-internal sealed class ScriptedProvider(ScriptedModel model) : ILlmProvider
+public sealed class ScriptedProvider(ScriptedModel model) : ILlmProvider
 {
     /// <summary>The name the settings pick it by.</summary>
     public const string ProviderName = "scripted";

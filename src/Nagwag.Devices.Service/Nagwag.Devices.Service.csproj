@@ -21,12 +21,14 @@
     <ProjectReference Include="..\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
-  <!-- Its two test projects alone may change the web host the builder makes, the unit tests to serve the service in
-       memory and the integration tests to add a listener past loopback on a real socket; a program using the builder
-       can't, so it can't add one. -->
+  <!-- Its three friends, none of which ships. The two test projects change the web host the builder makes, the unit
+       tests to serve the service in memory and the integration tests to add a listener past loopback on a real socket.
+       The test library reads the running service's state for its pretend Eye, and hands none of the insides on. A
+       program using the builder sees none of this, so it can't add a listener. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Devices.Service.Tests" />
     <InternalsVisibleTo Include="Nagwag.Devices.Service.IntegrationTests" />
+    <InternalsVisibleTo Include="Nagwag.Bench.Testing" />
   </ItemGroup>
 
 </Project>

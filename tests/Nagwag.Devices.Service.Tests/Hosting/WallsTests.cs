@@ -6,22 +6,23 @@ using Nagwag.Devices.Service.Hosting;
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
 /// <summary>
-/// The walls around what the service lets its tests see: its insides are open to its two test projects and to
-/// nothing else, and no shipping project or test program can pass itself off as either.
+/// The walls around what the service lets its tests see: its insides are open to its two test projects and the
+/// library that holds the pretend Eye, and no shipping project or test program can pass itself off as one of them.
 /// </summary>
 public sealed class WallsTests
 {
     private const string Tests = "Nagwag.Devices.Service.Tests";
     private const string IntegrationTests = "Nagwag.Devices.Service.IntegrationTests";
+    private const string BenchTesting = "Nagwag.Bench.Testing";
     private const string Solution = "Nagwag.slnx";
     private const string FailingHost = "Nagwag.Devices.Service.FailingHost";
 
-    private static readonly string[] Friends = [Tests, IntegrationTests];
+    private static readonly string[] Friends = [Tests, IntegrationTests, BenchTesting];
     private static readonly string[] BuildFileKinds = ["*.csproj", "*.props", "*.targets"];
 
-    /// <summary>The service's insides are open to its two test projects, and to nothing else.</summary>
+    /// <summary>The service's insides are open to its three friends alone.</summary>
     [Test]
-    public void TheFriends_AreExactlyTheTwo()
+    public void TheFriends_AreExactlyTheThree()
     {
         var friends = typeof(DeviceHost).Assembly.GetCustomAttributes<InternalsVisibleToAttribute>()
             .Select(friend => friend.AssemblyName);
@@ -30,11 +31,11 @@ public sealed class WallsTests
     }
 
     /// <summary>
-    /// No project in src, and not the test program that fails on purpose, is called one of the two friends: neither
-    /// by its project file's name nor by an assembly name it sets.
+    /// No project in src, and not the test program that fails on purpose, is called one of the friends: neither by its
+    /// project file's name nor by an assembly name it sets.
     /// </summary>
     [Test]
-    public void NoOtherProject_TakesEitherName()
+    public void NoOtherProject_TakesAFriendsName()
     {
         var root = RepositoryRoot();
         var buildFiles = BuildFileKinds
@@ -55,12 +56,13 @@ public sealed class WallsTests
     [TestCase("""<PropertyGroup><AssemblyName>Nagwag.Devices.Service.Tests</AssemblyName></PropertyGroup>""")]
     [TestCase(
         """<PropertyGroup><AssemblyName>Nagwag.Devices.Service.IntegrationTests</AssemblyName></PropertyGroup>""")]
+    [TestCase("""<PropertyGroup><AssemblyName>Nagwag.Bench.Testing</AssemblyName></PropertyGroup>""")]
     public void ANameTaken_IsCaught(string body) =>
         Assert.That(Takes("Nagwag.Anything.csproj", XDocument.Parse($"<Project>{body}</Project>")), Is.Not.Empty);
 
-    /// <summary>A project file with its own name and its own assembly name takes neither.</summary>
+    /// <summary>A project file with its own name and its own assembly name takes none of theirs.</summary>
     [Test]
-    public void AnOwnName_TakesNeither()
+    public void AnOwnName_TakesNone()
     {
         var project =
             XDocument.Parse(

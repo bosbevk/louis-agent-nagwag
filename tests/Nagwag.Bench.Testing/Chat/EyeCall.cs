@@ -1,9 +1,9 @@
 using Nagwag.Devices.Contract.Tools;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Chat;
+namespace Nagwag.Bench.Testing.Chat;
 
 /// <summary>One call to the Eye as the model makes it: the tool, and what the tool is given.</summary>
-internal sealed record EyeCall(DeviceTool Tool, Dictionary<string, object?>? Arguments = null)
+public sealed record EyeCall(DeviceTool Tool, Dictionary<string, object?>? Arguments = null)
 {
     /// <summary>What the radar and the heat sensor notice.</summary>
     public static EyeCall Presence { get; } = new(DeviceTool.MotionGetPresence);

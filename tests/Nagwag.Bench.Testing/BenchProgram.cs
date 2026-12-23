@@ -1,26 +1,26 @@
 using Nagwag.Bench.Cli;
 using Nagwag.Testing;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
+namespace Nagwag.Bench.Testing;
 
 /// <summary>
-/// The bench's command line as it stands in the repository: the program built with these tests, and the folder a
-/// person starts it in, which holds its committed settings.
+/// The bench's command line as it stands in the repository: the program built with the tests that run, and the folder
+/// a person starts it in, which holds its committed settings.
 /// </summary>
-internal static class BenchProgram
+public static class BenchProgram
 {
     /// <summary>The program's own folder in the repository.</summary>
     public static string Folder => RepositoryFolder.PathOf(Path.Combine("src", "Nagwag.Bench.Cli"));
 
     /// <summary>
-    /// The built program, which <c>dotnet</c> starts, in its own output. The copy beside these tests can't start:
-    /// ASP.NET Core stands in for some of its libraries here, and the program doesn't ask for ASP.NET Core.
+    /// The built program, which <c>dotnet</c> starts, in its own output. The copy beside the tests can't start:
+    /// ASP.NET Core stands in for some of its libraries there, and the program doesn't ask for ASP.NET Core.
     /// </summary>
     public static string Assembly
     {
         get
         {
-            // These tests and the program are built together, so both outputs end in the same two folders.
+            // The tests and the program are built together, so both outputs end in the same two folders.
             var built = new DirectoryInfo(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
             var file = Path.GetFileName(typeof(BenchComposition).Assembly.Location);
             return Path.Combine(Folder, "bin", built.Parent!.Name, built.Name, file);

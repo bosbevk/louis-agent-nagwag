@@ -6,9 +6,9 @@
 
 The solution `Nagwag.slnx` holds fourteen projects in `src/`, and in `tests/` a test project for each project there
 that has code, with the integration tests of the device service and of the drivers and the test-only programs they
-start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`. Two more are libraries
-that hold no tests: `Nagwag.Storage.Testing`, the durable write's fake, and `Nagwag.Testing`, the golden-file helper and
-the climb to the repository's root. The last is `Nagwag.Rules.Tests`, the rules that read the whole repository. The
+start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`. Three more are libraries
+that hold no tests: `Nagwag.Storage.Testing`, the durable write's fake, `Nagwag.Testing`, the golden-file helper and
+the climb to the repository's root, and `Nagwag.Bench.Testing`, the pretend Eye and the bench's chat. The last is `Nagwag.Rules.Tests`, the rules that read the whole repository. The
 other seven projects in `src/` are empty today, and each is filled by the part of the plan that the table names. Their
 names are a proposal, settled when each part is planned.
 

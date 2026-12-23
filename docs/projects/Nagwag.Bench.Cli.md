@@ -378,6 +378,11 @@ start a service on port 5100. `BenchReadsTests` starts a pretend Eye and has a s
 a test tells it to, ask it over the real connection. It holds the exact tools offered, the reads, the refusal, a tool
 left out, a lost Eye, and that the program waits longer than a picture may take.
 
+The pretend Eye, the scripted model and the chat these tests share live in `tests/Nagwag.Bench.Testing`, a library that
+holds no tests, so a program that isn't a test can use them too. The Eye there is the device service itself, on its own
+port, with pretend parts that count what reaches them. The chat is the program's own agent, put together by
+`BenchComposition`, with only its model played by the test.
+
 `BenchStartTests` starts the built program itself, as a process of its own, with something wrong: a question without its
 quotes, no settings file, no model chosen, no key, no Eye in the settings, no Eye at the address, or no accepted hash.
 Each time it holds that the program ends by itself with exit code 1, shows no stack trace and says the right words. For

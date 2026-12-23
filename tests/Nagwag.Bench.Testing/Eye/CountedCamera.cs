@@ -3,13 +3,13 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
+namespace Nagwag.Bench.Testing.Eye;
 
 /// <summary>
 /// The pretend camera, keeping every order to turn it was given and every picture it took, so a test can see that one
 /// never reached it, or reached it twice.
 /// </summary>
-internal sealed class CountedCamera : ICamera
+public sealed class CountedCamera : ICamera
 {
     private readonly PretendCamera _pretend = new();
     private readonly Lock _gate = new();

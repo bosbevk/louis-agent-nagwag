@@ -6,10 +6,10 @@ paths: ["tests/**"]
 
 Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
 `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real
-socket. Beside them are four more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, the
-shared test library `Nagwag.Storage.Testing`, and two programs of the tests' own, `Nagwag.Devices.Service.FailingHost`
-and `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the camera's still utility. The C# rules in
-`csharp.md` apply to a test too.
+socket. Beside them are six more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, three
+shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing` and `Nagwag.Bench.Testing`, and two programs of the
+tests' own, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the
+camera's still utility. The C# rules in `csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -46,6 +46,9 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which the drivers' integration tests start, keeps the same three rules.
   `TestProjectReferenceTests`, in `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's
   `ProjectReferenceTests` does there.
+- **A support library may be a friend of a `src/` project**, as `Nagwag.Storage.Testing` and `Nagwag.Bench.Testing`
+  are, and the compiler keeps the project's internal types out of the library's public signatures. A `WallsTests` holds
+  the friends of the storage and of the device service to an exact list; none does for the bench's command line.
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
   real one, and the same tests run against both, on one shared contract
   ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).

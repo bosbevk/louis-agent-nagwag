@@ -2,12 +2,12 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.Qualification;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
+namespace Nagwag.Bench.Testing.Eye;
 
 /// <summary>
 /// Lights that work and light nothing, counting every order they get, so a test can see one more arrive.
 /// </summary>
-internal sealed class CountedLights : IInfraredLights, IQualifies
+public sealed class CountedLights : IInfraredLights, IQualifies
 {
     private int _orders;
 

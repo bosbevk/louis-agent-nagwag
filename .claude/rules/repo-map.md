@@ -134,20 +134,17 @@ tests/                         # one test project per project in src/, and Nagwa
                                # drivers' project alone, and the text rpicam- in the camera's adapter folder and its two
                                # test mirrors; DriverPlacementTests, in Rules.Tests too, keeps each part's driver in the
                                # drivers or the emulators, only an interface in the contract, and the lights' hardware
-                               # pretend; and the three device projects' .Tests: the contract's names, range, readings
-                               # and event ids, the pretend devices, their event flow and the pictures'
-                               # manifest, the emulators' tests also running the presence contract on the real driver,
-                               # in three scenes, and the camera's contracts (Camera/Contract/), all but the aim
-                               # mount's on its real driver too, and the service's tools, guards, hosting over MCP,
-                               # health, state table, ledger, controller and its own work, the gate, the start and
-                               # stop, both composition settings, the real camera's deadlines, settings and log, the
-                               # bench path over MCP, and the lights' walls, with two golden files, the tools' texts and the
-                               # device's listing, its .Tests also taking Nagwag.Storage.Testing; and the service's .IntegrationTests, which
+                               # pretend; and the three device projects' .Tests, each told in tests/README.md, the
+                               # emulators' also running the device contracts on the real drivers, and the service's
+                               # taking Nagwag.Storage.Testing; and the service's .IntegrationTests, which
                                # start FailingHost, a test's own program, and read its exit code when its controller
                                # fails; and the drivers' .IntegrationTests, which start
                                # Nagwag.Devices.Drivers.ScriptedRpicamStill, a test's own program that plays the still
                                # utility's scenarios (a still, a failing exit, a held camera, no output, junk, too much,
-                               # a hang, a flood of errors, and a still with its metadata)
+                               # a hang, a flood of errors, and a still with its metadata); Nagwag.Bench.Testing, a
+                               # library that holds no tests: the pretend Eye (Eye/), the bench's chat on a scripted
+                               # model (Chat/, Model/) and BenchProgram, the built command line; it is one of the
+                               # service's three friends
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in

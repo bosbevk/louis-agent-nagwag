@@ -12,13 +12,13 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.State;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
+namespace Nagwag.Bench.Testing.Eye;
 
 /// <summary>
 /// The device service running for real on its own port, put together as its program puts it together, with pretend
 /// parts a test can watch and move.
 /// </summary>
-internal sealed class PretendEye : IAsyncDisposable
+public sealed class PretendEye : IAsyncDisposable
 {
     /// <summary>How long the Eye may take to do what a test waits for.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);

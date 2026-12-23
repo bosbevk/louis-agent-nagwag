@@ -1,9 +1,10 @@
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Testing;
+using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Tools;
-using Nagwag.Devices.Service.IntegrationTests.BenchCli.Chat;
-using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Settings;
 

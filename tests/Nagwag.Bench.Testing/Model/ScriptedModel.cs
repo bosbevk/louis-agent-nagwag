@@ -1,13 +1,13 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
 
-namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Model;
+namespace Nagwag.Bench.Testing.Model;
 
 /// <summary>
 /// A model that thinks nothing: each time it is asked it gives the next reply the test wrote for it, and once those are
 /// used up it says it is done. It keeps the tools it was offered and the last result it read.
 /// </summary>
-internal sealed class ScriptedModel : IChatClient
+public sealed class ScriptedModel : IChatClient
 {
     private readonly Queue<IReadOnlyList<AIContent>> _replies = [];
 
