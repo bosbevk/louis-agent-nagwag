@@ -5,7 +5,7 @@
 > keeps this contract is the pretend devices, [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), and the real
 > drivers, [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md).
 
-![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker and the one kind of finished sound, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -175,6 +175,18 @@ one cut off: a driver that went quiet and then returned normally would make a cu
 and how often, isn't the speaker's to hold: the contract holds no speech limits, and the device service is where
 they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
+Beside it sits `SpeechSound`, one finished sound a speaker can play. It's always a whole WAV, a sound file with a short
+header in front of its samples, of 16-bit mono at 22,050 samples a second. There is no other kind, so whoever holds one
+never has to check its format. You get one in two ways. `FromSamples` takes bare samples and writes the WAV's 44-byte
+header for them, and refuses none at all, or a last sample cut in half, with an `ArgumentOutOfRangeException`.
+`TryRead` takes a WAV from outside and answers no to anything else: another rate, stereo, 8-bit, no sample at all, or a
+header that promises more or fewer bytes than follow it. It works out the one header that is right for that many bytes
+and compares all 44, so a good WAV with anything extra in its header is refused too. Either way the sound keeps a
+copy of its own, and `Duration` says how long it plays, worked out from its samples: 44,100 bytes of them are one second.
+
+How long a sound may be isn't the type's to say. That's a limit, and it belongs to the device that plays it. Nothing
+makes a `SpeechSound` or takes one yet but the pretend speaker and the tests: `ISpeaker` still takes text.
+
 The camera's 940 nm lights are different: they can overheat or draw too much current and hurt themselves, so their
 limits live in the driver that switches them, by the same record. `IInfraredLights`, in `Lights/`, switches them on with
 `TurnOnAsync`, which throws with nothing lit when the driver's protection refuses, and off with `TurnOffAsync`, which
@@ -343,7 +355,7 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, IInfraredLights with the LightsSample it answers, its LightsReading and the LightsReply that carries it, SceneLight, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, the finished SpeechSound, IInfraredLights with the LightsSample it answers, its LightsReading and the LightsReply that carries it, SceneLight, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -367,6 +379,7 @@ This is the place to look things up.
 | `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
 | `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped, and its health through `IReportsHealth` |
+| `Speech/SpeechSound.cs` | One finished sound, a whole WAV of 16-bit mono at 22,050 Hz: `Wav`, its own copy, read-only, `Duration`, `FromSamples(samples)`, which writes the header, `TryRead(wav, out sound)`, which takes only this one format, and the format's numbers, `SampleRate`, `BytesPerSample`, `BytesPerSecond` and `HeaderBytes` |
 | `Lights/IInfraredLights.cs` | The 940 nm lights behind a driver that protects them: `TurnOnAsync`, which throws with nothing lit when protection refuses, `TurnOffAsync`, `ReadOutputAsync`, the output as read back, `ReadLatest`, the latest trusted reading from memory, `AssertInhibit()`, which holds them dark until the program ends, `StopAsync`, the orderly stop, and their health through `IReportsHealth` |
 | `Lights/LightsOutput.cs` | `Off` or `On`, as switched or read back, travelling as `off` and `on` |
 | `Lights/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
@@ -452,6 +465,12 @@ and differ when the distance or whether someone is there differs, which every te
 the one it expects rests on.
 `PresenceSensorPartsTests` holds that a presence sensor's parts are the radar and the heat sensor, in that order, and
 that no reader can change them.
+
+`SpeechSoundTests`, in `Speech/`, holds that one second of samples gets exactly the 44 header bytes the test writes out
+by hand, and lasts one second. It holds that a good WAV reads as the bytes it was, whatever happens to the sender's
+array afterwards, and that nine wrong ones aren't read, each wrong in one thing only: nothing at all, a header with no
+sample, half a sample at the end, a sample more promised than sent, one more sent than promised, 24,000 Hz, stereo,
+8-bit, and one that doesn't start with `RIFF`. And it holds that a sound of no samples, or of half a one, can't be made.
 
 `PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
 exactly the camera's thirteen, and that the reasons are exactly the twelve codes, each by its wire name, in order. It

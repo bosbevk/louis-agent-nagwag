@@ -22,8 +22,8 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # aimed on pan and tilt in one call, IAimMount, at an AimAngles within its Reach, an
                                # AimReach of two AngleRanges, and AimAxis, the two axes; in Camera/, a camera on one
                                # that takes pictures, ICamera, as a CameraFrame, and judges the scene's light,
-                               # SceneLight; and Presence/, Thermal/,
-                               # Speech/ and Lights/, each part's interface and, for the two sensors, its readings,
+                               # SceneLight; and Presence/, Thermal/, Speech/ (with SpeechSound, one finished sound)
+                               # and Lights/, each part's interface and, for the two sensors, its readings,
                                # which refuse a number that isn't finite, and for the lights their values,
                                # LightsOutput, LightsReading of two Measurements and LightsSample, with the reply on
                                # the wire, LightsReply of two MeasurementReplys, in Lights/Reporting/; Health/, each
@@ -40,7 +40,9 @@ src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hard
                                # PretendCamera, which aims at once, refuses past its reach of -35 to 35 on each axis,
                                # and takes the picture a test shows from Camera/Pictures, ten night pictures with their
                                # manifest, and answers the scene's light a test sets; the pretend presence sensor,
-                               # thermal sensor and speaker, in their own folders; in Presence/ the pretend radar port
+                               # thermal sensor and speaker, in their own folders, the speaker playing a SpeechSound for
+                               # as long as it lasts, or until a test lets its HeldSound go, and keeping each one as a
+                               # PlayedSound; in Presence/ the pretend radar port
                                # and its link, PretendRadarPort and PretendRadarConnection, the radar's frames as bytes,
                                # PretendRadarFrames, PretendSensorLine and PretendSensorLines, which fill the presence
                                # driver's ports; and Events/PretendEventFlow, the board's word as a test sends it, with

@@ -55,7 +55,7 @@ Everything here but the speaker and the mute switch sits on one board, the ReSpe
 | Part, as bought | What it does | Pins or bus | Driver, port, adapter | Pretend twin | Setting | Data sheet, wiring | How far |
 |---|---|---|---|---|---|---|---|
 | Seeed ReSpeaker 2-Mics Pi HAT (ordered); PiShop also calls it a "Pi pHAT" | carries the sound chip, the speaker's amplifier, the microphones, three LEDs and a button | [I2S on GPIO18 to 21; I2C 0x1A][pins] | none yet; planned for version 1, with the WM8960 chip | none | none | [sheets][ds-b]; no wiring guide yet | no driver |
-| Speaker, 8 ohm 5 W (ordered) | speaks | the ReSpeaker's speaker socket | none yet; its contract is `ISpeaker`; health `speaker` | `PretendSpeaker` | none, always pretend | no sheet listed; no wiring guide yet | pretend only |
+| Speaker, 8 ohm 5 W (ordered) | speaks | the ReSpeaker's speaker socket | none yet; its contract is `ISpeaker`, which takes words; a finished sound for it is a `SpeechSound`, which only the pretend twin plays; health `speaker` | `PretendSpeaker`, whose sounds take as long as they last | none, always pretend | no sheet listed; no wiring guide yet | pretend only |
 | The ReSpeaker's two microphones | listen | [GPIO20 brings their sound in][pins] | none yet; health `microphones` | none | none | [sheets][ds-b]; no wiring guide yet | no driver |
 | The ReSpeaker's three LEDs | nothing yet | [GPIO10 and 11, shared with the thermal sensor][pins] | none yet | none | none | [sheets][ds-b] | no driver |
 | The ReSpeaker's button | nothing yet | [GPIO17][pins] | none yet | none | none | [sheets][ds-b] | no driver |
