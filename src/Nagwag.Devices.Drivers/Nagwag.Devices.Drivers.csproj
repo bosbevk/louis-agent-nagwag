@@ -13,8 +13,8 @@
   </ItemGroup>
 
   <!-- The board's libraries, each used only by an adapter in its own folder: the GPIO library by
-       Presence/Hardware/Gpio for the presence lines, by Adc/I2c for the angle chip's bus and by Motors/Hardware/Pwm for
-       the motors' pulses, and the serial port's by Presence/Hardware/Serial for the radar. This is the one project in
+       Gpio for the presence lines, by Adc/I2c for the angle chip's bus and by Motors/Hardware/Pwm for the motors'
+       pulses, and the serial port's by Presence/Hardware/Serial for the radar. This is the one project in
        the repository that takes either. -->
   <ItemGroup>
     <PackageReference Include="System.Device.Gpio" />

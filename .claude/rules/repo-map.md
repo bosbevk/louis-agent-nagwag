@@ -56,8 +56,9 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # Radar/ (its watch, Loop/ with the reader loop and reopen backoff, Reports/ with the
                                # frame reader and its reports), Notes/ (the journal and its notes), and Hardware/, the
                                # ports ISensorLine, ISensorLines, IRadarConnection and IRadarSerialPort with
-                               # PresenceLimits, in Gpio/ the adapter over System.Device.Gpio, and in Serial/
-                               # SerialRadarPort and its connection, over System.IO.Ports; Camera/, the camera's driver
+                               # PresenceLimits, and in Serial/ SerialRadarPort and its connection, over
+                               # System.IO.Ports; Gpio/, the board's pins over System.Device.Gpio, GpioLines and its
+                               # GpioSensorLine, which fill the presence lines' ports; Camera/, the camera's driver
                                # CameraDriver, with what it holds of the module in CameraModuleState (its 30 s hold-off
                                # after a failed still) and its notes in Notes/ (CameraNote, CameraFinding,
                                # ICameraJournal); Camera/Hardware/, the camera's port ICameraHardware, one CameraStill a

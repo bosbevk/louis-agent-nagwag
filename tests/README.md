@@ -628,7 +628,7 @@ Its `Presence/` tests hold the presence sensor's driver over the pretend lines a
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.
 Under them they hold what the driver is made of: when a heat sensor's line that sticks high is a fault, when the radar's
 frames say it isn't well, how a lost link is opened again, and which broken frames are refused. The board's real lines are
-tested in `Presence/Hardware/Gpio/`, on the GPIO library's own controller over `FakeGpioDriver`, a fake of the pins, so
+tested in `Gpio/`, on the GPIO library's own controller over `FakeGpioDriver`, a fake of the pins, so
 nothing there needs a board. The real serial port is in `Presence/Hardware/Serial/`, where only a machine with no radar is
 tested. `Faults/` holds the count of faults inside a window, which the heat sensor and the head's stalls share, and
 `Clocks/` two test clocks: one whose time of day can jump, and one that breaks when a test says so.

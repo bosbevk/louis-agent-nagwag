@@ -734,7 +734,7 @@ signals the same stop and waits for nothing.
 ### 22. The real lines, on the board's pins
 
 On the board, each sensor's output line reaches one of the Pi's GPIO pins, and `GpioLines`, in
-`Presence/Hardware/Gpio/`, is what reads them. It reaches the pins through `System.Device.Gpio`, .NET's own library
+`Gpio/`, is what reads them. It reaches the pins through `System.Device.Gpio`, .NET's own library
 for a board's GPIO pins, and its `GpioController`. One `GpioLines` holds one controller, which every line it gives
 shares. `TakeLine(pin)` gives the line on a pin, by its BCM GPIO number, as a `GpioSensorLine`, whose `Read` asks the
 lines for that pin. It refuses a negative pin, and a pin it has already given, since two lines on one pin would each
@@ -1678,8 +1678,8 @@ Nothing uses either of them yet.
 | `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/Hardware/ISensorLines.cs` | The set of lines as a port: `TakeLine(pin)`, one line a pin, and `Dispose()`, which lets every pin go |
-| `Presence/Hardware/Gpio/GpioLines.cs` | The board's lines, filling `ISensorLines`, on one shared GPIO controller: `Create()`, the board's own controller made at the first read, `TakeLine(pin)`, each pin opened with the pull-up at its first read, and `Dispose()`, which closes the pins and the controller's driver |
-| `Presence/Hardware/Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
+| `Gpio/GpioLines.cs` | The board's lines, filling `ISensorLines`, on one shared GPIO controller: `Create()`, the board's own controller made at the first read, `TakeLine(pin)`, each pin opened with the pull-up at its first read, and `Dispose()`, which closes the pins and the controller's driver |
+| `Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
 | `Presence/Hardware/Serial/SerialRadarPort.cs` | The board's serial port to the radar, made from its name, a blank one refused: `OpenAsync(token)`, a new port at 256000 baud, eight data bits, no parity, one stop bit and no flow control, opened for each link |
 | `Presence/Hardware/Serial/SerialRadarConnection.cs` | One link that owns its port: `ReadAsync(buffer, token)`, the port's stream read, and `DisposeAsync()`, which disposes the port once |
 | `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading` |
@@ -1978,7 +1978,7 @@ never read is lost past the same bound, the heat sensor ok throughout; that each
 once for its own part, carrying the read's `IOException`, and a good read then a new failure noted again; and that a
 journal that throws never ends the loop.
 
-The real lines have their tests in `Presence/Hardware/Gpio/`, on the library's own `GpioController` over
+The real lines have their tests in `Gpio/`, on the library's own `GpioController` over
 `FakeGpioDriver`, a GPIO driver with no board beneath it that notes each pin opened, each mode set, each pin closed
 and its own disposal, holds each pin's level, and fails an open or a read when a test asks. `GpioLinesTests` holds
 that nothing is made or opened before the first read, which then opens the pin with the pull-up and no other mode;

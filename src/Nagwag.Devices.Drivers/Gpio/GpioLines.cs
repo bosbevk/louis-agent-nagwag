@@ -1,6 +1,7 @@
 using System.Device.Gpio;
+using Nagwag.Devices.Drivers.Presence.Hardware;
 
-namespace Nagwag.Devices.Drivers.Presence.Hardware.Gpio;
+namespace Nagwag.Devices.Drivers.Gpio;
 
 /// <summary>
 /// The board's presence lines on its GPIO pins, sharing one controller. Each line's pin is opened with the chip's own

@@ -1,6 +1,6 @@
 using System.Device.Gpio;
 
-namespace Nagwag.Devices.Drivers.Tests.Presence.Hardware.Gpio;
+namespace Nagwag.Devices.Drivers.Tests.Gpio;
 
 /// <summary>
 /// A GPIO driver with no board beneath it, for the library's real controller to sit on. It notes each pin opened, each

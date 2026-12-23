@@ -139,7 +139,7 @@ No test can hold every rule. The rules left to judgement, which every review che
   feed.
 - **The hardware libraries stay in their adapters,** so the rest of the drivers reaches a board only through a small
   port. Each is named only in its adapter's folder under `src/Nagwag.Devices.Drivers/` and that folder's mirror in
-  `tests/Nagwag.Devices.Drivers.Tests`: `System.Device.Gpio` in `Presence/Hardware/Gpio/`, `System.IO.Ports` in
+  `tests/Nagwag.Devices.Drivers.Tests`: `System.Device.Gpio` in `Gpio/`, `System.IO.Ports` in
   `Presence/Hardware/Serial/`, `System.Device.I2c` in `Adc/I2c/`, and `System.Device.Pwm` in `Motors/Hardware/Pwm/`.
   `System.Device.Spi`, and what sits straight in `System.Device`, are named nowhere. No file has an alias of a namespace
   above a library, such as `System` or `System.IO`, or a `global using` of a library. Only the drivers' project takes
