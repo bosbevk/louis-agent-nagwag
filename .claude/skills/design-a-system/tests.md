@@ -33,3 +33,6 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design adds a second writer of a state | Say what it replaces, and where it gets the rest of what it writes | leave the rest to a stale copy |
 | A design changes a record that replies carry | Search for every reply that holds it, and name each | name only the obvious one |
 | One pass reads a sensor and judges the reading | Say what ends by the reading after the judgement has thrown it out | let a refused reading end a wait unsaid |
+| Notes from two threads go into one queue | Say what sets their order, and whether anything reads it | take the order they arrive in as given |
+| A question to a part leaves one case out | Write down what each asker does with that case | answer the listed cases only |
+| A time is compared with a limit around a call | Say on which side of the call it is taken, and which way it can be wrong | name the limit alone |

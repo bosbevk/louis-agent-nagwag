@@ -19,6 +19,7 @@ A plant counts only when the run's output names the test that failed. Plant and 
 that carry your mark (one word), and search for the mark after each revert, before the next plant. A search misses a
 lost or unmarked line, so after the last revert read `git diff` of every file you planted in, and the whole `src/` diff
 once more. A file you touched only to plant in shows no line in `git status`.
+Plants that hit different rows may share a run. Name each plant's row before the run.
 
 While another agent works in this checkout, plant only in a file your step owns, and say when the plants were in. A file
 planted in `src/` for one run, to see a check over the real `src/` go red, is deleted by its full path, with no `cd`

@@ -20,7 +20,8 @@ Map an agreed goal to the parts responsible for delivering it.
    and that change cancels the same call, say whether the caller sees the failure or the cancellation first, and what
    guarantees that order. When a decision is made on one thread and answered on another, say which facts travel with it
    and which are asked again. When a second writer sets a state, say what it replaces, and where it gets the rest of
-   what it writes.
+   what it writes. When notes from two threads share a queue, say what sets their order, and whether anything reads it.
+   When a question leaves a case out, write down what each asker does with that case.
 3. Record constraints, competing options and consequences. Identify where two owners can disagree, a
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
    When something may run only in one place (one board, one machine), say what in the code checks the place, and
@@ -39,7 +40,8 @@ Map an agreed goal to the parts responsible for delivering it.
    first. When saved values are refused, say how a person gets out, and check that the natural way out doesn't raise the
    same fault. When a file is trusted or refused as a whole, check every later plan that adds a value to it.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
-   Say from which moment an age counts, before or after the act.
+   Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
+   side of the call it is taken, and which way it can be wrong.
    When a wait is added, say which check and which act it sits between.
    For every time limit, say in which phases it runs, what runs in its place in the others, and what may start it again.
    When a state hands out a copy, say how long a caller may keep it, and which test goes red when it is kept longer.

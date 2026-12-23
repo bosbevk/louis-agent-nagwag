@@ -25,6 +25,7 @@ Check South African parts, availability and delivered cost. Record the result in
 1. Read the current maker drawings and package contents online. Check revision, connector, dimensions and ratings against the build.
 2. Reconcile owned items with required quantities, including cables, storage, power and tools. Distinguish spares from requirements.
 3. Open each South African supplier page that day. Link the exact item and record date, stock wording, VAT basis, lead time, delivery and returns.
+   Save beside each price the shop's own description (package, kind, tolerance, voltage).
    Record the date and page of each closing date, and read it again on the day of the order. Beside a shop's last
    sending day, write how long each way of paying takes to clear, with the date of the shop's post.
 4. Anything crimped gets a wire-by-wire table: each wire with its two ends, plug, length and thickness, so the cables, plugs, pins and the crimp tool are all counted.
@@ -39,7 +40,7 @@ dates and its order cut-off too, and put them on the list beside it, since they 
 
 | Shop | How it can be read |
 |---|---|
-| Communica (communica.co.za) | Its search endpoint works, and its search prices leave out VAT. Its product pages rate-limit (429 every time on 2026-12-21), so read stock and price from search results. A data sheet opens at `archive.communica.co.za` when the product page won't |
+| Communica (communica.co.za) | Its search endpoint works, and its search prices leave out VAT. Its product pages rate-limit (429 every time on 2026-12-21), so read stock and price from search results. A data sheet opens at `archive.communica.co.za` when the product page won't. On 2026-12-23 its site could answer with a verification page: stop there and say what was not read |
 | PiShop (pishop.co.za) | Its product pages work, and an "Availability:" line gives the stock count. Its search works at `/store/index.php?rt=product/search&keyword=` (the earlier 404 was a wrong URL). Its Laser page has camera stands. Searching "zip tie" found ties that "cable tie" missed on its first page (2026-12-22) |
 | Mantech (mantech.co.za) | Its `Stock.aspx?Query=` returns the same page for any word, so it doesn't filter and can't be searched |
 | Botshop, Bobshop | Their searches return the same page for any word, so a result there proves nothing. Take their domains only if confirmed |
@@ -88,6 +89,7 @@ A full order list names every cable, plug, pin and tool, each with both links or
 ## Check the order quantity
 
 For each exact maker code subtract verified stock and bundled items from the build quantity. Round the remaining quantity up to whole supplier packs. Show unused spares separately and price the actual pack count.
+Before a part goes on a breadboard list, check that its code's suffix is not a surface-mount package.
 
 ## Checks
 

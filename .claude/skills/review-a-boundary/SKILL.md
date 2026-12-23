@@ -109,7 +109,7 @@ reading nobody refreshes must go stale, never stay healthy. Records [0009][n0009
 hold: an event saved before it is answered and finished after a restart, a service that hangs ended and started
 again. "In doubt the siren sounds again" is a guard, and a doubt left silent weakens it. A guard that holds on a
 clean board and fails after a power cut is a finding.
-Ask of each fault whether it clears on evidence or only on a timer.
+Ask of each fault whether it clears on evidence or only on a timer, and what if the stop arrives in the middle of it.
 For a watchdog ask three things: what shows it can see, what stops the thing it watches when the watchdog is gone, and
 how long that takes when the thing is slow to stop. For every way a script can end, name what runs its clean-up.
 

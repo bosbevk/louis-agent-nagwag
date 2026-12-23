@@ -26,6 +26,8 @@ The electronics engineer drafts a circuit proposal for the approved part.
    Before one circuit is drawn, make a whole-device table of every part: its supply, its peak draw, its pins and its
    bus address. Check it for clashes (a pin used twice, two parts on one address, a supply over budget).
    Keep one pins file per device in `hardware/<device>/electronics/`, and change it in the same work as any pin.
+   When a pin moves, search `records/decisions/` for it, and put a dated line at the top and at the place in every
+   file that still gives it to another part.
    It lists every settings line that turns a bus on, and a page that uses a bus says which line is its own.
    When the bench borrows a pin the finished design gives to something else, name there, that day, the step that ends
    the loan.

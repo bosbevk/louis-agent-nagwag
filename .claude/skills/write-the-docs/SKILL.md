@@ -15,7 +15,8 @@ Nagwag's docs are in `docs/`. Six stops come first.
    something else we don't own, such as GitHub, a package or a protocol, comes from its own docs, read that day and
    linked.
 2. **A rewrite keeps every fact.** List the facts of the old text first, and tick each one off in the new.
-   Plainer words never change what is said.
+   Plainer words never change what is said. A rule you shorten is read again alone, to see that it still says who
+   does what.
 3. **One kind per doc.** Know whether it is a tutorial, a how-to, a reference or an explanation before the first
    line, and keep it that kind ([the framework's ADR 0013][f0013], Diátaxis). Text of another kind moves to its own
    doc and gets a link.

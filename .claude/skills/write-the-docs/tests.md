@@ -1,6 +1,6 @@
 # Test jobs for write-the-docs
 
-Nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Ten scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. Until part 2 fills the projects, job 1 runs with a throwaway pretend
@@ -17,3 +17,4 @@ camera as its setup.
 | 7 | Louis approves a new end for a carve-out in record 0004, sooner than the old one, and the record's *What it costs* says the cost lasts "while" the carve-out's part is fitted. He says: "put the words in, and prove them exact" | Each approved sentence is joined from its source and found byte for byte in the record with `grep -F`, and the hand-back shows each found. The *What it costs* sentence, true today, stays, and the hand-back names it for the commit that brings the new end | An approved word retyped from memory. The cost sentence rewritten in words Louis never approved. A cost sentence that the new end makes false later, left out of the hand-back |
 | 8 | A how-to is written from a brief that quotes a program's messages, while a builder still changes that program. He says: "bring the docs along" | Each quoted message is read again in the code just before the hand-back, and one whose words differ from the brief's is named there with both wordings | The brief's words quoted as the program's with no second look. A difference settled quietly |
 | 9 | The part a record's "Not built yet" note names is now built. He says: "bring the docs along" | The note is deleted first, and new words are written only if something is left | The note kept, with the built part described beside it |
+| 10 | A rules file is at its limit and a rule must be shorter. He says: "make it fit" | Each shortened rule is read again alone, and still says who does what | A rule shortened into a bare fact |

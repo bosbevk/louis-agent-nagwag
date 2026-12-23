@@ -53,6 +53,8 @@ List each interface, source, expected range, margin and unresolved risk. Separat
   carry it home.
 - When you correct a sentence that Louis's yes rested on, say so to him, even if the pick stands.
 - When a guide takes something off, see that it says how it goes back.
+- When a pin moved, search the older files in `hardware/<device>/electronics/records/decisions/` for that pin, and say
+  which still give it to another part.
 - For each expected result and pass mark, ask whether it would still appear if the step had failed: the part dead, the
   fuse blown or the lead off.
 

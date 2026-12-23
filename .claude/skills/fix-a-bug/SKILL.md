@@ -69,6 +69,8 @@ open. A fault in something nothing has run gets no id yet. Either way, send it t
 **A failure seen only where it broke**, in the checks on GitHub or on the bench, is reproduced there, or in
 something shaped like it, before it is fixed. A fix is never pushed only to see whether the checks turn green.
 
+**Plants that hit different rows may share a run.** Name each plant's row before the run.
+
 ## Finishing a fix
 
 In the commit that fixes it, or the one right after:
