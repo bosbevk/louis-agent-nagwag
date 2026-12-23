@@ -25,7 +25,8 @@ Map an agreed goal to the parts responsible for delivering it.
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
    When something may run only in one place (one board, one machine), say what in the code checks the place, and
    whether the check still holds when the settings or the whole card are copied. Before adding a computed property to a
-   record, look for what writes or lists its fields.
+   record, look for what writes or lists its fields. Name every reply that holds a changed record, found by a search,
+   not only the obvious one.
 4. Match each requirement to a verification case and an observable acceptance condition.
 5. Name who creates each disposable and who disposes it: whoever creates it disposes it. In a DI container the
    registration form decides ([Microsoft's guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection/guidelines#disposal-of-services),
@@ -92,7 +93,8 @@ Map an agreed goal to the parts responsible for delivering it.
 21. For every act that sets an output from a measurement, say how many readings back it, and what one wrong reading
     does. When a rule compares two readings, or holds an output to the nearer end of a range, try it with the earlier
     one as the wrong one. When it measures from the last value, repeat it ten times with the same small error and see
-    where it ends. Count a safety limit from something that doesn't move.
+    where it ends. Count a safety limit from something that doesn't move. When one pass both reads and judges, say what
+    ends by the reading after the judgement has thrown it out.
 
 ## Checks
 

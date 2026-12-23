@@ -97,7 +97,8 @@ plan links to it. A list that counts parts from another engineer's page changes 
 
 A list kept for Louis is called a list until his order page shows it as ordered. It names every line, and the page or
 wire that needs it, not only its sum. Each row is in one of three states: ordered (an order page shows it), bought by
-Louis's word, or not known to be bought. The page says which of the three its totals count.
+Louis's word, or not known to be bought. The page says which of the three its totals count. When Louis gets a list to
+order from, save its rows word for word on the order page the same day.
 
 ## Handing it over
 

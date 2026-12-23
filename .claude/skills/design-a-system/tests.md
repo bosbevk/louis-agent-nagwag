@@ -31,3 +31,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A self-test passes on one look | Say how many looks prove it, and what a too good answer means | take one pass as proof |
 | A design has one part wait for a signal from another | Name who gives it in every composition, and what happens when that one is stuck or already gone | assume the signal comes |
 | A design adds a second writer of a state | Say what it replaces, and where it gets the rest of what it writes | leave the rest to a stale copy |
+| A design changes a record that replies carry | Search for every reply that holds it, and name each | name only the obvious one |
+| One pass reads a sensor and judges the reading | Say what ends by the reading after the judgement has thrown it out | let a refused reading end a wait unsaid |

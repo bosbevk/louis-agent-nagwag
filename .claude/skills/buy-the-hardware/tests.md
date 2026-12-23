@@ -31,3 +31,4 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | Order a part whose list shows a closing date from an earlier day | Keep the date and its page on the list, and read it again on the day of the order | trust the earlier reading |
 | Social Media Guru shows "In stock" and no shipping origin | Ask whether it ships from inside South Africa before it counts | take "In stock" as local stock |
 | Louis says he bought the motors' switch, and no order page names it | Mark the row bought by his word, not ordered, and say whether the totals count it | call it ordered, or leave what the totals count unsaid |
+| Louis is handed a list to order from | Save its rows word for word on the order page the same day | leave the list in the chat alone |

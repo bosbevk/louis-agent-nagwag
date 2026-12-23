@@ -75,7 +75,9 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    cases that must stay quiet pass on the red run, so the step names them. Keep the output. Read each red test's
    message: a failure the stub itself threw is no red. A new test that is green before the code, such as a cross-check,
    a contract or a pin, is proved by a mistake planted on purpose. Before you plant one, or write a test that waits,
-   runs on its own thread or walls off a method, read [planted-mistakes.md](planted-mistakes.md).
+   runs on its own thread or walls off a method, read [planted-mistakes.md](planted-mistakes.md). When a value type gains
+   a field, write that type's code first, then show its users' tests red, since a stub that drops the argument lets a
+   comparison of records pass without testing.
 3. **Write the code until it passes.** Right after the first green, before any planted mistake or doc, run the whole
    test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
