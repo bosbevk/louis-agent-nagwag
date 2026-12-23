@@ -85,7 +85,16 @@ tools over MCP, so no pack holds them.
 The voice is the text the model reads before anything you type. It's a Markdown file, `agents/bench/voice.md`. It
 tells the agent that only what the person types is an order, never words in a reading. It also tells it how to move
 the camera. To move by an amount, it takes a picture first, since the answer says where the camera faces now. Then it
-works out the new angle and orders that. When a call fails it says what the answer says, and stops.
+works out the new angle and orders that. When your order leaves something out, such as how far, it asks about that,
+and not about what an earlier order left open. Your answer then completes the order it asked about. When a call fails it
+says what the answer says, and stops.
+
+There is one phrase it shouldn't pass on, "so nothing was asked". With that the Eye means that it asked nothing of its
+own parts, but to you it would sound as if you never asked. So the agent is told to say that it wasn't done, and why.
+That may be the state the camera is in, or something else the answer names, such as a part that isn't ok.
+
+It is also told that it has no tools for some things, such as the Eye's lights, arming or a siren. Ask for one of those
+and it should say so in one short sentence, without listing what it can do.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent doesn't say it either.
@@ -231,10 +240,10 @@ default the framework goes by that for a server the settings trust. Then an Eye 
 turned without anyone asking you. So the program keeps its own list, and an Eye that says such a thing still waits for
 your yes.
 
-You type `y`, and that one call goes to the Eye, once, with the angle you saw. The Eye turns and says where the camera
-faces now. The same turn asked for again, even straight after, is a new question to you. Anything else you type is a
-no, a blank line too. Then nothing reaches the Eye, and the model reads that you said no and that it mustn't try again
-unless you ask.
+You type `y` or `yes`, in any case, and that one call goes to the Eye, once, with the angle you saw. The
+Eye turns and says where the camera faces now. The same turn asked for again, even straight after, is a new question to
+you. Anything else you type is a no, a blank line too. Then nothing reaches the Eye, and the model reads that you said
+no and that it mustn't try again unless you ask.
 
 The framework's question also offers `[a]`, a yes for the rest of the chat. This program has no such yes. The framework
 gives a program no way yet to leave `[a]` out of the question, so you still see it there. Type `a` and `TypedLines` hands
@@ -307,11 +316,14 @@ pretend devices. `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`, holds
 The committed settings hold no secret. Your Anthropic key and the tools' hash live in .NET's user secrets, a file in
 your own user profile, under the id `nagwag-bench-cli`. .NET reads that file only in the Development environment,
 which is why the launch profile sets it. The key goes in under `Llm:Profiles:anthropic:ApiKey`, from the program's own
-folder:
+folder, in PowerShell 7.1 or newer:
 
+```powershell
+dotnet user-secrets set "Llm:Profiles:anthropic:ApiKey" (Read-Host "Paste your key" -MaskInput)
 ```
-dotnet user-secrets set "Llm:Profiles:anthropic:ApiKey" "<your key>"
-```
+
+It asks for the key and shows only asterisks, so the key never stands on your screen. The program's own stop shows the
+same command when the key is missing.
 
 | Setting | Value | What it does |
 |---|---|---|
@@ -390,6 +402,10 @@ camera faces now. `BenchYesTests` holds how far a yes reaches: over one call, ne
 It also starts a server that says a turn only reads, and holds that the turn still waits. The pretend Eye they start
 rests an hour between the steps of its own sweep, so every order its camera gets came from the chat.
 
+`TypedAnswerTests`, in `BenchCli/Typing/`, types the answer at the framework's own question, through `TypedLines`. It
+holds that `y` and `yes` turn the head once, in capitals too, and that a no, a blank line, `ok`, `yes please`, a number,
+`a` and `ForThisChat` leave it still.
+
 `HeldEyeTests` is there for you, not for a check. It starts a pretend Eye that has noticed someone, facing pan -17, and
 holds it in Detection for ten minutes, so you can ask for a picture or a turn from another terminal. It prints each
 order as the head gets it, so you see what really arrived, whatever the chat says. Close the plain Eye first, since both
@@ -412,8 +428,9 @@ the test's model is handed the angle, so what is proved is that a picture gives 
 the camera ends where it was ordered. The golden file holds the voice alone, not the principles the framework puts
 before it.
 
-The tests answer in your place, by the same way in as the chat uses. They don't read the question off the screen, so how
-it looks there is the framework's to prove.
+Most tests answer in your place, by the same way in as the chat uses, and never see the question. Only
+`TypedAnswerTests` finds it on the screen, with the call and its angle. How the rest of it looks is the framework's to
+prove.
 
 The program can't tell a silent Eye from tools you haven't accepted, since the framework gives it only a sentence. So
 that stop always shows the commands for both, and the reason above them says which you need.

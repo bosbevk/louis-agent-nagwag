@@ -160,7 +160,10 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain($"dotnet user-secrets set \"{KeySetting}\" \"<your key>\""));
+            // The command asks for the key itself, so it never shows on the screen.
+            Assert.That(written, Does.Contain(
+                $"dotnet user-secrets set \"{KeySetting}\" (Read-Host \"Paste your key\" -MaskInput)"));
+            Assert.That(written, Does.Contain("PowerShell 7.1 or newer"));
             Assert.That(written, Does.Not.Contain("The server eye"));
         });
     }
