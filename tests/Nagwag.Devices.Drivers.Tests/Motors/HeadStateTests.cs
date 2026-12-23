@@ -23,8 +23,8 @@ public sealed class HeadStateTests
     }
 
     /// <summary>
-    /// A stopped driver says so first, then a lost position, then a held fault: each alone, and each pair the first of
-    /// the two. Finding the position again leaves the other faults held.
+    /// A stopped driver says so first, then a lost position, then a lockout, then a failed call: each alone, and each
+    /// pair the first of the two. Finding the position again leaves the other faults held.
     /// </summary>
     [Test]
     public void TheFaultsOrder_PositionLostFirst() =>
@@ -33,14 +33,20 @@ public sealed class HeadStateTests
             Assert.That(ReasonOf(), Is.Null, "none");
             Assert.That(ReasonOf(Stopped), Is.EqualTo(PartReason.ProtectionLockout), "stopped");
             Assert.That(ReasonOf(Lost), Is.EqualTo(PartReason.PositionLost), "lost");
+            Assert.That(ReasonOf(LockedOut), Is.EqualTo(PartReason.ProtectionLockout), "locked out");
             Assert.That(ReasonOf(FailedCall), Is.EqualTo(PartReason.HardwareFault), "a failed call");
 
             Assert.That(ReasonOf(Lost, Stopped), Is.EqualTo(PartReason.ProtectionLockout), "stopped and lost");
             Assert.That(ReasonOf(FailedCall, Stopped), Is.EqualTo(PartReason.ProtectionLockout),
                 "stopped with a failed call");
+            Assert.That(ReasonOf(LockedOut, Lost), Is.EqualTo(PartReason.PositionLost), "lost and locked out");
             Assert.That(ReasonOf(FailedCall, Lost), Is.EqualTo(PartReason.PositionLost), "lost with a failed call");
+            Assert.That(ReasonOf(FailedCall, LockedOut), Is.EqualTo(PartReason.ProtectionLockout),
+                "locked out with a failed call");
 
             Assert.That(ReasonOf(Lost, Settled), Is.Null, "lost, then found");
+            Assert.That(ReasonOf(LockedOut, Lost, Settled), Is.EqualTo(PartReason.ProtectionLockout),
+                "found, but locked out");
             Assert.That(ReasonOf(FailedCall, Lost, Settled), Is.EqualTo(PartReason.HardwareFault),
                 "found, with a failed call");
             Assert.That(ReasonOf(Stopped, Settled), Is.EqualTo(PartReason.ProtectionLockout), "found, but stopped");
@@ -157,6 +163,9 @@ public sealed class HeadStateTests
 
     /// <summary>The position was lost.</summary>
     private static void Lost(HeadState state) => state.LosePosition();
+
+    /// <summary>The motors stalled too often.</summary>
+    private static void LockedOut(HeadState state) => state.LockOut();
 
     /// <summary>A call to a motor threw.</summary>
     private static void FailedCall(HeadState state) => state.KeepFailedCall(AimAxis.Pan);

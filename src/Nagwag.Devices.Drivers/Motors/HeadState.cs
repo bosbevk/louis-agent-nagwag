@@ -23,6 +23,7 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     private AimAngles _aim = AimAngles.Home;
     private bool _hasSettled;
     private bool _positionLost;
+    private bool _lockedOut;
     private bool _callFailed;
     private bool _stopped;
     private long? _lastPassAt;
@@ -45,6 +46,29 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
             return FirstReason() is { } reason
                 ? new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, reason)
                 : PartHealth.Ok(DevicePart.HeadPosition);
+        }
+    }
+
+    /// <summary>
+    /// Whether a motor that has a pulse may be given one that holds it where it stands. Fewer reasons forbid that than
+    /// a turn, since letting go of a good motor for another's fault would only let the head sag.
+    /// </summary>
+    public bool MayHold
+    {
+        get
+        {
+            lock (_gate)
+                return !_stopped && !IsLost() && !_pulses.ContainsValue(PulseState.Unknown);
+        }
+    }
+
+    /// <summary>Whether the driver was stopped, which its health alone can't tell from a lockout.</summary>
+    public bool IsStopped
+    {
+        get
+        {
+            lock (_gate)
+                return _stopped;
         }
     }
 
@@ -117,6 +141,13 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         }
     }
 
+    /// <summary>Keeps that the motors have stalled too often, which only a new driver forgets.</summary>
+    public void LockOut()
+    {
+        lock (_gate)
+            _lockedOut = true;
+    }
+
     /// <summary>Keeps that the loop has just finished a pass.</summary>
     public void FinishPass()
     {
@@ -139,14 +170,18 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     /// The first reason the head may not turn, or none, under the gate. That it has never settled comes last, since a
     /// fault found on the way there says more.
     /// </summary>
-    private PartReason? FirstReason() => (_stopped, _positionLost || HasStoodStill(), _callFailed, _hasSettled) switch
+    private PartReason? FirstReason() => this switch
     {
-        (true, _, _, _) => PartReason.ProtectionLockout,
-        (_, true, _, _) => PartReason.PositionLost,
-        (_, _, true, _) => PartReason.HardwareFault,
-        (_, _, _, false) => PartReason.NoResponse,
+        { _stopped: true } => PartReason.ProtectionLockout,
+        _ when IsLost() => PartReason.PositionLost,
+        { _lockedOut: true } => PartReason.ProtectionLockout,
+        { _callFailed: true } => PartReason.HardwareFault,
+        { _hasSettled: false } => PartReason.NoResponse,
         _ => null
     };
+
+    /// <summary>Whether nobody knows where the head stands, under the gate.</summary>
+    private bool IsLost() => _positionLost || HasStoodStill();
 
     /// <summary>
     /// Whether the loop has finished no pass for longer than the switch takes to open, under the gate. Before its first

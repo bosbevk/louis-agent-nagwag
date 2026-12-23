@@ -170,6 +170,13 @@ public sealed class HeadNotesTests
         if (ending is HeadFinding.TurnUnanswered) _hung = _rig.Pan.HangWrite();
 
         var turn = _rig.AimAsync(30, 10, _givingUp.Token);
+        if (ending is HeadFinding.TurnLockedOut)
+        {
+            // Found as the turn begins, so no pulse is sent for it.
+            _rig.Driver.State.LockOut();
+            return turn;
+        }
+
         if (ending is HeadFinding.TurnUnanswered)
         {
             _rig.Clock.Advance(TimeSpan.FromMilliseconds(50));
@@ -210,7 +217,8 @@ public sealed class HeadNotesTests
     {
         for (int pass = 0; pass <= HeadRig.PassesToTheMoveBound + HeadRig.PassesToTheBound && !turn.IsCompleted; pass++)
         {
-            await Task.WhenAny(turn, Task.Delay(5));
+            // A pass that goes by after the end would make the clock later than the note.
+            await Task.WhenAny(turn, Task.Delay(50));
             if (!turn.IsCompleted) await _rig.PassAsync(1);
         }
 

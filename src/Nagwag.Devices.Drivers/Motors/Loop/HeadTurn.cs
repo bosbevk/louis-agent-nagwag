@@ -215,13 +215,14 @@ internal sealed class HeadTurn(
     }
 
     /// <summary>The note's own code for a turn that failed for this reason.</summary>
-    private static HeadFinding FindingOf(PartReason reason) => reason switch
+    private HeadFinding FindingOf(PartReason reason) => reason switch
     {
         PartReason.BadReadings => HeadFinding.TurnMissed,
         PartReason.NoResponse => HeadFinding.TurnOutOfTime,
         PartReason.OverCurrent => HeadFinding.TurnStalled,
         PartReason.PositionLost => HeadFinding.TurnLostThePosition,
-        PartReason.ProtectionLockout => HeadFinding.TurnStopped,
+        PartReason.ProtectionLockout when state.IsStopped => HeadFinding.TurnStopped,
+        PartReason.ProtectionLockout => HeadFinding.TurnLockedOut,
 
         // Never a throw, since this runs in the loop.
         _ => HeadFinding.TurnFaulted

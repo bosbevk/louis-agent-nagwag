@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
+using Nagwag.Devices.Drivers.Motors.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Motors.Protection;
 
@@ -32,63 +33,15 @@ public sealed class HeadStallTests
         await HoldAtAsync(10, 5);
 
         _rig.MotorOf(turned).TurnByHandTo(turnedTo);
-        await _rig.PassAsync(HeadRig.PassesToAStall);
-        await AssertBothHoldAsync("a pass early");
+        await _rig.PassUpToAStallAsync();
+        await _rig.AssertBothHoldAsync("a pass early");
 
-        await _rig.PassAsync(1);
+        await _rig.PassToItsEndAsync();
         _rig.WaitForStops((panStops, tiltStops));
         Assert.That(_rig.Driver.State.PulseOf(turned), Is.EqualTo(PulseState.Off));
         Assert.That(_rig.Driver.State.PulseOf(OtherThan(turned)), Is.EqualTo(PulseState.Driving));
         Assert.That((_rig.Pan.Writes.Count, _rig.Tilt.Writes.Count), Is.EqualTo((2, 2)));
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.Null);
-    }
-
-    /// <summary>
-    /// A motor that is kept off its pulse by less than 6 degrees goes on holding, however long it takes.
-    /// </summary>
-    [Test]
-    public async Task AMotorJustOffItsPulse_NeverStalls()
-    {
-        await HoldAtAsync(10, 5);
-
-        _rig.Pan.TurnByHandTo(15.9);
-        await _rig.PassAsync(HeadRig.PassesToAStall * 2);
-
-        await AssertBothHoldAsync("after a second");
-    }
-
-    /// <summary>
-    /// The half second is one unbroken stretch: a motor that comes back in between, for one pass here, has begun
-    /// again.
-    /// </summary>
-    [Test]
-    public async Task AMotorOffItsPulse_ThatComesBackInBetween_HasntStalled()
-    {
-        await HoldAtAsync(10, 5);
-
-        _rig.Pan.TurnByHandTo(16.1);
-        await _rig.PassAsync(HeadRig.PassesToAStall - 1);
-        _rig.Pan.TurnByHandTo(10);
-        await _rig.PassAsync(1);
-        _rig.Pan.TurnByHandTo(16.1);
-        await _rig.PassAsync(HeadRig.PassesToAStall - 1);
-
-        await AssertBothHoldAsync("after twice 0.4 seconds");
-    }
-
-    /// <summary>A motor with no pulse can be turned by hand as far as anyone likes, and is told nothing.</summary>
-    [Test]
-    public async Task ALimpMotor_TurnedByHand_CantStall()
-    {
-        await _rig.StartAsync();
-
-        _rig.Pan.TurnByHandTo(10);
-        await _rig.PassAsync(HeadRig.PassesToAStall * 2);
-
-        await Task.Delay(50);
-        Assert.That(_rig.Stops, Is.EqualTo((1, 1)));
-        Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.Null);
-        Assert.That(_rig.Driver.Aim, Is.EqualTo(new AimAngles(10, 0)));
     }
 
     /// <summary>
@@ -103,7 +56,7 @@ public sealed class HeadStallTests
         var turn = _rig.AimAsync(30, 10);
         await _rig.PassUntilSentAsync((4, 2));
 
-        await _rig.PassAsync(HeadRig.PassesToAStall);
+        await _rig.PassUpToAStallAsync();
         await HeadRig.StaysOpenAsync(turn, "a pass early");
         Assert.That(_rig.Stops, Is.EqualTo((1, 1)), "a pass early");
 
@@ -114,25 +67,6 @@ public sealed class HeadStallTests
         Assert.That(HeadRig.Microseconds(_rig.Tilt), Is.EqualTo(new[] { 1500, 1611, 1611 }));
         Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Driving)));
         Assert.That(_rig.Driver.Aim, Is.EqualTo(new AimAngles(28, 10)));
-    }
-
-    /// <summary>
-    /// A motor that fits 4 degrees off is brought onto its aim by one trim. It then stands 4 degrees from its pulse
-    /// for good, and that is no stall.
-    /// </summary>
-    [Test]
-    public async Task AFitOffByFourDegrees_IsTrimmed_NeverAStall()
-    {
-        await _rig.StartAsync();
-        _rig.Pan.LandOffBy(-4);
-
-        Assert.That(await _rig.TurnAsync(30, 10), Is.Null);
-        Assert.That(HeadRig.Microseconds(_rig.Pan), Is.EqualTo(new[] { 1500, 1833, 1878 }));
-
-        await _rig.PassAsync(HeadRig.PassesToAStall * 2);
-        await Task.Delay(50);
-        Assert.That(_rig.Stops, Is.EqualTo((1, 1)));
-        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Driving, PulseState.Driving)));
     }
 
     /// <summary>
@@ -166,7 +100,8 @@ public sealed class HeadStallTests
         await HoldAtAsync(10, 5);
         _rig.Pan.JamAt(17);
         _rig.Pan.SagWhenLimpBy(-10);
-        await _rig.PassAsync(HeadRig.PassesToAStall + 1);
+        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(1);
         _rig.WaitForStops((2, 1));
 
         await _rig.PassAsync(HeadRig.PassesToTheBound - 1);
@@ -190,10 +125,10 @@ public sealed class HeadStallTests
     {
         await _rig.StartAsync();
         _rig.Pan.Freeze();
-        var turn = await BeginATurnAsync();
+        var turn = await _rig.BeginATurnAsync();
 
         // Every second reading of the tilt is off from here, and the one in the pass of the stall is.
-        await _rig.PassAsync(1);
+        await _rig.PassToItsEndAsync();
         _rig.Tilt.Wander(3);
         await _rig.PassAsync(HeadRig.PassesToAStall - 1);
         await HeadRig.StaysOpenAsync(turn, "a pass early");
@@ -224,8 +159,8 @@ public sealed class HeadStallTests
     {
         await _rig.StartAsync();
         _rig.Pan.Freeze();
-        var turn = await BeginATurnAsync();
-        await _rig.PassAsync(HeadRig.PassesToAStall);
+        var turn = await _rig.BeginATurnAsync();
+        await _rig.PassUpToAStallAsync();
         await HeadRig.StaysOpenAsync(turn, "a pass early");
 
         _rig.Tilt.MisreadOnceAs(30);
@@ -239,6 +174,30 @@ public sealed class HeadStallTests
     }
 
     /// <summary>
+    /// When the motor that stalls can't be stopped, nobody knows what its pulse does, so the other motor is let go too
+    /// instead of held. The call says the fault, not the stall.
+    /// </summary>
+    [Test]
+    public async Task AStalledMotorThatCantBeStopped_IsAFault_AndTheOtherIsntHeld()
+    {
+        await _rig.StartAsync();
+        _rig.Pan.Freeze();
+        var turn = await _rig.BeginATurnAsync();
+        await _rig.PassUpToAStallAsync();
+        await HeadRig.StaysOpenAsync(turn, "a pass early");
+
+        _rig.Pan.FailWrites();
+        Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.HardwareFault));
+
+        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Unknown, PulseState.Off)));
+        Assert.That(_rig.Pan.Stops, Is.GreaterThan(1));
+        Assert.That(HeadRig.Microseconds(_rig.Pan), Is.EqualTo(new[] { 1500, 1833 }));
+        Assert.That(HeadRig.Microseconds(_rig.Tilt), Is.EqualTo(new[] { 1500, 1611 }));
+        Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.HardwareFault));
+        Assert.That(_rig.Journal.Notes.Single().Finding, Is.EqualTo(HeadFinding.TurnFaulted));
+    }
+
+    /// <summary>
     /// A motor that was let go and sags on, though the held one stands still, loses the position a second after the
     /// stall. Both are let go, and the next aim is refused.
     /// </summary>
@@ -248,8 +207,9 @@ public sealed class HeadStallTests
         await _rig.StartAsync();
         _rig.Pan.JamAt(5);
         _rig.Pan.SagWhenLimpBy(10);
-        var turn = await BeginATurnAsync();
-        await _rig.PassAsync(HeadRig.PassesToAStall + 1);
+        var turn = await _rig.BeginATurnAsync();
+        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(1);
         _rig.WaitForWrites((2, 3));
 
         await _rig.PassAsync(HeadRig.PassesToTheBound - 1);
@@ -271,7 +231,8 @@ public sealed class HeadStallTests
         await HoldAtAsync(10, 5);
         _rig.Pan.TurnByHandTo(20);
         _rig.Tilt.Wander(2);
-        await _rig.PassAsync(HeadRig.PassesToAStall - 1);
+        await _rig.PassToItsEndAsync();
+        await _rig.PassAsync(HeadRig.PassesToAStall - 2);
         var turn = _rig.AimAsync(0, 0);
         await _rig.PassAsync(1);
         await HeadRig.StaysOpenAsync(turn, "a pass early");
@@ -302,7 +263,8 @@ public sealed class HeadStallTests
         // The tilt keeps the head from standing still until the pan has stalled.
         _rig.Pan.TurnByHandTo(35);
         _rig.Tilt.Wander(2);
-        await _rig.PassAsync(HeadRig.PassesToAStall + 1);
+        await _rig.PassUpToAStallAsync();
+        await _rig.PassAsync(1);
         _rig.WaitForStops((2, 1));
         _rig.Tilt.Mend();
 
@@ -317,26 +279,6 @@ public sealed class HeadStallTests
     {
         await _rig.StartAsync();
         Assert.That(await _rig.TurnAsync(panDegrees, tiltDegrees), Is.Null);
-    }
-
-    /// <summary>Asks for pan 30 and tilt 10, and gives the call once both motors were sent there.</summary>
-    private async Task<Task> BeginATurnAsync()
-    {
-        var turn = _rig.AimAsync(30, 10);
-        await _rig.PassAsync(1);
-        _rig.WaitForWrites((2, 2));
-
-        return turn;
-    }
-
-    /// <summary>
-    /// Holds that both motors still have the pulses of their turn, given a moment in which a wrong stop would come.
-    /// </summary>
-    private async Task AssertBothHoldAsync(string when)
-    {
-        await Task.Delay(50);
-        Assert.That(_rig.Stops, Is.EqualTo((1, 1)), when);
-        Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Driving, PulseState.Driving)), when);
     }
 
     /// <summary>The other of the head's two axes.</summary>

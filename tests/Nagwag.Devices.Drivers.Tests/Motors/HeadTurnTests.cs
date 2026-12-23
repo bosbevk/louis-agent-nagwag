@@ -368,19 +368,21 @@ public sealed class HeadTurnTests
     }
 
     /// <summary>
-    /// A head marked as stopped after an aim was let in, and before its turn begins, isn't turned: nothing is sent, and
-    /// the call says what was found.
+    /// A head marked as stopped, or locked out, after an aim was let in and before its turn begins, isn't turned:
+    /// nothing is sent, and the call says what was found. The note tells the two apart.
     /// </summary>
-    [Test]
-    public async Task AFaultFoundAsATurnBegins_SendsNothing()
+    [TestCase(HeadFinding.TurnStopped)]
+    [TestCase(HeadFinding.TurnLockedOut)]
+    public async Task AFaultFoundAsATurnBegins_SendsNothing(HeadFinding found)
     {
         await _rig.StartAsync();
         var turn = _rig.AimAsync(30, 10);
-        _rig.Driver.State.MarkStopped();
+        if (found is HeadFinding.TurnStopped) _rig.Driver.State.MarkStopped();
+        else _rig.Driver.State.LockOut();
 
         Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.ProtectionLockout));
         Assert.That(_rig.Writes, Is.Empty);
-        Assert.That(_rig.Journal.Notes.Single().Finding, Is.EqualTo(HeadFinding.TurnStopped));
+        Assert.That(_rig.Journal.Notes.Single().Finding, Is.EqualTo(found));
     }
 
     /// <summary>

@@ -103,16 +103,33 @@ internal sealed class HeadRig : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Lets one pass go by, and gives the loop a moment to finish it. A pass judges for how long a motor is off its
+    /// pulse just after its reads, and a clock that has moved on by then would make that a pass more.
+    /// </summary>
+    public async Task PassToItsEndAsync()
+    {
+        await PassAsync(1);
+        await Task.Delay(50);
+    }
+
+    /// <summary>
+    /// Lets a motor that the next pass is the first to read off its pulse stand there, up to the last pass before it
+    /// has stalled.
+    /// </summary>
+    public async Task PassUpToAStallAsync()
+    {
+        await PassToItsEndAsync();
+        await PassAsync(PassesToAStall - 2);
+        await PassToItsEndAsync();
+    }
+
     /// <summary>Lets passes go by until each motor was sent this many pulses, which a steady head takes soon.</summary>
     public async Task PassUntilSentAsync((int Pan, int Tilt) writes)
     {
+        // A pass sends its pulses a moment after its reads, so each is let go to its end.
         for (int pass = 0; pass <= PassesToTheBound && (Pan.Writes.Count, Tilt.Writes.Count) != writes; pass++)
-        {
-            await PassAsync(1);
-
-            // A pass sends its pulses a moment after its reads.
-            await Task.Delay(5);
-        }
+            await PassToItsEndAsync();
 
         WaitForWrites(writes);
     }
@@ -144,6 +161,28 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>Turns the head to this aim, and gives why that failed, or none when it landed.</summary>
     public Task<PartReason?> TurnAsync(int panDegrees, int tiltDegrees) =>
         FinishTurnAsync(AimAsync(panDegrees, tiltDegrees));
+
+    /// <summary>
+    /// Asks a head that was never turned for pan 30 and tilt 10, and gives the call once both motors were sent there.
+    /// </summary>
+    public async Task<Task> BeginATurnAsync(CancellationToken cancellationToken = default)
+    {
+        var turn = AimAsync(30, 10, cancellationToken);
+        await PassAsync(1);
+        WaitForWrites((2, 2));
+
+        return turn;
+    }
+
+    /// <summary>
+    /// Holds that both motors still have the pulses of their turn, given a moment in which a wrong stop would come.
+    /// </summary>
+    public async Task AssertBothHoldAsync(string when)
+    {
+        await Task.Delay(50);
+        Assert.That(Stops, Is.EqualTo((1, 1)), when);
+        Assert.That(Pulses, Is.EqualTo((PulseState.Driving, PulseState.Driving)), when);
+    }
 
     /// <summary>
     /// Lets passes go by until this turn ends, and gives why it failed, or none when it landed.

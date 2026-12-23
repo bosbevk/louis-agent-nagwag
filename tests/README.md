@@ -565,8 +565,9 @@ runs the driver itself over two pretend motors: both let go at the start and at 
 doesn't both motors are stopped and every aim is refused. `HeadTurnTests` holds how a turn begins, lands or is
 stopped, and `HeadHoldTests` that one given up on, or out of time, is held only at a reading that can be true.
 `HeadTrimTests` holds that a motor just beside its aim is trimmed onto it, twice at most and never far,
-`HeadStallTests` that one that stands too far from its pulse for half a second is let go while the other holds, and
-`HeadNotesTests` that every turn leaves one note of how it ended, whatever the journal does with it.
+`HeadStallTests` that one that stands too far from its pulse for half a second is let go while the other holds,
+`HeadFalseStallTests` what only looks like that and is never counted, `HeadLockoutTests` that three such stalls lock the
+head out until a new driver starts, and in which cases no motor is held, and `HeadNotesTests` that every turn leaves one note of how it ended, whatever the journal does with it.
 
 Under `Adc/I2c/` they hold the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure
 for whatever it can't answer. Under `Motors/Hardware/Pwm/` they hold a motor's pulse over fakes of the library's channel

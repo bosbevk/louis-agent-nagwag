@@ -29,6 +29,9 @@ public enum HeadFinding
     /// <summary>A fault of the head ended it, such as a pulse that couldn't be sent.</summary>
     [WireName("turn_faulted")] TurnFaulted,
 
+    /// <summary>The motors have stalled too often, so the head won't turn until its driver starts again.</summary>
+    [WireName("turn_locked_out")] TurnLockedOut,
+
     /// <summary>The head was stopped before the turn had ended.</summary>
     [WireName("turn_stopped")] TurnStopped,
 
