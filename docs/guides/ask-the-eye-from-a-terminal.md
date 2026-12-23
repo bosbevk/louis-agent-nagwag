@@ -7,8 +7,8 @@
 ![Ask the Eye from a terminal at a glance: your Anthropic key is kept once, a pretend Eye is started, a question or an order is typed in plain words, anything that acts waits for your yes, and each answer shows its cost](diagrams/ask-the-eye-from-a-terminal.svg)
 
 You type something like "do you notice anything?" or "move 10 degrees left", and a small agent turns it into calls to
-the Eye. A reading needs nothing more from you. Anything that acts in the world waits for your `y`. The page goes in
-the order you'd do it: your key, a pretend Eye, the first start, asking, ordering, and ending.
+the Eye. A reading needs nothing more from you. Anything that acts in the world waits for your `y`, every time. The page
+goes in the order you'd do it: your key, a pretend Eye, the first start, asking, ordering, and ending.
 
 ![The steps: keep your key once, start a pretend Eye, start the program, do what it says if it stops, ask or order, answer y or n when a call would act, read the answer and its cost, and type exit](diagrams/ask-the-eye-from-a-terminal-flow.svg)
 
@@ -60,6 +60,11 @@ dotnet user-secrets set "McpServers:Servers:eye:Hash" "<the hash>"
 dotnet run
 ```
 
+One thing to look for is `only reads yes` beside pan, tilt or speech. Those three act, so an Eye that says they only
+read is a sign that something is wrong. Don't accept that hash. The program doesn't take the Eye's word for it either.
+It lets only the three readings run without your yes, the sensors, the warm places and the picture, whatever the Eye
+says of its tools.
+
 If it stops like this again later, the words changed. Read them again before you set the new hash: which tool changed,
 what it can now do, and which limits it names. A committed copy of what the pretend Eye lists is kept with its tests,
 so its latest changes show there:
@@ -77,8 +82,41 @@ Pretend on this Eye: camera_module, head_position, radar, heat_sensor, thermal_s
 ```
 
 "Not ok: infrared_lights (protection_lockout)" is normal here. The pretend Eye's settings name no folder for the
-lights' protection history, and without that history it keeps its lights locked out. The line is for you alone, and the
-agent never sees it. It is read once, so start the program again after you swap Eyes.
+lights' protection history, and without that history it keeps its lights locked out. When the Eye can't see one of its
+parts now, the line ends with "It can't see:", that part, and the watching that fails. The line is for you alone, and
+the agent never sees it.
+
+### When it can't read which parts are pretend
+
+Sometimes you get this instead, with another word in the brackets:
+
+```text
+I couldn't read which parts of this Eye are pretend (HttpRequestException). Don't count its answers as the bench's.
+```
+
+The program asked the Eye how it is, and got no answer it could use within five seconds. The word in the brackets is
+.NET's name for what went wrong. `HttpRequestException`, for one, is what you get when nothing answers at the Eye's
+address. If the Eye still doesn't answer a moment later, no chat opens, and you get the stop under *When it stops*.
+
+It isn't a stop, so the chat can still open. But nobody has told you whether an order would move something real. So end
+the chat before you order anything. Look at the Eye's own terminal, check that the Eye and the program are from the same
+commit, and start the program again.
+
+### When the Eye changes under you
+
+Each time you type a line, the program first checks that the Eye still has the same pretend parts as when the chat
+opened. If they differ, or can't be read any more, the chat ends and nothing you just typed runs:
+
+```text
+This chat is over: the Eye no longer answers as it did when the chat opened.
+It was closed, or another one took its place. What you just typed was not run.
+Start the program again, and it says which Eye you have.
+```
+
+It can't tell two pretend Eyes apart, such as the plain one and the held one further down, since both name the same
+parts. So start the program again whenever you swap Eyes, even if the chat would go on.
+
+### Type your question
 
 Now type what you want to know, one line at a time:
 
@@ -94,6 +132,9 @@ it was taken and which way the camera faced. To ask one question without a chat,
 ```powershell
 dotnet run -- "Do you notice anything?"
 ```
+
+Keep the quotes, around an order too. Without them only the first word would be asked, so the program stops and shows
+you the quoted form.
 
 ## Order it about, with the held Eye
 
@@ -113,7 +154,7 @@ refuses to say a sentence, and it refuses the warm places, which the plain Eye a
 
 ```text
 move 10 degrees left
-pan to 20
+pan to 15
 tilt up 5 degrees
 ```
 
@@ -135,8 +176,15 @@ Read the angle before you say yes, because the model did the sum. Then answer:
 |---|---|
 | `y` | That one call runs, once |
 | `n`, or anything else, or nothing | Nothing runs |
-| `a` | Yes to that exact call for the rest of the chat. After a lost answer it could run again without asking, so use `y` |
+| `a` | Nothing runs. In this program it counts as a no |
 | Ctrl+C | No to every call in that reply |
+
+The question is the framework's, so it still shows `[a]`. This program has no such yes, and says so: "This program asks
+before every act, so there is no yes for the whole chat." Order again and answer `y`. Every act asks each time, even the
+same one twice.
+
+Ctrl+C while a call is already running is another matter. The order may have run, so look at the Eye before you order
+again.
 
 The model may ask for a reading in the same reply as an order. Then you are asked about the reading too, and one reply
 with two orders asks twice, before either runs.
@@ -173,9 +221,9 @@ The Eye on the bench is reached through an SSH tunnel to its Pi:
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local
 ```
 
-It uses port 5100, as the pretend Eyes do, so close them first. The option `ExitOnForwardFailure` makes ssh stop when
-it can't have the port, instead of staying open for nothing. Ordering the bench Eye has its own run, still to come, so
-use the pretend Eyes until then.
+It uses port 5100, as the pretend Eyes do, so close them first. With the option `ExitOnForwardFailure`, ssh should stop
+when it can't have the port, [its manual says](https://man.openbsd.org/ssh_config#ExitOnForwardFailure), instead of
+staying open for nothing. Ordering the bench Eye has its own run, still to come, so use the pretend Eyes until then.
 
 ## When it stops
 
@@ -183,17 +231,19 @@ Each stop at the start ends the program, before any model is asked.
 
 | It says | What it means | What to do |
 |---|---|---|
+| `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
-| `There is no Anthropic key` | The key is missing or blank | Set it, as under *What you need, once* |
+| `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, with your key in it |
 | `The server eye hasn't answered since this host started` | No Eye is on port 5100, or the tunnel is closed | Start an Eye or open the tunnel, then start the program again |
 | `McpServers:Servers:eye:Hash isn't set` | You haven't accepted the tools' words | Read them, set the hash, start again |
 | `The tools of the server eye aren't the ones … was set for` | The words changed since you accepted them | Read them again, set the new hash |
 | `… which the server eye doesn't list` | This Eye lacks a tool the settings name | Check that the Eye and the program are from the same commit |
 
 In the chat, `Error:` and a reason means the reply failed, for example because the model refused your key. `[stopped]`
-is your Ctrl+C. A call that says it was not run because the server couldn't be reached did nothing. One that says it may
-or may not have run needs a look at the Eye before you order it again. A stop with a long .NET stack trace is something
-the program doesn't know, such as an address that isn't one.
+is your Ctrl+C. `This chat is over` means the Eye changed, as under *Ask it something*. A call that says it was not run
+because the server couldn't be reached did nothing. One that says it may or may not have run needs a look at the Eye
+before you order it again. A stop with a long .NET stack trace is something the program doesn't know, such as an address
+that isn't one.
 
 If the pretend Eye itself won't start because port 5100 is taken, another Eye or the tunnel holds it.
 
@@ -206,7 +256,8 @@ the tunnel the same way. The held Eye stops by itself after ten minutes.
 
 Tests hold the program's stops and its orders, with a scripted stand-in for the model. No real model has been asked by
 hand, so how well one follows an order isn't known. Nobody has pressed Ctrl+C at a question in a real terminal either,
-so it may wait for Enter before it says it stopped.
+so it may wait for Enter before it says it stopped. And nobody has tried on Windows whether ssh really stops when port
+5100 is taken.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) ·

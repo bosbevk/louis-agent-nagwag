@@ -8,8 +8,12 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Typing;
 
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
+// The chat asks its first argument alone, so words without quotes would lose all but one.
+if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuoted));
+
 // The builder gets no arguments: they are what the person asks, never the program's settings.
 var builder = Host.CreateApplicationBuilder();
 if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
@@ -17,16 +21,20 @@ if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 try
 {
     builder.AddLouisAgent(BenchComposition.Compose);
+    var eye = BenchComposition.EyeAddress(builder.Configuration);
     // Which Eye this is, shown to the person before the first question. The agent never sees it.
-    var opening = await EyeHealthReader.ReadOpeningAsync(BenchComposition.EyeAddress(builder.Configuration));
-    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, opening);
-    return 0;
+    var opening = await EyeHealthReader.ReadAsync(eye);
+
+    // The chat reads what a person types from the console, so each line passes here first.
+    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye), Console.Error);
+    Console.SetIn(lines);
+    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, opening.Line);
+    return lines.HasEnded ? Stop(MessageText.Format(BenchUserText.AnotherEye)) : 0;
 }
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.
 catch (ToolsetException refused)
 {
-    var notReady = new EyeNotReadyHoles(refused.Message);
-    return Stop(MessageText.Format(BenchUserText.EyeNotReady, notReady));
+    return Stop(MessageText.Format(BenchUserText.EyeNotReady, EyeNotReadyHoles.Of(refused)));
 }
 
 // What the program can't start without: its settings file first, since without it every setting is missing.
@@ -41,10 +49,12 @@ static string? FindWhatIsMissing(HostApplicationBuilder builder)
         return noFile.Message;
     }
 
-    return BenchComposition.HasModelKey(builder.Configuration) ? null : MessageText.Format(BenchUserText.NoModelKey);
+    if (BenchComposition.FindMissingKey(builder.Configuration) is not { } setting) return null;
+    var noKey = new NoModelKeyHoles(setting);
+    return MessageText.Format(BenchUserText.NoModelKey, noKey);
 }
 
-// Tells the person why there is no chat, a line apart from the log, and gives the exit code of a run that failed.
+// Tells the person why the program ends, a line apart from the log, and gives the exit code of a run that failed.
 static int Stop(string why)
 {
     Console.Error.WriteLine();

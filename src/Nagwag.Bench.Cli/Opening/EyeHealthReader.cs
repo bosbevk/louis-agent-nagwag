@@ -5,22 +5,19 @@ using LouisAgent.Choices;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Bench.Cli.Messages;
-using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 
 namespace Nagwag.Bench.Cli.Opening;
 
 /// <summary>
-/// Asks the Eye once how it is, and says in one line which Eye this is: its pretend parts, its state and what isn't ok.
-/// Only the contract's own words are ever shown, never a text the Eye wrote.
+/// Asks the Eye how it is, and says in one line which Eye that is: its pretend parts, its state, what isn't ok and what
+/// it can't see. Only the contract's own words are ever shown, never a text the Eye wrote.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 public static class EyeHealthReader
 {
-    /// <summary>Where a device serves its health.</summary>
-    private const string HealthAddress = "nagwag://health";
-
     /// <summary>The most bytes one reply of the Eye's may hold: a true health takes about two kilobytes.</summary>
     private const int ReplyBytes = 16 * 1024;
 
@@ -39,28 +36,35 @@ public static class EyeHealthReader
     };
 
     /// <summary>
-    /// What the person is told of the Eye at this address. A read that fails is said too, never passed over.
+    /// Reads the health of the Eye at this address. It never throws: a read that fails is one that says so, with no
+    /// health in it, and so is a read with no address to ask at.
     /// </summary>
-    public static Task<string> ReadOpeningAsync(Uri address) => DescribeAsync(ReadHealthAsync(address));
+    public static Task<HealthRead> ReadAsync(Uri? address) => ReadAsync(AskAsync(address));
 
-    /// <summary>What the person is told of the health this read brings, or that it brought none.</summary>
-    internal static async Task<string> DescribeAsync(Task<string> health)
+    /// <summary>What this answer of the Eye's comes to, once it is there.</summary>
+    internal static async Task<HealthRead> ReadAsync(Task<string> answer)
     {
         try
         {
-            var text = await health.WaitAsync(Patience);
-            return Describe(JsonSerializer.Deserialize<HealthReply>(text, Strict)!);
+            var text = await answer.WaitAsync(Patience);
+            var health = JsonSerializer.Deserialize<HealthReply>(text, Strict) ?? throw new JsonException();
+            return new HealthRead(health, Describe(health));
         }
-        // Whatever went wrong, the person needs to know one thing: nobody can say which answers are real.
-        catch (Exception)
+        // Whatever went wrong, the person needs to know that nobody can say which answers are real. The failure is
+        // named by its type alone, since its message may hold words the Eye wrote.
+        catch (Exception failure)
         {
-            return MessageText.Format(BenchUserText.PretendPartsUnread);
+            var unread = new PretendPartsUnreadHoles(failure.GetType().Name);
+            return new HealthRead(null, MessageText.Format(BenchUserText.PretendPartsUnread, unread));
         }
     }
 
-    /// <summary>Reads the health's text from the Eye, straight from this address and no other.</summary>
-    private static async Task<string> ReadHealthAsync(Uri address)
+    /// <summary>Asks the Eye for its health, at this address and no other, and gives the answer's text.</summary>
+    private static async Task<string> AskAsync(Uri? address)
     {
+        // With no address there is nobody to ask.
+        ArgumentNullException.ThrowIfNull(address);
+
         var sockets = new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
@@ -77,21 +81,18 @@ public static class EyeHealthReader
         };
 
         await using var client = await McpClient.CreateAsync(new HttpClientTransport(eye, http));
-        var health = await client.ReadResourceAsync(HealthAddress);
+        var health = await client.ReadResourceAsync(HealthReply.Address);
         return health.Contents.OfType<TextResourceContents>().Single().Text;
     }
 
-    /// <summary>The line for this health: what is pretend and the state, then what isn't ok, if anything.</summary>
+    /// <summary>
+    /// The line for this health: what is pretend and the state, then what isn't ok and what the Eye can't see, if
+    /// anything.
+    /// </summary>
     private static string Describe(HealthReply health)
     {
-        var notOk = health.Parts
-            .Where(part => part.Condition is PartCondition.Degraded or PartCondition.Unavailable)
-            .Select(part => $"{part.Part.Wire()} ({part.Reason!.Value.Wire()})")
-            .ToList();
-        if (notOk.Count == 0) return DescribePretend(health);
-
-        var parts = new PartsNotOkHoles(string.Join(", ", notOk));
-        return $"{DescribePretend(health)} {MessageText.Format(BenchUserText.PartsNotOk, parts)}";
+        string?[] said = [DescribePretend(health), DescribeNotOk(health), DescribeUnseen(health)];
+        return string.Join(' ', said.Where(line => line is not null));
     }
 
     /// <summary>Which parts are pretend, or that none is, and the state the Eye is in.</summary>
@@ -106,5 +107,32 @@ public static class EyeHealthReader
 
         var pretend = new PretendPartsHoles(string.Join(", ", health.PretendParts.Select(part => part.Wire())), state);
         return MessageText.Format(BenchUserText.PretendParts, pretend);
+    }
+
+    /// <summary>The parts that are worse than they should be, each with its reason; nothing when none is.</summary>
+    private static string? DescribeNotOk(HealthReply health)
+    {
+        var notOk = health.Parts
+            .Where(part => part.Condition is PartCondition.Degraded or PartCondition.Unavailable)
+            .Select(part => $"{part.Part.Wire()} ({part.Reason!.Value.Wire()})")
+            .ToList();
+        if (notOk.Count == 0) return null;
+
+        var parts = new PartsNotOkHoles(string.Join(", ", notOk));
+        return MessageText.Format(BenchUserText.PartsNotOk, parts);
+    }
+
+    /// <summary>
+    /// The parts the Eye can't see now, each with the watching that fails; nothing when it sees them all.
+    /// </summary>
+    private static string? DescribeUnseen(HealthReply health)
+    {
+        var unseen = health.Monitoring
+            .SelectMany(fault => fault.Parts, (fault, part) => $"{part.Wire()} ({fault.Monitor.Wire()})")
+            .ToList();
+        if (unseen.Count == 0) return null;
+
+        var parts = new PartsUnseenHoles(string.Join(", ", unseen));
+        return MessageText.Format(BenchUserText.PartsUnseen, parts);
     }
 }

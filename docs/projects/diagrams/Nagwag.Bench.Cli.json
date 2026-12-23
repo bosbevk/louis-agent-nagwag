@@ -24,12 +24,6 @@
             "text": "The agent's parts, put together once: Claude, a chat, the Eye's tools and who it is."
           },
           {
-            "id": "opening",
-            "icon": "info",
-            "title": "EyeHealthReader",
-            "text": "Which Eye this is, said before you ask: its pretend parts, its state, what isn't ok."
-          },
-          {
             "id": "identity",
             "icon": "user",
             "title": "BenchIdentity",
@@ -40,22 +34,37 @@
             "icon": "settings",
             "title": "Settings and prices",
             "text": "The model, the Eye's address and the six tools it may have. No secret in them."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "asks",
+            "icon": "checks",
+            "title": "AskBeforeActing",
+            "text": "What waits for your yes: everything but the three reads and the clock."
           },
           {
-            "id": "held",
-            "icon": "checks",
-            "title": "Held by tests",
-            "text": "The voice, the settings, and the way to a pretend Eye with a scripted model."
+            "id": "opening",
+            "icon": "info",
+            "title": "EyeHealthReader",
+            "text": "Which Eye this is: its pretend parts, its state, what isn't ok and what it can't see."
+          },
+          {
+            "id": "typed",
+            "icon": "message",
+            "title": "TypedLines",
+            "text": "Each line you type passes here first. The chat ends once another Eye answers."
           }
         ]
       }
     ],
     "links": [
       { "from": "top", "to": "composition" },
-      { "from": "top", "to": "opening" },
       { "from": "top", "to": "identity" },
       { "from": "top", "to": "settings" },
-      { "from": "top", "to": "held" }
+      { "from": "composition", "to": "asks" }
     ]
   }
 }

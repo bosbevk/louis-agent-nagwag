@@ -8,26 +8,42 @@ namespace Nagwag.Bench.Cli.Tests;
 public sealed class BenchCompositionTests
 {
     /// <summary>Where the committed settings' one model takes its key from.</summary>
-    private const string ModelKey = "Llm:Profiles:anthropic:ApiKey";
+    private const string CommittedKey = "Llm:Profiles:anthropic:ApiKey";
 
-    /// <summary>A key that is missing or blank can't ask a model, and any other counts as one.</summary>
+    /// <summary>Where a model of the person's own takes its key from.</summary>
+    private const string OwnKey = "Llm:Profiles:mine:ApiKey";
+
+    /// <summary>
+    /// The key is looked for where the chosen model takes it from, and that setting is the one named when it is
+    /// missing or blank. Another model's key doesn't count.
+    /// </summary>
+    /// <param name="profile">The model the settings choose, one of the two they describe.</param>
+    /// <param name="setting">Where a key is set.</param>
     /// <param name="key">What stands in for a person's key, or nothing when the setting isn't there at all.</param>
-    /// <param name="isThere">Whether there is a key to ask a model with.</param>
-    [TestCase(null, false, TestName = "AMissingKey_IsNoKey")]
-    [TestCase("  ", false, TestName = "ABlankKey_IsNoKey")]
-    [TestCase("not-a-real-key", true, TestName = "AKeyThatIsSet_IsAKey")]
-    public void TheModelKey_IsThere_OnlyOnceItIsSet(string? key, bool isThere)
+    /// <param name="missing">The setting to name, or nothing when there is a key to ask the model with.</param>
+    [TestCase("anthropic", CommittedKey, null, CommittedKey, TestName = "AMissingKey_IsNamed")]
+    [TestCase("anthropic", CommittedKey, "  ", CommittedKey, TestName = "ABlankKey_IsNamed")]
+    [TestCase("anthropic", CommittedKey, "not-a-real-key", null, TestName = "AKeyThatIsSet_IsAKey")]
+    [TestCase("mine", OwnKey, "not-a-real-key", null, TestName = "AnotherModelsOwnKey_IsAKey")]
+    [TestCase("mine", CommittedKey, "not-a-real-key", OwnKey, TestName = "AnotherModel_WithoutItsKey_IsNamed")]
+    public void TheMissingKey_IsTheChosenModels(string profile, string setting, string? key, string? missing)
     {
         var settings = new ConfigurationBuilder()
             .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"))
-            .AddInMemoryCollection(key is null ? [] : new Dictionary<string, string?> { [ModelKey] = key })
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Llm:Profile"] = profile,
+                ["Llm:Profiles:mine:Alias"] = "mine",
+                [setting] = key
+            })
             .Build();
 
         Assert.Multiple(() =>
         {
-            Assert.That(BenchComposition.HasModelKey(settings), Is.EqualTo(isThere));
+            Assert.That(BenchComposition.FindMissingKey(settings), Is.EqualTo(missing));
             // The framework, which hands the key to the model, reads the same settings the same way.
-            Assert.That(CoreSettingsBinding.From(settings).Llm.HostProfile().ApiKey is not null, Is.EqualTo(isThere));
+            Assert.That(CoreSettingsBinding.From(settings).Llm.HostProfile().ApiKey is null,
+                Is.EqualTo(missing is not null));
         });
     }
 

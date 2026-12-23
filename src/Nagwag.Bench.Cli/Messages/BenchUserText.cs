@@ -1,20 +1,32 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Opening;
 
 namespace Nagwag.Bench.Cli.Messages;
 
 /// <summary>
-/// What the program itself says to the person at the terminal: why it can't open a chat, or which Eye the chat is with.
+/// What the program itself says to the person at the terminal: why it can't open a chat, which Eye the chat is with,
+/// and why something they typed didn't count.
 /// </summary>
 public enum BenchUserText
 {
     [Description("""
-        There is no Anthropic key: the setting Llm:Profiles:anthropic:ApiKey is missing or blank.
+        Put your whole question inside quotes. Without them only its first word would be asked, so nothing was:
+          dotnet run -- "Do you notice anything?"
+
+        For a chat, start it with nothing after it:
+          dotnet run
+        """)]
+    QuestionNotQuoted,
+
+    [Description("""
+        There is no Anthropic key: the setting {Setting} is missing or blank.
 
         Keep the key in your user secrets, outside the repository. From this folder:
-          dotnet user-secrets set "Llm:Profiles:anthropic:ApiKey" "<your key>"
+          dotnet user-secrets set "{Setting}" "<your key>"
         """)]
+    [Holes(typeof(NoModelKeyHoles))]
     NoModelKey,
 
     [Description("""
@@ -47,6 +59,26 @@ public enum BenchUserText
     [Holes(typeof(PartsNotOkHoles))]
     PartsNotOk,
 
-    [Description("I couldn't read which parts of this Eye are pretend. Don't count its answers as the bench's.")]
-    PretendPartsUnread
+    [Description("It can't see: {Parts}.")]
+    [Holes(typeof(PartsUnseenHoles))]
+    PartsUnseen,
+
+    [Description("""
+        I couldn't read which parts of this Eye are pretend ({Failure}). Don't count its answers as the bench's.
+        """)]
+    [Holes(typeof(PretendPartsUnreadHoles))]
+    PretendPartsUnread,
+
+    [Description("""
+        This program asks before every act, so there is no yes for the whole chat.
+        If it was asking, that counted as a no: order again and answer y.
+        """)]
+    NoYesForTheChat,
+
+    [Description("""
+        This chat is over: the Eye no longer answers as it did when the chat opened.
+        It was closed, or another one took its place. What you just typed was not run.
+        Start the program again, and it says which Eye you have.
+        """)]
+    AnotherEye
 }

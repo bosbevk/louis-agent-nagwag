@@ -1,7 +1,7 @@
 {
   "kind": "sequence",
   "title": "Nagwag.Bench.Cli: one order, and your yes",
-  "caption": "You order a turn by an amount. A picture says where the camera faces, and the model orders the new angle. The program shows you that call and waits. Only your yes sends it to the Eye, once, and the Eye's own gate and limits still decide. After a no, nothing reaches the Eye. When the answer is lost, the model reads that the call may or may not have run, and nothing is sent again by itself.",
+  "caption": "You order a turn by an amount. A picture says where the camera faces, and the model orders the new angle. The program shows you that call and waits. Once you typed y it checks that the Eye is still the one the chat opened with. Only then does the call go to the Eye, once, and the Eye's own gate and limits still decide. After a no, nothing reaches the Eye. When the answer is lost, the model reads that the call may or may not have run, and nothing is sent again by itself.",
   "sequence": {
     "participants": [
       {
@@ -90,6 +90,13 @@
         "from": "Y",
         "to": "A",
         "text": "y"
+      },
+      {
+        "step": "note",
+        "over": [
+          "A"
+        ],
+        "text": "is it still the same Eye? if not, the chat ends"
       },
       {
         "step": "message",

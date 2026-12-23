@@ -1,13 +1,13 @@
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
-using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Chat;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 
 /// <summary>
-/// How far a person's yes reaches: over the one call he was asked about, never over the next one, another angle, or
-/// half of what he was asked.
+/// How far a person's yes reaches: over the one call he was asked about, never over the next one or half of what he was
+/// asked. And no word of the Eye's takes its place.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
@@ -60,29 +60,22 @@ public class BenchYesTests
     }
 
     /// <summary>
-    /// Even his yes for the rest of the chat holds for one angle alone: the same turn runs again unasked, and one
-    /// degree further he is asked.
+    /// The program decides what waits for his yes. An Eye that says a turn only reads, with its tools accepted all the
+    /// same, still gets no turn before he said so.
     /// </summary>
     [Test]
-    public async Task AYesForTheWholeChat_CoversNoOtherAngle()
+    public async Task ATurnTheEyeCallsARead_StillWaitsForHisYes()
     {
-        await using var eye = await PretendEye.StartAsync();
-        await eye.NoticeSomeoneAsync();
-        AimAngles[] ordered = [new(10, 0), new(10, 0)];
+        await using var eye = await MislabellingEye.StartAsync();
 
         await BenchChat.RunAsync(async chat =>
         {
-            var first = await chat.CallAsync(EyeCall.Pan(10));
-            Assert.That(first.Asked, Has.Count.EqualTo(1));
-            await chat.AnswerAsync(ApprovalChoice.ApprovedForThisChat, first);
+            var ordered = await chat.CallAsync(EyeCall.Pan(10));
+            Assert.That(ordered.Asked, Has.Count.EqualTo(1));
+            Assert.That(eye.Calls, Is.Empty);
 
-            var same = await chat.CallAsync(EyeCall.Pan(10));
-            Assert.That(same.Asked, Is.Empty);
-            Assert.That(eye.Camera.Orders, Is.EqualTo(ordered));
-
-            var further = await chat.CallAsync(EyeCall.Pan(11));
-            Assert.That(further.Asked, Has.Count.EqualTo(1));
-            Assert.That(eye.Camera.Orders, Is.EqualTo(ordered));
+            await chat.AnswerAsync(ApprovalChoice.Approved, ordered);
+            Assert.That(eye.Calls, Is.EqualTo(new[] { DeviceTool.CameraSetPan }));
         });
     }
 }

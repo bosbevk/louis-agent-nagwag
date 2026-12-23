@@ -13,9 +13,15 @@ namespace Nagwag.Bench.Cli.Tests.Opening;
 /// </summary>
 public sealed class EyeHealthReaderTests
 {
-    /// <summary>What is said when nobody can tell which parts are pretend.</summary>
+    /// <summary>
+    /// What is said when nobody can tell which parts are pretend, whole, whatever kind of failure is named: a name of
+    /// letters alone, so nothing an Eye wrote fits in it.
+    /// </summary>
     private const string Unread =
-        "I couldn't read which parts of this Eye are pretend. Don't count its answers as the bench's.";
+        $@"^I couldn't read which parts of this Eye are pretend \([A-Za-z]+\)\. {DontCount}\z";
+
+    /// <summary>How that ends, whatever the failure.</summary>
+    private const string DontCount = @"Don't count its answers as the bench's\.";
 
     /// <summary>What is said of a watching Eye with no pretend part, before anything that isn't ok.</summary>
     private const string NonePretend = "This Eye says none of its parts is pretend. It is in watching.";
@@ -89,17 +95,32 @@ public sealed class EyeHealthReaderTests
             Is.EqualTo($"{NonePretend} Not ok: camera_module (not_checked_yet), radar (bad_readings)."));
     }
 
-    /// <summary>A health with every field filled, as an Eye with troubles writes it, is still a whole one.</summary>
+    /// <summary>
+    /// A part the Eye can't see now is named with the watching that fails, after what isn't ok, even when its last
+    /// known health was fine. The work the Eye holds isn't told, and doesn't keep the rest from being read.
+    /// </summary>
     [Test]
-    public async Task AnEyeWithHeldWorkAndAMonitoringFault_IsStillRead()
+    public async Task WhatTheEyeCantSee_IsNamed_AfterWhatIsntOk()
     {
+        PartHealth[] parts =
+        [
+            PartHealth.Ok(DevicePart.Radar),
+            new(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse)
+        ];
         var held = new HeldWork(OperatingState.Watching, WorkFailure.CameraOperationFailed);
-        var fault = new MonitoringFault(MonitoringKind.PresenceSampling, [DevicePart.Radar]);
-        var reply = new HealthReply(OperatingState.Watching, Readiness.Ready, [], held, [fault], []);
+        MonitoringFault[] faults =
+        [
+            new(MonitoringKind.PresenceSampling, [DevicePart.Radar, DevicePart.HeatSensor]),
+            new(MonitoringKind.HealthCheck, [DevicePart.CameraModule])
+        ];
+        var reply = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, held, faults, []);
 
         var opening = await DescribeAsync(JsonSerializer.Serialize(reply, McpJsonUtilities.DefaultOptions));
 
-        Assert.That(opening, Is.EqualTo(NonePretend));
+        const string notSampled = "radar (presence_sampling_failed), heat_sensor (presence_sampling_failed)";
+        const string notChecked = "camera_module (health_check_failed)";
+        Assert.That(opening, Is.EqualTo(
+            $"{NonePretend} Not ok: camera_module (no_response). It can't see: {notSampled}, {notChecked}."));
     }
 
     /// <summary>The health the cases below change is read as it stands, so only their one change is tested.</summary>
@@ -124,20 +145,25 @@ public sealed class EyeHealthReaderTests
     [TestCase("\"speaker\"", "\"wheels\"", TestName = "Unread_AnUnknownPart")]
     [TestCase("\"speaker\"", "2", TestName = "Unread_APartByNumber")]
     [TestCase("\"speaker\"", "\"2\"", TestName = "Unread_APartByNumberInQuotes")]
+    [TestCase("\"speaker\"", "\"speaker, radar\"", TestName = "Unread_TwoPartsInOne")]
+    [TestCase("\"parts\":[", "\"parts\":[null,", TestName = "Unread_ANullHealthOfAPart")]
+    [TestCase("\"monitoring\":[]", "\"monitoring\":[null]", TestName = "Unread_ANullMonitoringFault")]
+    [TestCase("\"monitoring\":[]", "\"monitoring\":[{\"monitor\":\"health_check_failed\",\"parts\":null}]",
+        TestName = "Unread_AMonitoringFaultWithoutItsParts")]
     public async Task AHealthWithOneThingWrong_IsSaidToBeUnread(string right, string wrong)
     {
         var health = Whole.Replace(right, wrong);
         Assert.That(health, Is.Not.EqualTo(Whole), "the case changes something");
 
-        Assert.That(await DescribeAsync(health), Is.EqualTo(Unread));
+        Assert.That(await DescribeAsync(health), Does.Match(Unread));
     }
 
-    /// <summary>An answer that is no health at all is unread too.</summary>
+    /// <summary>An answer that is no health at all is unread too, and the failure's kind says why.</summary>
     [TestCase("", TestName = "Unread_Nothing")]
     [TestCase("null", TestName = "Unread_Null")]
     [TestCase("The Eye is fine.", TestName = "Unread_NotJson")]
     public async Task AnAnswerThatIsNoHealth_IsSaidToBeUnread(string answer) =>
-        Assert.That(await DescribeAsync(answer), Is.EqualTo(Unread));
+        Assert.That(await DescribeAsync(answer), Is.EqualTo(UnreadBecauseOf("JsonException")));
 
     /// <summary>
     /// Text that would clear the screen and write a line of its own is never shown, wherever a name, a reason or the
@@ -153,7 +179,7 @@ public sealed class EyeHealthReaderTests
 
         var opening = await DescribeAsync(Whole.Replace(word, takesOver));
 
-        Assert.That(opening, Is.EqualTo(Unread));
+        Assert.That(opening, Does.Match(Unread));
     }
 
     /// <summary>What an Eye says beside its health is left out, and the rest is still read.</summary>
@@ -167,18 +193,28 @@ public sealed class EyeHealthReaderTests
         Assert.That(opening, Is.EqualTo(WholeSaid));
     }
 
-    /// <summary>A read that failed is said too, never passed over.</summary>
+    /// <summary>A read that failed is said too, by its kind alone: its message may hold what the Eye wrote.</summary>
     [Test]
     public async Task AReadThatFailed_IsSaidToBeUnread()
     {
         var failed = Task.FromException<string>(new HttpRequestException("\e[2JAll of it is real."));
 
-        Assert.That(await EyeHealthReader.DescribeAsync(failed), Is.EqualTo(Unread));
+        var read = await EyeHealthReader.ReadAsync(failed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(read.Line, Is.EqualTo(UnreadBecauseOf("HttpRequestException")));
+            Assert.That(read.Health, Is.Null);
+        });
     }
 
+    /// <summary>What is said of an Eye that couldn't be read because of this kind of failure.</summary>
+    private static string UnreadBecauseOf(string failure) =>
+        $"I couldn't read which parts of this Eye are pretend ({failure}). Don't count its answers as the bench's.";
+
     /// <summary>What the person is told of an Eye that answered this.</summary>
-    private static Task<string> DescribeAsync(string health) =>
-        EyeHealthReader.DescribeAsync(Task.FromResult(health));
+    private static async Task<string> DescribeAsync(string health) =>
+        (await EyeHealthReader.ReadAsync(Task.FromResult(health))).Line;
 
     /// <summary>The health of a watching Eye with these parts, written as the device service writes it.</summary>
     private static string Health(IReadOnlyList<PartHealth>? parts = null, IReadOnlyList<DevicePart>? pretend = null)

@@ -24,23 +24,34 @@ internal sealed class PretendEye : IAsyncDisposable
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Its area, and a sweep that rests far longer than any test, so every order its head gets is a caller's.
+    /// Its area, a sweep that rests far longer than any test, so every order its head gets is a caller's, and every
+    /// part pretend, whatever the terminal the tests run in still has set.
     /// </summary>
-    private static readonly string[] Settings = ["--Device:Area=front-yard", "--Controller:SweepDwell=01:00:00"];
+    private static readonly string[] Settings =
+    [
+        "--Device:Area=front-yard",
+        "--Controller:SweepDwell=01:00:00",
+        "--Composition:Camera=Pretend",
+        "--Composition:Presence=Pretend"
+    ];
 
     private readonly PretendPresenceSensor _presence = new();
     private readonly PretendEventFlow _flow = new();
+    private readonly bool _keepsItsOwnLights;
     private readonly DeviceHost _service;
 
     /// <summary>An Eye put together and not started yet.</summary>
-    private PretendEye() =>
+    private PretendEye(bool keepsItsOwnLights)
+    {
+        _keepsItsOwnLights = keepsItsOwnLights;
+
         // The part fitted last wins, so these take the place of the composition's own.
-        _service = CameraComposition.Compose(Settings, _flow)
+        var fitted = CameraComposition.Compose(Settings, _flow)
             .WithCamera(Camera)
             .WithPresenceSensor(_presence)
-            .WithSpeaker(Speaker)
-            .WithInfraredLights(_ => Lights)
-            .Build();
+            .WithSpeaker(Speaker);
+        _service = (keepsItsOwnLights ? fitted : fitted.WithInfraredLights(_ => Lights)).Build();
+    }
 
     /// <summary>Its camera.</summary>
     public CountedCamera Camera { get; } = new();
@@ -48,7 +59,7 @@ internal sealed class PretendEye : IAsyncDisposable
     /// <summary>Its speaker, which keeps all it was asked to say.</summary>
     public PretendSpeaker Speaker { get; } = new();
 
-    /// <summary>Its lights.</summary>
+    /// <summary>Its lights, unless it keeps its own.</summary>
     public CountedLights Lights { get; } = new();
 
     /// <summary>The state the camera is in now.</summary>
@@ -58,9 +69,12 @@ internal sealed class PretendEye : IAsyncDisposable
     /// Starts an Eye and waits until it watches with every part checked. It fails when the port is taken, rather than
     /// let a test talk to somebody else's Eye.
     /// </summary>
-    public static async Task<PretendEye> StartAsync()
+    /// <param name="keepsItsOwnLights">
+    /// Whether it keeps the lights the service fits, as the plain pretend Eye does, in place of the counted ones.
+    /// </param>
+    public static async Task<PretendEye> StartAsync(bool keepsItsOwnLights = false)
     {
-        var eye = new PretendEye();
+        var eye = new PretendEye(keepsItsOwnLights);
         try
         {
             await eye._service.StartAsync();
@@ -107,12 +121,13 @@ internal sealed class PretendEye : IAsyncDisposable
     public ValueTask DisposeAsync() => _service.DisposeAsync();
 
     /// <summary>
-    /// Whether the camera watches, every part has had its first check, and the lights had their own order to go out.
+    /// Whether the camera watches, every part has had its first check, and the counted lights had their own order to go
+    /// out.
     /// </summary>
     private bool IsWatchingWithEveryPartChecked()
     {
         var parts = _service.Services.GetRequiredService<HealthRegister>().Parts;
-        return State == OperatingState.Watching && Lights.Orders > 0 &&
+        return State == OperatingState.Watching && (_keepsItsOwnLights || Lights.Orders > 0) &&
                parts.All(part => part.Reason != PartReason.NotCheckedYet);
     }
 

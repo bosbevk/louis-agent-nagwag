@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 
@@ -30,6 +33,12 @@ public class BenchStartTests
 
     /// <summary>The hash of the tools a person accepted, as a variable of the process.</summary>
     private const string HashVariable = "McpServers__Servers__eye__Hash";
+
+    /// <summary>What the chat writes each time it waits for a question.</summary>
+    private const string Prompt = "You: ";
+
+    /// <summary>What the chat writes just before it asks the model.</summary>
+    private const string ModelsTurn = "Assistant: ";
 
     /// <summary>What a person types to start the pretend Eye.</summary>
     private const string StartThePretendEye =
@@ -78,6 +87,53 @@ public class BenchStartTests
         });
     }
 
+    /// <summary>
+    /// A question typed without quotes comes in as words, so the program says how to type it before it looks for
+    /// anything, rather than ask the first word alone.
+    /// </summary>
+    [Test]
+    public async Task WithAQuestionThatIsntQuoted_TheProgram_ShowsTheQuotes()
+    {
+        var start = Bench();
+        foreach (var word in new[] { "pan", "to", "20" })
+            start.ArgumentList.Add(word);
+
+        var written = await RunToItsStopAsync(start);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("Put your whole question inside quotes."));
+            Assert.That(written, Does.Contain("dotnet run -- \"Do you notice anything?\""));
+            Assert.That(written, Does.Not.Contain("Anthropic key"), "the stop speaks alone");
+        });
+    }
+
+    /// <summary>
+    /// With settings that name no Eye the program says which toolset is missing, in one whole sentence.
+    /// </summary>
+    [Test]
+    public async Task WithNoEyeInTheSettings_TheProgram_SaysItMissesTheEye()
+    {
+        var settings = JsonNode.Parse(await File.ReadAllTextAsync(BenchProgram.PathOf("appsettings.json")))!.AsObject();
+        settings.Remove("McpServers");
+        // A folder beside the logs' one: the framework refuses logs inside the folder a program runs in.
+        var folder = Directory.CreateDirectory(Path.Combine(_folder, "no-eye")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.json"), settings.ToJsonString());
+        var start = Bench();
+        start.WorkingDirectory = folder;
+        start.Environment[KeyVariable] = StandInKey;
+        start.Environment.Remove(EyeAddressVariable);
+
+        var written = await RunToItsStopAsync(start);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Match(@"Unknown toolset\(s\): eye\. Valid names: [a-z, -]+\.\r?\n"));
+            Assert.That(written, Does.Contain(StartThePretendEye));
+            Assert.That(written, Does.Not.Contain("Don't count its answers"), "no Eye was asked");
+        });
+    }
+
     /// <summary>With no key the program names the setting, before it looks for an Eye.</summary>
     [Test]
     public async Task WithNoKey_TheProgram_NamesTheSetting()
@@ -110,7 +166,7 @@ public class BenchStartTests
             Assert.That(written, Does.Contain(StartThePretendEye));
             Assert.That(written, Does.Contain(OpenTheTunnel));
             Assert.That(written, Does.Contain("How to do both is in docs/guides/ask-the-eye-from-a-terminal.md."));
-            Assert.That(written, Does.Not.Contain("pretend. Don't count its answers"), "the stop speaks alone");
+            Assert.That(written, Does.Not.Contain("Don't count its answers"), "the stop speaks alone");
             Assert.That(written, Does.Not.Contain(StandInKey));
         });
     }
@@ -122,21 +178,62 @@ public class BenchStartTests
     public async Task WithAnEyeItMayOrder_TheProgram_SaysWhichEyeItIs_BeforeItAsks()
     {
         await using var eye = await PretendEye.StartAsync();
-        var settings = new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build();
-        var tools = settings.GetSection("McpServers:Servers:eye:Tools").Get<List<string>>()!;
-        var start = Bench();
-        start.Environment[KeyVariable] = StandInKey;
-        start.Environment[HashVariable] = await PretendEye.HashOfAsync(BenchComposition.EyeAddress(settings), tools);
-        start.Environment.Remove(EyeAddressVariable);
 
         // The input is closed, so the program asks once, hears nothing and ends well.
-        var written = await RunToItsEndAsync(start, exitCode: 0);
+        var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0);
 
         const string parts =
             "camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link";
-        var beforeItAsks = written.Split("You: ")[0].TrimEnd();
+        var beforeItAsks = written.Split(Prompt)[0].TrimEnd();
         Assert.That(beforeItAsks, Does.EndWith(
             $"Pretend on this Eye: {parts}. An order to one of those does nothing real. The Eye is in watching."));
+    }
+
+    /// <summary>
+    /// The Eye goes while the program waits for a line, and another takes its port. What is typed then goes to nobody,
+    /// the model included: the program says that the Eye changed, and ends.
+    /// </summary>
+    [Test]
+    public async Task WhenAnotherEyeTookItsPlace_TheProgram_Ends_BeforeAnyModelIsAsked()
+    {
+        const string nonePretend =
+            """{"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}""";
+        await using var eye = await PretendEye.StartAsync();
+        await using var another = new AnsweringEye(nonePretend, port: 5100);
+
+        var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 1, async typing =>
+        {
+            await eye.DisposeAsync();
+            await another.StartAsync();
+            await typing.WriteLineAsync("pan to 20");
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("This chat is over: the Eye no longer answers as it did"));
+            Assert.That(written, Does.Contain("What you just typed was not run."));
+            Assert.That(written, Does.Not.Contain(ModelsTurn));
+        });
+    }
+
+    /// <summary>
+    /// Typed where the program asks for a question, the word that means yes for the whole chat goes to no model, and
+    /// the program says that it has no such yes and asks again.
+    /// </summary>
+    [Test]
+    public async Task AYesForTheChat_IsRefusedByTheRealProgram()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0,
+            typing => typing.WriteLineAsync("a"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("so there is no yes for the whole chat."));
+            Assert.That(written.Split(Prompt), Has.Length.EqualTo(3), "it asks twice");
+            Assert.That(written, Does.Not.Contain(ModelsTurn));
+        });
     }
 
     /// <summary>
@@ -168,27 +265,40 @@ public class BenchStartTests
 
     /// <summary>
     /// Runs the program until it ends by itself, holds that it ended with this code and without a stack trace, and
-    /// gives back all it wrote.
+    /// gives back all it wrote. Its input closes once it asked for a question and this was done, or at once with
+    /// nothing to do.
     /// </summary>
-    private static async Task<string> RunToItsEndAsync(ProcessStartInfo start, int exitCode)
+    private static async Task<string> RunToItsEndAsync(ProcessStartInfo start, int exitCode,
+        Func<TextWriter, Task>? onceItAsks = null)
     {
         using var program = Process.Start(start)!;
-        program.StandardInput.Close();
         var errors = program.StandardError.ReadToEndAsync();
-        var output = program.StandardOutput.ReadToEndAsync();
+        var output = "";
 
         using var patience = new CancellationTokenSource(Patience);
         try
         {
+            if (onceItAsks is not null)
+            {
+                output = await ReadToThePromptAsync(program.StandardOutput, patience.Token);
+                await onceItAsks(program.StandardInput);
+            }
+
+            program.StandardInput.Close();
+            output += await program.StandardOutput.ReadToEndAsync(patience.Token);
             await program.WaitForExitAsync(patience.Token);
         }
         catch (OperationCanceledException)
         {
-            program.Kill(entireProcessTree: true);
             Assert.Fail($"The program was still running after {Patience}.");
         }
+        finally
+        {
+            if (!program.HasExited)
+                program.Kill(entireProcessTree: true);
+        }
 
-        var written = $"{await output}{await errors}";
+        var written = $"{output}{await errors}";
         Assert.Multiple(() =>
         {
             Assert.That(program.ExitCode, Is.EqualTo(exitCode), written);
@@ -198,9 +308,36 @@ public class BenchStartTests
         return written;
     }
 
+    /// <summary>All the program wrote up to where it waits for a question, or all of it when it never asks.</summary>
+    private static async Task<string> ReadToThePromptAsync(TextReader output, CancellationToken cancellationToken)
+    {
+        var read = new StringBuilder();
+        var next = new char[1];
+        while (!read.ToString().EndsWith(Prompt, StringComparison.Ordinal) &&
+               await output.ReadAsync(next, cancellationToken) > 0)
+            read.Append(next);
+        return read.ToString();
+    }
+
     /// <summary>
-    /// The program started from its own folder with nothing at the Eye's address and no key, outside Development so
-    /// it reads nobody's secrets, and with none of the settings this machine may hold for a real run.
+    /// The program as a person starts it once they accepted the tools of the Eye that runs now, at the address the
+    /// program is committed with.
+    /// </summary>
+    private async Task<ProcessStartInfo> BenchWithTheEyeAcceptedAsync()
+    {
+        var settings = new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build();
+        var tools = settings.GetSection("McpServers:Servers:eye:Tools").Get<List<string>>()!;
+        var start = Bench();
+        start.Environment[KeyVariable] = StandInKey;
+        start.Environment[HashVariable] = await PretendEye.HashOfAsync(BenchComposition.EyeAddress(settings)!, tools);
+        start.Environment.Remove(EyeAddressVariable);
+        return start;
+    }
+
+    /// <summary>
+    /// The program started from its own folder with nothing at the Eye's address, nothing at the model's and no key,
+    /// outside Development so it reads nobody's secrets, and with none of the settings this machine may hold for a
+    /// real run.
     /// </summary>
     private ProcessStartInfo Bench()
     {
@@ -223,8 +360,10 @@ public class BenchStartTests
         var nowhere = $"http://127.0.0.1:{FreePort()}/mcp";
         start.Environment["DOTNET_ENVIRONMENT"] = "Production";
         start.Environment["Agent__LogDirectory"] = Path.Combine(_folder, "logs");
-        // The exchange rates' address is the closed one too, so the program asks nothing of the network.
+        // The exchange rates' address and the model's are the closed one too, so the program asks nothing of the
+        // network, not even when a line gets through that shouldn't.
         start.Environment["Agent__RatesUrl"] = nowhere;
+        start.Environment["Llm__Profiles__anthropic__Endpoint"] = nowhere;
         start.Environment[EyeAddressVariable] = nowhere;
         return start;
     }

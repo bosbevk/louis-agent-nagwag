@@ -5,7 +5,7 @@
 > orders is in [Nagwag.Devices.Service](Nagwag.Devices.Service.md). How to use it is in
 > [Ask the Eye from a terminal](../guides/ask-the-eye-from-a-terminal.md).
 
-![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, which Eye it talks to, EyeHealthReader, who the agent is and what it is told, BenchIdentity and voice.md, and the committed settings and prices, each held by a test](diagrams/Nagwag.Bench.Cli.svg)
+![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what waits for a yes, AskBeforeActing, which Eye it talks to, EyeHealthReader, and the look at each typed line, TypedLines](diagrams/Nagwag.Bench.Cli.svg)
 
 It's a console tool for a developer's machine, never for one of Nagwag's boards. You type a question or an order in
 plain words, and a small agent carries it to the Eye, Nagwag's camera device. This page starts with how you start it,
@@ -29,7 +29,8 @@ on the world, so each one waits for your yes. It can't switch a light.
 You start it from its own folder, `src/Nagwag.Bench.Cli`, because it reads `appsettings.json` from the folder it's
 started in. `dotnet run` opens a chat, and `dotnet run -- "Do you notice anything?"` answers that one question and
 stops. What you type after `--` is only ever your question. `Program.cs` never hands it to the settings, so no word
-you type can change one.
+you type can change one. The question needs its quotes. Without them `dotnet run -- pan to 20` comes in as three
+separate words, and the framework's chat would ask only the first.
 
 It needs an Eye to ask. The pretend one will do, started in another terminal with
 `dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard`. The Eye on the bench is reached through
@@ -37,18 +38,21 @@ an SSH tunnel to its Pi:
 `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local`. Both answer on port
 5100, so only one of them can run at a time.
 
-When something is missing, the program tells you in plain words what to do and ends with exit code 1. No model has been
-asked by then, so it has cost nothing. It looks for its settings file first, because without that every other setting is
+When something is wrong, the program tells you in plain words what to do and ends with exit code 1. No model has been
+asked by then, so it has cost nothing. It looks at your question first. If that came in as more than one word, it shows
+you how to type it with quotes. Then it looks for its settings file, because without that every other setting is
 missing too. Started from another folder, it names the `appsettings.json` it wanted and the folder it looked in. Next it
-looks for your Anthropic key. If that is missing or blank, it names the setting and the command that keeps it.
+looks for your Anthropic key, in the model profile the settings choose. If that is missing or blank, it names that very
+setting and the command that keeps it.
 
-Last it asks the Eye for its tools. If no Eye answers, or you haven't accepted its tools yet, you get the framework's
-own reason. Under it are the two commands above, and the one that accepts the tools, which section 5 explains. It never
-opens a chat without the Eye's tools. When the chat does open, its first line tells you which Eye you have, and
-section 6 is about that line.
+Last it asks the Eye for its tools. If no Eye answers, if you haven't accepted its tools yet, or if the settings name no
+Eye at all, you get the framework's own reason. Under it are the two commands above, and the one that accepts the tools,
+which section 5 explains. It never opens a chat without the Eye's tools. When the chat does open, its first line tells
+you which Eye you have, and section 6 is about that line.
 
-Those three stops are all it knows. Anything else that goes wrong at the start, such as an address that isn't one,
+Those four stops are all it knows at the start. Anything else that goes wrong there, such as an address that isn't one,
 still ends in .NET's own error with its stack trace. The program can't say what to do about it, so it doesn't hide it.
+One more stop can come later, in the middle of a chat, when the Eye is no longer the same one. Section 6 tells that too.
 
 The pretend Eye's sensors notice nothing, so it stays in Watching, the state it rests in. There it answers for its
 sensors and its warm places, and refuses a picture, a turn and a sentence, whatever you say yes to. That is the Eye
@@ -57,9 +61,9 @@ working as it should, and section 8 tells more. To see it take a picture or turn
 
 `Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
 where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
-`BenchComposition`. That names Claude as the model, a chat in the terminal, the Eye's tools over MCP, and who the agent
-is. MCP is the standard way a program offers tools to an agent. The tests build the agent from the same place, so what
-they prove is what you run.
+`BenchComposition`. That names Claude as the model, a chat in the terminal, the Eye's tools over MCP, what waits for
+your yes, and who the agent is. MCP is the standard way a program offers tools to an agent. The tests build the agent
+from the same place, so what they prove is what you run.
 
 *Decided in:* [the framework's ADR 0137](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md).
 
@@ -137,8 +141,8 @@ apart either, so the program tells you itself, before your first question:
 Pretend on this Eye: head_position, speaker. An order to one of those does nothing real. The Eye is in watching.
 ```
 
-It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader` reads it once, at
-the start, over a connection of its own. The line is for you alone and never becomes part of the conversation, so the
+It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader` reads it over a
+connection of its own. The line is for you alone and never becomes part of the conversation, so the
 agent doesn't see it. Ask one question with no chat and you get the same line, on the error stream, so an answer you
 send to a file stays clean.
 
@@ -148,9 +152,17 @@ fitted or not monitored isn't named there. The plain pretend Eye, started with t
 does name one: "infrared_lights (protection_lockout)". Its settings name no folder for the lights' protection history,
 and with that history missing it keeps its lights locked out.
 
-If the read fails, you are told that too: "I couldn't read which parts of this Eye are pretend. Don't count its answers
-as the bench's." It is said for any failure at all, because a missing line would look as if there was nothing to warn
-you of. When no Eye answers, the chat never opens, and you only see the stop from section 1.
+An Eye can also lose sight of a part. Its last word on the radar may be that all is well, while the watching that should
+notice a fault has itself stopped working. So the parts it can't see come last, each with the watching that fails: "It
+can't see: radar (presence_sampling_failed)."
+
+If the read fails, you are told that too: "I couldn't read which parts of this Eye are pretend (JsonException). Don't
+count its answers as the bench's." It is said for any failure at all, because a missing line would look as if there was
+nothing to warn you of. The word in brackets is the kind of failure, by the name .NET gives it. `JsonException` means the
+Eye answered something this program's contract doesn't know, as an Eye built from another commit may.
+`HttpRequestException` means nothing answered, the answer was too big, or the server there offers nothing to read. An
+Eye that doesn't answer in time mostly shows `TimeoutException`. The failure's own message is never shown, since it may
+hold words the Eye wrote. When no Eye answers, the chat never opens, and you only see the stop from section 1.
 
 The line is on your screen, so the Eye doesn't get to write any of it. The answer is read into the contract's own
 records, and only the names those know are printed. One unknown word, a number in place of a name or a value that is
@@ -158,8 +170,28 @@ missing, and the whole answer counts as unread. The read takes at most 5 seconds
 a reply over 16 KB, where a true one is about 2 KB. As the last guard, the framework writes any character that doesn't
 show as its number.
 
-The line is true for the moment the chat opened. The Eye may change state later, or be started again with other parts,
-and the line doesn't change with it.
+The line is true for the moment the chat opened, and it doesn't change when the Eye's state does. But you count on one
+part of it for as long as you chat: which parts are pretend. Close the pretend Eye, open the tunnel, and the same address
+answers with a real camera, while your screen still says that an order does nothing real. So the program looks again each
+time you type something, before the chat gets it. That holds for a question, an order and a `y` alike. `TypedLines` does
+it. It stands between the terminal and the framework's chat, which reads every line of yours through it.
+
+It compares the list of pretend parts and nothing else, since an Eye changes its state and its parts' health by itself.
+If the list is another one, or can't be read any more, what you typed goes nowhere and the program ends with exit code
+1:
+
+```
+This chat is over: the Eye no longer answers as it did when the chat opened.
+It was closed, or another one took its place. What you just typed was not run.
+Start the program again, and it says which Eye you have.
+```
+
+A chat that opened with an unread Eye carries on only while the Eye stays unread. A blank line isn't checked, since
+it orders nothing and is a no to a question. With an Eye that has stopped answering, the look can take up to 5 seconds.
+
+Three things get past this look, and it helps to know them. The Eye can be swapped in the moment between the look and
+the call. It can be swapped inside one turn, while the model is still calling tools and you type nothing. And two Eyes
+with the same pretend parts look the same, so a pretend Eye swapped for another pretend one isn't noticed.
 
 *Decided in:* [the framework's ADR 0041](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md).
 
@@ -168,8 +200,8 @@ and the line doesn't change with it.
 ![One question to the bench's agent: you ask, the model picks a tool, the framework calls the Eye over MCP, the Eye's gate lets the read in or refuses it, and the model answers from what came back](diagrams/Nagwag.Bench.Cli-question.svg)
 
 You ask whether it notices anything. The model picks `eye_motion_get_presence`, and the framework calls the Eye with
-it. The settings trust this server when it says that a tool only reads, and the Eye says so of the three reads, so none
-of them stops to ask you first. The answer goes back to the model, which tells you what each sensor noticed.
+it. That tool is one of the four on the program's own list, `AskBeforeActing`: the three reads and the framework's clock
+run without stopping to ask you. The answer goes back to the model, which tells you what each sensor noticed.
 
 The Eye still decides. While it is only watching it refuses a picture, and the model reads the Eye's own words:
 "camera_capture_frame isn't allowed while the camera is in Watching, so nothing was asked." Once a sensor has noticed
@@ -187,15 +219,31 @@ the program never gives up on one that is still being taken.
 ![One order to the bench's agent: you ask for ten degrees left, a picture says where the camera faces, the model orders the new angle, the program shows you that call and waits, and only your yes sends it to the Eye, whose gate still decides](diagrams/Nagwag.Bench.Cli-order.svg)
 
 You say "10 degrees left". The model takes a picture and reads that the camera faces pan 20. It works out 10, and calls
-`eye_camera_set_pan` with that angle. Now the program stops. The Eye never said that this tool only reads, and the
-framework takes a tool that hasn't said so for one that can do harm. So it shows you the call and its angle, and waits.
-The two other acting tools, tilt and speech, wait the same way.
+`eye_camera_set_pan` with that angle. Now the program stops. That tool isn't on `AskBeforeActing`'s list, and anything
+off the list waits for you. So it shows you the call and its angle, and waits. The two other acting tools, tilt and
+speech, wait the same way.
+
+What the Eye says of its own tools has no part in this. A server may tell the framework that a tool only reads, and by
+default the framework goes by that for a server the settings trust. Then an Eye that called a turn a read would be
+turned without anyone asking you. So the program keeps its own list, and an Eye that says such a thing still waits for
+your yes.
 
 You type `y`, and that one call goes to the Eye, once, with the angle you saw. The Eye turns and says where the camera
-faces now. The same turn asked for again, even straight after, is a new question to you. Typing `a` means yes for the
-rest of this chat. It covers that exact call and nothing near it: the same angle runs again without asking, and one
-degree further asks. Anything else you type is a no, a blank line too. Then nothing reaches the Eye, and the model
-reads that you said no and that it mustn't try again unless you ask.
+faces now. The same turn asked for again, even straight after, is a new question to you. Anything else you type is a
+no, a blank line too. Then nothing reaches the Eye, and the model reads that you said no and that it mustn't try again
+unless you ask.
+
+The framework's question also offers `[a]`, a yes for the rest of the chat. This program has no such yes. The framework
+gives a program no way yet to leave `[a]` out of the question, so you still see it there. Type `a` and `TypedLines` hands
+the chat a blank line, which is a no, and tells you so:
+
+```
+This program asks before every act, so there is no yes for the whole chat.
+If it was asking, that counted as a no: order again and answer y.
+```
+
+The same holds for `ForThisChat`, the framework's longer word for it, in any case. Where the chat waits for a question
+instead, an `a` does nothing but bring those two lines.
 
 When the model orders two things in one reply, a pan and a tilt say, you are asked about both before either runs. If
 that is left half answered, neither runs, then or later.
@@ -207,9 +255,9 @@ Interaction and Alert. In any other state it refuses, and the model reads why. I
 
 Sometimes the Eye acts and its answer gets lost on the way back. Then nobody at this end knows whether the camera
 turned, and that is what the model reads: the call may or may not have run. The program doesn't send it again by
-itself. If the model makes the same call again you are asked again, unless you had typed `a` for it. Look at the camera
-before you say yes. A turn names the angle to end at, not how far to go, so the same one sent twice ends in the same
-place. A sentence would be said twice, though the Eye refuses one that comes within 5 seconds of the last.
+itself. If the model makes the same call again you are asked again. Look at the camera before you say yes. A turn names
+the angle to end at, not how far to go, so the same one sent twice ends in the same place. A sentence
+would be said twice, though the Eye refuses one that comes within 5 seconds of the last.
 
 *Decided in:* [the framework's ADR 0138](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0138-a-call-waits-for-a-person-bound-to-its-answer.md),
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md),
@@ -217,9 +265,14 @@ place. A sentence would be said twice, though the Eye refuses one that comes wit
 
 ### 9. No token yet
 
-A call to a device should carry a short-lived token, and this program's carry none, the health read among them. That is allowed for now, on a
-developer's machine and in the tests, while the Eye runs over no real hardware and reaches no siren's board. It holds
-on loopback only, the machine talking to itself, and the settings' address is `127.0.0.1`.
+A call to a device should carry a short-lived token, and this program's carry none, the health read among them. Two
+exceptions allow that for now, and which one holds depends on the Eye you talk to. The pretend Eye falls under the one
+for a developer's machine and the tests, while the Eye runs over no real hardware and reaches no siren's board. The real
+Eye on the Pi bench falls under the other, for a program on Louis's laptop that reaches it through an SSH tunnel he opens
+bound to localhost.
+
+Both hold on loopback only, the machine talking to itself, and the settings' address is `127.0.0.1`. Both end when the
+tokens arrive, in part N2.4.
 
 *Decided in:* [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md).
 
@@ -227,12 +280,16 @@ on loopback only, the machine talking to itself, and the settings' address is `1
 
 | File | What it is |
 |---|---|
-| `Program.cs` | The start: it looks for what is missing, builds the host, asks which Eye this is, runs the chat with the Eye's tools, and gives the exit code |
-| `BenchComposition.cs` | The agent's parts, the one set of tools it is given, the Eye's address, and whether the settings hold a key |
-| `Opening/EyeHealthReader.cs` | Reads the Eye's health once and makes the line that says which Eye this is |
+| `Program.cs` | The start: it looks for what is wrong, builds the host, asks which Eye this is, runs the chat with the Eye's tools, and gives the exit code |
+| `BenchComposition.cs` | The agent's parts, the one set of tools it is given, the Eye's address, and the setting of a key that is missing |
+| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads and the clock |
+| `Opening/EyeHealthReader.cs` | Reads the Eye's health and makes the line that says which Eye this is |
+| `Opening/HealthRead.cs` | What one read brought, the health if there is one and its line, and whether two reads may be of the same Eye |
 | `Opening/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one read |
-| `Messages/BenchUserText.cs` | What the program says to you: which Eye this is, or why there is no chat |
-| `Messages/Holes/` | What fills those texts: the framework's reason, the pretend parts with the state, the state alone, and the parts that aren't ok |
+| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: turns an `a` into a no, and ends the chat when the Eye changed |
+| `Messages/BenchUserText.cs` | What the program says to you: which Eye this is, why there is no chat, or why something you typed didn't count |
+| `Messages/Holes/` | What fills the texts of a stop: the framework's reason, and the setting a key is missing from |
+| `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and no packs |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
@@ -261,7 +318,7 @@ dotnet user-secrets set "Llm:Profiles:anthropic:ApiKey" "<your key>"
 | `Agent:PricesFile` | `prices.json` | Where the prices are |
 | `Agent:ToolSearch` | `off` | The model sees every tool from the start and never has to look for one |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
-| `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the six tools, and that its word on what only reads is trusted |
+| `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the six tools, and that its word on what only reads is trusted, which reaches the audit record and never decides what asks you |
 
 `ReadsLinks` is `false` for the Eye, so the agent gets no tool that follows a link the Eye answers with. A picture's
 answer holds such a link, and the agent can't open it.
@@ -278,7 +335,8 @@ the Eye's health.
 
 To give the agent another of the Eye's tools, add its name to `Tools` in `appsettings.json` and take it off the
 left-out list in `BenchSettingsTests`. A new tool on the Eye fails that test until it is on one or the other. The hash
-no longer fits after that, so you read the tools' words and accept them again.
+no longer fits after that, so you read the tools' words and accept them again. The new tool waits for your yes until you
+also add it to the reads in `AskBeforeActing`, so add only one that reads.
 
 To change what the agent is told, edit `agents/bench/voice.md` and follow
 [Regenerate a golden file](../guides/regenerate-a-golden-file.md).
@@ -291,33 +349,43 @@ takes its header off with the framework's own reader, and compares it with `Iden
 `BenchSettingsTests` reads the committed files. It holds that the Eye is the one server, on this machine, that every
 tool a device can serve is either allowed or left out with a reason, that no key or hash is committed, that the model
 has a price, and that the launch profile sets the environment alone. `BenchCompositionTests` holds that a missing or
-blank key counts as none, that the framework reads the same setting the same way, and that the health is read from the
+blank key counts as none, that it is looked for in the profile the settings choose, and that the health is read from the
 address the framework calls the Eye's tools at. `EyeHealthReaderTests` holds the opening line for each kind of answer:
-what is pretend, what isn't ok, an answer that isn't a whole health, and one that carries free text with control
-characters.
+what is pretend, what isn't ok, what the Eye can't see, an answer that isn't a whole health, and one that carries free
+text with control characters.
+
+`AskBeforeActingTests` holds that the three reads and the clock run and that anything else asks, whatever the Eye says of
+it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another state, an
+Eye with other pretend parts, one that no longer answers, and that the look comes after you typed and not before.
 
 The way to the Eye is tested in `BenchCli/`, a folder of the device service's integration tests, since they already
 start a service on port 5100. `BenchReadsTests` starts a pretend Eye and has a scripted model, one that makes the call
 a test tells it to, ask it over the real connection. It holds the exact tools offered, the reads, the refusal, a tool
 left out, a lost Eye, and that the program waits longer than a picture may take.
 
-`BenchStartTests` starts the built program itself, as a process of its own, with something missing: the settings file,
-the key, the Eye, or the accepted hash. Each time it holds that the program ends by itself with exit code 1, shows no
-stack trace and says the right words. For the Eye those are the two commands, letter for letter. For the hash they are
-the Eye's words, the hash and the command that accepts it. A program that forgot to name the `eye` tools would open a
-chat instead, and the test without an Eye would fail. None of them reads your secrets: they start the program outside
-Development, with a stand-in where a key is needed. One more test starts it with nothing missing, and holds that the last
-thing it says before it asks for a question is which Eye this is.
+`BenchStartTests` starts the built program itself, as a process of its own, with something wrong: a question without its
+quotes, no settings file, no key, no Eye in the settings, no Eye at the address, or no accepted hash. Each time it holds
+that the program ends by itself with exit code 1, shows no stack trace and says the right words. For the Eye
+those are the two commands, letter for letter. For the hash they are the Eye's words, the hash and the command that
+accepts it. A program that forgot to name the `eye` tools would open a chat instead, and the test without an Eye would fail. None of them reads your secrets: they start the program outside
+Development, with a stand-in where a key is needed. None can reach a real model either, since the model's address is a
+closed port on the same machine.
 
-A second `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads that line over a real connection: from the pretend Eye,
-from one whose answer is too big or holds free text, from one that never answers, and from an address where nothing is.
+Three more start it with nothing wrong. One holds that the last thing it says before it asks for a question is which Eye
+this is. One waits for that question, swaps the Eye for another on the same port and types an order: the program ends and
+no model is asked. The last types an `a`, and holds that the program refuses it and asks again.
+
+A second `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
+pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds
+free text, from one that never answers, and from an address where nothing is. It also holds that the tests' own Eye is
+pretend even in a terminal that still chooses the real drivers.
 
 The acting tools have two files of their own, and both count what reached the pretend camera and the pretend speaker,
 never what an answer claims. `BenchOrdersTests` holds what becomes of one order: nothing before the yes and exactly
 one act after it, nothing after a no, the two refusals, a lost answer, and that "10 left" is counted from where the
-camera faces now. `BenchYesTests` holds how far a yes reaches: over one call, never over the next one, another angle, or
-half of a pair. The pretend Eye they start rests an hour between the steps of its own sweep, so every order its camera
-gets came from the chat.
+camera faces now. `BenchYesTests` holds how far a yes reaches: over one call, never over the next one or half of a pair.
+It also starts a server that says a turn only reads, and holds that the turn still waits. The pretend Eye they start
+rests an hour between the steps of its own sweep, so every order its camera gets came from the chat.
 
 `HeldEyeTests` is there for you, not for a check. It starts a pretend Eye that has noticed someone, facing pan -17, and
 holds it in Detection for ten minutes, so you can ask for a picture or a turn from another terminal. It prints each
@@ -347,8 +415,9 @@ it looks there is the framework's to prove.
 The program can't tell a silent Eye from tools you haven't accepted, since the framework gives it only a sentence. So
 that stop always shows the commands for both, and the reason above them says which you need.
 
-It looks for a key in the one place its committed settings use. If you add a model profile of your own and choose that,
-the program still wants a key under `anthropic`. What comes next is in [the work log](../work-log.md).
+The look at each typed line leaves three gaps, which section 6 names: the moment before the call, a swap inside one turn,
+and two Eyes with the same pretend parts. The framework's question shows `[a]` until the framework lets a program leave
+it out. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
