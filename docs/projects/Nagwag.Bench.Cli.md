@@ -449,8 +449,10 @@ The acting tools have two files of their own, and both count what reached the pr
 never what an answer claims. `BenchOrdersTests` holds what becomes of one order: nothing before the yes and exactly
 one act after it, nothing after a no, the two refusals, a lost answer, and that "10 left" is counted from where the
 camera faces now. `BenchYesTests` holds how far a yes reaches: over one call, never over the next one or half of a pair.
-It also starts a server that says a turn only reads, and holds that the turn still waits. The pretend Eye they start
-rests an hour between the steps of its own sweep, so every order its camera gets came from the chat.
+It also starts a server that says a turn only reads, and holds that the turn still waits. And it holds what the framework
+does when a rule refuses a turn that already has your yes: the refusal wins, and no order reaches the head. This
+program's own rule never refuses, so `RevocablePolicy` stands in for one that does. The pretend Eye they start rests an
+hour between the steps of its own sweep, so every order its camera gets came from the chat.
 
 `TypedAnswerTests`, in `BenchCli/Typing/`, types the answer at the framework's own question, through `TypedLines`. It
 holds that `y` and `yes` turn the head once, in capitals too, and that a no, a blank line, `ok`, `yes please`, a number,
