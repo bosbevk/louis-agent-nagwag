@@ -14,6 +14,8 @@ These jobs await real work with Louis.
 | Wires cross a moving joint, and two plugs are the same size | Count and bundle the wires, say what a broken one takes down, key or mark the plugs, and list a wire table | call two equal plugs safe, or leave the soldering to hand where a crimp does |
 | A bought probe comes with bare wire ends and goes into a screw terminal | Say how it is joined, and check the wire's thickness against the terminal's range | draw the joint with no thickness checked |
 | A new board's output is to be wired to a Pi pin | Put a step in the measurement plan: measure the volts on that wire with it left off the Pi | join it first and measure after |
+| A part is plugged into a live supply | Estimate the inrush with its ringing, and weigh a series resistor before a switch | pick a switch with neither |
+| A divider feeds a Pi pin | Give the pin's current with the bottom resistor loose | give only the voltage with both resistors in |
 | Checks on two wires mean they go on last | Say in the wiring table which ends stay off until those checks pass | leave the order to the prose around the table |
 | Check that a ground jumper is good | Measure it against a second ground pin on the board | test the jumper against itself |
 | A check can't run until a part arrives | Name the step that brings the part, and point back from that step to the check | leave the check with no step that will run it |

@@ -16,6 +16,7 @@ Compare a real device with its pretend twin. Record the result in the existing p
 2. Record unit, firmware, fixture, instrument, calibration status, units and conditions. Replay the same input on the twin and the device where possible.
 3. Keep the raw observation, timestamp, expected value and deviation. Use repeat results from planned runs
    and identify changed conditions. Otherwise mark repeatability unverified and name the next relevant check.
+4. Say how the program under test was started, what else could change its settings, and what proves what really ran.
 
 ## Compare equivalent runs
 
@@ -48,6 +49,7 @@ In the order you meet the questions, from what the case does to how it is judged
   hangs a weight checks that the weight hangs free.
 - Write a wait as the event it waits for, never as seconds alone, and name the sensor that must be well for that event
   to come.
+- For each state or note a case waits for, name the log line or the reply that shows it, and copy its words.
 - For each log line a case waits for, name the code that writes it, and check that it writes it in that state. List
   every line that can follow a fault from the message enums themselves, the ones that name no part too.
   "No fault in the log" counts only after the moment the line would have been written.

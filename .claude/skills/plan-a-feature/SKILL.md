@@ -77,10 +77,12 @@ Do this first, and write the plan from what you found. Each writer does it for i
   in [.claude/rules/](../../rules/) for each kind of file the work touches, then the framework's decisions Nagwag
   keeps by their links in [design-rules.md](../../rules/design-rules.md). Count the files each new or grown folder
   will hold against `csharp.md`'s six, which `FolderSizeTests` holds, listing them from the tree with `ls <folder>`,
-  never from memory. Count the code lines of each file the plan grows against its 200 (a test file 400), which
-  `FileSizeTests` holds. For a new project ask what the docs' rules want: its design doc in `docs/projects/`,
-  which `DesignDocTests` holds once the project has code. For each rule the plan leans on, name the part that built
-  it, or the one that will.
+  never from memory. Count the rule tests' folders in `tests/Nagwag.Rules.Tests` too. For a type that lives only
+  between two steps, check the folder dependencies and the file counts at each of those steps, not only at the end,
+  since a cycle or a seventh file fails that step's commit. Count the code lines of each file the plan grows against
+  its 200 (a test file 400), which `FileSizeTests` holds. For a new project ask what the docs' rules want: its
+  design doc in `docs/projects/`, which `DesignDocTests` holds once the project has code. For each rule the plan
+  leans on, name the part that built it, or the one that will.
 - **Nagwag's own questions**, each answered in the plan. Read [questions.md](questions.md) before you write the
   steps, and answer every one that reaches the work.
 - **The patterns that fit**, read on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's
