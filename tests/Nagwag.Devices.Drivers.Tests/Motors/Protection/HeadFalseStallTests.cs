@@ -128,17 +128,18 @@ public sealed class HeadFalseStallTests
     }
 
     /// <summary>
-    /// A loop that stood still for more than a second left the motors without power, so a motor that is off its pulse
-    /// by then wasn't pushing. The position is lost, and no stall is counted.
+    /// A loop that stood still for as long as a stall takes saw nothing of what the motor did meanwhile, whether its
+    /// power went in that time or not. The position is lost, and no stall is counted.
     /// </summary>
-    [Test]
-    public async Task ALoopThatStoodStill_CountsNoStall()
+    [TestCase(1.1)]
+    [TestCase(0.55)]
+    public async Task ALoopThatStoodStill_CountsNoStall(double seconds)
     {
         await HoldAtAsync(10, 5);
         _rig.Pan.TurnByHandTo(20);
         await _rig.PassAsync(1);
 
-        _rig.Clock.Advance(TimeSpan.FromSeconds(1.1));
+        _rig.Clock.Advance(TimeSpan.FromSeconds(seconds));
         _rig.WaitForReason(PartReason.PositionLost);
 
         await FindTheHeadAgainAsync();

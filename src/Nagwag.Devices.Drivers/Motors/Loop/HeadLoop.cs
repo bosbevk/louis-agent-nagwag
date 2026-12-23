@@ -122,6 +122,9 @@ internal sealed class HeadLoop
         // First of all, so an angle is read only after a look that says whether its wire has power.
         if (!_supply.TryLook(_clock.GetTimestamp())) LetGoForTheSupply();
 
+        // Before the reads, since power that comes back while they last must find no pulse on.
+        if (_supply.IsPowerGone) LoseThePosition();
+
         TakeWhatWasAsked();
         var pan = Read(_panAngle, _limits.PanCalibration, stopping);
         var tilt = Read(_tiltAngle, _limits.TiltCalibration, stopping);
@@ -151,11 +154,19 @@ internal sealed class HeadLoop
         return isJudged;
     }
 
+    /// <summary>Keeps that nobody knows where the head stands any more, and lets go of both motors at once.</summary>
+    private void LoseThePosition()
+    {
+        _state.LosePosition();
+        LetGoOfAHeadNobodyKnows();
+    }
+
     /// <summary>Stops both motors while nobody knows where the head stands, or what one of their pulses does.</summary>
     private void LetGoOfAHeadNobodyKnows()
     {
-        // In every such pass, not only the first: a head that stands nobody knows where must never be driven.
-        bool isLost = _state.CheckPosition().Reason is PartReason.PositionLost;
+        // In every such pass, not only the first: a head that stands nobody knows where must never be driven. Health's
+        // first reason can't decide it, since a lockout is said first and leaves the other motor its hold.
+        bool isLost = _state.IsPositionLost;
         if (isLost || !_state.Pulses.AreBothKnown) _pulses.StopBoth();
 
         // The caller hears of it only now, with both motors told to stop.
@@ -170,11 +181,7 @@ internal sealed class HeadLoop
     {
         // One look at the time for both, so whatever pause comes after it is part of the next gap.
         long now = _clock.GetTimestamp();
-        if (HasStoodStillWithAPulse(now))
-        {
-            _state.LosePosition();
-            LetGoOfAHeadNobodyKnows();
-        }
+        if (HasStoodStillWithAPulse(now)) LoseThePosition();
 
         if (!_state.Pulses.AreBothKnown || _supply.HoldsEdgesBack || _supply.TryMakeEdge(now)) return;
 

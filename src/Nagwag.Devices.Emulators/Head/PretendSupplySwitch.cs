@@ -26,6 +26,7 @@ public sealed class PretendSupplySwitch(TimeProvider clock, TimeSpan opensAfter,
     private bool _isStuck;
     private bool _nextFails;
     private bool _nextLookFails;
+    private HungCall? _hungLook;
     private Action? _before;
     private Action? _after;
 
@@ -78,6 +79,9 @@ public sealed class PretendSupplySwitch(TimeProvider clock, TimeSpan opensAfter,
     /// <inheritdoc />
     public bool IsPowerOn()
     {
+        // Taken, so it holds only one look, and never under the gate, so a test can still ask the switch anything.
+        Interlocked.Exchange(ref _hungLook, null)?.Wait();
+
         lock (_gate)
         {
             if (!_nextLookFails) return IsOnAt(Now);
@@ -129,6 +133,17 @@ public sealed class PretendSupplySwitch(TimeProvider clock, TimeSpan opensAfter,
     {
         lock (_gate)
             _nextLookFails = true;
+    }
+
+    /// <summary>
+    /// Makes the next look at the power hang until the test lets it go, and only then say whether it is on.
+    /// </summary>
+    public HungCall HangLook()
+    {
+        var hung = new HungCall();
+        Volatile.Write(ref _hungLook, hung);
+
+        return hung;
     }
 
     /// <summary>How long the motors had their power between these two moments of the clock.</summary>

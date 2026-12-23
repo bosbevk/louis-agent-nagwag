@@ -96,7 +96,7 @@ internal sealed class HeadPulses(
     {
         // The last reading of a head that is lost may be an old one, or from when the motors had no power. It says
         // nothing of a stall, and both motors are let go in this pass anyway.
-        if (state.CheckPosition().Reason is PartReason.PositionLost || run.Latest is not { } latest) return false;
+        if (state.IsPositionLost || run.Latest is not { } latest) return false;
 
         // Both are looked at before either is stopped, each on its own time.
         var stalled = Both

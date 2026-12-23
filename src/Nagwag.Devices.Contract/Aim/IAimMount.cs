@@ -23,9 +23,10 @@ public interface IAimMount : IReportsHealth
     /// Moves both axes to this aim, while the caller waits; an aim past either axis's reach is refused, and neither
     /// moves. However it ends, turned, refused, cancelled or failed, it ends only once the motor has stopped, and
     /// <see cref="Aim"/> says where it stopped. A driver that can't say where the head stopped throws the head's
-    /// <see cref="PartFailedException"/> with <see cref="PartReason.PositionLost"/>, and its health answers that until
-    /// it knows again. Until then it refuses every aim with that same failure and moves neither axis, whoever asks,
-    /// so a move let in before the head was marked down can't turn a head nobody can place.
+    /// <see cref="PartFailedException"/> with <see cref="PartReason.PositionLost"/>. Until it knows again, its health
+    /// answers that, or a fault that only a new start ends when it holds one. It refuses every aim with what its health
+    /// says and moves neither axis, whoever asks, so a move let in before the head was marked down can't turn a head
+    /// nobody can place.
     /// </summary>
     Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken);
 }

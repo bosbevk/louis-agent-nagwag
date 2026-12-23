@@ -6,7 +6,8 @@ namespace Nagwag.Devices.Drivers.Motors.Loop.Supply;
 
 /// <summary>
 /// Makes the heartbeat's edges and looks at whether the motors have their power. At a start it proves that the switch
-/// in their supply closes, opens and closes again, and from then on it says which of the wires' readings count.
+/// in their supply closes, opens and closes again. From then on it says which of the wires' readings count, and whether
+/// the power is gone or the switch fails.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class SupplyProof(
@@ -15,17 +16,26 @@ internal sealed class SupplyProof(
     HeadLimits limits,
     TimeProvider clock)
 {
+    private readonly SwitchWatch _watch = new(limits, clock);
     private volatile StartCheck _check = new(null, null);
     private Stage _stage = Stage.Closing;
     private long? _stagesFirstEdgeAt;
     private long? _lastEdgeAt;
     private long? _poweredSince;
 
-    /// <summary>What the start's check has found so far. Any thread may ask.</summary>
+    /// <summary>
+    /// What the start's check has found so far, or a later look when that found the first fault. Any thread may ask.
+    /// </summary>
     public StartCheck Check => _check;
 
     /// <summary>Whether the pass must make no edge, since the switch is being watched to open.</summary>
     public bool HoldsEdgesBack => _stage is Stage.Opening;
+
+    /// <summary>
+    /// Whether this pass saw the motors without power, though the switch had passed its check. A wire that couldn't be
+    /// read doesn't say so.
+    /// </summary>
+    public bool IsPowerGone { get; private set; }
 
     /// <summary>
     /// Whether an angle read in this pass says where the head stands: the switch has passed its check, and the motors
@@ -44,7 +54,7 @@ internal sealed class SupplyProof(
 
     /// <summary>
     /// Looks once at the motors' power, which each pass does before anything else, and takes the start's check a step
-    /// further. It says no when that finds a fault.
+    /// further, or watches the switch once that is over. It says no when that finds a fault.
     /// </summary>
     public bool TryLook(long now)
     {
@@ -53,6 +63,7 @@ internal sealed class SupplyProof(
 
         var fault = isOn is { } known ? TakeFurther(known, now) : HeadFinding.StartSupplyLineFailed;
         if (fault is { } found) Fail(found);
+        IsPowerGone = isOn is false && _stage is Stage.Passed;
 
         // Counted from when the power was first seen again, since the wires need a while to say anything true.
         bool doCount = _stage is Stage.Passed && _poweredSince is { } since &&
@@ -81,6 +92,7 @@ internal sealed class SupplyProof(
         }
 
         // Not the time it is by now: the switch counts from the edge, so a pause inside the call is part of the gap.
+        _watch.KeepEdge(now, IsLate(now));
         _lastEdgeAt = now;
         _stagesFirstEdgeAt ??= now;
         return true;
@@ -100,13 +112,20 @@ internal sealed class SupplyProof(
     }
 
     /// <summary>Takes the check one look further, and gives what it finds wrong, or none.</summary>
-    private HeadFinding? TakeFurther(bool isOn, long now) => _stage switch
+    private HeadFinding? TakeFurther(bool isOn, long now)
     {
-        Stage.Closing => WaitForPower(isOn, Stage.Opening, now),
-        Stage.Opening => WaitForTheCut(isOn, now),
-        Stage.Returning => WaitForPower(isOn, Stage.Passed, now),
-        _ => null
-    };
+        // In every pass, so it knows of the power and the edges already when the start's check is over.
+        var watched = _watch.Look(isOn, now, IsLate(now));
+
+        return _stage switch
+        {
+            Stage.Closing => WaitForPower(isOn, Stage.Opening, now),
+            Stage.Opening => WaitForTheCut(isOn, now),
+            Stage.Returning => WaitForPower(isOn, Stage.Passed, now),
+            Stage.Passed => watched,
+            _ => null
+        };
+    }
 
     /// <summary>
     /// Goes on to this stage once the power is there. It has the switch's own time to come, from the stage's first
@@ -168,7 +187,7 @@ internal sealed class SupplyProof(
         /// <summary>Edges are made again, and the power should come back.</summary>
         Returning,
 
-        /// <summary>The switch did all three.</summary>
+        /// <summary>The switch did all three, and is watched from here on.</summary>
         Passed,
 
         /// <summary>The switch didn't, or one of its wires threw.</summary>

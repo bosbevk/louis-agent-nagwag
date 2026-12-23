@@ -134,8 +134,8 @@ public sealed class HeadDriverTests
     }
 
     /// <summary>
-    /// The stop of a motor whose position was lost can throw too. Nobody is sure of that pulse then, and its fault
-    /// outlasts the lost position.
+    /// The stop of a motor whose position was lost can throw too. Nobody is sure of that pulse then, and its fault is
+    /// said before the lost position and outlasts it.
     /// </summary>
     [TestCase(AimAxis.Pan, AimAxis.Tilt)]
     [TestCase(AimAxis.Tilt, AimAxis.Pan)]
@@ -147,7 +147,7 @@ public sealed class HeadDriverTests
 
         await _rig.PassAsync(2);
 
-        _rig.WaitForReason(PartReason.PositionLost);
+        _rig.WaitForReason(PartReason.HardwareFault);
         Assert.That(() => _rig.Driver.State.PulseOf(failing), Is.EqualTo(PulseState.Unknown).After(1000, 1));
         Assert.That(_rig.Driver.State.PulseOf(other), Is.EqualTo(PulseState.Off));
 

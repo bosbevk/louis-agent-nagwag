@@ -84,6 +84,19 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         }
     }
 
+    /// <summary>
+    /// Whether nobody knows where a head that still runs stands, whatever else is held against it. Health may name
+    /// something worse.
+    /// </summary>
+    public bool IsPositionLost
+    {
+        get
+        {
+            lock (_gate)
+                return !_stopped && IsLost();
+        }
+    }
+
     /// <summary>Whether the driver was stopped, which its health alone can't tell from a lockout.</summary>
     public bool IsStopped
     {
@@ -199,16 +212,17 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
     }
 
     /// <summary>
-    /// The first reason the head may not turn, or none, under the gate. That it has never settled comes last, since a
-    /// fault found on the way there says more.
+    /// The first reason the head may not turn, or none, under the gate. What only a new start ends comes before what
+    /// can end by itself, so health never sounds milder than it is.
     /// </summary>
     private PartReason? FirstReason() => this switch
     {
-        { _stopped: true } => PartReason.ProtectionLockout,
-        _ when IsLost() => PartReason.PositionLost,
-        { _lockedOut: true } => PartReason.ProtectionLockout,
+        { _stopped: true } or { _lockedOut: true } => PartReason.ProtectionLockout,
         { _callFailed: true } or { _supplyFailed: true } => PartReason.HardwareFault,
+        _ when IsLost() => PartReason.PositionLost,
         { _warmth.First: { } warmth } => warmth,
+
+        // Last, since a fault found on the way there says more.
         { _hasSettled: false } => PartReason.NoResponse,
         _ => null
     };

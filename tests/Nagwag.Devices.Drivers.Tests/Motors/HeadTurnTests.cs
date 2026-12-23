@@ -151,7 +151,8 @@ public sealed class HeadTurnTests
 
     /// <summary>
     /// A motor that can't be stopped after its pulse failed is asked again in every pass. That is still a fault and not
-    /// a lost position, and it stays one once the stop works and the motor is off.
+    /// a lost position, though the switch opens without its edges and the position is lost beside it. It stays one once
+    /// the stop works and the motor is off.
     /// </summary>
     [Test]
     public async Task AFailedPulseWrite_WhoseStopFailsToo_IsStoppedAgainInEveryPass()
@@ -166,6 +167,7 @@ public sealed class HeadTurnTests
 
         Assert.That(_rig.Pan.Stops, Is.GreaterThanOrEqualTo(stops + HeadRig.PassesToTheBound));
         Assert.That(_rig.Pulses, Is.EqualTo((PulseState.Unknown, PulseState.Off)));
+        Assert.That((_rig.Switch.IsClosed, _rig.Driver.State.IsPositionLost), Is.EqualTo((false, true)));
         await TheFaultStaysHeldAsync((3, 2));
 
         _rig.Pan.Mend();

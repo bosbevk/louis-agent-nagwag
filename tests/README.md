@@ -575,13 +575,15 @@ doesn't wipe out how long a motor has pushed, `HeadLockoutTests` that three such
 driver starts, and in which cases no motor is held, and `HeadNotesTests` that every turn leaves one note of how it ended,
 whatever the journal does with it. `HeadStartNotesTests` holds the same of the head's start, with a code of its own for each
 way the switch in the motors' supply can fail its check, and `SupplyCheckTests` that no motor gets a pulse, and no angle
-counts, before that switch has closed, opened and closed again, and that a start always ends. `HeadTurnLookTests` holds
-that a turn hears its caller once in a pass, and `HeadLoopTests` that the rig all of these share moves its clock only
-between two passes. `HeartbeatTests` holds that each
-whole pass makes one edge for the switch in the motors' supply, as its last act, that none comes while an angle's read
-hangs or a motor couldn't be stopped, and that an edge that fails takes the head down. `HeadPauseTests` holds that a program
-that stood still stops both motors before its next edge, that an edge's call that hangs leaves them to the switch and holds
-up neither a caller nor the head's stop, and that a time of day put right disturbs nothing.
+counts, before that switch has closed, opened and closed again, and that a start always ends. `SupplyLossTests` holds that
+power that goes while the head runs lets go of both motors at once, that nothing turns when it comes back, and that a
+switch that no longer closes or opens in its time is a fault that stays. `HeadTurnLookTests` holds that a turn hears its
+caller once in a pass, and `HeadLoopTests` that the rig all of these share moves its clock only between two passes.
+`HeartbeatTests` holds that each whole pass makes one edge for the switch in the motors' supply, as its last act, that none
+comes while an angle's read hangs or a motor couldn't be stopped, and that an edge that fails takes the head down.
+`HeadPauseTests` holds that a program that stood still stops both motors before its next edge, that a call on the switch's
+wires that hangs leaves them to the switch and holds up neither a caller nor the head's stop, and that a time of day put
+right disturbs nothing.
 
 Under `Motors/Temperature/`, `TemperatureReaderTests` holds that both motors' probes are read once a period, that no read
 starts beside one that hangs, that a motor nobody has just read is never called cool, and that a motor's warmth counts

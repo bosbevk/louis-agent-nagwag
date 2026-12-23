@@ -8,7 +8,7 @@ namespace Nagwag.Devices.Drivers.Tests.Motors.Protection;
 
 /// <summary>
 /// A program that stood still may have let the switch in the motors' supply open, and its next edge would close it on
-/// an old pulse. So the head stops both motors first, also after an edge's own call that hung.
+/// an old pulse. So the head stops both motors first, also after an edge's own call or a look at the power that hung.
 /// </summary>
 public sealed class HeadPauseTests
 {
@@ -163,22 +163,8 @@ public sealed class HeadPauseTests
         var turn = await BeginATurnIntoAHeldEdgeAsync();
 
         // The last edge came just before the turn was asked for, and the held pass began one period after it.
-        await LetTimeGoByUntilAsync(550);
-        Assert.That(_rig.Switch.IsClosed, Is.True, "just before the switch opens");
-        await LetTimeGoByUntilAsync(600);
-        Assert.That(_rig.Switch.IsClosed, Is.False, "once it has opened");
-
-        await LetTimeGoByUntilAsync(1050);
-        Assert.That(ReasonInHealth(), Is.Null, "a second after the held pass began");
-        await LetTimeGoByUntilAsync(1100);
-        Assert.That(ReasonInHealth(), Is.EqualTo(PartReason.PositionLost), "a period later");
-        Assert.That(await _rig.ReasonOfAimAsync(10, 0), Is.EqualTo(PartReason.PositionLost), "a new aim");
-
-        await LetTimeGoByUntilAsync(4450);
-        await HeadRig.StaysOpenAsync(turn, "a period before its own clock is up");
-        await LetTimeGoByUntilAsync(4500);
-        Assert.That(await HeadRig.ReasonOfAsync(turn), Is.EqualTo(PartReason.PositionLost));
-        AssertNothingWasDone("with the call still in");
+        await TheSwitchOpensAsync(askedAt, 600);
+        await TheHeadIsLostWithNothingDoneAsync(askedAt, turn);
 
         // The held pass ends, and one more, since the loop's timer has kept one tick.
         int ended = _rig.Driver.PassesEnded;
@@ -191,19 +177,39 @@ public sealed class HeadPauseTests
         Assert.That(_rig.Writes.Count(), Is.EqualTo(4), "the turn's own pulses alone");
         Assert.That(ReasonInHealth(), Is.Null, "once it stands steady again");
         Assert.That(await _rig.TurnAsync(0, 0), Is.Null, "the next aim");
-        return;
+    }
 
-        // Lets the time since the turn was asked for come to this, a period at a time. The loop gets a moment after
-        // each, in which one that isn't held would make its edge.
-        async Task LetTimeGoByUntilAsync(int milliseconds)
-        {
-            while (_rig.Clock.GetElapsedTime(askedAt) < TimeSpan.FromMilliseconds(milliseconds))
-            {
-                _rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
-                await Task.Delay(1);
-                AssertNothingWasDone($"on the way to {milliseconds} ms");
-            }
-        }
+    /// <summary>
+    /// A look at the motors' power that hangs leaves them to the switch just the same, since no pass goes on without
+    /// it. Once it comes back, both motors are told to stop before any other edge.
+    /// </summary>
+    [Test]
+    public async Task AHeartbeatCallThatHangs_LeavesTheMotorsToTheSwitch_WhenItIsTheLookAtThePower()
+    {
+        long askedAt = _rig.Clock.GetTimestamp();
+        var turn = await _rig.BeginATurnAsync();
+        _edgesBefore = _rig.Switch.Edges;
+        KeepTheStopsAtEachEdge(null);
+
+        _hung = _rig.Switch.HangLook();
+        _rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+        await _hung.Reached.WaitAsync(HeadRig.Patience);
+
+        // The last edge is that of the pass before, which began one period after the turn was asked for.
+        await TheSwitchOpensAsync(askedAt, 650);
+        await TheHeadIsLostWithNothingDoneAsync(askedAt, turn);
+
+        int ended = _rig.Driver.PassesEnded;
+        _hung.LetGo();
+        Assert.That(() => _rig.Driver.PassesEnded,
+            Is.EqualTo(ended + 2).After(HeadRig.Patience.Seconds).Seconds.PollEvery(1).MilliSeconds);
+        Assert.That(_stopsAtEachEdge[0].Pan, Is.GreaterThan(1), "the pan, by the first edge after it");
+        Assert.That(_stopsAtEachEdge[0].Tilt, Is.GreaterThan(1), "the tilt, by the first edge after it");
+
+        await _rig.PassAsync(HeadRig.PassesFromPowerToSteady + 10);
+        Assert.That(_rig.Writes.Count(), Is.EqualTo(4), "the turn's own pulses alone");
+        await _rig.AssertHeadAndSupplyAsync(null, "once it stands steady again");
+        Assert.That(await _rig.TurnAsync(0, 0), Is.Null, "the next aim");
     }
 
     /// <summary>
@@ -299,6 +305,51 @@ public sealed class HeadPauseTests
         AssertNothingWasDone("as the call began");
 
         return turn;
+    }
+
+    /// <summary>
+    /// Holds that the switch opens this many milliseconds after the turn was asked for, and not a period earlier.
+    /// </summary>
+    private async Task TheSwitchOpensAsync(long askedAt, int milliseconds)
+    {
+        await LetTimeGoByUntilAsync(askedAt, milliseconds - 50);
+        Assert.That(_rig.Switch.IsClosed, Is.True, "just before the switch opens");
+        await LetTimeGoByUntilAsync(askedAt, milliseconds);
+        Assert.That(_rig.Switch.IsClosed, Is.False, "once it has opened");
+    }
+
+    /// <summary>
+    /// Holds what a pass that hangs leaves to others: health says a second after the last angles were read that nobody
+    /// knows where the head stands, and the turn's caller hears it at the turn's own time.
+    /// </summary>
+    // The last angles were read one period after the turn was asked for.
+    private async Task TheHeadIsLostWithNothingDoneAsync(long askedAt, Task turn)
+    {
+        await LetTimeGoByUntilAsync(askedAt, 1050);
+        Assert.That(ReasonInHealth(), Is.Null, "a second after the last reads");
+        await LetTimeGoByUntilAsync(askedAt, 1100);
+        Assert.That(ReasonInHealth(), Is.EqualTo(PartReason.PositionLost), "a period later");
+        Assert.That(await _rig.ReasonOfAimAsync(10, 0), Is.EqualTo(PartReason.PositionLost), "a new aim");
+
+        await LetTimeGoByUntilAsync(askedAt, 4450);
+        await HeadRig.StaysOpenAsync(turn, "a period before its own clock is up");
+        await LetTimeGoByUntilAsync(askedAt, 4500);
+        Assert.That(await HeadRig.ReasonOfAsync(turn), Is.EqualTo(PartReason.PositionLost));
+        AssertNothingWasDone("with the call still in");
+    }
+
+    /// <summary>
+    /// Lets the time since the turn was asked for come to this, a period at a time. The loop gets a moment after each,
+    /// in which one that isn't held would make its edge.
+    /// </summary>
+    private async Task LetTimeGoByUntilAsync(long askedAt, int milliseconds)
+    {
+        while (_rig.Clock.GetElapsedTime(askedAt) < TimeSpan.FromMilliseconds(milliseconds))
+        {
+            _rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+            await Task.Delay(1);
+            AssertNothingWasDone($"on the way to {milliseconds} ms");
+        }
     }
 
     /// <summary>

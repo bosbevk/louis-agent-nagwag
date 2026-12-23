@@ -24,19 +24,20 @@ public sealed class HeadStateTests
     }
 
     /// <summary>
-    /// A stopped driver says so first, then a lost position, a lockout, a failed call, a motor that is too warm and a
-    /// probe that can't be read: each alone, and each pair the first of the two, though it came last. The last two are
-    /// a pair in the test of the motors' warmth.
+    /// What only a new start ends is said first: a stopped driver, a lockout, a failed call or a failed supply. Then
+    /// comes what can end by itself: a lost position, a motor that is too warm and a probe that can't be read. Each is
+    /// tried alone, and each pair gives the first of the two, whichever of them came last.
     /// </summary>
     [Test]
-    public void TheFaultsOrder_PositionLostFirst()
+    public void TheFaultsOrder_WhatOnlyANewStartEndsFirst()
     {
         (Action<HeadState> Happening, PartReason Reason)[] order =
         [
             (Stopped, PartReason.ProtectionLockout),
-            (Lost, PartReason.PositionLost),
             (LockedOut, PartReason.ProtectionLockout),
             (FailedCall, PartReason.HardwareFault),
+            (FailedSupply, PartReason.HardwareFault),
+            (Lost, PartReason.PositionLost),
             (PanTooWarm, PartReason.Overheated),
             (TiltUnread, PartReason.BadReadings)
         ];
@@ -49,8 +50,34 @@ public sealed class HeadStateTests
                 var (happening, reason) = order[first];
                 Assert.That(ReasonOf(happening), Is.EqualTo(reason), $"{happening.Method.Name} alone");
                 foreach (var (later, _) in order[(first + 1)..])
+                {
                     Assert.That(ReasonOf(later, happening), Is.EqualTo(reason),
-                        $"{happening.Method.Name} and {later.Method.Name}");
+                        $"{later.Method.Name}, then {happening.Method.Name}");
+                    Assert.That(ReasonOf(happening, later), Is.EqualTo(reason),
+                        $"{happening.Method.Name}, then {later.Method.Name}");
+                }
+            }
+        });
+    }
+
+    /// <summary>
+    /// A head that is lost says so to whoever asks for just that, whatever worse thing its health names. Only a stopped
+    /// one doesn't, since nothing waits for its position any more.
+    /// </summary>
+    [Test]
+    public void ALostPosition_IsKnown_UnderAnyWorseFault()
+    {
+        Action<HeadState>[] worse = [LockedOut, FailedCall, FailedSupply];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(After(Lost).IsPositionLost, Is.True, "alone");
+            Assert.That(After(Lost, Settled).IsPositionLost, Is.False, "found again");
+            Assert.That(After(Lost, Stopped).IsPositionLost, Is.False, "stopped");
+            foreach (var happening in worse)
+            {
+                Assert.That(After(happening).IsPositionLost, Is.False, $"{happening.Method.Name} alone");
+                Assert.That(After(Lost, happening).IsPositionLost, Is.True, $"with {happening.Method.Name}");
             }
         });
     }
@@ -256,7 +283,10 @@ public sealed class HeadStateTests
     /// <summary>
     /// The reason a head that had settled, with both motors cool, gives once these have happened to it, in this order.
     /// </summary>
-    private PartReason? ReasonOf(params Action<HeadState>[] happenings)
+    private PartReason? ReasonOf(params Action<HeadState>[] happenings) => After(happenings).CheckPosition().Reason;
+
+    /// <summary>A head that had settled, with both motors cool, once these have happened to it in turn.</summary>
+    private HeadState After(params Action<HeadState>[] happenings)
     {
         var state = new HeadState(HeadLimits.Provisional, _clock);
         state.Settle(Resting);
@@ -264,7 +294,7 @@ public sealed class HeadStateTests
         foreach (var happening in happenings)
             happening(state);
 
-        return state.CheckPosition().Reason;
+        return state;
     }
 
     /// <summary>The reason the head gives now, or none when it may turn.</summary>
@@ -286,11 +316,16 @@ public sealed class HeadStateTests
     /// <summary>A call to a motor threw.</summary>
     private static void FailedCall(HeadState state) => state.KeepFailedCall(AimAxis.Pan);
 
-    /// <summary>The pan's motor was too warm.</summary>
-    private static void PanTooWarm(HeadState state) => state.KeepWarmth(PartReason.Overheated, null);
+    /// <summary>The motors' supply failed.</summary>
+    private static void FailedSupply(HeadState state) => state.KeepFailedSupply();
 
-    /// <summary>The probe on the tilt's motor gave no temperature that can be true.</summary>
-    private static void TiltUnread(HeadState state) => state.KeepWarmth(null, PartReason.BadReadings);
+    /// <summary>The pan's motor was too warm, whatever is known of the tilt's.</summary>
+    private static void PanTooWarm(HeadState state) =>
+        state.KeepWarmth(PartReason.Overheated, state.Warmth.ReasonOf(AimAxis.Tilt));
+
+    /// <summary>The tilt's probe gave no temperature that can be true, whatever is known of the pan's motor.</summary>
+    private static void TiltUnread(HeadState state) =>
+        state.KeepWarmth(state.Warmth.ReasonOf(AimAxis.Pan), PartReason.BadReadings);
 
     /// <summary>Both motors were cool.</summary>
     private static void Cool(HeadState state) => state.KeepWarmth(null, null);

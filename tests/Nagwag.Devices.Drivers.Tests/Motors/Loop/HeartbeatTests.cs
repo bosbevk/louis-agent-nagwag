@@ -55,7 +55,10 @@ public sealed class HeartbeatTests
         NeverSettles,
 
         /// <summary>The caller gives up, and it can't be sent the pulse that would hold it.</summary>
-        FailedHold
+        FailedHold,
+
+        /// <summary>The motors' power is gone for one pass.</summary>
+        NoPower
     }
 
     private HeadRig _rig = null!;
@@ -218,7 +221,8 @@ public sealed class HeartbeatTests
 
     /// <summary>
     /// Whatever a motor had to be stopped for, a stop that fails ends the heartbeat in that very pass, and the switch
-    /// opens. The edges come back only once the motor could be stopped.
+    /// opens. The edges come back only once the motor could be stopped. Health never calls that a lost position, since
+    /// only a new driver ends it.
     /// </summary>
     [Test]
     public async Task AStopThatCantBeMade_EndsTheHeartbeat([Values] Fault fault)
@@ -231,13 +235,26 @@ public sealed class HeartbeatTests
         int edges = _rig.Switch.Edges;
         Assert.That(edges, Is.EqualTo(_rig.EdgesOwed - 1), "in every pass but that one");
 
-        await _rig.PassAsync(PassesToAnOpenSwitch);
+        // A switch that was stuck open is closed again, so only the edges that don't come can open it.
+        _rig.Switch.Mend();
+        await PassNeverCalledLostAsync(PassesToAnOpenSwitch);
         Assert.That(_rig.Switch.Edges, Is.EqualTo(edges));
         Assert.That(_rig.Switch.IsClosed, Is.False);
 
         _rig.Pan.Mend();
-        await _rig.PassAsync(3);
+        await PassNeverCalledLostAsync(3);
         Assert.That(_rig.Switch.Edges, Is.EqualTo(edges + 3), "once it could be stopped");
+    }
+
+    /// <summary>Lets this many passes go by, and holds after each that health names something worse.</summary>
+    private async Task PassNeverCalledLostAsync(int passes)
+    {
+        for (int pass = 1; pass <= passes; pass++)
+        {
+            await _rig.PassAsync(1);
+            var reason = _rig.Driver.State.CheckPosition().Reason;
+            Assert.That(reason, Is.Not.Null.And.Not.EqualTo(PartReason.PositionLost), $"in pass {pass}");
+        }
     }
 
     /// <summary>
@@ -253,12 +270,14 @@ public sealed class HeartbeatTests
     [TestCase(Fault.AngleOutOfRange, PartReason.PositionLost)]
     [TestCase(Fault.NeverSettles, PartReason.PositionLost)]
     [TestCase(Fault.FailedHold, PartReason.HardwareFault)]
+    [TestCase(Fault.NoPower, null)]
     public async Task AFaultWhoseStopIsMade_KeepsTheHeartbeat(Fault fault, PartReason? held)
     {
         await StartForAsync(fault);
 
         Strike(fault);
         await PassUntilAsync(() => _rig.Pulses.Pan is PulseState.Off);
+        _rig.Switch.Mend();
         await _rig.PassAsync(PassesToAnOpenSwitch);
 
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(held));
@@ -378,6 +397,9 @@ public sealed class HeartbeatTests
                 _rig.Pan.FailPulses();
                 _givingUp.Cancel();
                 break;
+            case Fault.NoPower:
+                _rig.Switch.StickOpen();
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(fault), fault, null);
         }
@@ -401,7 +423,7 @@ public sealed class HeartbeatTests
     /// would find the motor off its pulse later on and stop it for that.
     /// </summary>
     private static int PassesToShow(Fault fault) =>
-        fault is Fault.FailedWrite or Fault.FailedHold or Fault.UnreadAngle or Fault.AngleOutOfRange
+        fault is Fault.FailedWrite or Fault.FailedHold or Fault.UnreadAngle or Fault.AngleOutOfRange or Fault.NoPower
             ? 1
             : HeadRig.PassesToTheStaleAge;
 

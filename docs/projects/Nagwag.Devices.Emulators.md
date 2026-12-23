@@ -295,7 +295,8 @@ inside each edge's call, on either side of the edge. That is how a test lets tim
 reads the clock.
 
 The same switch is also the wire that senses the motors' power, the drivers' `ISupplySense`. `IsPowerOn` says whether the
-power is there now, and `FailTheNextLook` makes one look throw, as a pin that can't be read does. A real switch may be slow
+power is there now, and `FailTheNextLook` makes one look throw, as a pin that can't be read does. `HangLook` makes the next
+look hang and hands the test a `HungCall`. Once let go, that look says what is true by then. A real switch may be slow
 to close, so whoever makes this one may give it a closing time. The power then comes that long after the edge that found it
 open, however many edges follow. `StickOpen` opens it at once and `StickClosed` closes it at once, and then no edge, or lack
 of one, changes that until `Mend`. A mended switch goes by its last edge again, one that came while it was stuck too.
@@ -336,7 +337,7 @@ This is the place to look things up.
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `TakePowerFrom(supply, wireWakesAfter)`, from when on it turns only with that switch's power and its wire reads 0.02 V without it; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
 | `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock and its power allow, `TakeAPulse(isNew)`, `TakePowerFrom(supply)`, `Degrees`, `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)` and `Mend()`; reached only through its motor, which holds the lock |
 | `Head/PretendTemperatureProbe.cs` | The probe on one motor's case, filling the drivers' `ITemperatureProbe`: 25 °C at first; `Show(celsius)`, `Refuse(fault)` and `FailReads()`; `HangRead()`, a `HungCall`; `IsHanging`, `StartedReads` and `AnsweredReads` |
-| `Head/PretendSupplySwitch.cs` | The switch in the motors' supply and the wire that senses their power, filling the drivers' `IHeartbeatLine` and `ISupplySense`: closed by an edge, at once or after the closing time it was given, and open again once the given time has gone by without one; `IsClosed`, `Edges` and `LongestGap`; `StickOpen()` and `StickClosed()` until `Mend()`; `FailTheNextLook()`, `FailTheNextEdge()`, and `RunBeforeEachEdge(act)` and `RunAfterEachEdge(act)`, inside the edge's call |
+| `Head/PretendSupplySwitch.cs` | The switch in the motors' supply and the wire that senses their power, filling the drivers' `IHeartbeatLine` and `ISupplySense`: closed by an edge, at once or after the closing time it was given, and open again once the given time has gone by without one; `IsClosed`, `Edges` and `LongestGap`; `StickOpen()` and `StickClosed()` until `Mend()`; `FailTheNextLook()`, `HangLook()`, `FailTheNextEdge()`, and `RunBeforeEachEdge(act)` and `RunAfterEachEdge(act)`, inside the edge's call |
 | `Head/HungCall.cs` | One call that hangs: `Reached`, once it is in, and `LetGo()` |
 
 ## Configuration
@@ -504,10 +505,10 @@ hangs holds its caller's thread past its token until the test lets it go. `Prete
 is open, that an edge keeps it closed for its whole time and not a moment longer, and that it counts its edges and keeps
 the longest gap between two. An edge that fails neither counts nor keeps it closed, and what a test runs inside an edge's
 call runs on the side of the edge it asked for. The sense sees the power exactly while the switch is closed, and a look that
-fails throws. A slow switch closes its whole time after the edge that found it open, the second time too. Stuck open or
-stuck closed, it goes by its edges again only once it is mended. A motor behind it turns for as long as it had power and no
-longer, sags without it, and its wire reads near 0 V until its own time after each closing, unless the wire is broken
-anyway.
+fails throws. One that hangs keeps its caller until the test lets it go, while the switch still answers anything else. A
+slow switch closes its whole time after the edge that found it open, the second time too. Stuck open or stuck closed, it goes
+by its edges again only once it is mended. A motor behind it turns for as long as it had power and no longer, sags without
+it, and its wire reads near 0 V until its own time after each closing, unless the wire is broken anyway.
 
 A head with a motor takes time to turn, and the shared tests know no clock. So `Clocks/` holds something that moves it for
 them. `ClockPump` runs a call and moves the test's clock on one pass of the driver's loop at a time, each only once the

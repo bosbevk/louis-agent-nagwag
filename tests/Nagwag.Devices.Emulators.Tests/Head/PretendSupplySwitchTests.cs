@@ -224,6 +224,30 @@ public sealed class PretendSupplySwitchTests
     }
 
     /// <summary>
+    /// A look that hangs keeps its caller until the test lets it go, and then says what is true by that time. A test
+    /// can still ask the switch anything meanwhile, and the look after it doesn't hang.
+    /// </summary>
+    [Test]
+    public void ALookThatHangs_KeepsItsCaller_AndThenSaysWhatIsTrueByThen()
+    {
+        _switch.MakeEdge();
+        var hung = _switch.HangLook();
+
+        var look = Task.Run(_switch.IsPowerOn);
+        Assert.That(() => hung.Reached.IsCompleted, Is.True.After(10).Seconds.PollEvery(1).MilliSeconds, "it is in");
+        Assert.That(_switch.IsClosed, Is.True, "asked beside it");
+        _clock.Advance(OpensAfter);
+        Assert.That(look.IsCompleted, Is.False, "before it is let go");
+
+        hung.LetGo();
+        Assert.That(() => look.IsCompleted, Is.True.After(10).Seconds.PollEvery(1).MilliSeconds, "let go");
+        Assert.That(look.Result, Is.False, "the switch has opened by then");
+
+        _switch.MakeEdge();
+        Assert.That(_switch.IsPowerOn(), Is.True, "the look after it");
+    }
+
+    /// <summary>
     /// A motor behind the switch turns only while it has power. One look long after the switch has opened finds it
     /// where it had come to by then, and once the power is back it turns on from there.
     /// </summary>

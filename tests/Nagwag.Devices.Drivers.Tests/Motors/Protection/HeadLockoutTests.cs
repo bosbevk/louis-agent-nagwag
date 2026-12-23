@@ -90,8 +90,8 @@ public sealed class HeadLockoutTests
     }
 
     /// <summary>
-    /// A stall counts even when the other motor couldn't be held for a wrong reading. The lost position is said first,
-    /// and the lockout once the head stands steady again.
+    /// A stall counts even when the other motor couldn't be held for a wrong reading. The call says the lost position,
+    /// which ended it. Health says the lockout at once, and goes on saying it once the head stands steady again.
     /// </summary>
     [Test]
     public async Task AStallThatLosesThePosition_IsStillCounted()
@@ -105,9 +105,31 @@ public sealed class HeadLockoutTests
         rig.Tilt.MisreadOnceAs(30);
         Assert.That(await rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.PositionLost));
         Assert.That(rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)));
+        Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout), "at once");
 
         await rig.PassAsync(HeadRig.PassesToSettle + 2);
         rig.WaitForReason(PartReason.ProtectionLockout);
+    }
+
+    /// <summary>
+    /// A motor that still holds a locked-out head is let go in the pass that loses the position, whether its angle
+    /// can't be read or its power is gone. Health goes on saying the lockout, which only a new driver ends.
+    /// </summary>
+    [Test]
+    public async Task ALockedOutHead_ThatIsLost_IsLetGoAllTheSame([Values] bool losesItsPower)
+    {
+        await using var rig = RigThatLocksOutAt(1);
+        await rig.StartAsync();
+        await StallAsync(rig, AimAxis.Pan);
+        await rig.PassAsync(HeadRig.PassesToSettle * 2);
+        Assert.That(rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Driving)), "locked out, and not lost");
+
+        if (losesItsPower) rig.Switch.StickOpen();
+        else rig.Tilt.FailReads();
+        await rig.PassAsync(1);
+
+        Assert.That(rig.Pulses, Is.EqualTo((PulseState.Off, PulseState.Off)), "in the pass that lost it");
+        Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout));
     }
 
     /// <summary>
