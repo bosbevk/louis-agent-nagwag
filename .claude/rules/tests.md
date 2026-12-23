@@ -39,7 +39,9 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   not it holds a test, a method, a nested class or the assembly, and any `SetCategory` call, since NUnit carries a
   class's category to the tests nested in it and derived from it and CI's unit run leaves Integration out. In an
   integration project each test class carries the mark, and so does a class that starts a process (`Process.Start`,
-  `ProcessStartInfo`, `new Process`). No key sees a socket, Mongo or a tool, so those are checked in review.
+  `ProcessStartInfo`, `new Process`). No key sees a socket, Mongo or a tool, so those are checked in review. `Bench`,
+  the category of a case that may drive a real part, stands only in an integration project, on a class that is
+  `Integration` too, never on a whole assembly. The same test holds it.
 - **The drivers' integration tests are also a program**, with NUnit's own runner. `UsageReports` switches Microsoft's
   usage reports off in it, which `TheBuiltRunner_SendsNoUsageReports` holds.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
@@ -104,7 +106,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   runs, as a step of its own, each integration project that needs nothing the runner lacks, named one by one: today
   the device service's, which starts a program built beside it and reads its exit code, and binds real loopback
   sockets, and the drivers', which start the still utility's stand-in as a real child and see it killed and gone, and
-  their own built program. It doesn't replace the full suite run by hand before a pull request.
+  their own built program, leaving out `Bench`. It doesn't replace the full suite run by hand before a pull request.
 
 ## What is still checked by hand
 

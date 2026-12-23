@@ -2240,6 +2240,10 @@ and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`. The integration
 which runs without `dotnet test` and sends no usage reports. [The tests' page](../../tests/README.md) says how to start
 it.
 
+No test here drives a real part yet. The gate that will let one through on the Pi, `BenchGate`, is in the integration
+tests' `Bench/` folder, and it can't open: it has no way yet to know which board it runs on, so it says no to every
+one. The tests' page says what it asks.
+
 ## Limits and plans
 
 The lights' driver qualifies, keeps its history, switches the lights behind its marker and watches them in its loop,

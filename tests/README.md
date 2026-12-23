@@ -710,6 +710,19 @@ Started like that, the test platform inside it would tell Microsoft how it is us
 the program loads, so nobody has to remember it. `UsageReportsTests` starts the built program with the switch unset and
 reads in the platform's own log that the program set it.
 
+`Bench/` holds the gate for tests that drive a real part on the Pi. **It can't open yet, and there are no such tests
+yet.** `BenchGate` asks three things before it lets one through: `NAGWAG_BENCH_RUN` is exactly `eye`, the mark in
+`Composition__BenchBoard` names the board it runs on, and the part is one that an exception of
+[decision record 0004](../docs/adr/0004-a-devices-limits-live-in-the-device.md) covers, which today are the camera and
+the two presence sensors. The gate has no way to know a board yet, so its answer to any mark is no, and nothing you set
+opens it. A shut gate gives its reason by the variable's name, never the mark itself. `BenchGateTests` tries it over a
+pretend environment and a pretend board that says yes, and holds that a test it shuts out is Ignored before anything of
+the part is built.
+
+A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
+`IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with
+`--filter "Category!=Bench"`.
+
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
 the settings it is committed with, which calls ask you first, what becomes of a line you type, and the opening line on how
 the Eye is. The agent's voice has a golden file here too. What each file holds is in

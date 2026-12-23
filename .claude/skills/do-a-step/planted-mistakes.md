@@ -13,6 +13,8 @@ the plant that proves it. So is one that passes on the stubs. Seed the mistake i
 name its red output, and take it out. Or prove it on a changed copy in your own scratchpad folder, then remove the copy.
 Where a case has two checks, put the count at the part first, or the other check hides it.
 
+A test of code that may call `Assert.Ignore` catches it, or its red run reads Skipped and CI stays green.
+
 ## Planting and taking out
 
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, change only lines
@@ -49,6 +51,8 @@ local zone away from UTC before a test that says a time is UTC.
 A git read is the only command in its Bash call, since the git guard refuses a chain after it.
 
 ## Walls, rule tests, deletions
+
+When a plan relies on a build check, plant the mismatch first, before anything is built on it.
 
 A wall test, one that reads compiled code for who may call a method, proves each kind of catch with a caught case: a type
 of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name. Nested in the
