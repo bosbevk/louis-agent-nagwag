@@ -45,9 +45,10 @@ holds that the rig behind that one is ready as soon as it is made, though its dr
 `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is held, and every still refused
 for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to its pulse as the test's clock
 moves, never at once, and each way a test can make it go wrong. `PretendTemperatureProbeTests` holds the same of the
-pretend probe on a motor's case, which is cool until a test says otherwise. `ClockPumpTests` holds that the pump, which
-moves a test's clock while a call needs time to go by, moves it no further than the call needs and never ahead of the
-loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+pretend probe on a motor's case, which is cool until a test says otherwise. `PretendSupplySwitchTests` holds that the
+pretend switch in the motors' supply closes at an edge and opens by itself once they stop. `ClockPumpTests` holds that
+the pump, which moves a test's clock while a call needs time to go by, moves it no further than the call needs and never
+ahead of the loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -571,7 +572,9 @@ stopped, and `HeadHoldTests` that one given up on, or out of time, is held only 
 doesn't wipe out how long a motor has pushed, `HeadLockoutTests` that three such stalls lock the head out until a new
 driver starts, and in which cases no motor is held, and `HeadNotesTests` that every turn leaves one note of how it ended,
 whatever the journal does with it. `HeadTurnLookTests` holds that a turn hears its caller once in a pass, and
-`HeadLoopTests` that the rig all of these share moves its clock only between two passes.
+`HeadLoopTests` that the rig all of these share moves its clock only between two passes. `HeartbeatTests` holds that each
+whole pass makes one edge for the switch in the motors' supply, as its last act, and that none comes while an angle's read
+hangs or a motor couldn't be stopped.
 
 Under `Motors/Temperature/`, `TemperatureReaderTests` holds that both motors' probes are read once a period, that no read
 starts beside one that hangs, that a motor nobody has just read is never called cool, and that a motor's warmth counts
@@ -603,6 +606,7 @@ that a class there is named and an interface isn't, and the rule read over `src/
 
 Another keeps the head's motors in one pair of hands. `PulseWritersTests` holds that in `src/` only a file in the
 drivers' `Motors/Loop/` calls the motors' pulse port, a stop included, so nothing else can start a pulse the loop believes
-is off. It reads names, so a member handed on as a delegate counts as a call, and a comment doesn't.
+is off. It holds the same of the heartbeat's port, since an edge made anywhere else could keep the motors' power on over a
+loop that is stuck. It reads names, so a member handed on as a delegate counts as a call, and a comment doesn't.
 
 The other projects get theirs as their parts fill them.

@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.Adc;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Hardware.Supply;
 using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
 using Nagwag.Devices.Drivers.Motors.Loop;
 using Nagwag.Devices.Drivers.Motors.Notes;
@@ -37,11 +38,12 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     private Task? _ending;
 
     /// <summary>
-    /// A driver over these motors, their angle wires and the probes on them, within these limits, that hasn't started.
+    /// A driver over these motors, their angle wires, the probes on them and the heartbeat line of the switch in their
+    /// supply, within these limits, that hasn't started.
     /// </summary>
     public HeadDriver(IPulseOutput panPulse, IVoltageInput panAngle, ITemperatureProbe panProbe,
         IPulseOutput tiltPulse, IVoltageInput tiltAngle, ITemperatureProbe tiltProbe,
-        HeadLimits limits, IHeadJournal journal, TimeProvider clock)
+        IHeartbeatLine heartbeat, HeadLimits limits, IHeadJournal journal, TimeProvider clock)
     {
         // Kept apart from its source, which the stop lets go of while a late aim may still ask.
         _stopped = _stopping.Token;
@@ -50,7 +52,7 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         _clock = clock;
         State = new HeadState(limits, clock);
         _temperatures = new TemperatureReader(panProbe, tiltProbe, limits, clock);
-        _loop = new HeadLoop(panPulse, panAngle, tiltPulse, tiltAngle, _temperatures, State, limits, clock);
+        _loop = new HeadLoop(panPulse, panAngle, tiltPulse, tiltAngle, _temperatures, heartbeat, State, limits, clock);
     }
 
     /// <summary>What the driver holds of the head.</summary>

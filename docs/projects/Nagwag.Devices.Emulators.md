@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend motor, which fills the drivers' pulse and voltage ports, and the pretend probe on a motor's case, which fills their temperature port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend motor, which fills the drivers' pulse and voltage ports, the pretend probe on a motor's case, which fills their temperature port, and the pretend switch in the motors' supply, which fills their heartbeat port, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -18,10 +18,10 @@ bought. The same tests later run on the real one.
 
 Today the library holds four pretend parts, a camera, a presence sensor, a thermal sensor and a speaker, and a pretend
 event flow for the siren's board's word. It also holds pretend hardware, for the real drivers to run over: the lights',
-the radar's serial port, the two sensors' output lines, the camera's, and a motor of the head with its probe. The story
-below follows one pan of the camera, then a picture it takes, then the three others, each set by a test, the health each
-one answers, the flow, the lights' hardware, the radar's serial port with the output lines, the camera's hardware, and
-last the motor and its probe. The table after it is the place to look things up.
+the radar's serial port, the two sensors' output lines, the camera's, a motor of the head with its probe, and the switch in
+the motors' supply. The story below follows one pan of the camera, then a picture it takes, then the three others, each set
+by a test, the health each one answers, the flow, the lights' hardware, the radar's serial port with the output lines, the
+camera's hardware, and last the motor, its probe and the switch. The table after it is the place to look things up.
 
 ## How it works
 
@@ -286,11 +286,17 @@ the next read hang and hands the test a `HungCall`. Such a read holds its caller
 wire that is stuck would. `IsHanging` says whether one is held now. `StartedReads` and `AnsweredReads` count, so a test can
 tell that no read began beside one that hangs.
 
+Both motors will get their power through one switch, and `PretendSupplySwitch`, beside them, plays it. It fills the
+drivers' port for the wire that keeps that switch closed, `IHeartbeatLine`. Each `MakeEdge` closes it, and it opens by
+itself once a set time has gone by without another, which whoever makes it chooses. `IsClosed` says which it is now,
+`Edges` counts, and `LongestGap` is the longest time between two edges. It only says so. The pretend motors have their
+power whatever it says, and nothing can make it stick or fail yet.
+
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture, and PretendServo fills the drivers' IPulseOutput and IVoltageInput, and PretendTemperatureProbe their ITemperatureProbe, each handing out its HungCalls](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture, and PretendServo fills the drivers' IPulseOutput and IVoltageInput, and PretendTemperatureProbe their ITemperatureProbe, each handing out its HungCalls, and PretendSupplySwitch fills their IHeartbeatLine](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -315,6 +321,7 @@ This is the place to look things up.
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
 | `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock allows, `TakeAPulse(isNew)`, `Degrees`, `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)` and `Mend()`; reached only through its motor, which holds the lock |
 | `Head/PretendTemperatureProbe.cs` | The probe on one motor's case, filling the drivers' `ITemperatureProbe`: 25 °C at first; `Show(celsius)`, `Refuse(fault)` and `FailReads()`; `HangRead()`, a `HungCall`; `IsHanging`, `StartedReads` and `AnsweredReads` |
+| `Head/PretendSupplySwitch.cs` | The switch in the motors' supply, filling the drivers' `IHeartbeatLine`: closed by an edge, open again once the given time has gone by without one; `IsClosed`, `Edges` and `LongestGap` |
 | `Head/HungCall.cs` | One call that hangs: `Reached`, once it is in, and `LetGo()` |
 
 ## Configuration
@@ -410,13 +417,13 @@ that stopped answering in time. Its head has no motor, so it is a camera rig and
 Only the clock's time of day is fixed: its monotonic clock runs in real time, so the driver's hold-off after a failed
 still would pass there in real time, and the fault contract reads the module's health at once, well inside it.
 
-The third, `HeadDriverRig`, is the head's real driver over two `PretendServo`s and two pretend probes that stay cool,
-within the provisional limits, qualified before a test gets it, with a journal nobody reads. It takes no pictures, so it is
-an aim rig alone. Its head rests at pan 7 and tilt -4, so a driver that only ever says home, or one with its two motors
-swapped, is caught. Each motor lands 0.3 degrees beside its pulse's angle, which is too little to change a whole degree. It
-fails its head by making every pulse and every stop throw, and loses its position by making both angle wires unreadable.
-When a test lets it go, it mends both motors, stops the driver and waits for its loop to end. Its motors take time to turn,
-so its clock has to move, and how it does is told below.
+The third, `HeadDriverRig`, is the head's real driver over two `PretendServo`s, two pretend probes that stay cool and the
+pretend switch, which no test asks here. It runs within the provisional limits, qualified before a test gets it, with a
+journal nobody reads. It takes no pictures, so it is an aim rig alone. Its head rests at pan 7 and tilt -4, so a driver that
+only ever says home, or one with its two motors swapped, is caught. Each motor lands 0.3 degrees beside its pulse's angle,
+which is too little to change a whole degree. It fails its head by making every pulse and every stop throw, and loses its
+position by making both angle wires unreadable. When a test lets it go, it mends both motors, stops the driver and waits for
+its loop to end. Its motors take time to turn, so its clock has to move, and how it does is told below.
 
 `CameraContract` holds, for every camera, that a capture answers within ten seconds, the start's qualification
 deadline by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's
@@ -478,7 +485,9 @@ too.
 
 `PretendTemperatureProbeTests`, beside it, holds that the pretend probe is cool at first and says what the test shows, that
 it answers with the fault a test gave it, that its reads throw until it is shown a temperature again, and that a read that
-hangs holds its caller's thread past its token until the test lets it go.
+hangs holds its caller's thread past its token until the test lets it go. `PretendSupplySwitchTests` holds that a new switch
+is open, that an edge keeps it closed for its whole time and not a moment longer, and that it counts its edges and keeps
+the longest gap between two.
 
 A head with a motor takes time to turn, and the shared tests know no clock. So `Clocks/` holds something that moves it for
 them. `ClockPump` runs a call and moves the test's clock on one pass of the driver's loop at a time, each only once the
@@ -502,8 +511,8 @@ Almost everything here happens at once: the camera turns at once and the speaker
 takes time to turn, on its test's clock. What waits is a pretend radar link's read, until a test sends it bytes, fails
 it, closes it or the reader gives up, and whatever a test holds on purpose. The device service serves the tools of all
 four parts, and nothing in the product reads `pictures.json`. The pretend radar port, the pretend lines, the pretend
-camera hardware, the pretend motor and its probe are used by tests alone. The real drivers in
-[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over all five there, and when the device service fits one of
+camera hardware, the pretend motor, its probe and the switch are used by tests alone. The real drivers in
+[Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over all six there, and when the device service fits one of
 those drivers in the product, it runs over the board's own hardware. It doesn't fit the head's yet. What comes next is in
 [the work log](../work-log.md).
 

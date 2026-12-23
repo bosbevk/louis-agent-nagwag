@@ -266,6 +266,22 @@
         ]
       },
       {
+        "id": "pswitch",
+        "name": "PretendSupplySwitch",
+        "kind": "class",
+        "members": [
+          "+IsClosed, Edges, LongestGap"
+        ]
+      },
+      {
+        "id": "heartbeat",
+        "name": "IHeartbeatLine",
+        "kind": "interface",
+        "members": [
+          "+MakeEdge()"
+        ]
+      },
+      {
         "id": "pflow",
         "name": "PretendEventFlow",
         "kind": "class",
@@ -317,7 +333,8 @@
       { "from": "pservo", "to": "volts", "kind": "implements" },
       { "from": "pservo", "to": "hung", "kind": "holds" },
       { "from": "pprobe", "to": "probe", "kind": "implements" },
-      { "from": "pprobe", "to": "hung", "kind": "holds" }
+      { "from": "pprobe", "to": "hung", "kind": "holds" },
+      { "from": "pswitch", "to": "heartbeat", "kind": "implements" }
     ]
   }
 }

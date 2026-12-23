@@ -4,8 +4,8 @@ namespace Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
 public interface ITemperatureProbe
 {
     /// <summary>
-    /// Measures the temperature now, or says why it can't. It may hold its caller's thread, and longer than its token
-    /// lasts, so whoever calls it gives it a thread to spare and a deadline.
+    /// Measures the temperature now, and may hold its caller's thread longer than its token lasts, so whoever calls it
+    /// gives it a thread to spare and a deadline. A probe that can't be read is an answer too, never an exception.
     /// </summary>
     Task<TemperatureReading> ReadAsync(CancellationToken cancellationToken);
 }

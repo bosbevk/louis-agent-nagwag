@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Adc;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Hardware.Supply;
 using Nagwag.Devices.Drivers.Motors.Protection;
 using Nagwag.Devices.Drivers.Motors.Temperature;
 
@@ -9,8 +10,8 @@ namespace Nagwag.Devices.Drivers.Motors.Loop;
 
 /// <summary>
 /// The head's one loop, on whose thread alone a motor is ever told anything: it reads both angles once a period, says
-/// where the head stands, carries the turn in hand, and stops both motors while nobody knows. A part that throws
-/// becomes the head's fault, never the loop's end.
+/// where the head stands, carries the turn in hand, and stops both motors while nobody knows. A motor or an angle wire
+/// that throws becomes the head's fault, never the loop's end.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class HeadLoop
@@ -20,6 +21,7 @@ internal sealed class HeadLoop
     private readonly BoundedVoltageInput _panAngle;
     private readonly BoundedVoltageInput _tiltAngle;
     private readonly TemperatureReader _temperatures;
+    private readonly IHeartbeatLine _heartbeat;
     private readonly SteadyRun _run;
     private readonly HeadPulses _pulses;
     private readonly HeadState _state;
@@ -29,11 +31,16 @@ internal sealed class HeadLoop
     private HeadTurn? _turn;
     private int _passesEnded;
 
-    /// <summary>A loop over these two motors and their angle wires, which keeps what it finds in this state.</summary>
+    /// <summary>
+    /// A loop over these two motors, their angle wires and this heartbeat line, which keeps what it finds in this
+    /// state.
+    /// </summary>
     public HeadLoop(IPulseOutput panPulse, IVoltageInput panAngle, IPulseOutput tiltPulse, IVoltageInput tiltAngle,
-        TemperatureReader temperatures, HeadState state, HeadLimits limits, TimeProvider clock)
+        TemperatureReader temperatures, IHeartbeatLine heartbeat, HeadState state, HeadLimits limits,
+        TimeProvider clock)
     {
         _temperatures = temperatures;
+        _heartbeat = heartbeat;
         _panAngle = new BoundedVoltageInput(panAngle, limits.AngleReadDeadline, clock);
         _tiltAngle = new BoundedVoltageInput(tiltAngle, limits.AngleReadDeadline, clock);
         _run = new SteadyRun(limits, clock);
@@ -115,14 +122,15 @@ internal sealed class HeadLoop
 
     /// <summary>
     /// Reads both angles, one after the other, lets go of a motor that has stalled or isn't known to be cool, takes the
-    /// turn in hand one pass further, and stops both motors while nobody knows where the head stands or what a pulse
-    /// does. It says whether the head stands steady, or has had all its time to.
+    /// turn in hand one pass further, stops both motors while nobody knows where the head stands or what a pulse does,
+    /// and ends with the heartbeat's edge. It says whether the head stands steady, or has had all its time to.
     /// </summary>
     private bool Pass(CancellationToken stopping)
     {
         TakeWhatWasAsked();
-        bool isJudged = Judge(Read(_panAngle, _limits.PanCalibration, stopping),
-            Read(_tiltAngle, _limits.TiltCalibration, stopping));
+        var pan = Read(_panAngle, _limits.PanCalibration, stopping);
+        var tilt = Read(_tiltAngle, _limits.TiltCalibration, stopping);
+        bool isJudged = Judge(pan.Degrees, tilt.Degrees);
         _state.FinishReads();
 
         // Only what the reader has already found, asked once, so the whole pass goes by one answer.
@@ -142,6 +150,12 @@ internal sealed class HeadLoop
 
         // The caller hears of it only now, with both motors told to stop.
         if (isLost) _turn?.Fail(PartReason.PositionLost);
+
+        // The pass's last act. It says that nothing hangs and that both pulses are known, never that the head is well,
+        // so without it the switch in the motors' supply opens.
+        bool isWhole = pan.CameInTime && tilt.CameInTime && !stopping.IsCancellationRequested;
+        if (isWhole && _state.AreBothKnown) _heartbeat.MakeEdge();
+
         return isJudged;
     }
 
@@ -183,22 +197,29 @@ internal sealed class HeadLoop
         return true;
     }
 
-    /// <summary>Reads one motor's angle in degrees from home, or none when its wire says none it can have.</summary>
-    private static double? Read(BoundedVoltageInput angle, MotorCalibration calibration, CancellationToken stopping)
+    /// <summary>
+    /// Reads one motor's angle in degrees from home, or none when its wire says none it can have or can't be read.
+    /// </summary>
+    private static Answer Read(BoundedVoltageInput angle, MotorCalibration calibration, CancellationToken stopping)
     {
         try
         {
             // Only this thread waits, and it is the loop's own. The deadline and the stop both end the wait.
             double volts = angle.ReadVoltsAsync(stopping).GetAwaiter().GetResult();
 
-            // An angle no pulse stands for is no answer either: a turn could never start its motor from there.
-            return calibration.TryReadDegrees(volts, out double degrees) && calibration.CanDriveAt(degrees)
-                ? degrees
-                : null;
+            // An angle no pulse stands for is no position either: a turn could never start its motor from there.
+            bool isKnown = calibration.TryReadDegrees(volts, out double degrees) && calibration.CanDriveAt(degrees);
+            return new Answer(isKnown ? degrees : null, CameInTime: true);
+        }
+        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException)
+        {
+            // Past its deadline, this read or an earlier one may hang still.
+            return new Answer(null, CameInTime: false);
         }
         catch (Exception)
         {
-            return null;
+            // A wire that says it can't be read has answered.
+            return new Answer(null, CameInTime: true);
         }
     }
 
@@ -214,4 +235,7 @@ internal sealed class HeadLoop
             return false;
         }
     }
+
+    /// <summary>One read of a motor's angle: the angle, or none, and whether its wire answered in time.</summary>
+    private readonly record struct Answer(double? Degrees, bool CameInTime);
 }

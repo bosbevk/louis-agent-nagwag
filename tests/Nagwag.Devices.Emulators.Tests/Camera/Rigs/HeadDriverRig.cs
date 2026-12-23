@@ -20,6 +20,9 @@ public sealed class HeadDriverRig : IAimMountRig
     /// <summary>How long, in real time, the driver may take over one pass, or over saying that a call ended.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
+    /// <summary>How long after its last edge the pretend switch opens, as a real one may.</summary>
+    private static readonly TimeSpan SwitchOpensAfter = TimeSpan.FromSeconds(0.6);
+
     private readonly PretendServo _pan;
     private readonly PretendServo _tilt;
     private readonly PretendTemperatureProbe _panProbe = new();
@@ -34,7 +37,9 @@ public sealed class HeadDriverRig : IAimMountRig
         _tilt = new PretendServo(Clock, limits.TiltCalibration, Resting.TiltDegrees);
         _pan.LandOffBy(LandsOffDegrees);
         _tilt.LandOffBy(LandsOffDegrees);
-        _driver = new HeadDriver(_pan, _pan, _panProbe, _tilt, _tilt, _tiltProbe, limits, new UnreadJournal(), Clock);
+        var supplySwitch = new PretendSupplySwitch(Clock, SwitchOpensAfter);
+        _driver = new HeadDriver(_pan, _pan, _panProbe, _tilt, _tilt, _tiltProbe, supplySwitch, limits,
+            new UnreadJournal(), Clock);
 
         var pump = new ClockPump(Clock, limits.LoopPeriod, () => PassesRead(limits), Patience);
 

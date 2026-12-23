@@ -40,6 +40,9 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>How many passes a round of the motors' temperatures counts for.</summary>
     public static readonly int PassesToTheStaleAge = (int)(Usual.SampleStaleAge / Usual.LoopPeriod);
 
+    /// <summary>How long after its last edge the pretend switch opens, as a real one may.</summary>
+    public static readonly TimeSpan SwitchOpensAfter = TimeSpan.FromSeconds(0.6);
+
     private readonly HeadLimits _limits;
     private HeadDriver _latest;
     private long? _latestSince;
@@ -51,6 +54,7 @@ internal sealed class HeadRig : IAsyncDisposable
         var rest = resting ?? Resting;
         Pan = new PretendServo(Clock, _limits.PanCalibration, rest.PanDegrees);
         Tilt = new PretendServo(Clock, _limits.TiltCalibration, rest.TiltDegrees);
+        Switch = new PretendSupplySwitch(Clock, SwitchOpensAfter);
         Driver = DriverOn(Clock);
     }
 
@@ -71,6 +75,9 @@ internal sealed class HeadRig : IAsyncDisposable
 
     /// <summary>The probe on the tilt's motor, just as cool.</summary>
     public PretendTemperatureProbe TiltProbe { get; } = new();
+
+    /// <summary>The switch in both motors' supply, which the driver's edges keep closed.</summary>
+    public PretendSupplySwitch Switch { get; }
 
     /// <summary>The driver under test.</summary>
     public HeadDriver Driver { get; }
@@ -99,7 +106,7 @@ internal sealed class HeadRig : IAsyncDisposable
     public HeadDriver DriverOn(TimeProvider clock)
     {
         _latestSince = null;
-        return _latest = new HeadDriver(Pan, Pan, PanProbe, Tilt, Tilt, TiltProbe, _limits, Journal, clock);
+        return _latest = new HeadDriver(Pan, Pan, PanProbe, Tilt, Tilt, TiltProbe, Switch, _limits, Journal, clock);
     }
 
     /// <summary>Starts the head, and gives why it failed, or none when it came up.</summary>

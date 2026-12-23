@@ -7,15 +7,19 @@ using static Nagwag.Rules.Tests.Projects.Adapters.AdapterFolders;
 namespace Nagwag.Rules.Tests.Projects.Adapters;
 
 /// <summary>
-/// Keeps a motor's pulse in one pair of hands: only the head's loop sends one or stops one. A second writer could start
-/// a pulse the loop believes is off.
+/// Keeps the head's motors in one pair of hands: only its loop sends or stops a pulse, or makes an edge of the
+/// heartbeat. A second hand could start a pulse the loop believes is off, or keep the motors' supply on for a loop that
+/// is stuck.
 /// </summary>
 public sealed class PulseWritersTests
 {
     /// <summary>The port whose every member changes a motor's pulse.</summary>
-    private const string Port = $"{DriversFolder}/Motors/Hardware/IPulseOutput.cs";
+    private const string PulsePort = $"{DriversFolder}/Motors/Hardware/IPulseOutput.cs";
 
-    /// <summary>The one folder whose files may call it.</summary>
+    /// <summary>The port whose one member keeps the switch in the motors' supply closed.</summary>
+    private const string HeartbeatPort = $"{DriversFolder}/Motors/Hardware/Supply/IHeartbeatLine.cs";
+
+    /// <summary>The one folder whose files may call them.</summary>
     private const string LoopFolder = $"{DriversFolder}/Motors/Loop";
 
     private string _base = "";
@@ -28,24 +32,14 @@ public sealed class PulseWritersTests
     [TearDown]
     public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
-    /// <summary>
-    /// In src/ only the loop's folder calls a member of the pulse's port. The scan must find members in the port and
-    /// their calls in the loop, so it can't pass by reading nothing.
-    /// </summary>
+    /// <summary>In src/ only the loop's folder sends or stops a pulse.</summary>
     [Test]
-    public void TheLoop_IsTheOnlyWriterOfPulses()
-    {
-        var members = MembersOf(CSharpFiles.All);
-        var inTheLoop = CSharpFiles.All.Where(file => IsInsideAny(file.Path, [LoopFolder]))
-            .SelectMany(file => CallsIn(file, members)).Select(call => call.Member).Distinct();
+    public void TheLoop_IsTheOnlyWriterOfPulses() =>
+        AssertOnlyTheLoopCalls(PulsePort, ["SendPulse", "StopPulse"]);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(members, Is.EquivalentTo(new[] { "SendPulse", "StopPulse" }));
-            Assert.That(inTheLoop, Is.Not.Empty, "The loop calls none of them.");
-            Assert.That(FindCallsOutsideTheLoop(CSharpFiles.All), Is.Empty);
-        });
-    }
+    /// <summary>In src/ only the loop's folder makes an edge of the heartbeat.</summary>
+    [Test]
+    public void TheLoop_IsTheOnlyMakerOfEdges() => AssertOnlyTheLoopCalls(HeartbeatPort, ["MakeEdge"]);
 
     /// <summary>
     /// A call outside the loop is named with its line, made plainly, through a null check or handed on as a delegate.
@@ -55,7 +49,7 @@ public sealed class PulseWritersTests
     [Test]
     public void ACallOutsideTheLoop_IsNamed()
     {
-        Plant(Port, "interface IPulseOutput\n{\n    void SendPulse(int width);\n    void StopPulse();\n}");
+        Plant(PulsePort, "interface IPulseOutput\n{\n    void SendPulse(int width);\n    void StopPulse();\n}");
         Plant($"{DriversFolder}/Motors/HeadDriver.cs",
             """
             class HeadDriver
@@ -73,7 +67,7 @@ public sealed class PulseWritersTests
             "// StopPulse()\nclass Quiet { string s = \"SendPulse\"; object M(IPulseOutput pan) => new Loop(pan); }");
         Plant("tests/Nagwag.A.Tests/T.cs", "class T { void M(IPulseOutput pan) => pan.StopPulse(); }");
 
-        Assert.That(FindCallsOutsideTheLoop(CSharpFiles.In(_base)),
+        Assert.That(FindCallsOutsideTheLoop(CSharpFiles.In(_base), PulsePort),
             Is.EqualTo(new[]
             {
                 $"{DriversFolder}/Motors/HeadDriver.cs:3 calls SendPulse",
@@ -83,21 +77,69 @@ public sealed class PulseWritersTests
             }));
     }
 
+    /// <summary>
+    /// An edge made outside the loop is named the same way, by the reader of the temperatures and as a delegate in the
+    /// driver. The driver that only passes the port on, the pretend switch and the loop aren't.
+    /// </summary>
+    [Test]
+    public void AnEdgeMadeOutsideTheLoop_IsNamed()
+    {
+        Plant(HeartbeatPort, "interface IHeartbeatLine { void MakeEdge(); }");
+        Plant($"{DriversFolder}/Motors/HeadDriver.cs",
+            """
+            class HeadDriver
+            {
+                object PassOn(IHeartbeatLine heartbeat) => new HeadLoop(heartbeat); // MakeEdge()
+                System.Action HandOn(IHeartbeatLine heartbeat) => heartbeat.MakeEdge;
+            }
+            """);
+        Plant($"{DriversFolder}/Motors/Temperature/TemperatureReader.cs",
+            "class TemperatureReader { void M(IHeartbeatLine heartbeat) => heartbeat.MakeEdge(); }");
+        Plant($"{LoopFolder}/HeadLoop.cs", "class HeadLoop { void M(IHeartbeatLine line) => line.MakeEdge(); }");
+        Plant("src/Nagwag.Devices.Emulators/Head/PretendSupplySwitch.cs",
+            "class PretendSupplySwitch : IHeartbeatLine { public void MakeEdge() { } }");
+
+        Assert.That(FindCallsOutsideTheLoop(CSharpFiles.In(_base), HeartbeatPort),
+            Is.EquivalentTo(new[]
+            {
+                $"{DriversFolder}/Motors/HeadDriver.cs:4 calls MakeEdge",
+                $"{DriversFolder}/Motors/Temperature/TemperatureReader.cs:1 calls MakeEdge"
+            }));
+    }
+
     /// <summary>Writes a file, and its folder, into this test's own planted tree.</summary>
     private void Plant(string relativePath, string content) =>
         HardwareLibrariesTests.Plant(_base, relativePath, content);
 
-    /// <summary>The names of the port's members, read from its own file.</summary>
-    private static HashSet<string> MembersOf(IReadOnlyList<CSharpFiles.CSharpFile> files) =>
-        files.Where(file => file.Path == Port)
+    /// <summary>
+    /// Holds that no file outside the loop's folder calls this port. The scan must find these members in the port and
+    /// a call of each in the loop, so it can't pass by reading nothing.
+    /// </summary>
+    private static void AssertOnlyTheLoopCalls(string port, string[] expected)
+    {
+        var members = MembersOf(CSharpFiles.All, port);
+        var inTheLoop = CSharpFiles.All.Where(file => IsInsideAny(file.Path, [LoopFolder]))
+            .SelectMany(file => CallsIn(file, members)).Select(call => call.Member).Distinct();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(members, Is.EquivalentTo(expected), "the port's members");
+            Assert.That(inTheLoop, Is.EquivalentTo(expected), "the ones the loop calls");
+            Assert.That(FindCallsOutsideTheLoop(CSharpFiles.All, port), Is.Empty);
+        });
+    }
+
+    /// <summary>The names of this port's members, read from its own file.</summary>
+    private static HashSet<string> MembersOf(IReadOnlyList<CSharpFiles.CSharpFile> files, string port) =>
+        files.Where(file => file.Path == port)
             .SelectMany(file => file.Root.DescendantNodes().OfType<MethodDeclarationSyntax>())
             .Select(method => method.Identifier.ValueText)
             .ToHashSet();
 
-    /// <summary>Each call of the port's members in src/ and outside the loop's folder, with its line.</summary>
-    private static List<string> FindCallsOutsideTheLoop(IReadOnlyList<CSharpFiles.CSharpFile> files)
+    /// <summary>Each call of this port's members in src/ and outside the loop's folder, with its line.</summary>
+    private static List<string> FindCallsOutsideTheLoop(IReadOnlyList<CSharpFiles.CSharpFile> files, string port)
     {
-        var members = MembersOf(files);
+        var members = MembersOf(files, port);
 
         return files
             .Where(file => IsInsideAny(file.Path, [RepositoryFiles.SourceFolder]) &&
