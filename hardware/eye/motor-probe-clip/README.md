@@ -93,8 +93,8 @@ and the horn aren't touched. One tie runs above the probe and the other below it
 | For each motor | Size | Note |
 |---|---|---|
 | Printed clip | 45.3 x 19.4 x 13.2 mm, about 5 g | `cut/motor_probe_clip.stl` |
-| DS18B20 probe with a steel tip | 6 across, 30 long, on a 91 cm lead 4 thick | PiShop, the electronics engineer's pick |
-| Thermal pad | a strip 20 x 6 mm, 1 mm thick | Takealot, the electronics engineer's pick; not confirmed as bought, since it isn't on his Takealot order page |
+| DS18B20 probe with a steel tip | 6 across, 30 long, on a 91 cm lead 4 thick | PiShop, the electronics engineer's pick. The two are bought, by Louis's word on 23 December 2026; not confirmed as arrived |
+| Thermal pad | a strip 20 x 6 mm, 1 mm thick | Takealot, the electronics engineer's pick. Not bought: Louis still has to order it (23 December 2026) |
 | Cable ties round the case | 2, **2.5 mm wide and 150 to 200 mm long** | 14 for both motors, with the spares; see below |
 | Cable tie on the lead | 1, 100 x 2.5 | |
 

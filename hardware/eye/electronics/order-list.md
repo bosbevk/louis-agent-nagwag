@@ -35,17 +35,17 @@ diyelectronics and takealot". This is what follows from that, shop by shop:
 - **Takealot.** His order page has four parts, and the thermal pad, R97.00, isn't one of them. He answered on 23 December 2026,
   through the session on his computer: "the thermal pad must still be ordered". So it isn't bought, he orders it himself, and it counts above.
 - **Communica, Make and Rabtron.** He didn't name them, so every row with one of them as its pick isn't bought. **At Communica that
-  is every part of the motors' switch but its box of links.** Louis has a list to order from, 28 rows for about R202. It holds those
-  parts, the short ties, the two terminals for the speaker, and five each of the 10 kΩ and 1 kΩ resistors, which the totals leave out
-  since he has some. He places that order himself, and hasn't said that it is placed. Without the switch's parts it can't be built, and
-  no motor may turn on the bench before
-  the switch works.
+  is every part of the motors' switch but its box of links.** Louis has [a list to order from](#the-communica-list-kept-for-louis),
+  28 rows for R201.58. He places that order himself, and hasn't said that it is placed. Without the switch's parts it can't be
+  built, and no motor may turn on the bench before the switch works.
 
 **What the totals leave out:**
 
 - the bench orders his order pages showed, the two SER0047 motors among them, R284.00 at DIYElectronics
 - the whole PiShop list. R169.50 of it is the motors' bench's four PiShop rows. The other R144.85, for jumpers, a spare camera
   cable, screws and nuts, has no row in these sections
+- R23.29 of [the Communica list](#the-communica-list-kept-for-louis): four spare capacitors, the 10 kΩ and 1 kΩ resistors, and the
+  heat-shrink. The switch needs the resistors and a cover for its bare legs, but he has some of each
 - [the long ties](#the-long-ties-round-the-motors-clips), which come from a walk-in shop and have no price yet
 - the top light, which comes last
 - delivery, and the making of the boards
@@ -187,6 +187,57 @@ order them again.
 | **All of it, before delivery** | | **R314.35** | |
 
 The screws and nuts were read on PiShop's own pages on 23 December 2026, and the mechanical engineer checked how many.
+
+### The Communica list kept for Louis
+
+**A proposal, not known to be ordered.** These are the 28 rows he orders from, with Communica's own codes. The session on his
+computer read the prices on 23 December 2026, with VAT and for the whole row. The electronics engineer checked each row that day
+against [the switch's drawing and its parts table](motor-switch/README.md#the-parts), and found the right part in every one and
+enough of it.
+
+| Code | How many | Price | What it is for |
+|---|---|---|---|
+| 74HCT4538E | 2 | R16.97 | U1, the timer, and a spare. The E is the kind with legs, which the breadboard needs |
+| IRFZ44 | 2 | R25.88 | Q1, the switch, and a spare. An N kind, as drawn |
+| 2N7000 | 2 | R4.83 | Q2, which lets the gate go, and a spare |
+| BC327-40 | 2 | R1.24 | Q3, which lifts the gate, and a spare |
+| BZX83C12V | 2 | R1.27 | D1, 12 V, holds the gate inside its limit, and a spare |
+| BZX79C5V6 | 2 | R1.27 | D2, 5.6 V, holds the motors' rail, and a spare |
+| 1N4007F | 2 | R0.92 | D4, which empties the timing capacitors safely, and a spare |
+| 1UF 100VP | 2 | R25.88 | C3 and C6, the timing. **Both are used, so there is no spare** |
+| 0,47UF 63VPB5-SIE | 2 | R6.90 | C4, 470 nF, slows the turn-on, and a spare |
+| X7R0104K52T | 2 | R4.26 | C2, 100 nF, at the timer's supply, and a spare |
+| X7R0102K15 | 2 | R3.06 | C10, 1 nF, keeps noise off the heartbeat wire, and a spare |
+| 100UF 25VR | 2 | R2.08 | C1, at the timer's supply, and a spare |
+| 470UF 16VR | 2 | R3.10 | C5, across the motors' 5 V, and a spare |
+| MFR25F-750K | 3 | R1.21 | R3 and R4, which set the time, and a spare |
+| MFR25F-100K | 4 | R1.61 | R8, R10 and R11, and a spare |
+| MFR25F-47K | 2 | R0.81 | R9, and a spare |
+| MFR25F-10K | 5 | R2.01 | R2, R6, R7, R12 and R13. All five are used |
+| MFR25F-2K2 | 2 | R0.81 | R1, and a spare |
+| MFR25F-1K0 | 5 | R2.01 | not in the switch: two at the angle reader, two in the motors' signal wires, one in the radar's TX. All five are used |
+| MFR25F-470R | 4 | R1.61 | R5 and R15, and two spares |
+| MFR25F-220R | 2 | R0.81 | R14, and a spare |
+| MFR25F-1M0 | 3 | R1.21 | two hold the angle reader's inputs, and a spare |
+| L-53ID | 2 | R3.91 | D3, the red LED, and a spare |
+| CZM5,08-3E | 6 | R36.23 | three for the switch (Q1, R7 and J4), two for the motors' probes, and a spare |
+| CZM5,08-2E | 2 | R7.59 | the speaker's lead, and a spare |
+| BMT BREADBOARD 8,3X5,5CM 400TP | 1 | R15.00 | the switch's own breadboard |
+| SHR 3,2 BLK | 1 m | R11.10 | heat-shrink over the bare legs of Q1 and R7 |
+| CBTSS25100BLK | 1 pack of 100 | R18.00 | the short ties |
+| **All of it, before delivery** | | **R201.58** | |
+
+It is more than the R170.68 the totals count for this bench, because of R8.17 for four spare capacitors, R4.02 for the 10 kΩ and
+1 kΩ resistors, R11.10 for the heat-shrink and R7.59 for the speaker's terminals, which the totals count under
+["Order later"](#order-later-and-what-each-waits-for). The 2c left is rounding.
+
+**What the codes hide, checked on 23 December 2026.** Communica's page describes the 1N4007F as an ordinary diode with two wires, DO-41
+and 1 A, so the F doesn't make it a flat one. It calls the 1UF 100VP a boxed polyester film from Hitano with legs 5 mm apart, and gives
+no tolerance. [Hitano's own sheet](records/datasheets.md#the-motors-switch) for that kind of box gives 5%, and its web page 5% or 10%, so an M, 20%, isn't
+expected. The letter on the part is still read before it goes in. Two pages weren't read. In X7R0102K15, 102 is 1 nF and K is 10%. Its voltage
+isn't confirmed, but its wire carries only the Pi's 3.3 V. The L-53ID is a red 5 mm, 2 V LED by RS's listing; the L-53ID-5V is another part.
+
+The heat-shrink is 3.2 mm wide and shrinks to 1.6 mm, so it can stay loose on a thin leg. Where it does, tape holds it.
 
 ### The bench's parts
 

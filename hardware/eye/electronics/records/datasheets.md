@@ -277,6 +277,16 @@ infineon.com.
 own sheets weren't found.
 - The 12 V part holds 11.4 to 12.7 V, and the 5.6 V part 5.2 to 6.0 V.
 
+**Hitano MEB series, metallized polyester film capacitor, mini box type, `MEB_20181227`.** Source:
+https://hitano.com.tw/wp-content/uploads/doc/MEB_20181227.pdf. Read 23 December 2026, for the timing capacitors C3 and C6.
+- It lists 1 µF at 100 V, with legs 5 mm apart and 0.6 mm thick, in a box 7.8 mm long, 13 mm high and 7.8 mm deep.
+- The sheet gives ±5% (J). Hitano's web page for its film capacitors gives 5% and 10% for this series, and no 20%.
+- Communica names Hitano and the legs' 5 mm, but not the series, so the letter on the part is still read before it goes in.
+
+**Hitano epoxy-coated radial ceramic capacitors, Ver. 4, 18 February 2025.** Source:
+https://hitano.com.tw/wp-content/uploads/doc/MONO-100V_20250218.pdf. Read 23 December 2026, for C2 and C10.
+- 104 is 100 nF, 102 is 1 nF, and K is ±10%. Communica's own code differs from Hitano's, so its last digits aren't proved by this.
+
 **Texas Instruments LM2596, SNVS124G, March 2023.** Source: ti.com. The converter's chip.
 - It gives up to 3 A.
 - Its efficiency, both typical at 25 °C, 12 V in and 3 A: 80% for the fixed 5 V version (section 7.6), and 73% for the
