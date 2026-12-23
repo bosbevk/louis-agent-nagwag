@@ -126,8 +126,9 @@ public sealed class TemperatureReaderTests
     public async Task AFirstRound_IsAwaitedUntilTheStaleAge_AndMissingFromThen()
     {
         _clock.Advance(Limits.SampleStaleAge);
+        var hung = HangNextReadOf(_pan);
         _ = _reader.RunAsync(_stopping.Token);
-        await ReachAsync(HangNextReadOf(_pan));
+        await ReachAsync(hung);
 
         _clock.Advance(Limits.SampleStaleAge - TimeSpan.FromTicks(1));
         Assert.That(_reader.Judge(), Is.EqualTo(WarmthPair.Awaited).And.Not.EqualTo(WarmthPair.Unread),
