@@ -7,8 +7,8 @@ namespace Nagwag.Devices.Contract.Stopping;
 public interface IStops
 {
     /// <summary>
-    /// Ends the driver's own work, and walks away when the token ends, even from hardware that hangs. A second stop
-    /// does nothing more.
+    /// Ends the driver's own work, fails when it couldn't leave its hardware stopped, and walks away when the token
+    /// ends, even from hardware that hangs. A second stop does no new work.
     /// </summary>
     Task StopAsync(CancellationToken cancellationToken);
 }

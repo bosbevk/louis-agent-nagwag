@@ -32,7 +32,7 @@
           {
             "id": "hardware",
             "icon": "chip",
-            "title": "Four kinds of hardware",
+            "title": "Seven kinds of hardware",
             "text": "The two rows under the parts: each fills a port that a real driver runs over."
           }
         ]
@@ -78,6 +78,12 @@
             "icon": "box",
             "title": "PretendCameraHardware",
             "text": "The camera's port with no camera: each still a night picture, held or failed by a test, and a child it couldn't end held until mended."
+          },
+          {
+            "id": "probe",
+            "icon": "box",
+            "title": "PretendTemperatureProbe",
+            "text": "The probe on a motor's case with no motor: 25 degrees until a test shows it another, or makes it refuse, fail or hang."
           }
         ]
       },
@@ -94,6 +100,18 @@
             "icon": "exchange",
             "title": "PretendSensorLine",
             "text": "An output line of the heat sensor or the radar with no sensor: low until a test sets it, or makes its reads fail."
+          },
+          {
+            "id": "servo",
+            "icon": "exchange",
+            "title": "PretendServo",
+            "text": "One motor of the head and its angle wire: turns to its pulse as the test's clock moves, and can be frozen, astray, hung or failed by a test."
+          },
+          {
+            "id": "supplyswitch",
+            "icon": "exchange",
+            "title": "PretendSupplySwitch",
+            "text": "The switch in the motors' supply, and the wire that senses their power: closed by the heartbeat's edges, open once they stop, or stuck by a test."
           }
         ]
       },
@@ -109,7 +127,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine and ICameraHardware."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine and ISupplySense."
           }
         ]
       }

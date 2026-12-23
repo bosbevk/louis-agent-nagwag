@@ -70,10 +70,11 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 ### 3. A mount that aims on two axes, shared by whatever turns
 
-`IAimMount` is what a mount that turns on two axes offers: the pretend one now, and later a real one's driver. It
-lives in `Aim/`, apart from the camera, because turning is a physical capability, not a camera's identity. A camera
-has such a mount, and so may another device, without pretending to be a camera. It turns left and right, the pan, and
-down and up, the tilt, and it is always aimed at both together, so it is never told half a move.
+`IAimMount` is what a mount that turns on two axes offers: the pretend camera, and the driver of the real head, which
+has run only over pretend motors so far. It lives in `Aim/`, apart from the camera, because turning is a physical
+capability, not a camera's identity. A camera has such a mount, and so may another device, without pretending to be a
+camera. It turns left and right, the pan, and down and up, the tilt, and it is always aimed at both together, so it is
+never told half a move.
 
 It tells you `Aim`, where it last stopped, as an `AimAngles`. Its driver keeps that in memory, so reading it never
 asks the hardware and answers at once, even while a move is under way. A pan's 0 is the straight ahead the mount was
@@ -85,13 +86,14 @@ it can move on each axis at all, as an `AimReach`. And `AimAtAsync` moves both a
 However the aim ends, turned, refused, cancelled or failed, it ends only once the motor has stopped and `Aim` says
 where it stopped. That matters because the device service lets the next job in as soon as this one ends: a driver
 that reported a cancellation while its motor still moved would let two moves overlap. A driver that can't say where
-the head stopped throws the head's `PartFailedException` with the reason `PositionLost`, and its health answers
-`PositionLost` until it knows again. Until then it refuses every aim with that same failure, whoever asks, and
-neither axis moves, so a move the device service let in before it marked the head down can't turn a head nobody can
-place. The pretend camera's tests hold it, and part 7 runs them on the real head. A mount refuses to move past its
-own reach on either axis itself, whoever asks, and then neither axis moves. The device service asks its own ranges
-from the settings, one for each axis, before it asks the camera. When it starts, it checks each against the mount's
-reach on that axis, so it never widens what the camera can do. That a device's limits live in the device is
+the head stopped throws the head's `PartFailedException` with the reason `PositionLost`. Until it knows again, its
+health and every refusal say so, as the reason or beside a worse one. It refuses every aim with what its health says,
+whoever asks, and neither axis moves, so a move the device service let in before it marked the head down can't turn a
+head nobody can place. The same tests hold it on the pretend camera and on the real head's driver over
+pretend motors, and part 7 runs them on the real head. A mount refuses to move past its own reach on either axis itself,
+whoever asks, and then neither axis moves. The device service asks its own ranges from the settings, one for each axis,
+before it asks the camera. When it starts, it checks each against the mount's reach on that axis, so it never widens
+what the camera can do. That a device's limits live in the device is
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
 ### 4. A camera that takes pictures, and a picture that is its own
@@ -187,9 +189,11 @@ driver unqualified, so a late success counts for nothing. The contract holds nei
 limits; they stay with the driver.
 
 Some drivers have work of their own the stop must end, such as the real presence sensor's loops, which watch its radar
-and its heat sensor the whole time, or a still the real camera has in flight. Such a driver says so through `IStops`, in `Stopping/`, and its one method, `StopAsync`, ends that
-work and walks away when its token ends, even from hardware that hangs; a second stop does nothing more. The device
-service stops every driver that says so when the device stops, whether or not the driver proved itself at the start.
+and its heat sensor the whole time, or a still the real camera has in flight. Such a driver says so through `IStops`, in
+`Stopping/`, and its one method, `StopAsync`, ends that work. It fails when it couldn't leave its hardware stopped, so
+whoever stops the device hears of it, and it walks away when its token ends, even from hardware that hangs. A second stop
+does no new work. The device service stops every driver that says so when the device stops, whether or not the driver
+proved itself at the start.
 
 The lights' values do live here, beside their interface, since the device service reads them too. `LightsOutput` is
 `Off` or `On`, travelling as `off` and `on`. `LightsReading` holds the current and the board's temperature, each a
@@ -218,7 +222,7 @@ its head's position, and the presence sensor for its radar and its heat sensor a
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IAimMount, IPresenceSensor, IThermalSensor, ISpeaker and IInfraredLights inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IAimMount, IPresenceSensor, IThermalSensor, ISpeaker and IInfraredLights inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition, a PartReason code and, beside it, a second one it would hide, and PartFailedException names a DevicePart and the same two codes; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -244,13 +248,20 @@ that is a number that isn't one of them as well, naming `part` or `condition`, s
 name to travel by. Every part, every condition and every reason travels by a name of its own, marked with
 `[WireName]`, such as `head_position`, `not_monitored` and `no_response`.
 
+One reason can hide another. Say the head's motors are locked out, and then nobody knows where the head stands either.
+The worst is said first, so the reason stays `protection_lockout`, and a health may give a second one beside it, in
+`Beside`: here `position_lost`. So whoever reads the health hears both. Most of the time there is none.
+`PartReasonOwnership.MayStandBeside` holds what may stand there. There must be a first reason, the second must say
+something else, and it must be a driver's own to give. The constructor refuses any other, naming `beside`.
+
 When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part, why as a
 `PartReason`, and, if it likes, its own words as a detail, such as "no frame for two seconds". The reason becomes
 the part's health, and a driver speaks only of its own hardware, so a reason that isn't one of a driver's seven is
-refused, one of the register's five as much as a number that is no reason, naming `reason`. The part is named in
-the device's log, so a number that isn't one of the parts is refused too, naming `part`. A health can still hold any
-of the twelve, since the register gives its own five. The detail goes only to the device's
-own log: it never enters the exception's message, the part's health or anything the device sends. It
+refused, one of the register's five as much as a number that is no reason, naming `reason`. It may give a second
+reason beside the first, by the same rule as a health, and `PartHealth.Of` makes the part's health of both. The part
+is named in the device's log, so a number that isn't one of the parts is refused too, naming `part`. A health can
+still hold any of the twelve as its first reason, since the register gives its own five. The detail goes only to the
+device's own log: it never enters the exception's message, the part's health or anything the device sends. It
 throws it for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a
 refused argument for a fault.
 
@@ -342,7 +353,7 @@ This is the place to look things up.
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
-| `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, with its health through `IReportsHealth` |
+| `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, which every refusal then says until it knows again, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `CaptureAsync(cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
 | `Camera/SceneLight.cs` | How lit the scene is, as one frame shows it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
@@ -365,14 +376,14 @@ This is the place to look things up.
 | `Lights/Reporting/LightsReply.cs` | The lights' reading on the wire: `CurrentAmps`, `BoardCelsius` and `ReadAtUtc`; `Of(sample)` |
 | `Time/UtcTimeConverter.cs` | Writes a time as UTC with a `Z`, and reads back only a time written that way |
 | `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
-| `Stopping/IStops.cs` | A driver with work of its own the device's stop must end: `StopAsync(cancellationToken)`, which walks away when its token ends, a second stop doing nothing more |
+| `Stopping/IStops.cs` | A driver with work of its own the device's stop must end: `StopAsync(cancellationToken)`, which fails when the hardware couldn't be left stopped and walks away when its token ends, a second stop doing no new work |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
-| `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok; `Ok(part)` |
+| `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok, and `Beside`, a second one the first would hide, none unless given; `Ok(part)`, and `Of(failed)`, the health a driver's fault leaves |
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
 | `Health/PartReason.cs` | Why a part isn't ok, twelve codes: `NotCheckedYet`, `NotFitted`, `NotMonitored`, `NoDriver`, `NoResponse`, `BadReadings`, `PositionLost`, `Overheated`, `HardwareFault`, `OverCurrent`, `ProtectionLockout` and `DriverTimedOut`, each with the name it travels by |
-| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one and a reason that isn't a driver's |
-| `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, and `IsDrivers(reason)`, which is no for a number that is no reason |
+| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, a second code `Beside` it and the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one, a reason that isn't a driver's and a second that can't stand beside the first |
+| `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
 | `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts`; and `Address`, `nagwag://health`, the one address every device serves it at |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
@@ -450,7 +461,9 @@ that isn't one is refused naming `part` or `condition`. It holds that every part
 every condition has a wire name of its own, and that `PartFailedException` names the part, the reason and the
 driver's words it was given, the camera module and the speaker, and keeps those words out of its message. It holds
 that the fault refuses a number that isn't a code and each of the register's reasons, naming `reason`, keeps
-each of a driver's, and refuses a part that isn't one, naming `part`. `PartReasonOwnershipTests`, in
+each of a driver's, and refuses a part that isn't one, naming `part`. For both it holds that a second reason is kept
+beside the first, that there is none unless one is given, and that one that says the first again, the register's own and a
+number that isn't a code are refused, naming `beside`. An ok part takes none. `PartReasonOwnershipTests`, in
 `Health/Reasons/`, holds the owner of each of the twelve, that every reason there is has one, and that a number that
 is no reason has none and is no driver's. `ReadinessTests`, in `Health/Reporting/`, holds that a
 readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `WorkFailureTests`, beside
@@ -481,11 +494,12 @@ eighteen, such as listening, aren't named here yet. The name the agent will see 
 such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name still fit 64 together
 isn't checked here, since the prefix is made by the framework's side of part 1.
 
-The head's contract is held by the pretend camera alone. What a real head does at power-on, whether it drifts while
+The head's contract is held by the pretend camera and by the head's real driver, `HeadDriver`, which has run only over
+pretend motors and which the device service doesn't make yet. What a real head does at power-on, whether it drifts while
 unpowered, and what reading its position costs on its bus aren't known: part 7 measures them on the bench, with its
 startup check of home and the limits. A tilt is positive up and negative down on every head. Where a mount is fitted
-the other way round, its real driver turns the axis over itself, and that setting comes with the driver in part 7.
-What comes next is in [the work log](../work-log.md).
+the other way round, its real driver turns the axis over itself, through that axis's calibration, whose volts and pulse
+may each rise or fall as the angle rises. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

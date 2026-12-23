@@ -161,8 +161,8 @@ protection never restarts anything by itself. So the drawing has to hold these:
 A latch in the hardware does this with no software running. A latch in our C# driver alone wouldn't hold if the service
 had stopped, and a one-time heat fuse never relights but says nothing about a hang and ends the light for good. The
 driver still keeps its own record of a trip, as it does for the lights today. One double fault stays open: a latch stuck
-on together with a plate too hot would let the light come and go with the 60 °C switch. The latch's read-back on GPIO25
-is how the software sees that and pulls the inhibit.
+on together with a plate too hot would let the light come and go with the 60 °C switch. The latch's read-back, on the
+second analogue reader, is how the software sees that and pulls the inhibit.
 
 None of this is drawn yet, so nothing here shows that the light keeps record 0004. The drawing and the bench have to.
 
@@ -247,7 +247,8 @@ way back if only the first 5 m matter, or if the sensor has to be tiny.
 
 Stacked on the Pi, its board would take GPIO23 and GPIO24, which the motion sensor and the radar already use. So it
 isn't stacked. It is wired with loose leads, and only its two lines move: reset to GPIO16 and data-ready to GPIO5. The
-sensors stay where they are. Its address, 0x40, is also the current sensor's, so the current sensor is set to 0x41.
+sensors stay where they are. Its address, 0x40, is also the current sensor's, so the current sensor is set to 0x41. The board's own
+link, H1, can also put it on 0x41, so [it is checked at 0x40](pins.md#when-the-boards-arrive) when the board arrives.
 
 **It should turn with the camera**, so both look at the same thing. It sees 45° where the camera sees 66°, so to search the
 whole front the head looks left, middle and right. It needs the head to carry its opening along. A
@@ -307,27 +308,36 @@ The LD2450 is ordered from Takealot, with delivery expected on 28 December 2026
 ## Audio (prices read 2026-12-16)
 
 The ReSpeaker, the speaker and the JST lead are ordered ([the order list](order-list.md#ordered-for-the-bench)). The
-screw terminal blocks are not.
+screw terminal isn't.
 
 | Part and why | Shop | Qty | Price inc VAT | Stock words | Link |
 |---|---|---|---|---|---|
 | ReSpeaker 2-Mics Pi HAT, which PiShop titles "Pi pHAT" (the two microphones, stacks on the Pi Zero) | PiShop | 1 | R357.90 | ordered | https://www.pishop.co.za/store/respeaker-2-mics-pi-phat_0 |
 | 8 ohm 5 W speaker set, 100 x 45 x 21 | PiShop | 1 | R79.90 | ordered | https://www.pishop.co.za/store/8%CF%89-5w-speaker |
 | JST-PH 2-pin jumper cable, 200 mm (speaker into the ReSpeaker's JST socket) | PiShop | 1 | R10.90 | ordered | https://www.pishop.co.za/store/jst-ph-2-pin-jumper-cable---200mm-longopposite-direction |
-| 2-pin plug-in screw terminal blocks, 5.08 mm (pack of 5), to join the lead to the speaker | PiShop | 1 pack | R11.39 | still to buy; "197 In Stock", read 23 December 2026 | https://www.pishop.co.za/store/2-pin-plug-in-screw-terminal-block-connector-508mm-pitchpack-of-5 |
+| Screw terminal, 2-way, 5.08 mm, CZM5,08-2E, to join the lead to the speaker | Communica | 1 + 1 spare | R7.59 | still to buy; available, read in the shop's product data on 23 December 2026 | https://www.communica.co.za/products/czm5-08-2e |
 
 **The speaker's plug doesn't fit the ReSpeaker.** The maker's photos show the speaker as two boxes whose four wires end in
 one 4-pin plug, though [its page](https://www.waveshare.com/8ohm-5w-speaker.htm) says "x1". The ReSpeaker's speaker socket
 has 2 pins. So the JST lead is cut: its plug goes into the ReSpeaker, and its two bare wires join one box's red and black in
-a screw terminal block. Try the plug in the ReSpeaker before you cut, since Seeed calls the socket only "JST 2.0". The
+a 2-way screw terminal. Try the plug in the ReSpeaker before you cut, since Seeed calls the socket only "JST 2.0". The
 speaker plug's pin order isn't published, so follow the wires from the box.
 
 Do this with the Pi's plug out. Cut that box's red and black free of the 4-pin plug too, and tape each of the other box's
 wire ends by itself. Before joining, measure across the one box's red and black with the meter on ohms: about 6 to 9 ohm.
 Under 6, don't join it, and ask. Over 9, check the joints and ask. The 6 to 9 is our own mark for an 8 ohm speaker, not a sheet's.
 
+**Joining each wire in the screw terminal.** The screw is made for 22 to 14 AWG wire, by Communica's page, and a plug of this kind takes
+only wire of 30 to 24 AWG, by distributors' listings. So one of these wires alone is too thin for it. Fold each bared end back on itself,
+and put the lead's wire and the box's wire of the same colour under one screw, red with red and black with black. Give each
+wire a firm tug. Then measure across the two screws: 6 to 9 ohm again. Tape over the pins underneath, since they carry the speaker's
+signal. **Whether the screw grips wires this thin is the one point not proved.** If a wire pulls out, stop and say so.
+
+One terminal does the whole joint, so the second is a spare. It doesn't unplug, and it needn't, because the lead's own plug at
+the ReSpeaker does.
+
 **The Eye uses one box, and the second stays off.** Both together would be 4 ohm, and the sound chip's 1 W is given for
-8 ohm. Neither speaker wire ever goes to ground. How many boxes come, and whether the terminal block grips wires this thin,
+8 ohm. Neither speaker wire ever goes to ground. How many boxes come, and how thin their wires are,
 is seen when they arrive: no page gives the wires' thickness.
 
 RS also lists the ReSpeaker (174-3272, R274.76 inc VAT), but on back order to late January 2027. Where the pipe holds the
@@ -343,7 +353,8 @@ speaker is in [the housing](../housing.md). How the first, infrared casing held 
 The steel probe is used in two places. Two go on the motors' cases on the bench, which
 [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions) requires. One goes on the
 white light's plate, to tell the software how warm it is, and two bare ones read the air at the camera and by the turning
-motor. None is ordered; all are in [the order list](order-list.md).
+motor. The motors' two are bought, by Louis's word on 23 December 2026. No order page confirms that, and nobody has said they
+have arrived. The other three aren't known to be bought. All are in [the order list](order-list.md).
 
 The first casing's housing items (the disc, the screws, glue and foam) are kept in
 [its archived parts list](../archive/infrared-prototype/parts.md), and the pipe's own are in
@@ -512,7 +523,8 @@ words, so its prices were taken as excluding and multiplied by 1.15.
 Communica doesn't publish its delivery charge, and PiShop shows its own only in the cart. The prices dated 2026-12-14
 and 2026-12-16 are days old, so read each page again before ordering. Hookup wire past the parts' own leads is an
 oddment and isn't priced. The 24 V pack's polarity is checked with a meter before its wires go into any
-terminal. Communica's feed says only that a part is available, never how many there are.
+terminal. Both leads are clipped on before the pack goes into the wall, as in
+[the bench motor kit's stage 1](bench-motor-kit.md#stage-1-the-supply-alone-with-todays-parts), so no hand holds a tip. Communica's feed says only that a part is available, never how many there are.
 
 The acrylic sheet and its cutting, the hardware-store screws and the radar's foam are in
 [the mechanical parts list](../parts.md).

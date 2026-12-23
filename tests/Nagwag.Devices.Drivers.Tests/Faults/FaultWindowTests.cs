@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
-using Nagwag.Devices.Drivers.Presence.HeatSensor;
+using Nagwag.Devices.Drivers.Faults;
 
-namespace Nagwag.Devices.Drivers.Tests.Presence.HeatSensor;
+namespace Nagwag.Devices.Drivers.Tests.Faults;
 
 /// <summary>
 /// The window counts only the faults younger than itself, so faults spread further apart than it never lock the

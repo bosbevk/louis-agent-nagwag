@@ -134,7 +134,7 @@ public sealed class HealthRegister
         if (!parts.Contains(failed.Part))
             return FaultOwnership.NotInCall;
 
-        if (MarkDown(failed.Part, failed.Reason))
+        if (Settle(null, NextVersion(), [PartHealth.Of(failed)], seen: []).PartsChanged)
             _logger.LogWarning("{Down}", HealthLines.MarkedDown(failed));
         return FaultOwnership.OwnedByCall;
     }
@@ -230,7 +230,7 @@ public sealed class HealthRegister
         PartFailedException failed)
     {
         var own = parts.Contains(failed.Part);
-        PartHealth[] down = own ? [new PartHealth(failed.Part, PartCondition.Unavailable, failed.Reason)] : [];
+        PartHealth[] down = own ? [PartHealth.Of(failed)] : [];
         var settled = Settle(checking, asked, down, seen: own ? [failed.Part] : []);
         if (!own && settled.SightChanged)
             _logger.LogWarning("{Warning}", HealthLines.CheckNamedAnotherPart(parts, failed));

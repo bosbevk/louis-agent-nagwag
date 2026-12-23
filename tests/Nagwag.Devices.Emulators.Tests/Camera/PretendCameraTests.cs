@@ -31,6 +31,10 @@ public class PretendCameraTests
     [TearDown]
     public void RemoveThePictures() => Directory.Delete(_folder, recursive: true);
 
+    /// <summary>A pretend camera just made faces home.</summary>
+    [Test]
+    public void ANewPretendCamera_FacesHome() => Assert.That(new PretendCamera().Aim, Is.EqualTo(AimAngles.Home));
+
     /// <summary>
     /// A tilt of -10 is down: the camera says so as a tilt of -10, the direction and not only the range.
     /// </summary>
@@ -155,6 +159,23 @@ public class PretendCameraTests
         var health = await camera.CheckHealthAsync(CancellationToken.None);
 
         Assert.That(health, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.CameraModule), lost }));
+    }
+
+    /// <summary>
+    /// A head set to be lost beside a worse fault refuses an aim with both, as a real head's driver does.
+    /// </summary>
+    [Test]
+    public void AHeadLostBesideAWorseFault_RefusesAnAimWithBoth()
+    {
+        var camera = new PretendCamera();
+        camera.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.ProtectionLockout,
+            PartReason.PositionLost));
+
+        var refused = Assert.ThrowsAsync<PartFailedException>(() =>
+            camera.AimAtAsync(AimAngles.Home, CancellationToken.None));
+
+        Assert.That((refused.Reason, refused.Beside),
+            Is.EqualTo((PartReason.ProtectionLockout, PartReason.PositionLost)));
     }
 
     /// <summary>A camera whose module alone has failed still aims: an aim needs only its head.</summary>

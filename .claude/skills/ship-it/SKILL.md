@@ -73,7 +73,10 @@ Run `git fetch origin main` and look at `origin/main`. The local `main` can be f
 
 1. **Merge `main` in.** `git fetch origin`, then `git merge origin/main`, authored as Louis. A merge, never a
    rebase: `git ls-remote --heads origin <branch>` says whether the branch is on the remote. After it, read the
-   Nagwag task in GitHub Issues again and verify its status against the merged code.
+   Nagwag task in GitHub Issues again and verify its status against the merged code. Then search the docs for the parts
+   the branch built, beside "yet", "alone", "no driver" and "later": git merges such a sentence cleanly though it has
+   become untrue. Count the lines of each loaded file too (`.claude/rules/`, every `SKILL.md`, every `CLAUDE.md`),
+   since two branches can each fit in 200 and not fit together.
 2. **Build the whole solution.** `dotnet build Nagwag.slnx`, which must end with no error.
 3. **The checks.** From part 2, the full suite of unit tests, `dotnet test Nagwag.slnx`, and it passes. Until then
    the checks by hand stand in

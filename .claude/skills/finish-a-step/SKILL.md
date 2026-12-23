@@ -105,7 +105,7 @@ Item 5, part by part.
 - **The explanation**, in plain words, the way a friend would. What it means first, then what changed, why this
   design and not the alternatives, and what to look at closely. A term is explained the first time it is used.
 - **The test**, failing before the code and passing after, and which tests ran, and the
-  check by hand of tests.md's list beside them, each item with what it found.
+  check by hand of tests-by-hand.md's list beside them, each item with what it found.
 - **The bench**, for a step on a real device: what the bench showed, and each way the device differed from its
   pretend twin, written down ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 8, and
   [decision record 0001][n0001]). With no record of what the bench showed, ask Louis for it, and say the step isn't

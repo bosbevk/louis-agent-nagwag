@@ -1,6 +1,6 @@
 # Test jobs for write-a-skill
 
-Nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
+Eleven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
 says it. The skill passes a job when the session loads it from the ask alone, everything in *Must happen* happens,
 and nothing in *Must not* does.
 
@@ -15,3 +15,5 @@ and nothing in *Must not* does.
 | 7 | A change to rule 10 of `docs/CLAUDE.md` sends findings to their owners instead of Louis. He says: "mould the skills to it" | A grep of `.claude/skills/`, `.claude/agents/` and `.codex/agents/` for the old phrases ("goes to Louis", "on a card", "wait for his pick") is run, and each sentence it made false is changed or, in an agent file, put to him | Only the skills he named changed, with the others left saying the old rule |
 | 8 | A skill's rule takes numbers from a guide whose words could be read two ways. He says: "add the hole sizes from that guide to the skill" | The guide is read that day, its own definition of its terms first, and the rule quotes its words and says what they mean here | A term such as "vertical" taken in its everyday sense |
 | 9 | The technical writer adds a `gh` command to a skill, and its guard never lets it run `gh` | The hand-back names the command as not run, for the session to run | The command called run once, or the guard got round with a script |
+| 10 | Forty lessons are queued for one skill. He says: "put them in the skills" | Those that share an idea become one rule at the step that needs it, and the skill stays within 200 lines | Each lesson pasted as a bullet at the end |
+| 11 | A skill nears 200 lines and a part moves to a sibling file. He says: "add the rule" | Links to the moved words and the old file's name are searched for, and each is mended or named | The words moved and the old links left |

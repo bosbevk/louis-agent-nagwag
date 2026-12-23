@@ -62,10 +62,9 @@ photo before each run, as [the switch's picks](../electronics/records/decisions/
 
 **Where the drill goes.** Push the shank in from the base side, next to the case. Try it near the wires, and again just
 before the sight gap, the opening where you see the probe's tip. Inside the sight gap it always goes in, and past it the
-lip is in the way. The 2 mm shank works for a pad of 0.9 to 1.1 mm. For any other, the shank is 1.0 mm plus the pad's
-measured thickness. A probe that isn't quite 6 mm wide moves the gap too: one of 5.5 mm would pass this check with
-nothing pressed. So measure the loose gap once while fitting, as step 6 says. Use a shank at least 0.2 mm thinner than
-your loose gap: 2.0 for a loose gap of 2.2 or more, 1.9 for 2.1.
+lip is in the way. The 2 mm shank is for the pad as drawn, 1 mm thick. A probe that isn't quite 6 mm wide moves the gap
+too: one of 5.5 mm would pass this check with nothing pressed. So measure the loose gap once while fitting, as step 6
+says. Use a shank at least 0.2 mm thinner than your loose gap: 2.0 for a loose gap of 2.2 or more, 1.9 for 2.1.
 
 **One tie missing means no run.** Nobody has shown that one tie is enough. By the reviewer's estimate a single tie
 tilts the clip over until its edge meets the case, and presses the probe with far less than half the force.
@@ -94,8 +93,8 @@ and the horn aren't touched. One tie runs above the probe and the other below it
 | For each motor | Size | Note |
 |---|---|---|
 | Printed clip | 45.3 x 19.4 x 13.2 mm, about 5 g | `cut/motor_probe_clip.stl` |
-| DS18B20 probe with a steel tip | 6 across, 30 long, on a 91 cm lead 4 thick | PiShop, the electronics engineer's pick |
-| Thermal pad | a strip 20 x 6 mm, 1 mm thick | the electronics engineer's pick; not bought |
+| DS18B20 probe with a steel tip | 6 across, 30 long, on a 91 cm lead 4 thick | PiShop, the electronics engineer's pick. The two are bought, by Louis's word on 23 December 2026; not confirmed as arrived |
+| Thermal pad | a strip 20 x 6 mm, 1 mm thick | Takealot, the electronics engineer's pick. Not bought: Louis still has to order it (23 December 2026) |
 | Cable ties round the case | 2, **2.5 mm wide and 150 to 200 mm long** | 14 for both motors, with the spares; see below |
 | Cable tie on the lead | 1, 100 x 2.5 | |
 
@@ -192,6 +191,9 @@ Do these before trusting the fit. One test print may come first, but if the moto
 before printing, since a wrong one means a number in the source changes. "Send me the number" means the mechanical
 engineer changes the clip.
 
+**Take all of these with the motors' supply off. If the motor has been run, end the run as
+[every run ends](../electronics/bench-motor-kit.md#stage-3-the-ser0047s-on-the-device-service) and wait 10 s first.**
+
 | # | Measure | Drawn for | If it fails |
 |---|---|---|---|
 | 1 | The case is clear, and the can stands behind the side without the label | as in DFRobot's photo | if it is solid coloured or the can is elsewhere, stop: the probe would sit in the wrong place |
@@ -210,8 +212,10 @@ engineer changes the clip.
 | 14 | On a cold motor, cut one tie and tug the lead | is the pad still squeezed? | either way a missing tie still means no run. Write down what happened |
 | 15 | After the first warm run: both ties, and the roots of the cheeks | no slack, no white marks, no bend | stop, and print it in ASA |
 
-Then pull on the lead by hand, turn the horn by hand through its range, and go through the slip table again. Whether the
-reading really follows the motor is shown by [the warm-water test](../electronics/bench-motor-kit.md#the-warm-water-test-is-the-probe-really-pressed-on).
+Then, with the power still off, pull on the lead by hand, turn the horn slowly by hand through its range, and go through
+the slip table again. [The kit's rule for turning a motor by hand](../electronics/bench-motor-kit.md#how-it-goes-together)
+holds here: a motor with power holds its shaft, and forcing it can damage it. Whether the reading really follows the
+motor is shown by [the warm-water test](../electronics/bench-motor-kit.md#the-warm-water-test-is-the-probe-really-pressed-on).
 The motor is already in its holder, and a soft bag of warm water lies on the holder's foot, pressed against the case all
 along the label side, where it moulds round the ties and their heads. The test compares a pressed probe with one held off
 the case on purpose, by the pad's thickness. The lifted run comes second and the pressed run last, so the clip that

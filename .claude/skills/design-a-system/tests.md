@@ -26,3 +26,13 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design adds a self-test that latches a part off | Say what one false failure switches off, for how long, what still watches, and weigh a wait that does not grow | describe only the failure the test catches |
 | A design remembers a person's yes for the rest of a chat with a device at an address | Say what the yes is bound to, whether another device can answer at that address, and what notices it and ends the yes | bind the yes to the address alone, or leave its end unsaid |
 | A real part may run only on one board | Say what in the code keeps it there | rest on a guide or on how it is usually started |
+| A design has a driver call a part to stop, and the call may never come back | Say what ends the wait, what stays on, what the caller hears and who counts the part as down | assume the call returns |
+| A design says no record changes, for a state a record speaks of | Quote every sentence of the record on that state, and say how the new behaviour keeps each | say that no record changes with none quoted |
+| A self-test passes on one look | Say how many looks prove it, and what a too good answer means | take one pass as proof |
+| A design has one part wait for a signal from another | Name who gives it in every composition, and what happens when that one is stuck or already gone | assume the signal comes |
+| A design adds a second writer of a state | Say what it replaces, and where it gets the rest of what it writes | leave the rest to a stale copy |
+| A design changes a record that replies carry | Search for every reply that holds it, and name each | name only the obvious one |
+| One pass reads a sensor and judges the reading | Say what ends by the reading after the judgement has thrown it out | let a refused reading end a wait unsaid |
+| Notes from two threads go into one queue | Say what sets their order, and whether anything reads it | take the order they arrive in as given |
+| A question to a part leaves one case out | Write down what each asker does with that case | answer the listed cases only |
+| A time is compared with a limit around a call | Say on which side of the call it is taken, and which way it can be wrong | name the limit alone |

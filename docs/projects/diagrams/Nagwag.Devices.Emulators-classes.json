@@ -209,6 +209,93 @@
         ]
       },
       {
+        "id": "pservo",
+        "name": "PretendServo",
+        "kind": "class",
+        "members": [
+          "+TakePowerFrom(supply, wireWakesAfter)",
+          "+Freeze(), JamAt(degrees), StartLateBy(delay)",
+          "+LandOffBy(degrees), DriftBy(degrees), Wander(degrees)",
+          "+TurnByHandTo(degrees), SagWhenLimpBy(degreesPerSecond)",
+          "+StickWireAt(volts), MisreadOnceAs(degrees)",
+          "+FailReads(), FailWrites(), FailPulses(), Mend()",
+          "+HangRead(), HangWrite(): HungCall",
+          "+Degrees, Pulse, Writes, Stops, AnsweredReads"
+        ]
+      },
+      {
+        "id": "pulse",
+        "name": "IPulseOutput",
+        "kind": "interface",
+        "members": [
+          "+SendPulse(width)",
+          "+StopPulse()"
+        ]
+      },
+      {
+        "id": "pprobe",
+        "name": "PretendTemperatureProbe",
+        "kind": "class",
+        "members": [
+          "+Show(celsius), Refuse(fault), FailReads()",
+          "+HangRead(): HungCall",
+          "+IsHanging, StartedReads, AnsweredReads"
+        ]
+      },
+      {
+        "id": "probe",
+        "name": "ITemperatureProbe",
+        "kind": "interface",
+        "members": [
+          "+ReadAsync(token): TemperatureReading"
+        ]
+      },
+      {
+        "id": "volts",
+        "name": "IVoltageInput",
+        "kind": "interface",
+        "members": [
+          "+ReadVoltsAsync(token): volts"
+        ]
+      },
+      {
+        "id": "hung",
+        "name": "HungCall",
+        "kind": "class",
+        "members": [
+          "+Reached, LetGo()"
+        ]
+      },
+      {
+        "id": "pswitch",
+        "name": "PretendSupplySwitch",
+        "kind": "class",
+        "members": [
+          "+IsClosed, Edges, LongestGap",
+          "+StickOpen(), StickClosed(), Mend()",
+          "+FailTheNextEdge(), FailTheNextLook()",
+          "+MisreadTheNextLook()",
+          "+HangLook(): HungCall",
+          "+RunBeforeEachEdge(act), RunAfterEachEdge(act)"
+        ]
+      },
+      {
+        "id": "sense",
+        "name": "ISupplySense",
+        "kind": "interface",
+        "members": [
+          "+IsPowerOn()"
+        ]
+      },
+      {
+        "id": "heartbeat",
+        "name": "IHeartbeatLine",
+        "kind": "interface",
+        "members": [
+          "+MakeEdge()"
+        ]
+      },
+      {
         "id": "pflow",
         "name": "PretendEventFlow",
         "kind": "class",
@@ -255,7 +342,15 @@
       { "from": "plines", "to": "lines", "kind": "implements" },
       { "from": "plines", "to": "pline", "kind": "holds" },
       { "from": "pcamhw", "to": "camhw", "kind": "implements" },
-      { "from": "pcamhw", "to": "heldcapture", "kind": "holds" }
+      { "from": "pcamhw", "to": "heldcapture", "kind": "holds" },
+      { "from": "pservo", "to": "pulse", "kind": "implements" },
+      { "from": "pservo", "to": "volts", "kind": "implements" },
+      { "from": "pservo", "to": "hung", "kind": "holds" },
+      { "from": "pprobe", "to": "probe", "kind": "implements" },
+      { "from": "pprobe", "to": "hung", "kind": "holds" },
+      { "from": "pservo", "to": "pswitch", "kind": "holds" },
+      { "from": "pswitch", "to": "heartbeat", "kind": "implements" },
+      { "from": "pswitch", "to": "sense", "kind": "implements" }
     ]
   }
 }

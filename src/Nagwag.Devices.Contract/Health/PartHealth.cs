@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Health.Reasons;
+
 namespace Nagwag.Devices.Contract.Health;
 
 /// <summary>
@@ -9,9 +11,9 @@ public sealed record PartHealth
 {
     /// <summary>
     /// A part's health. A number that isn't one of the parts, conditions or reasons is refused, and so is one that
-    /// isn't ok with no reason, or is ok with a reason.
+    /// isn't ok with no reason, or is ok with a reason. So is a second reason that can't stand beside the first.
     /// </summary>
-    public PartHealth(DevicePart part, PartCondition condition, PartReason? reason)
+    public PartHealth(DevicePart part, PartCondition condition, PartReason? reason, PartReason? beside = null)
     {
         // The part and its condition each travel by a name of their own, so a number that is neither is refused.
         if (!Enum.IsDefined(part))
@@ -23,10 +25,13 @@ public sealed record PartHealth
         var isOk = condition == PartCondition.Ok;
         if (isOk == reason.HasValue || (reason is { } code && !Enum.IsDefined(code)))
             throw new ArgumentException(null, nameof(reason));
+        if (beside is { } second && !PartReasonOwnership.MayStandBeside(second, reason))
+            throw new ArgumentException(null, nameof(beside));
 
         Part = part;
         Condition = condition;
         Reason = reason;
+        Beside = beside;
     }
 
     /// <summary>The part.</summary>
@@ -38,6 +43,13 @@ public sealed record PartHealth
     /// <summary>Why it isn't ok; none when it is.</summary>
     public PartReason? Reason { get; }
 
+    /// <summary>What else is wrong that the first reason would hide, such as a lost position; none otherwise.</summary>
+    public PartReason? Beside { get; }
+
     /// <summary>A part that works.</summary>
     public static PartHealth Ok(DevicePart part) => new(part, PartCondition.Ok, null);
+
+    /// <summary>The health of the part a driver's fault names, with all that the fault says.</summary>
+    public static PartHealth Of(PartFailedException failed) =>
+        new(failed.Part, PartCondition.Unavailable, failed.Reason, failed.Beside);
 }

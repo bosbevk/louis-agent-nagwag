@@ -256,8 +256,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="293.5" y="227" text-anchor="start">Not proved</text>
       <text class="pic-text" x="247.5" y="262" text-anchor="start">Real code, no bench run: the</text>
-      <text class="pic-text" x="247.5" y="280" text-anchor="start">camera, the PIR and the</text>
-      <text class="pic-text" x="247.5" y="298" text-anchor="start">LD2410C radar.</text>
+      <text class="pic-text" x="247.5" y="280" text-anchor="start">camera, the PIR, the LD2410C</text>
+      <text class="pic-text" x="247.5" y="298" text-anchor="start">radar and the angle reader.</text>
       <rect class="mrq-glass" x="459" y="186" width="207.5" height="150" rx="14" />
       <rect class="mrq-edge" x="487" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
@@ -265,10 +265,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M7 4v16l13 -8l-13 -8" />
       </g>
       <text class="crd-name" x="523" y="227" text-anchor="start">Pretend only</text>
-      <text class="pic-text" x="477" y="262" text-anchor="start">The head's motors, the</text>
-      <text class="pic-text" x="477" y="280" text-anchor="start">speaker, the thermal sensor,</text>
-      <text class="pic-text" x="477" y="298" text-anchor="start">and the white light with its</text>
-      <text class="pic-text" x="477" y="316" text-anchor="start">current sensor.</text>
+      <text class="pic-text" x="477" y="262" text-anchor="start">The head's motors, their</text>
+      <text class="pic-text" x="477" y="280" text-anchor="start">switch and probes, the</text>
+      <text class="pic-text" x="477" y="298" text-anchor="start">speaker, the thermal sensor,</text>
+      <text class="pic-text" x="477" y="316" text-anchor="start">and the white light.</text>
       <rect class="mrq-glass" x="688.5" y="186" width="207.5" height="150" rx="14" />
       <rect class="mrq-edge" x="716.5" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="706.5" y="204" width="34" height="34" rx="10" />
@@ -279,10 +279,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 12l-8 -4.5" />
       </g>
       <text class="crd-name" x="752.5" y="227" text-anchor="start">No driver</text>
-      <text class="pic-text" x="706.5" y="262" text-anchor="start">The LD2450 radar, the angle</text>
-      <text class="pic-text" x="706.5" y="280" text-anchor="start">reader, the motors' switch,</text>
-      <text class="pic-text" x="706.5" y="298" text-anchor="start">the ReSpeaker, the probes</text>
-      <text class="pic-text" x="706.5" y="316" text-anchor="start">and the rest.</text>
+      <text class="pic-text" x="706.5" y="262" text-anchor="start">The LD2450 radar, the</text>
+      <text class="pic-text" x="706.5" y="280" text-anchor="start">ReSpeaker, the mute switch,</text>
+      <text class="pic-text" x="706.5" y="298" text-anchor="start">the top light and the rest.</text>
     </g>
     <rect class="mrq-rule" x="0" y="400" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">

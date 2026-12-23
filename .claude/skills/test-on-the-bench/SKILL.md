@@ -17,7 +17,7 @@ Compare a real device with its pretend twin. Record the result in the existing p
    Say how the program under test was started, what else could change its settings, and what proves what really ran.
 3. Keep the raw observation, timestamp, expected value and deviation. Use repeat results from planned runs
    and identify changed conditions. Otherwise mark repeatability unverified and name the next relevant check.
-   What may be taken out of a committed log is under [*What never goes in*](#what-never-goes-in).
+   What may be taken out of a committed log is in [what-never-goes-in.md](what-never-goes-in.md).
 
 ## Compare equivalent runs
 
@@ -40,7 +40,8 @@ in from the bench:
 In the order you meet the questions, from what the case does to how it is judged.
 
 - If a case takes a fitting apart, run it before the cases that rest on that fitting.
-- A case that sends two parts to the same place can't show that their wires are crossed. Move one alone.
+- A case that sends two parts to the same place can't show that their wires are crossed. Move one alone, or give two
+  parts of one kind different inputs, and say which reading would swap.
 - To prove a lost part is noticed, first look in its maker's schematic for a supply or enable line the system already
   switches. Unplug only with the power off, never with it on. Name the safe way first, with the electronics
   engineer's yes.
@@ -57,9 +58,20 @@ In the order you meet the questions, from what the case does to how it is judged
 - Give each powered case its own time with the power in, worked out from its waits. When a test's time is shortened,
   rework every mark that counts a change over that time.
 - Where a protection counts from an act, note the time before the act.
+- A mark counted from a baseline says when the baseline is taken, and that it isn't taken again. Say how old a room
+  reading may be before a mark is counted from it.
+- A case that times how soon something becomes true first makes it untrue, and its log shows that it was.
+- A log read after a second start begins at that start's own time, so the first one's words can't answer for it.
+- When a setting is added to a start, ask which older builds are still started that way, and whether they refuse it.
+- When a part's resting state changes, go through every case and script for the state it starts from, not only the one
+  it ends in. When a new protection stops something by itself, list every watchdog and case that reads that stop as a
+  fault.
 - Check that what an instrument reads exists at the moment the case runs.
 - For each scale or mark, name the step that sets its zero, and check that it comes before the case.
 - For a case judged by eye, say what the eye sees move, how big that is, and how anyone knows which way is right.
+- Say for each reading whether it shows what was asked for or what the hardware did.
+- For a reading that should be about zero, first prove that both leads touch.
+- For each clip, name what is one slip away and what that does.
 - Name a pass by what was reached, never "safe". Say what the meter must show when it works, so a dead reading ends the
   case.
 
@@ -71,6 +83,31 @@ In the order you meet the questions, from what the case does to how it is judged
   so that the guard's death stops the run. Give the person at the plug no other job.
 - Try a guard on what the last case left behind, such as a pulse left on by a kill, or a failed unit still in memory.
 - The first start of a new part is watched by the instrument that shows its fault fastest.
+
+## Guards, stand-ins and scripts
+
+A bench script and its guards are code that can fail too, so they are tried before they are trusted.
+
+- A stand-in behaves as the real thing is documented to, never as the script expects. It can also ignore a stop or give
+  no answer, so try both: a stop tried only on something that ends at once is half proved.
+- A trial runs the real script, never a copy of its lines.
+- Run each safety trial once against the text without its mend, and see it fail.
+- Interrupt a start and an end halfway, and look 5 s later at what still runs. Try each clean-up in every state the case
+  can be in, a frozen one too. To try a leftover process, start it in a session of its own, or it may end with the script
+  that made it.
+- A guard's helper ends with the thing it guards, not with the script, and a lock shows there is only one. A script that
+  notes when something ended also notes when it last saw it alive. Before a guard gets another rule, ask which of its
+  rules the system's own supervisor can hold.
+- Never excuse a missing guard with the thing the case is there to prove. When a guard is left out of a case, list what
+  else it wrote or timed, and say what does that now.
+- When two programs start together, write down which must be ready first, by how much, and what shows it.
+- Before a script reads a part the driver also reads, find out whether they share a wire or a lock, and what a late
+  answer does to the driver. For a chip several readers share, ask what each failed call may have left running, and what
+  the next reader would then take as its own.
+- A script that excuses a word after a planned fault matches the whole word where it stands, and has a trial in which a
+  worse fault carries that word too. The same day, go through the person's stop rules: give the person one sentence, and
+  keep the excused words for whoever reads the log.
+- Before you freeze a program, ask what each read in progress gives back when it wakes.
 
 ## Bench and live-driver evidence is committed, one folder per run
 
@@ -97,7 +134,7 @@ A run folder holds:
   cases compared.
 - `photos/`, and `logs/` for run files and the service log. A text file is `.log` or `.txt`, and git takes both here.
   The repository is public, so before the commit each file is looked at for everything under
-  [*What never goes in*](#what-never-goes-in). Each case's README row names the files that prove it.
+  [what-never-goes-in.md](what-never-goes-in.md). Each case's README row names the files that prove it.
 
 Photo and file names have no spaces: `<case-id>_<yyyyMMddTHHmmssZ>[_<trigger>].jpg`, for example
 `pir-trigger-1m_20261221T103005Z_both.jpg`. The case id and the trigger are lowercase, and the UTC timestamp keeps
@@ -110,43 +147,9 @@ about 50 MiB in one file, goes to Louis before the commit. Git LFS is not used.
 
 ### What never goes in
 
-Never committed: raw or recorded audio ([decision record 0018][n0018]); keys, tokens, passwords and SSH material;
-EXIF location data; stills with a person other than Louis, unless he says yes. Nor is a board's serial number, a
-network or Bluetooth address, a device's name that holds part of one, or a picture that shows one or a square code.
-
-Only a key, a token, a password, an address, a serial number or a name holding one is taken out of a log, with
-`[removed]` in its place. No other line is dropped, and the README says what was removed. The unfiltered log may stay on
-the Pi, outside the folder that is copied off, until the run is merged, and is then deleted.
-
-So a log is filtered on the Pi, before it is copied off. These two lines are pasted at each login:
-
-```bash
-hide() { sed -E -e 's/((macaddr|serial|token|password|secret|psk|api[_-]?key)[[:space:]]*=[[:space:]]*)("[^"]*("|$)|\x27[^\x27]*(\x27|$)|[^[:space:]]+)/\1[removed]/Ig' -e 's/(serial([ _-]?number)?"?[[:space:]]*[:=][[:space:]]*"?)[0-9a-f]{8,16}(\.?([^.[:alnum:]_]|$))/\1[removed]\3/Ig' -e 's/\b[0-9a-f]{2}([:-])([0-9a-f]{2}\1){4}[0-9a-f]{2}\b/[removed]/Ig' -e 's/[0-9a-f:]*ff:fe[0-9a-f]{2}:[0-9a-f]{1,4}/[removed]/Ig' -e 's/(HLK-LD24[0-9A-Z]*[_-])[0-9A-F]{4}\b/\1[removed]/Ig' -e "s/[0-9a-f]{0,8}$(tr -d '\0\n' < /proc/device-tree/serial-number | tail -c 8 | grep . || echo no-number)/[removed]/Ig"; }
-tr -d '\0\n' < /proc/device-tree/serial-number | hide | grep -cxF '[removed]'    # must print 1
-```
-
-If the second line doesn't print 1, nothing is saved or copied. Then each log is saved through it:
-`hide < <unfiltered log> > <run folder>/logs/<name>.log`.
-
-It takes out the value of a named secret written with `=`, an address written with `:` or `-`, the `ff:fe` kind of IPv6
-address too, 8 to 16 hex digits straight after `serial` or `serial number`, a radar's name with its tail, and the Pi's
-own serial number. It leaves three things for `RunPrivacyTests` to find: a quoted name with a colon, as JSON writes a
-secret, a `Bearer` token and a private key.
-
-Neither can see a picture; a secret with no name beside it, under another name such as `passphrase`, `pwd` or `key`, or
-after a plain colon or only a space; the later words of a secret without quotes; a secret in escaped JSON; another part's
-serial number, unless it is 8 to 16 hex digits straight after `serial` or `serial number`; an address with its pairs
-joined by anything but `:` or `-`, or by nothing; a home network address; a Wi-Fi name; or the name of any device but a
-Hi-Link radar. The test also passes a secret of under eight characters. So a person still looks for all of these.
-
-The filter can take too much. A frame joined by `-` or `:` loses its first six bytes, and six numbers joined by `-`, such
-as `10-30-05-10-31-05`, go too. After a secret's name, `macaddr` or `serial` and an `=`, everything to the next space
-goes, so `serial=deadbeef,pan=12.5` loses the angle. The unfiltered log on the Pi still has it. The patterns have been
-tried on made-up lines, and the part that reads the Pi's number hasn't been run on a Pi yet.
-
-Before the commit, `git add --dry-run <run folder>` shows whether git takes every file of the run: on a new folder, a
-file it doesn't list is one git leaves out. Before the push, `Nagwag.Rules.Tests` is run whole with the run folder in
-place, since GitHub's check runs once the text is public.
+Open [what-never-goes-in.md](what-never-goes-in.md) before a log is copied off the Pi, and before a run's files are
+committed or pushed, and follow all of it. It holds what is never committed, the filter the logs are saved through,
+what no filter or test can see and a person still looks for, and the checks before the commit and the push.
 
 ### What the run proves
 
@@ -157,7 +160,7 @@ A bench run also updates the part's row in [the Eye's parts and their drivers](.
 
 The repository is public, and photos are committed to it. Louis, 2026-12-21, asked whether that suits: "who cares".
 So a still is published, which is why a stranger's face stays out. The visibility is still checked by hand
-([tests.md](../../rules/tests.md#what-is-still-checked-by-hand)).
+([tests-by-hand.md](../../rules/tests-by-hand.md)).
 
 ## Checks
 
@@ -181,4 +184,3 @@ For the Eye camera, pair the planned capture with its replay. Record whether a f
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)
 
 [n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md
-[n0018]: ../../../docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md

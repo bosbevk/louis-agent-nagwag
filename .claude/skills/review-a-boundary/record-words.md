@@ -14,7 +14,13 @@ Words with no code yet are ranked by what they would allow once built. For a swi
 it is meant for, who sets it, what missing and unreadable mean, what shows it is on, what a restart with it left on
 does, and which commit takes it out (record 0017's bench switch, whose draft said "on the bench" and had only a
 condition that is always true). When the claim is that no record changes, answer each record yes or no with its
-sentence, and name the condition in the design that keeps the answer true.
+sentence, read whole in the record and never from the pick's quotes, and name the condition in the design that keeps the
+answer true.
+
+For a switch, ask too what was changed while it was on, whether that is saved, and whether it is still used once the
+switch is off. For an exception to a rule about a kind of thing, list every thing of that kind in the records and plans,
+and name the ones it covers. Before words go to Louis, check that the plan he reads beside them already carries the picks
+they rest on.
 
 When a record neither allows nor forbids a thing, call it arguable, give the sentences on both sides and the exact
 words, and leave it to Louis.

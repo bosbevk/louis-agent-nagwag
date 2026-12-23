@@ -368,7 +368,8 @@ has a price, and that the launch profile sets the environment alone. `BenchCompo
 blank key counts as none, that it is looked for in the profile the settings choose, and that the health is read from the
 address the framework calls the Eye's tools at. `EyeHealthReaderTests` holds the opening line for each kind of answer:
 what is pretend, what isn't ok, what the Eye can't see, an answer that isn't a whole health, and one that carries free
-text with control characters.
+text with control characters. It also holds that a second reason beside the first is read, and that one it doesn't know
+makes the answer unread.
 
 `AskBeforeActingTests` holds that the three reads and the clock run and that anything else asks, whatever the Eye says of
 it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another state, an
@@ -520,9 +521,9 @@ longer wait the agent would read that, and no answer would be lost.
 
 Before there is an agent at all `LiveBench` asks that Eye how it is, and stops unless nothing real is behind it. Every
 part must be among those the Eye calls pretend, with two exceptions. The store of pictures is the service's own memory,
-the same on every Eye. And four parts have no driver yet, so no Eye calls them pretend: the motors' supply, the core's
-supply, the sonar and the microphones. Those pass only while the Eye says they aren't fitted or watched, or says nothing
-of them. That check is `PretendCheck`, and the typed lines below go through it too. Another Eye can take the address
+the same on every Eye. And four parts have no driver in the device service yet, so no Eye calls them pretend: the
+motors' supply, the core's supply, the sonar and the microphones. Those pass only while the Eye says they aren't fitted
+or watched, or says nothing of them. That check is `PretendCheck`, and the typed lines below go through it too. Another Eye can take the address
 later, such as one behind a tunnel you open while the eval runs. So `EvalPlayer` makes the same check again right before
 each yes, and one that isn't all pretend gets none: the run stops and says why.
 

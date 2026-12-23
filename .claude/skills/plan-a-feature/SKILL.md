@@ -56,11 +56,23 @@ date, Louis's in his words, and Louis reviews the plan before step 1.
 An unapproved draft another session wrote is added to and never rewritten. A parent's children table, a hardware
 part's long runs and adapter stub, where a decision's work goes, an architect's open points and evidence kept on
 Louis's machine, the step numbers a child already uses, and a long plan or Verification are in [parents.md](parents.md).
-When a pick lands in one draft of a family, sweep its sibling drafts for the same point. Each draft's header carries
-a one-line review ledger. A step's tests are listed in the plan or a committed picks file, never only in a scratchpad.
-When a child's plan is saved, search its unapproved sister plans for the numbers and states it changed, and fix them in
-the same go. Before a fold starts, name the owners' files and commits it takes. Just before you hand a plan back, list
-the picks again: a later pick goes into the next fold, unless it changes safety.
+Each draft's header carries a one-line review ledger. A step's tests are listed in the plan or a committed picks file,
+never only in a scratchpad. When a child's plan is saved, search its unapproved sister plans for the numbers and states
+it changed, and fix them in the same go. Before a fold starts, name the owners' files and commits it takes.
+
+## When a pick lands, and before you hand a plan back
+
+Fold a pick into the step it changes, not only under *Approved during the build* or *Your answers*, then follow it
+everywhere. Search the plan, its checks page, its family's drafts and every picture's JSON for the old rule's words, and
+mend or report each place. A changed rule's paste list names every sentence and picture that states the old one; a
+record's sentence beside it is read again word for word, and you say whether the new rule still does it. A pick that
+changes how a call ends reaches every sum that uses the call's time.
+
+Count again too. An added row (its cases counted), test or commit changes the step's size, which step is called the
+biggest and the number Louis approved: tell him in the same reply, and say how a step past about ten is shown. Count
+both halves of a cut step, recount to the next milestone when the order changes, and leave the other numbers as they are
+when a step goes. Before you hand back, list picks and reviews again, compare the page with planning's newest commit and
+name it. A later pick goes into the next fold, unless it changes safety.
 
 ## Research before you write it
 
@@ -77,7 +89,7 @@ Do this first, and write the plan from what you found. Each writer does it for i
   in [.claude/rules/](../../rules/) for each kind of file the work touches, then the framework's decisions Nagwag
   keeps by their links in [design-rules.md](../../rules/design-rules.md). Count the files each new or grown folder
   will hold against `csharp.md`'s six, which `FolderSizeTests` holds, listing them from the tree with `ls <folder>`,
-  never from memory. Count the rule tests' folders in `tests/Nagwag.Rules.Tests` too. Check the folder
+  never from memory. Count the test folders too, the rule tests' among them, and files not committed yet. Check the folder
   dependencies in `src/`, which `SiblingFoldersTests` holds, and the file counts at the end of each step, not only the
   last, most of all where a type lives only between two steps, since a cycle or a seventh file fails that step's
   commit. Count the code lines of each file the plan grows against its 200 (a test file 400), which `FileSizeTests`
@@ -104,32 +116,36 @@ Do this first, and write the plan from what you found. Each writer does it for i
 Find the work ID in [Nagwag issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) and the private nagwag/work history.
 Reuse the issue. Check parent plans for reserved numbers before taking the next N, NFX or NCL number. A one-step fix needs only its issue. Label new issues nagwag and the work kind. Add them to Project 1.
 The main session saves other plans as Markdown under nagwag/docs in bosbevk/louis-planning. Link issue and plan both ways.
-A plan that spans two parents goes in nagwag/docs under a plain name, linked from both parents.
 
 Its branch is off `main` and carries the plan's id, as `feature/N0.3-the-build-loop`. The names are in
 [`/ship-it`](../ship-it/SKILL.md).
 
-After Louis approves, set the plan to Approved before step 1. Set the board item and plan In Progress when work starts.
+After Louis approves, set the plan to Approved before step 1, and in that commit turn each question he answered, on the
+first page and in *Waiting for you*, into his answer. Set the board item and plan In Progress when work starts.
 
 ## What it holds
 
 The sections [docs.md](../../rules/docs.md) names, in this order.
 
-1. **Context.** Why now, and what Louis asked for, in his own words. Under it, *What was looked up*, with each
-   source, and *Not confirmed*, with the step that will confirm each.
+1. **Context.** Why now, and what Louis asked for, in his own words, and one line on the branch it starts from and what
+   must be merged first. Under it, *What was looked up*, with each source, and *Not confirmed*, with the step that will
+   confirm each.
 2. **Design.** What changes and why, with its pictures, its namespace map and what is reused. Read
    [design-section.md](design-section.md) before you write or review it.
 3. **Steps.** One commit each, with its test, written first and seen failing; a device tool's pretend twin's test
    before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A step with
    more than about ten test rows is split, or says why not. When a pick adds test rows to a step, count them again;
-   past about ten, the step's owner says again why it isn't split. A review stop after each. Under them, *Which model does
-   which work*: each kind of work, its model and effort, and why.
+   past about ten, the step's owner says again why it isn't split. A review stop after each. Each step has a *Docs*
+   line, even one that says none, and names members and sentences, never line numbers or "seven become eight". A count
+   is said once, beside its list. Under them, *Which model does which work*: each kind of work, its model and effort, and
+   why.
 4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
    **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.
 5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md).
-6. **Waiting for you.** What must be settled before step 1, or "Nothing waits". An
+6. **Waiting for you.** What must be settled before step 1, or "Nothing waits". Each question says, in the same place,
+   what a no means. A bench plan's first page and this section stand alone, every case on the verification page. An
    architect's open point is not his, and goes in its own *Open points for an architect* ([parents.md](parents.md)).
-7. **Your answers.** Each pick made while the plan was drafted, with its date: Louis's in his words, and each owner's
+7. **Your answers.** Each pick made while the plan was drafted, with date and time: Louis's in his words, each owner's
    pick taken under his standing rule.
 8. **Approved during the build.** Empty at first.
 9. **Sources.** Every page and file read, with the day it was read, and a line for evidence kept on Louis's machine.

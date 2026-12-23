@@ -1,14 +1,14 @@
-namespace Nagwag.Devices.Drivers.Presence.HeatSensor;
+namespace Nagwag.Devices.Drivers.Faults;
 
 /// <summary>
-/// Counts the heat sensor's faults inside a window of time, and says when enough of them fall inside it to lock the
-/// sensor out. It keeps them in memory only, so a restart forgets them.
+/// Counts a part's faults inside a window of time, and says when enough of them fall inside it to lock the part out.
+/// It keeps them in memory only, so a restart forgets them.
 /// </summary>
 internal sealed class FaultWindow(TimeSpan window, int toLatch, TimeProvider time)
 {
     private readonly Queue<long> _faults = new();
 
-    /// <summary>Whether enough faults fall inside the window to lock the sensor out.</summary>
+    /// <summary>Whether enough faults fall inside the window to lock the part out.</summary>
     public bool IsFull => _faults.Count >= toLatch;
 
     /// <summary>Counts a fault that started at this timestamp, forgetting those the window has left behind.</summary>
