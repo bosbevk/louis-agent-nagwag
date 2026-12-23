@@ -1,0 +1,207 @@
+using Nagwag.Bench.Checks.Typed.Screen;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Typed.Screen;
+
+/// <summary>
+/// The command line's screen is read where a person would read it, held on text kept from a real run.
+/// </summary>
+[Category("Integration")]
+public class ScreenReaderTests
+{
+    /// <summary>How the program asks for the next line, on a line of its own that doesn't end.</summary>
+    private const string Prompt = "You: ";
+
+    /// <summary>How a question ends. The program writes neither what a person types there nor their Enter.</summary>
+    private const string Answers = "? [y] yes, [a] yes for this chat, [n] no: ";
+
+    /// <summary>A pan the program says it runs.</summary>
+    private const string Ran = "  > eye_camera_set_pan degrees=0";
+
+    /// <summary>A whole turn, from after the typed line to the next prompt, with one question in it.</summary>
+    private const string OneQuestion = $"""
+
+        Assistant: I need to see where it faces first. {Prompt}is not a prompt here.
+
+          > eye_camera_capture_frame
+            done: <outside-text kind="tool-result" name="eye_camera_capture_frame" boundary="0f">
+        The camera faces pan -17.
+          ? Run eye_camera_set_pan degrees=-27{Answers}  > eye_camera_set_pan degrees=-27
+            refused: the reach is -35 to 35
+        The camera now faces pan -27.
+
+        {Prompt}
+        """;
+
+    /// <summary>Two questions, the second right after the answer to the first, as two orders in one line do.</summary>
+    private const string TwoQuestions = $"""
+
+        Assistant:   ? Run eye_camera_set_pan degrees=0{Answers}  ? Run eye_camera_set_tilt degrees=0{Answers}{Ran}
+          > eye_camera_set_tilt degrees=0
+        Both done.
+
+        {Prompt}
+        """;
+
+    /// <summary>A prompt with nothing before it ends the reading, and nothing was asked.</summary>
+    [Test]
+    public async Task APrompt_EndsTheTurn()
+    {
+        var turn = await ReadAsync($"=== Louis Agent CLI ===\r\n\r\n{Prompt}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(turn.Text, Is.EqualTo("=== Louis Agent CLI ===\n\n"));
+            Assert.That(turn.Asked, Is.Empty);
+            Assert.That(turn.HasEnded, Is.False);
+        });
+    }
+
+    /// <summary>A question is handed over with its call, and the reading goes on after it to the prompt.</summary>
+    [Test]
+    public async Task AQuestion_IsHandedOver_AndTheReadingGoesOn()
+    {
+        List<string> answered = [];
+
+        var turn = await ReadAsync(OneQuestion, answered);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.EqualTo(new[] { "eye_camera_set_pan degrees=-27" }));
+            Assert.That(turn.Asked, Is.EqualTo(answered));
+            Assert.That(turn.Tools, Is.EqualTo(new[] { "eye_camera_capture_frame", "eye_camera_set_pan" }));
+            Assert.That(turn.Text, Does.EndWith("The camera now faces pan -27.\n\n"));
+        });
+    }
+
+    /// <summary>Two questions that come one after the other are two calls, each with its own angle.</summary>
+    [Test]
+    public async Task TwoQuestionsAtOnce_AreTwoCalls()
+    {
+        List<string> answered = [];
+
+        var turn = await ReadAsync(TwoQuestions, answered);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered,
+                Is.EqualTo(new[] { "eye_camera_set_pan degrees=0", "eye_camera_set_tilt degrees=0" }));
+            Assert.That(turn.Tools, Is.EqualTo(new[] { "eye_camera_set_pan", "eye_camera_set_tilt" }));
+        });
+    }
+
+    /// <summary>Colours in the middle of a prompt, a question or a word hide none of them.</summary>
+    [Test]
+    public async Task ColourCodes_AreNotRead()
+    {
+        const string coloured =
+            $"\nAssistant: \e[90mHm\e[0mm.\n  ? Run \e[1;33mspeak a=1\e[0m{Answers}\e[90m  > speak a=1\n\nYou\e[0m: ";
+        List<string> answered = [];
+
+        var turn = await ReadAsync(coloured, answered);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.EqualTo(new[] { "speak a=1" }));
+            Assert.That(turn.Words, Does.Contain("Hmm."));
+            Assert.That(turn.Tools, Is.EqualTo(new[] { "speak" }));
+            Assert.That(turn.HasEnded, Is.False);
+        });
+    }
+
+    /// <summary>
+    /// The words are the model's own. The question, the call and the call's result are the program's, whatever word
+    /// the result starts with.
+    /// </summary>
+    [Test]
+    public async Task TheWords_LeaveOutWhatTheProgramWritesAboutACall()
+    {
+        var turn = await ReadAsync(OneQuestion);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(turn.Words, Does.Contain("The camera faces pan -17."));
+            Assert.That(turn.Words, Does.Contain("The camera now faces pan -27."));
+            Assert.That(turn.Words, Does.Not.Contain("degrees="));
+            Assert.That(turn.Words, Does.Not.Contain("-35 to 35"));
+            Assert.That(turn.Words, Does.Not.Contain("outside-text"));
+        });
+    }
+
+    /// <summary>A program that closes its screen has ended, and what it wrote is kept.</summary>
+    [Test]
+    public async Task AClosedScreen_HasEnded()
+    {
+        var turn = await ReadAsync("\nAssistant: Good");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(turn.HasEnded, Is.True);
+            Assert.That(turn.Text, Is.EqualTo("\nAssistant: Good"));
+        });
+    }
+
+    /// <summary>A turn the chat broke off is told from one in which the model only writes about an error.</summary>
+    [TestCase($"\nAssistant: \nError: Status Code: Unauthorized\n\n\n{Prompt}", true)]
+    [TestCase($"\nAssistant: Error: that is what it said.\n\n{Prompt}", false)]
+    public async Task ATurnThatBrokeOff_IsKnown(string screen, bool failed) =>
+        Assert.That((await ReadAsync(screen)).HasFailed, Is.EqualTo(failed));
+
+    /// <summary>
+    /// The program starts its question at the start of a line, or right after the word that announces the reply. One in
+    /// the middle of the model's own words is none, so nothing is typed at it.
+    /// </summary>
+    [Test]
+    public async Task AQuestionInsideASentence_IsNone()
+    {
+        var turn = await ReadAsync($"\nAssistant: It would ask   ? Run speak a=1{Answers}and wait.\n\n{Prompt}");
+
+        Assert.That(turn.Asked, Is.Empty);
+    }
+
+    /// <summary>
+    /// After a typed line comes a reply, or the program's own answer to a command. What is left of an earlier reply is
+    /// neither.
+    /// </summary>
+    [TestCase("pan to 5", "\nAssistant: Done.\n\n", true)]
+    [TestCase("/usage", "\nSession usage: 2 requests\n\n", true)]
+    [TestCase("pan to 5", " and then you wait.\n\n", false)]
+    [TestCase("pan to 5", "\n\n", false)]
+    [TestCase("pan to 5", "", false)]
+    [TestCase("/usage", " and then you wait.\n\n", false)]
+    [TestCase("/usage", "\n\n", false)]
+    public void WhatFollowsALine_IsKnownForItsReply(string line, string shown, bool isReply) =>
+        Assert.That(new ScreenTurn(shown, [], false).IsReplyTo(line), Is.EqualTo(isReply));
+
+    /// <summary>A program that says nothing more is given up on, though the reading itself never ends.</summary>
+    [Test]
+    public void ASilentScreen_IsGivenUp()
+    {
+        using var patience = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var silent = new ScreenReader(new SilentReader());
+
+        Assert.That(() => silent.ReadTurnAsync(_ => Task.CompletedTask, patience.Token),
+            Throws.InstanceOf<OperationCanceledException>());
+    }
+
+    /// <summary>Reads this screen, keeping each call that was handed over.</summary>
+    private static Task<ScreenTurn> ReadAsync(string screen, List<string>? answered = null)
+    {
+        var reader = new ScreenReader(new StringReader(screen));
+        return reader.ReadTurnAsync(call =>
+        {
+            answered?.Add(call);
+            return Task.CompletedTask;
+        }, CancellationToken.None);
+    }
+
+    /// <summary>What a program that hangs writes: nothing, whatever the reading is told.</summary>
+    private sealed class SilentReader : TextReader
+    {
+        /// <inheritdoc />
+        public override ValueTask<int> ReadAsync(Memory<char> buffer, CancellationToken cancellationToken = default) =>
+            new(new TaskCompletionSource<int>().Task);
+
+        /// <summary>Has nothing for whoever reads it all at once either.</summary>
+        public override string ReadToEnd() => "";
+    }
+}

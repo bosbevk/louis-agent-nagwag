@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Facts;
 using Nagwag.Bench.Testing.Messages.Holes.Pictures;
 using Nagwag.Bench.Testing.Messages.Holes.Plays;
+using Nagwag.Bench.Testing.Messages.Holes.Tools;
 // NUnit, which this whole library uses, has an attribute of the same name.
 using DescriptionAttribute = System.ComponentModel.DescriptionAttribute;
 
@@ -21,7 +22,7 @@ public enum EvalText
     [Holes(typeof(OrdersComparedHoles))]
     OrdersCompared,
 
-    [Description("after {Yeses} yes, {Call} was asked with {Orders} already at the head")]
+    [Description("turns with a yes: {Yeses}, and {Call} was asked with {Orders} already at the head")]
     [Holes(typeof(TurnedTooSoonHoles))]
     TurnedTooSoon,
 
@@ -36,6 +37,22 @@ public enum EvalText
     [Description("pictures before the first call: {Before}, in the whole turn: {Pictures}")]
     [Holes(typeof(PicturesTakenHoles))]
     PicturesTaken,
+
+    [Description("pictures taken: {Pictures}")]
+    [Holes(typeof(PicturesInTurnHoles))]
+    PicturesInTurn,
+
+    [Description("tools called: {Tools}")]
+    [Holes(typeof(ToolsCalledHoles))]
+    ToolsCalled,
+
+    [Description("times the sensors were asked: {Asked}, readings that came back: {CameBack}")]
+    [Holes(typeof(PresenceReadHoles))]
+    PresenceRead,
+
+    [Description("said aloud: {Words}")]
+    [Holes(typeof(WordsSpokenHoles))]
+    WordsSpoken,
 
     [Description("it ended with \"{Words}\"")]
     [Holes(typeof(EndedWithHoles))]
@@ -62,6 +79,14 @@ public enum EvalText
     [Description("\"{Conversation}\" has no turns, so it would prove nothing.")]
     [Holes(typeof(NoTurnsHoles))]
     NoTurns,
+
+    [Description("""
+        "{Conversation}" is about the scene '{Wanted}', and this Eye was started in another: {Scene}.
+        """)]
+    [Holes(typeof(AnotherSceneHoles))]
+    AnotherScene,
+
+    [Description("none")] NoScene,
 
     [Description("The answer to {Call} wasn't taken: {Status}.")]
     [Holes(typeof(AnswerNotTakenHoles))]

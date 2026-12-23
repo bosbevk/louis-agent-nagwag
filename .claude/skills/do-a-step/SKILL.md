@@ -140,32 +140,16 @@ as it is, with its tests unchanged and green, then add new behaviour with its ow
 
 ## Which tests to run while you build
 
-Louis, 2026-11-07: "We should only run the tests of the code we touched, and when done at the end run a full
-suite".
-
-- **The projects the step touches.** That is the step's own test project, and the project that tests anything it changed.
-- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
-  `FolderSizeTests` hold `csharp.md`'s sizes, `SolutionListsEveryProjectTests` that `Nagwag.slnx` lists exactly the
-  projects of `src/` and `tests/`, and `ProjectNameTests` that a project is named for its namespace, starting
-  `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages; no test sees Louis's yes
-  for a new line, so a review finds it in the plan
-  ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)).
-- **Every project that reads a shared file.** What you touch is every project that reads the file, not the folder
-  the file is in. The device contract is read by the pretend devices, the device service and the agent's pack.
-  Search for who reads a file before you change it, and run their tests.
-- **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
-  must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
+Before you run a build or a test, read [building.md](building.md): which tests a step runs, what to do on a PC short of
+memory or while builds are paused, and how a scratch path is written.
 
 ## Who builds it
 
 The software engineer builds a step's code, never the session that talks to Louis. A builder hands back unbuilt a
 brief whose text names no model and no effort. It hands back the files it changed, the test failing and then passing,
 the tests it ran, and anything it stopped on. If you are the session, read [briefing.md](briefing.md) before you brief
-a builder, and again before you check what it hands back.
-
-## Then
-
-Finish the step with [`/finish-a-step`](../finish-a-step/SKILL.md).
+a builder, and again before you check what it hands back. Then finish the step with
+[`/finish-a-step`](../finish-a-step/SKILL.md).
 
 ## An example
 

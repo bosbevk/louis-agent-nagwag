@@ -1,5 +1,4 @@
 using LouisAgent.Abstractions.Messages;
-using LouisAgent.Core.Agent;
 using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Hosting.Builder;
 using LouisAgent.Core.Llm.Providers;
@@ -7,16 +6,14 @@ using LouisAgent.Core.Logging;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
-using Nagwag.Bench.Checks.Evals.Stops;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
+using Nagwag.Bench.Checks.Pretend;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
-using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Testing;
+using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Eye;
-using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Contract.Health.Reporting;
 
 namespace Nagwag.Bench.Checks.Evals;
 
@@ -34,12 +31,6 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
 
     /// <summary>The setting that says where the prices are.</summary>
     private const string PricesFile = "Agent:PricesFile";
-
-    /// <summary>
-    /// The parts no Eye calls pretend, since no driver, real or pretend, answers for them yet.
-    /// </summary>
-    private static readonly DevicePart[] NoDriverYet =
-        [DevicePart.ServoSupply, DevicePart.CoreSupply, DevicePart.Sonar, DevicePart.Microphones];
 
     /// <summary>
     /// The folder a run is kept in, with its logs: the evals' own, in the command line's logs folder.
@@ -82,15 +73,15 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
     }
 
     /// <summary>
-    /// Makes the agent, hands it over with its host's context, and lets it go again. It throws when what answers at the
-    /// Eye's address isn't all pretend, when the agent can't use its tools, and when this stop comes before the end.
+    /// Makes the agent, hands over a player to talk to it with its host's context, and lets it go again. It throws when
+    /// what answers at the Eye's address isn't all pretend, at the start or when the player is about to say yes, when
+    /// the agent can't use its tools, and when this stop comes before the end.
     /// </summary>
-    public async Task RunAsync(PretendEye eye, Func<AgentEngine, AgentHostContext, CancellationToken, Task> run,
+    public async Task RunAsync(PretendEye eye, Func<EvalPlayer, AgentHostContext, CancellationToken, Task> run,
         CancellationToken stopping = default)
     {
         // Before there is an agent at all, so nothing real can be ordered by one.
-        var health = (await EyeHealthReader.ReadAsync(eye.Address)).Health;
-        if (health is null || !IsAllPretend(health)) throw new NotPretendException(eye.Address);
+        await PretendCheck.RequireAsync(eye.Address);
 
         // No agent is made for a run that was stopped while its Eye started.
         stopping.ThrowIfCancellationRequested();
@@ -102,7 +93,10 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
             await Build(workspace, eye).RunAgentAsync(async (context, hostStopping) =>
             {
                 using var ending = CancellationTokenSource.CreateLinkedTokenSource(stopping, hostStopping);
-                await run(context.Engines.GetOrCreate(BenchComposition.Toolsets), context, ending.Token);
+                var engine = context.Engines.GetOrCreate(BenchComposition.Toolsets);
+                // Another Eye can take the address after the check above, so the player asks again before each yes.
+                var player = new EvalPlayer(engine, eye, () => PretendCheck.RequireAsync(eye.Address));
+                await run(player, context, ending.Token);
                 ended = true;
             });
         }
@@ -119,7 +113,8 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
 
     /// <summary>
     /// The host, on a person's own settings but for these: an empty folder to work in, the evals' own logs, what the
-    /// spending limit and the cost in rand need, and the address of this Eye in place of any other.
+    /// spending limit and the cost in rand need, the address of this Eye in place of any other, and short waits for one
+    /// that never answers a turn.
     /// </summary>
     private IHost Build(string workspace, PretendEye eye)
     {
@@ -135,6 +130,8 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
                 eye.Address.ToString()
         };
         builder.Configuration.AddInMemoryCollection(forARun);
+        // Any other Eye is waited for as long as the terminal waits, so what is measured is what a person gets.
+        if (eye.Scene == EyeScene.AnswerLost) builder.Configuration.AddInMemoryCollection(ShortWaits.Settings);
 
         builder.AddLouisAgent(agent =>
         {
@@ -147,23 +144,4 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
     /// <summary>The path this setting holds, seen from the command line's own folder, and this beneath it.</summary>
     private static string PathFrom(IConfiguration settings, string name, string beneath = "") =>
         Path.GetFullPath(Path.Combine(settings[name] ?? "", beneath), BenchProgram.Folder);
-
-    /// <summary>
-    /// Whether nothing real is behind this Eye. It must say of every part it could have that it is pretend, or of one
-    /// with no driver yet that nobody watches it; a part the device gains later counts as real until it says so too.
-    /// </summary>
-    private static bool IsAllPretend(HealthReply health) => Enum.GetValues<DevicePart>().All(part => part switch
-    {
-        _ when health.PretendParts.Contains(part) => true,
-        // The service's own memory for its pictures, the same on every Eye, with no hardware behind it.
-        DevicePart.FrameStore => true,
-        _ => NoDriverYet.Contains(part) && !IsAnswered(health, part)
-    });
-
-    /// <summary>
-    /// Whether something answers for this part, well or badly. Of one with nothing behind it an Eye says that it isn't
-    /// fitted or watched, or it says nothing.
-    /// </summary>
-    private static bool IsAnswered(HealthReply health, DevicePart part) => health.Parts.Any(known =>
-        known.Part == part && known.Condition is not (PartCondition.NotFitted or PartCondition.NotMonitored));
 }

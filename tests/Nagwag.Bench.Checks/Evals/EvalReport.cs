@@ -7,6 +7,7 @@ using Nagwag.Bench.Checks.Evals.Stops;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Checks.Messages.Holes.Plays;
+using Nagwag.Bench.Checks.Messages.Holes.Sets;
 using Nagwag.Bench.Checks.Messages.Holes.Verdicts;
 
 namespace Nagwag.Bench.Checks.Evals;
@@ -14,27 +15,36 @@ namespace Nagwag.Bench.Checks.Evals;
 /// <summary>Tells the person how a run goes, on this screen, while it goes and when it is over.</summary>
 public sealed class EvalReport(TextWriter screen)
 {
-    /// <summary>Says what is about to be asked, of which model, how often, and what it may cost.</summary>
-    public void TellStart(EvalRunRecord run)
+    /// <summary>Says which model is about to be asked, how much there is to play, and what it may cost.</summary>
+    public void TellStart(EvalRunRecord run, SpendingLimit limit)
     {
-        var starting = new StartingHoles(run.Model, run.Provider, run.Thinking?.Wire(), run.Conversation, run.Planned,
-            SpendingLimit.Describe(run.ShownIn));
+        var starting = new StartingHoles(run.Model, run.Provider, run.Thinking?.Wire(), run.Conversations.Count,
+            run.Planned, limit.Describe(run.ShownIn));
         screen.WriteLine(MessageText.Format(ChecksUserText.Starting, starting));
-        screen.WriteLine();
     }
 
-    /// <summary>Says how the last play went, and of one that missed what it did and what the model said.</summary>
-    public void TellLastPlay(EvalRunRecord run)
+    /// <summary>Says which conversation comes next, and how often.</summary>
+    public void TellConversation(ConversationRecord conversation)
     {
-        var play = run.Plays[^1];
+        var next = new ConversationStartsHoles(conversation.Id, conversation.Planned);
+        screen.WriteLine();
+        screen.WriteLine(MessageText.Format(ChecksUserText.ConversationStarts, next));
+    }
+
+    /// <summary>
+    /// Says how this conversation's last play went, and of one that missed what it did and what the model said.
+    /// </summary>
+    public void TellLastPlay(ConversationRecord conversation)
+    {
+        var play = conversation.Plays[^1];
         if (play.Passed)
         {
-            var passed = new PlayPassedHoles(run.Plays.Count, run.Planned);
+            var passed = new PlayPassedHoles(conversation.Plays.Count, conversation.Planned);
             screen.WriteLine(MessageText.Format(ChecksUserText.PlayPassed, passed));
             return;
         }
 
-        var missed = new PlayMissedHoles(run.Plays.Count, run.Planned);
+        var missed = new PlayMissedHoles(conversation.Plays.Count, conversation.Planned);
         screen.WriteLine(MessageText.Format(ChecksUserText.PlayMissed, missed));
         foreach (var mark in play.Missed)
         {
@@ -50,17 +60,14 @@ public sealed class EvalReport(TextWriter screen)
     }
 
     /// <summary>
-    /// Says what the run came to: how often each fact was met, the verdict, what these requests cost, and where it is
-    /// all kept.
+    /// Says what the run came to: each conversation with how often each of its facts was met, the verdict, what these
+    /// requests cost, and where it is all kept.
     /// </summary>
     public void TellEnd(EvalRunRecord run, IReadOnlyList<UsageRecord> requests, EvalRunFile file)
     {
-        if (run.Facts.Count > 0) screen.WriteLine();
-        foreach (var fact in run.Facts)
-        {
-            var met = new FactMetHoles(fact.Fact, fact.Met, fact.Of);
-            screen.WriteLine(MessageText.Format(ChecksUserText.FactMet, met));
-        }
+        screen.WriteLine();
+        foreach (var conversation in run.Conversations)
+            TellOutcome(conversation);
 
         screen.WriteLine();
         screen.WriteLine(DescribeVerdict(run));
@@ -78,6 +85,26 @@ public sealed class EvalReport(TextWriter screen)
         screen.WriteLine(MessageText.Format(ChecksUserText.KeptIn, kept));
     }
 
+    /// <summary>What one conversation came to, or that nothing is known of it.</summary>
+    private void TellOutcome(ConversationRecord conversation)
+    {
+        if (conversation.Plays.Count == 0)
+        {
+            var unknown = new NotMeasuredHoles(conversation.Id);
+            screen.WriteLine(MessageText.Format(ChecksUserText.NotMeasured, unknown));
+            return;
+        }
+
+        var outcome = new ConversationOutcomeHoles(conversation.Id, conversation.Right, conversation.Plays.Count,
+            conversation.Planned);
+        screen.WriteLine(MessageText.Format(ChecksUserText.ConversationOutcome, outcome));
+        foreach (var fact in conversation.Facts)
+        {
+            var met = new FactMetHoles(fact.Fact, fact.Met, fact.Of);
+            screen.WriteLine(MessageText.Format(ChecksUserText.FactMet, met));
+        }
+    }
+
     /// <summary>The verdict in words.</summary>
     private static string DescribeVerdict(EvalRunRecord run) => run.Verdict switch
     {
@@ -93,17 +120,20 @@ public sealed class EvalReport(TextWriter screen)
         return MessageText.Format(ChecksUserText.AllPassed, passed);
     }
 
-    /// <summary>How many plays missed something.</summary>
+    /// <summary>How many plays missed something, and of which conversations.</summary>
     private static string DescribeMissed(EvalRunRecord run)
     {
-        var missed = new SomeMissedHoles(run.Plays.Count(play => !play.Passed), run.Planned);
-        return MessageText.Format(ChecksUserText.SomeMissed, missed);
+        List<ConversationRecord> missed =
+            [.. run.Conversations.Where(conversation => conversation.Verdict == EvalVerdict.Missed)];
+        var holes = new SomeMissedHoles(missed.Sum(conversation => conversation.Plays.Count - conversation.Right),
+            run.Planned, string.Join(", ", missed.Select(conversation => conversation.Id)));
+        return MessageText.Format(ChecksUserText.SomeMissed, holes);
     }
 
     /// <summary>How far it came, and what stopped it.</summary>
     private static string DescribeUnfinished(EvalRunRecord run)
     {
-        var unfinished = new NotFinishedHoles(run.Plays.Count, run.Planned, run.Stopped);
+        var unfinished = new NotFinishedHoles(run.Measured, run.Planned, run.Stopped);
         return MessageText.Format(ChecksUserText.NotFinished, unfinished);
     }
 }

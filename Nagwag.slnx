@@ -69,6 +69,7 @@
   </Folder>
   <Folder Name="/.claude/skills/do-a-step/">
     <File Path=".claude/skills/do-a-step/briefing.md" />
+    <File Path=".claude/skills/do-a-step/building.md" />
     <File Path=".claude/skills/do-a-step/SKILL.md" />
     <File Path=".claude/skills/do-a-step/tests.md" />
   </Folder>

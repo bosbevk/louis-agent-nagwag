@@ -1,4 +1,3 @@
-using LouisAgent.Core.Mcp;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
@@ -20,16 +19,6 @@ public class BenchOrdersTests
     /// <summary>The longest text the Eye takes, whose last words stand nowhere else in it.</summary>
     private static readonly string LongestText =
         $"{string.Concat(Enumerable.Repeat("Wait here, please. ", 10))}Thank you.";
-
-    /// <summary>
-    /// The bench's own waits, cut short, so a test can outwait an answer. The call's stays the longer, as the framework
-    /// wants it.
-    /// </summary>
-    private static readonly Dictionary<string, string?> ShortWaits = new()
-    {
-        [$"{McpServerLimits.Section}:{nameof(McpServerLimits.ConnectTimeout)}"] = "00:00:01",
-        [$"{McpServerLimits.Section}:{nameof(McpServerLimits.CallTimeout)}"] = "00:00:02"
-    };
 
     /// <summary>
     /// A pan waits for his yes and then reaches the head once, with that angle and the tilt it had. The answer gives
@@ -167,11 +156,9 @@ public class BenchOrdersTests
     [Test]
     public async Task WhenTheAnswerIsLost_TheOrderIsNotSentAgain()
     {
-        await using var eye = await PretendEye.StartAsync();
-        await eye.NoticeSomeoneAsync();
-        eye.Camera.KeepsTurnsUnanswered = true;
+        await using var eye = await PretendEye.StartAsync(EyeScene.AnswerLost);
 
-        await BenchChat.RunAsync(ShortWaits, async chat =>
+        await BenchChat.RunAsync(ShortWaits.Settings, async chat =>
         {
             var ordered = await chat.CallInTurnAsync(EyeCall.Pan(10), EyeCall.Pan(10));
             AssertAsked(ordered, "eye_camera_set_pan({\"degrees\":10})");

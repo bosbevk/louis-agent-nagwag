@@ -2,7 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Stops;
 
-namespace Nagwag.Bench.Checks.Evals.Stops;
+namespace Nagwag.Bench.Checks.Pretend;
 
 /// <summary>
 /// What answers at the Eye's address doesn't say that every part of it is pretend, so it gets no order.

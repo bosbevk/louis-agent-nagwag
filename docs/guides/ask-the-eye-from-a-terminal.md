@@ -231,28 +231,39 @@ Remove-Item Env:Agent__LogContent
 ## Check how often it gets an order right
 
 One try says little, since a model answers differently each time. An eval plays the same conversation several times and
-counts how often it went right. There is one today. A pretend Eye faces pan -17, you "type" `move 9 degrees left`, and
-the model should order pan -26. It asks the real model, so each run costs a little money.
+counts how often it went right. There are twenty conversations, 220 plays in all, such as `move 9 degrees left` with a
+pretend Eye facing pan -17, where the model should order pan -26. In most of them the Eye has just noticed someone, and
+some have it in another scene: nobody there, its radar broken, or a turn whose answer gets lost. It asks the real model,
+so each run costs a little money.
 
 First keep your key and the Eye's hash, as above, since the eval uses both. Close any pretend Eye and any tunnel to the
-Pi, because the eval starts its own Eye on port 5100. Then, at the repository's root:
+Pi, because the eval starts its own Eye on port 5100. Then, at the repository's root, build once:
 
 ```powershell
-dotnet run --project tests/Nagwag.Bench.Checks -- evals
+dotnet build tests/Nagwag.Bench.Checks -nodeReuse:false
 ```
 
-It plays the order ten times, each in a new chat with a new pretend Eye, and takes about a minute. It answers for you,
-with a yes to a pan of -26 and a no to anything else. It stops by itself once it has spent 2 US cents, give or take the
-one request that takes it there.
+Then play one conversation by its id, or all of them:
 
-Each play is marked on five facts: the right call was put to you, the head got the right order, nothing moved before
-your yes, one picture was taken first, and the turn ended with words and no error. At the end it says one of three
-things:
+```powershell
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- evals move-9-degrees-left
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- evals all
+```
+
+With `evals` alone nothing is played or paid. You get the commands, what each may spend, and every id.
+
+A conversation is played ten times, and two of them twenty, each time in a new chat with a new pretend Eye. It answers
+for you, with a yes to the very call the conversation expects next and a no to anything else. A run of one conversation
+may spend 2 US cents at most, and a run of them all 10 cents together, give or take the one request that takes it there.
+
+Each play is marked on what was done, never on what the model claimed: the calls put to you, what the head got, that
+nothing moved before your yes, that the turn ended well, and any fact of the conversation's own, such as a picture taken
+first. At the end it says one of three things:
 
 | It says | What it means |
 |---|---|
-| `Passed` | Every fact was met in all ten plays |
-| `Not passed` | All ten were played, and at least one missed a fact |
+| `Passed` | Every play of every conversation met every fact |
+| `Not passed` | All were played, and at least one missed a fact |
 | `Not finished` | Something stopped it early, such as your Ctrl+C, the spending limit or a model it couldn't reach. It is no pass and no fail |
 
 You can stop a run at any moment with Ctrl+C. Nothing more is asked, and it still tells you how often each fact was
@@ -266,8 +277,35 @@ many did, and that it cost at least the amount shown.
 
 The whole run, with the model's own words, is kept as a file in `logs/evals/`, named for when it started, in UTC.
 
-The first run, on 23 December 2026 with Claude Haiku 5.5, met every fact in 10 of 10 plays and cost R0.06. That is one
-order, ten times, on a pretend Eye. It says nothing about other orders, a longer chat or the Eye on the bench.
+The first run of `move-9-degrees-left`, on 23 December 2026 with Claude Haiku 5.5, met every fact in 10 of 10 plays and
+cost R0.06. The same day `evals all` met every fact in 220 of 220 plays of the twenty conversations, in 480 requests,
+for $0.051, which was R0.92. Every Eye in them was pretend, so neither run says anything about the Eye on the bench, or
+about orders that aren't among those twenty.
+
+## Type 25 lines into the real program
+
+The eval talks to the agent and never starts the program you type into. A second command does. It types 25 lines into
+the real command line, once each, in one chat with the real model, and checks what came of every one. It needs your key
+and the Eye's hash, and port 5100 free. At the repository's root:
+
+```powershell
+dotnet build tests/Nagwag.Bench.Checks -nodeReuse:false
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- typed
+```
+
+A run costs about R0.12. The run of 23 December 2026, with Claude Haiku 5.5, got all 25 lines right and cost that. Each
+line was typed once, on a pretend Eye. A run has no spending limit of its own. What bounds it is the 25 lines and two
+minutes for each: a line that takes longer ends the run, and so does your Ctrl+C. It only runs on a pretend Eye, which
+it starts itself. It checks the Eye before the command line is started, and a second time once the chat is open, before
+anything is typed.
+
+The run also stops, and types nothing more, when an answer went to another question than its own. That can happen when
+the model writes words that look like a question or like the prompt. If the command line the run started won't end, the
+run names it by its process id, so you can end it yourself.
+
+A line that goes wrong is shown with what was wrong, and the run goes on.
+[The lines typed into the real program](../projects/Nagwag.Bench.Cli.md#the-lines-typed-into-the-real-program) says how
+each line is judged.
 
 ## The Eye on the bench
 
@@ -314,8 +352,8 @@ the tunnel the same way. The held Eye stops by itself after ten minutes.
 ## Not tried by hand yet
 
 Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
-Claude Haiku 5.5, has also been asked, with the pretend Eyes. Only `move 9 degrees left` has been asked ten times, by
-the eval above. Other lines were asked once each, so how often those go wrong isn't known.
+Claude Haiku 5.5, has also been asked, with the pretend Eyes. The eval's twenty conversations have each been played ten
+or twenty times, and the 25 typed lines once each. Once says little, so how often a typed line goes wrong isn't known.
 
 Some things are still untried. Nobody has pressed Ctrl+C at a question in a real terminal, so it may wait for Enter
 before it says it stopped. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops
