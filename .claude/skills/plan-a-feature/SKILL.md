@@ -55,7 +55,7 @@ date, Louis's in his words, and Louis reviews the plan before step 1.
 
 An unapproved draft another session wrote is added to and never rewritten. A parent's children table, a hardware
 part's long runs and adapter stub, where a decision's work goes, an architect's open points and evidence kept on
-Louis's machine, the step numbers a child already uses, and a long plan or Verification are in [parents.md](parents.md).
+Louis's machine, a cut plan's page and step numbers, and a long plan or Verification are in [parents.md](parents.md).
 Each draft's header carries a one-line review ledger. A step's tests are listed in the plan or a committed picks file,
 never only in a scratchpad. When a child's plan is saved, search its unapproved sister plans for the numbers and states
 it changed, and fix them in the same go. Before a fold starts, name the owners' files and commits it takes.

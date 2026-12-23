@@ -43,8 +43,10 @@ In the order you meet the questions, from what the case does to how it is judged
 - A case that sends two parts to the same place can't show that their wires are crossed. Move one alone, or give two
   parts of one kind different inputs, and say which reading would swap.
 - To prove a lost part is noticed, first look in its maker's schematic for a supply or enable line the system already
-  switches. Unplug only with the power off, never with it on. Name the safe way first, with the electronics
+  switches. Unplug a part only with the power off, never with it on. Name the safe way first, with the electronics
   engineer's yes.
+- Before you pull the device's own plug on purpose, make data that stands in for real data, or claim that something
+  private is never on a card, read [plugs-stand-ins-and-private-data.md](plugs-stand-ins-and-private-data.md).
 - Before you call a real fault untestable, look for a setting in the maker's own software that makes the same failure.
 - For each line we drive, write down the shortest high and the shortest low the part behind it needs.
 - For a force on a lever, write down the distance from the shaft to where it pulls, not the part's length. A test that
@@ -57,6 +59,10 @@ In the order you meet the questions, from what the case does to how it is judged
   "No fault in the log" counts only after the moment the line would have been written.
 - Give each powered case its own time with the power in, worked out from its waits. When a test's time is shortened,
   rework every mark that counts a change over that time.
+- Before you set a timing mark, work out how far luck alone moves the result, or the difference where two runs are
+  compared. Take enough samples that the mark is at least twice that. Four times the samples about halve the luck.
+- In commands a person pastes, a line that may ask for a password is pasted alone, and a placeholder never stands in a
+  command. A step that fails says what must stay as it is until Claude has looked.
 - Where a protection counts from an act, note the time before the act.
 - A mark counted from a baseline says when the baseline is taken, and that it isn't taken again. Say how old a room
   reading may be before a mark is counted from it.

@@ -139,6 +139,7 @@
     <File Path=".claude/skills/review-the-electronics/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/test-on-the-bench/">
+    <File Path=".claude/skills/test-on-the-bench/plugs-stand-ins-and-private-data.md" />
     <File Path=".claude/skills/test-on-the-bench/SKILL.md" />
     <File Path=".claude/skills/test-on-the-bench/tests.md" />
     <File Path=".claude/skills/test-on-the-bench/what-never-goes-in.md" />

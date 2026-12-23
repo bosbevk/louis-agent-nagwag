@@ -16,4 +16,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A holder Louis is waiting to print, while the same owner has a long job | Send the holder as its own small job | queue it behind the long work |
 | A job that will run long | Give a time estimate when it starts | leave Louis to ask how long it will take |
 | A sentence in a project doc under `docs/projects/` is wrong | Brief the software engineer, the builder of that code | send it to the technical writer, whose writes there the path guard refuses |
-| One agent's report, and a file from another session, are inputs to the next agent | Save the report and check it is whole, copy the other session's file into this scratchpad, make the agent's folder, and give each full path | name a file before it is checked, or by its name alone |
+| One agent's report, and a file from another session, are inputs to the next agent | Save the report, read back its length and its last line, a script's save too, copy the other session's file into this scratchpad, make the agent's folder, and give each full path | name a file before it is checked, or by its name alone |

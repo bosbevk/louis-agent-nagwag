@@ -112,6 +112,8 @@ clean board and fails after a power cut is a finding.
 Ask of each fault whether it clears on evidence or only on a timer, and what if the stop arrives in the middle of it.
 For a watchdog ask three things: what shows it can see, what stops the thing it watches when the watchdog is gone, and
 how long that takes when the thing is slow to stop. For every way a script can end, name what runs its clean-up.
+For data kept for days, ask what deletes it, and whether a setting back at its default or a wrong clock does. Ask too
+whether an open copy reaches the disk through swap, a log or a crash copy.
 
 ## The second lens
 

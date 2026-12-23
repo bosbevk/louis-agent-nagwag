@@ -11,15 +11,16 @@ never touch its timing or status; they are the main session's and Louis's to mov
 
 ## A parent's children table
 
-A parent's plan lists its children in a table, and the table has a *State* column with one of three words:
+A parent's plan lists its children in a table, and the table has a *State* column with one of four words:
 
 | State | It means |
 |---|---|
+| draft | The child's plan is written, and Louis hasn't approved it, so nothing is built from it |
 | active | The child is being built now |
 | parked | The child is not being built now, and its plan stays as drafted |
 | waiting for hardware | The child starts once its hardware is on the bench |
 
-A parked child's plan opens with one banner, always worded the same way, so a search finds every parked plan:
+A draft that is set aside is parked, so the column always holds one word. A parked child's plan opens with one banner, always worded the same way, so a search finds every parked plan:
 `> **Parked.** This child is not being built now. It starts once <what it waits for>, and its plan stays as drafted.`
 
 A dependency between children says what the child waits for. One kind is **starts once its hardware is on the
@@ -29,6 +30,13 @@ bench step that proves the part is done.
 A parent whose bench moves into a child closes when that child's bench passes, and may merge earlier on Louis's word.
 
 A plan that spans two parents goes in nagwag/docs under a plain name, linked from both parents.
+
+## When a plan is cut before Louis approves it
+
+His page stays on the parent, with every question the children share, so he answers each one once. Each child opens with
+a short page of its own: what he gets from it, what it costs and when. It links the parent's questions, and asks only
+what is the child's alone. The parent keeps what the children share, and each child has its own steps, tests and
+done-when.
 
 ## Exceptions in a record name the hardware
 
@@ -86,6 +94,9 @@ open.
 Before a step is inserted in a plan, search the records and the other plans for the step numbers of every child, since
 a child may already carry the number and an inserted step then shifts what a record names (`grep -rn "step 6" docs/adr
 docs/work-log.md`, and the same in the planning repository).
+
+When a plan is cut into children, its step numbers go on across them: the first holds 1 to 7, and the next starts at 8.
+So a design, a test page or a record that names a step still names the right one. Each child says so above its steps.
 
 ## A long plan, and a long Verification
 

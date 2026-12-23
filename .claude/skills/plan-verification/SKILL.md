@@ -36,6 +36,9 @@ Then hold the cases to the rules below, group by group.
 8. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
    happening. Where "nothing" on a meter is a pass, a row before it proves that both tips make contact, not only one.
    A row that must do nothing ends with one thing that must do something, so it shows the input was read.
+   To prove that something is nowhere, such as an open picture in any file, log or reply, put a marker in the input and
+   search for every form it can take: as it is, as base64, as hex. Show that the same search finds the marker once,
+   where it should be. A step that loses the marker, such as a picture made smaller, needs a check of its own.
 9. When a test tells a right value from a wrong one, check that the two differ in its own numbers, at the moment they
    are read. A rule that picks between two readings is tried with the wrong one first, and then second.
 10. A part that is stuck fails under any limit. To hold a limit, use a part just inside it and one just past it, and

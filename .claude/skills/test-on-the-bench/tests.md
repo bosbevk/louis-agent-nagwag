@@ -42,3 +42,8 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A script learns to excuse a line in the log | Go through the person's stop rules the same day, give them one sentence, and keep the excused words for the reader of the log | leave a stop rule that stops them on the excused line |
 | A trial is to prove a script's guard | Run the real script | try a copy of its lines |
 | Try a new load beside the running camera | Pace it as the real one, count processor time and waiting time, and leave room in the memory limit for what the trial leaves out | run it flat out, or judge it on waiting time alone |
+| Two runs of 100 pictures are compared, with a mark of 50 ms | Work out how far luck alone moves the difference, and take samples until the mark is at least twice that | keep the mark because it looks strict |
+| Louis is to paste a page of commands on the Pi | Put a line that may ask for a password alone, leave no placeholder in a command, and say at each step what must stay if it fails | give one block that asks for a password in the middle |
+| A case pulls the Pi's plug during a write | Save the settings and logs first, say how many pulls and what they don't prove, and name the log line that shows each landed in a write | take five clean pulls as proof |
+| A long run needs pictures, and the real ones are to be deleted | Write down every size first, and say how near the made ones must come | delete them with only the average kept |
+| A run claims that no open picture is ever on the card | Check swap, the file behind it and crash copies, before and after | search the program's own folder only |

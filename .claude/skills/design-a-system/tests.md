@@ -38,3 +38,7 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A time is compared with a limit around a call | Say on which side of the call it is taken, and which way it can be wrong | name the limit alone |
 | A design has a device say words aloud, and the call can fail | List each error the caller can get, and say for each whether the words may already have been heard | call every error "not said" |
 | A design leaves a program running all night over a link to a device whose address another can take | Say how many hours a day the link must be up, who opens it again, and what tells the reader which device answered | assume the link stays up, or that the address names the device |
+| A design has a call that turns a sentence into sound | Say what an empty sentence gives, and which declared failure carries it | list only the failures of the service behind it |
+| A design copies a device's pictures to a drive and keeps them for days | Say what bounds their size, count and time if the device lies, and whether they can push out what is already kept | trust the times and sizes the device gives |
+| A reply is capped at 64 KB and holds a list | Give the list a cap of its own | cap the reply alone |
+| A design keeps private pictures in memory only | Say whether swap or a crash copy can write that memory to the disk | write "memory only" as if it settled it |

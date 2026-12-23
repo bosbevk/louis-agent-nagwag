@@ -115,6 +115,9 @@ In a `classes` picture a type's badge shows a letter read from its `kind`: write
 `inherits` and `implements` are the violet structure, `creates` is blue and `uses` is thin grey. Choose `holds`
 for what a type is built of and `uses` for what it only calls.
 
+A line in `members` takes one `+`, at its start: `"+Name, Provider, Voice"`. The tool leaves out only the pluses a line
+starts with, so one before a later name is drawn as it stands.
+
 ## Which pictures each kind of doc shows
 
 Every doc opens with the overview, straight under its opening line (Louis, 2026-11-19). The rest depend on its

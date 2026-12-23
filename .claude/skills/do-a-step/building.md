@@ -8,7 +8,8 @@ Louis, 2026-11-07: "We should only run the tests of the code we touched, and whe
 suite".
 
 - **The projects the step touches.** That is the step's own test project, and the project that tests anything it changed.
-- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
+- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Draw the changed pictures
+  first, since a picture that draws wrong can still change its doc, and this run reads the docs. Its `FileSizeTests` and
   `FolderSizeTests` hold `csharp.md`'s sizes, `SolutionListsEveryProjectTests` that `Nagwag.slnx` lists exactly the
   projects of `src/` and `tests/`, and `ProjectNameTests` that a project is named for its namespace, starting
   `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages; no test sees Louis's yes

@@ -36,7 +36,8 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 5. Compare findings against sources and inspect outputs. Resolve overlaps before assigning a writer.
    Return a specific failed check to its owner. If the same issue recurs without new evidence, report the
    blocker instead of looping. Follow the existing finding procedure for unsettled design choices.
-   Save a report that another agent needs to a file, and check that the file is whole before you name it to anyone.
+   Save a report that another agent needs to a file. Whether you or a script saved it, read the file back before you
+   name it to anyone: its length and its last line must be the report's own.
 6. Give the builder of the craft the approved scope, specialist brief, expected failure and any existing
    reproduction. A software engineer writes and runs the failing test when the step requires one. Apply
    existing review, approval and shipping rules. Keep a single writer for each file.

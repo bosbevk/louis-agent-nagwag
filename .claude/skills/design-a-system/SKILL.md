@@ -39,6 +39,8 @@ Map an agreed goal to the parts responsible for delivering it.
    it. For each saved or configured choice, say what a blank, a list and a number read as, and put the safest member
    first. When saved values are refused, say how a person gets out, and check that the natural way out doesn't raise the
    same fault. When a file is trusted or refused as a whole, check every later plan that adds a value to it.
+   For anything private, held in memory only too, say whether the system can write that memory to a disk, by swap or a
+   crash copy.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
    side of the call it is taken, and which way it can be wrong.
@@ -101,6 +103,9 @@ Map an agreed goal to the parts responsible for delivering it.
     ends by the reading after the judgement has thrown it out.
 22. For anything that runs unattended, say how many hours a day each link it needs must be up, and who opens it again
     when it drops.
+23. For each call that turns input into a result, say what an empty input gives, and which declared failure carries it.
+    For everything a device sends us to keep, say what bounds its size, its count and its time if that device lies, and
+    whether it can push out what we already have. A cap on a reply needs a cap on each list inside it.
 
 ## Checks
 

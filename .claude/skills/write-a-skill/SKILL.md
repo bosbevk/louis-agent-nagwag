@@ -94,9 +94,9 @@ once, or when getting it wrong costs a lot.
    allow, one it must refuse (a frontmatter hook that looked right never fired in N2.2.1.2). Each miss goes back in.
    With Anthropic's `skill-creator` in the session, use it beside this skill (Louis, 2026-12-05: "we should use it
    side by side"): it runs the jobs as evals and tunes the description; this skill keeps Nagwag's rules.
-8. **Run the tests that hold it.** `SkillFilesTests` in `tests/Nagwag.Rules.Tests` holds its shape: its name, its
-   description, its example and references, its `tests.md`, its rows and its files in `Nagwag.slnx`. Then go
-   through *Checks before it is shown* below by hand, and say in the review that each holds.
+8. **Run the tests that hold it.** `SkillFilesTests` in `tests/Nagwag.Rules.Tests` holds its name, description, example,
+   references, `tests.md`, rows and files in `Nagwag.slnx`. While builds are paused, do as `/do-a-step`'s
+   [building.md](../do-a-step/building.md) says. Then go through *Checks before it is shown*, and say that each holds.
 
 ## How the body is written
 

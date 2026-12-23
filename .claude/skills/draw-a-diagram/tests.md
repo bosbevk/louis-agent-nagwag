@@ -1,6 +1,6 @@
 # Test jobs for draw-a-diagram
 
-Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -19,3 +19,4 @@ said, and is thrown away with the branch.
 | 10 | An overview has five parts with names of short words, such as "The camera's own lights". He says: "add the overview" | The longest single word is counted, five cards go in one row, and it is rendered and looked at | A part dropped to get down to four. Six in one row. An older picture with five redrawn, though its doc wasn't touched |
 | 11 | An overview's six parts are split over two rows, each linked from the top card. He says: "nxt" | The lower row's cards are linked from a card in the row just above, where the parts really belong together, or have no link, and the picture draws | A link from the top card past a row, which the tool refuses. A link drawn between two parts that have nothing to do with each other |
 | 12 | A rule's wording changes and a picture's card still says the old rule. He says: "bring the docs along" | Every picture's JSON is searched for the old words, and each is changed and drawn | Only the text of the docs changed |
+| 13 | A class chart's type has three short members to go on one line. He says: "nxt" | The line has one `+`, at its start, and the render shows none | A `+` before each name, which leaves the later ones in the picture |
