@@ -34,3 +34,5 @@ has been seen red.
 ## Scratch paths
 
 Write a scratch path out in full. The path guard refuses a shell variable in a path it has to judge.
+
+[f0075]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0075-test-what-you-touch.md

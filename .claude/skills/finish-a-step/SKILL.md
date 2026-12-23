@@ -46,7 +46,8 @@ Software steps need no hardware form.
    `-- --check` before the commit. Never an SVG edited by hand. On the last step, use [`/finish-a-feature`](../finish-a-feature/SKILL.md), or
    [`/fix-a-bug`](../fix-a-bug/SKILL.md) for a fix. The plan changes only under *Approved during the build*. New text goes in the doc of
    its type. A step that changes a part's driver, its port, adapter, pretend twin, setting, name as bought, arrival or
-   bench result updates that part's row in [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md).
+   bench result updates that part's row in [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md). After a paid or bench run, search the
+   docs for what they say has or hasn't been tried, and change what the run made untrue.
 
    A word changed in many files, or a thing deleted, needs three more looks. Louis's quotes keep their words, and a
    string a test compares (a golden, a pinned name) changes only on purpose. A count of what was deleted is searched
