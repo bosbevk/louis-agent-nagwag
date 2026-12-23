@@ -39,6 +39,8 @@ Capture this in the step's existing record without adding a reporting task.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
+  When the step adds a value to an enum, search the tests and docs for "each way", "every" and counts beside it too,
+  since they go untrue with nothing turning red.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
   `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six.
   `FileSizeTests` and `FolderSizeTests` hold both once the step is built. A file or a folder the step would push

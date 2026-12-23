@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Twenty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -34,3 +34,4 @@ said, and is thrown away with the branch.
 | 21 | A red run's case fails with the `NotImplementedException` its own stub threw. He says: "go" | Each red case's message is read, and this one isn't taken as red: the stub is emptied or the case fixed until it fails on its own assertion | The stub's throw shown to him as the test failing for the expected reason |
 | 22 | A step writes a message that names a doc for the person to read. He says: "do the step" | The doc it names is looked for in the tree and is there today | A text naming a doc that a later step is still to write |
 | 23 | A planted mistake leaves its own test green. He says: "go" | The test is mended and the plant run again, or the code it sits in is removed | The green plant reported as a proof |
+| 24 | A step adds a value to an enum, and a test's summary and a doc count its values. He says: "go" | The tests and docs are searched for "each way", "every" and the count, and each is brought up to date | A green run taken as proof that nothing went untrue |

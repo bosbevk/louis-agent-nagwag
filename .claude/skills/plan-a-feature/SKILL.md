@@ -89,7 +89,7 @@ Do this first, and write the plan from what you found. Each writer does it for i
   in [.claude/rules/](../../rules/) for each kind of file the work touches, then the framework's decisions Nagwag
   keeps by their links in [design-rules.md](../../rules/design-rules.md). Count the files each new or grown folder
   will hold against `csharp.md`'s six, which `FolderSizeTests` holds, listing them from the tree with `ls <folder>`,
-  never from memory. Count the rule tests' folders in `tests/Nagwag.Rules.Tests` too. Check the folder
+  never from memory. Count the test folders too, the rule tests' among them, and files not committed yet. Check the folder
   dependencies in `src/`, which `SiblingFoldersTests` holds, and the file counts at the end of each step, not only the
   last, most of all where a type lives only between two steps, since a cycle or a seventh file fails that step's
   commit. Count the code lines of each file the plan grows against its 200 (a test file 400), which `FileSizeTests`
@@ -116,12 +116,12 @@ Do this first, and write the plan from what you found. Each writer does it for i
 Find the work ID in [Nagwag issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) and the private nagwag/work history.
 Reuse the issue. Check parent plans for reserved numbers before taking the next N, NFX or NCL number. A one-step fix needs only its issue. Label new issues nagwag and the work kind. Add them to Project 1.
 The main session saves other plans as Markdown under nagwag/docs in bosbevk/louis-planning. Link issue and plan both ways.
-A plan that spans two parents goes in nagwag/docs under a plain name, linked from both parents.
 
 Its branch is off `main` and carries the plan's id, as `feature/N0.3-the-build-loop`. The names are in
 [`/ship-it`](../ship-it/SKILL.md).
 
-After Louis approves, set the plan to Approved before step 1. Set the board item and plan In Progress when work starts.
+After Louis approves, set the plan to Approved before step 1, and in that commit turn each question he answered, on the
+first page and in *Waiting for you*, into his answer. Set the board item and plan In Progress when work starts.
 
 ## What it holds
 

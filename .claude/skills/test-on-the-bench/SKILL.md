@@ -89,6 +89,7 @@ A bench script and its guards are code that can fail too, so they are tried befo
 
 - A stand-in behaves as the real thing is documented to, never as the script expects. It can also ignore a stop or give
   no answer, so try both: a stop tried only on something that ends at once is half proved.
+- A trial runs the real script, never a copy of its lines.
 - Run each safety trial once against the text without its mend, and see it fail.
 - Interrupt a start and an end halfway, and look 5 s later at what still runs. Try each clean-up in every state the case
   can be in, a frozen one too. To try a leftover process, start it in a session of its own, or it may end with the script

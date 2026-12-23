@@ -19,7 +19,8 @@ Map an agreed goal to the parts responsible for delivering it.
    the consumers, the contract, permitted actions and evidence for each link. When a call's own failure changes a state,
    and that change cancels the same call, say whether the caller sees the failure or the cancellation first, and what
    guarantees that order. When a decision is made on one thread and answered on another, say which facts travel with it
-   and which are asked again.
+   and which are asked again. When a second writer sets a state, say what it replaces, and where it gets the rest of
+   what it writes.
 3. Record constraints, competing options and consequences. Identify where two owners can disagree, a
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
    When something may run only in one place (one board, one machine), say what in the code checks the place, and

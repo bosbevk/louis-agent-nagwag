@@ -30,3 +30,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design says no record changes, for a state a record speaks of | Quote every sentence of the record on that state, and say how the new behaviour keeps each | say that no record changes with none quoted |
 | A self-test passes on one look | Say how many looks prove it, and what a too good answer means | take one pass as proof |
 | A design has one part wait for a signal from another | Name who gives it in every composition, and what happens when that one is stuck or already gone | assume the signal comes |
+| A design adds a second writer of a state | Say what it replaces, and where it gets the rest of what it writes | leave the rest to a stale copy |

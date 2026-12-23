@@ -27,6 +27,7 @@ Then hold the cases to the rules below, group by group.
 
 5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded
    defect and, for an assert of absence, by that defect made late, so it acts after the point a hasty assert looks.
+   When two writers race, wait for a sign that only the writer under test gives, so the plant goes red in either order.
 6. A test that expects a failure also shows how far the work got, so an earlier check can't give the same failure.
    When a guard's death and the work it guards give the same result, ask for the guard's own words.
 7. For every case that ends in "dark", "still" or "cool", ask what a part without power would show, and add one sign
@@ -34,6 +35,7 @@ Then hold the cases to the rules below, group by group.
    the guard was late.
 8. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
    happening. Where "nothing" on a meter is a pass, a row before it proves that both tips make contact, not only one.
+   A row that must do nothing ends with one thing that must do something, so it shows the input was read.
 9. When a test tells a right value from a wrong one, check that the two differ in its own numbers, at the moment they
    are read. A rule that picks between two readings is tried with the wrong one first, and then second.
 10. A part that is stuck fails under any limit. To hold a limit, use a part just inside it and one just past it, and
@@ -68,14 +70,16 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 19. When a page lists a fake's modes, walk every later row and name the mode it uses, its planted mistake and control
     included. Before a "the newest one" test leans on a fake, check that it can give two different answers.
 20. When a shared test runs on a new thing, plant at least one mistake in that thing for each shared test, not only in
-    its rig. A fixture that starts something in its constructor needs a bound outside itself.
+    its rig. A fixture that starts something in its constructor needs a bound outside itself. A trial of a script runs
+    the script itself, since a pasted copy of its lines proves only the copy.
 21. When a test hands a guard its parts, one case uses the guard as the program builds it, and is refused. Where two
     parts of one type are wired from two settings, one case crosses them. Set a setting the way its owner writes it,
     since a command line and a JSON file don't hand over the same text.
 22. When a script reads a sensor the driver also reads, give it every bad reading the driver's own reader refuses.
 23. When the twin and the driver share a conversion, write the expected raw value out in the test.
 24. A test that moves a fake clock waits until the code's whole round has ended, not only until it has read. Before a
-    test acts on a saved change, wait for a sign that the change is in use.
+    test acts on a saved change, wait for a sign that the change is in use. When health gains a field, look for each test
+    that compares a whole health, and ask whether both sides have settled.
 
 ### Marks, counts and clocks
 

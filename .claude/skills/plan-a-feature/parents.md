@@ -28,6 +28,8 @@ bench step that proves the part is done.
 
 A parent whose bench moves into a child closes when that child's bench passes, and may merge earlier on Louis's word.
 
+A plan that spans two parents goes in nagwag/docs under a plain name, linked from both parents.
+
 ## Exceptions in a record name the hardware
 
 A decision record's exception, such as a bench run that may differ from the pretend twin, names the part or the

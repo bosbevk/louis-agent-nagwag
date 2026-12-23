@@ -24,3 +24,7 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A test expects the newest of two answers from a fake | Check first that the fake can give two different answers | lean on a fake that only ever answers one way |
 | Planted mistakes for a test that runs on Windows and Linux | Follow each one to its check on both systems | take a red on one system as a red on both |
 | A case passes when the light is dark | Add one sign that the light had power | pass what a part without power would also show |
+| A script's refusal is to be tried | Run the script itself | paste its lines into the trial |
+| A row expects an input to change nothing | End it with one input that must change something | pass it with no sign the input was read |
+| Health gains a field, and a test compares a whole health | Find each such test, and ask whether both sides have settled | change only the test that went red |
+| Two writers race for one state | Wait for a sign that only the writer under test gives | a plant that goes red in one order only |
