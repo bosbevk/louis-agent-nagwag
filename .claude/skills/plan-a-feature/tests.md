@@ -25,3 +25,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A step is to be added to a plan he approved | Look for the number of steps he approved, and say whether the change stays inside it | add the step with no word of the number |
 | A step is added to a plan of ten steps | Say again which step splits and which one leaves | add the eleventh with the old cut standing |
 | A new pick lands while a fold is under way, on a plan that leans on a rule not yet built | The fold names its files and commits before it starts, the pick goes into the next one unless it changes safety, and the plan names the part that will build the rule | fold whatever arrives, or lean on a rule as if it were built |
+| A plan copies a test helper into a new test project, and an open branch holds a copy of its own | List every copy, the open branches' too, and say whether they become one shared library | count the copies on `main` alone |

@@ -6,10 +6,11 @@
 
 The solution `Nagwag.slnx` holds fourteen projects in `src/`, and in `tests/` a test project for each project there
 that has code, with the integration tests of the device service and of the drivers and the test-only programs they
-start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`,
-`Nagwag.Storage.Testing`, a test-only library holding the durable write's fake, and `Nagwag.Rules.Tests`, the rules
-that read the whole repository. The other seven projects in `src/` are empty today, and each is filled by the part of
-the plan that the table names. Their names are a proposal, settled when each part is planned.
+start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`. Two more are libraries
+that hold no tests: `Nagwag.Storage.Testing`, the durable write's fake, and `Nagwag.Testing`, the golden-file helper and
+the climb to the repository's root. The last is `Nagwag.Rules.Tests`, the rules that read the whole repository. The
+other seven projects in `src/` are empty today, and each is filled by the part of the plan that the table names. Their
+names are a proposal, settled when each part is planned.
 
 | Project | What it is | Runs on | Part |
 | --- | --- | --- | --- |
@@ -26,7 +27,7 @@ the plan that the table names. Their names are a proposal, settled when each par
 | `Nagwag.Adapter` | The gateway for a wired detector or lamp | The outside disc | 14 |
 | `Nagwag.Storage` | Durable state storage: a file replaced so that a power cut leaves what was there before or the new content, never a mix | Wherever state must survive a power cut | 2 |
 | `Nagwag.DocDiagrams` | Draws these docs' pictures from their JSON | A laptop, the checks | 0 |
-| `Nagwag.Bench.Cli` | The bench's command line, a console tool: you order the Eye from a terminal in plain words. Today it holds who its agent is and that agent's voice. The agent reads presence and warm places, and takes a picture. It also turns and tilts the camera and says a sentence, each only after your yes. Before the first question it says which parts are pretend. When its settings, key or Eye is missing, it says so and stops. It can't switch a light yet | A developer's machine | 1.1 |
+| `Nagwag.Bench.Cli` | The bench's command line, a console tool: you type in plain words, and a small agent asks or orders the Eye for you. The agent reads presence and warm places, and takes a picture. It also turns and tilts the camera and says a sentence, each only after your yes, every time. The program's own list says what runs without one, never the Eye. Before the first question it says which parts are pretend, and it ends the chat once the Eye no longer has the same ones. When its settings, key or Eye is missing, it says so and stops. It can't switch a light yet | A developer's machine | 1.1 |
 
 The app, `Nagwag.App`, is planned on .NET MAUI and has no project yet, because it needs the MAUI workload installed.
 

@@ -16,3 +16,5 @@ Read at step 5 of [the skill](SKILL.md), when you check each option's claims. Ea
   member.
 - A test that accepts either of two answers, where one accepted text can never occur. Check that each can really
   occur.
+- A message's words changed, and a test that asserts the old words are absent left as it was. Nothing can write them any
+  more, so it goes on passing for nothing. Search the tests for the old words, each `Does.Not.Contain` among them.

@@ -5,8 +5,9 @@ paths: ["src/**/agents/**/*.md", "src/**/skills/**/SKILL.md", "**/*ToolMessage.c
 # Prompts and tool texts: the how of every rule
 
 Loaded when a prompt file or a tool's message enum is read or edited. These are the texts a model reads: the
-watcher's voice, its subagents and its skills in `Nagwag.Identities.Watcher`, and the texts the tools of
-`Nagwag.Packs.Watch`, `Nagwag.Devices.Service` and `Nagwag.Devices.Emulators` answer with. The why:
+watcher's voice, its subagents and its skills in `Nagwag.Identities.Watcher`, the bench's voice,
+`src/Nagwag.Bench.Cli/agents/bench/voice.md`, and the texts the tools of `Nagwag.Packs.Watch`,
+`Nagwag.Devices.Service` and `Nagwag.Devices.Emulators` answer with. The why:
 [the framework's ADR 0011][f0011] (prompts are content), [the framework's ADR 0018][f0018] (built-in prompts are
 embedded) and [the framework's ADR 0063][f0063] (a prompt says what it is).
 

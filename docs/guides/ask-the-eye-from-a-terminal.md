@@ -95,12 +95,19 @@ I couldn't read which parts of this Eye are pretend (HttpRequestException). Don'
 ```
 
 The program asked the Eye how it is, and got no answer it could use within five seconds. The word in the brackets is
-.NET's name for what went wrong. `HttpRequestException`, for one, is what you get when nothing answers at the Eye's
-address. If the Eye still doesn't answer a moment later, no chat opens, and you get the stop under *When it stops*.
+.NET's name for what went wrong. You'll mostly see one of these three:
 
-It isn't a stop, so the chat can still open. But nobody has told you whether an order would move something real. So end
-the chat before you order anything. Look at the Eye's own terminal, check that the Eye and the program are from the same
-commit, and start the program again.
+| In the brackets | What it usually means |
+|---|---|
+| `HttpRequestException` | No Eye is there, its reply is too big, or a server answers that offers no resources |
+| `JsonException` | It answered something this program doesn't know, such as an Eye from another commit |
+| `TimeoutException` | It took longer than five seconds |
+
+If the Eye still doesn't answer a moment later, no chat opens, and you get the stop under *When it stops*.
+
+The line itself isn't a stop, so the chat can still open. But nobody has told you whether an order would move something
+real. So end the chat before you order anything. Look at the Eye's own terminal, check that the Eye and the program are
+from the same commit, and start the program again.
 
 ### When the Eye changes under you
 
@@ -112,6 +119,9 @@ This chat is over: the Eye no longer answers as it did when the chat opened.
 It was closed, or another one took its place. What you just typed was not run.
 Start the program again, and it says which Eye you have.
 ```
+
+When the Eye doesn't answer, that check can hold each line you type for up to five seconds. `exit` is a line too, so
+typed after the Eye has gone, it ends with "This chat is over" as well.
 
 It can't tell two pretend Eyes apart, such as the plain one and the held one further down, since both name the same
 parts. So start the program again whenever you swap Eyes, even if the chat would go on.
@@ -233,7 +243,9 @@ Each stop at the start ends the program, before any model is asked.
 |---|---|---|
 | `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
+| `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, with your key in it |
+| `Unknown toolset(s): eye` | The settings name no Eye | Put the `eye` server back under `McpServers:Servers` in `appsettings.json` |
 | `The server eye hasn't answered since this host started` | No Eye is on port 5100, or the tunnel is closed | Start an Eye or open the tunnel, then start the program again |
 | `McpServers:Servers:eye:Hash isn't set` | You haven't accepted the tools' words | Read them, set the hash, start again |
 | `The tools of the server eye aren't the ones … was set for` | The words changed since you accepted them | Read them again, set the new hash |

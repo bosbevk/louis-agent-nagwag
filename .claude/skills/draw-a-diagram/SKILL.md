@@ -62,9 +62,12 @@ schematic, checked by `kicad-cli sch erc`, never a hand-drawn image. A photo or 
 is. The pictures that have no source today are redrawn from one only when their doc is next touched, never in a
 sweep.
 
-A `cards` row holds at most four cards, and three when a name in it passes about 22 letters, since the picture's width
-is fixed and names don't wrap. Keep a card's text to file names, not paths, since a long path is one
-unbroken word and spills past its card.
+A `cards` row holds at most four cards, since the picture's width is fixed. A name wraps at its spaces, and a single
+word never does, so count the letters of the longest word in any name of the row. Five cards are fine when none passes
+15 letters, and three are the most when one passes about 22. Never start a row of six, whose text is down to about 15
+letters a line: give the rest a row of their own. An older picture with five or six that reads well stays as it is until
+its doc is next touched. Keep a card's text to file names, not paths, since a long path is one unbroken word and spills
+past its card.
 
 ## The names an icon and a tone take
 
@@ -92,7 +95,9 @@ A box of a `flow` names a `shape` only where the shape means something, and most
 
 The overview is a `cards` picture in one shape. What the doc is about is the `highlight` card, alone in the first
 row. Its main parts are in the row under it, each linked from it, so they hang from its rail. What else it has goes
-in a further row with no links, and is drawn quiet. A link joins neighbouring rows only.
+in a further row with no links, and is drawn quiet. A link runs only from a card to one in the row just above or just
+under it. The tool refuses any other ("doesn't join two neighbouring rows"), so when a row is split in two, a card in
+the lower one is linked from a card in the row above it, or from none.
 
 ## A sequence's tones
 

@@ -38,8 +38,7 @@ Software steps need no hardware form.
    For the bench's voice:
    `LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Bench.Cli.Tests --filter "BenchVoiceSnapshotTests"`.
    The variable is cleared after the run in PowerShell ([Regenerate a golden file][golden]).
-   `git grep -l LOUIS_UPDATE_GOLDEN -- '*.cs'` names each test project's golden helper, so no project's goldens are
-   missed.
+   `git grep -l "Golden.Match" -- '*.cs'` names every golden test, so no project's goldens are missed.
 3. **Docs.** Update the fix doc with what the step learned. Then, for each project the step touches, open its
    design doc in `docs/projects/` and its how-to in `docs/guides/`, and change what the step made untrue: a renamed
    class, a moved folder, a new part, a new setting. If one of the doc's pictures no longer shows the code, change

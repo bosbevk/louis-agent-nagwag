@@ -98,15 +98,15 @@ compare, and `git status` stays clean.
 
 ## Find the golden files
 
-The only code that reads the variable is a test project's golden helper, `Golden.cs`. So this lists the helpers, and
-from them the projects whose goldens a run may write:
+The tests that call `Golden.Match` are the golden tests. The helper behind it, `Golden`, is the only code that reads the
+variable. It sits in `tests/Nagwag.Testing`, a library the test projects share and that holds no tests. So this lists the
+golden tests, and from their folders the projects whose goldens a run may write:
 
 ```bash
-git grep -l LOUIS_UPDATE_GOLDEN -- '*.cs'
+git grep -l "Golden.Match" -- '*.cs'
 ```
 
-Today it names two, the device service's tests and the bench's command line's tests, each with a helper of its own.
-The tests that call a helper's `Golden.Match` are the golden tests.
+Today it names the three in the table above: two in the device service's tests and one in the bench's command line's.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [The tests](../../tests/README.md) ·

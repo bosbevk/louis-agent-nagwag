@@ -118,24 +118,24 @@ src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from the
                                # the planning repository; its .Tests, the folder it draws
 src/Nagwag.Bench.Cli           # the bench's command line, a console tool: order the Eye in plain words (N1.1); its
                                # agent (BenchComposition, BenchIdentity) has three reads, and pan, tilt and speech that
-                               # wait for a yes; settings, prices, voice; words in Messages/; Opening/ says which Eye
+                               # wait for a yes each time, by its own list (Approvals/); Opening/ says which Eye, and
+                               # Typing/ ends the chat when that changes; settings, prices, voice; words in Messages/
 tests/                         # one test project per project in src/, and Nagwag.Rules.Tests, the rules that read the
                                # whole repository, run whole on every step, over RepositoryFiles' walk from Nagwag.slnx,
                                # which skips bin, obj and any folder holding .git; today the storage's .Tests, its Linux
                                # calls and folder against the kernel's own answers and the journal_task table, and each
                                # replace stage on the fake, Nagwag.Storage.Testing's FolderPlatform, a library that
-                               # holds no tests, which fails a chosen n-th call; the drivers' .Tests, the lights' port's
-                               # values and the presence drivers, the camera's driver over the pretend camera hardware
-                               # and its adapter over a fake child, whose Gpio folder's mirror holds the fake of the
-                               # pins;
+                               # holds no tests, which fails a chosen n-th call; Nagwag.Testing, another, the golden-file
+                               # helper and the climb to the repository's root; the drivers' .Tests, the lights' port's
+                               # values and the presence drivers, the camera's driver over the pretend camera hardware and
+                               # its adapter over a fake child, whose Gpio folder's mirror holds the fake of the pins;
                                # HardwareLibrariesTests, in Rules.Tests, keeps System.Device.Gpio and System.IO.Ports in
                                # their adapters' folders (Presence/Hardware/Gpio and Serial) and their packages in the
                                # drivers' project alone, and the text rpicam- in the camera's adapter folder and its two
                                # test mirrors; DriverPlacementTests, in Rules.Tests too, keeps each part's driver in the
                                # drivers or the emulators, only an interface in the contract, and the lights' hardware
-                               # pretend; and the three
-                               # device projects' .Tests: the contract's names, range,
-                               # readings and event ids, the pretend devices, their event flow and the pictures'
+                               # pretend; and the three device projects' .Tests: the contract's names, range, readings
+                               # and event ids, the pretend devices, their event flow and the pictures'
                                # manifest, the emulators' tests also running the presence contract on the real driver,
                                # in three scenes, and the camera's contracts (Camera/Contract/), all but the aim
                                # mount's on its real driver too, and the service's tools, guards, hosting over MCP,
