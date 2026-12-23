@@ -17,6 +17,7 @@ Compare a real device with its pretend twin. Record the result in the existing p
    Say how the program under test was started, what else could change its settings, and what proves what really ran.
 3. Keep the raw observation, timestamp, expected value and deviation. Use repeat results from planned runs
    and identify changed conditions. Otherwise mark repeatability unverified and name the next relevant check.
+   What may be taken out of a committed log is under [*What never goes in*](#what-never-goes-in).
 
 ## Compare equivalent runs
 
@@ -95,8 +96,8 @@ A run folder holds:
   difference, and its explanation or the link to its investigation. A run with none says "none found" and names the
   cases compared.
 - `photos/`, and `logs/` for run files and the service log. A text file is `.log` or `.txt`, and git takes both here.
-  The repository is public, so before the commit each file is looked at for a key, an address or a serial number. Each
-  case's README row names the files that prove it.
+  The repository is public, so before the commit each file is looked at for everything under
+  [*What never goes in*](#what-never-goes-in). Each case's README row names the files that prove it.
 
 Photo and file names have no spaces: `<case-id>_<yyyyMMddTHHmmssZ>[_<trigger>].jpg`, for example
 `pir-trigger-1m_20261221T103005Z_both.jpg`. The case id and the trigger are lowercase, and the UTC timestamp keeps
@@ -107,11 +108,37 @@ over 5 MB is gzipped (`.log.gz`). A file still over 5 MB, such as a 24-hour soak
 machine, and the run README records its name, size, sha256 and counts. Over about 25 MB of new evidence in one run, or
 about 50 MiB in one file, goes to Louis before the commit. Git LFS is not used.
 
+### What never goes in
+
 Never committed: raw or recorded audio ([decision record 0018][n0018]); keys, tokens, passwords and SSH material;
 EXIF location data; stills with a person other than Louis, unless he says yes. Nor is a board's serial number, a
 network or Bluetooth address, a device's name that holds part of one, or a picture that shows one or a square code.
-A log is filtered before it is saved. `git add --dry-run <run folder>` shows whether git takes every file of the run:
-on a new folder, a file it doesn't list is one git leaves out.
+
+Only a key, a token, a password, an address, a serial number or a name holding one is taken out of a log, with
+`[removed]` in its place. No other line is dropped, and the README says what was removed. The unfiltered log may stay on
+the Pi, outside the folder that is copied off, until the run is merged, and is then deleted.
+
+So a log is filtered on the Pi, before it is copied off. These two lines are pasted at each login:
+
+```bash
+hide() { sed -E -e 's/((macaddr|serial|token|password|secret|psk|api[_-]?key)[[:space:]]*=[[:space:]]*)[^[:space:]]+/\1[removed]/Ig' -e 's/\b([0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/[removed]/Ig' -e 's/[0-9a-f:]*ff:fe[0-9a-f]{2}:[0-9a-f]{1,4}/[removed]/Ig' -e 's/(HLK-LD24[0-9A-Z]*[_-])[0-9A-F]{4}\b/\1[removed]/Ig' -e "s/[0-9a-f]{0,8}$(tr -d '\0\n' < /proc/device-tree/serial-number | tail -c 8 | grep . || echo no-number)/[removed]/Ig"; }
+tr -d '\0\n' < /proc/device-tree/serial-number | hide | grep -cxF '[removed]'    # must print 1
+```
+
+If the second line doesn't print 1, nothing is saved or copied. Then each log is saved through it:
+`hide < <unfiltered log> > <run folder>/logs/<name>.log`.
+
+It takes out the value of a named secret written with `=`, an address written with `:` or `-`, the `ff:fe` kind of IPv6
+address too, a radar's name with its tail, and the Pi's own serial number. It doesn't see a secret in quotes, after a
+colon or with no name beside it, an address without separators, a home network address or a Wi-Fi name, so those are
+still looked for. Its patterns have been tried on made-up lines, and the part that reads the Pi's number hasn't been run
+on a Pi yet.
+
+Before the commit, `git add --dry-run <run folder>` shows whether git takes every file of the run: on a new folder, a
+file it doesn't list is one git leaves out. Before the push, `Nagwag.Rules.Tests` is run whole with the run folder in
+place, since GitHub's check runs once the text is public.
+
+### What the run proves
 
 A passed case is claimed only from the run record, and a simulated or pretend result is labelled as such. The lasting
 differences from the twin move into the part's project doc and write-up (rule 8) when the part closes, and the run

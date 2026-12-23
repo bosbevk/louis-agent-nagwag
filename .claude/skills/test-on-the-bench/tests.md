@@ -34,4 +34,5 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A case waits for the service to reach a state | Name the log line or the reply that shows it, and copy its words | wait for a state nothing logs or answers |
 | A run tests a program on the Pi | Say how it was started, what else could change its settings, and what proves what really ran | take the intended settings as what ran |
 | A run folder with its logs is ready to commit | See with `git add --dry-run` that git takes every file, and that no file holds a key, an address or a serial number | take a green check on the laptop as proof that git has the files |
+| The log is full of failures and one board serial number | Put `[removed]` where the number was, say so in the README, and filter on the Pi with `hide` before the copy, after its proof line prints 1 | drop a line, copy anything when the proof doesn't print 1, or push before the rule tests have read the run folder |
 | A bench run on a part is recorded | Update that part's row in the Eye's parts page | leave the page at the old state |

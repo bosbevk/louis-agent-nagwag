@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "NFX6 at a glance",
-  "caption": "A bench run's logs are its evidence: git now takes them, and each is looked at before it reaches a public repository.",
+  "caption": "A bench run's logs are its evidence: git now takes them, and each is checked before it reaches a public repository.",
   "cards": {
     "rows": [
       {
@@ -32,8 +32,8 @@
           {
             "id": "look",
             "icon": "shield",
-            "title": "Looked at first",
-            "text": "No key, address or serial number goes in."
+            "title": "Checked before the push",
+            "text": "A test reads the run's files, and a person looks too."
           }
         ]
       }
