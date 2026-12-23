@@ -13,6 +13,10 @@ public sealed class ScriptedProvider(ScriptedModel model) : ILlmProvider
     /// <inheritdoc />
     public string Name => ProviderName;
 
-    /// <summary>The test's model, whatever the settings say of it.</summary>
-    public IChatClient Create(LlmOptions options) => model;
+    /// <summary>The test's model, whatever the settings say of it, which it keeps.</summary>
+    public IChatClient Create(LlmOptions options)
+    {
+        model.Requests.KeepSettings(options);
+        return model;
+    }
 }

@@ -51,7 +51,8 @@ public sealed class BenchChat
     public static Task RunAsync(Dictionary<string, string?> settings, Func<BenchChat, Task> chat)
     {
         var model = new ScriptedModel();
-        return RunEngineAsync(model, settings, engine => chat(new BenchChat(model, engine)));
+        return RunEngineAsync(model, settings, BenchComposition.Toolsets,
+            engine => chat(new BenchChat(model, engine)));
     }
 
     /// <summary>
@@ -59,28 +60,39 @@ public sealed class BenchChat
     /// chat of their own.
     /// </summary>
     public static Task RunEngineAsync(ScriptedModel model, Func<AgentEngine, Task> run) =>
-        RunEngineAsync(model, [], run);
+        RunEngineAsync(model, [], BenchComposition.Toolsets, run);
 
-    /// <summary>The bench's own engine, with these settings laid over the committed ones.</summary>
-    private static Task RunEngineAsync(ScriptedModel model, Dictionary<string, string?> settings,
-        Func<AgentEngine, Task> run) =>
+    /// <summary>
+    /// Hands over an engine that may differ from the bench's own: these settings laid over the committed ones, and
+    /// these toolsets.
+    /// </summary>
+    public static Task RunEngineAsync(ScriptedModel model, Dictionary<string, string?> settings,
+        IReadOnlyList<string> toolsets, Func<AgentEngine, Task> run) =>
         RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
-            run(context.Engines.GetOrCreate(BenchComposition.Toolsets))));
+            run(context.Engines.GetOrCreate(toolsets))));
 
     /// <summary>
     /// The person sits at the terminal's own chat: he writes, the model makes this one call, and this is the next line
     /// he types. Gives back what the chat wrote on its output, not its error stream.
     /// </summary>
-    public static async Task<string> TypeAsync(EyeCall call, string typed)
+    public static Task<string> TypeAsync(EyeCall call, string typed)
     {
         var model = new ScriptedModel();
         model.AddReply(call.Written());
+        return TypeAsync(model, "Go on.", typed);
+    }
 
+    /// <summary>
+    /// The person sits at the terminal's own chat, with this model, types these lines one after another and leaves.
+    /// Gives back what the chat wrote on its output, not its error stream.
+    /// </summary>
+    public static async Task<string> TypeAsync(ScriptedModel model, params IReadOnlyList<string> typed)
+    {
         var (input, output) = (Console.In, Console.Out);
         var shown = new StringWriter();
         // What he types passes the program's own look at each line first. The Eye never changes here.
         var eye = new HealthRead(null, "A pretend Eye.");
-        using var lines = new TypedLines(new StringReader($"Go on.\n{typed}\nexit\n"), eye,
+        using var lines = new TypedLines(new StringReader($"{string.Join('\n', typed)}\nexit\n"), eye,
             () => Task.FromResult(eye), shown);
         try
         {

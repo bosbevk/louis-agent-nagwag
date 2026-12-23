@@ -420,6 +420,17 @@ The model is still scripted, once right and then wrong in each way: no picture, 
 order twice, a tilt as well, no order at all, or no end to its asking. `TurnFactsTests`, beside it in `Facts/`, holds
 the facts to turns written by hand, and that a turn in which nothing happened meets none of them.
 
+That player never touches a keyboard, so `SameRequestTests` holds that it still measures the agent you talk to. It plays
+one script twice, each time on a fresh pretend Eye: typed into the terminal's own chat, `RunCliAsync`, and then played by
+`EvalPlayer`. The script is "pan to 15" with a yes, "tilt up 6" with a no, and "say good evening" with a yes, which the
+Eye refuses while it is in Detection. The scripted model keeps all it is sent, in `KeptRequests`, and both times it must
+be the same: the system prompt, the tools and their words, the thinking, the output limit and every message, and the
+model and the address its provider was handed. Then the player's side is changed on purpose, with one more toolset, less
+thinking, another typed word, a yes for the no, or an order left out, and the test must see each and say where.
+
+It leaves some things out. `Program.cs` itself isn't in it, and neither is what the framework makes of a request for
+Anthropic after the point where the scripted model sits. No picture is in the script, since its answer holds the time.
+
 `HeldEyeTests` is there for you, not for a check. It starts a pretend Eye that has noticed someone, facing pan -17, and
 holds it in Detection for ten minutes, so you can ask for a picture or a turn from another terminal. It prints each
 order as the head gets it, so you see what really arrived, whatever the chat says. Close the plain Eye first, since both
