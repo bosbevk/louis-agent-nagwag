@@ -16,6 +16,9 @@ namespace Nagwag.Devices.Drivers.Gpio;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class GpioLines : ISensorLines
 {
+    /// <summary>The level an output opens with, and is left at when the pins are let go.</summary>
+    private static readonly PinValue RestingLevel = PinValue.Low;
+
     private readonly Func<GpioController> _makeController;
     private readonly TimeSpan _longestLettingGo;
     private readonly Lock _gate = new();
@@ -54,11 +57,18 @@ public sealed class GpioLines : ISensorLines
     internal void TakeInput(int pin, LinePull pull) =>
         Take(pin, pull is LinePull.Up ? PinMode.InputPullUp : PinMode.InputPullDown);
 
-    /// <summary>Takes this pin, its BCM GPIO number, as an output that opens low, opening nothing yet.</summary>
-    internal void TakeOutput(int pin) => Take(pin, PinMode.Output);
+    /// <summary>
+    /// Takes this pin, its BCM GPIO number, as an output that opens low, opening nothing yet. What comes back is the
+    /// only way to set its level.
+    /// </summary>
+    internal Action<PinValue> TakeOutput(int pin)
+    {
+        Take(pin, PinMode.Output);
+        return level => Write(pin, level);
+    }
 
     /// <summary>Sets this output to this level, opening it first if it isn't yet.</summary>
-    internal void Write(int pin, PinValue level)
+    private void Write(int pin, PinValue level)
     {
         BeginCall();
         try
@@ -142,7 +152,7 @@ public sealed class GpioLines : ISensorLines
         // pin counts as open only once both are done, so a pin without its pull is never read. An output is told low
         // before it is made one, so its wire never jumps high.
         var mode = _given[pin];
-        if (mode is PinMode.Output) controller.OpenPin(pin, mode, PinValue.Low);
+        if (mode is PinMode.Output) controller.OpenPin(pin, mode, RestingLevel);
         else controller.OpenPin(pin, mode);
         _open.Add(pin);
     }
@@ -152,7 +162,18 @@ public sealed class GpioLines : ISensorLines
     {
         _underWay.Wait();
 
-        // The controller closes every pin it opened, then disposes its driver.
-        _controller?.Dispose();
+        // The controller closes every pin it opened, then disposes its driver, even when a write below fails.
+        using var controller = _controller;
+
+        // Closing a pin leaves it at its level, so a tap that was cut in two would leave its wire high. A pin that was
+        // never opened may be somebody else's, so it isn't touched.
+        foreach (int pin in OpenOutputs()) controller?.Write(pin, RestingLevel);
+    }
+
+    /// <summary>The outputs that were really opened.</summary>
+    private int[] OpenOutputs()
+    {
+        // A pin can still be taken while the pins are let go, so the list is read under the lock.
+        lock (_gate) return [.. _open.Where(pin => _given[pin] is PinMode.Output)];
     }
 }

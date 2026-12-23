@@ -161,7 +161,9 @@ No test can hold every rule. The rules left to judgement, which every review che
   `tests/Nagwag.Rules.Tests`, holds both over the compiled types. A part is each interface of the contract that extends
   `IReportsHealth`, worked out and never listed.
 - **The head's motors stay with its loop.** In `src/` only a file in the drivers' `Motors/Loop/` calls the pulse port
-  or the heartbeat's, so it alone keeps pulses and edges. `PulseWritersTests` holds it.
+  or the heartbeat's, so it alone keeps pulses and edges. Beneath the port, only `GpioHeartbeatLine` takes an output
+  pin and only `GpioLines` names a `GpioController`; a new output adds its file to that test. `PulseWritersTests`
+  holds it.
 - **The bench's command line reaches the device service only through the contract.** Of our projects it references
   that one alone, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
   inside its project, and only `Nagwag.Bench.Cli` names a user secrets store (`BuildFileAllowListTests`).

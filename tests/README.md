@@ -730,7 +730,9 @@ that a class there is named and an interface isn't, and the rule read over `src/
 Another keeps the head's motors in one pair of hands. `PulseWritersTests` holds that in `src/` only a file in the
 drivers' `Motors/Loop/` calls the motors' pulse port, a stop included, so nothing else can start a pulse the loop believes
 is off. It holds the same of the heartbeat's port, since an edge made anywhere else could keep the motors' power on over a
-loop that is stuck. It reads names, so a member handed on as a delegate counts as a call, and a comment doesn't.
+loop that is stuck. One layer down, it holds that only the heartbeat's line takes an output pin, and that only the pins'
+owner has a controller of the board's pins. It reads names, so a member handed on as a delegate counts as a call, and a
+comment doesn't.
 
 Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts

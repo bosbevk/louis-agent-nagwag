@@ -749,6 +749,10 @@ whatever builds the driver can hold the lines without naming the library. The pr
 [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md) fill the same port. The motors' two wires take their pins as they
 are made, which section 32 tells.
 
+An output is stricter. `TakeOutput(pin)` gives back the only way to set that pin's level, and there is no call that
+writes a pin by its number. So nobody can tap a pin that was given to someone else. In `src/` only the heartbeat may
+take an output, and only `GpioLines` may have a controller, which `PulseWritersTests` holds.
+
 Nothing is made or opened until a pin is first used. The library picks the board's driver as its controller is made,
 and that fails on a machine that isn't the board, so `Create` only says how to make the controller, and the first use
 makes it. So the lines can be made on a laptop or in CI without a throw.
@@ -769,9 +773,10 @@ read or the write itself runs outside it. **So a read that hangs on one pin neve
 
 Disposing the lines refuses every new read and write from that moment, with an `ObjectDisposedException`, and asks nothing
 of the pins for them. A read or a write that is still under way is waited for, since the controller must not go away under
-it. Then the controller is disposed, which closes every pin it opened and disposes its own driver. `Dispose()` waits 2
-seconds for all this at most, as section 27 tells of a pulse. After that the letting go stays in line, and it happens as
-soon as the call that hung comes back. A second dispose does nothing.
+it. Then each output that was opened is set low, since closing a pin leaves it at the level it had. A pin that was never
+opened isn't touched. Last, the controller is disposed, even when that write failed, which closes every pin it opened and
+disposes its own driver. `Dispose()` waits 2 seconds for all this at most, as section 27 tells of a pulse. After that the
+letting go stays in line, and it happens as soon as the call that hung comes back. A second dispose does nothing.
 
 The presence sensor's driver never disposes a line it was given, since a line has no dispose of its own: the
 lines are let go by whoever made them. Only this folder, and its mirror in the tests, names the library in code, and
@@ -1712,7 +1717,7 @@ yet, and nothing in the program reads either of them from the board.
 | `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/Hardware/ISensorLines.cs` | The set of lines as a port: `TakeLine(pin)`, one line a pin, and `Dispose()`, which lets every pin go |
-| `Gpio/GpioLines.cs` | The one owner of the board's pins, on one shared GPIO controller, filling `ISensorLines`: `Create()`, the board's own controller made at the first use, `TakeLine(pin)`, a sensor's line with the pull-up, and `Dispose()`, which refuses every new call and waits at most 2 seconds for those under way. For this folder's own lines, `TakeInput(pin, pull)`, `TakeOutput(pin)`, `Read(pin)` and `Write(pin, level)`; each pin is given once and opened at its first use |
+| `Gpio/GpioLines.cs` | The one owner of the board's pins, on one shared GPIO controller, filling `ISensorLines`: `Create()`, the board's own controller made at the first use, `TakeLine(pin)`, a sensor's line with the pull-up, and `Dispose()`, which refuses every new call, waits at most 2 seconds for those under way, and leaves each opened output low. For this folder's own lines, `TakeInput(pin, pull)`, `Read(pin)`, and `TakeOutput(pin)`, which gives back the only way to set that pin; each pin is given once and opened at its first use |
 | `Gpio/LinePull.cs` | Which way an input is pulled while nothing drives it: `Up` or `Down` |
 | `Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
 | `Gpio/GpioHeartbeatLine.cs` | The heartbeat's port, `IHeartbeatLine`, on one pin: `MakeEdge()`, one whole tap, high and then low, each held for at least 10 µs, and refused while SPI holds the pin or nobody can say |
@@ -2033,7 +2038,9 @@ a read after disposing is refused and asks nothing of the driver. No test makes 
 output, each input keeps its own pull, and a pin is refused the second time it is taken, as an input or an output. An input
 and an output first used at the same moment share one controller. A read that hangs delays no tap on another pin, and holds
 the letting go only for its bound, during which every new tap is refused. The controller goes once the read has come back,
-and once only. After the letting go a tap throws and tells the pin nothing.
+and once only. Each output sets its own pin alone. An output left high is set low as the pins are let go, one that was
+never used isn't touched, and a last write that fails still lets the controller go. After the letting go a tap throws and
+tells the pin nothing.
 
 It holds the tap itself too, on the machine's own fine clock. No two changes of the pin are closer than 10 µs, over a
 hundred taps on one line and over the first tap on each of a hundred new ones. A busy machine can only make a wait longer,
@@ -2416,9 +2423,11 @@ asked, so a tilt that gets too warm then is let go only at the stale age, with t
 **The switch's two real wires have never run on the board.** `GpioHeartbeatLine` and `GpioSupplySense` have run only over a
 fake GPIO driver, and nothing in the program makes them. So only the pretend switch has heard an edge or said whether there
 is power, and how long a real tap keeps the pin high hasn't been measured. The tests hold how long each level was left
-alone in our code, which is not the wire itself. A tap that is cut in two as the pins are let go may leave the pin high.
-No edge comes after it, so the switch opens in its own time. The driver looks at the power once a pass, so a loss that
-begins and ends between two looks goes unseen, and a motor keeps its pulse through it.
+alone in our code, which is not the wire itself. A tap that is cut in two as the pins are let go is set low at the end.
+The pin stays high if the program is killed in the middle of a tap, or ends while a read that hangs still holds the
+letting go. No edge comes after it, so the switch opens in its own time, and our next start sets the pin low first. The
+driver looks at the power once a pass, so a loss that begins and ends between two looks goes unseen, and a motor keeps
+its pulse through it.
 
 **Nothing in the program asks yet which pins SPI holds, or whether this is the bench's board**, and `ProcDeviceTree` has
 never run on a Pi.

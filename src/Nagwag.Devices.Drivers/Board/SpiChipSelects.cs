@@ -8,7 +8,7 @@ namespace Nagwag.Devices.Drivers.Board;
 /// of them, so a pin SPI holds is never ours alone.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed record SpiChipSelects
+public sealed class SpiChipSelects
 {
     /// <summary>Where the board's list keeps that bus, by the address of its registers.</summary>
     private const string Spi = "soc/spi@7e204000";

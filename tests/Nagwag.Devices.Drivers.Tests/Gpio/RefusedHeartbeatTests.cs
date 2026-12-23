@@ -32,8 +32,8 @@ public sealed class RefusedHeartbeatTests
     ];
 
     /// <summary>
-    /// Every edge asked for is refused, however often, and the pin is neither opened nor written, so SPI's own hold on
-    /// it isn't touched either.
+    /// Every edge asked for is refused, however often, and the pin is neither opened nor written, not even as the pins
+    /// are let go, so SPI's own hold on it isn't touched.
     /// </summary>
     [TestCaseSource(nameof(PinsThatArentOurs))]
     public void TheHeartbeat_RefusesEveryEdge_WhileSpiHoldsItsPin(int pin, SpiChipSelects spi)
@@ -44,6 +44,7 @@ public sealed class RefusedHeartbeatTests
 
         for (int attempt = 0; attempt < 3; attempt++)
             Assert.That(heartbeat.MakeEdge, Throws.TypeOf<InvalidOperationException>());
+        pins.Dispose();
 
         Assert.That(board.OpenCalls, Is.Empty);
         Assert.That(board.Told, Is.Empty);

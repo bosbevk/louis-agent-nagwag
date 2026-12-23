@@ -9,7 +9,7 @@ namespace Nagwag.Rules.Tests.Projects.Adapters;
 /// <summary>
 /// Keeps the head's motors in one pair of hands: only its loop sends or stops a pulse, or makes an edge of the
 /// heartbeat. A second hand could start a pulse the loop believes is off, or keep the motors' supply on for a loop that
-/// is stuck.
+/// is stuck. The pin beneath an edge has one taker too.
 /// </summary>
 public sealed class PulseWritersTests
 {
@@ -21,6 +21,13 @@ public sealed class PulseWritersTests
 
     /// <summary>The one folder whose files may call them.</summary>
     private const string LoopFolder = $"{DriversFolder}/Motors/Loop";
+
+    /// <summary>What moves a pin, and the one file in src/ that may use it.</summary>
+    private static readonly Dictionary<string, string> PinMovers = new()
+    {
+        ["GpioController"] = $"{DriversFolder}/Gpio/GpioLines.cs",
+        ["TakeOutput"] = $"{DriversFolder}/Gpio/GpioHeartbeatLine.cs"
+    };
 
     private string _base = "";
 
@@ -107,6 +114,50 @@ public sealed class PulseWritersTests
             }));
     }
 
+    /// <summary>In src/ only the pins' owner has a controller, and only the heartbeat takes an output.</summary>
+    [Test]
+    public void TheHeartbeat_IsTheOnlyTakerOfAnOutput()
+    {
+        var used = PinMovers
+            .Where(mover => CSharpFiles.All.Any(file =>
+                file.Path == mover.Value && CallsIn(file, [mover.Key]).Any()))
+            .Select(mover => mover.Key);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(used, Is.EquivalentTo(PinMovers.Keys), "each used where it belongs");
+            Assert.That(FindOtherPinMovers(CSharpFiles.All), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A second taker or controller is named, beside the pins' owner and elsewhere. The owner, the heartbeat, a comment
+    /// and a test aren't.
+    /// </summary>
+    [Test]
+    public void AnOutputOrAControllerTakenElsewhere_IsNamed()
+    {
+        Plant($"{DriversFolder}/Gpio/GpioLines.cs",
+            "class GpioLines { GpioController? c; System.Action<PinValue> TakeOutput(int pin) => null!; }");
+        Plant($"{DriversFolder}/Gpio/GpioHeartbeatLine.cs",
+            "class GpioHeartbeatLine { void M(GpioLines pins) => pins.TakeOutput(8); }");
+        Plant($"{DriversFolder}/Gpio/SecondHand.cs",
+            "class SecondHand { void M(GpioLines pins) => pins.TakeOutput(8)(PinValue.High); }");
+        Plant($"{DriversFolder}/Gpio/OwnController.cs",
+            "class OwnController { object M() => new GpioController(); } // TakeOutput(8)");
+        Plant($"{DriversFolder}/Motors/SecondHand.cs",
+            "class SecondHand { object M(GpioLines pins) => pins.TakeOutput(8); }");
+        Plant("tests/Nagwag.A.Tests/T.cs", "class T { void M(GpioLines pins) => pins.TakeOutput(8); }");
+
+        Assert.That(FindOtherPinMovers(CSharpFiles.In(_base)),
+            Is.EquivalentTo(new[]
+            {
+                $"{DriversFolder}/Gpio/SecondHand.cs:1 uses TakeOutput",
+                $"{DriversFolder}/Gpio/OwnController.cs:1 uses GpioController",
+                $"{DriversFolder}/Motors/SecondHand.cs:1 uses TakeOutput"
+            }));
+    }
+
     /// <summary>Writes a file, and its folder, into this test's own planted tree.</summary>
     private void Plant(string relativePath, string content) =>
         HardwareLibrariesTests.Plant(_base, relativePath, content);
@@ -147,6 +198,17 @@ public sealed class PulseWritersTests
             .SelectMany(file => CallsIn(file, members).Select(call => $"{file.Path}:{call.Line} calls {call.Member}"))
             .ToList();
     }
+
+    /// <summary>Each use in src/ of what moves a pin, outside the one file that may.</summary>
+    private static List<string> FindOtherPinMovers(IReadOnlyList<CSharpFiles.CSharpFile> files) =>
+        files.Where(file => IsInsideAny(file.Path, [RepositoryFiles.SourceFolder]))
+            .SelectMany(file => CallsIn(file, NamesKeptFrom(file.Path))
+                .Select(call => $"{file.Path}:{call.Line} uses {call.Member}"))
+            .ToList();
+
+    /// <summary>The names this file may not use.</summary>
+    private static HashSet<string> NamesKeptFrom(string path) =>
+        PinMovers.Where(mover => mover.Value != path).Select(mover => mover.Key).ToHashSet();
 
     /// <summary>
     /// Every mention of one of these names in code that isn't its declaration, so a member handed on as a delegate

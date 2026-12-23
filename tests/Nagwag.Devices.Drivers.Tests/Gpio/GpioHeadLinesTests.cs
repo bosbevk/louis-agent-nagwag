@@ -11,13 +11,13 @@ namespace Nagwag.Devices.Drivers.Tests.Gpio;
 /// </summary>
 public sealed class GpioHeadLinesTests
 {
-    private const int HeatSensorPin = 23, SensePin = 25, HeartbeatPin = 8;
+    private const int HeatSensorPin = 23, SensePin = 25, HeartbeatPin = 8, AnotherPin = 7;
 
     /// <summary>How many tries each mistake in a tap's timing gets to show itself.</summary>
     private const int Taps = 100;
 
     /// <summary>The shortest level the switch is promised.</summary>
-    private static readonly TimeSpan ShortestLevel = TimeSpan.FromMicroseconds(10);
+    private static readonly TimeSpan ShortestTapLevel = TimeSpan.FromMicroseconds(10);
 
     /// <summary>Far past what a tap needs, and far short of the shortest sleep.</summary>
     private static readonly TimeSpan FarTooLong = TimeSpan.FromMicroseconds(200);
@@ -52,12 +52,27 @@ public sealed class GpioHeadLinesTests
     [Test]
     public void AnOutput_OpensLow_BeforeItsFirstHigh()
     {
-        _pins.TakeOutput(HeartbeatPin);
+        var setLevel = _pins.TakeOutput(HeartbeatPin);
         Assert.That(_board.OpenCalls, Is.Empty, "before it is used");
 
-        _pins.Write(HeartbeatPin, PinValue.High);
+        setLevel(PinValue.High);
 
         Assert.That(_board.Told, Is.EqualTo(new[] { "8 Low", "8 is Output", "8 High" }));
+    }
+
+    /// <summary>Two outputs each set their own pin, whichever was taken last.</summary>
+    [Test]
+    public void EachOutput_SetsItsOwnPinAlone()
+    {
+        var setHeartbeat = _pins.TakeOutput(HeartbeatPin);
+        var setAnother = _pins.TakeOutput(AnotherPin);
+
+        setHeartbeat(PinValue.High);
+        setAnother(PinValue.High);
+        setHeartbeat(PinValue.Low);
+
+        Assert.That(_board.Told,
+            Is.EqualTo(new[] { "8 Low", "8 is Output", "8 High", "7 Low", "7 is Output", "7 High", "8 Low" }));
     }
 
     /// <summary>
@@ -138,11 +153,11 @@ public sealed class GpioHeadLinesTests
             return new GpioController(_board);
         });
         var sense = new GpioSupplySense(pins, SensePin);
-        pins.TakeOutput(HeartbeatPin);
+        var setLevel = pins.TakeOutput(HeartbeatPin);
 
         using var together = new Barrier(2);
         var reading = Task.Run(() => UseTogether(() => sense.IsPowerOn()));
-        var writing = Task.Run(() => UseTogether(() => pins.Write(HeartbeatPin, PinValue.High)));
+        var writing = Task.Run(() => UseTogether(() => setLevel(PinValue.High)));
         await AssertEndsAsync(Task.WhenAll(reading, writing), "The two never ended.");
 
         Assert.That(made, Is.EqualTo(1));
@@ -162,16 +177,54 @@ public sealed class GpioHeadLinesTests
     {
         var heartbeat = HeartbeatOn(_pins);
         heartbeat.MakeEdge();
-        int told = _board.Told.Count;
 
         _pins.Dispose();
+        int told = _board.Told.Count;
 
         Assert.Multiple(() =>
         {
             Assert.That(heartbeat.MakeEdge, Throws.TypeOf<ObjectDisposedException>());
-            Assert.That(() => _pins.Write(HeartbeatPin, PinValue.High), Throws.TypeOf<ObjectDisposedException>());
             Assert.That(_board.Told, Has.Count.EqualTo(told));
         });
+    }
+
+    /// <summary>An output that was high as the pins are let go, as in a tap cut in two, is left low.</summary>
+    [Test]
+    public void AnOutputLeftHigh_IsSetLow_AsThePinsAreLetGo()
+    {
+        var setLevel = _pins.TakeOutput(HeartbeatPin);
+        setLevel(PinValue.High);
+
+        _pins.Dispose();
+
+        Assert.That(_board.Told, Is.EqualTo(new[] { "8 Low", "8 is Output", "8 High", "8 Low" }));
+        Assert.That(_board.Disposals, Is.EqualTo(1));
+    }
+
+    /// <summary>Letting go tells an output that was never used nothing, and an input nothing either.</summary>
+    [Test]
+    public void LettingThePinsGo_TouchesNoPinThatWasNeverOpened()
+    {
+        _pins.TakeOutput(HeartbeatPin);
+        new GpioSupplySense(_pins, SensePin).IsPowerOn();
+
+        _pins.Dispose();
+
+        Assert.That(_board.OpenCalls, Is.EqualTo(new[] { SensePin }));
+        Assert.That(_board.Told, Is.EqualTo(new[] { "25 is InputPullDown" }));
+        Assert.That(_board.Disposals, Is.EqualTo(1));
+    }
+
+    /// <summary>A last write that fails is thrown, and the controller is still let go.</summary>
+    [Test]
+    public void ALastWriteThatFails_StillLetsTheControllerGo()
+    {
+        var setLevel = _pins.TakeOutput(HeartbeatPin);
+        setLevel(PinValue.High);
+        _board.FailTheNext(PinValue.Low);
+
+        Assert.That(_pins.Dispose, Throws.TypeOf<IOException>());
+        Assert.That(_board.Disposals, Is.EqualTo(1));
     }
 
     /// <summary>
@@ -196,12 +249,12 @@ public sealed class GpioHeadLinesTests
                 Is.EqualTo(cameBackAt.SelectMany(_ => new[] { PinValue.High, PinValue.Low }).Prepend(PinValue.Low)));
 
             var gaps = changes.Zip(changes.Skip(1), (change, next) => change.LeftAloneUntil(next.BeganAt)).ToArray();
-            Assert.That(gaps, Has.All.GreaterThanOrEqualTo(ShortestLevel), "between two changes");
+            Assert.That(gaps, Has.All.GreaterThanOrEqualTo(ShortestTapLevel), "between two changes");
             highs.AddRange(gaps.Where((_, gap) => gap % 2 == 1));
             restsAfter.AddRange(cameBackAt.Select((moment, tap) => changes[2 * tap + 2].LeftAloneUntil(moment)));
         }
 
-        Assert.That(restsAfter, Has.All.GreaterThanOrEqualTo(ShortestLevel), "from a tap's low to its return");
+        Assert.That(restsAfter, Has.All.GreaterThanOrEqualTo(ShortestTapLevel), "from a tap's low to its return");
         Assert.That(MiddleOf(highs), Is.LessThan(FarTooLong), "the middle one of the highs");
         Assert.That(MiddleOf(restsAfter), Is.LessThan(FarTooLong), "the middle one of the waits after the low");
     }
@@ -238,7 +291,7 @@ public sealed class GpioHeadLinesTests
         Assert.That(_board.Told.Skip(told), Is.EqualTo(new[] { "8 Low", "8 High", "8 Low" }));
         var tap = _board.Writes.Skip(written).ToArray();
         Assert.That(tap[1].IsChange, Is.True, "the rise");
-        Assert.That(tap[0].LeftAloneUntil(tap[1].BeganAt), Is.GreaterThanOrEqualTo(ShortestLevel));
+        Assert.That(tap[0].LeftAloneUntil(tap[1].BeganAt), Is.GreaterThanOrEqualTo(ShortestTapLevel));
     }
 
     /// <summary>
