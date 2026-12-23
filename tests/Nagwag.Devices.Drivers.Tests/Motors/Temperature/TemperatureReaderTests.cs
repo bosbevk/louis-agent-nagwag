@@ -86,6 +86,7 @@ public sealed class TemperatureReaderTests
     [TestCase(TemperatureFault.ProbeMissing, PartReason.NoResponse)]
     [TestCase(TemperatureFault.LineDead, PartReason.NoResponse)]
     [TestCase(TemperatureFault.CheckFailed, PartReason.BadReadings)]
+    [TestCase(TemperatureFault.FixedBytesWrong, PartReason.BadReadings)]
     [TestCase(TemperatureFault.PowerOnValue, PartReason.BadReadings)]
     [TestCase(TemperatureFault.OutOfRange, PartReason.BadReadings)]
     public async Task AFault_IsItsOwnMotorsAlone(TemperatureFault fault, PartReason reason)

@@ -15,6 +15,9 @@ public enum TemperatureFault
     /// <summary>What came isn't a whole answer, or doesn't fit the probe's own check byte.</summary>
     [WireName("check_failed")] CheckFailed,
 
+    /// <summary>Two bytes that never change in a genuine probe are wrong, as in some copies of it.</summary>
+    [WireName("fixed_bytes_wrong")] FixedBytesWrong,
+
     /// <summary>It gave the value it holds from power on until it has first measured.</summary>
     [WireName("power_on_value")] PowerOnValue,
 

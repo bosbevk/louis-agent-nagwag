@@ -30,7 +30,7 @@ public sealed class OneWireTemperatureProbeTests
 
     /// <summary>
     /// A good file is its temperature, at 12 bits and at 10, below zero, at both ends of what the probe can measure,
-    /// at a true 0 °C and at a true 85 °C.
+    /// at a true 0 °C, 25 °C and 85 °C, and whatever its seventh byte is.
     /// </summary>
     [TestCase(Good, "57", "23125", 23.125)]
     [TestCase("ec ff 4b 46 7f ff 04 10 f4", "f4", "-1250", -1.25)]
@@ -39,6 +39,8 @@ public sealed class OneWireTemperatureProbeTests
     [TestCase("d0 07 4b 46 7f ff 10 10 55", "55", "125000", 125.0)]
     [TestCase("00 00 4b 46 7f ff 10 10 69", "69", "0", 0.0)]
     [TestCase("50 05 4b 46 7f ff 10 10 bd", "bd", "85000", 85.0)]
+    [TestCase("90 01 4b 46 7f ff 10 10 92", "92", "25000", 25.0)]
+    [TestCase("72 01 4b 46 7f ff 0c 10 c6", "c6", "23125", 23.125)]
     public async Task AGoodFile_IsATemperature(string bytes, string crc, string millidegrees, double celsius)
     {
         Put(Id, FileOf(bytes, crc, "YES", millidegrees));
@@ -89,6 +91,19 @@ public sealed class OneWireTemperatureProbeTests
         Put(Id, FileOf(bytes, crc, verdict, value));
 
         Assert.That(await ReadAsync(Id), Is.EqualTo(new TemperatureReading(TemperatureFault.LineDead)));
+    }
+
+    /// <summary>
+    /// A copy whose fixed bytes aren't a genuine probe's is refused, however good its check and its temperature look.
+    /// </summary>
+    [TestCase("90 01 55 05 7f 7e 81 66 96", "96", "25000")]
+    [TestCase("72 01 4b 46 7f 7e 0e 10 9e", "9e", "23125")]
+    [TestCase("72 01 4b 46 7f ff 0e 66 72", "72", "23125")]
+    public async Task ACopysFixedBytes_AreRefused(string bytes, string crc, string millidegrees)
+    {
+        Put(Id, FileOf(bytes, crc, "YES", millidegrees));
+
+        Assert.That(await ReadAsync(Id), Is.EqualTo(new TemperatureReading(TemperatureFault.FixedBytesWrong)));
     }
 
     /// <summary>

@@ -56,9 +56,9 @@ itself. The table after them is the place to look things up.
 ### Which part each driver runs
 
 Each driver here is written for a part you can hold. This table goes from the driver to that part, as it was bought, and
-to the papers that belong to it. Not all of them are here yet: the light and its current sensor aren't bought, and the
-motors' switch isn't built. Louis says he bought the two probes for the motors' cases. How far each part is, and what
-stands in for it until then, is on [the page of the Eye's parts](the-eyes-parts.md).
+to the papers that belong to it. Not all of them are here yet: the light, its current sensor and the two probes for the
+motors' cases aren't bought, and the motors' switch isn't built. How far each part is, and what stands in for it until then,
+is on [the page of the Eye's parts](the-eyes-parts.md).
 
 | Driver | The part, as bought | Its data sheet | Its pins | How to wire it |
 |---|---|---|---|---|
@@ -1438,6 +1438,14 @@ range. And a probe that has just got its power says 85 °C until it has measured
 second and seventh byte alone, since the fifth and the last change with the number of bits the probe measures at. A motor
 that really is at 85 °C still reads as 85 °C.
 
+Many probes sold as a DS18B20 are copies, and one kind is dangerous here. When its power fails for a moment it can answer
+a cool 25 °C, or its last reading. Since the kernel has the probe measure before every read, that shows only when the power
+fails after the measuring began and is back before the bytes are read, or when the probe can answer but not measure. So the
+adapter also asks for two bytes that never change in a genuine probe: the sixth must be `ff` and the eighth `10`. Any other
+answer is refused, and health says `bad_readings`. **That doesn't prove a probe is genuine.** Some copies have those two
+bytes right, and a few of them can repeat an old reading in the same way. Their id gives them away, and the adapter doesn't
+judge it.
+
 A probe with no file, one whose file is empty or fails while it is read, and one this program may not read are all missing.
 So a wrong permission looks just like a probe that isn't there. **A probe that is fully off says `no_response` from the
 start.** By its source, the Pi's kernel gives an empty file when no probe answers, and takes the file away only about 100 s
@@ -1466,7 +1474,8 @@ longer. A cool answer does wait: only a round in which both answered can say tha
 
 At 45 °C or more on its probe, `TooWarmCelsius`, a motor is too warm, and under it the motor is cool. There is no second
 number to wait for. A fault stands against its own motor alone: no answer or a dead line counts as `no_response`, and a
-failed check, the value a probe holds from power on, or a temperature it can't measure as `bad_readings`.
+failed check, a copy's fixed bytes, the value a probe holds from power on, or a temperature it can't measure as
+`bad_readings`.
 
 A probe that never answers is another matter. Both probes may hang on one wire, so while a read hasn't come back no other is
 started, not on the other probe either. No new sample comes then, and the last one grows old. Past 7 s, `SampleStaleAge`,
@@ -1785,7 +1794,7 @@ yet, and nothing in the program reads either of them from the board.
 | `Motors/Hardware/Supply/ISupplySense.cs` | The wire that says whether the motors' power is there, as a port: `IsPowerOn()`, which throws when it can't tell |
 | `Motors/Hardware/Temperature/ITemperatureProbe.cs` | The probe on one motor's case as a port: `ReadAsync(token)`, which may hold its caller's thread, and answers with a fault, never an exception, when it can't be read |
 | `Motors/Hardware/Temperature/TemperatureReading.cs` | What a probe answered: `Celsius`, always finite, or `Fault` |
-| `Motors/Hardware/Temperature/TemperatureFault.cs` | Why there is no temperature: no answer from the probe, its line dead, a check failed, the power-on value, or out of range |
+| `Motors/Hardware/Temperature/TemperatureFault.cs` | Why there is no temperature: no answer from the probe, its line dead, a check failed, a copy's fixed bytes, the power-on value, or out of range |
 | `Motors/Hardware/OneWire/OneWireTemperatureProbe.cs` | The probe's port, `ITemperatureProbe`, over the file the Linux kernel keeps for one DS18B20: made from the probe's id, one that isn't an id refused; `ReadAsync(token)`, which makes the probe measure and holds its caller's thread until the kernel answers |
 | `Motors/Hardware/Pwm/PwmPulseOutput.cs` | The pulse's port, `IPulseOutput`, over the library's channel: `Create(chip, channel)`, `SendPulse(width)`, which makes the channel at the first pulse, once any old one has been read as off, `StopPulse()` on the kernel's own switch, and `Dispose()`, which waits at most 2 seconds for the kernel |
 | `Motors/Hardware/Pwm/IPwmEnable.cs` | The kernel's switch for one pulse: `IsOn()` and `TurnOff()` |
@@ -2140,13 +2149,13 @@ looks. A missing channel is exported once and waited for, whichever file comes l
 second at most. One already there isn't exported again, and only 1 and 0 are an answer.
 
 `OneWireTemperatureProbeTests`, in `Motors/Hardware/OneWire/`, runs the probe's adapter on an ordinary folder laid out as the
-kernel's is. A good file is its temperature, below zero, at both ends of the range and at a true 0 °C and 85 °C too. Each bad
-file is refused with its own reason: a file that isn't two whole lines, a NO, no number, one degree past either end, a dead
-line although its check passes, and the value a probe holds from power on, at 12 bits and at 10. An empty file is no answer,
-like a file that isn't there. Each id reads its own file, and one that isn't an id is refused before any file is asked for. A
-file that isn't there or fails while it is read never throws, and a read that was cancelled before it began ends as a
-cancellation. **The samples are assumed:** their layout is the kernel's source and their check bytes are worked out, and none
-comes from a real probe.
+kernel's is. A good file is its temperature, below zero, at both ends of the range, at a true 0 °C, 25 °C and 85 °C, and
+whatever its seventh byte is. Each bad file is refused with its own reason: a file that isn't two whole lines, a NO, no
+number, one degree past either end, a dead line although its check passes, a copy's fixed bytes, and the value a probe holds
+from power on, at 12 bits and at 10. An empty file is no answer, like a file that isn't there. Each id reads its own file,
+and one that isn't an id is refused before any file is asked for. A file that isn't there or fails while it is read never
+throws, and a read that was cancelled before it began ends as a cancellation. **The samples are assumed:** their layout is
+the kernel's source and their check bytes are worked out, and none comes from a real probe.
 
 `SpiChipSelectsTests`, in `Board/`, runs over the pretend device tree. It holds that SPI turned off leaves both its pins
 free, by any word but `okay` and `ok`, and that SPI turned on holds exactly the pins it lists: both, GPIO7 alone, GPIO8
@@ -2425,7 +2434,7 @@ fake GPIO driver, and nothing in the program makes them. So only the pretend swi
 is power, and how long a real tap keeps the pin high hasn't been measured. The tests hold how long each level was left
 alone in our code, which is not the wire itself. A tap that is cut in two as the pins are let go is set low at the end.
 The pin stays high if the program is killed in the middle of a tap, or ends while a read that hangs still holds the
-letting go. No edge comes after it, so the switch opens in its own time, and our next start sets the pin low first. The
+letting go. No edge comes after it, so the switch opens in its own time, and our next first tap sets the pin low first. The
 driver looks at the power once a pass, so a loss that begins and ends between two looks goes unseen, and a motor keeps
 its pulse through it.
 

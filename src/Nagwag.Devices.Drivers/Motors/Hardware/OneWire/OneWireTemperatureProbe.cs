@@ -93,6 +93,7 @@ public sealed class OneWireTemperatureProbe : ITemperatureProbe
             return new TemperatureReading(TemperatureFault.LineDead);
 
         if (verdict is not "YES") return new TemperatureReading(TemperatureFault.CheckFailed);
+        if (!HasTheFixedBytes(bytes)) return new TemperatureReading(TemperatureFault.FixedBytesWrong);
         if (IsPowerOnValue(bytes)) return new TemperatureReading(TemperatureFault.PowerOnValue);
 
         if (!TryParseMillidegrees(temperatureLine, out int millidegrees))
@@ -109,6 +110,13 @@ public sealed class OneWireTemperatureProbe : ITemperatureProbe
     // The seventh byte tells the two apart. The fifth and the last aren't asked: they change with how many bits the
     // probe measures at.
     private static bool IsPowerOnValue(byte[] bytes) => bytes is [0x50, 0x05, _, _, _, _, 0x0C, ..];
+
+    /// <summary>
+    /// Whether the two bytes that never change in a genuine probe are right. Some copies have others there, and one
+    /// that loses its power as it measures, or can't measure at all, may answer a cool 25 °C or its last reading.
+    /// </summary>
+    // The seventh byte isn't asked: the maker's sheet gives only its value from power on.
+    private static bool HasTheFixedBytes(byte[] bytes) => bytes is [_, _, _, _, _, 0xFF, _, 0x10, _];
 
     /// <summary>Whether this has the shape of a probe's id, as the kernel writes one.</summary>
     private static bool IsProbeId(string id) =>
