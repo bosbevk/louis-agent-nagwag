@@ -33,11 +33,12 @@ The printer (Flashforge Adventurer 5M Pro) and the filament (1 kg black ASA, 1 k
 This is a proposal, never an order. The camera is decided. The thermal sensor and the motors are proposals. The white
 light's four-LED list is replaced and is not to be bought (see [the white light](#the-white-light)); its row and the
 totals below are left as they were, only as a record, and they are out of date until the new list follows.
-A part may come from a shop on a `.co.za` or `.net.za` domain, from Takealot or from RS South Africa, and only when it
-ships from South Africa ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The new housing's printed parts,
-filament, screws, seals and window are the mechanical engineer's, in [the mechanical parts list](../parts.md), which
-is the pipe with a ball's own proposal. None of its parts is counted in any sum here. The first, infrared casing's
-list is kept only as [a record](../archive/infrared-prototype/parts.md) and tells nobody to buy.
+A part may come from a shop on a `.co.za`, `.net.za` or `.org.za` domain, from Takealot or from RS South Africa, and
+only when it ships from South Africa ([decision record 0001](../../../docs/adr/0001-three-standing-rules.md)). The new
+housing's printed parts, filament, screws, seals and window are the mechanical engineer's, in
+[the mechanical parts list](../parts.md), which is the pipe with a ball's own proposal. None of its parts is counted in
+any sum here. The first, infrared casing's list is kept only as [a record](../archive/infrared-prototype/parts.md) and
+tells nobody to buy.
 
 | Needed | Price inc VAT |
 |---|---|
