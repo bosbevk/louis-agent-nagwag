@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "NFX6 at a glance",
+  "caption": "A bench run's logs are its evidence: git now takes them, and each is looked at before it reaches a public repository.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "file",
+            "title": "NFX6, a bench run's logs can be committed",
+            "look": "highlight",
+            "text": "One small fix. Skills 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "ignore",
+            "icon": "branch",
+            "title": "Git takes the logs",
+            "text": "Two exceptions under hardware's bench folders."
+          },
+          {
+            "id": "txt",
+            "icon": "checks",
+            "title": "A text file passes",
+            "text": "The bench evidence rule allows .txt beside .log."
+          },
+          {
+            "id": "look",
+            "icon": "shield",
+            "title": "Looked at first",
+            "text": "No key, address or serial number goes in."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "ignore" },
+      { "from": "top", "to": "txt" },
+      { "from": "top", "to": "look" }
+    ]
+  }
+}

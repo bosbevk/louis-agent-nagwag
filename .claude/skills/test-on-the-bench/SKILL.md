@@ -94,7 +94,9 @@ A run folder holds:
 - `twin-differences.md`, always present, one row per difference from the pretend twin: case, twin, device,
   difference, and its explanation or the link to its investigation. A run with none says "none found" and names the
   cases compared.
-- `photos/`, and `logs/` for run files and the service log. Each case's README row names the files that prove it.
+- `photos/`, and `logs/` for run files and the service log. A text file is `.log` or `.txt`, and git takes both here.
+  The repository is public, so before the commit each file is looked at for a key, an address or a serial number. Each
+  case's README row names the files that prove it.
 
 Photo and file names have no spaces: `<case-id>_<yyyyMMddTHHmmssZ>[_<trigger>].jpg`, for example
 `pir-trigger-1m_20261221T103005Z_both.jpg`. The case id and the trigger are lowercase, and the UTC timestamp keeps
@@ -106,7 +108,10 @@ machine, and the run README records its name, size, sha256 and counts. Over abou
 about 50 MiB in one file, goes to Louis before the commit. Git LFS is not used.
 
 Never committed: raw or recorded audio ([decision record 0018][n0018]); keys, tokens, passwords and SSH material;
-EXIF location data; stills with a person other than Louis, unless he says yes.
+EXIF location data; stills with a person other than Louis, unless he says yes. Nor is a board's serial number, a
+network or Bluetooth address, a device's name that holds part of one, or a picture that shows one or a square code.
+A log is filtered before it is saved. `git add --dry-run <run folder>` shows whether git takes every file of the run:
+on a new folder, a file it doesn't list is one git leaves out.
 
 A passed case is claimed only from the run record, and a simulated or pretend result is labelled as such. The lasting
 differences from the twin move into the part's project doc and write-up (rule 8) when the part closes, and the run
@@ -132,6 +137,8 @@ For the Eye camera, pair the planned capture with its replay. Record whether a f
 ## References
 
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
+- git's [gitignore](https://git-scm.com/docs/gitignore) and [git add](https://git-scm.com/docs/git-add): an ignored
+  file is skipped without a word when its folder is added, and `--dry-run` adds nothing
 
 - [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)

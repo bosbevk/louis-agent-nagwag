@@ -33,4 +33,5 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A case passes, and the meter could also read nothing when broken | Say what the meter shows when it works, and name the pass by what was reached | write "safe", or take a dead reading as a pass |
 | A case waits for the service to reach a state | Name the log line or the reply that shows it, and copy its words | wait for a state nothing logs or answers |
 | A run tests a program on the Pi | Say how it was started, what else could change its settings, and what proves what really ran | take the intended settings as what ran |
+| A run folder with its logs is ready to commit | See with `git add --dry-run` that git takes every file, and that no file holds a key, an address or a serial number | take a green check on the laptop as proof that git has the files |
 | A bench run on a part is recorded | Update that part's row in the Eye's parts page | leave the page at the old state |
