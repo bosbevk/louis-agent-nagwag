@@ -22,6 +22,7 @@ internal sealed class HeadTurn(
     private readonly Dictionary<AimAxis, int> _trims = Enum.GetValues<AimAxis>().ToDictionary(axis => axis, _ => 0);
     private Phase _reached;
     private PartReason? _failure;
+    private HeadFinding _finding;
     private long _takenAt = clock.GetTimestamp();
     private bool _isGivenUp;
     private bool _isPastItsBound;
@@ -82,13 +83,13 @@ internal sealed class HeadTurn(
                 Begin(settled);
                 break;
             case (Phase.Moving, _) when _isGivenUp:
-                Hold(null);
+                Hold(null, HeadFinding.TurnGivenUp);
                 break;
             case (Phase.Moving, { } settled) when HasMissed(settled):
                 LetGoOfWhatMissed(settled);
                 break;
             case (Phase.Moving, _) when _isPastItsBound:
-                Hold(PartReason.NoResponse);
+                Hold(PartReason.NoResponse, HeadFinding.TurnOutOfTime);
                 break;
             case (Phase.Moving, { } settled):
                 Trim(settled);
@@ -106,10 +107,10 @@ internal sealed class HeadTurn(
         {
             case Phase.Waiting:
                 // It sent nothing, so the other motor keeps the pulse it has.
-                BeginToEnd(reason);
+                BeginToEnd(reason, FindingOf(reason));
                 break;
             case Phase.Moving:
-                Hold(reason);
+                Hold(reason, FindingOf(reason));
                 break;
         }
     }
@@ -155,7 +156,7 @@ internal sealed class HeadTurn(
         {
             if (!pulses.TryTrim(axis, settled, _asked))
             {
-                BeginToEnd(WhatStopsIt());
+                BeginToEndForWhatStopsIt();
                 return;
             }
 
@@ -167,33 +168,42 @@ internal sealed class HeadTurn(
     private void Begin(SteadyRun.Reading settled)
     {
         if (pulses.TryTurn(settled, _asked)) _reached = Phase.Moving;
-        else BeginToEnd(WhatStopsIt());
+        else BeginToEndForWhatStopsIt();
     }
 
     /// <summary>
     /// Holds the head where it was last read and begins to end for this reason, or for none when its caller gave up. A
     /// hold that can't be made ends it for what stopped the hold.
     /// </summary>
-    private void Hold(PartReason? reason) => BeginToEnd(pulses.TryHold() ? reason : WhatStopsIt());
+    private void Hold(PartReason? reason, HeadFinding finding)
+    {
+        if (pulses.TryHold()) BeginToEnd(reason, finding);
+        else BeginToEndForWhatStopsIt();
+    }
 
     /// <summary>Lets go of each motor that stands still beside its aim, and keeps the other's pulse on.</summary>
     private void LetGoOfWhatMissed(SteadyRun.Reading settled)
     {
         foreach (var axis in MissedAxes(settled)) pulses.Stop(axis);
-        BeginToEnd(PartReason.BadReadings);
+        BeginToEnd(PartReason.BadReadings, HeadFinding.TurnMissed);
     }
 
-    /// <summary>Why the head may not turn now, once a motor couldn't be sent its pulse.</summary>
-    private PartReason WhatStopsIt() => state.CheckPosition().Reason ?? PartReason.HardwareFault;
+    /// <summary>Begins to end it for why the head may not turn now, once a motor couldn't be sent its pulse.</summary>
+    private void BeginToEndForWhatStopsIt()
+    {
+        var reason = state.CheckPosition().Reason ?? PartReason.HardwareFault;
+        BeginToEnd(reason, FindingOf(reason));
+    }
 
     /// <summary>
     /// Lets the turn end once the head stands still, which it gets its whole time for from now. With no reason, that
     /// end is its caller's own.
     /// </summary>
-    private void BeginToEnd(PartReason? reason)
+    private void BeginToEnd(PartReason? reason, HeadFinding finding)
     {
         _reached = Phase.Ending;
         _failure = reason;
+        _finding = finding;
         run.AllowItsWholeTime();
     }
 
@@ -201,7 +211,7 @@ internal sealed class HeadTurn(
     private void Finish(SteadyRun.Reading settled)
     {
         // A turn that lands has done what was asked, even for a caller who gave up in that very pass.
-        if (_failure is { } reason) Conclude(settled, FindingOf(reason), FailureOf(reason));
+        if (_failure is { } reason) Conclude(settled, _finding, FailureOf(reason));
         else if (_reached is Phase.Moving) Conclude(settled, HeadFinding.TurnLanded);
         else Conclude(settled, HeadFinding.TurnGivenUp, new OperationCanceledException(givenUp));
     }
@@ -231,11 +241,12 @@ internal sealed class HeadTurn(
             _trims[axis]);
     }
 
-    /// <summary>The note's own code for a turn that failed for this reason.</summary>
+    /// <summary>
+    /// The note's own code for a turn the head's own state ended for this reason. A turn that missed its aim or ran
+    /// out of time says so itself, since a probe that can't be read gives the same reasons.
+    /// </summary>
     private HeadFinding FindingOf(PartReason reason) => reason switch
     {
-        PartReason.BadReadings => HeadFinding.TurnMissed,
-        PartReason.NoResponse => HeadFinding.TurnOutOfTime,
         PartReason.OverCurrent => HeadFinding.TurnStalled,
         PartReason.PositionLost => HeadFinding.TurnLostThePosition,
         PartReason.ProtectionLockout when state.IsStopped => HeadFinding.TurnStopped,

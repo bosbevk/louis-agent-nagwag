@@ -232,6 +232,24 @@
         ]
       },
       {
+        "id": "pprobe",
+        "name": "PretendTemperatureProbe",
+        "kind": "class",
+        "members": [
+          "+Show(celsius), Refuse(fault), FailReads()",
+          "+HangRead(): HungCall",
+          "+IsHanging, StartedReads, AnsweredReads"
+        ]
+      },
+      {
+        "id": "probe",
+        "name": "ITemperatureProbe",
+        "kind": "interface",
+        "members": [
+          "+ReadAsync(token): TemperatureReading"
+        ]
+      },
+      {
         "id": "volts",
         "name": "IVoltageInput",
         "kind": "interface",
@@ -297,7 +315,9 @@
       { "from": "pcamhw", "to": "heldcapture", "kind": "holds" },
       { "from": "pservo", "to": "pulse", "kind": "implements" },
       { "from": "pservo", "to": "volts", "kind": "implements" },
-      { "from": "pservo", "to": "hung", "kind": "holds" }
+      { "from": "pservo", "to": "hung", "kind": "holds" },
+      { "from": "pprobe", "to": "probe", "kind": "implements" },
+      { "from": "pprobe", "to": "hung", "kind": "holds" }
     ]
   }
 }

@@ -44,9 +44,10 @@ camera's driver, and the one about aiming on the head's, `HeadDriver`, over two 
 holds that the rig behind that one is ready as soon as it is made, though its driver needs time to go by first.
 `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is held, and every still refused
 for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to its pulse as the test's clock
-moves, never at once, and each way a test can make it go wrong. `ClockPumpTests` holds that the pump, which moves a test's
-clock while a call needs time to go by, moves it no further than the call needs and never ahead of the loop. Run them
-with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+moves, never at once, and each way a test can make it go wrong. `PretendTemperatureProbeTests` holds the same of the
+pretend probe on a motor's case, which is cool until a test says otherwise. `ClockPumpTests` holds that the pump, which
+moves a test's clock while a call needs time to go by, moves it no further than the call needs and never ahead of the
+loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -571,6 +572,11 @@ doesn't wipe out how long a motor has pushed, `HeadLockoutTests` that three such
 driver starts, and in which cases no motor is held, and `HeadNotesTests` that every turn leaves one note of how it ended,
 whatever the journal does with it. `HeadTurnLookTests` holds that a turn hears its caller once in a pass, and
 `HeadLoopTests` that the rig all of these share moves its clock only between two passes.
+
+Under `Motors/Temperature/`, `TemperatureReaderTests` holds that both motors' probes are read once a period, that no read
+starts beside one that hangs, and that a motor nobody has just read is never called cool. `HeadWarmStartTests` holds that
+the head begins no turn until both motors are cool, and that a probe that hangs holds up neither a turn nor the loop. None
+of them holds that a motor already driven is let go when it gets too warm, since the driver doesn't do that yet.
 
 Under `Adc/I2c/` they hold the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure
 for whatever it can't answer. Under `Motors/Hardware/Pwm/` they hold a motor's pulse over fakes of the library's channel

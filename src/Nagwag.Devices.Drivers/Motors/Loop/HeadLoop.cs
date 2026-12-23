@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Adc;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Protection;
+using Nagwag.Devices.Drivers.Motors.Temperature;
 
 namespace Nagwag.Devices.Drivers.Motors.Loop;
 
@@ -18,6 +19,7 @@ internal sealed class HeadLoop
     private readonly TaskCompletionSource _end = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly BoundedVoltageInput _panAngle;
     private readonly BoundedVoltageInput _tiltAngle;
+    private readonly TemperatureReader _temperatures;
     private readonly SteadyRun _run;
     private readonly HeadPulses _pulses;
     private readonly HeadState _state;
@@ -29,8 +31,9 @@ internal sealed class HeadLoop
 
     /// <summary>A loop over these two motors and their angle wires, which keeps what it finds in this state.</summary>
     public HeadLoop(IPulseOutput panPulse, IVoltageInput panAngle, IPulseOutput tiltPulse, IVoltageInput tiltAngle,
-        HeadState state, HeadLimits limits, TimeProvider clock)
+        TemperatureReader temperatures, HeadState state, HeadLimits limits, TimeProvider clock)
     {
+        _temperatures = temperatures;
         _panAngle = new BoundedVoltageInput(panAngle, limits.AngleReadDeadline, clock);
         _tiltAngle = new BoundedVoltageInput(tiltAngle, limits.AngleReadDeadline, clock);
         _run = new SteadyRun(limits, clock);
@@ -41,7 +44,8 @@ internal sealed class HeadLoop
     }
 
     /// <summary>
-    /// Done once the head has settled, once its time to settle is over, or once the loop has ended, however it ended.
+    /// Done once the start is decided: the head has settled with both motors cool, or what it waits for came too late
+    /// or as a fault. Also done once the loop has ended, however it ended.
     /// </summary>
     public Task FirstVerdict => _firstVerdict.Task;
 
@@ -78,10 +82,11 @@ internal sealed class HeadLoop
 
         try
         {
+            long startedAt = _clock.GetTimestamp();
             _run.AllowItsWholeTime();
             do
             {
-                if (Pass(stopping)) _firstVerdict.TrySetResult();
+                if (IsStartDecided(Pass(stopping), startedAt)) _firstVerdict.TrySetResult();
                 Interlocked.Increment(ref _passesEnded);
             } while (WaitForTheNextPass(timer, stopping));
         }
@@ -95,6 +100,20 @@ internal sealed class HeadLoop
     }
 
     /// <summary>
+    /// Whether a start that began then has nothing left to wait for. A motor that is too warm ends it at once, while a
+    /// probe that gives no temperature is waited for until the stale age is over.
+    /// </summary>
+    private bool IsStartDecided(bool isJudged, long startedAt) => _state.CheckPosition().Reason switch
+    {
+        PartReason.Overheated => true,
+
+        // Once the head is judged only a probe gives these, since it has either settled or is lost.
+        PartReason.NoResponse or PartReason.BadReadings =>
+            isJudged && _clock.GetElapsedTime(startedAt) >= _limits.SampleStaleAge,
+        _ => isJudged
+    };
+
+    /// <summary>
     /// Reads both angles, one after the other, lets go of a motor that has stalled, takes the turn in hand one pass
     /// further, and stops both motors while nobody knows where the head stands or what a pulse does. It says whether
     /// the head stands steady, or has had all its time to.
@@ -105,6 +124,10 @@ internal sealed class HeadLoop
         bool isJudged = Judge(Read(_panAngle, _limits.PanCalibration, stopping),
             Read(_tiltAngle, _limits.TiltCalibration, stopping));
         _state.FinishReads();
+
+        // Only what the reader has already found, asked once, so the whole pass goes by one answer.
+        var (panWarmth, tiltWarmth) = _temperatures.Judge();
+        _state.KeepWarmth(panWarmth, tiltWarmth);
 
         // Before the turn is carried, since this pass's reading says nothing of a pulse sent after it, and a hold would
         // hide a motor that has pushed for a while.

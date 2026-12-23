@@ -131,7 +131,8 @@ public sealed class PretendServo(TimeProvider clock, MotorCalibration calibratio
     public void DriftBy(double degrees) => Change(() => _shaft.DriftBy(degrees));
 
     /// <summary>
-    /// Makes the motor come to a stop at this one angle, whatever its pulse asks, until it is mended.
+    /// Makes the motor come to a stop at this one angle, whatever its pulse asks, until it is mended. A motor that is
+    /// already driven moves there at once, even against its own pulse.
     /// </summary>
     public void JamAt(double degrees) => Change(() => _shaft.JamAt(degrees));
 

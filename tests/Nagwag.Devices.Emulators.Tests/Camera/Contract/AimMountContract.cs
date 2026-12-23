@@ -19,6 +19,9 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     /// <summary>How long an aim may take, in real time: more than any head needs, or any rig waits for one.</summary>
     private static readonly TimeSpan AimWait = TimeSpan.FromSeconds(15);
 
+    /// <summary>How long making a rig may take, in real time: more than any rig itself waits for its head.</summary>
+    private static readonly TimeSpan RigWait = TimeSpan.FromSeconds(15);
+
     /// <summary>How far past an end the far aim asks, well beyond any reach a head could have.</summary>
     private const int FarPast = 400;
 
@@ -28,7 +31,7 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     [Test]
     public async Task ANewMount_FacesWhereItsHeadRests_WithTravelOnBothAxes_AndItsHeadOk()
     {
-        await using var rig = new TRig();
+        await using var rig = await NewRigAsync();
 
         var reach = rig.Mount.Reach;
         var health = await rig.Mount.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckWait);
@@ -47,7 +50,7 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     [Test]
     public async Task AimedAtEachCornerOfItsReach_ItFacesIt()
     {
-        await using var rig = new TRig();
+        await using var rig = await NewRigAsync();
         AimAngles[] asked = [.. Corners(rig.Mount.Reach), Inside(rig.Mount.Reach)];
 
         var faced = new List<AimAngles>();
@@ -67,7 +70,7 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     [Test]
     public async Task AnAimPastAnyEnd_IsRefusedNamingTheAim_AndNeitherAxisMoves()
     {
-        await using var rig = new TRig();
+        await using var rig = await NewRigAsync();
         var start = await AimedInside(rig);
 
         var refusals = new List<Exception>();
@@ -86,7 +89,7 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     [Test]
     public async Task AnAimAlreadyCancelled_Throws_AndNeitherAxisMoves()
     {
-        await using var rig = new TRig();
+        await using var rig = await NewRigAsync();
         var start = await AimedInside(rig);
         var givenUp = new CancellationToken(canceled: true);
 
@@ -103,7 +106,7 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     [Test]
     public async Task WithItsHeadFailed_AnAimFailsNamingTheHead_AndNeitherAxisMoves()
     {
-        await using var rig = new TRig();
+        await using var rig = await NewRigAsync();
         var start = await AimedInside(rig);
         rig.FailHead();
 
@@ -126,7 +129,7 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     [Test]
     public async Task WithItsPositionLost_EveryAimFailsAsPositionLost_AndItsHealthStaysLost()
     {
-        await using var rig = new TRig();
+        await using var rig = await NewRigAsync();
         var start = await AimedInside(rig);
         rig.LoseHeadPosition();
 
@@ -143,6 +146,9 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
                 Is.EqualTo((PartCondition.Unavailable, PartReason.PositionLost)));
         });
     }
+
+    /// <summary>A new rig, or a failed test when it is never ready, so no test hangs without a name.</summary>
+    private static Task<TRig> NewRigAsync() => Task.Run(() => new TRig()).WaitAsync(RigWait);
 
     /// <summary>The four corners of a reach, each end of the pan with each end of the tilt.</summary>
     private static AimAngles[] Corners(AimReach reach) =>

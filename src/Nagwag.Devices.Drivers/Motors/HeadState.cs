@@ -20,6 +20,9 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         [AimAxis.Tilt] = PulseState.Unknown
     };
 
+    // Nobody knows yet how warm either motor is, and that is no better than a probe that can't be read.
+    private (PartReason? Pan, PartReason? Tilt) _warmth = (PartReason.NoResponse, PartReason.NoResponse);
+
     private AimAngles _aim = AimAngles.Home;
     private bool _hasSettled;
     private bool _positionLost;
@@ -148,6 +151,17 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
             _lockedOut = true;
     }
 
+    /// <summary>
+    /// Keeps why each motor may not be used for its warmth now, or none for a motor that is cool. It takes the place of
+    /// what was kept before.
+    /// </summary>
+    public void KeepWarmth(PartReason? pan, PartReason? tilt)
+    {
+        // Both at once, so nobody sees one motor's old answer beside the other's new one.
+        lock (_gate)
+            _warmth = (pan, tilt);
+    }
+
     /// <summary>Keeps that the loop has just read both angles, which is not yet the end of its pass.</summary>
     public void FinishReads()
     {
@@ -176,6 +190,8 @@ internal sealed class HeadState(HeadLimits limits, TimeProvider clock)
         _ when IsLost() => PartReason.PositionLost,
         { _lockedOut: true } => PartReason.ProtectionLockout,
         { _callFailed: true } => PartReason.HardwareFault,
+        { _warmth: (PartReason.Overheated, _) or (_, PartReason.Overheated) } => PartReason.Overheated,
+        _ when (_warmth.Pan ?? _warmth.Tilt) is { } unread => unread,
         { _hasSettled: false } => PartReason.NoResponse,
         _ => null
     };

@@ -14,43 +14,95 @@ public sealed class HeadStateTests
     private FakeTimeProvider _clock = null!;
     private HeadState _state = null!;
 
-    /// <summary>A driver that has only just been made.</summary>
+    /// <summary>A driver that has only just been made, over motors that are both cool.</summary>
     [SetUp]
     public void SetUp()
     {
         _clock = new FakeTimeProvider();
         _state = new HeadState(HeadLimits.Provisional, _clock);
+        Cool(_state);
     }
 
     /// <summary>
-    /// A stopped driver says so first, then a lost position, then a lockout, then a failed call: each alone, and each
-    /// pair the first of the two. Finding the position again leaves the other faults held.
+    /// A stopped driver says so first, then a lost position, a lockout, a failed call, a motor that is too warm and a
+    /// probe that can't be read: each alone, and each pair the first of the two, though it came last. The last two are
+    /// a pair in the test of the motors' warmth.
     /// </summary>
     [Test]
-    public void TheFaultsOrder_PositionLostFirst() =>
+    public void TheFaultsOrder_PositionLostFirst()
+    {
+        (Action<HeadState> Happening, PartReason Reason)[] order =
+        [
+            (Stopped, PartReason.ProtectionLockout),
+            (Lost, PartReason.PositionLost),
+            (LockedOut, PartReason.ProtectionLockout),
+            (FailedCall, PartReason.HardwareFault),
+            (PanTooWarm, PartReason.Overheated),
+            (TiltUnread, PartReason.BadReadings)
+        ];
+
         Assert.Multiple(() =>
         {
             Assert.That(ReasonOf(), Is.Null, "none");
-            Assert.That(ReasonOf(Stopped), Is.EqualTo(PartReason.ProtectionLockout), "stopped");
-            Assert.That(ReasonOf(Lost), Is.EqualTo(PartReason.PositionLost), "lost");
-            Assert.That(ReasonOf(LockedOut), Is.EqualTo(PartReason.ProtectionLockout), "locked out");
-            Assert.That(ReasonOf(FailedCall), Is.EqualTo(PartReason.HardwareFault), "a failed call");
+            for (int first = 0; first < order.Length; first++)
+            {
+                var (happening, reason) = order[first];
+                Assert.That(ReasonOf(happening), Is.EqualTo(reason), $"{happening.Method.Name} alone");
+                foreach (var (later, _) in order[(first + 1)..])
+                    Assert.That(ReasonOf(later, happening), Is.EqualTo(reason),
+                        $"{happening.Method.Name} and {later.Method.Name}");
+            }
+        });
+    }
 
-            Assert.That(ReasonOf(Lost, Stopped), Is.EqualTo(PartReason.ProtectionLockout), "stopped and lost");
-            Assert.That(ReasonOf(FailedCall, Stopped), Is.EqualTo(PartReason.ProtectionLockout),
-                "stopped with a failed call");
-            Assert.That(ReasonOf(LockedOut, Lost), Is.EqualTo(PartReason.PositionLost), "lost and locked out");
-            Assert.That(ReasonOf(FailedCall, Lost), Is.EqualTo(PartReason.PositionLost), "lost with a failed call");
-            Assert.That(ReasonOf(FailedCall, LockedOut), Is.EqualTo(PartReason.ProtectionLockout),
-                "locked out with a failed call");
-
+    /// <summary>
+    /// Finding the position again, and motors that are cool again, each end their own fault and leave every other one
+    /// held.
+    /// </summary>
+    [Test]
+    public void AFaultThatEnds_LeavesTheOthersHeld() =>
+        Assert.Multiple(() =>
+        {
             Assert.That(ReasonOf(Lost, Settled), Is.Null, "lost, then found");
             Assert.That(ReasonOf(LockedOut, Lost, Settled), Is.EqualTo(PartReason.ProtectionLockout),
                 "found, but locked out");
             Assert.That(ReasonOf(FailedCall, Lost, Settled), Is.EqualTo(PartReason.HardwareFault),
                 "found, with a failed call");
             Assert.That(ReasonOf(Stopped, Settled), Is.EqualTo(PartReason.ProtectionLockout), "found, but stopped");
+            Assert.That(ReasonOf(PanTooWarm, Lost, Settled), Is.EqualTo(PartReason.Overheated), "found, but too warm");
+
+            Assert.That(ReasonOf(PanTooWarm, Cool), Is.Null, "too warm, then cool");
+            Assert.That(ReasonOf(TiltUnread, Cool), Is.Null, "unread, then cool");
+            Assert.That(ReasonOf(PanTooWarm, Lost, Cool), Is.EqualTo(PartReason.PositionLost), "cool, but lost");
+            Assert.That(ReasonOf(PanTooWarm, LockedOut, Cool), Is.EqualTo(PartReason.ProtectionLockout),
+                "cool, but locked out");
+            Assert.That(ReasonOf(PanTooWarm, FailedCall, Cool), Is.EqualTo(PartReason.HardwareFault),
+                "cool, with a failed call");
         });
+
+    /// <summary>
+    /// A head that has settled doesn't turn before both its motors are known to be cool. A motor that is too warm is
+    /// said before another's probe.
+    /// </summary>
+    [Test]
+    public void AMotorsWarmth_StandsAgainstTheHead()
+    {
+        var state = new HeadState(HeadLimits.Provisional, _clock);
+        state.Settle(Resting);
+        Assert.That(state.CheckPosition().Reason, Is.EqualTo(PartReason.NoResponse), "before any temperature");
+
+        state.KeepWarmth(null, PartReason.Overheated);
+        Assert.That(state.CheckPosition().Reason, Is.EqualTo(PartReason.Overheated), "tilt too warm");
+
+        state.KeepWarmth(PartReason.NoResponse, PartReason.Overheated);
+        Assert.That(state.CheckPosition().Reason, Is.EqualTo(PartReason.Overheated), "and pan unread");
+
+        state.KeepWarmth(PartReason.BadReadings, null);
+        Assert.That(state.CheckPosition().Reason, Is.EqualTo(PartReason.BadReadings), "pan unread alone");
+
+        state.KeepWarmth(null, null);
+        Assert.That(state.CheckPosition().Reason, Is.Null, "both cool");
+    }
 
     /// <summary>
     /// A loop that hasn't finished a pass for longer than the switch takes to open has lost the head: the motors have
@@ -100,6 +152,9 @@ public sealed class HeadStateTests
         Assert.That(Reason(), Is.EqualTo(PartReason.NoResponse), "before its first pass");
         Assert.That(_state.CheckPosition().Condition, Is.EqualTo(PartCondition.Unavailable));
 
+        TiltUnread(_state);
+        Assert.That(Reason(), Is.EqualTo(PartReason.BadReadings), "with a probe that can't be read");
+
         _state.KeepFailedCall(AimAxis.Pan);
         Assert.That(Reason(), Is.EqualTo(PartReason.HardwareFault), "with a failed call");
     }
@@ -140,11 +195,14 @@ public sealed class HeadStateTests
         Assert.That(Reason(), Is.EqualTo(PartReason.HardwareFault));
     }
 
-    /// <summary>The reason a head that had settled gives once these have happened to it, in this order.</summary>
+    /// <summary>
+    /// The reason a head that had settled, with both motors cool, gives once these have happened to it, in this order.
+    /// </summary>
     private PartReason? ReasonOf(params Action<HeadState>[] happenings)
     {
         var state = new HeadState(HeadLimits.Provisional, _clock);
         state.Settle(Resting);
+        Cool(state);
         foreach (var happening in happenings)
             happening(state);
 
@@ -169,6 +227,15 @@ public sealed class HeadStateTests
 
     /// <summary>A call to a motor threw.</summary>
     private static void FailedCall(HeadState state) => state.KeepFailedCall(AimAxis.Pan);
+
+    /// <summary>The pan's motor was too warm.</summary>
+    private static void PanTooWarm(HeadState state) => state.KeepWarmth(PartReason.Overheated, null);
+
+    /// <summary>The probe on the tilt's motor gave no temperature that can be true.</summary>
+    private static void TiltUnread(HeadState state) => state.KeepWarmth(null, PartReason.BadReadings);
+
+    /// <summary>Both motors were cool.</summary>
+    private static void Cool(HeadState state) => state.KeepWarmth(null, null);
 
     /// <summary>The head stood steady again.</summary>
     private static void Settled(HeadState state) => state.Settle(Resting);

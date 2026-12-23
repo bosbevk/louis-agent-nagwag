@@ -34,8 +34,15 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>How many passes after the first one that reads a motor off its pulse it has stalled.</summary>
     public static readonly int PassesToAStall = (int)(Usual.StallTime / Usual.LoopPeriod);
 
+    /// <summary>How many passes apart two rounds of the motors' temperatures begin.</summary>
+    public static readonly int PassesToARound = (int)(Usual.SampleReadPeriod / Usual.LoopPeriod);
+
+    /// <summary>How many passes a round of the motors' temperatures counts for.</summary>
+    public static readonly int PassesToTheStaleAge = (int)(Usual.SampleStaleAge / Usual.LoopPeriod);
+
     private readonly HeadLimits _limits;
     private HeadDriver _latest;
+    private long? _latestSince;
 
     /// <summary>Two motors at rest, here or where they usually do, and a driver that hasn't started.</summary>
     public HeadRig(AimAngles? resting = null, HeadLimits? limits = null)
@@ -59,6 +66,12 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>The motor that tips the head, with its wire.</summary>
     public PretendServo Tilt { get; }
 
+    /// <summary>The probe on the pan's motor, which is cool until a test says otherwise.</summary>
+    public PretendTemperatureProbe PanProbe { get; } = new();
+
+    /// <summary>The probe on the tilt's motor, just as cool.</summary>
+    public PretendTemperatureProbe TiltProbe { get; } = new();
+
     /// <summary>The driver under test.</summary>
     public HeadDriver Driver { get; }
 
@@ -75,12 +88,19 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>The motor of this axis.</summary>
     public PretendServo MotorOf(AimAxis axis) => axis is AimAxis.Pan ? Pan : Tilt;
 
+    /// <summary>The probe on this axis's motor.</summary>
+    public PretendTemperatureProbe ProbeOf(AimAxis axis) => axis is AimAxis.Pan ? PanProbe : TiltProbe;
+
     /// <summary>
-    /// Another driver on the same two motors, on this clock. From here on the passes counted are its own.
+    /// Another driver on the same two motors, on this clock. From here on the passes and the rounds counted are its
+    /// own.
     /// </summary>
     [MemberNotNull(nameof(_latest))]
-    public HeadDriver DriverOn(TimeProvider clock) =>
-        _latest = new HeadDriver(Pan, Pan, Tilt, Tilt, _limits, Journal, clock);
+    public HeadDriver DriverOn(TimeProvider clock)
+    {
+        _latestSince = null;
+        return _latest = new HeadDriver(Pan, Pan, PanProbe, Tilt, Tilt, TiltProbe, _limits, Journal, clock);
+    }
 
     /// <summary>Starts the head, and gives why it failed, or none when it came up.</summary>
     public Task<PartReason?> StartAsync() => FinishAsync(Driver.QualifyAsync(CancellationToken.None));
@@ -95,21 +115,55 @@ internal sealed class HeadRig : IAsyncDisposable
         return await ReasonOfAsync(start);
     }
 
-    /// <summary>Waits until the loop's first pass has ended, which it makes without waiting for the clock.</summary>
-    public Task FirstPassAsync() => PassHasEndedAsync(0);
+    /// <summary>
+    /// Waits until the loop's first pass and the first round of temperatures have ended. Neither waits for the clock.
+    /// </summary>
+    public async Task FirstPassAsync()
+    {
+        _latestSince ??= Clock.GetTimestamp();
+        await PassHasEndedAsync(0);
+        await RoundHasEndedAsync(0);
+    }
 
     /// <summary>
-    /// Lets this many passes go by, each one to its end. Whatever a pass tells a motor, or judges by the clock, is done
-    /// before the clock moves on.
+    /// Lets this many passes go by, each one to its end, and the round of temperatures too that one brings. Whatever a
+    /// pass tells a motor, or judges by the clock, is done before the clock moves on.
     /// </summary>
     public async Task PassAsync(int passes)
     {
         for (int pass = 0; pass < passes; pass++)
         {
             int ended = _latest.PassesEnded;
+            int rounds = _latest.TemperatureRoundsEnded;
+            int due = RoundsDue();
+
             Clock.Advance(_limits.LoopPeriod);
             await PassHasEndedAsync(ended);
+            if (RoundsDue() > due) await RoundHasEndedAsync(rounds);
         }
+    }
+
+    /// <summary>
+    /// Lets passes go by until the next round of temperatures has ended, and one more, which goes by what it said.
+    /// </summary>
+    public async Task NextRoundAsync()
+    {
+        int due = RoundsDue();
+        while (RoundsDue() == due) await PassAsync(1);
+        await PassAsync(1);
+    }
+
+    /// <summary>
+    /// Lets go of a probe's read while it is still in time, waits until its round has ended, and lets one more pass go
+    /// by, which goes by what the round said.
+    /// </summary>
+    public async Task AnswerAsync(HungCall hung)
+    {
+        int rounds = _latest.TemperatureRoundsEnded;
+        hung.LetGo();
+        await WaitUntilAsync(() => !IsAProbeHanging);
+        await RoundHasEndedAsync(rounds);
+        await PassAsync(1);
     }
 
     /// <summary>Lets passes go by until each motor was sent this many pulses, which a steady head takes soon.</summary>
@@ -198,9 +252,12 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>Why the head failed this call, or none when it ended well.</summary>
     public static async Task<PartReason?> ReasonOfAsync(Task call)
     {
+        await Task.WhenAny(call, Task.Delay(Patience));
+        Assert.That(call.IsCompleted, Is.True, "The call never ended.");
+
         try
         {
-            await call.WaitAsync(Patience);
+            await call;
             return null;
         }
         catch (PartFailedException failed) when (failed.Part is DevicePart.HeadPosition)
@@ -215,9 +272,32 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>Waits until the loop has ended more passes than this.</summary>
     private async Task PassHasEndedAsync(int ended)
     {
-        long since = TimeProvider.System.GetTimestamp();
-        while (_latest.PassesEnded <= ended && TimeProvider.System.GetElapsedTime(since) < Patience)
-            await Task.Delay(1);
+        await WaitUntilAsync(() => _latest.PassesEnded > ended);
         Assert.That(_latest.PassesEnded, Is.GreaterThan(ended), "The loop ended no pass.");
+    }
+
+    /// <summary>Whether a read hangs in one of the probes now.</summary>
+    private bool IsAProbeHanging => PanProbe.IsHanging || TiltProbe.IsHanging;
+
+    /// <summary>Waits until the reader has ended more rounds than this, or a probe hangs, for then none ends.</summary>
+    private async Task RoundHasEndedAsync(int ended)
+    {
+        await WaitUntilAsync(IsOver);
+        Assert.That(IsOver(), Is.True, "The reader ended no round of temperatures.");
+        return;
+
+        bool IsOver() => _latest.TemperatureRoundsEnded > ended || IsAProbeHanging;
+    }
+
+    /// <summary>How many rounds of temperatures have come due since the driver's start, by the clock alone.</summary>
+    private int RoundsDue() =>
+        (int)(Clock.GetElapsedTime(_latestSince ??= Clock.GetTimestamp()) / _limits.SampleReadPeriod);
+
+    /// <summary>Waits in real time until this is so, or the patience is over.</summary>
+    private static async Task WaitUntilAsync(Func<bool> isSo)
+    {
+        long since = TimeProvider.System.GetTimestamp();
+        while (!isSo() && TimeProvider.System.GetElapsedTime(since) < Patience)
+            await Task.Delay(1);
     }
 }

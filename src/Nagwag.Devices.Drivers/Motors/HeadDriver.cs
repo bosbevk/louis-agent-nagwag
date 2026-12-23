@@ -4,8 +4,10 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.Adc;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Hardware.Temperature;
 using Nagwag.Devices.Drivers.Motors.Loop;
 using Nagwag.Devices.Drivers.Motors.Notes;
+using Nagwag.Devices.Drivers.Motors.Temperature;
 
 namespace Nagwag.Devices.Drivers.Motors;
 
@@ -26,14 +28,19 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     private readonly CancellationToken _stopped;
     private readonly SemaphoreSlim _turns = new(1, 1);
     private readonly HeadLoop _loop;
+    private readonly TemperatureReader _temperatures;
     private readonly HeadLimits _limits;
     private readonly IHeadJournal _journal;
     private readonly TimeProvider _clock;
     private Task? _running;
+    private Task? _reading;
     private Task? _ending;
 
-    /// <summary>A driver over these motors and their angle wires, within these limits, that hasn't started.</summary>
-    public HeadDriver(IPulseOutput panPulse, IVoltageInput panAngle, IPulseOutput tiltPulse, IVoltageInput tiltAngle,
+    /// <summary>
+    /// A driver over these motors, their angle wires and the probes on them, within these limits, that hasn't started.
+    /// </summary>
+    public HeadDriver(IPulseOutput panPulse, IVoltageInput panAngle, ITemperatureProbe panProbe,
+        IPulseOutput tiltPulse, IVoltageInput tiltAngle, ITemperatureProbe tiltProbe,
         HeadLimits limits, IHeadJournal journal, TimeProvider clock)
     {
         // Kept apart from its source, which the stop lets go of while a late aim may still ask.
@@ -42,7 +49,8 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         _journal = journal;
         _clock = clock;
         State = new HeadState(limits, clock);
-        _loop = new HeadLoop(panPulse, panAngle, tiltPulse, tiltAngle, State, limits, clock);
+        _temperatures = new TemperatureReader(panProbe, tiltProbe, limits, clock);
+        _loop = new HeadLoop(panPulse, panAngle, tiltPulse, tiltAngle, _temperatures, State, limits, clock);
     }
 
     /// <summary>What the driver holds of the head.</summary>
@@ -51,6 +59,9 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     /// <summary>How many of the loop's passes have ended, for a test whose clock moves on only between two.</summary>
     internal int PassesEnded => _loop.PassesEnded;
 
+    /// <summary>How many rounds of the motors' temperatures have ended, for the same tests.</summary>
+    internal int TemperatureRoundsEnded => _temperatures.RoundsEnded;
+
     /// <inheritdoc />
     public AimAngles Aim => State.Aim;
 
@@ -58,8 +69,8 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     public AimReach Reach => _limits.Reach;
 
     /// <summary>
-    /// Stops both motors and waits until the head is steady, turning nothing. One that fails goes on being watched and
-    /// may be found later, while one its caller gives up on is stopped for good.
+    /// Stops both motors and waits until the head is steady and both motors are known to be cool, turning nothing. One
+    /// that fails goes on being watched and may get ready later, while one its caller gives up on is stopped for good.
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
@@ -114,8 +125,9 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     }
 
     /// <summary>
-    /// Stops both motors and ends the loop, and walks away as a cancellation when the caller's token ends, even from a
-    /// motor that hangs. It fails when a motor couldn't be stopped, and a second stop says the same and tells neither.
+    /// Stops both motors and ends all the driver's work, and walks away as a cancellation when the caller's token ends,
+    /// even from a motor or a probe that hangs. It fails when a motor couldn't be stopped, and a second stop says the
+    /// same and tells neither.
     /// </summary>
     public Task StopAsync(CancellationToken cancellationToken) => SignalTheStop().WaitAsync(cancellationToken);
 
@@ -185,6 +197,9 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         {
             if (_ending is not null) return false;
 
+            // With the start's first act and not after it, or a restart would forget that a motor is warm.
+            _reading ??= _temperatures.RunAsync(_stopping.Token);
+
             // A real thread of its own: a motor that hangs holds it, and never one the rest of the program needs.
             _running ??= Task.Factory.StartNew(() => _loop.Run(_stopping.Token), CancellationToken.None,
                 TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -198,21 +213,26 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
         lock (_gate)
         {
             State.MarkStopped();
-            return _ending ??= EndTheLoopAsync(_running);
+            return _ending ??= EndTheWorkAsync(_running, _reading);
         }
     }
 
     /// <summary>
-    /// Tells the loop to end, lets the stop's token go once nothing holds it, and fails when a motor isn't off by then.
+    /// Tells the loop and the temperature reader to end, and waits for both. It fails when a motor isn't off once the
+    /// loop has ended.
     /// </summary>
-    private async Task EndTheLoopAsync(Task? running)
+    private async Task EndTheWorkAsync(Task? running, Task? reading)
     {
         await _stopping.CancelAsync();
         if (running is not null) await running;
-        _stopping.Dispose();
 
-        // Asked last, once both motors have been told. A driver that never started told neither, so none failed it.
+        // Asked once both motors have been told, and before a probe that may hang, since a motor that may still have a
+        // pulse is the worse news. A driver that never started told neither, so none failed it.
         if (running is not null && !State.AreBothOff) throw Failure(PartReason.HardwareFault);
+
+        // A read that hangs is never called done, so whoever stops the head hears of it when its own time is up.
+        if (reading is not null) await reading;
+        _stopping.Dispose();
     }
 
     /// <summary>The failure of the head's position, for this reason.</summary>

@@ -39,7 +39,7 @@
             "id": "head",
             "icon": "shield",
             "title": "HeadDriver",
-            "text": "The head on its two motors: says where it stands from steady readings, turns it one aim at a time, holds it when a turn is cut short, lets go of a stalled motor, and of both whenever nobody can say, turns no more after too many stalls, and writes a note of each turn."
+            "text": "The head on its two motors: says where it stands from steady readings, turns it one aim at a time, holds it when a turn is cut short, lets go of a stalled motor, and of both whenever nobody can say, turns no more after too many stalls, begins no turn until both motors are known to be cool, and writes a note of each turn."
           }
         ]
       },
@@ -152,6 +152,12 @@
             "icon": "checks",
             "title": "The lights' contract tests",
             "text": "One generic fixture for the lights' port, run on the pretend lights today and on the real board at part 7."
+          },
+          {
+            "id": "warmth",
+            "icon": "chart",
+            "title": "TemperatureReader",
+            "text": "For the head's loop, which only looks at its last answer: reads the probe on each motor's case every 2 seconds, and never calls a motor cool that nobody has just read."
           }
         ]
       }
