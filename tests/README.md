@@ -717,7 +717,8 @@ yet.** `BenchGate` asks three things before it lets one through: `NAGWAG_BENCH_R
 the two presence sensors. The gate has no way to know a board yet, so its answer to any mark is no, and nothing you set
 opens it. A shut gate gives its reason by the variable's name, never the mark itself. `BenchGateTests` tries it over a
 pretend environment and a pretend board that says yes, and holds that a test it shuts out is Ignored before anything of
-the part is built.
+the part is built. The gate also answers a smaller question, `IsBenchRun`: did a person start a bench run, on the marked
+board? That asks the first two things and says nothing of any part, so it is only for what drives none.
 
 Each part on the gate's list is written out as an `AllowedPart`: the part, the exception that covers it, and its proofs.
 A proof, `BenchProof`, names the folder of a bench run and one case in it. The camera and the two sensors carry none,
@@ -726,7 +727,7 @@ join, and no part of the HAT is on the list yet. `BenchGateProofTests`, in `Nagw
 fails on an entry without its proof, or under an exception that isn't its own.
 
 What a bench run reads goes into one file, `measurements.csv`, in the folder that `NAGWAG_BENCH_OUT` names.
-`BenchMeasurements`, in `Bench/Measurements/`, writes it, and no test hands it a real reading yet. The run has one
+`BenchMeasurements`, in `Bench/Measurements/`, writes it, and nothing hands it a real reading yet. The run has one
 writer, `BenchMeasurements.ForTheRun`, and it writes one row at a time, so two that come at the same moment never mix.
 The first row makes the file, with the header above it. If a `measurements.csv` is already there, every row of the run
 is refused, since one folder holds one run. So give each run a folder of its own, and make it before you start: a folder
@@ -744,6 +745,52 @@ limit, and works out the deviation itself, as what was read minus what was expec
 in it is refused, since it would split the row. `BenchMeasurementsTests` holds all of this in a temporary folder. The
 header has to be the very line the rules on a run's evidence ask for, which `BenchEvidenceTests`, in
 `Nagwag.Rules.Tests`, holds.
+
+On a bench run the Pi's own heat and memory go into that file too, from before the first test until after the last, all
+under the case id `pi-vitals`. `BenchRun`, at the root of the integration tests, starts that and stops it. It asks the
+gate's `IsBenchRun` first, so on any other machine, and on every machine for as long as the gate can't know a board, it
+reads nothing and writes nothing. The first reading is taken before any test runs. If its rows can't be written, the
+start throws, NUnit fails every test of the run, and the program exits with 2.
+
+`PiVitalsSampler`, in `Bench/Vitals/`, reads the processor's temperature every five seconds, on a clock that a change of
+the time of day can't move. Its minutes count from 0 at the first reading, and the row's `repeat` cell holds that
+number. A minute starts two and a half seconds before its first reading is due, so a reading that comes a touch early,
+or late after a missed one, counts in the minute it was due in. A whole minute calls for 12 readings. Only after a long
+stall may one say 11 or 13, and then too no reading is called missed that wasn't.
+
+Each minute gets two rows: `cpu-thermal`, the warmest it got, in thousandths of a degree Celsius, and
+`cpu-thermal readings`, with how many readings the minute called for as *expected* and how many gave a temperature as
+*observed*. So a minute nobody measured shows as one, with an empty temperature and 12 readings short. A reading more
+than two and a half seconds past its time is missed. Missed readings count against the minute they were due in, and the
+next reading writes how many there were in a row of its own, `cpu-thermal gap`.
+
+Once a minute it writes the memory as well: `MemAvailable` and `SwapFree` in kB, and what `pswpout` and `oom_kill`, the
+kernel's counts of pages swapped out and of programs killed for want of memory, grew by since they were last read.
+Beside them stand `memory pressure some` and `memory pressure full`, in microseconds: how long at least one task waited
+for memory in that time, and how long every task with work to do waited at once. They come from `/proc/pressure/memory`,
+which the Pi's kernel is built to leave out unless it is started with `psi=1`. Without it both stay empty, so an empty
+cell says that nobody measured, not that nothing waited. The first reading has nothing to compare with, so all four are
+empty there.
+
+Then come `VmRSS`, `VmHWM`, `RssAnon` and `RssFile` of the test program, of the device service and of the camera's still
+utility, each with the program's name in front, and only for one that runs at that moment. The memory is read once a
+minute and a still takes far less, so most stills never show, and **a row that isn't there proves nothing**. The
+kernel's short name for a program stops at 15 characters, which several of ours share, so `PiVitalsReader` goes by the
+file the program runs.
+
+The stop writes the last minute's heat, with only the readings it had time for. Then it reads all the memory once more,
+under the minute it stops in and with its own time, so that minute can have two sets of memory rows. A row that says how
+much something grew always covers the time since it was last read, never a set minute.
+
+The very last row is `vitals ended`, with the temperature readings the whole run called for as *expected* and those it
+got as *observed*. What can't be read is left empty, but a row that can't be written ends the sampler, and then that
+last row is never written. The run's end throws the error too, but NUnit only prints `TearDown failed`, still says
+`Passed!` and exits with 0. So **look at the file's last line after a run**: if it doesn't say `vitals ended`, the
+vitals stopped early.
+
+The tests of all this need no Pi: they run over a pretend tree of the kernel's files, with a clock they move themselves.
+All but one run on Windows too. `AWatchedProcess_IsFoundByItsExe_NeverByItsComm` makes a symbolic link, so it runs only
+on Linux.
 
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with

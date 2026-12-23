@@ -41,16 +41,25 @@ public sealed class BenchGate
     /// <summary>The runner's own gate, over the environment this process was started with.</summary>
     public static BenchGate ForTheRun { get; } = new(Environment.GetEnvironmentVariable);
 
+    /// <summary>
+    /// Whether a person started a bench run and this is the bench's marked board. It says nothing of any part, so it is
+    /// for what drives none.
+    /// </summary>
+    public bool IsBenchRun => HasRunWord && IsMarkedBoard;
+
+    // Both are asked every time and nothing is kept, so a change counts at once.
+    private bool HasRunWord => _readVariable(RunVariable) == RunWord;
+    private bool IsMarkedBoard => _namesThisBoard(_readVariable(MarkVariable));
+
     /// <summary>Whether a case may drive this part now. Shut, it says why, and never what the mark was.</summary>
     public bool IsOpenFor(BenchPart part, out string shutBecause)
     {
-        // Both are asked for every case and nothing is kept, so a change counts at once.
-        bool isBenchRun = _readVariable(RunVariable) == RunWord;
-        bool isMarkedBoard = _namesThisBoard(_readVariable(MarkVariable));
+        bool hasRunWord = HasRunWord;
+        bool isMarkedBoard = IsMarkedBoard;
 
-        if (!isBenchRun || !isMarkedBoard)
+        if (!hasRunWord || !isMarkedBoard)
         {
-            shutBecause = WhatIsMissing(isBenchRun, isMarkedBoard);
+            shutBecause = WhatIsMissing(hasRunWord, isMarkedBoard);
             return false;
         }
 
@@ -65,12 +74,12 @@ public sealed class BenchGate
     }
 
     /// <summary>What a person has to mend before the gate opens, by the name of each variable that is wrong.</summary>
-    private static string WhatIsMissing(bool isBenchRun, bool isMarkedBoard)
+    private static string WhatIsMissing(bool hasRunWord, bool isMarkedBoard)
     {
         const string noRun = $"{RunVariable} isn't {RunWord}";
         const string noMark = $"{MarkVariable} doesn't name this board";
 
-        return (isBenchRun, isMarkedBoard) switch
+        return (hasRunWord, isMarkedBoard) switch
         {
             (true, false) => noMark,
             (false, true) => noRun,

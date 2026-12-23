@@ -138,6 +138,10 @@ A run folder holds:
 - `measurements.csv` (optional), one row per reading: `case_id,repeat,utc,instrument,unit,expected,observed,deviation,verdict`.
   Times are UTC with `Z`, and an unknown reading is left empty, never 0. Every row has the header's nine cells and the
   file ends in a whole line, or the rule test names the run; after a failed write, the run starts again in a new folder.
+  After a run with `pi-vitals` rows the last line says `vitals ended`, or its vitals weren't all kept. A voided or cut-off
+  run's file is committed as `logs/measurements-voided.csv` and named in the README. The README also gives the kernel
+  (`uname -r`), whether memory pressure is on (`grep -o 'psi=[^ ]*' /proc/cmdline; ls /proc/pressure/memory`) and where
+  swap lives (`swapon --show`).
 - `twin-differences.md`, always present, one row per difference from the pretend twin: case, twin, device,
   difference, and its explanation or the link to its investigation. A run with none says "none found" and names the
   cases compared.

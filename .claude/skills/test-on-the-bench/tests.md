@@ -43,3 +43,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A script learns to excuse a line in the log | Go through the person's stop rules the same day, give them one sentence, and keep the excused words for the reader of the log | leave a stop rule that stops them on the excused line |
 | A trial is to prove a script's guard | Run the real script | try a copy of its lines |
 | A run's README leaves out which radar our driver ran over | Ask, and write `none`, `LD2410C` or `LD2450` under *Unit*, with the five more rows for `LD2410C` | leave the row out because no radar ran, or change an answer to pass the test |
+| A run stopped early, and its `measurements.csv` doesn't end with `vitals ended` | Commit it as `logs/measurements-voided.csv` and name it in the README | add the end row by hand, or call the vitals complete |

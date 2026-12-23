@@ -162,6 +162,34 @@ public sealed class BenchGateTests
         Assert.That(reason, Is.EqualTo("no record 0004 exception covers it"));
     }
 
+    /// <summary>
+    /// A bench run takes the run's word and a yes from the board, asked again each time, and no part is named for it.
+    /// </summary>
+    [Test]
+    public void IsBenchRun_IsTheRunHalfOfTheGate()
+    {
+        var gate = GateOverAPretendBoard();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(gate.IsBenchRun, Is.True, "the word and the mark both right");
+            Assert.That(IsBenchRunWith(RunVariable, null), Is.False, "no word");
+            Assert.That(IsBenchRunWith(RunVariable, "Eye"), Is.False, "another word");
+            Assert.That(IsBenchRunWith(MarkVariable, AnotherMark), Is.False, "a no from the board");
+            Assert.That(gate.IsBenchRun, Is.True, "both right again");
+        });
+
+        bool IsBenchRunWith(string variable, string? wrong)
+        {
+            string? right = _environment[variable];
+            _environment[variable] = wrong;
+            bool isBenchRun = gate.IsBenchRun;
+            _environment[variable] = right;
+
+            return isBenchRun;
+        }
+    }
+
     /// <summary>A gate over this test's environment, and a pretend board that knows the one made-up mark.</summary>
     private BenchGate GateOverAPretendBoard() => new(ReadVariable, mark => mark == MadeUpMark);
 

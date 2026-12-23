@@ -13,7 +13,7 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 {
     /// <summary>The utility, at its fixed place on the board: never a setting, which could name any program.</summary>
-    private const string Executable = "/usr/bin/rpicam-still";
+    internal const string Executable = "/usr/bin/rpicam-still";
 
     /// <summary>The utility's words when another process holds the camera.</summary>
     private const string HeldWords = "failed to acquire camera";

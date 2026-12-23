@@ -17,10 +17,10 @@ A test of code that may call `Assert.Ignore` catches it, or its red run reads Sk
 
 ## Planting and taking out
 
-A plant counts only when the run's output names the test that failed. Plant and revert whole lines, change only lines
-that carry your mark (one word), and search for the mark after each revert, before the next plant. A search misses a
-lost or unmarked line, so after the last revert read `git diff` of every file you planted in, and the whole `src/` diff
-once more. A file you touched only to plant in shows no line in `git status`.
+A plant counts only when the run's output names the test that failed. A plant is a whole line carrying your mark (one
+word), never a split one. Plant and revert whole lines, change only marked lines, and search for the mark after each
+revert, before the next plant. A search misses a lost or unmarked line, so after the last revert read `git diff` of
+every file you planted in, and the whole `src/` diff once more. A file you touched only to plant in shows no line in `git status`.
 Plants that hit different rows may share a run. Name each plant's row before the run.
 
 While another agent works in this checkout, plant only in a file your step owns, and say when the plants were in. A file
@@ -57,6 +57,8 @@ When a plan relies on a build check, plant the mismatch first, before anything i
 A wall test, one that reads compiled code for who may call a method, proves each kind of catch with a caught case: a type
 of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name. Nested in the
 wall's class it is charged to the class, which already calls the target (N2.2.1.2.4's L1).
+
+A rule over committed files is first tried on the files already there.
 
 A rules test the repository already passes is proved red by stubbing its readers to find nothing, so its planted cases
 and self-check fail. With no code to stub, prove each planted case by an exact expected list, a passing case beside each

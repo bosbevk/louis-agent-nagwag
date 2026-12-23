@@ -44,6 +44,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   `Integration` too, never on a whole assembly. The same test holds it.
 - **The drivers' integration tests are also a program**, with NUnit's own runner. `UsageReports` switches Microsoft's
   usage reports off in it, which `TheBuiltRunner_SendsNoUsageReports` holds.
+- **A set-up fixture's failed teardown fails nothing.** A `[OneTimeTearDown]` that throws in NUnit's `[SetUpFixture]` is
+  printed, and the run still says `Passed` and exits 0. A `[OneTimeSetUp]` that throws there fails every test under it.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
