@@ -190,7 +190,7 @@ public sealed class BenchEvidenceTests
         Assert.That(BenchEvidenceRules.Find(_base), Is.Empty);
     }
 
-    /// <summary>Git takes a run's own logs, since each line that lets them in stands after the one it undoes.</summary>
+    /// <summary>Each line that lets a run's logs in stands after the line it undoes.</summary>
     [Test]
     public void TheIgnoreList_LetsARunsLogsThrough()
     {
@@ -199,9 +199,9 @@ public sealed class BenchEvidenceTests
         Assert.Multiple(() =>
         {
             Assert.That(Array.IndexOf(lines, "!hardware/*/bench/**/logs/"),
-                Is.GreaterThan(Array.IndexOf(lines, "logs/")), "A run's logs folder.");
+                Is.GreaterThan(Array.LastIndexOf(lines, "logs/")), "A run's logs folder.");
             Assert.That(Array.IndexOf(lines, "!hardware/*/bench/**/*.log"),
-                Is.GreaterThan(Array.IndexOf(lines, "*.log")), "A run's log files.");
+                Is.GreaterThan(Array.LastIndexOf(lines, "*.log")), "A run's log files.");
         });
     }
 
