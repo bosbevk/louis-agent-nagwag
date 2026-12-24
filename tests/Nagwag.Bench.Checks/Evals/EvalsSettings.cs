@@ -24,6 +24,9 @@ public static class EvalsSettings
     /// <summary>The setting that says where the logs go.</summary>
     private const string LogDirectory = "Agent:LogDirectory";
 
+    /// <summary>The repository's logs, seen from the command line's folder. Git leaves them out.</summary>
+    private const string UsualLogs = "../../logs";
+
     /// <summary>The setting that says where the prices are.</summary>
     private const string PricesFile = "Agent:PricesFile";
 
@@ -63,12 +66,15 @@ public static class EvalsSettings
             EnvironmentName = Environments.Development
         };
         var builder = BenchHost.CreateBuilder(asTheCommandLine);
+        var given = builder.Configuration[LogDirectory];
+        // Left blank it would be the command line's own folder, where git takes every file.
+        var folder = Path.Combine(PathFrom(string.IsNullOrWhiteSpace(given) ? UsualLogs : given), Name);
         var forARun = new Dictionary<string, string?>
         {
-            [LogDirectory] = PathFrom(builder.Configuration, LogDirectory, Name),
-            [PricesFile] = PathFrom(builder.Configuration, PricesFile),
+            [LogDirectory] = folder,
+            [PricesFile] = PathFrom(builder.Configuration[PricesFile] ?? ""),
             // Always set: with nowhere to look for a recording, a replay would ask the real model.
-            [ReplayDirectory] = PathFrom(builder.Configuration, LogDirectory, Path.Combine(Name, "recordings")),
+            [ReplayDirectory] = Path.Combine(folder, "recordings"),
             ["Agent:UsageLedger"] = "true",
             ["Agent:DisplayCurrency"] = "ZAR"
         };
@@ -100,7 +106,6 @@ public static class EvalsSettings
         return MessageText.Format(ChecksUserText.NoKey, noKey);
     }
 
-    /// <summary>The path this setting holds, seen from the command line's own folder, and this beneath it.</summary>
-    private static string PathFrom(IConfiguration settings, string name, string beneath = "") =>
-        Path.GetFullPath(Path.Combine(settings[name] ?? "", beneath), BenchProgram.Folder);
+    /// <summary>The full path a setting means, seen from the command line's own folder.</summary>
+    private static string PathFrom(string given) => Path.GetFullPath(given, BenchProgram.Folder);
 }

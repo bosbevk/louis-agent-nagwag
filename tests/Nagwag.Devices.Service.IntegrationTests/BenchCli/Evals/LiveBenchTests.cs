@@ -8,6 +8,7 @@ using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Pretend;
+using Nagwag.Testing;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
@@ -79,6 +80,25 @@ public class LiveBenchTests
             Assert.That(builder.Environment.ContentRootPath.TrimEnd(Path.DirectorySeparatorChar),
                 Is.EqualTo(BenchProgram.Folder));
             Assert.That(builder.Configuration["Llm:Profiles:anthropic:Model"], Is.EqualTo("claude-haiku-5-5"));
+        });
+    }
+
+    /// <summary>
+    /// With the logs' folder left blank the runs and their recordings still go to the repository's own logs, which git
+    /// leaves out, and never beside the committed settings.
+    /// </summary>
+    [TestCase("")]
+    [TestCase("  ")]
+    public void ABlankLogsFolder_StillKeepsTheRunsAmongTheLogs(string blank)
+    {
+        using var settings = new PersonsSettings(new Dictionary<string, string?> { ["Agent:LogDirectory"] = blank });
+        var evals = RepositoryFolder.PathOf(Path.Combine("logs", "evals"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(EvalsSettings.Folder, Is.EqualTo(evals));
+            Assert.That(EvalsSettings.CreateBuilder().Configuration["Agent:ReplayDirectory"],
+                Is.EqualTo(Path.Combine(evals, "recordings")));
         });
     }
 
