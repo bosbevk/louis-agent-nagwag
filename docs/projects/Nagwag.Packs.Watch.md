@@ -4,7 +4,7 @@
 > the Eye is in [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with no tool yet, holding what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, the voice chosen for each language, the settings that choose it, and the check of those settings](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with no tool yet, holding what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. It takes the devices' contract and two of the framework's packages, and nothing else of Nagwag's.
@@ -15,10 +15,11 @@ Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has
 it can be stolen, and a good voice may need a key. So the sound is made on the main computer, and this pack is where that
 happens.
 
-Only the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, and how a
-person chooses one. There is no real voice, no tool the agent can call, and nothing uses the pack yet but its tests. The
-story below tells how a sentence is asked for, how a voice says it can't, what the pretend one does, how a voice is chosen,
-and how the settings that choose it are checked. The table after it is the place to look things up.
+Only the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, how a person
+chooses one, and who speaks when that one can't. There is no real voice, no tool the agent can call, and nothing uses the
+pack yet but its tests. The story below tells how a sentence is asked for, how a voice says it can't, what the pretend one
+does, how a voice is chosen, how the settings that choose it are checked, and who speaks when. The table after it is the
+place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
@@ -26,7 +27,7 @@ and how the settings that choose it are checked. The table after it is the place
 
 ### 1. Asking for a sentence
 
-![Nagwag.Packs.Watch's types: PretendVoice implements IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions; VoiceOptionsValidator checks those options](diagrams/Nagwag.Packs.Watch-classes.svg)
+![Nagwag.Packs.Watch's types: PretendVoice implements IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions; VoiceOptionsValidator checks those options; StandInVoice holds the ChosenVoices, asks an IVoiceProvider within the VoiceLimits, and gives a MadeSpeech](diagrams/Nagwag.Packs.Watch-classes.svg)
 
 Whoever makes a voice's sound is a voice provider, `IVoiceProvider`. You hand its `MakeAsync` a voice and the words, and
 you get one finished sound back, the contract's `SpeechSound`. It's whole or it isn't there at all, so half a sentence
@@ -35,7 +36,7 @@ never reaches a speaker.
 The voice you hand it is a `VoiceProfile`. It has a short name, such as `leah`, the provider that makes it, and that
 provider's own name for it. It says which language the voice speaks, `SpokenLanguage`, today Afrikaans or English. Some
 voices hold several speakers, and then a number says which one. Last comes its stand-in, the voice that speaks when this
-one can't. That is a whole profile and not a name, so nobody has to look one up. Nothing turns to a stand-in yet.
+one can't. That is a whole profile and not a name, so nobody has to look one up. When it speaks is told in part 6.
 
 A profile also answers two questions from the provider's own name for the voice. `SpeaksItsLanguage` says whether the
 voice can speak the language it is listed for. It can when its name starts with `af` or `en` and then a `-` or a `_`, as
@@ -130,6 +131,35 @@ held. It reads a stand-in's own settings without looking for a second stand-in b
 One mistake is caught without us: when a file lists one voice twice, .NET's own reader refuses the file and names the
 voice.
 
+### 6. Who speaks when
+
+Leah's provider can be out of reach just when Nagwag has something to say. So nobody asks a provider for a sentence
+directly. They ask `StandInVoice`, with the words and the language. It goes to the voice chosen for that language, and when
+that one can't speak, its stand-in says the whole sentence.
+
+What comes back is a `MadeSpeech`: the sound, who spoke it, and each voice that failed before that. Each of those is a
+`FailedVoice`, with its reason and the status its service answered, if one did. When nobody could speak there is no sound,
+and the reasons are there in order.
+
+A voice that is known to be out, as Azure is with no key, isn't asked at all. Any other is asked once for a sentence and
+never a second time. Nothing about a failure is remembered, so the next sentence starts with the chosen voice again.
+
+Each voice has its time, and those times are in `VoiceLimits`. Azure gets 4 seconds and Piper gets 5, and the pretend voice
+gets as long as Piper. When the time is up the voice is called off, and that counts as `TimedOut`. The stand-in is asked
+only once the first voice has really ended, so two voices are never busy at once. That also means a voice that takes long
+to end is waited for.
+
+A sentence may sound for 15 seconds, the longest the Eye plays. A longer one ends right there, with `TooLong` and no sound.
+The stand-in isn't asked, because nothing is broken, and another voice would need as long for the same words.
+
+The caller can call a sentence off. He gets an `OperationCanceledException`, and nobody else is asked, whatever the busy
+voice says as it ends. A mistake in a voice's own code isn't a failure either. It comes out as it is, and isn't hidden
+behind the stand-in.
+
+The log gets one line for each voice. A sentence that was made is there as information: the voice's short name, how many
+characters it said, how long the sound is and how long it took to make. A voice that failed is a warning, with its reason
+and its status. The words are never in it, nor anything another program said.
+
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
 ## Structure
@@ -141,6 +171,9 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/SpokenLanguage.cs` | The languages Nagwag speaks: `afrikaans` and `english` |
 | `Speaking/Voices/IVoiceProvider.cs` | What every provider keeps: `FindWhyOut(profile)` and `MakeAsync(profile, words, cancellationToken)` |
 | `Speaking/Voices/VoiceProviderName.cs` | Who makes a voice's sound: `azure`, `piper` or `pretend` |
+| `Speaking/Voices/StandInVoice.cs` | Who speaks when: `MakeAsync(words, language, cancellationToken)`, the chosen voice and then its stand-in |
+| `Speaking/Voices/MadeSpeech.cs` | What came of a sentence: `Sound`, `SpokenBy` and `Failed` |
+| `Speaking/Voices/Profiles/VoiceLimits.cs` | How long each provider may take and how long a sentence may sound: 4, 5 and 15 seconds |
 | `Speaking/Voices/Profiles/VoiceProfile.cs` | One voice: its name, provider, the provider's name for it, language, speaker and stand-in |
 | `Speaking/Voices/Profiles/ChosenVoices.cs` | The voice chosen for each language: `From(options)` and `Of(language)` |
 | `Speaking/Voices/Profiles/Settings/VoiceOptions.cs` | The `Voice` settings: the list, the two choices, Azure and Piper, and `TryFind`, a voice on the list by its name |
@@ -151,8 +184,10 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/Voices/Profiles/Settings/InstalledVoice.cs` | What a voice's own file says: its rate and how many speakers |
 | `Speaking/Voices/Failures/VoiceFailure.cs` | Why a voice made no sound, eleven codes, each with its name for the log |
 | `Speaking/Voices/Failures/VoiceFailedException.cs` | A sound that couldn't be made: `Why`, `StatusCode`, and the failure underneath |
+| `Speaking/Voices/Failures/FailedVoice.cs` | One voice that failed for a sentence: its profile, `Why` and `StatusCode` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, each an `AskedVoice` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its seventeen reasons, with their holes in `Holes/` |
+| `Messages/VoiceLog/VoiceLogMessage.cs` | The three lines in the log: made, failed, and failed with a status, with their holes in `Holes/` |
 
 ## Configuration
 
@@ -172,13 +207,18 @@ These are the settings it can take. No program reads them yet, so no settings fi
 | `Voice:Piper:Program` | The full path of the Python that has Piper in it | blank |
 | `Voice:Piper:VoicesFolder` | The full path of the folder the voices were downloaded to | blank |
 
+The time limits and the longest sound aren't settings. They are in the code, in `VoiceLimits.Default`.
+
 It takes two of the framework's released packages: `LouisAgent.Choices`, for the names its enums travel by, and
-`LouisAgent.Abstractions`, for the words that refuse a setting. .NET's `IValidateOptions` comes with .NET itself.
+`LouisAgent.Abstractions`, for the words that refuse a setting and the lines in the log. .NET's `IValidateOptions` and
+`ILogger` come with .NET itself.
 
 ## Extending it
 
 A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in `VoiceProviderName`.
-Nothing but a `VoiceFailedException` or an `OperationCanceledException` may leave its `MakeAsync`. A folder in `Voices/`
+Nothing but a `VoiceFailedException` or an `OperationCanceledException` may leave its `MakeAsync`. It holds no time limit
+of its own, but its time goes into `VoiceLimits`. Once it is called off it has to end, since `StandInVoice` waits for it. A
+folder in `Voices/`
 never uses one that already uses it: each provider's folder uses `Profiles/` and `Failures/`, and `Profiles/` uses
 neither. `SiblingFoldersTests`, in `tests/Nagwag.Rules.Tests`, holds that no two of them form a circle.
 
@@ -205,15 +245,24 @@ its own reason and by the setting's whole name, and several are all named togeth
 with a wrong name is never looked for, nor is any without a full folder. A speaker one past the last is refused, and a
 voice at another rate too. A key pasted into any setting is in none of the words.
 
+`StandInVoiceTests` holds who speaks when, over two pretend voices, one in Azure's place and one in Piper's. The chosen
+voice speaks alone when it can, and each way to fail hands the same sentence to its stand-in, with the reason and the
+status. Azure is still waited for at 3,999 ms and left at 4,000, and Piper has its 5 seconds. A voice that is slow to end
+keeps the stand-in waiting. A failing voice is asked once, and again for the next sentence, and one that is out is never
+asked. When both fail there is no sound and both reasons. A sound of 15 seconds is given back, and one sample more isn't,
+with no stand-in asked. Called off before it began, while a voice is busy or while one is still ending, nobody else is
+asked. The log's lines are written out whole, each with its level, and the words aren't in them. `VoiceLimitsTests` holds
+the four numbers.
+
 One test is elsewhere, because it needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
 refused and the voice named, and that one with two different names loads.
 
 ## Limits and plans
 
-The pretend voice makes a tone, so it can't show how a real voice sounds. The Azure and Piper voices, the stand-in's
-rules and the tool aren't built, and nothing looks up a Piper voice's own file yet, so its speakers and its rate are only
-checked in tests. What comes next is in [the work log](../work-log.md).
+The pretend voice makes a tone, so it can't show how a real voice sounds. The Azure and Piper voices and the tool aren't
+built, so `StandInVoice` has only had pretend voices to ask. Nothing looks up a Piper voice's own file yet, so its speakers
+and its rate are only checked in tests. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

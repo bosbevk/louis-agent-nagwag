@@ -79,11 +79,12 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and Hardware/, its
                                # ports, with Pwm/, Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the
                                # bounded voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow
-src/Nagwag.Packs.Watch         # the agent's own tools (part 2); today Speaking/, the start of its voices:
-                               # SpokenLanguage, and in Voices/ IVoiceProvider, which makes a sentence a SpeechSound,
-                               # VoiceProviderName, Profiles/ (VoiceProfile, ChosenVoices, Settings/ with the settings'
-                               # check, VoiceOptionsValidator), Failures/ (VoiceFailure, its exception) and Pretend/,
-                               # PretendVoice's tone as long as the words; and Messages/, the words refusing a setting
+src/Nagwag.Packs.Watch         # the agent's own tools (part 2); now Speaking/, the start of its voices: SpokenLanguage,
+                               # and in Voices/ IVoiceProvider, which makes a sentence a SpeechSound, VoiceProviderName,
+                               # StandInVoice, which asks the chosen voice and then its stand-in and gives a MadeSpeech,
+                               # Profiles/ (VoiceProfile, VoiceLimits, ChosenVoices, Settings/ with VoiceOptionsValidator,
+                               # the check), Failures/ (VoiceFailure, its exception, FailedVoice), Pretend/PretendVoice,
+                               # a tone as long as the words; Messages/, a setting's refusals and the voices' log lines
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)

@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Packs.Watch at a glance",
-  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the pretend voice, and the choice of a voice for each language with the check of its settings: no real voice and no tool yet.",
+  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the pretend voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't: no real voice and no tool yet.",
   "cards": {
     "rows": [
       {
@@ -62,6 +62,12 @@
             "icon": "checks",
             "title": "VoiceOptionsValidator",
             "text": "Names every setting that can't work, and never what it held."
+          },
+          {
+            "id": "standin",
+            "icon": "exchange",
+            "title": "StandInVoice",
+            "text": "Asks the chosen voice, and its stand-in when that one can't, each within its time."
           }
         ]
       }
@@ -94,6 +100,10 @@
       {
         "from": "profile",
         "to": "check"
+      },
+      {
+        "from": "profile",
+        "to": "standin"
       }
     ]
   }
