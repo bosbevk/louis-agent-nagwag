@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
 using NUnit.Framework.Interfaces;
@@ -32,7 +31,7 @@ public sealed class CaseEntryTests
     private string? _word;
     private SpentParts _spent = null!;
     private PlantedProcesses _planted = null!;
-    private FakeTimeProvider _clock = null!;
+    private WaitedClock _clock = null!;
     private HolderReads _reads = null!;
 
     /// <summary>An open gate, no part spent, and nobody but the runner on the pins.</summary>
@@ -42,7 +41,7 @@ public sealed class CaseEntryTests
         _word = RunWord;
         _spent = new SpentParts();
         _planted = new PlantedProcesses();
-        _clock = new FakeTimeProvider();
+        _clock = new WaitedClock();
         _reads = new HolderReads(_planted.PathOf("proc"), Runner, () => [_planted.PathOf(Pins)], _clock);
     }
 
@@ -153,7 +152,7 @@ public sealed class CaseEntryTests
         _planted.WriteUnreadProcess(Other, "python3");
 
         var entering = EnterAsync<PresenceRig>();
-        _clock.Advance(SecondLookAfter);
+        await _clock.LetPassAsync(SecondLookAfter);
         var outcome = await OutcomeOfAsync(entering);
 
         Assert.That(outcome, Is.EqualTo((ResultState.Inconclusive,
@@ -176,7 +175,7 @@ public sealed class CaseEntryTests
         var entering = EnterAsync<PresenceRig>();
         SynchronizationContext.SetSynchronizationContext(before);
         bool waited = !entering.IsCompleted;
-        _clock.Advance(SecondLookAfter);
+        await _clock.LetPassAsync(SecondLookAfter);
         await OutcomeOfAsync(entering);
 
         Assert.That((waited, callers.Posts), Is.EqualTo((true, 0)));

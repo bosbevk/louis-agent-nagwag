@@ -1,9 +1,11 @@
+using System.Collections;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reasons;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
 using NUnit.Framework.Interfaces;
 using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases.HolderReads;
+using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases.HolderReadsTests;
 using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes.PlantedProcesses;
 using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes.PretendRig;
 
@@ -24,9 +26,13 @@ public sealed class BenchCaseStopTests
     private const int Child = 501;
 
     private const string StopsWords = "the stop's own words";
+    private const string LooksWords = "the look's own words";
 
     /// <summary>What is said of a camera that couldn't be left stopped.</summary>
     private const string MayStillBeHeld = "a child the driver couldn't reap may still hold it";
+
+    /// <summary>How long one look at who holds the part may take.</summary>
+    private static readonly TimeSpan ReadDeadline = TimeSpan.FromSeconds(8);
 
     /// <summary>The shortest time a timer can tell apart.</summary>
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(1);
@@ -277,6 +283,57 @@ public sealed class BenchCaseStopTests
     }
 
     /// <summary>
+    /// A look at who holds the part that hangs fails the case at its own deadline and skips no stop. Only one after the
+    /// stop spends the part, since nobody then knows what the runner still holds.
+    /// </summary>
+    [TestCase(CaseMoment.Before, "the reading before the case")]
+    [TestCase(CaseMoment.During, "who held the device during the case couldn't be read", "the reading during the case")]
+    [TestCase(CaseMoment.After, "HeldAfterCase is assumed", "the reading after the case")]
+    public async Task AReadingThatHangs_FailsTheCase_AndTheNextOneGetsItsTurn(CaseMoment moment, params string[] says)
+    {
+        var hangs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // On a thread of its own, so a look that kept its caller waiting would fail this test and not hang it.
+        var running = Task.Run(() => StartWithALookThat(moment, () =>
+        {
+            hangs.SetResult();
+            _held.Task.Wait();
+
+            // Let go only as the test ends, so it may read nothing more.
+            throw new OperationCanceledException();
+        }));
+        await Task.WhenAny(hangs.Task, Task.Delay(WaitedClock.Patience));
+        Assert.That(hangs.Task.IsCompleted, "in time, the look begins");
+        for (var begun = CaseMoment.Before; begun <= moment; begun++)
+            await _scene.Clock.UntilWaitedForAsync(ReadDeadline);
+        _scene.Clock.Advance(ReadDeadline - Tick);
+        await Task.Delay(Moment);
+        Assert.That((running.IsCompleted, _scene.Rig.Steps.Contains(Step.Stopped)),
+            Is.EqualTo((false, moment == CaseMoment.After)), "a tick before the deadline");
+
+        _scene.Clock.Advance(Tick);
+        var result = await _scene.InTimeAsync(running);
+
+        result.AssertFailedSaying([.. says, "hadn't ended at its deadline of 00:00:08"]);
+        await AssertWhatALookLeavesAsync(moment);
+    }
+
+    /// <summary>
+    /// A look that fails by itself is told in its own words, also when those are a timeout's. Nobody then says that it
+    /// was given up at its deadline.
+    /// </summary>
+    [Test]
+    public async Task AReadingWithATimeoutOfItsOwn_IsNotCalledGivenUp([Values] CaseMoment moment)
+    {
+        var running = StartWithALookThat(moment, () => throw new TimeoutException(LooksWords));
+        var result = await _scene.InTimeAsync(running);
+
+        result.AssertFailedSaying(LooksWords);
+        Assert.That(result.Message, Does.Not.Contain("deadline"));
+        await AssertWhatALookLeavesAsync(moment);
+    }
+
+    /// <summary>
     /// A run that is stopped in the middle of a check still stops the rig. That stop isn't given up with it, and has
     /// its own deadline.
     /// </summary>
@@ -284,10 +341,10 @@ public sealed class BenchCaseStopTests
     public async Task ACaseGivenUpDuringItsCheck_StillStopsItsRig_UnderItsOwnDeadline()
     {
         using var caller = new CancellationTokenSource();
-        bool? wasGivenUp = null;
+        var wasGivenUp = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _scene.Rig.Stop = token =>
         {
-            wasGivenUp = token.IsCancellationRequested;
+            wasGivenUp.SetResult(token.IsCancellationRequested);
             return _held.Task;
         };
 
@@ -296,10 +353,14 @@ public sealed class BenchCaseStopTests
             await caller.CancelAsync();
             token.ThrowIfCancellationRequested();
         }, caller.Token);
-        await _scene.Clock.LetPassAsync(PinsRig.StopDeadline);
 
+        // The stop's token ends at its deadline too, so no time passes before the stop has begun.
+        await Task.WhenAny(wasGivenUp.Task, Task.Delay(WaitedClock.Patience));
+        Assert.That(wasGivenUp.Task.IsCompleted, "in time, the stop begins");
+        Assert.That(await wasGivenUp.Task, Is.False, "the stop was given up too");
+
+        await _scene.Clock.LetPassAsync(PinsRig.StopDeadline);
         (await _scene.InTimeAsync(running)).AssertFailedSaying("StopMissedDeadline");
-        Assert.That(wasGivenUp, Is.False, "the stop was given up too");
     }
 
     /// <summary>Each way a driver can say that it couldn't stop.</summary>
@@ -322,6 +383,34 @@ public sealed class BenchCaseStopTests
         if (call == LateCall.Qualification) await _scene.Clock.LetPassAsync(CameraRig.QualifyDeadline);
         if (call == LateCall.Check) await _scene.Clock.LetPassAsync(CameraRig.WholeCheckDeadline);
         return running;
+    }
+
+    /// <summary>Starts a case whose look at the holders at this moment does this as it comes to the nodes.</summary>
+    private Task<BenchCaseScene.Result> StartWithALookThat(CaseMoment moment, Action look)
+    {
+        var nodes = new StagedNodes(_scene.Planted.PathOf(Pins));
+        _scene.Rig.Nodes = _ => nodes;
+        _scene.Rig.Stop = _ => Do(() => StageAt(CaseMoment.After));
+        StageAt(CaseMoment.Before);
+        return _scene.StartAsync<PinsRig>(_ => Do(() => StageAt(CaseMoment.During)));
+
+        void StageAt(CaseMoment now)
+        {
+            if (now == moment) nodes.OnTheNextLook(look);
+        }
+    }
+
+    /// <summary>
+    /// Holds what a look that broke at this moment leaves behind: a rig that was stopped if there was one, and a part
+    /// that is spent only when the stop came first.
+    /// </summary>
+    private async Task AssertWhatALookLeavesAsync(CaseMoment moment)
+    {
+        Step[] steps = moment == CaseMoment.Before ? [] : [Step.Built, Step.Qualified, Step.Checked, Step.Stopped];
+        Assert.That(_scene.Rig.Steps, Is.EqualTo(steps));
+
+        if (moment == CaseMoment.After) await _scene.AssertItIsSpentAsync<PinsRig>(SpentReason.HeldAfterCase);
+        else await _scene.AssertTheNextCasePassesAsync<PinsRig>();
     }
 
     /// <summary>Keeps this from being read from now on.</summary>
@@ -356,5 +445,30 @@ public sealed class BenchCaseStopTests
     {
         act();
         return Task.CompletedTask;
+    }
+
+    /// <summary>One node, in a list that does what a test asks once, as the next look goes through it.</summary>
+    private sealed class StagedNodes(string node) : IReadOnlyList<string>
+    {
+        private Action? _next;
+
+        /// <inheritdoc />
+        public int Count => 1;
+
+        /// <inheritdoc />
+        public string this[int index] => node;
+
+        /// <summary>What the next look runs into. The one after it finds nothing wrong.</summary>
+        public void OnTheNextLook(Action act) => Volatile.Write(ref _next, act);
+
+        /// <inheritdoc />
+        public IEnumerator<string> GetEnumerator()
+        {
+            Interlocked.Exchange(ref _next, null)?.Invoke();
+            return Enumerable.Repeat(node, Count).GetEnumerator();
+        }
+
+        /// <inheritdoc />
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

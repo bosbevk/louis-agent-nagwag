@@ -15,6 +15,15 @@ public sealed class HolderReads(
     /// <summary>How long a process or a call that is just ending gets before anyone looks once more.</summary>
     public static readonly TimeSpan SecondLookAfter = TimeSpan.FromMilliseconds(200);
 
+    /// <summary>
+    /// How long one reading may take, from naming the nodes to the end of a second look. How long one needs on the Pi
+    /// hasn't been measured.
+    /// </summary>
+    private static readonly TimeSpan ReadDeadline = TimeSpan.FromSeconds(8);
+
+    // Its own and never the case's, where a reading that still runs would count as a call to the driver.
+    private readonly BenchBound _bound = new(time);
+
     /// <summary>The nodes that are looked for, once somebody has looked.</summary>
     private IReadOnlyList<string>? _nodes;
 
@@ -27,17 +36,21 @@ public sealed class HolderReads(
     /// <summary>What was read once the case had stopped, or none when it never got that far.</summary>
     public Reading? After { get; private set; }
 
+    // Each is kept here, outside the deadline, so a reading that was given up can't write itself in later.
+
     /// <summary>Reads whether the case may start.</summary>
     public async Task<Reading> ReadBeforeAsync() =>
-        Before = await ReadAsync(NodeHolderCheck.Judge).ConfigureAwait(false);
+        Before = await ReadInTimeAsync(NodeHolderCheck.Judge, "the reading before the case").ConfigureAwait(false);
 
     /// <summary>Reads whether anyone but the case's own rig has the part.</summary>
     public async Task<Reading> ReadDuringAsync() =>
-        During = await ReadAsync(NodeHolderCheck.JudgeDuring).ConfigureAwait(false);
+        During = await ReadInTimeAsync(NodeHolderCheck.JudgeDuring, "the reading during the case")
+            .ConfigureAwait(false);
 
     /// <summary>Reads whether the stopped case left the part free.</summary>
     public async Task<Reading> ReadAfterAsync() =>
-        After = await ReadAsync(NodeHolderCheck.JudgeLeftBehind).ConfigureAwait(false);
+        After = await ReadInTimeAsync(NodeHolderCheck.JudgeLeftBehind, "the reading after the case")
+            .ConfigureAwait(false);
 
     /// <summary>The readings that were taken, each with the word for its moment.</summary>
     private IEnumerable<(string Moment, Reading Reading)> Taken
@@ -82,6 +95,10 @@ public sealed class HolderReads(
     /// </summary>
     public IEnumerable<string> WriteLines() =>
         Taken.SelectMany(taken => taken.Reading.WriteLines().Prepend($"holders {taken.Moment}, {taken.Reading.Told}"));
+
+    /// <summary>Takes a reading, or fails by its name when it hasn't ended at its deadline.</summary>
+    private Task<Reading> ReadInTimeAsync(Func<NodeHolders, HolderVerdict> judge, string reading) =>
+        _bound.RunAsync(_ => ReadAsync(judge), ReadDeadline, CancellationToken.None, reading);
 
     /// <summary>
     /// Looks once, and once more a moment later when a process that couldn't be read is all that stands in the way. The

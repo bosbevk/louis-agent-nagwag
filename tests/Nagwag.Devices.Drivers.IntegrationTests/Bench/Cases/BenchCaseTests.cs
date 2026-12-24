@@ -102,8 +102,12 @@ public sealed class BenchCaseTests
         using var caller = new CancellationTokenSource();
         _scene.Planted.WriteUnreadProcess(Other, "python3");
         var running = _scene.StartAsync<PinsRig>(cancellationToken: caller.Token);
+
+        // The first look is over once the wait for the second has begun, so nobody still reads what is taken away.
+        await _scene.Clock.UntilWaitedForAsync(HolderReads.SecondLookAfter);
         await caller.CancelAsync();
         _scene.Planted.EndProcess(Other);
+        _scene.Clock.Advance(HolderReads.SecondLookAfter);
 
         var result = await _scene.InTimeAsync(running);
 
@@ -153,6 +157,7 @@ public sealed class BenchCaseTests
 
         var running = _scene.StartAsync<TRig>();
         await _scene.Clock.UntilWaitedForAsync(deadline);
+        AssertItGetsTo(Step.Built, Step.Qualified);
         _scene.Clock.Advance(deadline - Tick);
         await Task.Delay(Moment);
         Assert.That(_scene.Rig.Steps, Is.EqualTo(new[] { Step.Built, Step.Qualified }), "before the deadline");
@@ -190,6 +195,7 @@ public sealed class BenchCaseTests
 
         var running = _scene.StartAsync<TRig>(token => Task.Delay(Timeout.InfiniteTimeSpan, token));
         await _scene.Clock.UntilWaitedForAsync(deadline);
+        AssertItGetsTo(WholeCase[..3]);
         _scene.Clock.Advance(deadline - Tick);
         await Task.Delay(Moment);
         Assert.That(_scene.Rig.Steps, Is.EqualTo(WholeCase[..3]), "before the deadline");
@@ -322,6 +328,7 @@ public sealed class BenchCaseTests
     {
         var first = _scene.StartAsync<PinsRig>(_ => _held.Task);
         var second = _scene.StartAsync<CameraRig>();
+        AssertItGetsTo(WholeCase[..3]);
         await Task.Delay(Moment);
         Assert.That(_scene.Rig.Steps, Is.EqualTo(WholeCase[..3]), "while the first one runs");
 
@@ -360,6 +367,7 @@ public sealed class BenchCaseTests
         var third = _scene.StartAsync<PinsRig>();
         await caller.CancelAsync();
         Assert.That((await _scene.InTimeAsync(givenUp)).Status, Is.EqualTo(TestStatus.Failed));
+        AssertItGetsTo(WholeCase[..3]);
         await Task.Delay(Moment);
         Assert.That(_scene.Rig.Steps, Is.EqualTo(WholeCase[..3]), "while the first one runs");
 
@@ -452,6 +460,11 @@ public sealed class BenchCaseTests
         Assert.ThrowsAsync<IgnoreException>(() => BenchCase.ForTheRun.RunAsync<PinsRig>((_, _) => Task.CompletedTask));
         Assert.That(_scene.Rig.Steps, Is.Empty);
     }
+
+    /// <summary>Holds that the rigs come this far in time, since each step may wait for a free thread.</summary>
+    private void AssertItGetsTo(params Step[] steps) =>
+        Assert.That(() => _scene.Rig.Steps.ToArray(),
+            Is.EqualTo(steps).After((int)WaitedClock.Patience.TotalMilliseconds, 1), "in time");
 
     /// <summary>What a case can come to, and the moments whose readings it got to.</summary>
     private static IEnumerable<TestCaseData> CasesToWriteDown()

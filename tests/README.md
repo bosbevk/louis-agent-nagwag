@@ -897,6 +897,14 @@ third. When somebody was seen to hold a node, the processes couldn't be listed o
 followed, the first look counts at once, since a second one could only lose sight of it. How long a process really needs
 hasn't been measured on the Pi yet.
 
+A whole reading gets eight seconds, from naming the nodes to the end of a second look, and nobody has measured on the Pi
+whether that is right either. One that takes longer is given up, and its case is Failed, as in `the reading during the
+case hadn't ended at its deadline of 00:00:08`. A reading that fails by itself is told in its own words instead.
+
+Whatever a given-up reading still finds is kept nowhere, and it never counts as a call to the driver. It keeps a thread
+for as long as it hangs. .NET doesn't wait for such a thread when the program ends, but Linux does when the kernel
+itself holds the thread in a wait that no kill can end.
+
 Each reading is kept: when it was taken, all that was found, what it means, and whether it took a second look. A case that
 was ended by the first reading still has it, so it is written down too. Its words for a person only say `the device was
 held` when somebody was seen to hold it. Otherwise they say `it couldn't be told whether the device was held`, and what
@@ -911,13 +919,13 @@ reads who else does. It stops the rig under a third deadline, looks for a call t
 part now. A call that is just ending gets the same 200 milliseconds and one second look.
 
 From the moment a rig is built, nothing that goes wrong skips the stop or what comes after it: not a rig that fails to
-prove its hardware, a check that fails or hangs, a run that is given up or a reading that throws. A rig that broke while
+prove its hardware, a check or a reading that fails or hangs, or a run that is given up. A rig that broke while
 it was being built can't be stopped by anybody, so there the readings go on without one, and what it left open is found.
 
 A check is given a token, and is told through it when its time is up or the run is given up. One that hangs is Failed at
 its deadline, and the rig is stopped all the same. If it then still runs after the second look, the part is spent. It may
-fail much later, but the test after it never hears of that. Three things still have no deadline: building the rig, asking
-it for its nodes or its late calls, and reading `/proc`.
+fail much later, but the test after it never hears of that. Two things still have no deadline: building the rig, and
+asking it for its late calls.
 
 What a case comes to is what NUnit says of the test. A failed check stays Failed with its own words, whatever else went
 wrong, and so does a failed assert that somebody caught. A rig that couldn't be built or couldn't prove its hardware is
@@ -928,8 +936,9 @@ makes a case that didn't fail Inconclusive and spends nothing. When more than on
 `BenchCase` does this by what it throws, so a test does nothing after it.
 
 After the stop there is one thing more that spends the part: when nobody can tell what the runner itself still holds. That
-is so when the processes couldn't be listed, a node couldn't be followed, or the runner's own process couldn't be read.
-The next case's first look leaves the runner's own holds out, so it would never find one that was missed here.
+is so when the processes couldn't be listed, a node couldn't be followed, the runner's own process couldn't be read, or
+that last reading failed or was given up. The next case's first look leaves the runner's own holds out, so it would
+never find one that was missed here.
 
 Each reading is written down, whatever became of the case. The test's own output says when it was taken, what it meant and
 which processes were found. `measurements.csv` gets five counts for each reading, with the moment behind each count's

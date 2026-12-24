@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Ownership;
 using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes.PlantedProcesses;
@@ -7,11 +6,12 @@ namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases;
 
 /// <summary>
 /// Who holds a part is read before a case, during it and after it, and means something else each time. A process that
-/// couldn't be read gets one more moment, and only when nothing else stands in the way.
+/// couldn't be read gets one more moment, and only when nothing else stands in the way, and a reading that hangs is
+/// given up at its deadline.
 /// </summary>
 /// <remarks>
-/// The second look waits on a clock that only the test moves, so a reading that has ended without that was a single
-/// look. Every wait for a reading that should end is bounded in real time.
+/// The second look and the deadline wait on a clock that only the test moves, so a reading that has ended without that
+/// was a single look. Every wait for a reading that should end is bounded in real time.
 /// </remarks>
 [Category("Integration")]
 public sealed class HolderReadsTests
@@ -26,6 +26,9 @@ public sealed class HolderReadsTests
     /// <summary>How long after the first look the second one comes.</summary>
     private static readonly TimeSpan SecondLookAfter = TimeSpan.FromMilliseconds(200);
 
+    /// <summary>How long one reading may take, a second look included.</summary>
+    private static readonly TimeSpan ReadDeadline = TimeSpan.FromSeconds(8);
+
     /// <summary>The shortest time a timer can tell apart.</summary>
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(1);
 
@@ -39,8 +42,11 @@ public sealed class HolderReadsTests
     private static readonly TimeSpan Moment = SecondLookAfter + TimeSpan.FromMilliseconds(100);
 
     private PlantedProcesses _planted = null!;
-    private FakeTimeProvider _clock = null!;
+    private WaitedClock _clock = null!;
     private HolderReads _reads = null!;
+
+    /// <summary>What a reading that hangs waits for.</summary>
+    private TaskCompletionSource _held = null!;
 
     /// <summary>When in a case a reading is taken.</summary>
     public enum CaseMoment
@@ -73,13 +79,18 @@ public sealed class HolderReadsTests
     public void SetTheCase()
     {
         _planted = new PlantedProcesses();
-        _clock = new FakeTimeProvider();
+        _clock = new WaitedClock();
         _reads = ReadsOf(Pins);
+        _held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    /// <summary>The copy goes once the test is done.</summary>
+    /// <summary>Lets go of a reading that still hangs, and the copy goes.</summary>
     [TearDown]
-    public void RemoveTheCopy() => _planted.Dispose();
+    public void RemoveTheCopy()
+    {
+        _held.TrySetResult();
+        _planted.Dispose();
+    }
 
     /// <summary>
     /// What a process of the runner's holds stops a case that hasn't started, is the rig's own while the case runs, and
@@ -129,6 +140,7 @@ public sealed class HolderReadsTests
     {
         _planted.WriteUnreadProcess(Unread, "python3");
         var reading = ReadAsync(moment);
+        await _clock.UntilWaitedForAsync(SecondLookAfter);
         _clock.Advance(SecondLookAfter - Tick);
         await Task.Delay(Moment);
         Assert.That(reading.IsCompleted, Is.False, "ended before the second look was due");
@@ -150,7 +162,7 @@ public sealed class HolderReadsTests
     {
         _planted.WriteUnreadProcess(Unread, "python3");
         var reading = ReadAsync(moment);
-        _clock.Advance(SecondLookAfter);
+        await _clock.LetPassAsync(SecondLookAfter);
         var read = await InTimeAsync(reading);
 
         Assert.That((read.Verdict, read.Explanation, read.IsSecondLook),
@@ -164,6 +176,7 @@ public sealed class HolderReadsTests
     {
         _planted.WriteUnreadProcess(Unread, "python3");
         var reading = ReadAsync(moment);
+        await _clock.UntilWaitedForAsync(SecondLookAfter);
         _planted.EndProcess(Unread);
         PlantAStranger();
         _clock.Advance(SecondLookAfter);
@@ -178,15 +191,14 @@ public sealed class HolderReadsTests
     /// counts at once, and says that the device was held only when somebody was seen to hold it.
     /// </summary>
     [Test]
-    public void WhatIsMoreThanUnread_IsSettledAtOnce([Values] CaseMoment moment, [Values] Obstacle obstacle)
+    public async Task WhatIsMoreThanUnread_IsSettledAtOnce([Values] CaseMoment moment, [Values] Obstacle obstacle)
     {
         _planted.WriteUnreadProcess(Unread, "python3");
         string explained = Plant(obstacle);
 
-        var reading = ReadAsync(moment);
+        var read = await InTimeAsync(ReadAsync(moment));
 
-        Assert.That(reading.IsCompleted, "ended with no second look");
-        Assert.That((reading.Result.Verdict.Outcome, reading.Result.Explanation, reading.Result.IsSecondLook),
+        Assert.That((read.Verdict.Outcome, read.Explanation, read.IsSecondLook),
             Is.EqualTo((HolderVerdict.Answer.HeldByAnother, explained, false)));
     }
 
@@ -202,7 +214,7 @@ public sealed class HolderReadsTests
         _planted.WriteUnreadProcess(Unread, "python3");
 
         var reading = _reads.ReadDuringAsync();
-        _clock.Advance(SecondLookAfter);
+        await _clock.LetPassAsync(SecondLookAfter);
         var read = await InTimeAsync(reading);
 
         Assert.That((read.IsSecondLook, read.Explanation), Is.EqualTo((true, CouldNotBeTold(UnreadSays))));
@@ -210,30 +222,70 @@ public sealed class HolderReadsTests
 
     /// <summary>What the runner itself left behind was seen, and no second look may lose it.</summary>
     [Test]
-    public void AfterACase_WhatWasLeftBehind_IsSettledAtOnce()
+    public async Task AfterACase_WhatWasLeftBehind_IsSettledAtOnce()
     {
         _planted.WriteProcess(Runner, "runner", mapped: [_planted.PathOf(Pins)]);
         _planted.WriteUnreadProcess(Unread, "python3");
 
-        var reading = _reads.ReadAfterAsync();
+        var read = await InTimeAsync(_reads.ReadAfterAsync());
 
         string left = $"pid 500 (runner) holds {_planted.PathOf(Pins)}";
-        Assert.That(reading.IsCompleted, "ended with no second look");
-        Assert.That((reading.Result.Verdict, reading.Result.Explanation), Is.EqualTo(
+        Assert.That((read.Verdict, read.Explanation), Is.EqualTo(
             (new HolderVerdict(HolderVerdict.Answer.LeftBehind, left), $"the device was held: {left}")));
     }
 
     /// <summary>A login's own processes refuse at every look and stop nothing, so nobody waits for them.</summary>
     [Test]
-    public void ALoginsOwnProcesses_AreNotWaitedFor([Values] CaseMoment moment)
+    public async Task ALoginsOwnProcesses_AreNotWaitedFor([Values] CaseMoment moment)
     {
         _planted.WriteUnreadProcess(Unread, "sshd-session");
 
-        var reading = ReadAsync(moment);
+        var read = await InTimeAsync(ReadAsync(moment));
 
-        Assert.That(reading.IsCompleted, "ended with no second look");
-        Assert.That((reading.Result.Verdict, reading.Result.IsSecondLook, reading.Result.Found.OwnUserUnreadable.Count),
+        Assert.That((read.Verdict, read.IsSecondLook, read.Found.OwnUserUnreadable.Count),
             Is.EqualTo((HolderVerdict.Proceed, false, 1)));
+    }
+
+    /// <summary>
+    /// A reading that hangs is given up at its deadline, by the name of its moment. Whatever it finds once it goes on
+    /// is kept nowhere and written nowhere.
+    /// </summary>
+    [TestCase(CaseMoment.Before, "the reading before the case")]
+    [TestCase(CaseMoment.During, "the reading during the case")]
+    [TestCase(CaseMoment.After, "the reading after the case")]
+    public async Task AReadingPastItsDeadline_IsGivenUp_AndNeverKept(CaseMoment moment, string call)
+    {
+        _planted.WriteUnreadProcess(Unread, "python3");
+        var reading = StartAReadingThatHangs(moment);
+        await _clock.LetPassAsync(ReadDeadline);
+        await Task.WhenAny(reading, Task.Delay(Patience));
+        Assert.That(reading.Exception?.InnerException, Is.TypeOf<TimeoutException>()
+            .With.Message.EqualTo($"{call} hadn't ended at its deadline of 00:00:08"));
+
+        // It goes on now, and its second look, the last thing it waits for, shows that it does.
+        _held.SetResult();
+        await _clock.LetPassAsync(SecondLookAfter);
+        await Task.Delay(Moment);
+
+        Assert.That(new[] { _reads.Before, _reads.During, _reads.After }, Is.All.Null, "kept");
+        Assert.That((_reads.WriteLines().Count(), _reads.WriteRows("case-1", 0).Count()), Is.EqualTo((0, 0)));
+    }
+
+    /// <summary>A reading that ends a tick before its deadline counts like any other.</summary>
+    [Test]
+    public async Task AReadingJustInTime_Counts([Values] CaseMoment moment)
+    {
+        var reading = StartAReadingThatHangs(moment);
+        await _clock.UntilWaitedForAsync(ReadDeadline);
+        _clock.Advance(ReadDeadline - Tick);
+        await Task.Delay(Moment);
+        Assert.That(reading.IsCompleted, Is.False, "given up before its deadline");
+
+        _held.SetResult();
+        var read = await InTimeAsync(reading);
+
+        Assert.That(read.Verdict, Is.EqualTo(HolderVerdict.Proceed));
+        Assert.That(new[] { _reads.Before, _reads.During, _reads.After }, Has.Exactly(1).SameAs(read));
     }
 
     /// <summary>The nodes are named once, as somebody first looks, so every reading of a case is of the same.</summary>
@@ -337,6 +389,21 @@ public sealed class HolderReadsTests
         CaseMoment.After => _reads.ReadAfterAsync(),
         _ => throw new ArgumentOutOfRangeException(nameof(moment))
     };
+
+    /// <summary>
+    /// Starts a reading that hangs as it names the nodes. It has a thread of its own, so one that kept its caller
+    /// waiting would fail the test and not hang it.
+    /// </summary>
+    private Task<HolderReads.Reading> StartAReadingThatHangs(CaseMoment moment)
+    {
+        _reads = new HolderReads(_planted.PathOf("proc"), Runner, () =>
+        {
+            _held.Task.Wait();
+            return [_planted.PathOf(Pins)];
+        }, _clock);
+
+        return Task.Run(() => ReadAsync(moment));
+    }
 
     /// <summary>Puts this in the way of the case, beside what is there, and gives the words to tell it in.</summary>
     private string Plant(Obstacle obstacle)
