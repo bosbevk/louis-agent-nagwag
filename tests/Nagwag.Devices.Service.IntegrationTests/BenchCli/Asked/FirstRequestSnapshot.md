@@ -87,11 +87,18 @@ a siren. Say so in one short sentence, without listing what you can do.
 
 # tools
 
-GetToday, eye_audio_speak, eye_camera_capture_frame, eye_camera_set_pan, eye_camera_set_tilt, eye_motion_get_presence, eye_thermal_get_hotspots
+GetToday, ShowPhoto, eye_audio_speak, eye_camera_capture_frame, eye_camera_set_pan, eye_camera_set_tilt, eye_motion_get_presence, eye_thermal_get_hotspots
 
 # tool GetToday
 
 Today's date and the time now where the user is (the host's time zone unless they shared another), with the weekday, the week number and the part of the day. Use it for anything relative to today: 'this week', 'recent', 'how long ago', a deadline, a greeting. {"type":"object","properties":{}}
+
+# tool ShowPhoto
+
+Takes a new picture where the camera faces now and opens it on the person's own screen. Call it when they ask
+for a picture or a photo, or to see what the camera sees. Never call it for a turn, or to find out where the
+camera faces: the Eye's own picture tool does that and opens nothing. Answers when the picture was taken and
+where the camera faced, never the picture itself. {"type":"object","properties":{}}
 
 # tool eye_audio_speak
 

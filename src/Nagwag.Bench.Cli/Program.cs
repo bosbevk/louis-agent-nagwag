@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Health;
@@ -37,7 +38,7 @@ if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 
 try
 {
-    builder.AddLouisAgent(BenchComposition.Compose);
+    builder.AddLouisAgent(agent => BenchComposition.Compose(agent, photos, new WindowsPhotoViewer()));
     var eye = BenchComposition.EyeAddress(builder.Configuration);
     // Which Eye this is, shown to the person before the first question. The agent never sees it.
     var opening = await EyeHealthReader.ReadAsync(eye);

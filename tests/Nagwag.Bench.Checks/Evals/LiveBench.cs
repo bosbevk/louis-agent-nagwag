@@ -9,6 +9,7 @@ using Nagwag.Bench.Checks.Pretend;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Photos;
 
 namespace Nagwag.Bench.Checks.Evals;
 
@@ -41,11 +42,13 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         // No agent is made for a run that was stopped while its Eye started.
         stopping.ThrowIfCancellationRequested();
 
+        // The model may ask for a photo as well, and then no window opens on the person who started the run.
+        using var photos = new PretendPhotos();
         var workspace = Directory.CreateTempSubdirectory("nagwag-evals-").FullName;
         var ended = false;
         try
         {
-            await Build(workspace, eye).RunAgentAsync(async (context, hostStopping) =>
+            await Build(workspace, eye, photos).RunAgentAsync(async (context, hostStopping) =>
             {
                 using var ending = CancellationTokenSource.CreateLinkedTokenSource(stopping, hostStopping);
                 var engine = context.Engines.GetOrCreate(BenchComposition.Toolsets);
@@ -68,9 +71,10 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
 
     /// <summary>
     /// The host, on the settings every paid model runs on but for these: an empty folder to work in, the address of
-    /// this Eye in place of any other, and short waits for one that never answers a turn.
+    /// this Eye in place of any other, and short waits for one that never answers a turn. Its photos go where they are
+    /// told to here.
     /// </summary>
-    private IHost Build(string workspace, PretendEye eye)
+    private IHost Build(string workspace, PretendEye eye, PretendPhotos photos)
     {
         var builder = EvalsSettings.CreateBuilder();
         var forAPlay = new Dictionary<string, string?>
@@ -85,7 +89,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
 
         builder.AddLouisAgent(agent =>
         {
-            BenchComposition.Compose(agent);
+            BenchComposition.Compose(agent, photos.Folder, photos.Viewer);
             if (standIn is not null) agent.Provider(standIn);
         });
         return builder.Build();

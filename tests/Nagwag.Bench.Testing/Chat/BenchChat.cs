@@ -16,7 +16,9 @@ using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Photos.Showing;
 
 namespace Nagwag.Bench.Testing.Chat;
 
@@ -44,8 +46,19 @@ public sealed class BenchChat
     /// <summary>The names of the tools the model was last offered.</summary>
     public IReadOnlyList<string> Offered => _model.Offered;
 
+    /// <summary>All the model was sent so far.</summary>
+    public KeptRequests Sent => _model.Requests;
+
     /// <summary>Opens a chat on the committed settings alone.</summary>
     public static Task RunAsync(Func<BenchChat, Task> chat) => RunAsync([], chat);
+
+    /// <summary>Opens a chat on the committed settings, whose photos are kept and opened here.</summary>
+    public static Task RunAsync(PretendPhotos photos, Func<BenchChat, Task> chat)
+    {
+        var model = new ScriptedModel();
+        return RunHostAsync(model, [], host => host.RunAgentAsync((context, _) =>
+            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))), photos: photos);
+    }
 
     /// <summary>
     /// Opens a chat with the Eye that is running, these settings laid over the committed ones, hands it to the test,
@@ -125,15 +138,17 @@ public sealed class BenchChat
 
     /// <summary>
     /// Runs a host with this model and these settings laid over the committed ones, in a folder of its own that goes
-    /// afterwards. The bench's own rule says what waits for a yes, unless another is given.
+    /// afterwards. The bench's own rule says what waits for a yes, unless another is given, and its photos go with it
+    /// too, unless whoever runs it has a place for them.
     /// </summary>
     private static async Task RunHostAsync(ScriptedModel model, Dictionary<string, string?> settings,
-        Func<IHost, Task> run, IApprovalPolicy? policy = null)
+        Func<IHost, Task> run, IApprovalPolicy? policy = null, PretendPhotos? photos = null)
     {
+        using var itsOwn = photos is null ? new PretendPhotos() : null;
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
-            await run(await ComposeAsync(folder, settings, model, policy));
+            await run(await ComposeAsync(folder, settings, model, policy, (photos ?? itsOwn)!));
         }
         catch (ToolsetException unusable)
         {
@@ -149,6 +164,13 @@ public sealed class BenchChat
 
     /// <summary>The person writes, and the model makes this one call.</summary>
     public Task<CallOutcome> CallAsync(EyeCall call) => CallInTurnAsync(call);
+
+    /// <summary>The person asks for a picture, and the model has one taken and shown to them.</summary>
+    public Task<CallOutcome> ShowPhotoAsync()
+    {
+        _model.AddReply(new FunctionCallContent("", nameof(PhotoTools.ShowPhoto)));
+        return WriteAsync("take a picture");
+    }
 
     /// <summary>
     /// The person writes once, and the model makes these calls one after another, each as soon as it has read what the
@@ -188,7 +210,8 @@ public sealed class BenchChat
     }
 
     /// <summary>The person writes a line, which sets the model going.</summary>
-    private Task<CallOutcome> WriteAsync() => ReadTurnAsync(_engine.StreamPromptAsync(_conversation, "Go on."));
+    private Task<CallOutcome> WriteAsync(string line = "Go on.") =>
+        ReadTurnAsync(_engine.StreamPromptAsync(_conversation, line));
 
     /// <summary>Follows a turn until it stops, and gives back what it came to.</summary>
     private async Task<CallOutcome> ReadTurnAsync(IAsyncEnumerable<ChatResponseUpdate> turn)
@@ -206,7 +229,7 @@ public sealed class BenchChat
     /// logs and its working folder in the test's.
     /// </summary>
     private static async Task<IHost> ComposeAsync(string folder, Dictionary<string, string?> settings,
-        ScriptedModel model, IApprovalPolicy? policy)
+        ScriptedModel model, IApprovalPolicy? policy, PretendPhotos photos)
     {
         var workspace = Path.Combine(folder, "workspace");
         Directory.CreateDirectory(workspace);
@@ -235,7 +258,7 @@ public sealed class BenchChat
 
         builder.AddLouisAgent(agent =>
         {
-            BenchComposition.Compose(agent);
+            BenchComposition.Compose(agent, photos.Folder, photos.Viewer);
             agent.Provider(new ScriptedProvider(model));
             // The rule named last is the one that counts.
             if (policy is not null) agent.Approvals(policy);

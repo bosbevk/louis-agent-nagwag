@@ -69,6 +69,9 @@ internal sealed class StagedEye : IAsyncDisposable
     /// <summary>Whether it no longer has the picture when that is fetched.</summary>
     public bool HasLetGo { get; set; }
 
+    /// <summary>What it says when it refuses to take a picture, or none while it takes one.</summary>
+    public string? Refusal { get; set; }
+
     /// <summary>Starts a server with this picture.</summary>
     public static async Task<StagedEye> StartAsync(byte[] picture)
     {
@@ -163,9 +166,16 @@ internal sealed class StagedEye : IAsyncDisposable
     private static Task SayAsync(HttpContext context, JsonRpcMessage message) =>
         context.Response.WriteAsync($"data: {JsonSerializer.Serialize(message, Wire)}\n\n");
 
-    /// <summary>The answer to a picture taken, as the device gives it.</summary>
+    /// <summary>The answer to a picture taken or refused, as the device gives it.</summary>
     private CallToolResult Take()
     {
+        if (Refusal is { } said)
+            return new CallToolResult
+            {
+                IsError = true,
+                Content = [new TextContentBlock { Text = said }]
+            };
+
         var link = new ResourceLinkBlock
         {
             Uri = PictureAddress,
