@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Packs.Watch at a glance",
-  "caption": "A library for the agent's own tools. It has one, which takes a photo and hands it to the person's screen. Behind it are one connection to the Eye, the read of its health and the taking of one photo. The bench's command line uses all of these. Beside them are the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't.",
+  "caption": "A library for the agent's own tools. It has one, which takes a photo and hands it to the person's screen. Behind it are one connection to the Eye, the read of its health and the taking of one photo. The bench's command line uses all of these. The listening for a movement, at the bottom, has no program yet. Beside all of these are the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't.",
   "cards": {
     "rows": [
       {
@@ -130,6 +130,28 @@
             "icon": "info",
             "title": "PhotoFailure",
             "text": "Why there is no photo, as one of six codes."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "listener",
+            "icon": "search",
+            "title": "MovementListener",
+            "text": "Asks about the motion sensor each second, whatever goes wrong. No program starts it yet."
+          },
+          {
+            "id": "noticewatch",
+            "icon": "clock",
+            "title": "NoticeWatch",
+            "text": "Makes one movement of yes after yes, and tells of a silence once."
+          },
+          {
+            "id": "notice",
+            "icon": "message",
+            "title": "Notice",
+            "text": "A movement, nothing heard, heard again, or a gap, each with its time."
           }
         ]
       }

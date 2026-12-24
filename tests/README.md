@@ -1132,7 +1132,9 @@ message. Its `HealthReadTests` hold when two reads may be of the same Eye. In `P
 only the one picture that was taken, whole, is a photo, and that the Eye's words are cut and cleaned. Its `EyePhotoTests`
 hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its
 `EyePhotographerTests` that with no address the Eye is lost. `EyeConnectionTests`, in `Connection/`, holds that the
-pack's connection can't be used from outside it.
+pack's connection can't be used from outside it. In `Noticing/`, on a clock the test moves, its `MovementTests` hold when
+a yes of the motion sensor is a movement of its own, and its `SilenceTests` what is told when no reading comes, and that
+no failure ends the asking.
 
 The rest of them are the voices', on a clock the test moves where time counts. The pack's `PretendVoiceTests` hold that
 the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a test says

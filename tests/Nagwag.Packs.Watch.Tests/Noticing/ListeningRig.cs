@@ -1,0 +1,88 @@
+using Nagwag.Packs.Watch.Noticing;
+
+namespace Nagwag.Packs.Watch.Tests.Noticing;
+
+/// <summary>
+/// A listener on a clock the test moves, at a pretend Eye whose answers follow a script. It keeps when each ask came
+/// and what was told.
+/// </summary>
+internal sealed class ListeningRig : IAsyncDisposable
+{
+    /// <summary>How far the clock goes at a time, small enough that no round is passed over.</summary>
+    private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(100);
+
+    private static readonly DateTimeOffset Began = new(2026, 12, 24, 11, 49, 10, TimeSpan.Zero);
+
+    private readonly Func<double, Reply> _script;
+    private readonly MovementListener _listener;
+    private readonly long _start;
+    private int _open;
+
+    /// <summary>Starts a listener at an Eye that answers by this script, given the seconds since the start.</summary>
+    public ListeningRig(Func<double, Reply> script)
+    {
+        _script = script;
+        _start = Clock.GetTimestamp();
+        _listener = MovementListener.Start(AskAsync, Told.Add, ListeningLimits.Default, Clock);
+    }
+
+    /// <summary>The clock the listener goes by.</summary>
+    public ListeningClock Clock { get; } = new(Began);
+
+    /// <summary>Everything that was told, in its order.</summary>
+    public List<Notice> Told { get; } = [];
+
+    /// <summary>When each ask came, in seconds since the start.</summary>
+    public List<double> Asked { get; } = [];
+
+    /// <summary>The most asks that were ever open at the same time.</summary>
+    public int MostOpen { get; private set; }
+
+    /// <summary>The time of day this many seconds after the start.</summary>
+    public static DateTimeOffset At(double seconds) => Began + TimeSpan.FromSeconds(seconds);
+
+    /// <summary>
+    /// Lets this many seconds pass. Neither the listener nor the script leaves the thread that moves the clock, so all
+    /// that a step sets off is done when the step returns.
+    /// </summary>
+    public void Pass(double seconds)
+    {
+        var steps = (int)Math.Round(TimeSpan.FromSeconds(seconds) / Step);
+        for (var step = 0; step < steps; step++) Clock.Advance(Step);
+    }
+
+    /// <summary>Ends the listening, as the chat's end does.</summary>
+    public ValueTask DisposeAsync() => _listener.DisposeAsync();
+
+    /// <summary>Answers one ask by the script, and stops when the ask is given up.</summary>
+    private async Task<HeatAnswer> AskAsync(CancellationToken givenUp)
+    {
+        var now = Math.Round(Clock.GetElapsedTime(_start).TotalSeconds, 1);
+        Asked.Add(now);
+        MostOpen = Math.Max(MostOpen, ++_open);
+        try
+        {
+            var reply = _script(now);
+            if (reply.After > TimeSpan.Zero) await HoldAsync(reply, givenUp);
+            return reply.Answer;
+        }
+        finally
+        {
+            _open--;
+        }
+    }
+
+    /// <summary>Holds an ask for as long as the reply takes, or until it is given up and let go.</summary>
+    private async Task HoldAsync(Reply reply, CancellationToken givenUp)
+    {
+        // A delay that is called off ends on another thread, so what ends this one is a task of its own.
+        var gaveUp = new TaskCompletionSource();
+        await using var _ = givenUp.Register(gaveUp.SetResult);
+        await Task.WhenAny(gaveUp.Task, Task.Delay(reply.After, Clock, CancellationToken.None));
+        if (!givenUp.IsCancellationRequested) return;
+
+        if (reply.LetsGoAfter > TimeSpan.Zero)
+            await Task.Delay(reply.LetsGoAfter, Clock, CancellationToken.None);
+        throw new OperationCanceledException(givenUp);
+    }
+}

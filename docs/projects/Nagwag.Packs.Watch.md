@@ -5,7 +5,7 @@
 > [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among Nagwag's
 > projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with one tool, PhotoTools, which takes a photo and hands it to the person's screen, and beside it what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, and EyePhotographer, which takes one photo and says why when there is none](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with one tool, PhotoTools, which takes a photo and hands it to the person's screen, and beside it what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, EyePhotographer, which takes one photo and says why when there is none, and MovementListener, which asks about the motion sensor each second and tells a Notice when there is something to tell](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
@@ -19,7 +19,7 @@ this pack is where that code lives, so every program with an agent in it can use
 The first needs a talk of its own with the Eye. Today that is the read of how an Eye is, the taking of one photo, and the
 connection both go over. The bench's command line uses both. The read tells you which Eye you have and notices when
 another one takes its place. The photo is behind the pack's one tool, `ShowPhoto`, which takes a picture and puts it on
-your screen.
+your screen. The listening for a movement belongs here too, but no program uses it yet.
 
 The second is speech. Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has the speaker, but it
 hangs outside, where it can be stolen, and a good voice may need a key. So the sound is made on the main computer. Only
@@ -30,8 +30,8 @@ their tests. So no sentence has gone to Azure through them, and to Piper only in
 The story below first follows the read of the Eye, from the address to the answer, and then one photo, from the camera to
 the bytes. After that it tells how a sentence is asked for, how a voice says it can't, what the pretend one does, how a
 voice is chosen, how the settings that choose it are checked, who speaks when, how Azure's voice is asked, and how Piper's
-is. The last part is the tool, which puts a photo in front of a person. The table after it is the place to look things
-up.
+is. Then comes the tool, which puts a photo in front of a person, and last how a movement is noticed. The table after it
+is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md) and
 [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
@@ -420,10 +420,37 @@ pack has no rule on that.
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
 [the framework's ADR 0028](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0028-packs-stay-convertible-to-mcp.md).
 
+### 14. Noticing a movement
+
+The Eye never calls us, so to hear of a movement the pack has to ask. `MovementListener.Start` starts the asking and goes
+on until you let it go. It is handed the ask itself, so it knows nothing of a connection. No program starts one yet, and
+the ask that goes to a real Eye isn't built.
+
+It asks once a second. One movement keeps the motion sensor at yes for about 2.4 seconds, so each one is met at least
+twice, and yes after yes is still one movement. It gets the time of the first yes. After a no, the next yes is a new one.
+
+Sometimes there is no reading. An answer that takes longer than two seconds is given up, and the next ask starts once the
+old one has ended, so the two never run side by side. An ask that won't end gets two seconds more, and is then left
+behind. Whatever goes wrong with an ask, the asking goes on. No reading is neither yes nor no, so the last answer still
+counts, but only for five seconds. After that nobody knows what happened in between, and a yes is a new movement.
+
+An Eye also refuses. In some states it lets nobody read its sensors, and it drops an ask that meets a change of its state.
+A movement is too short to lose a second over the second kind, so the first refusal is asked again at once. After that the
+asking goes on each second.
+
+What is worth telling comes out as a `Notice`, and there are four. A movement is one. When five seconds went by with no
+sign of the Eye, it tells that it can't hear, with the time it last did, and tells that once. When a reading comes again
+it tells that too. A refusal is a sign of the Eye, so it is never told as silence. The fourth is a gap. That is any stretch
+of more than two seconds without a reading, with both its ends, since a movement in it may have been missed. No notice
+says that somebody was there, or nobody, because the sensor can't tell.
+
+`NoticeWatch` holds these rules and asks nothing itself. It measures by the steady clock, which only runs on, and takes the
+times it tells from the time of day, in UTC. So a computer that sets its clock right makes no silence and no gap.
+
 ## Structure
 
-What asks the Eye is in `Connection/`, `Health/` and `Photos/`. The voices are in `Speaking/`, but for the words a person
-reads, in `Messages/`.
+What asks the Eye is in `Connection/`, `Health/` and `Photos/`, and what listens for a movement in `Noticing/`. The
+voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
 
 | File | What it is |
 |---|---|
@@ -440,6 +467,11 @@ reads, in `Messages/`.
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
 | `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, and `ShowAsync(photo, cancellationToken)` |
+| `Noticing/MovementListener.cs` | Asks again and again and tells each notice: `Start(ask, tell, limits, clock)`, and `DisposeAsync`, which ends it |
+| `Noticing/NoticeWatch.cs` | What an answer is worth telling, by when it comes: `Take(answer)`, `Look()` for a silence, and `FindTimeLeft()` until one |
+| `Noticing/Notice.cs` | What is told: `Movement`, `CantHear`, `HeardAgain` or `Gap`, each with its times in UTC |
+| `Noticing/HeatAnswer.cs` | What one ask told: `Movement`, `Still`, `Refused` or `Nothing` |
+| `Noticing/ListeningLimits.cs` | How often to ask and how long to wait: `Default` has 1, 2, 5 and 2 seconds |
 | `Speaking/SpokenLanguage.cs` | The languages Nagwag speaks: `afrikaans` and `english` |
 | `Speaking/Voices/IVoiceProvider.cs` | What every provider keeps: `FindWhyOut(profile)` and `MakeAsync(profile, words, cancellationToken)` |
 | `Speaking/Voices/VoiceProviderName.cs` | Who makes a voice's sound: `azure`, `piper` or `pretend` |
@@ -542,6 +574,12 @@ drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own te
 `PhotoLimitsTests` holds the three limits, and `EyePhotographerTests` that with no address the Eye is lost.
 
 `EyeConnectionTests`, in `Connection/`, holds that `EyeConnection` can't be used from outside the pack.
+
+`MovementTests` and `SilenceTests`, in `Noticing/`, hold the listening, on a clock the test moves and with answers from a
+script. The first holds when a yes is a movement of its own and which time it gets. The second holds what is told when no
+reading comes: nothing at 4.9 seconds and once at 5, a gap at 2.1 seconds and none at 1.9. It also holds that no failure
+ends the asking, that two asks never run side by side, and that nothing is asked after the end. `ListeningRig` is the
+listener they share.
 
 `PretendVoiceTests` holds that a sound lasts 80 ms for each letter, an accented one counted once. A length of the test's
 own is kept to the sample, as a quiet 440 Hz tone. A slow voice isn't done at 1,999 ms and is at 2,000, whether it gives
@@ -653,6 +691,9 @@ one that is damaged in the middle still counts.
 The MCP client may send a request again when a server asks for another round before it answers, up to ten times for one
 request. Our Eye never asks for one. A server that did could have more than one picture taken for a single photo. The photo
 you get is still the one in its last answer.
+
+Nothing starts a `MovementListener` yet but its tests, and it has never asked an Eye, a pretend one or a real one. It
+listens to the motion sensor alone and not to the radar.
 
 No program can speak yet, and the voices aren't ready for one. `StandInVoice` is handed the providers by name and
 doesn't check that they are all there. So a program that forgot to hand Piper's in would get an exception as soon as
