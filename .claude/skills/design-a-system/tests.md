@@ -36,3 +36,8 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Notes from two threads go into one queue | Say what sets their order, and whether anything reads it | take the order they arrive in as given |
 | A question to a part leaves one case out | Write down what each asker does with that case | answer the listed cases only |
 | A time is compared with a limit around a call | Say on which side of the call it is taken, and which way it can be wrong | name the limit alone |
+| A design saves a person's pictures in a folder | Say who can read the folder, and what a file moved into it brings along | take a private folder as making every file in it private |
+| A design goes back to the last version marked "kept" | Say how the very first version gets that mark | leave the first start with nothing to go back to |
+| A gate refuses every version that fails a check | Say how the version that mends the check gets through | build a gate that stops its own cure |
+| A card waits for a yes to turn the camera, and the camera is turned meanwhile | Say what makes the yes out of date, and who checks | run the turn on the old yes |
+| A design is judged with every part's state known | Take the first minute after a start as the worst case, and say what holds then | judge it only once everything has reported |

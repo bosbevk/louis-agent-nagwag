@@ -16,12 +16,16 @@ Before the step is handed back, each case that was green from the start has gone
 
 A test of code that may call `Assert.Ignore` catches it, or its red run reads Skipped and CI stays green.
 
+A test that counts a tool's answers also shows a failed one. A call that threw still comes back as an answer, with its
+fault in `FunctionResultContent.Exception`, so a bare count takes it for a good one.
+
 ## Planting and taking out
 
-A plant counts only when the run's output names the test that failed. A plant is a whole line carrying your mark (one
-word), never a split one. Plant and revert whole lines, change only marked lines, and search for the mark after each
-revert, before the next plant. A search misses a lost or unmarked line, so after the last revert read `git diff` of
-every file you planted in, and the whole `src/` diff once more. A file you touched only to plant in shows no line in `git status`.
+A plant counts only when the run's output names the test that failed. Plant and revert whole lines, never a split one,
+each carrying your mark (one word). Change only marked lines, and search for the mark after each revert, before the next
+plant. A search misses a lost or unmarked line, so after the last revert read `git diff` of every file you planted in,
+and the whole `src/` diff once more. A file you touched only to plant in shows no line in `git status`.
+Never plant a type's default value (0, false, null, an enum's first member): the test may pass for the wrong reason.
 Plants that hit different rows may share a run. Name each plant's row before the run. A new file shows nothing in
 `git diff`, so keep a copy of it before the first plant, and compare the source with its kept copy byte for byte after
 every round, not only at the end (a failed undo was caught that way in N7.7.2 step 2a).

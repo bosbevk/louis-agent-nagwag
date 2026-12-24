@@ -17,7 +17,9 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 
 1. Record the requested outcome, constraints, acceptance checks and what must remain unchanged.
 2. Select the narrowest owner below. Split mixed work by deliverable, and a brief by the owner of each file: a brief
-   that names files of two crafts becomes one brief for each owner. Parallelise only independent reads.
+   that names files of two crafts becomes one brief for each owner. When a list of docs or files goes out as one write,
+   check each file on it against the guard's paths, in `.claude/hooks/agent-write-paths.sh`, before the brief goes out:
+   `tests/README.md` is the software engineer's. Parallelise only independent reads.
 3. Verify the role, required tools, model, effort and isolation are available. If missing, state which
    assignment is blocked. Continue independent work. Never describe an ordinary response as a specialist run.
    A part Louis is waiting to print goes out as its own small job, never queued behind long work. Long work gets a
@@ -25,7 +27,10 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 4. Give each agent the repository, revision, scope, governing decisions, relevant files, permitted actions,
    required skill and evidence to return. Provide only the context needed. Specialists report to this session.
    Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:
-   "always pass opus high"). Every brief's first line names the model and the effort, and why; a reviewer's is
+   "always pass opus high"); the graphic-designer gets fable with high (Louis, 2026-12-23). The short description
+   each agent is started with begins with its model and effort, as "Opus high: the judge's trial" or "Fable high: draw
+   the parts", since Louis reads it in the list of running agents; the type's own name stays, because the guards know
+   it. Every brief's first line names the model and the effort, and why; a reviewer's is
    "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
    and the model hook refuses a reviewer started on any other pair. A
    review brief carries the pull request's body and CI's result on its last push as text, since a reviewer's guard
@@ -55,8 +60,9 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 | Models, agent instructions, tool behaviour and evaluations | ai-engineer |
 | Test strategy, evidence gaps and regressions | test-engineer |
 | Guides, explanations and learning material, outside `docs/projects/` | technical-writer |
-| A change to a project doc in `docs/projects/` | software-engineer, the builder of that code, since the path guard gives it the folder |
+| A change to a project doc in `docs/projects/`, or to `tests/README.md` | software-engineer, the builder of that code, since the path guard gives it the folder |
 | Skills, rules and agent files | technical-writer |
+| How a product looks: brand sheets, screens' looks, labels, boxes and leaflets, checked by another agent | graphic-designer |
 | Writing a plan: scope, steps and priorities | product-manager, each part drafted by the owner of its craft |
 | A plan's build order, which agent builds each step | ai-engineer |
 | Circuit design, parts compatibility and electrical assessment | electronics-engineer |
@@ -77,6 +83,13 @@ domain owner. Never ask a subagent to dispatch another.
 A brief that has an agent write outside the repository names its own folder, `<scratchpad>/agents/<agent-type>/`.
 The session keeps its own files in the scratchpad outside `agents/`, and never runs git, a script or a program
 inside `agents/`.
+
+## A new agent
+
+A new agent file is Louis's word, and it brings its name to every list that must hold it, in the same change: its
+Codex pointer, its row in the Owners table and in `.claude/README.md`, `Nagwag.slnx`, the model hook and its suite,
+and, when it writes only in its scratch folder, the path guard's `writers` with both of its suites. The read-only guard
+takes it only when it may run no code. The hooks and their cases are the software engineer's.
 
 ## Checks
 

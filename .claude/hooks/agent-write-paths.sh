@@ -13,12 +13,12 @@
 # scripts, print and pictures. An entry with no agent, such as hardware/scripts/, is written by nobody, and a path in
 # no entry is refused for every agent. Through Write, Edit and Rider's tools, an agent not in writers writes nothing at
 # all. Outside the repository, every agent in writers writes only strictly below its own folder of the session's
-# scratchpad, <scratchpad>/agents/<agent>/: a reviewer its review file, a planner its draft or report, a builder a
-# throwaway file. The reviewers and the planners have no row in the table, so in the repository they write nothing. The
-# scratchpad is the one Claude Code names in scratchpad_dir, a field of the call's own object read as JSON, so a field
-# inside tool_input or a file's own text can't name another. It counts only given once, as a string, written with a
-# drive letter, ending in scratchpad, with no ~, $, wildcard, brace or part of dots; with none named that way, nothing
-# outside the repository can be written.
+# scratchpad, <scratchpad>/agents/<agent>/: a reviewer its review file, a planner its draft or report, the graphic
+# designer its pages and pictures, a builder a throwaway file. The reviewers, the planners and the graphic designer
+# have no row in the table, so in the repository they write nothing. The scratchpad is the one Claude Code names in
+# scratchpad_dir, a field of the call's own object read as JSON, so a field inside tool_input or a file's own text
+# can't name another. It counts only given once, as a string, written with a drive letter, ending in scratchpad, with
+# no ~, $, wildcard, brace or part of dots; with none named that way, nothing outside the repository can be written.
 #
 # A path is placed by its letters, in lower case, as Windows reads them: forward or back slashes and a drive letter;
 # in a tool's path, Git Bash's /c/ and /tmp/ are refused, as names Claude Code's tools may resolve another way. A path
@@ -77,11 +77,12 @@ raw="$(cat)"
 [[ "$raw" =~ \"agent_type\"[[:space:]]*: ]] || exit 0
 
 # The agents that write, each name between spaces: the four builders, each with its rows in the table, then the two
-# reviewers and the five planners, the product manager, both architects and the AI and test engineers, who have no row
-# and so write only in their own folder of the scratchpad.
+# reviewers, the five planners, the product manager, both architects and the AI and test engineers, and the graphic
+# designer, who have no row and so write only in their own folder of the scratchpad.
 writers="software-engineer technical-writer mechanical-engineer electronics-engineer"
 writers+=" code-reviewer boundary-reviewer"
 writers+=" product-manager systems-architect software-architect ai-engineer test-engineer"
+writers+=" graphic-designer"
 
 # Who writes what: a folder ends with /, a file doesn't, and the agents follow.
 paths='

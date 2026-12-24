@@ -20,6 +20,8 @@ Choose evidence that could disprove each requirement.
    independent judgement or a real environment. Keep optional new trials outside the current milestone.
 4. For an AI task separate selection from outcome, exclude controls from enabled rates and reserve unseen
    inputs. A replay checks the grader. A changed agent needs fresh evidence before its rating is current.
+   Write an eval only where what the model reads is new. The rest is an ordinary test. When the harm is a sentence,
+   somebody reads every play.
 
 Then hold the cases to the rules below, group by group.
 
@@ -57,7 +59,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 14. Say green or red before the code for each case and each assertion, not only each row. One that is green is marked
     "proved by its plant", so nobody expects it red.
 15. When two guards hold one thing, say so in the row, and plant both together and each alone. When a time limit hides
-    a guard, give one case limits of its own where that limit comes later.
+    a guard, give one case limits of its own where that limit comes later. Where either of two parts is enough, test each
+    one with the other silent.
 16. A new protection, a new cause of an old state or a new check at the start changes older rows. Go through each for a
     planted mistake it now hides, a long test that now reaches the cause, and a stop that now has two reasons.
 17. When an enum's order or a default changes, walk every planted mistake again, since the first member hides whatever
@@ -112,7 +115,7 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 35. In a table of faults, check that each fault can do every step of the test. One that lasts until a new start can't
     come back.
 36. A trial that moves or changes something real names who puts it back if the script under test ends early, and ends
-    by checking that it is back.
+    by checking that it is back. Anything broken on purpose is signed or enrolled with test keys only.
 37. Say what happens after a fail, so nobody repeats a test until it passes. A test meant to go red later names the
     step that turns it red, and that step may do what the test asks.
 38. When two owners' words are merged into one rule, each owner checks their tests against the merged words, since a

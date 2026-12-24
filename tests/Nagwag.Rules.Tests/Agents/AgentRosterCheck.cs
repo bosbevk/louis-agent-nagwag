@@ -22,7 +22,8 @@ public static class AgentRosterCheck
         List<string> codex = AgentRoster.NamesIn(root, AgentRoster.CodexFolder, ".toml");
         List<string> hook = AgentRoster.ShellList(root, ModelHook, "judged");
         List<string> suite = AgentRoster.ShellList(root, ModelSuite, "owners")
-            .Concat(AgentRoster.ShellList(root, ModelSuite, "reviewers")).ToList();
+            .Concat(AgentRoster.ShellList(root, ModelSuite, "reviewers"))
+            .Concat(AgentRoster.ShellList(root, ModelSuite, "designers")).ToList();
         List<string> table = AgentRoster.OwnerRoles(root);
         List<string> owners = agents.Except(NotOwners).ToList();
 

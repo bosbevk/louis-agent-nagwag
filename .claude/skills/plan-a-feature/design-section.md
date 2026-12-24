@@ -29,7 +29,8 @@ Detail for [`/plan-a-feature`](SKILL.md), *What it holds*, item 2. Read it befor
   each text with a hole that holds a list or a set, the type that writes it. For a method only tests call, what it takes
   and which rows go through it.
 - **What is reused.** For each piece, the existing component or the package it uses. A new package is put to Louis
-  first, with [`/put-a-finding`](../put-a-finding/SKILL.md).
+  first, with [`/put-a-finding`](../put-a-finding/SKILL.md), and asked for with every package it brings that we don't
+  have yet.
 
 ---
 [The skill](SKILL.md)

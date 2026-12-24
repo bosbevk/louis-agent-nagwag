@@ -1,7 +1,8 @@
-// What the bench's model costs, per million tokens, read by the framework's usage ledger. The date is the day the
-// prices were copied from https://platform.claude.com/docs/en/about-claude/pricing. When they change, change both.
-// A model that isn't here is counted at an unknown cost, never as free. A request whose whole prompt is longer than
-// above_tokens pays the long_prompt prices.
+// What the bench's models cost, per million tokens, read by the framework's usage ledger: Haiku, which the agent runs
+// on, and Sonnet, which judges its answers in an eval. The date is the day the prices were copied from
+// https://platform.claude.com/docs/en/about-claude/pricing. When they change, change both. A model that isn't here is
+// counted at an unknown cost, never as free. A request whose whole prompt is longer than above_tokens pays the
+// long_prompt prices.
 {
   "as_of": "2026-12-23",
   "currency": "USD",
@@ -20,6 +21,13 @@
         "cache_write_5m": 0.625,
         "cache_write_1h": 1.00
       }
+    },
+    "claude-sonnet-5-6": {
+      "input": 2.00,
+      "output": 10.00,
+      "cache_read": 0.10,
+      "cache_write_5m": 2.50,
+      "cache_write_1h": 4.00
     }
   }
 }

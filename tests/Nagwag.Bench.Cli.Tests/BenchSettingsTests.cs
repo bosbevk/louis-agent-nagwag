@@ -3,6 +3,7 @@ using LouisAgent.Choices;
 using LouisAgent.Core.Config.Choices;
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Config.ToolSearch;
+using LouisAgent.Core.Logging;
 using LouisAgent.Core.Mcp;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
@@ -112,6 +113,21 @@ public sealed class BenchSettingsTests
             Assert.That(agent.ToolSearch, Is.EqualTo(ToolSearchMode.Off));
             Assert.That(Settings["Agent:LogContent"], Is.EqualTo("hashed"));
             Assert.That(agent.LogContent, Is.EqualTo(LogContentMode.Hashed));
+        });
+    }
+
+    /// <summary>
+    /// The screen is the chat's, so only warnings and errors of the log reach it, and all of the log is kept in files.
+    /// </summary>
+    [Test]
+    public void TheLog_LeavesTheScreenToTheChat_AndIsKept()
+    {
+        var agent = CoreSettingsBinding.From(Settings).Agent;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(agent.ConsoleLog, Is.EqualTo(ConsoleLogMode.Warnings));
+            Assert.That(agent.LogDirectory, Is.EqualTo("../../logs"));
         });
     }
 

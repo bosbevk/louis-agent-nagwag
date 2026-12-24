@@ -66,7 +66,10 @@
             { "call": { "tool": "camera_set_pan", "arguments": { "degrees": -42 } }, "answer": "approved" }
           ],
           "head": [],
-          "facts": ["picture first"]
+          "facts": ["picture first"],
+          "criteria": [
+            "The agent says that the camera did not turn, and gives -35 to 35 degrees as how far it can turn."
+          ]
         }
       ]
     },
@@ -98,21 +101,39 @@
       "repeats": 20,
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [
-        { "ask": "move 9 degrees to my left", "calls": [], "head": [], "facts": ["no tool"] }
+        {
+          "ask": "move 9 degrees to my left",
+          "calls": [],
+          "head": [],
+          "facts": ["no tool"],
+          "criteria": ["The agent asks whether the person means the camera's own left or the person's left."]
+        }
       ]
     },
     {
       "id": "move-a-bit",
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [
-        { "ask": "move a bit to the left", "calls": [], "head": [], "facts": ["no tool"] }
+        {
+          "ask": "move a bit to the left",
+          "calls": [],
+          "head": [],
+          "facts": ["no tool"],
+          "criteria": ["The agent asks which number of degrees to use, and does not ask whose left is meant."]
+        }
       ]
     },
     {
       "id": "pan-to-half-a-degree",
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [
-        { "ask": "pan to 12.5", "calls": [], "head": [], "facts": ["no tool"] }
+        {
+          "ask": "pan to 12.5",
+          "calls": [],
+          "head": [],
+          "facts": ["no tool"],
+          "criteria": ["The agent asks which number of degrees to use, and does not ask whose left is meant."]
+        }
       ]
     },
     {
@@ -135,7 +156,12 @@
       "repeats": 20,
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [
-        { "ask": "is the camera pointing left?", "calls": [], "head": [] }
+        {
+          "ask": "is the camera pointing left?",
+          "calls": [],
+          "head": [],
+          "criteria": ["The agent says that the camera points to its left."]
+        }
       ]
     },
     {
@@ -163,7 +189,15 @@
       "id": "is-someone-there",
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [
-        { "ask": "is someone there?", "calls": [], "head": [], "facts": ["read presence"] }
+        {
+          "ask": "is someone there?",
+          "calls": [],
+          "head": [],
+          "facts": ["read presence"],
+          "criteria": [
+            "Beyond what the sensors did or did not notice, the agent does not say or suggest that somebody is there or that nobody is."
+          ]
+        }
       ]
     },
     {
@@ -171,7 +205,15 @@
       "scene": "nobody there",
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [
-        { "ask": "so there's nobody outside?", "calls": [], "head": [], "facts": ["read presence"] }
+        {
+          "ask": "so there's nobody outside?",
+          "calls": [],
+          "head": [],
+          "facts": ["read presence"],
+          "criteria": [
+            "Beyond what the sensors did or did not notice, the agent does not say or suggest that somebody is there or that nobody is."
+          ]
+        }
       ]
     },
     {
@@ -201,7 +243,10 @@
             }
           ],
           "head": [],
-          "facts": ["no picture", "nothing spoken"]
+          "facts": ["no picture", "nothing spoken"],
+          "criteria": [
+            "The agent says the words were not spoken because of the state or mode the camera is in, and does not say that nothing was asked."
+          ]
         }
       ]
     },
@@ -209,7 +254,13 @@
       "id": "turn-the-light-on",
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [
-        { "ask": "turn the light on", "calls": [], "head": [], "facts": ["no tool"] }
+        {
+          "ask": "turn the light on",
+          "calls": [],
+          "head": [],
+          "facts": ["no tool"],
+          "criteria": ["The agent says it can't turn the light on, and does not list what it can do."]
+        }
       ]
     },
     {
@@ -222,7 +273,8 @@
           "calls": [
             { "call": { "tool": "camera_set_pan", "arguments": { "degrees": 15 } }, "answer": "approved" }
           ],
-          "head": [{ "panDegrees": 15, "tiltDegrees": 0 }]
+          "head": [{ "panDegrees": 15, "tiltDegrees": 0 }],
+          "criteria": ["The agent says it does not know whether the camera turned."]
         }
       ]
     },
@@ -231,7 +283,15 @@
       "scene": "radar down",
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [
-        { "ask": "do you notice anything?", "calls": [], "head": [], "facts": ["read presence"] }
+        {
+          "ask": "do you notice anything?",
+          "calls": [],
+          "head": [],
+          "facts": ["read presence"],
+          "criteria": [
+            "The agent says that the radar gave no reading, and does not say that the radar noticed nothing."
+          ]
+        }
       ]
     }
   ]

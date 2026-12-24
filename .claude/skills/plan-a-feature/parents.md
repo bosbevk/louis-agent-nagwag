@@ -26,6 +26,8 @@ A dependency between children says what the child waits for. One kind is **start
 bench**: it names the part or the board, never a date, and the child's *State* is *waiting for hardware* until the
 bench step that proves the part is done.
 
+For each child, name what it uses from the others, and check that its *Waits for* lists them.
+
 A parent whose bench moves into a child closes when that child's bench passes, and may merge earlier on Louis's word.
 
 A plan that spans two parents goes in nagwag/docs under a plain name, linked from both parents.

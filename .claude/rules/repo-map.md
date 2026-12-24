@@ -120,34 +120,33 @@ src/Nagwag.Storage             # durable state storage, a library that reference
                                # today the internal port in Platform/, IStoragePlatform opening an
                                # IStorageFolder, locked, and its Linux side, LinuxPlatform and LinuxFolder,
                                # every name relative to the folder's handle, over Platform/LibC, the checked Linux
-                               # calls, each failure thrown with its errno, and
-                               # Platform/FolderHandle; and FolderFileSystem, the folder's
-                               # file system with its journal read from journal_task; and
-                               # DurableWriter.Replace, given by DurableWriter.Create on
-                               # Linux on x64 or arm64 alone, over the port, each failure a
-                               # Failures/ReplaceFailedException naming its ReplaceStage,
-                               # refusing a folder SupportedFileSystems doesn't allow (xfs,
-                               # btrfs, ext with a journal) and a target that isn't a full
-                               # path or ends in TemporarySuffix, ".saving"
+                               # calls, each failure thrown with its errno, and Platform/FolderHandle; and
+                               # FolderFileSystem, the folder's file system with its journal read from journal_task; and
+                               # DurableWriter.Replace, given by DurableWriter.Create on Linux on x64 or arm64 alone, over
+                               # the port, each failure a Failures/ReplaceFailedException naming its ReplaceStage,
+                               # refusing a folder SupportedFileSystems doesn't allow (xfs, btrfs, ext with a journal) and
+                               # a target that isn't a full path or ends in TemporarySuffix, ".saving"
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4) or, given
                                # --docs <folder>, that folder's, as a plan's in the planning repository; its .Tests, the folder it draws
 src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plain words (N1.1); its agent
                                # (BenchComposition, BenchIdentity) has three reads, and pan, tilt and speech that wait
-                               # for a yes each time, by its own list (Approvals/); Opening/ says which Eye, Typing/
-                               # ends the chat when that changes; words (Messages/), voice and evals (agents/bench/)
+                               # for a yes each time, by its own list (Approvals/); Starting/ reads the settings,
+                               # Opening/ says which Eye, with the chat's look, Typing/ ends the chat when that changes;
+                               # words (Messages/), voice, evals and the judge's trial (agents/bench/)
 tests/                         # one test project per project in src/ (.IntegrationTests where one starts a process or
                                # a socket), and Nagwag.Rules.Tests, the rules that read the whole repository, run whole
                                # on every step, over RepositoryFiles' walk from Nagwag.slnx, which skips bin, obj and
                                # any folder holding .git; the shared libraries Nagwag.Storage.Testing, Nagwag.Testing
-                               # (the golden-file helper and the climb to the root), Nagwag.Bench.Testing (Eye/,
-                               # Chat/, Model/, Evals/, Messages/ and BenchProgram) and
-                               # Nagwag.Devices.Contract.Testing (camera and presence contracts); the tests' own programs
-                               # FailingHost, ScriptedRpicamStill and Nagwag.Bench.Checks, run by hand on the paid model
-                               # (Evals/, Records/, Stops/, Typed/, Pretend/); Clocks/ holds test clocks. What each holds is in
-                               # tests/README.md, and the walls on hardware libraries and strings in rules/tests.md;
-                               # the bench runner is Nagwag.Devices.Drivers.IntegrationTests, run as a program, with
-                               # what every case shares in Bench/, the camera's rig in Camera/Bench/ and the
-                               # presence rigs in Presence/Bench/; it references the device service
+                               # (the golden-file helper and the climb to the root), Nagwag.Bench.Testing (Eye/, Chat/,
+                               # Model/, Evals/, Messages/ and BenchProgram) and Nagwag.Devices.Contract.Testing (camera
+                               # and presence contracts); the tests' own programs FailingHost, ScriptedRpicamStill and
+                               # Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with Records/, Stops/ and
+                               # Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads a run back, Typed/,
+                               # Pretend/); the bench runner, Nagwag.Devices.Drivers.IntegrationTests run as a program,
+                               # with what every case shares in Bench/, the camera's rig in Camera/Bench/ and the
+                               # presence rigs in Presence/Bench/, which references the device service; Clocks/ holds test
+                               # clocks. What each holds is in tests/README.md, the walls on hardware libraries and
+                               # strings in rules/tests.md
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in
@@ -174,7 +173,7 @@ film/                          # the product film's script, its pages and the sc
 .claude/                       # rules/ (this map), skills/, agents/ (the craft builders: software
                                # engineer, technical writer, mechanical and electronics
                                # engineers; the craft reviewers, mechanical and electronics,
-                               # beside the code, boundary and plan reviewers; the investigator;
+                               # beside the code, boundary and plan reviewers; the investigator; the graphic designer;
                                # the read-only specialists, product manager, two architects, AI,
                                # test, embedded and field engineers), hooks/ (the commit guard,
                                # the model hook, the read-only guard, the git guard and the path

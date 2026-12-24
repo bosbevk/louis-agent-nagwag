@@ -212,11 +212,36 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// The Eye goes while the program waits for a line, and another takes its port. What is typed then goes to nobody,
-    /// the model included: the program says that the Eye changed, and ends.
+    /// The chat opens under the name people know it by, with what it is for, what it runs on, and how the Eye's camera
+    /// is. The ordinary lines of the log stay off the screen and in the run's file.
     /// </summary>
     [Test]
-    public async Task WhenAnotherEyeTookItsPlace_TheProgram_Ends_BeforeAnyModelIsAsked()
+    public async Task TheChat_OpensUnderItsName_WithTheCamerasRow_AndNoOrdinaryLogLine()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0);
+
+        var log = await File.ReadAllTextAsync(
+            Directory.GetFiles(Path.Combine(_folder, "logs"), "*.log", SearchOption.AllDirectories).Single());
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.StartWith("=== louis-agent Eye ==="), log);
+            Assert.That(written, Does.Contain("A security camera you can talk to. Still being built."));
+            Assert.That(written, Does.Contain("Runs on louis-agent 0.5.1"));
+            Assert.That(written, Does.Match(@"  Camera   ok   pretend\r?\n"));
+            Assert.That(log, Does.Contain("[INFO]"));
+            Assert.That(written, Does.Not.Contain("[INFO]"));
+        });
+    }
+
+    /// <summary>
+    /// The Eye goes while the program waits for a line, and another takes its port. What is typed then goes to nobody,
+    /// the model included: the program says that the Eye changed, and ends. A command lists no tools of the old Eye.
+    /// </summary>
+    [TestCase("pan to 20")]
+    [TestCase("/tools")]
+    public async Task WhenAnotherEyeTookItsPlace_TheProgram_Ends_BeforeAnyModelIsAsked(string typed)
     {
         const string nonePretend =
             """{"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}""";
@@ -227,7 +252,7 @@ public class BenchStartTests
         {
             await eye.DisposeAsync();
             await another.StartAsync();
-            await typing.WriteLineAsync("pan to 20");
+            await typing.WriteLineAsync(typed);
         });
 
         Assert.Multiple(() =>
@@ -235,6 +260,7 @@ public class BenchStartTests
             Assert.That(written, Does.Contain("This chat is over: the Eye no longer answers as it did"));
             Assert.That(written, Does.Contain("What you just typed was not run."));
             Assert.That(written, Does.Not.Contain(ModelsTurn));
+            Assert.That(written, Does.Not.Contain("before it runs:"));
         });
     }
 

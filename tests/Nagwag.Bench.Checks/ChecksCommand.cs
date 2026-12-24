@@ -1,0 +1,18 @@
+namespace Nagwag.Bench.Checks;
+
+/// <summary>What a person has this program do: the first word they type after its name.</summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
+public enum ChecksCommand
+{
+    /// <summary>Plays conversations with the real model.</summary>
+    Evals,
+
+    /// <summary>Types lines into the real command line.</summary>
+    Typed,
+
+    /// <summary>Has the judge asked, about the answers of its trial or about a kept run.</summary>
+    Judge,
+
+    /// <summary>Plays a kept run back, with no model asked.</summary>
+    Replay
+}
