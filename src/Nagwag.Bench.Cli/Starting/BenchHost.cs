@@ -2,6 +2,7 @@ using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Hosting.Builder.ProgramFiles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Nagwag.Bench.Cli.Messages.Holes;
 
 namespace Nagwag.Bench.Cli.Starting;
 
@@ -48,8 +49,10 @@ public static class BenchHost
         {
             AppSettingsFile.Require(environment);
         }
-        catch (InvalidOperationException noFile)
+        catch (InvalidOperationException)
         {
+            // The framework's words can't say where this program's own folder is, so ours stand in their place.
+            var noFile = new NoSettingsFileHoles(environment.ContentRootPath);
             throw new DamagedSettingsException(noFile);
         }
     }

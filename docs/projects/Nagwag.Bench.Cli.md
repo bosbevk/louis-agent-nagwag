@@ -32,6 +32,11 @@ stops. What you type after `--` is only ever your question. `Program.cs` never h
 you type can change one. The question needs its quotes. Without them `dotnet run -- pan to 20` comes in as three
 separate words, and the framework's chat would ask only the first.
 
+Run in Rider starts it there too, because the launch profile names the program's own folder as its `workingDirectory`.
+Without that line Rider starts it in the build output, where there are no settings. `dotnet run` takes no notice of the
+line. It starts the program in the folder your terminal is in, so go to the program's folder first.
+`StartingFolderTests`, in `tests/Nagwag.Rules.Tests`, holds that the profile keeps the line.
+
 It needs an Eye to ask. The pretend one will do, started in another terminal with
 `dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard`. The Eye on the bench is reached through
 an SSH tunnel to its Pi:
@@ -50,7 +55,8 @@ fault. The command `dotnet user-secrets` prints that same error itself on a file
 it before you run that command again, as the program's own words say.
 
 Next it checks that its own settings file was there at all, because without that every other setting is missing or looks
-wrong. Started from another folder, it names the `appsettings.json` it wanted and the folder it looked in.
+wrong. Started from another folder, it names the `appsettings.json` it wanted and the folder it looked in, and gives
+the two commands that start it in its own.
 
 A file can be whole and still hold something a setting doesn't take, such as a word where a number belongs. That may be
 your key, kept under the wrong name, so here too the program shows the setting's name and never what it holds.
@@ -380,7 +386,7 @@ tokens arrive, in part N2.4.
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: turns an `a` into a no, and ends the chat when the Eye changed |
 | `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, or why something you typed didn't count |
-| `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
+| `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and no packs |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
@@ -388,7 +394,7 @@ tokens arrive, in part N2.4.
 | `agents/bench/bench.judge.json` | The twelve answers the judge is tried on, each with its right mark; the program itself never reads it |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
-| `Properties/launchSettings.json` | What `dotnet run` sets: the Development environment, and nothing else |
+| `Properties/launchSettings.json` | What a start sets: the Development environment, and the program's own folder as the one Rider starts it in, which `dotnet run` leaves out |
 
 Of Nagwag's projects it references two, `Nagwag.Devices.Contract` and `Nagwag.Packs.Watch`, and never the device
 service, the drivers or the pretend devices, straight or through the pack. `BenchCliReferencesTests`, in
@@ -448,9 +454,10 @@ that two identities share one prompt source. `BenchVoiceSnapshotTests` reads the
 takes its header off with the framework's own reader, and compares it with `Identity/BenchVoiceSnapshot.md`.
 `BenchSettingsTests` reads the committed files. It holds that the Eye is the one server, on this machine, that every
 tool a device can serve is either allowed or left out with a reason, that no key or hash is committed, that the model
-has a price, that only the log's warnings reach the screen while all of it is kept, and that the launch profile sets the
-environment alone. `BenchCompositionTests` holds that a missing or blank key counts as none, that it is looked for in the
-profile the settings choose, and that the health is read from the address the framework calls the Eye's tools at.
+has a price, that only the log's warnings reach the screen while all of it is kept, and that the one environment variable
+the launch profile sets is the environment's name. `BenchCompositionTests` holds that a missing or blank key counts as
+none, that it is looked for in the profile the settings choose, and that the health is read from the address the
+framework calls the Eye's tools at.
 `BenchHostTests`, in `Starting/`, damages a settings file in seven ways and holds that the error names the file and has
 no key in it, not even when all of the error is printed. It holds the same of a made-up key kept under four settings that
 aren't a key's, where the error names the setting. And it holds that a missing file is told before any setting is.
