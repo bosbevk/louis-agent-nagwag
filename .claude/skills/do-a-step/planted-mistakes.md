@@ -51,6 +51,9 @@ that fails only by chance gets the delay that makes the race certain: the old te
 the new one still fails when what it waits for never comes. `FakeTimeProvider`'s local time is UTC by default, so set its
 local zone away from UTC before a test that says a time is UTC.
 
+When a step moves work to another thread, run the tests once with every such call made late, longer than the tests' own
+short waits. One such run finds what twenty plain runs find by luck.
+
 A git read is the only command in its Bash call, since the git guard refuses a chain after it.
 
 ## Walls, rule tests, deletions

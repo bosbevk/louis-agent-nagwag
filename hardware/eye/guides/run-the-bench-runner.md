@@ -119,8 +119,11 @@ The gate asks two things of you. `NAGWAG_BENCH_RUN` must be exactly `eye`, and t
 `Composition__BenchBoard`, is this Pi's own serial number. It lives in `/etc/nagwag/eye.env`, which only you write.
 
 **A line in that file wins over `--setenv`** ([systemd.exec](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)),
-and it reaches every start. So `NAGWAG_BENCH_RUN` and `NAGWAG_BENCH_OUT` never go in it. If the file isn't there yet,
-make it:
+and it reaches every start. So that one line is all it ever holds. `NAGWAG_BENCH_RUN` and `NAGWAG_BENCH_OUT` never go
+in it, and neither does any other name: one such as `DOTNET_DbgEnableMiniDump` would have .NET write the program's
+memory to a file when it crashes, and a picture may be in that memory.
+
+If the file isn't there yet, make it:
 
 ```bash
 sudo install -d -o root -g root -m 0755 /etc/nagwag
@@ -182,12 +185,26 @@ Then check that nobody holds a part, and read the board:
 ```
 
 You want no `nagwag-` unit, `disabled` or `not-found`, and nothing from `lsof`. The file's names show
-`Composition__BenchBoard` once and no other `Composition__` or `NAGWAG_` name. Pin 15, the radar's TX, reads `hi`
-with the radar joined. The first number of the uptime is over 60.
+`Composition__BenchBoard` once and nothing else. If there is another name, don't start: take its line out first. Pin 15,
+the radar's TX, reads `hi` with the radar joined. The first number of the uptime is over 60.
 
 If something holds a part, stop it with `sudo systemctl stop` and its unit's name, never with `kill`. The one start that
 is meant to meet a held part is in the plan. If `psi=` finds nothing and there is no `/proc/pressure/memory`, note
 "memory pressure: not switched on".
+
+### With the radar unheard, read its wire first
+
+This is for a start with the radar unheard only, and with no other program running. Type `sudo -v` first, so a password
+prompt can't come in the middle. Then type this, leave the room at once and stay out for two minutes:
+
+```bash
+sudo pinctrl set 24 ip pu; sleep 90; sudo pinctrl get 24 | tee "${out:?}/logs/radar-wire.txt"
+```
+
+It must read `lo`. If it reads `hi`, the wire is loose or the radar still sees something: look at the wire with the plug
+out and read it once more. Don't start until it reads `lo`. It is the first row of
+[step 19 of connecting the PIR and the radar](../electronics/connect-the-pir-and-radar.md#e-the-checks-by-the-session),
+so compare it with that.
 
 ## Start it
 
@@ -231,7 +248,7 @@ and wait. **Only the limit decides.** One scene is one start.
 The normal lengths are estimates, since no start on the Pi has been timed.
 
 Follow it with `journalctl -fu nagwag-eye-runner -o short-iso`. Ctrl+C ends the following, never the runner. A quiet
-screen in the first minute is no hang, and neither is one case's name staying for up to 50 s. If `journalctl` shows
+screen in the first minute is no hang, and neither is one case's name staying for up to 70 s. If `journalctl` shows
 nothing or speaks of permission, put `sudo` in front of it.
 
 To wait for the end, with the start's own limit in place of `7m`:
@@ -374,6 +391,13 @@ tail -n 1 "${out:?}/measurements.csv"
 cut -d, -f1 "${out:?}/measurements.csv" | sort | uniq -c
 ```
 
+For a presence start, run these two as well:
+
+```bash
+grep -oE '[^ ]+Z said at the start: .*' "${out:?}/logs/journal.log" | sort -u | cut -d' ' -f2- | sort | uniq -c
+grep -E '_line_unreadable|heat_sensor_(stuck_high|locked_out)|radar_(silent|frames_refused|noise_detection|cross_check_failed|line_lost)' "${out:?}/logs/journal.log"
+```
+
 **Count the cases by `total:`.** It must be the number of cases your filter picks, 8 for one scene. Never go by the exit
 code: it is 8 when every case was Ignored, and 8 when the filter found nothing. Never count with `--list-tests` either.
 
@@ -381,13 +405,36 @@ code: it is 8 when every case was Ignored, and 8 when the filter found nothing. 
 kept, even when the run says it passed. Keep the file as `logs/measurements-voided.csv`, with the `mv` line of
 [a stop by hand](#when-you-have-to-stop-it-by-hand). A start whose every case is Ignored writes no file at all.
 
+**Then compare that line's two numbers.** The first is how many times the Pi's heat should have been read, the second how
+often it was. If the second is a little lower, write both in the README under *Not measured*. If it is `0` or empty, the
+heat was never read: keep the file as voided in the same way, and write "the Pi's heat" under *Not measured*. The cases
+keep their own results, and the start isn't repeated for it. Before the next start,
+`cat /sys/class/thermal/thermal_zone0/temp` must print a number.
+
 The `case_id` column says which scene ran, since all three presence scenes print the same case names. Every row but the
 `pi-vitals` ones must name your start's own rig.
 
+**For a presence start, read what the two sensors said.** Each case whose sensors started writes one such line, so a
+count below the number of cases means that some never got that far. The first of the two presence commands counts them
+by what they say. A pin whose wire is loose reads as someone there, so a PIR that isn't connected still passes every
+case, and only these lines give it away. The PIR is `heat_sensor` in them.
+
+| The scene | What must be said |
+|---|---|
+| The empty room, with fans off and curtains still | The PIR says `nobody` every time. The radar says `nobody` at least once, which proves its output wire, since a loose one says `someone` every time. If it isn't all eight, write the count in the README |
+| Someone there. Let them move about, since a PIR sees only movement | The PIR says `someone` at least once, and the radar every time |
+| The radar unheard | The radar says `someone` every time, or the case about its distance proved nothing. This doesn't prove the radar's output wire: a loose one says `someone` too. The read of pin 24 just before the start does |
+
+If it isn't so, the scene is Inconclusive in the README, whatever the runner printed. Look at the wires with the plug
+out, and do it once more in a new folder. If it says the same again, that is a finding.
+
+The second command should print nothing. A line there is a pin or a sensor lost on the way, and its case is Failed in the
+README even when the runner says Passed.
+
 | You see | What it means | What you do |
 |---|---|---|
-| Passed, counted in `succeeded:` | The real part kept that check | Nothing |
-| Failed, counted in `failed:` | A part is missing or misbehaved, or wasn't left stopped and free | Keep the output. Never repeat it until it passes |
+| Passed, counted in `succeeded:` | The real part kept that check. For the sensors, both pins could be read when the case began. It doesn't say that the PIR noticed anybody | For a presence start, read what the sensors said, above |
+| Failed, counted in `failed:` | A part is missing or misbehaved, a pin couldn't be read, or something wasn't left stopped and free. One that says `the reading … hadn't ended at its deadline` means the Pi's own process files hung, not the sensor or the camera | Keep the output. Never repeat it until it passes |
 | Inconclusive, printed among the skipped, naming who holds the part | The part was held, or nobody could tell | If you didn't expect it, find the holder and run it once more, in a new folder |
 | Inconclusive, `spent by` another case | That case left the part unfit, so this one never ran. In the README it is `Not run` | Look at the named case first |
 | Ignored, naming `NAGWAG_BENCH_RUN` or `Composition__BenchBoard` | The gate is shut | Check the start command, then the mark |

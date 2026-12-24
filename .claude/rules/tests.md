@@ -27,7 +27,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   settled in its part, on Louis's word.
 - **Platform-neutral.** Tests run on Linux too, in a cloud thread. Build a path with `Path.Combine` or forward
   slashes, never a drive letter or a backslash. A test that needs a tool the machine may lack skips itself and says
-  why (*Keep tests platform-neutral*).
+  why (*Keep tests platform-neutral*). A test that stages a failed read also asserts that the read was refused, since
+  .NET names the same fault differently on each system.
 - **In the folder that mirrors the source**, with that folder as its namespace. A test file holds at most 400
   lines (*Where a test goes*).
 - **In an integration project when it reaches past its process.** A test that starts a process, binds a real socket,
