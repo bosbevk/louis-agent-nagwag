@@ -93,8 +93,9 @@ src/Nagwag.Packs.Watch         # the agent's own tools (part 2); now Speaking/, 
                                # VoiceOptionsValidator, the check), Failures/ (VoiceFailure, its exception,
                                # FailedVoice), Azure/ (AzureVoice, and SpeechMarkup, what it asks for), Piper/
                                # (PiperVoice, which starts a Piper for a sentence, one at a time, and none while one
-                               # won't go, over IPiperChild, which PiperReaper ends), Pretend/PretendVoice, a tone as
-                               # long as the words; Messages/, a setting's refusals and the voices' log lines
+                               # won't go, over IPiperChild, which PiperReaper ends, with ProcessPiperChild, the real
+                               # program, and PiperModelFiles, which finds a voice's two files), Pretend/PretendVoice, a
+                               # tone as long as the words; Messages/, a setting's refusals and the voices' log lines
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
@@ -141,20 +142,19 @@ src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plai
                                # for a yes each time, by its own list (Approvals/); Starting/ reads the settings,
                                # Opening/ says which Eye, with the chat's look, Typing/ ends the chat when that changes;
                                # words (Messages/), voice, evals and the judge's trial (agents/bench/)
-tests/                         # one test project per project in src/ (.IntegrationTests where one starts a process or
-                               # a socket), and Nagwag.Rules.Tests, the rules that read the whole repository, run whole
-                               # on every step, over RepositoryFiles' walk from Nagwag.slnx, which skips bin, obj and
-                               # any folder holding .git; the shared libraries Nagwag.Storage.Testing, Nagwag.Testing
-                               # (the golden-file helper and the climb to the root), Nagwag.Bench.Testing (Eye/, Chat/,
-                               # Model/, Evals/, Messages/ and BenchProgram) and Nagwag.Devices.Contract.Testing (camera
-                               # and presence contracts); the tests' own programs FailingHost, ScriptedRpicamStill and
-                               # Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with Records/, Stops/ and
-                               # Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads a run back, Typed/,
-                               # Pretend/); the bench runner, Nagwag.Devices.Drivers.IntegrationTests run as a program,
-                               # with what every case shares in Bench/, the camera's rig in Camera/Bench/ and the
-                               # presence rigs in Presence/Bench/, which references the device service; Clocks/ holds test
-                               # clocks. What each holds is in tests/README.md, the walls on hardware libraries and
-                               # strings in rules/tests.md
+tests/                         # one test project per project in src/ (.IntegrationTests for a process or a socket), and
+                               # Nagwag.Rules.Tests, the rules that read the whole repository, run whole on every step,
+                               # over RepositoryFiles' walk from Nagwag.slnx, past bin, obj and any folder with .git;
+                               # the shared libraries Nagwag.Storage.Testing, Nagwag.Testing (golden files and the climb
+                               # to the root), Nagwag.Bench.Testing (Eye/, Chat/, Model/, Evals/, Messages/ and
+                               # BenchProgram) and Nagwag.Devices.Contract.Testing (camera and presence contracts); the
+                               # tests' own programs FailingHost, ScriptedRpicamStill and Nagwag.Bench.Checks, run by
+                               # hand, paid but for a replay (Evals/ with Records/, Stops/ and Replay/, Judging/ with
+                               # Marks/, Trial/ and Runs/, Kept/, which reads a run back, Typed/, Pretend/); the bench
+                               # runner, Nagwag.Devices.Drivers.IntegrationTests run as a program, its cases' shared
+                               # parts in Bench/, the camera's rig in Camera/Bench/ and the presence rigs in
+                               # Presence/Bench/, which references the device service; Clocks/ holds test clocks. More
+                               # is in tests/README.md, the walls on hardware libraries and strings in rules/tests.md
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records), architecture/,
                                # plans/, projects/, guides/, learning/, fixes/; adr/, architecture/, plans/, guides/ and
                                # learning/ keep their pictures in diagrams/

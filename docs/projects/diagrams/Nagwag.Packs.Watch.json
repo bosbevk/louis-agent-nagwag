@@ -83,7 +83,7 @@
             "id": "piper",
             "icon": "terminal",
             "title": "PiperVoice",
-            "text": "Starts Piper for one sentence, and leaves none running. It has no program to start yet."
+            "text": "Starts Piper for one sentence, and leaves none running. It is out where Piper isn't installed."
           }
         ]
       }

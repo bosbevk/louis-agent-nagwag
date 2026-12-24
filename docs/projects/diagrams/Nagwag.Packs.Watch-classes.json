@@ -59,6 +59,22 @@
         ]
       },
       {
+        "id": "process",
+        "name": "ProcessPiperChild",
+        "members": [
+          "  one real program",
+          "  only the variables it is given"
+        ]
+      },
+      {
+        "id": "files",
+        "name": "PiperModelFiles",
+        "members": [
+          "+Find(options, voice):",
+          "  InstalledVoice?"
+        ]
+      },
+      {
         "id": "provider",
         "name": "IVoiceProvider",
         "kind": "interface",
@@ -220,6 +236,21 @@
       {
         "from": "reaper",
         "to": "child",
+        "kind": "uses"
+      },
+      {
+        "from": "process",
+        "to": "child",
+        "kind": "implements"
+      },
+      {
+        "from": "piper",
+        "to": "process",
+        "kind": "creates"
+      },
+      {
+        "from": "piper",
+        "to": "files",
         "kind": "uses"
       },
       {

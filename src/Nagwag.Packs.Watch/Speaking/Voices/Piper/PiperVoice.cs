@@ -28,6 +28,14 @@ public sealed class PiperVoice : IVoiceProvider, IDisposable
     private readonly SemaphoreSlim _turn = new(1, 1);
     private volatile bool _isLetGo;
 
+    /// <summary>
+    /// The voice over the Piper in these settings. A program or a folder that isn't on this computer makes no voice.
+    /// </summary>
+    public PiperVoice(PiperVoiceOptions options, VoiceLimits limits, TimeProvider clock, ILogger<PiperVoice> logger)
+        : this(options, limits, clock, logger, StarterFor(options))
+    {
+    }
+
     /// <summary>The voice over whatever this starts for each sentence, when it is given Piper's arguments.</summary>
     internal PiperVoice(PiperVoiceOptions options, VoiceLimits limits, TimeProvider clock, ILogger<PiperVoice> logger,
         Func<IReadOnlyList<string>, IPiperChild> start)
@@ -39,9 +47,22 @@ public sealed class PiperVoice : IVoiceProvider, IDisposable
         _reaper = new PiperReaper(limits.ReapBound, clock);
     }
 
+    /// <summary>The variables of ours that Piper gets, by name. No other reaches it, so no key does.</summary>
+    internal static IReadOnlyList<string> PassedOn { get; } =
+    [
+        // Windows' own folder and drive, and the folder for temporary files. A folder named after the drive's
+        // variable, with Windows' cache files in it, appeared where Piper was started without the drive.
+        "SystemRoot", "SystemDrive", "TEMP"
+    ];
+
     /// <inheritdoc />
-    public VoiceFailure? FindWhyOut(VoiceProfile profile) =>
-        _reaper.HoldsAChild ? VoiceFailure.StillRunning : null;
+    public VoiceFailure? FindWhyOut(VoiceProfile profile)
+    {
+        if (_reaper.HoldsAChild) return VoiceFailure.StillRunning;
+
+        var isInstalled = File.Exists(_options.Program) && PiperModelFiles.Find(_options, profile.Voice) is not null;
+        return isInstalled ? null : VoiceFailure.NotInstalled;
+    }
 
     /// <inheritdoc />
     public async Task<SpeechSound> MakeAsync(VoiceProfile profile, string words, CancellationToken cancellationToken)
@@ -70,6 +91,16 @@ public sealed class PiperVoice : IVoiceProvider, IDisposable
     {
         _isLetGo = true;
         _reaper.Dispose();
+    }
+
+    /// <summary>What starts a real Piper with these settings. A path that isn't on this computer is refused.</summary>
+    private static Func<IReadOnlyList<string>, IPiperChild> StarterFor(PiperVoiceOptions options)
+    {
+        // The start's own check names what is wrong. This one only stops what skipped it, and repeats nothing.
+        if (PiperVoiceOptions.IsPathRefused(options.Program) || PiperVoiceOptions.IsPathRefused(options.VoicesFolder))
+            throw new ArgumentException(null, nameof(options));
+
+        return arguments => new ProcessPiperChild(options.Program, arguments, options.VoicesFolder, PassedOn);
     }
 
     /// <summary>One sentence and its Piper, from its start until it has gone.</summary>

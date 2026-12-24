@@ -85,7 +85,7 @@ public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, Instal
         VoiceProviderName provider, SpokenLanguage? language)
     {
         if (provider is VoiceProviderName.Pretend) return null;
-        if (!IsPlain(profile.Voice)) return VoiceSettingsMessage.VoiceNotPlain;
+        if (!VoiceProfile.IsNamePlain(profile.Voice)) return VoiceSettingsMessage.VoiceNotPlain;
         if (language is null) return null;
 
         var voice = new VoiceProfile(name, provider, profile.Voice, language.Value, Speaker: null, StandIn: null);
@@ -134,10 +134,10 @@ public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, Instal
         if (!options.Azure.IsKeyPlain)
             yield return Refuse($"{nameof(options.Azure)}:{nameof(options.Azure.SpeechKey)}",
                 VoiceSettingsMessage.KeyNotPlain);
-        if (IsPathRefused(options.Piper.Program))
+        if (PiperVoiceOptions.IsPathRefused(options.Piper.Program))
             yield return Refuse($"{nameof(options.Piper)}:{nameof(options.Piper.Program)}",
                 VoiceSettingsMessage.PathNotFull);
-        if (IsPathRefused(options.Piper.VoicesFolder))
+        if (PiperVoiceOptions.IsPathRefused(options.Piper.VoicesFolder))
             yield return Refuse($"{nameof(options.Piper)}:{nameof(options.Piper.VoicesFolder)}",
                 VoiceSettingsMessage.PathNotFull);
     }
@@ -145,17 +145,6 @@ public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, Instal
     /// <summary>Whether both languages are known and they differ.</summary>
     private static bool IsAnother(SpokenLanguage? language, SpokenLanguage? wanted) =>
         language is not null && wanted is not null && language != wanted;
-
-    /// <summary>Whether a voice's name can go into a web address or a file's path as it is.</summary>
-    private static bool IsPlain(string? voice) =>
-        !string.IsNullOrWhiteSpace(voice) &&
-        voice.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '-' or '_');
-
-    /// <summary>
-    /// Whether a path is given and isn't a full one on this computer. One left blank only means Piper isn't used.
-    /// </summary>
-    private static bool IsPathRefused(string? path) =>
-        !string.IsNullOrWhiteSpace(path) && !PiperVoiceOptions.IsOnThisComputer(path);
 
     /// <summary>The words that refuse one setting, by its whole name.</summary>
     private static string Refuse(string setting, VoiceSettingsMessage why, object? holes = null)

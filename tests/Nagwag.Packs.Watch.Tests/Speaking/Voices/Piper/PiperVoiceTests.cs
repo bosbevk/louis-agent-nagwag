@@ -35,31 +35,32 @@ public class PiperVoiceTests
     private static readonly (LogLevel, string) StillRuns =
         (LogLevel.Warning, "Piper was told to end and hasn't gone. No other is started until it has.");
 
-    /// <summary>Two full paths with nothing there, since only the fake is ever started.</summary>
-    private static readonly PiperVoiceOptions Settings = new()
-    {
-        Program = Path.Combine(Path.GetTempPath(), "nagwag-piper", "python.exe"),
-        VoicesFolder = Path.Combine(Path.GetTempPath(), "nagwag-piper-voices")
-    };
-
     private static readonly VoiceProfile Piper4 =
         new("piper4", VoiceProviderName.Piper, Model, SpokenLanguage.Afrikaans, Speaker: 3, StandIn: null);
 
     private FakeTimeProvider _clock = null!;
     private KeptLog<PiperVoice> _log = null!;
+    private PiperFolder _folder = null!;
 
-    /// <summary>A clock the test moves, and an empty log.</summary>
+    /// <summary>A clock the test moves, an empty log, and a folder with the voice in it.</summary>
     [SetUp]
     public void StartAfresh()
     {
         _clock = new FakeTimeProvider();
         _log = new KeptLog<PiperVoice>();
+        _folder = new PiperFolder();
+        _folder.AddVoice(Model);
     }
 
-    /// <summary>Whatever happened, the log holds nothing of the words or of what Piper said.</summary>
+    /// <summary>
+    /// Takes the folder away. Whatever happened, the log holds nothing of the words or of what Piper said.
+    /// </summary>
     [TearDown]
-    public void NothingElseIsLogged() =>
+    public void NothingElseIsLogged()
+    {
+        _folder.Dispose();
         Assert.That(_log.Lines, Is.All.EqualTo(StillRuns), "the log holds another line");
+    }
 
     /// <summary>A Piper that hangs has its 5 seconds, and is then ended and gone before anybody hears of it.</summary>
     [Test]
@@ -325,7 +326,7 @@ public class PiperVoiceTests
     [Test]
     public async Task APiperThatCantStart_IsNotStarted()
     {
-        using var voice = new PiperVoice(Settings, VoiceLimits.Default, _clock, _log,
+        using var voice = new PiperVoice(_folder.Options, VoiceLimits.Default, _clock, _log,
             _ => throw new InvalidOperationException(Words));
 
         var failure = await FailureOfAsync(MakeAsync(voice));
@@ -450,14 +451,14 @@ public class PiperVoiceTests
     }
 
     /// <summary>All that Piper is started with, up to its last parts.</summary>
-    private static string[] ArgumentsEndingIn(params string[] last) =>
-        ["-m", "piper_tts", "-m", Path.Combine(Settings.VoicesFolder, $"{Model}.onnx"), "--output-raw", .. last];
+    private string[] ArgumentsEndingIn(params string[] last) =>
+        ["-m", "piper_tts", "-m", _folder.PathOf($"{Model}.onnx"), "--output-raw", .. last];
 
     /// <summary>The voice under test, which starts these one after the other. A start too many fails.</summary>
     private PiperVoice VoiceOver(params FakePiper[] pipers)
     {
         var waiting = new Queue<FakePiper>(pipers);
-        return new PiperVoice(Settings, VoiceLimits.Default, _clock, _log,
+        return new PiperVoice(_folder.Options, VoiceLimits.Default, _clock, _log,
             arguments => waiting.Dequeue().StartedWith(arguments));
     }
 

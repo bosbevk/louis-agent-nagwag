@@ -17,10 +17,10 @@ happens.
 
 Only the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, Azure's,
 Piper's, how a person chooses one, and who speaks when that one can't. There is no tool the agent can call, and nothing
-uses the pack yet but its tests, so no sentence has gone to Azure or to Piper through it. The story below tells how a
-sentence is asked for, how a voice says it can't, what the pretend one does, how a voice is chosen, how the settings that
-choose it are checked, who speaks when, how Azure's voice is asked, and how Piper's is. The table after it is the place to
-look things up.
+uses the pack yet but its tests. So no sentence has gone to Azure through it, and to Piper only in a test somebody starts
+by hand. The story below tells how a sentence is asked for, how a voice says it can't, what the pretend one does, how a
+voice is chosen, how the settings that choose it are checked, who speaks when, how Azure's voice is asked, and how Piper's
+is. The table after it is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
@@ -28,7 +28,7 @@ look things up.
 
 ### 1. Asking for a sentence
 
-![Nagwag.Packs.Watch's types: PretendVoice, AzureVoice and PiperVoice implement IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions; VoiceOptionsValidator checks those options; AzureVoice is made from Azure's part of VoiceOptions, keeps within the VoiceLimits, and writes its request with SpeechMarkup; PiperVoice is made from Piper's part of VoiceOptions, keeps within the VoiceLimits, starts an IPiperChild, and holds a PiperReaper that ends it; StandInVoice holds the ChosenVoices, asks an IVoiceProvider within the VoiceLimits, and gives a MadeSpeech](diagrams/Nagwag.Packs.Watch-classes.svg)
+![Nagwag.Packs.Watch's types: PretendVoice, AzureVoice and PiperVoice implement IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions; VoiceOptionsValidator checks those options; AzureVoice is made from Azure's part of VoiceOptions, keeps within the VoiceLimits, and writes its request with SpeechMarkup; PiperVoice is made from Piper's part of VoiceOptions, keeps within the VoiceLimits, looks for a voice's files with PiperModelFiles, starts a ProcessPiperChild, which is an IPiperChild, and holds a PiperReaper that ends it; StandInVoice holds the ChosenVoices, asks an IVoiceProvider within the VoiceLimits, and gives a MadeSpeech](diagrams/Nagwag.Packs.Watch-classes.svg)
 
 Whoever makes a voice's sound is a voice provider, `IVoiceProvider`. You hand its `MakeAsync` a voice and the words, and
 you get one finished sound back, the contract's `SpeechSound`. It's whole or it isn't there at all, so half a sentence
@@ -44,8 +44,7 @@ voice can speak the language it is listed for. It can when its name starts with 
 `af-ZA-WillemNeural` and `en_GB-cori-medium` do. It also can when `IsMultilingual` says yes, for a name with
 `Multilingual` in it, since such a voice speaks many languages.
 
-The providers' names are `VoiceProviderName`: Azure, Piper and the pretend one. All three exist. Piper's has no program to
-start yet, so only a test can make it.
+The providers' names are `VoiceProviderName`: Azure, Piper and the pretend one. All three exist.
 
 ### 2. When there is no sound
 
@@ -121,7 +120,9 @@ such as `//another-pc/voices`, is refused. A drive letter that stands for a fold
 Azure's key may be blank, and then Azure is simply out. A key with a space, a line break or a letter such as `é` in it was
 pasted wrong, so it is refused, by the setting's name like the rest. A letter such as `é` can't travel in the request, a
 line break would start a line of its own there, and a space was most likely copied along by mistake. The two rules sit
-with the values they are about, as `IsRegionPlain` and `IsKeyPlain` on `AzureVoiceOptions`.
+with the values they are about, as `IsRegionPlain` and `IsKeyPlain` on `AzureVoiceOptions`. So does the one on a voice's
+name, `IsNamePlain` on `VoiceProfile`, and the one on a path, `IsPathRefused` on `PiperVoiceOptions`. Piper's voice asks
+those two itself as well.
 
 A Piper voice also has a file of its own, and that says how many speakers it has and at what rate it sounds. The check
 is handed a way to look a voice up, and gets back an `InstalledVoice` or nothing. With one, a speaker the voice doesn't
@@ -215,13 +216,34 @@ It holds no time limit of its own. `StandInVoice` calls it off when its time is 
 
 ### 8. Piper's voice
 
-Piper is a program on this computer that turns words into sound, with no key and no internet. `PiperVoice` starts one for
-each sentence and lets it go after. Starting the program itself isn't built yet: a test hands in a pretend one.
+Piper is a program on this computer that turns words into sound. It needs no key, and no internet to speak. `PiperVoice`
+starts one for each sentence and lets it go after. `ProcessPiperChild` is that running program.
+
+Piper's voices are files a person downloads, two for each: the voice itself, `<voice>.onnx`, and what it says of itself,
+`<voice>.onnx.json`. `PiperModelFiles.Find` looks for both, and reads from the second at what rate the voice sounds and how
+many speakers it has. A file that is missing, damaged or held by another program makes it no voice at all, never an error.
+Then the reason is `NotInstalled`, as it is when Piper's program isn't there.
+
+Settings that skipped their check get no further here. A program or a folder that isn't on this computer makes no voice:
+the constructor throws, and doesn't repeat the path. And a voice whose name isn't plain, such as `../x`, is
+`NotInstalled` even when such files are there, so a name never leads out of the voices' folder.
 
 It gives Piper the words the way you would type them, on its standard input, in UTF-8 with a new line behind them. So
 words that look like one of Piper's options are only words. What Piper does get as options is which voice, that it must
 give bare samples, and which speaker when the voice holds several. Nothing more may be there, since Piper speaks any
 option it doesn't know.
+
+A program normally gets every variable of the one that starts it, and one of ours could hold a key. So Piper starts with
+none of them, and gets three back by name, `PassedOn`: `SystemRoot` and `SystemDrive`, Windows' own folder and drive, and
+`TEMP`, the folder for temporary files. `PYTHONUTF8` is always set beside them, so that Python reads the words as UTF-8.
+Piper works in the voices' folder, which holds nothing but voices, since Python started this way looks for its parts in
+the folder it works in first.
+
+One more is always set, `ORT_DISABLE_TELEMETRY`. Piper runs on a library of Microsoft's, `onnxruntime`, that reports on
+its own use. Some builds of it do that over the internet, unless this variable tells them not to. The Windows build tried
+here, 1.32.0, doesn't read the variable. It tells Windows' own event tracing things like the voice file's name, the
+processor and the time the work took, but not the words. Whether Windows sends that on is up to this computer's privacy
+setting.
 
 The samples come back while Piper runs. The voice takes at most as many as the longest sentence has, and more is
 `TooLong`. When Piper ends well, whole samples are the sound, and none or half a sample is `BadSound`. When it says it
@@ -236,7 +258,8 @@ No Piper is left behind. When a sentence is called off, is too long or breaks of
 does the caller hear of it. That is `PiperReaper`'s work, shaped after the one that ends the camera's still program. A
 Piper that hasn't gone within `ReapBound` is kept. The reason is then always `StillRunning`, whether the sound was too
 long, broke off or was called off, since that is also why the next sentence can't be made. While it runs no other is
-started, and the log says so once. When it has gone, the voice speaks again.
+started, and the log says so once. When it has gone, the voice speaks again. On Windows Piper is two programs, since the
+Python in its folder starts the computer's own, and both are ended.
 
 When the voice itself is let go of, so is a Piper it kept. Every sentence after that is refused, and so is one still
 waiting its turn. It ends no sentence that is being made, so that one is called off first.
@@ -257,12 +280,12 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/Voices/StandInVoice.cs` | Who speaks when: `MakeAsync(words, language, cancellationToken)`, the chosen voice and then its stand-in |
 | `Speaking/Voices/MadeSpeech.cs` | What came of a sentence: `Sound`, `SpokenBy` and `Failed` |
 | `Speaking/Voices/Profiles/VoiceLimits.cs` | How long each provider may take and how long a sentence may sound: 4, 5 and 15 seconds, 2 for an ended Piper to go, and `MostWavBytes`, the longest sound in bytes |
-| `Speaking/Voices/Profiles/VoiceProfile.cs` | One voice: its name, provider, the provider's name for it, language, speaker and stand-in |
+| `Speaking/Voices/Profiles/VoiceProfile.cs` | One voice: its name, provider, the provider's name for it, language, speaker and stand-in, and `IsNamePlain`, whether a voice's name can go into an address or a path |
 | `Speaking/Voices/Profiles/ChosenVoices.cs` | The voice chosen for each language: `From(options)` and `Of(language)` |
 | `Speaking/Voices/Profiles/Settings/VoiceOptions.cs` | The `Voice` settings: the list, the two choices, Azure and Piper, and `TryFind`, a voice on the list by its name |
 | `Speaking/Voices/Profiles/Settings/VoiceProfileOptions.cs` | One voice on the list, as the settings write it, and `FindProvider`, `FindLanguage` and `TryReadSpeaker`, which read it |
 | `Speaking/Voices/Profiles/Settings/AzureVoiceOptions.cs` | Azure's region and key, a class so the key is never in its text, and `IsRegionPlain` and `IsKeyPlain`, whether each can be used as it is |
-| `Speaking/Voices/Profiles/Settings/PiperVoiceOptions.cs` | The full paths of Piper's program and of the voices' folder, and `IsOnThisComputer`, whether a path is a full one on this computer |
+| `Speaking/Voices/Profiles/Settings/PiperVoiceOptions.cs` | The full paths of Piper's program and of the voices' folder, and `IsOnThisComputer`, whether a path is a full one on this computer, with `IsPathRefused`, whether one is given and isn't |
 | `Speaking/Voices/Profiles/Settings/VoiceOptionsValidator.cs` | The check of all of them, .NET's `IValidateOptions` |
 | `Speaking/Voices/Profiles/Settings/InstalledVoice.cs` | What a voice's own file says: its rate and how many speakers |
 | `Speaking/Voices/Failures/VoiceFailure.cs` | Why a voice made no sound, eleven codes, each with its name for the log |
@@ -272,6 +295,8 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/Voices/Azure/SpeechMarkup.cs` | One sentence in the markup Azure reads: `For(profile, words)` |
 | `Speaking/Voices/Piper/PiperVoice.cs` | Piper's voice: one Piper for each sentence, one at a time, none left behind |
 | `Speaking/Voices/Piper/IPiperChild.cs` | One running Piper: its words, sound and errors, how it ended, and `Kill` |
+| `Speaking/Voices/Piper/ProcessPiperChild.cs` | Piper as a real program, with almost none of our environment |
+| `Speaking/Voices/Piper/PiperModelFiles.cs` | What a voice's own file says: `Find(options, voice)` |
 | `Speaking/Voices/Piper/PiperReaper.cs` | Ends a Piper and sees it gone, or keeps it: `EndAsync(child)` and `HoldsAChild` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
@@ -377,30 +402,41 @@ options are held whole. Each bad ending says why, with no other program's words,
 there. After every test the log is searched for any line but the one it may hold. `PiperReaperTests` holds that a Piper
 whose ending fails is kept until it has gone, and that a reaper already let go of keeps none.
 
-Two kinds of test are elsewhere. One needs .NET's reader of settings files, which this test project doesn't take.
+`PiperModelFilesTests` holds that a voice needs both its files, and that the second must say both its rate and its
+speakers. `PiperInstalledTests` holds that nothing is started where Piper or the voice isn't installed, and that the
+chosen voice still speaks when only its stand-in is missing. A name that leads out of the voices' folder starts nothing,
+even with the files there, and a path to another computer makes no voice.
+
+Three kinds of test are elsewhere. One needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
 refused and the voice named, and that one with two different names loads.
 
-The other needs a real socket. `AzureVoiceSocketTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, asks Azure's
+Another needs a real socket. `AzureVoiceSocketTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, asks Azure's
 voice over a real connection, to a server on this computer in Azure's place. A server that hangs up halfway is broken
 off, and where nobody listens it is not reached. One that sends the caller on to another address is refused, and the
 other address never hears the key. Asked inside a trace of ours, the server hears the voice's own headers and nothing of
 the trace.
 
+The last needs a real program. `PiperProcessTests`, beside the socket's, holds Piper's voice over the stand-in for the
+camera's still program. One that hangs is gone from the computer once it is called off, a flood of errors doesn't hold the
+sound up, and neither of two made-up keys set in our environment reaches a program. `RealPiperTests` says a sentence with
+the real Piper, and ends it while it runs. Those two run only when you ask for them by name, and skip themselves where
+Piper isn't installed, so GitHub's check never proves that part. Run them after each update of Piper, with
+`dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter "FullyQualifiedName~RealPiper"`.
+
 ## Limits and plans
 
-This pack isn't ready for a program yet. The settings' check already wants a Piper voice behind each of Azure's, and
-Piper's voice has no program to start yet. `StandInVoice` is handed the providers by name and doesn't check that they are
-all there. So a program with no Piper to hand in would get an exception as soon as Azure failed and the stand-in's turn
-came, and no sound.
+This pack isn't ready for a program yet. `StandInVoice` is handed the providers by name and doesn't check that they are
+all there. So a program that forgot to hand Piper's in would get an exception as soon as Azure failed and the stand-in's
+turn came, and no sound.
 
 The tool isn't built either. So nothing yet refuses words with a character that can't be in XML. Until the tool does,
 whoever calls `StandInVoice` has to.
 
 The pretend voice makes a tone, so it can't show how a real voice sounds. Azure's voice has only been asked over a fake
-and over a socket on this computer, and Piper's has only had a pretend program. No test asks Azure or Piper itself, so
-`StandInVoice` has had no real sound to give yet. Nothing looks up a Piper voice's own file yet, so its speakers and its
-rate are only checked in tests. What comes next is in [the work log](../work-log.md).
+and over a socket on this computer. Only a run by hand asks the real Piper, so GitHub's check never hears a real voice,
+and `StandInVoice` has had no real sound to give yet. The check of the settings isn't given `PiperModelFiles` yet, so a
+voice's speakers and rate are only checked in tests. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
