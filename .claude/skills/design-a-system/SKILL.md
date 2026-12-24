@@ -24,6 +24,7 @@ Map an agreed goal to the parts responsible for delivering it.
    When a question leaves a case out, write down what each asker does with that case.
 3. Record constraints, competing options and consequences. Identify where two owners can disagree, a
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
+   When the design points at an existing class as its example, name what that class relies on around it.
    For each pick, search the approved plans for one that already names what replaces it, and say so in the pick.
    When something may run only in one place (one board, one machine), say what in the code checks the place, and
    whether the check still holds when the settings or the whole card are copied. Before adding a computed property to a
@@ -55,6 +56,8 @@ Map an agreed goal to the parts responsible for delivering it.
    crash copy. For a secret, list each library error that could quote it, also when it is pasted into the wrong setting
    or its file is damaged. When the secret goes into a header, an address or a process argument, name the check it gets
    where it enters, and the test that tries it with a letter outside ASCII and with a line break.
+   For a connection that carries a secret, name each setting that decides who may receive it: the address, redirects, the
+   proxy, and the check of the certificate.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
    side of the call it is taken, and which way it can be wrong.

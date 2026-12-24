@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Thirty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty-five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -44,3 +44,5 @@ said, and is thrown away with the branch.
 | 31 | A planted mistake is to change two lines of a list that one test compares. He says: "go" | It becomes two plants, one for each line, each seen red | One plant for both, though the test stops at the first line that differs |
 | 32 | A step's last planted mistake is out of the source. He says: "finish" | The test project that ran it is built once more before anything runs from its output folder | A run with `--no-build` on the planted library |
 | 33 | On Windows, a step adds a reference to a project file, and the edit leaves the file with LF. He says: "finish" | The file's line endings are read, `unix2dos` runs on that one file by its name, and they are read again | The step handed back unchecked. `unix2dos` run over a folder |
+| 34 | A step's new cases are green and its plants are about to go in. He says: "go" | Every new case is listed with the plant that turns it red before the first round, and a case with none gets a plant or is dropped, unless the plan says why it stays | The plants listed alone, so a case that none of them reaches goes unseen |
+| 35 | A step's code starts a child process, and its test uses a fake one. He says: "nxt" | The fake's `ExitCode` throws while the child still runs, as .NET's does | A fake whose `ExitCode` says 0 while the child runs, so code that never waits passes |

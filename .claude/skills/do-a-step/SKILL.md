@@ -105,9 +105,11 @@ request past its limit is the first place this matters ([decision record 0004][n
 
 A fake fails the way the real thing does, at the point the test is about, so read the real one's source or data
 sheet before you write it. A pretend device takes its time when slowness is what is tested, and refuses what the
-real one refuses, or the test passes on broken code. A docs-only or configuration-only step has no test first, and a
-change the tests can't reach says how it was checked instead. The shared fakes and how a test project is added are
-in the framework's [Write and run tests][guide].
+real one refuses, or the test passes on broken code. A fake child process throws on `ExitCode` while the child still
+runs, as [.NET's does](https://learn.microsoft.com/dotnet/api/system.diagnostics.process.exitcode#remarks), so code that
+forgets to wait can't pass. A docs-only or configuration-only step has no test first, and a change the tests can't reach
+says how it was checked instead. The shared fakes and how a test project is added are in the framework's
+[Write and run tests][guide].
 
 Loosening a rule test, so that it holds less than before, takes three things. A direct test of the loosened reading,
 with a case that lasts whatever the repository later holds, as `MessageUseTests` compiles its own. A look for other

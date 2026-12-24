@@ -15,6 +15,9 @@ Where a case has two checks, put the count at the part first, or the other check
 
 ## Planting and taking out
 
+Before the first round, list every new case with the plant that turns it red. A case with none gets a plant or is dropped,
+unless the plan says why it stays.
+
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, change only lines
 that carry your mark (one word), and search for the mark after each revert, before the next plant. A search misses a
 lost or unmarked line, so after the last revert read `git diff` of every file you planted in, and the whole `src/` diff

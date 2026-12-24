@@ -58,3 +58,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A program is given a name of its own in code | Say who else reads that name: its secrets, its keys, its settings files and the log's filter | say only what the name is for |
 | A design checks its settings as the program starts, and a key may be pasted into the wrong one | Say what the code behind the check does when a caller skipped it, and whether that error repeats the value | show only that the check itself keeps quiet |
 | A design sends a service's key in a header, from a setting | Name the check the key gets where it enters, and the test that tries it with a letter outside ASCII and with a line break | leave it to the call to fail on a bad key |
+| A design sends a service's key over HTTPS | Name each setting that decides who may receive the key: the address, redirects, the proxy, and the check of the certificate | name the address alone |
+| A design says "do it as this class does" of one that is there already | Name what that class relies on around it, and say whether the new place has it | copy the shape and leave its surroundings unsaid |
