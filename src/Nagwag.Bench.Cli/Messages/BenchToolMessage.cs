@@ -1,0 +1,28 @@
+using System.ComponentModel;
+
+namespace Nagwag.Bench.Cli.Messages;
+
+/// <summary>
+/// What the AI reads of this computer when a photo can't be shown on it. A text that ends in a colon leads up to what
+/// the Eye says of the photo.
+/// </summary>
+public enum BenchToolMessage
+{
+    [Description("Photos open only on Windows, so no picture was taken.")]
+    NotOnWindows,
+
+    [Description("This computer doesn't say where to keep a photo, so no picture was taken.")]
+    NoPlaceForPhotos,
+
+    [Description("The photo folder can't be closed to others, so no picture was taken.")]
+    PhotoFolderNotPrivate,
+
+    [Description("The photo was taken, but it couldn't be saved, so it wasn't opened. The Eye says of it:")]
+    PhotoNotSaved,
+
+    [Description("""
+        The photo was saved, but their picture viewer didn't open. It is in %LOCALAPPDATA%\Nagwag\bench-photos.
+        The Eye says of it:
+        """)]
+    ViewerDidNotOpen
+}

@@ -1,0 +1,55 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Packs.Watch.Messages.PhotoTool.Holes;
+
+namespace Nagwag.Packs.Watch.Messages.PhotoTool;
+
+/// <summary>
+/// What the AI reads once it asked for a photo for the person. Our own words come first, and what an Eye said follows
+/// on a line of its own, inside a frame.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+public enum PhotoToolMessage
+{
+    [Description("""
+        The photo was handed to the person's screen. Whether they have seen it isn't known. The Eye says of it:
+        {Framed}
+        """)]
+    [Holes(typeof(ShownHoles))]
+    Shown,
+
+    [Description("""
+        {Why}
+        {Framed}
+        """)]
+    [Holes(typeof(NotShownHoles))]
+    NotShown,
+
+    [Description("""
+        No photo was opened. The Eye's picture tool says that it failed:
+        {Framed}
+        """)]
+    [Holes(typeof(RefusedHoles))]
+    Refused,
+
+    [Description("No photo was opened. The Eye took a picture, but no longer had it when it was fetched.")]
+    Gone,
+
+    [Description("""
+        No photo was opened. The Eye broke off or couldn't be reached. Whether it took a picture isn't known.
+        """)]
+    EyeLost,
+
+    [Description("No photo was opened. The Eye took too long. Whether it took a picture isn't known.")]
+    TimedOut,
+
+    [Description("""
+        No photo was opened. The Eye sent more than a photo may hold. Whether it took a picture isn't known.
+        """)]
+    TooBig,
+
+    [Description("""
+        No photo was opened. What the Eye sent isn't one whole picture. Whether it took a picture isn't known.
+        """)]
+    NotAPhoto
+}

@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- What a chat with the bench's agent is tested on: the pretend Eye, which is the device service running on its own
-       port with parts a test can watch and move, the bench's own agent on a scripted model, and the built command line.
-       It holds no tests and ships nowhere; a test project or a program under tests/ that needs one of them references
-       it. It is one of the service's three friends, and it hands out nothing of the service's insides. -->
+       port with parts a test can watch and move, the bench's own agent on a scripted model, the built command line,
+       and the person's Ctrl+C. It holds no tests and ships nowhere; a test project or a program under tests/ that
+       needs one of them references it. It is one of the service's three friends, and it hands out nothing of the
+       service's insides. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Bench.Testing</RootNamespace>
     <IsTestProject>false</IsTestProject>

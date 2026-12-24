@@ -1,12 +1,14 @@
 using System.Text;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
+using Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Output.Measured;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Output;
 
 /// <summary>
 /// What the still utility writes is split at the JPEG's last end marker: the JPEG before it, and the metadata's text
-/// after it, from which only a well-formed sensor time is read. A time missing or unreadable is none, never a failure.
+/// after it. A time missing or unreadable there is none, and never costs the picture.
 /// </summary>
 public sealed class StillOutputTests
 {
@@ -64,8 +66,12 @@ public sealed class StillOutputTests
 
     /// <summary>Output with no end marker is no still, even with a good time line after it.</summary>
     [Test]
-    public void OutputWithNoEndMarker_IsNoStill() =>
-        Assert.That(StillOutput.Split(Written([0xFF, 0xD8, 0x00], $"{WallClockLine}\n")), Is.Null);
+    public void OutputWithNoEndMarker_IsNoStill()
+    {
+        byte[] written = Written([0xFF, 0xD8, 0x00], $"{WallClockLine}\n");
+
+        Assert.That(StillOutput.Split(written, PictureRequest.Usual.Focus), Is.Null);
+    }
 
     /// <summary>
     /// A time line that is missing, empty, junk, signed, spaced, fractional, past a long or misnamed gives no time.
@@ -108,19 +114,38 @@ public sealed class StillOutputTests
         });
     }
 
-    /// <summary>A time line with no newline after it, the last of the output, is still read.</summary>
+    /// <summary>
+    /// A time line with no line end, the last of the output, gives no time, since it may have been cut off.
+    /// </summary>
     [Test]
-    public void ATimeLineAtTheVeryEnd_IsStillRead()
+    public void ATimeLineWithNoLineEnd_GivesNoTime_AndTheJpeg()
     {
         var still = StillIn(Written(Jpeg, WallClockLine));
 
-        Assert.That(still.SensorTimeUtc, Is.EqualTo(WallClock));
+        Assert.Multiple(() =>
+        {
+            Assert.That(still.Jpeg, Is.EqualTo(Jpeg));
+            Assert.That(still.SensorTimeUtc, Is.Null);
+        });
     }
 
-    /// <summary>The still in this output, which must hold one.</summary>
+    /// <summary>However the metadata was cut off, or whatever it says, the picture before it is whole.</summary>
+    [Test]
+    public void MetadataCutOffAnywhere_NeverCostsThePicture()
+    {
+        byte[] metadata = MeasuredMetadata.Found;
+
+        Assert.Multiple(() =>
+        {
+            for (int length = 0; length <= metadata.Length; length++)
+                Assert.That(StillIn([.. Jpeg, .. metadata[..length]]).Jpeg, Is.EqualTo(Jpeg), $"cut at {length}");
+        });
+    }
+
+    /// <summary>The still in this output of a usual picture, which must hold one.</summary>
     private static CameraStill StillIn(byte[] written)
     {
-        var still = StillOutput.Split(written);
+        var still = StillOutput.Split(written, PictureRequest.Usual.Focus);
         Assert.That(still, Is.Not.Null, "the output holds no still");
         return still!;
     }

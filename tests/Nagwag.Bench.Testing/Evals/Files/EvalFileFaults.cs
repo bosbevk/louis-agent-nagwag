@@ -92,8 +92,24 @@ internal static class EvalFileFaults
         if (turn.Facts.Contains(FactName.ReadPresence) && turn.Facts.Contains(FactName.NoTool))
             yield return At(facts, EvalFileText.ReadAndNoTool);
 
+        foreach (var fault in FindInPhotos(turn, place))
+            yield return fault;
         foreach (var fault in FindInCriteria(turn.Criteria, $"{place}.criteria"))
             yield return fault;
+    }
+
+    /// <summary>What is wrong with the photos a turn wants: fewer than none, or a fact that rules them out.</summary>
+    private static IEnumerable<FaultOfMeaningHoles> FindInPhotos(EvalTurn turn, string place)
+    {
+        var facts = $"{place}.facts";
+        var once = turn.Facts.Contains(FactName.PhotoOnce);
+
+        if (turn.Photos < 0) yield return At($"{place}.photos", EvalFileText.PhotosBelowNone);
+        if (turn.Photos > 0 && turn.Facts.Contains(FactName.NoPicture))
+            yield return At(facts, EvalFileText.PhotoAndNoPicture);
+        if ((turn.Photos > 0 || once) && turn.Facts.Contains(FactName.NoTool))
+            yield return At(facts, EvalFileText.PhotoAndNoTool);
+        if (turn.Photos > 1 && once) yield return At(facts, EvalFileText.PhotosAndPhotoOnce);
     }
 
     /// <summary>

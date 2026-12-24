@@ -30,6 +30,7 @@ Then hold the cases to the rules below, group by group.
 5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded
    defect and, for an assert of absence, by that defect made late, so it acts after the point a hasty assert looks.
    When two writers race, wait for a sign that only the writer under test gives, so the plant goes red in either order.
+   A race that luck decides runs 200 rounds, as `CameraWorkTests` does, since one green run shows little.
 6. A test that expects a failure also shows how far the work got, so an earlier check can't give the same failure.
    When a guard's death and the work it guards give the same result, ask for the guard's own words.
 7. For every case that ends in "dark", "still" or "cool", ask what a part without power would show, and add one sign
@@ -106,7 +107,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     faults, list everything that sets the count back to zero, and try each one just before it trips.
     A test of a time limit also holds the work open past the limit, and shows that nothing new starts until that work has
     ended.
-26. Set each mark well under the largest effect the fault could have. A mark that rests on a sum says which case it was
+26. A bench pass mark fits the success rate already measured: nine good in ten allows five of six, not six of six.
+    Set each mark well under the largest effect the fault could have. A mark that rests on a sum says which case it was
     worked out for, and is checked against the others.
 27. Two readings compared across a change need a sign that nothing else changed. Comparing two readings of one part
     can't see a fault that shifts both.

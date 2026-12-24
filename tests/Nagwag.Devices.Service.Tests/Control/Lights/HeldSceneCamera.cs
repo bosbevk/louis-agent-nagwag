@@ -1,5 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -28,6 +30,9 @@ internal sealed class HeldSceneCamera : ICamera
     /// <inheritdoc />
     public AimReach Reach => _camera.Reach;
 
+    /// <inheritdoc />
+    public PictureLimits Limits => _camera.Limits;
+
     /// <summary>Answers the held read, and every read after, with this light.</summary>
     public void Answer(SceneLight light) => _answer.TrySetResult(light);
 
@@ -46,8 +51,8 @@ internal sealed class HeldSceneCamera : ICamera
         _camera.AimAtAsync(aim, cancellationToken);
 
     /// <inheritdoc />
-    public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>
-        _camera.CaptureAsync(cancellationToken);
+    public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
+        _camera.CaptureAsync(request, cancellationToken);
 
     /// <summary>Waits for the test's answer, whatever its token says.</summary>
     public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)

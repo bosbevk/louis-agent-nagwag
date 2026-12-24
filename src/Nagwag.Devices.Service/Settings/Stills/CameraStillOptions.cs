@@ -41,6 +41,12 @@ public sealed record CameraStillOptions
     /// <summary>Where the lens is held, in dioptres; left blank, at the lens's own hyperfocal position.</summary>
     public double? LensDioptres { get; init; } = Defaults.LensDioptres;
 
+    /// <summary>How long a still that looks for focus may search, in whole milliseconds.</summary>
+    public TimeSpan FocusSettle { get; init; } = Defaults.FocusSettle;
+
+    /// <summary>How long a still that looks for focus may take.</summary>
+    public TimeSpan FocusTimeout { get; init; } = Defaults.FocusTimeout;
+
     /// <summary>
     /// These numbers as the camera's driver takes them. A method, so the strict binding never takes it for a key.
     /// </summary>
@@ -53,7 +59,9 @@ public sealed record CameraStillOptions
         WarmTimeout = WarmTimeout,
         ColdTimeout = ColdTimeout,
         Settle = Settle,
-        LensDioptres = LensDioptres
+        LensDioptres = LensDioptres,
+        FocusSettle = FocusSettle,
+        FocusTimeout = FocusTimeout
     };
 
     /// <summary>

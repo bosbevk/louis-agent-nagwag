@@ -31,7 +31,9 @@ public sealed class CameraStillOptionsTests
             ["CameraStill:WarmTimeout"] = "00:00:04",
             ["CameraStill:ColdTimeout"] = "00:00:06",
             ["CameraStill:Settle"] = "00:00:00.500",
-            ["CameraStill:LensDioptres"] = "0.2"
+            ["CameraStill:LensDioptres"] = "0.2",
+            ["CameraStill:FocusSettle"] = "00:00:02",
+            ["CameraStill:FocusTimeout"] = "00:00:06.500"
         };
 
         var settings = BoundFrom(keys).ToSettings();
@@ -45,7 +47,9 @@ public sealed class CameraStillOptionsTests
             WarmTimeout = TimeSpan.FromSeconds(4),
             ColdTimeout = TimeSpan.FromSeconds(6),
             Settle = TimeSpan.FromMilliseconds(500),
-            LensDioptres = 0.2
+            LensDioptres = 0.2,
+            FocusSettle = TimeSpan.FromSeconds(2),
+            FocusTimeout = TimeSpan.FromSeconds(6.5)
         };
         Assert.Multiple(() =>
         {

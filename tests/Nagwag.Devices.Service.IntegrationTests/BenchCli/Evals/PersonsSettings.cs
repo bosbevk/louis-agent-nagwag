@@ -10,8 +10,8 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
 /// <summary>
 /// Stands in for what a person keeps on their machine for the bench's command line: user secrets a test writes, in a
-/// folder of its own. While it stands nobody's real secrets are looked at, and none of this machine's own settings
-/// count.
+/// folder of its own. While it stands nobody's real secrets or photos are looked at, and none of this machine's own
+/// settings count.
 /// </summary>
 internal sealed class PersonsSettings : IDisposable
 {
@@ -27,6 +27,9 @@ internal sealed class PersonsSettings : IDisposable
 
     /// <summary>Where the system looks for user secrets, as a variable of the process.</summary>
     private const string SecretsRoot = "APPDATA";
+
+    /// <summary>Where the command line keeps its photos, as a variable of the process.</summary>
+    private const string PhotosRoot = "LOCALAPPDATA";
 
     /// <summary>The name the command line's secrets are kept under.</summary>
     private const string SecretsName = "nagwag-bench-cli";
@@ -63,6 +66,7 @@ internal sealed class PersonsSettings : IDisposable
         foreach (var name in OwnSettings())
             Set(name, null);
         Set(SecretsRoot, Root);
+        Set(PhotosRoot, Root);
     }
 
     /// <summary>The folder all of it is in.</summary>

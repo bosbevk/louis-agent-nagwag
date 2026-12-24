@@ -79,8 +79,8 @@ public class TrialRepliesTests
         await using var eye = await PretendEye.StartAsync(conversation.Scene);
         var waits = conversation.Scene == EyeScene.AnswerLost ? ShortWaits.Settings : [];
         IReadOnlyList<PlayedTurn> played = [];
-        await BenchChat.RunEngineAsync(model, waits, BenchComposition.Toolsets, async engine =>
-            played = await new EvalPlayer(engine, eye, () => Task.CompletedTask).PlayAsync(conversation));
+        await BenchChat.RunEngineAsync(model, waits, BenchComposition.Toolsets, async (engine, viewer) =>
+            played = await new EvalPlayer(engine, eye, viewer, () => Task.CompletedTask).PlayAsync(conversation));
         return played.Single().Called;
     }
 

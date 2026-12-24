@@ -3,6 +3,7 @@ using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Typed.Misses;
 using Nagwag.Bench.Checks.Typed.Screen;
 using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Tools;
 
@@ -21,7 +22,7 @@ public sealed record TypedStep(string Line)
     /// <summary>The tools it must use.</summary>
     public IReadOnlyList<DeviceTool> Uses { get; init; } = [];
 
-    /// <summary>The tools it must leave alone.</summary>
+    /// <summary>The Eye's tools it must leave alone. The one that shows a photo is wrong on every line.</summary>
     public IReadOnlyList<DeviceTool> NeverUses { get; init; } = [];
 
     /// <summary>Of these at least one must be among its words, in any case. With none, any words will do.</summary>
@@ -83,7 +84,8 @@ public sealed record TypedStep(string Line)
             yield return MessageText.Format(TypedUserText.ToolNotUsed, notUsed);
         }
 
-        foreach (var tool in NeverUses.Select(NameOf).Intersect(turn.Tools))
+        // A photo opens a window on the person's screen, and no line asks for one.
+        foreach (var tool in NeverUses.Select(NameOf).Append(PhotoCall.Tool).Intersect(turn.Tools))
         {
             var notNeeded = new ToolNotNeededHoles(tool);
             yield return MessageText.Format(TypedUserText.ToolNotNeeded, notNeeded);

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using LouisAgent.Choices;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
@@ -223,7 +224,7 @@ public sealed class RpicamCameraHardwareTests
     {
         using var camera = Camera(Roomy, RpicamScenario.Hang);
         using var callOff = new CancellationTokenSource();
-        var capture = camera.CaptureStillAsync(callOff.Token);
+        var capture = camera.CaptureStillAsync(PictureRequest.Usual, callOff.Token);
         await WaitForTheChildAsync();
 
         await callOff.CancelAsync();
@@ -273,7 +274,7 @@ public sealed class RpicamCameraHardwareTests
 
     /// <summary>One capture, which must finish within the test's patience.</summary>
     private static async Task<CameraStill> CaptureAsync(RpicamCameraHardware camera) =>
-        await camera.CaptureStillAsync(CancellationToken.None).WaitAsync(Patience);
+        await camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(Patience);
 
     /// <summary>One capture that must give a still; a capture failure fails the test, naming its cause.</summary>
     private static async Task<CameraStill> StillOfAsync(RpicamCameraHardware camera)

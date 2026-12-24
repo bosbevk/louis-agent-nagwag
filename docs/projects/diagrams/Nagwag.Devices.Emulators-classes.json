@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Emulators: its types",
-  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise; a part a test failed then fails its call with the fault a real driver throws, all but presence, which still reads. What a test sets or reads, Show, Sense, Answer, Said, Played and Hold, belongs to the pretend class alone, so the device service can't reach it. The pretend speaker says words at once and plays a finished sound for as long as it lasts, one at a time, keeping each as a PlayedSound, unless a test holds it as a HeldSound. The pretend event flow hands the camera what a test sends with Send, in its order. The pretend lights' hardware fills the drivers' port, ILightsHardware, and a test warms it, draws current through it, sticks it on or holds or fails a call. The pretend radar port fills the drivers' IRadarSerialPort: each open is a fresh pretend link that reads the bytes a test sends, then fails or closes as the test asks. PretendSensorLines fills the drivers' ISensorLines, the board's presence lines: it gives each pin once, refuses a negative pin, hands out the pretend line a test sets, and counts the lines' disposal and any read after it. The pretend camera hardware fills the drivers' ICameraHardware: each still is a night picture, unless a test fails it or holds it as a HeldCapture.",
+  "caption": "Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise; a part a test failed then fails its call with the fault a real driver throws, all but presence, which still reads. What a test sets or reads, Show, Sense, Answer, Said, Played and Hold, belongs to the pretend class alone, so the device service can't reach it. The pretend speaker says words at once and plays a finished sound for as long as it lasts, one at a time, keeping each as a PlayedSound, unless a test holds it as a HeldSound. The pretend event flow hands the camera what a test sends with Send, in its order. The pretend lights' hardware fills the drivers' port, ILightsHardware, and a test warms it, draws current through it, sticks it on or holds or fails a call. The pretend radar port fills the drivers' IRadarSerialPort: each open is a fresh pretend link that reads the bytes a test sends, then fails or closes as the test asks. PretendSensorLines fills the drivers' ISensorLines, the board's presence lines: it gives each pin once, refuses a negative pin, hands out the pretend line a test sets, and counts the lines' disposal and any read after it. The pretend camera hardware fills the drivers' ICameraHardware: each still is a night picture, unless a test fails it or holds it as a HeldCapture. Both pretend cameras say what came of a picture's focus through a PretendLens, which a test sets.",
   "classes": {
     "types": [
       {
@@ -14,9 +14,20 @@
           "+Reach = -35 to 35 on each axis",
           "+Show(fileName)",
           "+AimAtAsync(aim, token)",
-          "+CaptureAsync(token)",
+          "+Limits: a lens to 10 dioptres",
+          "+CaptureAsync(request, token), Requests",
           "+Scene, SceneReads",
           "+ReadSceneLightAsync(token)"
+        ]
+      },
+      {
+        "id": "plens",
+        "name": "PretendLens",
+        "kind": "class",
+        "members": [
+          "+EndSearches(result, lensDioptres)",
+          "+SetFocusScore(score)",
+          "+HeldAtDioptres = 1"
         ]
       },
       {
@@ -25,7 +36,8 @@
         "kind": "interface",
         "members": [
           "extends IAimMount",
-          "+CaptureAsync(token)",
+          "+Limits",
+          "+CaptureAsync(request, token)",
           "+ReadSceneLightAsync(token)"
         ]
       },
@@ -205,7 +217,8 @@
         "name": "PretendCameraHardware",
         "kind": "class",
         "members": [
-          "+Fail(cause), Mend(), StillsStarted",
+          "+Fail(cause), Mend()",
+          "+StillsStarted, Requests",
           "+Hold(), HoldPastItsCallOff()",
           "+SetSensorTime(at)"
         ]
@@ -215,7 +228,7 @@
         "name": "ICameraHardware",
         "kind": "interface",
         "members": [
-          "+CaptureStillAsync(token): CameraStill",
+          "+CaptureStillAsync(request, token): CameraStill",
           "+HoldsAChild"
         ]
       },
@@ -385,6 +398,8 @@
       { "from": "plines", "to": "pline", "kind": "holds" },
       { "from": "pcamhw", "to": "camhw", "kind": "implements" },
       { "from": "pcamhw", "to": "heldcapture", "kind": "holds" },
+      { "from": "pcamhw", "to": "plens", "kind": "holds" },
+      { "from": "pcamera", "to": "plens", "kind": "holds" },
       { "from": "pservo", "to": "pulse", "kind": "implements" },
       { "from": "pservo", "to": "volts", "kind": "implements" },
       { "from": "pservo", "to": "hung", "kind": "holds" },

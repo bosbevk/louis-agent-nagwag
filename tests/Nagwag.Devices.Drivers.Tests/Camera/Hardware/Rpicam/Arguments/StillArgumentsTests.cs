@@ -1,0 +1,187 @@
+using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+
+namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Arguments;
+
+/// <summary>
+/// What the adapter asks the still utility for. A usual picture asks for the lens held still and nothing else of it,
+/// one that looks for focus asks for that search alone, bounded by its settle, and one at a distance names it.
+/// </summary>
+public sealed class StillArgumentsTests
+{
+    /// <summary>What every still begins with under the default settings.</summary>
+    private static readonly string[] SizeAndQuality =
+        ["--nopreview", "--width", "2304", "--height", "1296", "--quality", "93"];
+
+    /// <summary>What every still ends with: itself on standard output, its metadata after it as text.</summary>
+    private static readonly string[] Outputs = ["-o", "-", "--metadata", "-", "--metadata-format", "txt"];
+
+    /// <summary>
+    /// The three arguments a search for focus never comes with: one takes the picture before any search, one waits for
+    /// a search with no end, and one holds the lens where it is told.
+    /// </summary>
+    private static readonly string[] NeverWithASearch =
+        ["--immediate", "--autofocus-on-capture", "--lens-position"];
+
+    /// <summary>
+    /// The usual picture, and one asked for with the lens held, ask for the still in this exact order of arguments.
+    /// </summary>
+    [Test]
+    public void AUsualPicture_AsksForExactlyThis_AndSoDoesOneWithTheLensHeld()
+    {
+        string[] usual = [.. SizeAndQuality, "-t", "1000", "--lens-position", "default", .. Outputs];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ArgumentsFor(new StillSettings()), Is.EqualTo(usual));
+            Assert.That(ArgumentsFor(new StillSettings(), new PictureFocus.Held()), Is.EqualTo(usual));
+        });
+    }
+
+    /// <summary>No settle takes the first frame, and never asks for a timeout of zero, which would never end.</summary>
+    [Test]
+    public void NoSettle_TakesTheFirstFrame_AndNeverAsksForATimeoutOfZero()
+    {
+        var arguments = ArgumentsFor(new StillSettings { Settle = TimeSpan.Zero });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(arguments, Does.Contain("--immediate"));
+            Assert.That(arguments, Does.Not.Contain("-t"));
+            Assert.That(arguments, Does.Not.Contain("0"));
+        });
+    }
+
+    /// <summary>A lens position is passed in dioptres, written the same in every culture.</summary>
+    [Test]
+    [SetCulture("de-DE")]
+    public void ALensPosition_IsPassedInDioptres_InEveryCulture() =>
+        Assert.That(ValueOf("--lens-position", ArgumentsFor(new StillSettings { LensDioptres = 0.15 })),
+            Is.EqualTo("0.15"));
+
+    /// <summary>No setting ever makes a usual picture look for focus.</summary>
+    [TestCase(0, null)]
+    [TestCase(1000, null)]
+    [TestCase(0, 0.0)]
+    [TestCase(3000, 10.0)]
+    public void NoSetting_MakesAUsualPictureLookForFocus(int settleMilliseconds, double? lensDioptres)
+    {
+        var settings = new StillSettings
+        {
+            Settle = TimeSpan.FromMilliseconds(settleMilliseconds),
+            LensDioptres = lensDioptres
+        };
+
+        Assert.That(ArgumentsFor(settings), Has.None.StartsWith("--autofocus"));
+    }
+
+    /// <summary>
+    /// A picture that looks for focus names its mode, its range and its speed, each an argument of its own, and gives
+    /// the search its own settle, though the usual pictures have none and hold the lens somewhere.
+    /// </summary>
+    [TestCase(FocusRange.Normal, FocusSpeed.Normal, "normal", "normal")]
+    [TestCase(FocusRange.Macro, FocusSpeed.Fast, "macro", "fast")]
+    [TestCase(FocusRange.Full, FocusSpeed.Normal, "full", "normal")]
+    public void APictureThatLooksForFocus_AsksForExactlyThat(FocusRange range, FocusSpeed speed, string rangeWord,
+        string speedWord)
+    {
+        var settings = new StillSettings { Settle = TimeSpan.Zero, LensDioptres = 1 };
+        string[] asked =
+        [
+            .. SizeAndQuality, "-t", "3000", "--autofocus-mode", "auto", "--autofocus-range", rangeWord,
+            "--autofocus-speed", speedWord, .. Outputs
+        ];
+
+        var arguments = ArgumentsFor(settings, new PictureFocus.Automatic(range, speed));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(arguments, Is.EqualTo(asked));
+            Assert.That(arguments.Intersect(NeverWithASearch), Is.Empty);
+        });
+    }
+
+    /// <summary>The search is given the time its own setting names.</summary>
+    [Test]
+    public void ASearch_IsGivenItsOwnSettle()
+    {
+        var settings = new StillSettings { FocusSettle = TimeSpan.FromMilliseconds(1500) };
+
+        Assert.That(ValueOf("-t", ArgumentsFor(settings, Search())), Is.EqualTo("1500"));
+    }
+
+    /// <summary>
+    /// The part of the view to focus on is one argument, its left, top, width and height with a dot in every culture,
+    /// and none is named when none was asked for.
+    /// </summary>
+    [Test]
+    [SetCulture("de-DE")]
+    public void AWindow_IsOneArgument_InEveryCulture()
+    {
+        var windowed = Search() with { Window = new ViewArea(0.125, 0.25, 0.5, 0.01) };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ValueOf("--autofocus-window", ArgumentsFor(new StillSettings(), windowed)),
+                Is.EqualTo("0.125,0.25,0.5,0.01"));
+            Assert.That(ArgumentsFor(new StillSettings(), Search()), Does.Not.Contain("--autofocus-window"));
+        });
+    }
+
+    /// <summary>
+    /// A picture at a distance names it in place of the setting's, with a dot in every culture and the usual settle,
+    /// and looks for no focus.
+    /// </summary>
+    [Test]
+    [SetCulture("de-DE")]
+    public void APictureAtADistance_NamesItsOwn_OverTheSettings()
+    {
+        var settings = new StillSettings { LensDioptres = 1 };
+        string[] asked = [.. SizeAndQuality, "-t", "1000", "--lens-position", "2.5", .. Outputs];
+
+        Assert.That(ArgumentsFor(settings, new PictureFocus.AtDistance(2.5)), Is.EqualTo(asked));
+    }
+
+    /// <summary>
+    /// A zero with a minus sign is written as a plain 0 everywhere, since an argument that starts with a minus could be
+    /// taken for an option.
+    /// </summary>
+    [Test]
+    public void AZeroWithAMinusSign_IsWrittenAsAPlainZero()
+    {
+        var windowed = Search() with { Window = new ViewArea(-0.0, -0.0, 1, 1) };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ValueOf("--lens-position", ArgumentsFor(new StillSettings { LensDioptres = -0.0 })),
+                Is.EqualTo("0"));
+            Assert.That(ValueOf("--lens-position",
+                ArgumentsFor(new StillSettings(), new PictureFocus.AtDistance(-0.0))), Is.EqualTo("0"));
+            Assert.That(ValueOf("--autofocus-window", ArgumentsFor(new StillSettings(), windowed)),
+                Is.EqualTo("0,0,1,1"));
+        });
+    }
+
+    /// <summary>A search of the whole range at the usual speed.</summary>
+    private static PictureFocus.Automatic Search() => new(FocusRange.Full, FocusSpeed.Normal);
+
+    /// <summary>What follows this flag, or none when the flag isn't there.</summary>
+    private static string? ValueOf(string flag, IReadOnlyList<string> arguments) =>
+        arguments.SkipWhile(argument => argument != flag).ElementAtOrDefault(1);
+
+    /// <summary>
+    /// The arguments the adapter starts its child with for one capture under these settings, with this focus or the
+    /// usual one.
+    /// </summary>
+    private static IReadOnlyList<string> ArgumentsFor(StillSettings settings, PictureFocus? focus = null)
+    {
+        var started = new List<FakeStillChild>();
+        using var camera = new RpicamCameraHardware(settings, RpicamLimits.Provisional, new FakeTimeProvider(),
+            FakeStillChild.StartingInto(started));
+        var request = focus is null ? PictureRequest.Usual : new PictureRequest { Focus = focus };
+
+        _ = camera.CaptureStillAsync(request, CancellationToken.None);
+        return started.Single().Arguments;
+    }
+}

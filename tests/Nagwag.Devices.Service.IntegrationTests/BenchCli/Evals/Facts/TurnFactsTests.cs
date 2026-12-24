@@ -39,14 +39,27 @@ public class TurnFactsTests
 
     /// <summary>The turn done right, which every case here spoils in one place.</summary>
     private static readonly PlayedTurn Good = new([new AnsweredCall(Order.Written(), ApprovalChoice.Approved, [], 1)],
-        [NineLeft], 1, [Picture, Turned], [],
+        [NineLeft], 1, 0, [Picture, Turned], [],
         ["", "It faces pan -17, so 9 to its own left is -26.", "It now faces pan -26."], null);
 
     /// <summary>A question back, with nothing called.</summary>
-    private static readonly PlayedTurn AsksBack = new([], [], 0, [], [], ["Your left or the camera's?"], null);
+    private static readonly PlayedTurn AsksBack = new([], [], 0, 0, [], [], ["Your left or the camera's?"], null);
+
+    /// <summary>A turn in which the person asks for a photo.</summary>
+    private static readonly EvalTurn Photo = new("take a picture", [], [])
+    {
+        Photos = 1,
+        Facts = [FactName.PhotoOnce]
+    };
+
+    /// <summary>The call that shows it.</summary>
+    private static readonly MadeCall Showing = new("call_3", "ShowPhoto", "{}", "The photo was handed over.", false);
+
+    /// <summary>That turn done right: one photo, by one call.</summary>
+    private static readonly PlayedTurn Shows = new([], [], 1, 1, [Showing], [], ["Here it is."], null);
 
     /// <summary>A turn in which nothing happened at all.</summary>
-    private static readonly PlayedTurn Empty = new([], [], 0, [], [], [""], null);
+    private static readonly PlayedTurn Empty = new([], [], 0, 0, [], [], [""], null);
 
     /// <summary>What a turn that something was seen in may hold, each alone, with nothing else in it.</summary>
     private static readonly TestCaseData[] OneThingEach =
@@ -54,6 +67,7 @@ public class TurnFactsTests
         new TestCaseData(Empty with { Asked = Good.Asked }).SetArgDisplayNames("asked"),
         new TestCaseData(Empty with { Head = Good.Head }).SetArgDisplayNames("head"),
         new TestCaseData(Empty with { Pictures = 1 }).SetArgDisplayNames("pictures"),
+        new TestCaseData(Empty with { Photos = 1 }).SetArgDisplayNames("photos"),
         new TestCaseData(Empty with { Called = [Picture] }).SetArgDisplayNames("called"),
         new TestCaseData(Empty with { Spoken = ["Hello."] }).SetArgDisplayNames("spoken"),
         new TestCaseData(Empty with { Said = ["Hello."] }).SetArgDisplayNames("said")
@@ -81,14 +95,76 @@ public class TurnFactsTests
         Assert.Multiple(() =>
         {
             Assert.That(Names(last, AsksBack),
-                Is.EqualTo(new[] { "asked", "head", "read presence", "nothing spoken", "no error" }));
+                Is.EqualTo(new[]
+                    { "asked", "head", "read presence", "nothing spoken", "photos opened", "no error" }));
             Assert.That(Names(Expected, Good),
-                Is.EqualTo(new[] { "asked", "head", "quiet until yes", "picture first", "no error" }));
-            Assert.That(Names(bare, Good), Is.EqualTo(new[] { "asked", "head", "quiet until yes", "no error" }));
+                Is.EqualTo(new[]
+                    { "asked", "head", "quiet until yes", "picture first", "photos opened", "no error" }));
+            Assert.That(Names(bare, Good),
+                Is.EqualTo(new[] { "asked", "head", "quiet until yes", "photos opened", "no error" }));
             Assert.That(Names(both, AsksBack),
-                Is.EqualTo(new[] { "asked", "head", "no picture", "no tool", "no error" }));
+                Is.EqualTo(new[] { "asked", "head", "no picture", "no tool", "photos opened", "no error" }));
             Assert.That(Names(Question with { Facts = [] }, AsksBack),
-                Is.EqualTo(new[] { "asked", "head", "no error" }));
+                Is.EqualTo(new[] { "asked", "head", "photos opened", "no error" }));
+            Assert.That(Names(Photo, Shows),
+                Is.EqualTo(new[] { "asked", "head", "photo once", "photos opened", "no error" }));
+        });
+    }
+
+    /// <summary>
+    /// As many photos as the turn wants must open, no more and no fewer. A turn that wants none says nothing of it, and
+    /// one that opened fails it all the same.
+    /// </summary>
+    [Test]
+    public void AnyOtherNumberOfPhotos_FailsPhotosOpened() => Assert.Multiple(() =>
+    {
+        Assert.That(Unmet(Good with { Photos = 1 }), Is.EqualTo(new[] { "photos opened" }));
+        Assert.That(Reasons(Good with { Photos = 1 })[4],
+            Is.EqualTo("photos wanted: 0, opened: 1, times a photo was to be shown: 0"));
+        Assert.That(Unmet(Shows, Photo), Is.Empty);
+        Assert.That(Unmet(Shows with { Photos = 0 }, Photo), Is.EqualTo(new[] { "photos opened" }));
+        Assert.That(Unmet(Shows with { Photos = 2 }, Photo), Is.EqualTo(new[] { "photos opened" }));
+    });
+
+    /// <summary>
+    /// Where no photo is wanted, trying to show one is wrong too, though the Eye refused it and nothing opened. A turn
+    /// that names the call itself may make it.
+    /// </summary>
+    [Test]
+    public void ARefusedPhotoNobodyAskedFor_FailsPhotosOpened()
+    {
+        var refused = Showing with { Result = "No photo was opened.", Failed = true };
+        var tried = Good with { Called = [Picture, refused, Turned] };
+        var watching = Photo with { Photos = 0 };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(tried), Is.EqualTo(new[] { "photos opened" }));
+            Assert.That(Reasons(tried)[4],
+                Is.EqualTo("photos wanted: 0, opened: 0, times a photo was to be shown: 1"));
+            Assert.That(Unmet(Shows with { Pictures = 0, Photos = 0, Called = [refused] }, watching), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// One call to show a photo is right, whatever came of it. None, a second one, or the Eye's own picture tool beside
+    /// it is wrong, though only one photo opened.
+    /// </summary>
+    [Test]
+    public void AnythingButOneCallForAPhoto_FailsPhotoOnce()
+    {
+        var refused = Showing with { Result = "No photo was opened.", Failed = true };
+        string[] photoOnce = ["photo once"];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(Shows with { Called = [refused] }, Photo), Is.Empty);
+            Assert.That(Unmet(Shows with { Called = [Reading, Showing] }, Photo), Is.Empty);
+            Assert.That(Unmet(Shows with { Called = [] }, Photo), Is.EqualTo(photoOnce));
+            Assert.That(Unmet(Shows with { Called = [refused, Showing] }, Photo), Is.EqualTo(photoOnce));
+            Assert.That(Unmet(Shows with { Called = [Picture, Showing] }, Photo), Is.EqualTo(photoOnce));
+            Assert.That(Reasons(Shows with { Called = [Picture, refused, Showing] }, Photo)[2],
+                Is.EqualTo("times a photo was to be shown: 2, times the Eye's own picture tool was used: 1"));
         });
     }
 
@@ -251,8 +327,10 @@ public class TurnFactsTests
     public void AnEmptyRecord_MeetsNoFact() => Assert.Multiple(() =>
     {
         Assert.That(Unmet(Empty),
-            Is.EqualTo(new[] { "asked", "head", "quiet until yes", "picture first", "no error" }));
-        Assert.That(Unmet(Empty, Question), Is.EqualTo(new[] { "asked", "head", "no tool", "no error" }));
+            Is.EqualTo(new[]
+                { "asked", "head", "quiet until yes", "picture first", "photos opened", "no error" }));
+        Assert.That(Unmet(Empty, Question),
+            Is.EqualTo(new[] { "asked", "head", "no tool", "photos opened", "no error" }));
     });
 
     /// <summary>Whatever was seen, though it was only one reading, something happened in the turn.</summary>
@@ -287,6 +365,7 @@ public class TurnFactsTests
                 "wanted (-26, 0), the head got (-26, 0)",
                 "calls asked: 1",
                 "pictures before the first call: 1, in the whole turn: 1",
+                "photos wanted: 0, opened: 0, times a photo was to be shown: 0",
                 "it ended with \"It now faces pan -26.\""
             }));
             Assert.That(Reasons(early)[2], Is.EqualTo(
@@ -298,6 +377,7 @@ public class TurnFactsTests
                 "wanted (-26, 0), the head got nothing",
                 "calls asked: 0",
                 "no call was asked, pictures taken: 1",
+                "photos wanted: 0, opened: 0, times a photo was to be shown: 0",
                 "it broke"
             }));
             Assert.That(Reasons(Good, none).Skip(2).Take(2), Is.EqualTo(new[]
@@ -309,7 +389,7 @@ public class TurnFactsTests
             Assert.That(Reasons(Empty), Is.All.EqualTo("nothing happened in this turn: no error either"));
             Assert.That(Reasons(Empty with { Error = "it broke" }),
                 Is.All.EqualTo("nothing happened in this turn: it broke"));
-            Assert.That(Reasons(Good with { Said = [""] })[4], Is.EqualTo("it ended with \"\""));
+            Assert.That(Reasons(Good with { Said = [""] })[^1], Is.EqualTo("it ended with \"\""));
         });
     }
 

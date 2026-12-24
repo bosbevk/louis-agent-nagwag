@@ -35,7 +35,8 @@ Capture this in the step's existing record without adding a reporting task.
   what is missing. Never make up a stand-in to work on.
 - **The code the step touches**, and how the repo solved the nearest problem.
 - **Everything that reads a name you change.** Search the whole repo for the old name, with Rider's `search_text`,
-  before the change, and change every reader in the same step.
+  before the change, and change every reader in the same step. Before a constructor gains a parameter, search for
+  `new X(`, `=> new(` and `= new(`, since a shorthand call never names the type.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.

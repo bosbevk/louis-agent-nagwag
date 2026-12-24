@@ -200,7 +200,7 @@ public class EvalSetTests
     /// <summary>A play of one turn, with the one fact marked of it met or not.</summary>
     private static EvalPlay Play(bool met)
     {
-        var played = new PlayedTurn([], [], 0, [], [], ["Hello."], null);
+        var played = new PlayedTurn([], [], 0, 0, [], [], ["Hello."], null);
         return new EvalPlay([new MarkedTurn("hello", played, [new FactMark("head", met, "")])]);
     }
 

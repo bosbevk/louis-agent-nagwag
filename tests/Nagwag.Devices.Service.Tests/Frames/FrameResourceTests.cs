@@ -5,6 +5,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Frames;
 
@@ -100,7 +101,7 @@ public class FrameResourceTests
     public async Task AKeptPicture_IsReadAsItsOwnBytes_Twice()
     {
         byte[] jpeg = [0xFF, 0xD8, 0x01, 0x02, 0x03];
-        Assert.That(_store.TryKeep(new CameraFrame(jpeg, _clock.GetUtcNow()), Stamp, out var id), Is.True);
+        var id = Keep(jpeg);
         await using var mcp = await ServedAsync();
         var uri = _address.Write(id);
 
@@ -171,9 +172,13 @@ public class FrameResourceTests
     }
 
     /// <summary>Keeps a small picture, and gives its id.</summary>
-    private FrameId Keep()
+    private FrameId Keep() => Keep([0xFF, 0xD8]);
+
+    /// <summary>Keeps this picture, and gives its id.</summary>
+    private FrameId Keep(byte[] jpeg)
     {
-        Assert.That(_store.TryKeep(new CameraFrame([0xFF, 0xD8], _clock.GetUtcNow()), Stamp, out var id), Is.True);
+        var frame = new CameraFrame(jpeg, _clock.GetUtcNow(), PictureReading.NotSaid);
+        Assert.That(_store.TryKeep(frame, Stamp, out var id), Is.True);
         return id;
     }
 
