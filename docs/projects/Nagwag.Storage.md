@@ -4,10 +4,11 @@
 > taught is in [its write-up](../learning/N2.2.1.2.2-the-durable-write.md), and where it sits among Nagwag's projects
 > is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Storage at a glance: DurableWriter replaces a file through the port, whose Linux side works in a locked folder over the checked Linux calls, and whose test-only fake fails or holds any call](diagrams/Nagwag.Storage.svg)
+![Nagwag.Storage at a glance: DurableWriter replaces a file through the port, whose Linux side works in a locked folder over the checked Linux calls, and whose test-only fake fails or holds any call, and PrivateFolder closes a folder to all but its own person](diagrams/Nagwag.Storage.svg)
 
-Nagwag.Storage provides durable file-replacement primitives for application state. It does not store, manage or
-retrieve camera frames or other media.
+Nagwag.Storage provides durable file-replacement primitives for application state, and a folder closed to everybody but
+the person it belongs to. It does not store, manage or retrieve camera frames or other media. What goes into a private
+folder is its caller's business.
 
 It's a library, and it references nothing of Nagwag's, so a device, the siren's board and a test can each take it
 alone. It knows nothing of the state it will keep: not a light's trip, an armed state or a closed request.
@@ -25,6 +26,10 @@ it left behind. The story below starts at the bottom, with the Linux calls, each
 never pass for one that worked, then the locked folder a replace works in, the file system it is on, the replace
 itself, how a caller gets a writer, and the fake the tests run it on. The table after it is the place to look
 things up.
+
+Some of what Nagwag keeps must also stay out of sight, such as a photo of someone's yard on their own computer. For that
+a caller hands `PrivateFolder.Make` a path, and gets a folder there that nobody else can open, or an error. It stands
+apart from the writer: neither uses the other. Section 9 is about it.
 
 ## How it works
 
@@ -192,13 +197,43 @@ stage tests run on Windows in Rider too. The writer's internals are open to two 
 storage's own tests. The file system the fake reports is an internal type of the storage, so the fake's own
 internals are open to the storage's tests, which set it.
 
+### 9. A folder for one person alone
+
+`PrivateFolder.Make` takes a full path. It makes the folder, or takes the one that is there, and closes it. On Windows
+that leaves three who can open it: the person running the program, Windows itself and the computer's administrators.
+On Linux it is the folder's own user alone, mode 0700. The folders above it are made too if they are missing, but as
+ordinary ones, since other programs may keep things there.
+
+A Windows folder normally takes over the rights of the one above it. A private folder doesn't, or a right given higher up
+would open it. A new one is closed from its first moment, so there is no time in between when others could look in. The
+rights are set again on every call, so a folder somebody opened to others since is closed once more.
+
+That still leaves the files. On Windows a file can have rights of its own that let somebody in whatever its folder says,
+as when it was moved there from elsewhere. So `Make` then looks at each file in the folder, a hidden one too. It counts a
+file as open when anybody but the three may do anything with it, or when it belongs to somebody else, since a file's owner
+can always let others in. A file whose rights can't be read counts as open too. On Linux there is nothing to look at:
+nobody else gets through the folder to a file in it.
+
+When the folder can't be closed, or a file in it is open, `Make` throws `FolderNotPrivateException`. Its `Place` is the
+folder or that file, and what went wrong underneath is inside it. It has no words of ours, so the caller says what that
+means for the person. `Make` never deletes such a file or changes its rights, since it can't know whose it is.
+
+A path that isn't whole, or that is the top of a disk, is the caller's mistake and is refused with an `ArgumentException`.
+Closing the top of a disk would shut out everybody from all of it.
+
+Two things it doesn't do. It looks at the files in the folder and not in folders further down. And it hides nothing from
+an administrator, or from another program the same person runs.
+
 ## Structure
 
-![Nagwag.Storage's types: DurableWriter, the one public entry, uses the port and SupportedFileSystems and throws ReplaceFailedException with its ReplaceStage; LinuxPlatform and LinuxFolder are the port's Linux side over LibC and FolderHandle; FolderPlatform, in the test-only Nagwag.Storage.Testing, is its second side](diagrams/Nagwag.Storage-classes.svg)
+![Nagwag.Storage's types: DurableWriter, the one way to replace a file, uses the port and SupportedFileSystems and throws ReplaceFailedException with its ReplaceStage; LinuxPlatform and LinuxFolder are the port's Linux side over LibC and FolderHandle; FolderPlatform, in the test-only Nagwag.Storage.Testing, is its second side; PrivateFolder stands apart, uses WindowsRights and throws FolderNotPrivateException](diagrams/Nagwag.Storage-classes.svg)
 
 | File | What it is |
 |---|---|
-| `DurableWriter.cs` | The one public entry: `Create()`, `Replace(target, content)`, and `TemporarySuffix` |
+| `Closing/PrivateFolder.cs` | Makes a folder for one person alone, or closes one again: `Make(path)` |
+| `Closing/WindowsRights.cs` | Who may open a private folder on Windows, and whether a folder or a file lets in anybody else |
+| `Failures/FolderNotPrivateException.cs` | A folder that can't be closed to others: the place that is still open, and the OS's failure inside when there was one |
+| `DurableWriter.cs` | The way to replace a file: `Create()`, `Replace(target, content)`, and `TemporarySuffix` |
 | `ReplaceStage.cs` | Where a replace failed: `Write`, `FileSync`, `Rename` or `FolderSync` |
 | `Failures/ReplaceFailedException.cs` | A replace that failed: its target, its stage, whether the disk is uncertain, and the OS's failure inside |
 | `SupportedFileSystems.cs` | The file systems a replace may trust: xfs, btrfs, and ext with a journal |
@@ -254,7 +289,8 @@ that isn't a full path, one with no file's name and one with a NUL in it are eac
 naming `target`.
 `WallsTests` holds the walls: `For` gives a writer on Linux on x86-64 and arm64 and refuses Windows, x86, 32-bit Arm
 and RISC-V; `Create` refuses on Windows and, on Linux, gives a writer that replaces a real file; nothing of the port
-is public, and a caller sees only `DurableWriter`, `ReplaceStage` and `ReplaceFailedException`; the friends of the
+is public, and a caller sees only `DurableWriter`, `ReplaceStage`, `ReplaceFailedException`, `PrivateFolder` and
+`FolderNotPrivateException`; the friends of the
 library are exactly the fake and the tests; and no build file under `src/`, nor the root's own
 `.props` and `.targets`, brings either friend in by a project, assembly or package reference or a `HintPath`, or
 names its assembly as one of them, each of those ways caught when planted in a test of its own, with the
@@ -262,7 +298,16 @@ repository's root found by `Nagwag.slnx`.
 `FileSystemTests` sets the fake's file system: overlay, tmpfs, ramfs, `/proc`'s and ext with no journal are each
 refused at `Write`, with `NotSupportedException` inside and the target untouched, and the next replace once the
 folder is on a trusted one goes through, while journaled ext, xfs and btrfs let the replace through. GitHub's check
-runs them all on Linux.
+runs on Linux.
+
+The private folder's tests are in `Closing/`. `PrivateFolderTests` runs everywhere: a file that stands where the folder
+should be is named, what is in the folder already stays, and a path that isn't whole or is the top of a disk is refused.
+`PrivateFolderOnWindowsTests` runs on Windows only, so GitHub's check skips it and it has to be run on a Windows PC. It
+holds that a new folder and a file made in it let in the three alone, that a folder opened to others is closed again
+and an ordinary one is closed, that a file with rights of its own is named and left as it was, and that the folders above
+stay ordinary. It also holds, on rights written by hand, which count as letting others in. `PrivateFolderOnLinuxTests`
+holds that a new folder is for its user alone and that one opened to others is closed again. What no test shows is a disk
+that keeps no rights, or a folder that belongs to somebody else, since neither can be set up here.
 
 `EIO` and `EROFS` can't be made to happen on purpose in a test, so they were proved once with `strace`, which can
 make a call fail with the error it is told. In a .NET 11 container, the file sync and the folder sync each threw
@@ -270,7 +315,10 @@ errno 5 and 30 when told to fail that way, while `Flush(true)` threw for `EIO` a
 
 ## Limits and plans
 
-It runs on Linux on x86-64 and arm64 only. Its first user is the infrared lights' driver, in
+The private folder works on Windows and on Linux. Its first user is the bench's command line,
+[Nagwag.Bench.Cli](Nagwag.Bench.Cli.md), for the photos a person asked for.
+
+The writer runs on Linux on x86-64 and arm64 only. Its first user is the infrared lights' driver, in
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md), which saves the lights' protection history through it. The
 device service hands that driver `DurableWriter.Create` as the source of its writer, asked for only when the driver
 first saves, in the folder the setting `Lights:HistoryFolder` names. That setting is empty by default, and then no
