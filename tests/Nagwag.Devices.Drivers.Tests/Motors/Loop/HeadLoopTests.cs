@@ -31,4 +31,24 @@ public sealed class HeadLoopTests
         Assert.That(endedEarly, Is.False, "The rig's pass ended while the loop's still hung.");
         Assert.That(await rig.FinishTurnAsync(turn), Is.Null);
     }
+
+    /// <summary>
+    /// The rig lets no pass go by once a turn has ended, however late its caller hears of it. So the time by then is
+    /// the one in the turn's own note, twenty times in a row.
+    /// </summary>
+    [Test]
+    public async Task TheRigsTurn_EndsInThePassThatEndsIt()
+    {
+        await using var rig = new HeadRig(AimAngles.Home);
+        await rig.StartAsync();
+
+        for (int turn = 1; turn <= 20; turn++)
+        {
+            int way = turn % 2 == 0 ? -1 : 1;
+            Assert.That(await rig.TurnAsync(30 * way, 10 * way), Is.Null, $"turn {turn}");
+
+            var note = rig.Journal.WaitForTurns(turn)[turn - 1];
+            Assert.That(note.EndedUtc, Is.EqualTo(rig.Clock.GetUtcNow()), $"turn {turn}");
+        }
+    }
 }

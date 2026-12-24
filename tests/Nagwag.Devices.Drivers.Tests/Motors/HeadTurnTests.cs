@@ -93,6 +93,7 @@ public sealed class HeadTurnTests
 
         await WanderInMidTurnAsync();
         Assert.That(await _rig.FinishTurnAsync(first), Is.Null, "the first");
+        await _rig.WaitForATurnAsync();
         await _rig.PassUntilSentAsync((3, 3));
         await WanderInMidTurnAsync();
         Assert.That(await _rig.FinishTurnAsync(second), Is.Null, "the second");

@@ -264,10 +264,9 @@ public sealed class HeadDriverTests
 
         var stop = Task.Run(() => _rig.Driver.StopAsync(givingUp.Token));
         await ReachAsync(_hung);
-        bool endedEarly = stop.IsCompleted;
+        await HeadRig.StaysOpenAsync(stop, "with a motor's stop hung");
         await givingUp.CancelAsync();
 
-        Assert.That(endedEarly, Is.False);
         Assert.That(() => stop.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
         Assert.That(() => Task.Run(() => _rig.Driver.DisposeAsync().AsTask()).WaitAsync(HeadRig.Patience),
             Throws.Nothing);

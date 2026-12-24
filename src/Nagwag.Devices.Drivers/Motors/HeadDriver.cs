@@ -66,6 +66,12 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     /// <summary>How many rounds of the motors' temperatures have ended, for the same tests.</summary>
     internal int TemperatureRoundsEnded => _temperatures.RoundsEnded;
 
+    /// <summary>Whether the start is decided, which its caller hears a moment later, for the same tests.</summary>
+    internal bool IsStartDecided => _loop.FirstVerdict.IsCompleted;
+
+    /// <summary>The end of the turn the loop has to carry, or none, for the same tests.</summary>
+    internal Task? TurnInHand => _loop.TurnInHand;
+
     /// <inheritdoc />
     public AimAngles Aim => State.Aim;
 

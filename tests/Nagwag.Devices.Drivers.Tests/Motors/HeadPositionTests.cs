@@ -115,7 +115,7 @@ public sealed class HeadPositionTests
 
         await _rig.PassAsync(HeadRig.PassesToTheBound - 1);
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.NoResponse), "still settling");
-        Assert.That(start.IsCompleted, Is.False);
+        await HeadRig.StaysOpenAsync(start, "still settling");
 
         await _rig.PassAsync(1);
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(PartReason.PositionLost));
@@ -140,7 +140,7 @@ public sealed class HeadPositionTests
         await _rig.PassAsync(lastPass - HeadRig.PassesToSettle - 1);
         _rig.Pan.Mend();
         await _rig.PassAsync(HeadRig.PassesToSettle);
-        Assert.That(start.IsCompleted, Is.False, "one pass early");
+        await HeadRig.StaysOpenAsync(start, "one pass early");
         await _rig.PassAsync(1);
 
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.Null);

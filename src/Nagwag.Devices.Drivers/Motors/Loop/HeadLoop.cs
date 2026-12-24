@@ -73,6 +73,13 @@ internal sealed class HeadLoop
     public int PassesEnded => Volatile.Read(ref _passesEnded);
 
     /// <summary>
+    /// The end of the turn under way in the loop, or of the one that waits for it, or none. The tests ask this too,
+    /// between passes.
+    /// </summary>
+    public Task? TurnInHand =>
+        _turn is { End: { IsCompleted: false } end } ? end : Volatile.Read(ref _asked)?.End;
+
+    /// <summary>
     /// Asks for a turn to this aim, which the next pass takes, and gives it to wait for. Ask for one at a time.
     /// </summary>
     public HeadTurn Ask(AimAngles aim, CancellationToken givenUp)

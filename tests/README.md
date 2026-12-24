@@ -652,7 +652,7 @@ stopped, and `HeadHoldTests` that one given up on, or out of time, is held only 
 doesn't wipe out how long a motor has pushed, `HeadLockoutTests` that three such stalls lock the head out until a new
 driver starts, and in which cases no motor is held. `HeadTurnLookTests` holds that a turn hears its caller once in a pass
 and never ends by the reading of a head just lost, and `HeadLoopTests` that the rig all of these share moves its clock only
-between two passes.
+between two passes, and lets none go by once a turn has ended and before its caller has heard.
 
 The notes have tests of their own. `HeadNotesTests` holds that every turn leaves one note of how it ended, whatever the
 journal does with it, and `HeadStartNotesTests` the same of the head's start, with a code of its own for each way the

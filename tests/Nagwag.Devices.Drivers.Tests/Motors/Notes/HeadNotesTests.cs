@@ -243,7 +243,7 @@ public sealed class HeadNotesTests
         await _rig.PassAsync(HeadRig.PassesToAStall + 1);
         var foundUtc = _rig.Clock.GetUtcNow();
         Assert.That(_rig.Pulses.Pan, Is.EqualTo(PulseState.Off), "that pass found the stall");
-        Assert.That(turn.IsCompleted, Is.False, "the tilt doesn't stand still yet");
+        await HeadRig.StaysOpenAsync(turn, "the tilt doesn't stand still yet");
 
         await _rig.Driver.StopAsync(CancellationToken.None).WaitAsync(HeadRig.Patience);
         Assert.That(() => turn.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());

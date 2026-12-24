@@ -21,6 +21,9 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>Where both motors rest unless a test says otherwise, in whole degrees.</summary>
     public static readonly AimAngles Resting = new(7, -4);
 
+    /// <summary>How long a wait looks again at once, before it rests between two looks.</summary>
+    private static readonly TimeSpan LooksAtOnce = TimeSpan.FromMilliseconds(20);
+
     private static readonly HeadLimits Usual = HeadLimits.Provisional;
 
     /// <summary>How many passes after the first one whose reading counts a quiet head takes to be steady.</summary>
@@ -149,15 +152,13 @@ internal sealed class HeadRig : IAsyncDisposable
     {
         await FirstPassAsync();
         int passes = within ?? PassesUntilReadingsCount + PassesToTheBound;
-        for (int pass = 0; pass < passes && !start.IsCompleted; pass++)
-        {
-            await PassAsync(1);
 
-            // A start ends a moment after the pass that decides it.
-            await Task.WhenAny(start, Task.Delay(1));
-        }
+        // Its caller hears a moment after the pass that decides the start, and no pass may go by in between.
+        for (int pass = 0; pass < passes && !IsOver(); pass++) await PassAsync(1);
 
         return await ReasonOfAsync(start);
+
+        bool IsOver() => start.IsCompleted || _latest.IsStartDecided;
     }
 
     /// <summary>Lets passes go by, from a start's first one, up to the first one whose reading counts.</summary>
@@ -312,19 +313,41 @@ internal sealed class HeadRig : IAsyncDisposable
     }
 
     /// <summary>
-    /// Lets passes go by until this turn ends, and gives why it failed, or none when it landed.
+    /// Lets passes go by until this turn ends, and gives why it failed, or none when it landed. For one that waits
+    /// behind another, let that other one end first.
     /// </summary>
     public async Task<PartReason?> FinishTurnAsync(Task turn)
     {
-        for (int pass = 0; pass <= PassesToTheMoveBound + PassesToTheBound && !turn.IsCompleted; pass++)
+        // The end of this call's own turn, kept by the very look that finds it, since the next may find it gone. An
+        // aim that waited behind another gets its turn with no pass going by.
+        Task? itsEnd = null;
+        await WaitUntilAsync(() => turn.IsCompleted || (itsEnd ??= _latest.TurnInHand) is not null);
+        Assert.That(turn.IsCompleted || itsEnd is not null, Is.True, "No turn was asked of the loop.");
+
+        for (int pass = 0; pass <= PassesToTheMoveBound + PassesToTheBound && !IsOver(); pass++)
         {
             await PassAsync(1);
 
-            // A turn ends a moment after the pass that ends it.
-            await Task.WhenAny(turn, Task.Delay(5));
+            // Once the loop has ended this very turn, only its caller is waited for, and no pass may go by. The turn
+            // behind it may be in hand by then, before that caller has heard.
+            await WaitUntilAsync(IsHeardOrUnderWay);
+            Assert.That(IsHeardOrUnderWay(), Is.True, "A turn ended, and its caller never heard.");
         }
 
         return await ReasonOfAsync(turn);
+
+        // One that a test's own pass has ended needs no other pass either.
+        bool IsOver() => turn.IsCompleted || itsEnd is { IsCompleted: true };
+
+        bool IsHeardOrUnderWay() => turn.IsCompleted || itsEnd is { IsCompleted: false };
+    }
+
+    /// <summary>Waits until the loop has a turn to carry, for an aim that waited behind another.</summary>
+    public async Task WaitForATurnAsync()
+    {
+        Task? itsEnd = null;
+        await WaitUntilAsync(() => (itsEnd ??= _latest.TurnInHand) is not null);
+        Assert.That(itsEnd, Is.Not.Null, "No turn was asked of the loop.");
     }
 
     /// <summary>Every pulse this motor was sent, to the nearest microsecond.</summary>
@@ -386,7 +409,11 @@ internal sealed class HeadRig : IAsyncDisposable
     private static async Task WaitUntilAsync(Func<bool> isSo)
     {
         long since = TimeProvider.System.GetTimestamp();
-        while (!isSo() && TimeProvider.System.GetElapsedTime(since) < Patience)
-            await Task.Delay(1);
+        while (!isSo() && TimeProvider.System.GetElapsedTime(since) is var waited && waited < Patience)
+        {
+            // Most waits last microseconds, and the shortest delay on Windows about 15 ms.
+            if (waited < LooksAtOnce) await Task.Yield();
+            else await Task.Delay(1);
+        }
     }
 }
