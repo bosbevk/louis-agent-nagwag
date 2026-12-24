@@ -832,6 +832,32 @@ reader's tests run only on Linux: `AnOpenNode_IsHeld_WithNothingMapped`, `ANodeI
 `ANodeWhoseLinkCantBeFollowed_IsNamed` and `AHoldersProgram_IsNamedWhereItCanBeRead` make a symbolic link, and
 `AProcessWhoseOpenFilesAreRefused_IsNamed` takes a folder's permissions away.
 
+A real driver can also hang, and a test that waits for it would then hang the whole run. So each call to one gets a
+deadline, and `Bench/Bounds/` holds what keeps it. **Nothing drives a real part through it yet.** `BenchBound` makes a
+call on another thread and lets the caller go at the deadline, whatever the driver is doing. The caller then gets a
+`TimeoutException` that names the call and its deadline, and the driver is told to end. A caller that gives up earlier
+tells the driver so, but still waits for the driver's own answer, the deadline at the latest. A stop is waited for in the
+same way, under a deadline of its own. A deadline of zero, a negative one, one that never comes, or one longer than a
+timer can wait, almost 50 days, is refused before the driver is called.
+
+A driver that is told to end at its deadline may answer or fail in that same moment. Then the caller always reads that
+the call was too late, since the deadline is settled before the driver hears of it. Anything the driver says in time
+comes through as it said it, a timeout of its own too.
+
+Letting the caller go doesn't end the call. The driver may still be busy with the part, so a bound's `HasCallsRunning`
+says yes until every call made through it has really ended. A rig's own `HasCallsRunning` speaks only of the calls a
+check made, and its qualification and its stop are counted by whoever bounds them.
+
+Once a part couldn't be left stopped and free, no later test of the run may drive it. `SpentParts` is for remembering
+that, with the first reason and the case it happened in. The four reasons, in `SpentReason`, are a stop that missed its
+deadline, a stop that failed, a call that still ran after the stop, and a node that the runner or a process it started
+still held.
+
+What a test drives is an `IBenchRig`: one real part, set up for one case. Its type says which part that is, which nodes it
+will open, and how long proving the hardware and stopping may take, so all of that is known before any rig is built.
+There is no rig yet. `BenchBoundTests` and `SpentPartsTests` hold the rest, with pretend calls and a clock they move
+themselves.
+
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with
 `--filter "Category!=Bench"`.
