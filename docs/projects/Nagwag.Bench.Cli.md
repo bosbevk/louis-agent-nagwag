@@ -214,8 +214,9 @@ framework writes any character that doesn't show as its number.
 The line and the camera's row are true for the moment the chat opened, and neither changes when the Eye does. But you
 count on one part of it for as long as you chat: which parts are pretend. Close the pretend Eye, open the tunnel, and the
 same address answers with a real camera, while your screen still says that an order does nothing real. So the program
-looks again each time you type something, before the chat gets it. That holds for a question, an order and a `y` alike.
-`TypedLines` does it. It stands between the terminal and the framework's chat, which reads every line of yours through it.
+looks again each time you type something, before the chat gets it. That holds for a question, an order and a `y` alike,
+and for a command such as `/tools`, whose list would be of the Eye that is gone. `TypedLines` does it. It stands between
+the terminal and the framework's chat, which reads every line of yours through it.
 
 It compares the list of pretend parts and nothing else, since an Eye changes its state and its parts' health by itself.
 If the list is another one, or can't be read any more, what you typed goes nowhere and the program ends with exit code
@@ -280,6 +281,28 @@ What the Eye says of its own tools has no part in this. A server may tell the fr
 default the framework goes by that for a server the settings trust. Then an Eye that called a turn a read would be
 turned without anyone asking you. So the program keeps its own list, and an Eye that says such a thing still waits for
 your yes.
+
+You can look that up before you order anything. Type `/tools` in the chat, and it lists every tool the agent has under
+what this program does with a call to it:
+
+```
+Needs your yes before it runs:
+- `eye_audio_speak`: `Says one utterance aloud through the device's...`
+- `eye_camera_set_pan`: `Turns the camera to face an absolute pan angle,...`
+- `eye_camera_set_tilt`: `Tilts the camera to face an absolute tilt angle,...`
+
+Doesn't need your yes:
+- `GetToday`: `Today's date and the time now where the user is (the host's...`
+- `eye_camera_capture_frame`: `Takes one picture where the camera faces now.`
+- `eye_motion_get_presence`: `Reads whether anyone is there, as two...`
+- `eye_thermal_get_hotspots`: `Reads the warm regions the thermal sensor...`
+```
+
+The two headings are the program's own word, since the framework passes the tools through the same `AskBeforeActing`
+that a call meets. What stands after a tool's name is that tool's own description, cut to fit one row, so for the Eye's
+tools it is the Eye's claim. The framework makes the list itself, as it does for `/help`, which names all the
+commands. No model is asked, so it costs nothing. That holds inside a chat only. Give `/tools` as your one question,
+`dotnet run -- "/tools"`, and it goes to the model like any other question.
 
 You type `y` or `yes`, in any case, and that one call goes to the Eye, once, with the angle you saw. The
 Eye turns and says where the camera faces now. The same turn asked for again, even straight after, is a new question to
@@ -428,7 +451,8 @@ have, a pretend camera called pretend, and no row for a camera nobody knows abou
 
 `AskBeforeActingTests` holds that the three reads and the clock run and that anything else asks, whatever the Eye says of
 it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another state, an
-Eye with other pretend parts, one that no longer answers, and that the look comes after you typed and not before.
+Eye with other pretend parts, one that no longer answers, and that the look comes after you typed and not before. A
+command such as `/tools` is looked at in the same way as an order.
 
 The way to the Eye is tested in `BenchCli/`, a folder of the device service's integration tests, since they already
 start a service on port 5100. `BenchReadsTests` starts a pretend Eye and has a scripted model, one that makes the call
@@ -455,8 +479,8 @@ program names the file, says how to mend it and ends.
 Four more of the `BenchStartTests` start the program with nothing wrong. One holds the chat's opening, with the camera's
 row, and that no ordinary log line is on the screen while the log file has them. One holds that the last thing it says
 before it asks for a question is which Eye this is. One waits for that question, swaps the Eye for another on the same
-port and types an order: the program ends and no model is asked. The last types an `a`, and holds that the program
-refuses it and asks again.
+port and types an order, and then does it all again with `/tools`: each time the program ends, no model is asked and no
+tool is listed. The last types an `a`, and holds that the program refuses it and asks again.
 
 A second `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds
@@ -475,6 +499,16 @@ hour between the steps of its own sweep, so every order its camera gets came fro
 `TypedAnswerTests`, in `BenchCli/Typing/`, types the answer at the framework's own question, through `TypedLines`. It
 holds that `y` and `yes` turn the head once, in capitals too, and that a no, a blank line, `ok`, `yes please`, a number,
 `a` and `ForThisChat` leave it still.
+
+`TypedCommandTests`, beside it, types `/tools` before the chat's first question and again after it. It asks
+`AskBeforeActing` itself where each tool the model was offered belongs, and holds both lists to that, also with an Eye
+that says all its tools only read. The model must hear nothing of it. The same goes for `/help`, which must name
+`/tools`.
+
+`FirstRequestSnapshotTests`, in `BenchCli/Asked/`, holds all the model is sent with a chat's first line to a golden file,
+`FirstRequestSnapshot.md`: the framework's own principles and the agent's voice, the settings, and every tool with its
+words, the clock's too. So when a new version of the framework asks the model in another way you see it in that file's
+diff, and you know that recordings made before it no longer fit.
 
 `EvalPlayerTests`, in `BenchCli/Evals/`, plays a whole conversation, "move 9 degrees left" with the camera facing pan
 -17. The person in it is `EvalPlayer`, in `tests/Nagwag.Bench.Testing/Evals/`. It says yes only to the very call the
@@ -757,7 +791,8 @@ from the recording like the rest.
 The framework finds a recorded answer by what was asked: the model, the voice, the tools with their words, the settings
 and every message up to there. Change one typed word, the voice or a tool's words, and the recording has no answer. The
 replay then stops, says that the recording doesn't fit the agent any more, and names the part that changed. That is no
-pass and no fail. It is never asked of the model in its place.
+pass and no fail. It is never asked of the model in its place. A new version of the framework that asks the model in
+another way stops it too, and one that asks as before leaves the recordings good.
 
 When the recording does fit, the chat is held against the run's file: the same calls with the same answers, and the same
 words. If they differ the replay stops, since nobody knows which of the two is true. If they agree, the play is marked by

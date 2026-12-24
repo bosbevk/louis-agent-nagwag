@@ -11,15 +11,15 @@
 
   <!-- The framework's packages, restored only from its own feed, as nuget.config maps them. -->
   <ItemGroup>
-    <PackageVersion Include="LouisAgent.Abstractions" Version="0.3.0" />
-    <PackageVersion Include="LouisAgent.Abstractions.Testing" Version="0.1.0" />
+    <PackageVersion Include="LouisAgent.Abstractions" Version="0.4.0" />
+    <PackageVersion Include="LouisAgent.Abstractions.Testing" Version="0.3.0" />
     <PackageVersion Include="LouisAgent.Choices" Version="0.3.0" />
-    <PackageVersion Include="LouisAgent.Cli" Version="0.2.0" />
-    <PackageVersion Include="LouisAgent.Core.Anthropic" Version="0.4.0" />
-    <PackageVersion Include="LouisAgent.Core.Mcp" Version="0.3.0" />
+    <PackageVersion Include="LouisAgent.Cli" Version="0.3.1" />
+    <PackageVersion Include="LouisAgent.Core.Anthropic" Version="0.5.1" />
+    <PackageVersion Include="LouisAgent.Core.Mcp" Version="0.4.1" />
     <PackageVersion Include="LouisAgent.Diagrams" Version="0.2.0" />
     <PackageVersion Include="LouisAgent.Diagrams.Engine" Version="0.2.0" />
-    <PackageVersion Include="LouisAgent.Evals" Version="0.3.0" />
+    <PackageVersion Include="LouisAgent.Evals" Version="0.4.1" />
   </ItemGroup>
 
   <!-- Everything else, restored only from nuget.org. -->

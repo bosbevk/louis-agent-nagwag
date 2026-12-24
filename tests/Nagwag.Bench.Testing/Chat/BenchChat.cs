@@ -11,6 +11,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
@@ -38,6 +39,9 @@ public sealed class BenchChat
         _engine = engine;
         _conversation = engine.StartConversation();
     }
+
+    /// <summary>The bench's own rule for what waits for a yes.</summary>
+    public static IApprovalPolicy Rule { get; } = new AskBeforeActing(Toolset);
 
     /// <summary>The names of the tools the model was last offered.</summary>
     public IReadOnlyList<string> Offered => _model.Offered;

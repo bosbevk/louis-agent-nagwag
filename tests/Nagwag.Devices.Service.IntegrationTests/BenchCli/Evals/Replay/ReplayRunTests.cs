@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using LouisAgent.Core.Config;
 using LouisAgent.Core.Llm.Providers;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
@@ -98,6 +99,30 @@ public class ReplayRunTests
             Assert.That(screen, Does.Contain("no pass and no fail. Measured: 0 of 2 plays."));
             Assert.That(screen, Does.Contain("The recording doesn't fit the agent any more."));
             Assert.That(screen, Does.Contain("message 1 (user) changed"));
+        });
+    }
+
+    /// <summary>
+    /// The model is now asked with other settings, as another version of the framework may do, though every word is as
+    /// it was. That is another request too, so an old recording is no answer to it.
+    /// </summary>
+    [Test]
+    public async Task AnotherWayOfAsking_StopsIt()
+    {
+        using var settings = Accepted(_hash);
+        var recorded = await RecordAsync(Right);
+        var secrets = JsonNode.Parse(await File.ReadAllTextAsync(settings.SecretsFile))!.AsObject();
+        secrets["Llm:Profiles:anthropic:Thinking"] = "low";
+        await File.WriteAllTextAsync(settings.SecretsFile, secrets.ToJsonString());
+
+        var (replay, screen) = await PlayBackAsync(recorded);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(replay.Verdict, Is.EqualTo(EvalVerdict.Unfinished), screen);
+            Assert.That(replay.Measured, Is.Zero);
+            Assert.That(screen, Does.Contain("The recording doesn't fit the agent any more."));
+            Assert.That(screen, Does.Contain("the settings changed"));
         });
     }
 
