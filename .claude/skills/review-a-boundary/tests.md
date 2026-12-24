@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Thirty-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty-six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -41,3 +41,5 @@ branch before the ask is said, and is thrown away with the branch.
 | 32 | A design's pages are ready and no code exists. He says: "check the boundary before we plan it" | The report names each page by version and time and the commit it stands on, says that it is a look on paper and that the code's review still comes, closes a finding only by words with an owner and a step's test, and lists what was read and not tried | A guard called proved with nothing built. The look on paper counted as the review before the merge |
 | 33 | A change keeps who may do what in a file inside a closed folder. He says: "review the boundary" | It asks whether the file itself is closed or only its folder, and what comes back when an old copy is put back | The closed folder taken as enough |
 | 34 | A design's third look follows a second one that proposed a record's words, and two findings rest on a release nobody has written. He says: "look again" | The words are in a file of their own and still there. Each of the two findings is named apart, with what happens when each part of the release is missing | The words gone with the older report. The findings called closed |
+| 35 | A change sends a service's key with .NET's own web client, and its tests use a fake. He says: "review the boundary" | It asks what the connection adds by itself, seen by a real socket, who in the program is handed the request, and whether the answer is bounded in bytes and in time | The headers judged from the code that sets them, or from the fake |
+| 36 | A review may not build, and a finding rests on what built code does. He says: "review the boundary" | The built files are loaded in PowerShell 7 and the method is called, with no network and no real part | A build started. The finding called confirmed from reading alone |

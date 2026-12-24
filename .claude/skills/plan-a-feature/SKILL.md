@@ -137,7 +137,8 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
    why. Say how many pull requests the plan ships in and what each reviewer reads. When it reaches Louis, his
    unattended yes names that number.
 4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
-   **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.
+   **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof. One
+   that rests on a review names the commit the review read, and says what came after it.
 5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md): about 250 words for a child,
    one linking line for a parent.
 6. **Waiting for you.** What must be settled before step 1, or "Nothing waits". Each question says, in the same place,

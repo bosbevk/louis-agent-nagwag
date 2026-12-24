@@ -26,7 +26,8 @@ Before the first round, list every new case with the plant that turns it red, an
 it that go red. A case with none gets a plant or is dropped, unless the plan says why it stays. Two plants that show only
 in the same line need two rounds; others may share one. Then follow each test through all the plants of its round
 together, since two of them can open a path that neither opens alone. The test then fails for a reason that is no
-plant's. Count the builds after that.
+plant's. One plant can also hide another's case, by stopping the test before it gets there. Write down each case that is
+hidden so, and which run proves it. Count the builds after that.
 
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, never a split one,
 each carrying your mark (one word). Change only marked lines, and search for the mark after each revert, before the next

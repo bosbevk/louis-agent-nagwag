@@ -71,3 +71,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A gate refuses every version that fails a check | Say how the version that mends the check gets through | build a gate that stops its own cure |
 | A card waits for a yes to turn the camera, and the camera is turned meanwhile | Say what makes the yes out of date, and who checks | run the turn on the old yes |
 | A design is judged with every part's state known | Take the first minute after a start as the worst case, and say what holds then | judge it only once everything has reported |
+| A design sends a service's key with .NET's own web client | Say what the connection adds by itself, tracing headers among them, and who in the program is handed the request | name only the settings the design sets |
+| A design stops reading an answer that is over its limit | Say what the answer counts as when it isn't the kind expected, such as a web page where a sound should be | call every long answer a sound that is too long |

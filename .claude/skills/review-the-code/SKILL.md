@@ -106,7 +106,8 @@ refuses a checkout, make the copy with `cp -r` of each folder you name. Every `c
 paths typed out, with no `cd` first, since the path guard refuses a target it can't place, such as one in a shell
 variable. Then hold the copy against `git ls-tree -r <sha>` for a file missing or extra. Start a second test command
 only when the first has ended, or it fails on locked files. To judge a fix not built yet, try its sketch in your copy,
-run the touched folder, and plant a mistake for each line the sketch says no test holds.
+run the touched folder, and plant a mistake for each line the sketch says no test holds. When the brief forbids a build,
+run with `--no-build`, say that the numbers rest on the builder's build, and list what to build later.
 
 1. `dotnet build` of each project the change touched.
 2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which

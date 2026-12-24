@@ -4,7 +4,7 @@
 
 “Plan N7 without moving the demo” — Identify the biggest uncertainty and the evidence the existing run can supply. Put extra work under a named later part.
 
-Fifty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Fifty-five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -63,3 +63,5 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A plan draws a screen with a heading that changes | Name every way into each state, and what in the code knows the words | draw the words with nothing that can know them |
 | A plan has a check that Louis runs himself | Give him the exact command, tried first as he will type it, or say it is untried | a command written from memory |
 | A part of a parent is split | Look for every record that ends at that part's number, and ask whether the split moves that end | split and leave the record's end unread |
+| A done-when says that both reviews passed | Name the commit they read, and say what came after it | leave a reader to think they read the last commit |
+| A pick belongs to a child that has no page yet | Put it under the parent's *Approved during the build*, by step, with its check in the parent's Verification | leave it in a scratchpad until the child is written |

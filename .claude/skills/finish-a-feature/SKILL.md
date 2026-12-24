@@ -80,8 +80,9 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
     the part wrote, its code and its test helpers, for anything any product on the framework could use, such as
     N2.1's in-memory MCP test helper. The write-up names each under *For the framework*, with its path and why it
     is general, or says "nothing to move". Where it has been written more than once, name the fullest copy and which part
-    wrote it. Nothing moves now: NCL2, last of all, reads every write-up's list and
-    moves the lot as released packages ([decision record 0015][n0015]).
+    wrote it. Nothing moves now: NCL2, last of all, reads every write-up's list and moves the lot as released packages
+    ([decision record 0015][n0015]). Within Nagwag, a test helper that is there twice stays until a third project needs
+    it, and that step moves it to `Nagwag.Testing`.
 
 ## Checks before the pull request
 

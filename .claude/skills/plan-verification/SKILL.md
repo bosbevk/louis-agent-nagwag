@@ -42,7 +42,8 @@ Then hold the cases to the rules below, group by group.
    search for every form it can take: as it is, as base64, as hex. Show that the same search finds the marker once,
    where it should be. A step that loses the marker, such as a picture made smaller, needs a check of its own.
    A test that searches for something that must be absent first asserts that what it searches exists, and that the case
-   ended the way its name says.
+   ended the way its name says. A check that something is not sent first names what would make it be sent, and sets that
+   up: a tracing header, for one, travels only while the program is tracing.
 9. When a test tells a right value from a wrong one, check that the two differ in its own numbers, at the moment they
    are read. A rule that picks between two readings is tried with the wrong one first, and then second.
 10. A part that is stuck fails under any limit. To hold a limit, use a part just inside it and one just past it, and

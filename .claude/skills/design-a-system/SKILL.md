@@ -60,7 +60,8 @@ Map an agreed goal to the parts responsible for delivering it.
    or its file is damaged. When the secret goes into a header, an address or a process argument, name the check it gets
    where it enters, and the test that tries it with a letter outside ASCII and with a line break.
    For a connection that carries a secret, name each setting that decides who may receive it: the address, redirects, the
-   proxy, and the check of the certificate.
+   proxy, and the check of the certificate. Say too what the connection adds by itself, tracing headers among them, and
+   who in the program is handed the request.
    Before you go round a library's check because of its error, read that error's text in the library's source.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
@@ -130,8 +131,10 @@ Map an agreed goal to the parts responsible for delivering it.
     when it drops.
 23. For each call that turns input into a result, say what an empty input gives, and which declared failure carries it.
     For everything a device sends us to keep, say what bounds its size, its count and its time if that device lies, and
-    whether it can push out what we already have. A cap on a reply needs a cap on each list inside it. A limit counted
-    as a person counts, such as letters, needs a second one on the raw size, since one letter can carry many marks.
+    whether it can push out what we already have. A cap on a reply needs a cap on each list inside it. When an answer
+    from outside is over its limit, say what it counts as if it isn't the kind you expected, such as a web page where a
+    sound should be. A limit counted as a person counts, such as letters, needs a second one on the raw size, since one
+    letter can carry many marks.
 24. For each guard, say what goes wrong without it in the part being built now. If nothing does, leave it out, and write
     down which later part brings it back. When the reason for a guard falls away, weigh the guard again, and look for a
     real input it would refuse. For a guard that a later run takes out, answer what the end of

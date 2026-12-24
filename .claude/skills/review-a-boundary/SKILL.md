@@ -45,6 +45,8 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
 7. **Gather the evidence** for each finding, within the stops: read files with their lines, run `git ls-files`, or
    run a test against a pretend device, as stop 4 allows. When a sentence says "the file", check that only one file fits.
    A rule you propose that measures from the last value is repeated ten times with one small error, to see where it ends.
+   Built code can be tried with no build: PowerShell 7 on this PC runs on .NET 11 and loads our built files. Call only
+   what reaches no network and no real part.
 8. **Write the report** (*The report*), rank each finding, and hand it over.
 
 ## The guards
@@ -75,6 +77,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | A file that holds a secret or a right | Is the file itself closed to others, or only its folder? What comes back when an old copy is put back, such as an old password or a right taken away? |
 | A secret shown once on a screen | Who else reads that screen? A shell that an AI runs is one |
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
+| A web call we make ourselves | What does .NET's connection add by itself, such as tracing headers, seen by a real socket and not by a fake? Who in the program is handed the request, its key included? Is what comes back bounded in bytes and in time? |
 | A web door a person signs in at | What answers before the check, such as an address with .NET's [short-circuit mark][short]? What answers without being on the program's list? Who on the same machine can make himself that person? |
 | The browser at that door | Which other ports and names get the cookie, which [no port keeps apart][cookie]? What does the browser hand over by itself before he types, and to whom when our program isn't there? |
 | A signal sent only once | Every path that can swallow it: a cancel, a timeout, a failed read, a dropped link, a catch. Is it settled inside the call, so no path loses it? |
