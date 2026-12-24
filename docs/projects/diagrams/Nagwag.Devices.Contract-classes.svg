@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 1412 3046" width="1412" height="3046" role="img" aria-label="Nagwag.Devices.Contract: its types" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 1412 3272" width="1412" height="3272" role="img" aria-label="Nagwag.Devices.Contract: its types" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Contract: its types</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -204,17 +204,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="1412" height="3046" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="1412" height="3272" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-24 74a706 190 0 1 0 1412 0a706 190 0 1 0 -1412 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Contract: its types</text>
     <text class="pic-group" x="1348" y="14" text-anchor="end">Class diagram</text>
     <rect class="mrq-rule" x="0" y="26" width="1364" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line uses" d="M420 1234L504 1234Q528 1234 528 1258L528 2105Q528 2129 552 2129L636 2129" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M420 1234L504 1234Q528 1234 528 1258L528 2114Q528 2138 552 2138L636 2138" marker-end="url(#open)" />
       <path class="cls-line uses" d="M420 1234L504 1234Q528 1234 528 1258L528 2331Q528 2355 552 2355L636 2355" marker-end="url(#open)" />
       <path class="cls-line uses" d="M965 1686L1063 1686" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M420 2364L486 2364Q510 2364 510 2340L510 1945Q510 1921 534 1921L636 1921" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M420 2590L486 2590Q510 2590 510 2566L510 1945Q510 1921 534 1921L636 1921" marker-end="url(#open)" />
       <path class="cls-line creates" d="M420 556L636 556" marker-end="url(#arrow-blue)" />
       <path class="pic-march" d="M420 556L636 556" />
       <path class="cls-line creates" d="M420 556L522 556Q546 556 546 580L546 1201Q546 1225 570 1225L636 1225" marker-end="url(#arrow-blue)" />
@@ -223,8 +223,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-march" d="M420 782L540 782Q564 782 564 806L564 975Q564 999 588 999L636 999" />
       <path class="cls-line creates" d="M420 1460L468 1460Q492 1460 492 1484L492 1644Q492 1668 516 1668L636 1668" marker-end="url(#arrow-blue)" />
       <path class="pic-march" d="M420 1460L468 1460Q492 1460 492 1484L492 1644Q492 1668 516 1668L636 1668" />
-      <path class="cls-line creates" d="M420 2138L468 2138Q492 2138 492 2114L492 1927Q492 1903 516 1903L636 1903" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M420 2138L468 2138Q492 2138 492 2114L492 1927Q492 1903 516 1903L636 1903" />
+      <path class="cls-line creates" d="M420 2364L468 2364Q492 2364 492 2340L492 1927Q492 1903 516 1903L636 1903" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M420 2364L468 2364Q492 2364 492 2340L492 1927Q492 1903 516 1903L636 1903" />
       <path class="cls-line inherits" d="M420 556L522 556Q546 556 546 532L546 128Q546 104 570 104L636 104" marker-end="url(#triangle-violet)" />
       <path class="pic-march" d="M420 556L522 556Q546 556 546 532L546 128Q546 104 570 104L636 104" />
       <path class="cls-line holds" d="M965 104L997 104Q1021 104 1021 128L1021 300Q1021 321 1042 321L1063 321" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
@@ -261,12 +261,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-pill-word cls-word quiet" x="993" y="1689" text-anchor="middle">uses</text>
       <rect class="pic-pill cls-chip holds" x="438" y="1677" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="459.5" y="1689" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip creates" x="427.5" y="2129" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="456" y="2141" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip creates" x="427.5" y="2355" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="456" y="2367" text-anchor="middle">creates</text>
       <rect class="pic-pill cls-chip holds" x="983" y="1903" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="1004.5" y="1915" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="447" y="2355" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="465" y="2367" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip uses" x="447" y="2581" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="465" y="2593" text-anchor="middle">uses</text>
       <rect class="cls-cover" x="0" y="14" width="420" height="180" rx="14" />
       <rect class="mrq-glass" x="0" y="14" width="420" height="180" rx="14" />
       <rect class="mrq-edge" x="24" y="13.5" width="372" height="1.6" rx="0" />
@@ -368,46 +368,60 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M14 1921H406" />
       <text class="cls-member" x="14" y="1939" text-anchor="start">SpeakAsync(text, volumePercent, token)</text>
       <text class="cls-member" x="14" y="1953" text-anchor="start">completes once playback has stopped</text>
-      <rect class="cls-cover" x="0" y="2069" width="420" height="138" rx="14" />
-      <rect class="mrq-glass" x="0" y="2069" width="420" height="138" rx="14" />
-      <rect class="mrq-edge" x="24" y="2068.5" width="372" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="2087" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="2105.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="52" y="2097" text-anchor="start">IInfraredLights</text>
-      <text class="pic-note" x="52" y="2113" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M14 2133H406" />
-      <text class="cls-member" x="14" y="2151" text-anchor="start">TurnOnAsync(token), TurnOffAsync(token)</text>
-      <text class="cls-member" x="14" y="2165" text-anchor="start">ReadOutputAsync(token): LightsOutput</text>
-      <text class="cls-member" x="14" y="2179" text-anchor="start">ReadLatest(): LightsSample</text>
-      <text class="cls-member" x="14" y="2193" text-anchor="start">AssertInhibit()</text>
-      <rect class="cls-cover" x="0" y="2302" width="420" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="2302" width="420" height="124" rx="14" />
-      <rect class="mrq-edge" x="24" y="2301.5" width="372" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="2320" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="2338.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="52" y="2330" text-anchor="start">LightsReply</text>
-      <text class="pic-note" x="52" y="2346" text-anchor="start">record</text>
-      <path class="cls-divide" d="M14 2366H406" />
-      <text class="cls-member" x="14" y="2384" text-anchor="start">CurrentAmps, BoardCelsius: measured, and the value only</text>
-      <text class="cls-member" x="14" y="2398" text-anchor="start">  when it was</text>
-      <text class="cls-member" x="14" y="2412" text-anchor="start">ReadAtUtc, written with a Z</text>
-      <rect class="cls-cover" x="0" y="2486" width="420" height="208" rx="14" />
-      <rect class="mrq-glass" x="0" y="2486" width="420" height="208" rx="14" />
-      <rect class="mrq-edge" x="24" y="2485.5" width="372" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="2504" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="2522.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="52" y="2514" text-anchor="start">OperatingState</text>
-      <text class="pic-note" x="52" y="2530" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M14 2550H406" />
-      <text class="cls-member" x="14" y="2568" text-anchor="start">Boot = boot</text>
-      <text class="cls-member" x="14" y="2582" text-anchor="start">Watching = watching</text>
-      <text class="cls-member" x="14" y="2596" text-anchor="start">Detection = detection</text>
-      <text class="cls-member" x="14" y="2610" text-anchor="start">Verification = verification</text>
-      <text class="cls-member" x="14" y="2624" text-anchor="start">Tracking = tracking</text>
-      <text class="cls-member" x="14" y="2638" text-anchor="start">Interaction = interaction</text>
-      <text class="cls-member" x="14" y="2652" text-anchor="start">Alert = alert</text>
-      <text class="cls-member" x="14" y="2666" text-anchor="start">Recovery = recovery</text>
-      <text class="cls-member" x="14" y="2680" text-anchor="start">Fault = fault</text>
+      <rect class="cls-cover" x="0" y="2055" width="420" height="166" rx="14" />
+      <rect class="mrq-glass" x="0" y="2055" width="420" height="166" rx="14" />
+      <rect class="mrq-edge" x="24" y="2054.5" width="372" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="2073" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2091.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="52" y="2083" text-anchor="start">SpeechSound</text>
+      <text class="pic-note" x="52" y="2099" text-anchor="start">record</text>
+      <path class="cls-divide" d="M14 2119H406" />
+      <text class="cls-member" x="14" y="2137" text-anchor="start">Wav, 16-bit mono at 22,050 Hz</text>
+      <text class="cls-member" x="14" y="2151" text-anchor="start">Duration</text>
+      <text class="cls-member" x="14" y="2165" text-anchor="start">FromSamples(samples)</text>
+      <text class="cls-member" x="14" y="2179" text-anchor="start">TryRead(wav, out sound)</text>
+      <text class="cls-member" x="14" y="2193" text-anchor="start">FindPromisedBytes(wav): long?</text>
+      <text class="cls-member" x="14" y="2207" text-anchor="start">IsCutShort(wav): bool</text>
+      <rect class="cls-cover" x="0" y="2295" width="420" height="138" rx="14" />
+      <rect class="mrq-glass" x="0" y="2295" width="420" height="138" rx="14" />
+      <rect class="mrq-edge" x="24" y="2294.5" width="372" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="2313" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2331.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="52" y="2323" text-anchor="start">IInfraredLights</text>
+      <text class="pic-note" x="52" y="2339" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M14 2359H406" />
+      <text class="cls-member" x="14" y="2377" text-anchor="start">TurnOnAsync(token), TurnOffAsync(token)</text>
+      <text class="cls-member" x="14" y="2391" text-anchor="start">ReadOutputAsync(token): LightsOutput</text>
+      <text class="cls-member" x="14" y="2405" text-anchor="start">ReadLatest(): LightsSample</text>
+      <text class="cls-member" x="14" y="2419" text-anchor="start">AssertInhibit()</text>
+      <rect class="cls-cover" x="0" y="2528" width="420" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="2528" width="420" height="124" rx="14" />
+      <rect class="mrq-edge" x="24" y="2527.5" width="372" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="2546" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2564.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="52" y="2556" text-anchor="start">LightsReply</text>
+      <text class="pic-note" x="52" y="2572" text-anchor="start">record</text>
+      <path class="cls-divide" d="M14 2592H406" />
+      <text class="cls-member" x="14" y="2610" text-anchor="start">CurrentAmps, BoardCelsius: measured, and the value only</text>
+      <text class="cls-member" x="14" y="2624" text-anchor="start">  when it was</text>
+      <text class="cls-member" x="14" y="2638" text-anchor="start">ReadAtUtc, written with a Z</text>
+      <rect class="cls-cover" x="0" y="2712" width="420" height="208" rx="14" />
+      <rect class="mrq-glass" x="0" y="2712" width="420" height="208" rx="14" />
+      <rect class="mrq-edge" x="24" y="2711.5" width="372" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="2730" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2748.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="52" y="2740" text-anchor="start">OperatingState</text>
+      <text class="pic-note" x="52" y="2756" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M14 2776H406" />
+      <text class="cls-member" x="14" y="2794" text-anchor="start">Boot = boot</text>
+      <text class="cls-member" x="14" y="2808" text-anchor="start">Watching = watching</text>
+      <text class="cls-member" x="14" y="2822" text-anchor="start">Detection = detection</text>
+      <text class="cls-member" x="14" y="2836" text-anchor="start">Verification = verification</text>
+      <text class="cls-member" x="14" y="2850" text-anchor="start">Tracking = tracking</text>
+      <text class="cls-member" x="14" y="2864" text-anchor="start">Interaction = interaction</text>
+      <text class="cls-member" x="14" y="2878" text-anchor="start">Alert = alert</text>
+      <text class="cls-member" x="14" y="2892" text-anchor="start">Recovery = recovery</text>
+      <text class="cls-member" x="14" y="2906" text-anchor="start">Fault = fault</text>
       <rect class="cls-cover" x="636" y="42" width="329" height="124" rx="14" />
       <rect class="mrq-glass" x="636" y="42" width="329" height="124" rx="14" />
       <rect class="mrq-edge" x="660" y="41.5" width="281" height="1.6" rx="0" />
@@ -544,7 +558,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1077" y="1939" text-anchor="start">CurrentAmps: a number or not measured</text>
       <text class="cls-member" x="1077" y="1953" text-anchor="start">BoardCelsius: a number or not measured</text>
     </g>
-    <g class="cls-legend" transform="translate(0 2764)">
+    <g class="cls-legend" transform="translate(0 2990)">
       <rect class="mrq-rule" x="0" y="0" width="1364" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
@@ -573,37 +587,37 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="1214" y="52.5" text-anchor="start">uses</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="1348" y="2786" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1348" y="3012" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="2842" width="1364" height="156" rx="8" />
-  <g class="note-icon" transform="translate(12 2852) scale(0.6667)">
+  <rect class="notebar" x="0" y="3068" width="1364" height="156" rx="8" />
+  <g class="note-icon" transform="translate(12 3078) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="2864">
+  <text class="notes" x="38" y="3090">
     <tspan class="note-rest">A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IAimMount within the mount's AngleRange, both</tspan>
   </text>
-  <text class="notes" x="38" y="2881">
+  <text class="notes" x="38" y="3107">
     <tspan class="note-rest">in Aim/, aimed at both axes at once with AimAngles within its AimReach, beside AimAxis, and takes a CameraFrame that owns its bytes, and judges the scene's light as a SceneLight; the</tspan>
   </text>
-  <text class="notes" x="38" y="2898">
+  <text class="notes" x="38" y="3124">
     <tspan class="note-rest">presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its</tspan>
   </text>
-  <text class="notes" x="38" y="2915">
+  <text class="notes" x="38" y="3141">
     <tspan class="note-rest">health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the checks before and after the read left empty and named</tspan>
   </text>
-  <text class="notes" x="38" y="2932">
-    <tspan class="note-rest">in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; the infrared</tspan>
+  <text class="notes" x="38" y="3158">
+    <tspan class="note-rest">in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; a SpeechSound is</tspan>
   </text>
-  <text class="notes" x="38" y="2949">
-    <tspan class="note-rest">lights, behind IInfraredLights, answer their latest trusted reading as a LightsSample, a LightsReading of two measurements, each a number or not measured, which a LightsReply carries</tspan>
+  <text class="notes" x="38" y="3175">
+    <tspan class="note-rest">one finished sound, a whole WAV in the only format there is; the infrared lights, behind IInfraredLights, answer their latest trusted reading as a LightsSample, a LightsReading of</tspan>
   </text>
-  <text class="notes" x="38" y="2966">
-    <tspan class="note-rest">on the wire with the time ending in Z; and the camera's nine operating states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and</tspan>
+  <text class="notes" x="38" y="3192">
+    <tspan class="note-rest">two measurements, each a number or not measured, which a LightsReply carries on the wire with the time ending in Z; and the camera's nine operating states are an enum, each with its</tspan>
   </text>
-  <text class="notes" x="38" y="2983">
-    <tspan class="note-rest">the event flow the one beside part 10.</tspan>
+  <text class="notes" x="38" y="3209">
+    <tspan class="note-rest">wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.</tspan>
   </text>
 </svg>

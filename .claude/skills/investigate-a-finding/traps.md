@@ -11,6 +11,8 @@ Read at step 5 of [the skill](SKILL.md), when you check each option's claims. Ea
 - Two parts with no written arrow between them, assumed free of a dependency cycle, when only a check proves it.
 - A test of a process-wide event that counts any instance, when it must filter by the one it caused.
 - A package's symbols that Rider can't find. The package's nuspec, its manifest, names the commit whose source to read.
+- A documentation page that says nothing about a thing, taken for a no. Read the source of the version we use, and name
+  that version.
 - An opcode's operand kind guessed from its name, not read in the .NET runtime's `opcode.def`.
 - A MemberRef or a TypeRef, a metadata row in compiled code, counted as a use, when one row serves every use of a
   member.

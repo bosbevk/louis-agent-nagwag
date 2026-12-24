@@ -31,8 +31,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   slashes, never a drive letter or a backslash. A test that needs a tool the machine may lack skips itself and says
   why (*Keep tests platform-neutral*). A test that stages a failed read also asserts that the read was refused, since
   .NET names the same fault differently on each system.
-- **In the folder that mirrors the source**, with that folder as its namespace. A test file holds at most 400
-  lines (*Where a test goes*).
+- **In the folder that mirrors the source**, its namespace too, and at most 400 lines a file (*Where a test goes*).
 - **In an integration project when it reaches past its process.** A test that starts a process, binds a real socket,
   opens Mongo or needs a tool lives in the project's `.IntegrationTests` project, and its class is
   `[Category("Integration")]`. `IntegrationPlacementTests`, in `tests/Nagwag.Rules.Tests`, reads every attribute's
@@ -98,10 +97,9 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **A test that must hold a message's words writes them out.** `MessageText.Format` on the same member only proves
   which message came and with what holes.
 - **A test of a program that reads user secrets points `APPDATA` at a temporary folder**, as `PersonsSettings` does,
-  so a person's own are never read.
+  so a person's own are never read. Setting `LOCALAPPDATA` on a child moves nothing on Windows, since .NET's
+  local-data folder ignores it.
 - **A setting's variable has two forms**, `A__B` and `A:B`, in any case. Whoever forces one on a child removes both.
-- **Setting `LOCALAPPDATA` on a child moves nothing on Windows**, since .NET's local-data folder ignores it. User
-  secrets do read `APPDATA`.
 - **A test that kills a process it didn't start** waits with `WaitForExit(timeout)` before it deletes that process's
   files, since `WaitForExitAsync` can return before Windows lets go of them.
 
@@ -195,6 +193,8 @@ No test can hold every rule. The rules left to judgement, which every review che
 - **The bench's command line reaches the device service only through the contract.** Of our projects it references
   that one alone, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
   inside its project, and only `Nagwag.Bench.Cli` names a user secrets store (`BuildFileAllowListTests`).
+- **No `Nagwag.Devices.*` project in `src/` reaches the voices**, in `Nagwag.Packs.Watch`, straight or through another
+  (`DevicesStayOffTheVoicesTests`, for [record 0021](../../docs/adr/0021-speech-is-made-on-the-main-computer.md)).
 
 [guide]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/guides/write-tests.md
 [f0014]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0014-test-first.md

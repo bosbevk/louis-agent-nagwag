@@ -1,7 +1,8 @@
 # Seeing a test fail, and planted mistakes
 
 Detail for [`/do-a-step`](SKILL.md), *Test first*. A planted mistake is a fault you put into the code on purpose, to see
-a test go red. Read this before you plant one, or write a test that waits, runs on its own thread or walls off a method.
+a test go red. Read this before you plant one, or write a test that waits, runs on its own thread, starts a real program or
+walls off a method.
 
 ## The red run
 
@@ -21,14 +22,29 @@ fault in `FunctionResultContent.Exception`, so a bare count takes it for a good 
 
 ## Planting and taking out
 
+Before the first round, list every new case with the plant that turns it red, and for each plant the test and the line in
+it that go red. A case with none gets a plant or is dropped, unless the plan says why it stays. Two plants that show only
+in the same line need two rounds; others may share one. Then follow each test through all the plants of its round
+together, since two of them can open a path that neither opens alone. The test then fails for a reason that is no
+plant's. One plant can also hide another's case, by stopping the test before it gets there. Write down each case that is
+hidden so, and which run proves it. Count the builds after that.
+
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, never a split one,
 each carrying your mark (one word). Change only marked lines, and search for the mark after each revert, before the next
 plant. A search misses a lost or unmarked line, so after the last revert read `git diff` of every file you planted in,
 and the whole `src/` diff once more. A file you touched only to plant in shows no line in `git status`.
 Never plant a type's default value (0, false, null, an enum's first member): the test may pass for the wrong reason.
-Plants that hit different rows may share a run. Name each plant's row before the run. A new file shows nothing in
-`git diff`, so keep a copy of it before the first plant, and compare the source with its kept copy byte for byte after
-every round, not only at the end (a failed undo was caught that way in N7.7.2 step 2a).
+One plant changes one thing, since a test that compares a list stops at the first line that differs.
+A plant that lets another program's own error escape needs a test that asserts what was thrown. A helper that catches
+only our own exception lets that error through, and it breaks the test off before any assertion.
+
+A new file shows nothing in `git diff`, so keep a copy of it before the first plant. After every round, not only at the
+end, put the clean file back in a call of its own, with full paths, and compare the source with its kept copy byte for
+byte, or by its hash, before the next plant goes in (a failed undo was caught that way in N7.7.2 step 2a). Then compare
+the names of the red tests with your list, not only their number.
+
+After the last plant is out, build the test project that ran it once more, because its output folder keeps the planted
+library.
 
 While another agent works in this checkout, plant only in a file your step owns, and say when the plants were in. A file
 planted in `src/` for one run, to see a check over the real `src/` go red, is deleted by its full path, with no `cd`
@@ -59,6 +75,12 @@ When a step moves work to another thread, run the tests once with every such cal
 short waits. One such run finds what twenty plain runs find by luck.
 
 A git read is the only command in its Bash call, since the git guard refuses a chain after it.
+
+## Tests that start a real program
+
+A test ends a program by its number only after checking that the number still belongs to a program of that name. A
+stand-in that hangs ends by itself, long after any test waits. A fake of a program's input fails on the flush and the
+close too, not only on the write: on Windows .NET keeps a short text back until then, so the real error comes there.
 
 ## Walls, rule tests, deletions
 

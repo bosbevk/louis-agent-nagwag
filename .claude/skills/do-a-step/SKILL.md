@@ -40,7 +40,8 @@ Capture this in the step's existing record without adding a reporting task.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
   When the step adds a value to an enum, search the tests and docs for "each way", "every" and counts beside it too,
-  since they go untrue with nothing turning red. When the step adds a test case, check the page's sentence that lists
+  since they go untrue with nothing turning red. When the step splits one outcome in two, read every text the old one
+  gave again. Ask which of the two it still fits. When the step adds a test case, check the page's sentence that lists
   the cases.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
   `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six.
@@ -48,7 +49,13 @@ Capture this in the step's existing record without adding a reporting task.
   over is a finding to put before the code, with where the new part could go instead, never found after the test
   passes.
 - **A project's first code.** Rules that skipped the project while it was empty now read it. As soon as
-  `Nagwag.Rules.Tests` references it, run those tests whole, right then, not at the step's end.
+  `Nagwag.Rules.Tests` references it, run those tests whole, right then, not at the step's end. The same commit
+  brings along what else counts or names the project, each part by its writer:
+  - the software engineer: the reference in `Nagwag.Rules.Tests`, the project's page in `docs/projects/` with its
+    pictures and its row in that folder's README, the test project's and the page's entries in `Nagwag.slnx`,
+    `src/README.md` and `tests/README.md`;
+  - the technical writer: [the repository map](../../rules/repo-map.md), and
+    [the building block view](../../../docs/architecture/05-building-block-view.md) with its picture.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit, and `ProgramsTests` fails when they stop matching
   ([repo-map.md](../../rules/repo-map.md)).
@@ -59,6 +66,7 @@ Capture this in the step's existing record without adding a reporting task.
 - **The docs of what the step rests on, on the web.** A library call, an API, a platform's limit, a tool's flag or
   a part's rating that the step uses is read in its own documentation or its maker's data sheet that day, never
   recalled. The step's explanation says what was read, with the link.
+  A comment in the code that says what a library does rests on the same, read in its docs or source, or tried, that day.
 
 ## Test first
 
@@ -76,10 +84,12 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    cases that must stay quiet pass on the red run, so the step names them. Keep the output. Read each red test's
    message: a failure the stub itself threw is no red. A new test that is green before the code, such as a cross-check,
    a contract or a pin, is proved by a mistake planted on purpose. Before you plant one, or write a test that waits,
-   runs on its own thread or walls off a method, read [planted-mistakes.md](planted-mistakes.md). When a value type gains
-   a field, write that type's code first, then show its users' tests red, since a stub that drops the argument lets a
-   comparison of records pass without testing. An expected value made by the code under test hides what that code
-   drops, so assert the field itself. A pick's pasted code is checked for 120 characters at its real indent.
+   runs on its own thread, starts a real program or walls off a method, read [planted-mistakes.md](planted-mistakes.md).
+   Words settled before the code go into the golden file by hand first. That is the red run, and no update variable is
+   needed after it. When a value type gains a field, write that type's code first, then show its users' tests red, since
+   a stub that drops the argument lets a comparison of records pass without testing. An expected value made by the code
+   under test hides what that code drops, so assert the field itself. A pick's pasted code is checked for 120 characters
+   at its real indent.
 3. **Write the code until it passes.** When a step has several parts, fill the first part, see the rest red on their own
    assertions, then fill the second. Right after writing C#, run `LineLengthTests`, in `tests/Nagwag.Rules.Tests`, which
    fails on a line over 120 characters. Right after the first green, before any planted mistake or doc, run the whole
@@ -101,11 +111,16 @@ or a thrown error is what every refusal gives, so a check that refuses for anoth
 the code broken. A case that must pass sits beside each one, to prove the comparison was made. A device that refuses a
 request past its limit is the first place this matters ([decision record 0004][n0004]).
 
+A test that looks for a secret in something it didn't make names only what it looks for when it fails, never the whole
+text, since a failure prints what it names.
+
 A fake fails the way the real thing does, at the point the test is about, so read the real one's source or data
 sheet before you write it. A pretend device takes its time when slowness is what is tested, and refuses what the
-real one refuses, or the test passes on broken code. A docs-only or configuration-only step has no test first, and a
-change the tests can't reach says how it was checked instead. The shared fakes and how a test project is added are
-in the framework's [Write and run tests][guide].
+real one refuses, or the test passes on broken code. A fake child process throws on `ExitCode` while the child still
+runs, as [.NET's does](https://learn.microsoft.com/dotnet/api/system.diagnostics.process.exitcode#remarks), so code that
+forgets to wait can't pass. A docs-only or configuration-only step has no test first, and a change the tests can't reach
+says how it was checked instead. The shared fakes and how a test project is added are in the framework's
+[Write and run tests][guide].
 
 Loosening a rule test, so that it holds less than before, takes three things. A direct test of the loosened reading,
 with a case that lasts whatever the repository later holds, as `MessageUseTests` compiles its own. A look for other
@@ -127,8 +142,9 @@ Lift code out first as it is, with its tests unchanged and green, then add new b
 
 ## Which tests to run while you build
 
-Before you run a build or a test, read [building.md](building.md): which tests a step runs, what to do on a PC short of
-memory or while builds are paused, and how a scratch path is written.
+Before you run a build or a test, or change a project file or the solution, read [building.md](building.md): which tests
+a step runs, what to do on a PC short of memory or while builds are paused, a project file's line endings, and how a
+scratch path is written.
 
 ## Who builds it
 

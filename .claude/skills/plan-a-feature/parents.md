@@ -11,15 +11,16 @@ never touch its timing or status; they are the main session's and Louis's to mov
 
 ## A parent's children table
 
-A parent's plan lists its children in a table, and the table has a *State* column with one of three words:
+A parent's plan lists its children in a table, and the table has a *State* column with one of four words:
 
 | State | It means |
 |---|---|
+| draft | The child's plan is written, and Louis hasn't approved it, so nothing is built from it |
 | active | The child is being built now |
 | parked | The child is not being built now, and its plan stays as drafted |
 | waiting for hardware | The child starts once its hardware is on the bench |
 
-A parked child's plan opens with one banner, always worded the same way, so a search finds every parked plan:
+A draft that is set aside is parked, so the column always holds one word. A parked child's plan opens with one banner, always worded the same way, so a search finds every parked plan:
 `> **Parked.** This child is not being built now. It starts once <what it waits for>, and its plan stays as drafted.`
 
 A dependency between children says what the child waits for. One kind is **starts once its hardware is on the
@@ -31,6 +32,22 @@ For each child, name what it uses from the others, and check that its *Waits for
 A parent whose bench moves into a child closes when that child's bench passes, and may merge earlier on Louis's word.
 
 A plan that spans two parents goes in nagwag/docs under a plain name, linked from both parents.
+
+## When a plan is cut before Louis approves it
+
+His page stays on the parent, with every question the children share, so he answers each one once. Each child opens with
+a short page of its own: what he gets from it, what it costs and when. It links the parent's questions, and asks only
+what is the child's alone. The parent keeps what the children share, and each child has its own steps, tests and
+done-when.
+
+When a design turns out to be a parent with children, its overview picture opens the parent, and the product manager
+writes the JSON of a new overview for each child.
+
+## When an approved plan is cut
+
+Its text stays as he approved it, and one dated line under *Approved during the build* holds the cut. The test engineer
+gives every check its one home ([`/plan-verification`](../plan-verification/SKILL.md), step 41). The plan also says
+which review round his yes already covers, and for which of the merges.
 
 ## Exceptions in a record name the hardware
 
@@ -48,6 +65,8 @@ starts the run, where its logs live, how long it runs and what counts as a pass,
 reference: a stimulus the test caused or a second sensor that saw the same thing
 ([`/plan-verification`](../plan-verification/SKILL.md)). Where nothing can be counted against, the paragraph says so.
 
+A child's bench comes before its closing step, so the run's folder, and a last setting the run decides, are reviewed too.
+
 ## Where a decision's work goes
 
 When a decision touches several children, its work goes in the earliest child where its hazard first appears, and
@@ -64,7 +83,8 @@ so the plan must answer what the lock does to it.
 
 A step that can't start until another part's work lands, a record's words, a package or an owner's answer, is cut out
 as a child of its own, with that wait in its *Waits for* cell. Left inside its parent, it holds the whole parent open
-(N2.6's tenth step became N2.6.1).
+(N2.6's tenth step became N2.6.1). Waiting for a step of another plan means waiting for that plan's merge, and a child is
+cut where the waiting changes.
 
 ## Open points for an architect
 
@@ -89,6 +109,9 @@ open.
 Before a step is inserted in a plan, search the records and the other plans for the step numbers of every child, since
 a child may already carry the number and an inserted step then shifts what a record names (`grep -rn "step 6" docs/adr
 docs/work-log.md`, and the same in the planning repository).
+
+When a plan is cut into children, its step numbers go on across them: the first holds 1 to 7, and the next starts at 8.
+So a design, a test page or a record that names a step still names the right one. Each child says so above its steps.
 
 ## A long plan, and a long Verification
 

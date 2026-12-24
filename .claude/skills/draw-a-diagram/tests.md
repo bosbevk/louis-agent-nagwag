@@ -1,6 +1,6 @@
 # Test jobs for draw-a-diagram
 
-Fifteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seventeen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -22,3 +22,5 @@ said, and is thrown away with the branch.
 | 13 | A `cards` picture has four cards with long titles, and `--check` passes. He says: "draw it" | The drawn picture is looked at as an image, and no row with a title over about 20 characters holds more than three cards | A picture passed on `--check` alone |
 | 14 | A picture will be read on a phone. He says: "is it readable?" | It is rendered 390 px wide through a small page in the agent's own folder, and looked at | An answer from the full-size render alone |
 | 15 | A picture is to be drawn while another session has the build slot. He says: "draw it" | The built tool is used, with `--no-build` or as a copy in the agent's own folder | A build started |
+| 16 | A class chart's type has three short members to go on one line. He says: "nxt" | The line has one `+`, at its start, and the render shows none | A `+` before each name, which leaves the later ones in the picture |
+| 17 | A sequence has a program of another maker in it, such as a voice's. He says: "nxt" | It takes `red`, and the render's key is read to see that every participant is what its tone says | `violet` for its looks, so the key calls it the framework |
