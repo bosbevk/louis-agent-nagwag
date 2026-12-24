@@ -20,6 +20,11 @@ suite".
 - **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
   must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
 
+A step that moves tests lists their cases before and after, with `--list-tests -- NUnit.DisplayName=FullName` on
+`dotnet test`. The plain list hides which rig a case ran on.
+
+A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
+
 ## On a PC short of memory
 
 Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have used without running short, or with
@@ -31,8 +36,9 @@ Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have
 ## While builds are paused
 
 Write the rows, the shapes, the stubs, the tests and the docs' drafts first, and leave the red run for later. No body is
-filled in until its test has been seen red. When the stubs and tests are written and the build slot hasn't come, hand
-back and say so: nothing ran, and the docs are ahead of the code.
+filled in until its test has been seen red, and code already drafted waits in the scratchpad. When the stubs and tests
+are written and the build slot hasn't come, hand back saying that nothing ran, that the docs are ahead of the code, and
+which page runs ahead.
 
 A fault in code that is already built can still be proved: run that built program on made-up input, and keep what it
 says. It proves the code as it was built, not what you changed since.

@@ -1,9 +1,9 @@
 # The tests
 
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test
-that starts a process or binds a real socket. Beside them are seven more: `Nagwag.Rules.Tests`, which holds the rules
-that read the whole repository and runs whole on every step, three shared test libraries, `Nagwag.Storage.Testing`,
-`Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the tests' own:
+that starts a process or binds a real socket. Beside them are eight more: `Nagwag.Rules.Tests`, which holds the rules
+that read the whole repository and runs whole on every step, four shared test libraries, `Nagwag.Storage.Testing`,
+`Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and three programs of the tests' own:
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
 utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model, to have a second model
 judge what the agent said, to play a kept run back for nothing, or to type 25 lines into the real command line.
@@ -44,7 +44,10 @@ measured again is read again, and that a leak keeps its current past the inhibit
 contracts run here too, on the pretend parts and on the real drivers over pretend hardware, so a twin and its real driver
 can't drift apart. The camera's contract has three parts. The two about pictures and a failing module run on the real
 camera's driver, and the one about aiming on the head's, `HeadDriver`, over two pretend motors. The presence contract
-meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a frame.
+meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a frame. The checks of
+both live in `Nagwag.Devices.Contract.Testing`, a library that holds no tests, and the fixtures and rigs that run them
+stay here. `ContractCasesTests` holds that each of those contracts lists every one of its checks once, under the check's
+own name.
 `HeadDriverRigTests` holds that the rig behind the head's driver is ready as soon as it is made, though that driver
 needs time to go by first. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is
 held, and every still refused for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to
@@ -151,6 +154,10 @@ read, or marked down and ok again during it, gives no reading and is named as ch
 leaves the heat sensor's half; a sensor marked down during the read is named both down and changed; a snapshot in
 another order still holds each half to its own sensor, by name; and a down
 sensor whose reason changes, or presence sampling failing, changes no trust.
+
+Beside them, `PresenceWaitsTests` holds that the service, by default, waits at least as long for a presence read and for
+a health check as the presence contract lets a sensor take. It takes both waits from `Nagwag.Devices.Contract.Testing`,
+so the service can never wait less than the contract allows.
 
 Its `Health/` tests hold what a camera is and how each part is doing. `DeviceProfileTests` holds the camera's policy
 for each of the thirteen parts, presence as the radar or the heat sensor, a profile leaving out a part refused, and
@@ -735,8 +742,325 @@ so its class carries the `Integration` category too. The child is `Nagwag.Device
 plays the utility's scenarios: a still, one with its metadata after it, a failing exit, a camera another process holds,
 no output, junk, too much, a hang and a flood of errors. They hold what a double can't show: that a still bigger than a
 pipe comes back whole, that a flood of errors never stalls it, and that a child past its time or its cap, or called off,
-is killed and really gone. No test runs the real utility, which waits for the bench. Run them with `dotnet test
-tests/Nagwag.Devices.Drivers.IntegrationTests`.
+is killed and really gone. Only the camera's bench cases, told further down, would run the real utility, and they are
+Ignored everywhere but on a bench run. Run them all with `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
+
+This project is also a program of its own, with NUnit's runner inside it, so its built tests can run without
+`dotnet test`. Build it, then start `Nagwag.Devices.Drivers.IntegrationTests` from its `bin/Debug/net11.0` folder:
+`--list-tests` lists what it holds, and `--filter "Category=Integration"` runs the tests of one category. A filter that
+matches nothing ends with exit code 8, where `dotnet test` says so and still ends with 0. Its project file asks for the
+runner with `EnableNUnitRunner`, which `BuildFileAllowListTests` allows only in an integration test project under
+`tests/`. `dotnet test` runs this project the same way it runs every other. That program is the bench runner, and
+[Run the bench runner on the Pi](../hardware/eye/guides/run-the-bench-runner.md) says how to start it there.
+
+Started like that, the test platform inside it would tell Microsoft how it is used. `UsageReports` switches that off as
+the program loads, so nobody has to remember it. `UsageReportsTests` starts the built program with the switch unset and
+reads in the platform's own log that the program set it.
+
+`Bench/` holds the gate for tests that drive a real part on the Pi. **It opens only on the bench's own marked board, so on
+your laptop and in CI every such test is Ignored.** It hasn't been tried on the Pi yet. `BenchGate` asks three things
+before it lets one through: `NAGWAG_BENCH_RUN` is exactly `eye`, the mark in `Composition__BenchBoard` names the board it
+runs on, and the part is one that an exception of
+[decision record 0004](../docs/adr/0004-a-devices-limits-live-in-the-device.md) covers, which today are the camera and
+the two presence sensors. It asks all of that again each time and keeps no answer.
+
+The mark is the board's own serial number, and it is private. `MarkedBoard`, in `Bench/BoardMark/`, hands it to the
+drivers' `BenchBoard`, which reads the number the board gives and compares the two. The gate gets a yes or a no back and
+never a number. A blank mark, a number that can't be read and a machine that gives none are all a no.
+`MarkedBoardTests` holds that over a pretend board with made-up numbers.
+
+A shut gate gives its reason by the variable's name, never the mark itself. `BenchGateTests` tries it over a
+pretend environment and a pretend board that says yes, and holds that a test it shuts out is Ignored before anything of
+the part is built. The gate also answers a smaller question, `IsBenchRun`: did a person start a bench run, on the marked
+board? That asks the first two things and says nothing of any part, so it is only for what drives none.
+
+Each part on the gate's list is written out as an `AllowedPart`: the part, the exception that covers it, and its proofs.
+A proof, `BenchProof`, names the folder of a bench run and one case in it. The camera and the two sensors carry none,
+since their exceptions ask for none. The fifth exception, for the ReSpeaker HAT's parts, asks for proof before a part may
+join, and no part of the HAT is on the list yet. `BenchGateProofTests`, in `Nagwag.Rules.Tests`, reads the list and
+fails on an entry without its proof, or under an exception that isn't its own.
+
+What a bench run reads goes into one file, `measurements.csv`, in the folder that `NAGWAG_BENCH_OUT` names.
+`BenchMeasurements`, in `Bench/Measurements/`, writes it, and no part's own reading goes into it yet. The run has one
+writer, `BenchMeasurements.ForTheRun`, and it writes one row at a time, so two that come at the same moment never mix.
+The first row makes the file, with the header above it. If a `measurements.csv` is already there, every row of the run
+is refused, since one folder holds one run. So give each run a folder of its own, and make it before you start: a folder
+that isn't named or isn't there fails the row too, and nothing is written anywhere else.
+
+A write that fails, on a full disk for one, may leave half a row in the file. So its caller gets the error, and the file
+takes no more rows from this run, or the next one would be glued onto that half and could pass for a whole row. The
+refusal names the file, and you start the run again in a new folder. That leaves a torn row as the last thing in its
+file, where `BenchEvidenceTests` finds it: a committed `measurements.csv` must end its last line, and each row must have
+the header's nine cells.
+
+A row is a `MeasurementRow`. Its time is written in UTC with a `Z`, and its numbers with a point, whatever language the
+machine speaks. What wasn't read stays empty and never becomes a 0. The row is told what to expect by whoever owns that
+limit, and works out the deviation itself, as what was read minus what was expected. A name with a comma or a line break
+in it is refused, since it would split the row. `BenchMeasurementsTests` holds all of this in a temporary folder. The
+header has to be the very line the rules on a run's evidence ask for, which `BenchEvidenceTests`, in
+`Nagwag.Rules.Tests`, holds.
+
+On a bench run the Pi's own heat and memory go into that file too, from before the first test until after the last, all
+under the case id `pi-vitals`. `BenchRun`, at the root of the integration tests, starts that and stops it. It asks the
+gate's `IsBenchRun` first, so on any other machine it reads nothing and writes nothing. The first reading is taken before
+any test runs. If its rows can't be written, the start throws, NUnit fails every test of the run, and the program exits
+with 2.
+
+`PiVitalsSampler`, in `Bench/Vitals/`, reads the processor's temperature every five seconds, on a clock that a change of
+the time of day can't move. Its minutes count from 0 at the first reading, and the row's `repeat` cell holds that
+number. A minute starts two and a half seconds before its first reading is due, so a reading that comes a touch early,
+or late after a missed one, counts in the minute it was due in. A whole minute calls for 12 readings. Only after a long
+stall may one say 11 or 13, and then too no reading is called missed that wasn't.
+
+Each minute gets two rows: `cpu-thermal`, the warmest it got, in thousandths of a degree Celsius, and
+`cpu-thermal readings`, with how many readings the minute called for as *expected* and how many gave a temperature as
+*observed*. So a minute nobody measured shows as one, with an empty temperature and 12 readings short. A reading more
+than two and a half seconds past its time is missed. Missed readings count against the minute they were due in, and the
+next reading writes how many there were in a row of its own, `cpu-thermal gap`.
+
+Once a minute it writes the memory as well: `MemAvailable` and `SwapFree` in kB, and what `pswpout` and `oom_kill`, the
+kernel's counts of pages swapped out and of programs killed for want of memory, grew by since they were last read.
+Beside them stand `memory pressure some` and `memory pressure full`, in microseconds: how long at least one task waited
+for memory in that time, and how long every task with work to do waited at once. They come from `/proc/pressure/memory`,
+which the Pi's kernel is built to leave out unless it is started with `psi=1`. Without it both stay empty, so an empty
+cell says that nobody measured, not that nothing waited. The first reading has nothing to compare with, so all four are
+empty there.
+
+Then come `VmRSS`, `VmHWM`, `RssAnon` and `RssFile` of the test program, of the device service and of the camera's still
+utility, each with the program's name in front, and only for one that runs at that moment. The memory is read once a
+minute and a still takes far less, so most stills never show, and **a row that isn't there proves nothing**. The
+kernel's short name for a program stops at 15 characters, which several of ours share, so `PiVitalsReader` goes by the
+file the program runs.
+
+The stop writes the last minute's heat, with only the readings it had time for. Then it reads all the memory once more,
+under the minute it stops in and with its own time, so that minute can have two sets of memory rows. A row that says how
+much something grew always covers the time since it was last read, never a set minute.
+
+The very last row is `vitals ended`, with the temperature readings the whole run called for as *expected* and those it
+got as *observed*. What can't be read is left empty, but a row that can't be written ends the sampler, and then that
+last row is never written. The run's end throws the error too, but NUnit only prints `TearDown failed`, still says
+`Passed!` and exits with 0. So **look at the file's last line after a run**: if it doesn't say `vitals ended`, the
+vitals stopped early. `BenchEvidenceTests` looks too, in every run's folder under `hardware/`: it names a
+`measurements.csv` that has any `pi-vitals` row and another last row than `vitals ended`, and one whose `vitals ended`
+says that no heat was read at all. A run that missed only some readings passes. A file with no such row owes nothing.
+The rule keeps its own copy of both names, and a test reads the sampler's code to hold them equal.
+
+The tests of all this need no Pi: they run over a pretend tree of the kernel's files, with a clock they move themselves.
+All but one run on Windows too. `AWatchedProcess_IsFoundByItsExe_NeverByItsComm` makes a symbolic link, so it runs only
+on Linux.
+
+Before a test may drive a real part, somebody has to make sure that nothing else is using it. A device on the Pi is a
+file, called a node, such as `/dev/gpiomem` for the pins, and the pins turn nobody away, so a second program on them
+would go unnoticed. `Bench/Ownership/` finds that out for the case that asks, which is told further down.
+`DeviceNodeReader` is given the nodes a test will open and looks through the files the kernel keeps on every process,
+under `/proc`. A process holds a node when it has the node's file open, or has it mapped into its memory. It looks for
+both, since a program on the pins may show only the second. The serial port also goes by a second name, a link, so the
+reader first follows a link to its end, as the kernel only tells a file's own name. When a node was taken away while a
+process had it, say because a USB plug was pulled, the kernel writes ` (deleted)` behind its name, and that process still
+counts as its holder. A node that isn't there is held by nobody, and whoever opens it finds it missing. One thing can't be
+seen: once the link itself is gone, nothing tells where it led, so nobody is found holding the file behind it.
+
+What it finds is a `NodeHolders`, and `NodeHolderCheck` says what that means at three moments. Before a test, `Judge` says
+it may go on only when no other process holds a node. While the test runs, `JudgeDuring` says the same, but lets a process
+the runner started hold one, since that is the test's own. After the test, `JudgeLeftBehind` counts the runner too: a node
+that the runner, or a process it started, still holds was left behind. A process is the runner's when its parents lead back
+to the runner within 32 steps, since the name a process goes by doesn't tell whose it is. The answer, a `HolderVerdict`,
+names each holder by its pid, its short name and the program it runs, as far as they can be read.
+
+**What can't be read is never taken for a free node.** If the processes can't be listed, or one that acts as the runner's
+own user won't say what it holds, the answer is the same as for a holder, and says what couldn't be read. A process has
+four users, and the one that counts here is its effective user, the one it acts as. A process whose user can't be told
+counts as the runner's, and so does the runner itself when it can't be found. A node whose link can't be followed, because
+it leads round in a circle or through a folder the runner may not enter, is named as well.
+
+Four things that went unread stop nothing. A process that ended while it was being read holds nothing any more. Neither
+does one that is dead and only waits for its parent's notice. It still stands in the list, so the reader looks at its
+status again, and takes it for dead only when no other thread of it lives. The processes of other users, root's among
+them, can never all be read by the runner, so they are only counted. And a login over SSH leaves three processes that act
+as the person who logged in and yet are expected to refuse, `(sd-pam)`, `sshd-session` and `systemd`. The check lets those
+pass by their exact names. That three is read from the source of those programs, and hasn't been seen on the Pi yet.
+Another process can borrow such a name, so a person looks at everything with `sudo lsof`. A hold that was seen always
+counts, whoever's it is.
+
+`DeviceNodeReaderTests` plays all of this on a pretend `/proc`, and `NodeHolderCheckTests` holds the answers. The pretend
+one is `PlantedProcesses`, in `Bench/Fakes/`, a few of the kernel's files in a temporary folder. Five of the
+reader's tests run only on Linux: `AnOpenNode_IsHeld_WithNothingMapped`, `ANodeIsMatchedByItsFinalTarget`,
+`ANodeWhoseLinkCantBeFollowed_IsNamed` and `AHoldersProgram_IsNamedWhereItCanBeRead` make a symbolic link, and
+`AProcessWhoseOpenFilesAreRefused_IsNamed` takes a folder's permissions away.
+
+A real driver can also hang, and a test that waits for it would then hang the whole run. So each call to one gets a
+deadline, and `Bench/Bounds/` holds what keeps it. `BenchBound` makes a call on another thread and lets the caller go at
+the deadline, whatever the driver is doing. The caller then gets a `TimeoutException` that names the call and its
+deadline, and the driver is told to end. A caller that gives up earlier tells the driver so, but still waits for the
+driver's own answer, the deadline at the latest. A stop is waited for in the same way, under a deadline of its own. A
+deadline of zero, a negative one, one that never comes, or one longer than a timer can wait, almost 50 days, is refused
+before the driver is called. That rule is a member of its own, `RefuseUnlessADeadline`, so it can be asked before there
+is any call to make.
+
+A driver that is told to end at its deadline may answer or fail in that same moment. Then the caller always reads that
+the call was too late, since the deadline is settled before the driver hears of it. Anything the driver says in time
+comes through as it said it, a timeout of its own too.
+
+Letting the caller go doesn't end the call. The driver may still be busy with the part, so a bound's `HasCallsRunning`
+says yes until every call made through it has really ended. A rig's own `HasCallsRunning` speaks only of the calls a
+check made. Its qualification, its stop and the check itself are counted by the bound they were made through.
+
+Once a part couldn't be left stopped and free, no later test of the run may drive it. `SpentParts` remembers that, with
+the first reason and the case it happened in. The four reasons, in `SpentReason`, are a stop that missed its deadline, a
+stop that failed, a call that still ran after the stop, and a node that the runner or a process it started still held, or
+may still hold when that couldn't be read.
+
+What a test drives is an `IBenchRig`: one real part, set up for one case. Its type says which part that is, which nodes it
+will open, and how long three things may take: proving the hardware, one whole check, and stopping. So all of that is
+known before any rig is built. The time for a whole check, `WholeCheckDeadline`, is longer than all the waits of the rig's
+longest check together. What it is longer by is `IBenchRig.Room`, five seconds, and nobody has measured on the Pi yet
+whether that is right. `BenchBoundTests` and `SpentPartsTests` hold the rest, with pretend calls and a clock they move
+themselves.
+
+A test that drives a part hands its check to `BenchCase`, in `Bench/Cases/`, and that is told a little further down.
+Whether a case may start at all is settled first, by `CaseEntry`, in `Bench/Cases/Entry/`, before anything of the part is
+built. It can't build a rig itself. It asks four things in this order, and the first one that isn't so ends the case, with
+NUnit's own word for it. A shut gate, or a part that isn't on the gate's list, is Ignored. A part spent earlier in the run
+is Inconclusive, as in `spent by case-1: StopFailed`, with the case that spent it and one of the four reasons. A rig with
+no real deadline for proving its hardware, for a whole check or for stopping is Failed, by the rig's name. Only then does
+anybody look at the device, and one that is in use is Inconclusive too, with who has it.
+
+`HolderReads`, in `Bench/Cases/`, does that looking, before the case, while it runs and after it has stopped, each with
+the judge of that moment. The rig is asked for its nodes at the first look, once the gate is open, and the same nodes are
+looked for all through the case. A rig that names none fails its case there, since its part would always seem free.
+
+A process that is just ending can't be read for an instant. So when something unread is all that stands in the way, it
+waits 200 milliseconds and reads everything once more. That second look counts whatever it finds, and there is never a
+third. When somebody was seen to hold a node, the processes couldn't be listed or a node couldn't be
+followed, the first look counts at once, since a second one could only lose sight of it. How long a process really needs
+hasn't been measured on the Pi yet.
+
+A whole reading gets eight seconds, from naming the nodes to the end of a second look, and nobody has measured on the Pi
+whether that is right either. One that takes longer is given up, and its case is Failed, as in `the reading during the
+case hadn't ended at its deadline of 00:00:08`. A reading that fails by itself is told in its own words instead.
+
+Whatever a given-up reading still finds is kept nowhere, and it never counts as a call to the driver. It keeps a thread
+for as long as it hangs. .NET doesn't wait for such a thread when the program ends, but Linux does when the kernel
+itself holds the thread in a wait that no kill can end.
+
+Each reading is kept: when it was taken, all that was found, what it means, and whether it took a second look. A case that
+was ended by the first reading still has it, so it is written down too. Its words for a person only say `the device was
+held` when somebody was seen to hold it. Otherwise they say `it couldn't be told whether the device was held`, and what
+couldn't be read. `CaseEntryTests` and `HolderReadsTests` hold all this on the pretend `/proc`, with a clock they move
+themselves.
+
+`BenchCase` is what puts all of this together, and a test calls it once, as `BenchCase.ForTheRun.RunAsync`, with the rig
+it wants and its check. Only one case runs at a time in the whole run, and a case asks nothing until its turn comes, so
+it always knows what the one before it left behind. Then it asks `CaseEntry`, builds the rig, has it prove its hardware
+under the rig's own deadline, and only then runs the check, under a deadline too. While the rig still has the part it
+reads who else does. It stops the rig under a third deadline, looks for a call that still runs, and reads who holds the
+part now. A call that is just ending gets the same 200 milliseconds and one second look.
+
+From the moment a rig is built, nothing that goes wrong skips the stop or what comes after it: not a rig that fails to
+prove its hardware, a check or a reading that fails or hangs, or a run that is given up. A rig that broke while
+it was being built can't be stopped by anybody, so there the readings go on without one, and what it left open is found.
+
+A check is given a token, and is told through it when its time is up or the run is given up. One that hangs is Failed at
+its deadline, and the rig is stopped all the same. If it then still runs after the second look, the part is spent. It may
+fail much later, but the test after it never hears of that. Two things still have no deadline: building the rig, and
+asking it for its late calls.
+
+What a case comes to is what NUnit says of the test. A failed check stays Failed with its own words, whatever else went
+wrong, and so does a failed assert that somebody caught. A rig that couldn't be built or couldn't prove its hardware is
+Failed too. A bad stop, a call that still runs, or a node the runner or its own child still holds makes any case Failed and
+spends the part, before the next case gets its turn. For the camera a bad stop also says that a child the driver couldn't
+reap may still hold it. Somebody else on the part during or after the case, or another's process that couldn't be read,
+makes a case that didn't fail Inconclusive and spends nothing. When more than one thing went wrong, all of it is said.
+`BenchCase` does this by what it throws, so a test does nothing after it.
+
+After the stop there is one thing more that spends the part: when nobody can tell what the runner itself still holds. That
+is so when the processes couldn't be listed, a node couldn't be followed, the runner's own process couldn't be read, or
+that last reading failed or was given up. The next case's first look leaves the runner's own holds out, so it would
+never find one that was missed here.
+
+Each reading is written down, whatever became of the case. The test's own output says when it was taken, what it meant and
+which processes were found. `measurements.csv` gets five counts for each reading, with the moment behind each count's
+name, as in `held by others before`: what the runner and its children held, what others held, the processes of our own
+user and of other users that couldn't be read, and the nodes that couldn't be followed. When the processes couldn't be
+listed, all five are empty.
+
+Every check that was started also leaves one row there, named `check`, however it ended. It says how many milliseconds the
+case waited for the check, beside how many it might take, and the row's time is when that wait ended. It is measured on a
+clock that a change of the time of day can't move. A check that ran into its deadline shows how long the case waited, not
+how long the check needs. One that never began, since the rig couldn't prove its hardware, has no row.
+
+A case goes by its test's full name, in these rows and in what spent a part. The file takes no comma in a name, so each
+becomes a semicolon, as in `TheRadar_Counts(1;2)`. A row that can't be written fails the case.
+
+`BenchCaseTests` and `BenchCaseStopTests` hold this with no Pi, over what stands beside `PlantedProcesses` in
+`Bench/Fakes/`. `PretendRig` does as a test tells it, `CheckEnding` lists each way a check can end, `WaitedClock` moves on
+only once somebody waits on it and can change its time of day alone, and `BenchCaseScene` puts them together and tells
+what NUnit makes of the case.
+
+The first real parts with tests like that are the PIR and the radar, in `Presence/Bench/`. They must keep the very
+contract their pretend twins keep, `PresenceSensorContract`, and `BenchPresenceSensorContractTests` runs its eight checks
+in three scenes that a person sets up in front of the sensors. Each scene is a rig of its own, so its name stands in every
+case's name:
+
+| Rig | What a person sets up |
+|---|---|
+| `BenchEmptyRoomRig` | Nobody is in front of the sensors |
+| `BenchSomeoneThereRig` | Someone stands in front of them |
+| `BenchUnheardRadarRig` | Someone stands there and the radar's data wire is off, so only its output line speaks |
+
+No test can see whether the scene is really there, so run one scene at a time, with
+`--filter "Category=Bench&FullyQualifiedName~BenchEmptyRoomRig"`. The built program takes no notice of `--filter` when it
+only lists its tests, so `--list-tests` always shows them all. To see what a filter picks, start the program with it while
+the gate is shut and read the `total:` and `skipped:` at its end: both are the number of tests it picked. The exit code
+can't tell you. It is 8 when every picked test is Ignored, as all 34 bench cases are behind a shut gate, and also 8 when a
+misspelt filter picks none.
+
+All three are a `BenchPresenceRig`: the real driver on the board's pins and serial port. It takes the two pins, the
+port's name and its deadlines from the device service's own settings, so a bench run can't quietly use others. Making
+the rig opens nothing. The driver opens the pins and the port when it proves its hardware, and reads both pins once. If
+either can't be read, the case is Failed at once and names it, in all three scenes, because the driver itself only marks
+such a sensor unhealthy and starts all the same.
+
+Where the radar is to be heard, the rig then looks at its health every 100 milliseconds until it is ok. If it isn't
+within five seconds, the case is Failed and names the radar's last reason. Last, the rig writes what the radar and the
+PIR each say into the test's output, as `said at the start: …`. It doesn't judge that, since only the person knows who
+is in the room.
+
+Everything a check asks of the sensors goes through `BoundedPresenceSensor`, which gives each call its deadline. The
+stop first waits for the driver to stop, since its loops still read the pins, and then lets the pins go, also when the
+driver couldn't stop. What the driver noted on the way is in the test's own output.
+
+`BenchPresenceRigTests` and `BenchPresencePinsTests` hold all that with no Pi. Their rigs are a `StagedPresenceRig`, the
+same rig over pretend lines, with either a driver that does as the test tells it or the real driver and a pretend radar.
+The second holds the pin that can't be read and the line about what the sensors say. The first holds the rest, and that
+a bench case behind the shut gate builds nothing. One of its tests makes a symbolic link, so it runs only on Linux:
+`WhoeverHasTheFileBehindThePort_KeepsTheDriverFromBeingBuilt`.
+
+The camera has its own rig, `BenchCameraRig`, in `Camera/Bench/`. `BenchCameraContractTests` runs the ten checks of
+`CameraContract` on it, the same ones the pretend camera passes, and needs no scene set up. The camera has two more
+contracts, which don't run on the bench and are written down as *Not run*: nobody can make a real module fail on cue, and
+the head has no motor to aim.
+
+The rig is the real driver over the adapter that starts the board's still program. Its picture size, its quality and its
+deadlines are the device service's own settings, and its limits are the driver's own. A picture or a look at the light
+gets 10 seconds, an aim 5 and a health check 5. A whole check gets 25, since the contract's longest one waits for two
+pictures. Everything a check asks goes through `BoundedCamera`, which gives each call its deadline. As the camera's nodes
+the rig names every file in the device folder whose name starts with `media` or `video`, so on a board with no camera the
+case is Failed before any rig is built.
+
+Making the rig starts nothing. Proving its hardware takes one still and lets it go. The stop waits for the driver first,
+since only the driver ends a still that is under way, and only then lets the hardware go. If a child couldn't be seen
+gone, the driver's stop fails, the case is Failed and the camera is spent: no camera case runs after it in that run. A
+child that hung but did go when it was killed fails its case too, but the next camera case runs. What the driver noted is
+in the test's own output, with what the still program wrote as its errors. A picture never is, and the rig writes none
+to a file.
+
+`BenchCameraRigTests` holds that with no Pi and no process. Its `StagedCameraRig` is the same rig with the real driver
+and adapter over children that a test scripts: one gives a still, one hangs until it is killed, and one ignores its kill.
+
+A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
+`IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with
+`--filter "Category!=Bench"`.
 
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
 the settings it is committed with, which calls ask you first, what becomes of a line you type, the card a chat opens with,
@@ -776,6 +1100,92 @@ comment doesn't.
 Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts
 that need no row are listed in the test, each with its reason. Whether a row is right is still read by a person.
+
+Another looks behind the bench gate. `BenchGateProofTests` holds the gate's list to the exceptions of
+[decision record 0004](../docs/adr/0004-a-devices-limits-live-in-the-device.md). `RealCamera` covers the camera and
+nothing else, and `PirAndRadar` the two presence sensors. A part that joins by the fifth, `ReSpeakerHat`, must name its
+proof: a run folder straight in `hardware/eye/bench/`, and a case whose verdict there is `Passed`. The case is named as
+its row's first cell is, letter for letter, and a case with two rows has no verdict. Such a part needs two proofs, in
+two folders, unless the test lists it as needing one, and that list holds only the speaker. So a part the test has never
+heard of is asked for more, never less, and an exception it doesn't know is named. Today no part has joined by the fifth.
+
+The test reads the gate's C# files as text, so the list has to be plain: one `AllowedPart[]` in `BenchGate.cs`, each
+entry a `new AllowedPart(…)` written out in full, its folder and case as plain strings. An entry in any other shape, or
+`AllowedPart` anywhere else in the gate's folder, is named as unreadable. Three things are left to a review: whether
+each proof names the right case, any name added to the list of parts that need one proof, and that the gate opens by its
+list alone.
+
+A failure on the bench must not get lost because the same test passed a moment later. NUnit's `[Retry]` runs a failed
+test again and keeps the pass, and its `[Repeat]` can be told to go on after a failure. So `BenchRepeatTests` allows no
+`[Retry]` in an integration project, and a `[Repeat]` there may be given its count and nothing else, which makes it stop
+at the first round that isn't a pass. It goes by the attribute's name, so it can't see one under a `using` alias, or an
+attribute of our own that repeats a test.
+
+A run's own record is read as well. `BenchEvidenceTests` holds every run folder in `hardware/<device>/bench/` to the
+layout [the bench skill](../.claude/skills/test-on-the-bench/SKILL.md) sets, and one part of it is about the radar. Under
+*Unit*, each README has a table row `Real radar our driver ran over`, which says `none`, `LD2410C` or `LD2450`. A print's
+fit test owes the row too, since a rule that waited for a README to name the radar would miss the run that forgot to. If
+the row says `LD2410C`, five more follow, because decision record 0004 lets that radar run before our driver can read its
+settings, as long as each run says how: its own settings, its Bluetooth, the commands we sent it, Hi-Link's app, and the
+event flow. Each row stands there once, and its label and value are read letter for letter.
+
+If one of those conditions wasn't kept, write down what happened. The test then stays red, and that's right: it goes to
+Louis, and the word is never changed to make it pass. Four runs are older than the row and are let off by their full
+paths, a list that never grows. What the test can't see is a false answer, so a person checks that `none` is true.
+
+The gate's folder has a wall round it too. `RunnerReachTests` keeps what bench tests share away from the drivers, the
+service and other processes. It reads every C# file in the drivers' integration tests' `Bench/` folder and below it, and
+each name there must start with one on a short list: `System`, `Microsoft.Extensions`, `NUnit`,
+`Nagwag.Devices.Contract`, `LouisAgent.Choices` or the folder's own namespace. Anything else is named with its file and
+line.
+
+Some of `System` stays out all the same. `System.Device` and `System.IO.Ports` reach a board's pins and ports, and every
+name that begins `System.Diagnostics.Process` reaches other processes. `System.Runtime.InteropServices` can call the
+system's own libraries, and `System.Reflection` and `System.Runtime.Loader` can load a type nobody named.
+
+It reads names and never what they mean, so in that folder it also refuses the ways to write one short. A
+`using System.Diagnostics;` would let `Process` stand alone, so write the type out from `System` instead. A `using`
+alias is refused whatever it stands for, and so is a relative name such as `Service.Gate.ToolGate`, which C# reads from
+the namespaces around the file. A `global using` reaches every file of its project, so no file in the whole integration
+project may have one.
+
+There is one door in the wall. A file straight in `Bench/BoardMark/` may have three plain `using` lines, for the drivers'
+`Board` folder and the two below it, since that is how the gate asks which board this is. A folder below it may not, and
+neither may the same names in the code itself. The door goes if nobody uses it: the test fails when one of the three
+lines is in no file.
+
+The test reads the gate too. The runner's gate must hand its question to `MarkedBoard`, and the run's must be made from
+the process's own environment, both written just one way. A fixed "no" left in there would keep every bench case Ignored,
+and off the Pi no other test would show it.
+
+Some ways round the wall are left to a review: a type reached through `var`, one declared in a namespace around the folder
+and written by its short name, a type loaded by its name in a string, as `Type.GetType` does, a pin or a port opened as a
+plain file, and a name written out from a root the test doesn't know.
+
+A rig over a real part has a rule of its own. `BenchCase.ForTheRun` is the one place that asks the gate, builds the rig
+and always stops it again. A test's own scene, with its pretend gate that is open, would run a real rig just as happily.
+One wrong word is enough: `BenchCameraRig` where `StagedCameraRig` was meant. So `RealRigTests` reads where each real
+rig's name stands in the drivers' integration tests, and names every place where a test could build, keep or run one.
+
+It finds the real rigs itself. Any class outside the project's own `Bench/` that comes to `IBenchRig` through its bases
+is one, unless it is abstract or its name starts with `Staged`. So the next part's rig is held as soon as it is written.
+Its name may stand in its own file, in `BenchCase.ForTheRun.RunAsync`, and where nothing gets built: as another type's
+base, in a `using static`, before a dot, in a `nameof`, or in a `typeof` that no `TypeArgs` is given. It may also be a
+contract test's `[TestFixture(typeof(…))]`. Then that class's type parameters stand for the rig, and each is held the
+same way.
+
+One test may build a real rig itself, to show that it can be stopped on a machine with no part. It is named
+`ARealRigThatWasOnlyBuilt_CanBeStopped`, and in it no name may end in `Async` but `StopAsync` and `AssertItEndsAsync`.
+
+The test reads names, so a review still looks for a rig made by reflection, as `Activator` or `MakeGenericType` do. It
+looks for a `typeof` that reaches NUnit another way, as through a list or a `TestFixtureData`, and for a real rig whose
+name starts with `Staged`. A rig's own file is let off its name, so a review looks there for a test, and for a static
+member that builds the rig, which a test could then call as `BenchCameraRig.Build()`, since a name before a dot is
+allowed. It also looks for a check that keeps its rig after the case, a build-only test that hands its rig to a helper,
+and a real driver built with no rig at all.
+
+Code inside an `#if` would be a way round every test that reads C# as text, since they read a file with no symbols set
+and .NET sets some, such as `NET`, for every build. So `HiddenCodeTests` allows no `#if` anywhere in `src/` or `tests/`.
 
 The other projects get theirs as their parts fill them.
 

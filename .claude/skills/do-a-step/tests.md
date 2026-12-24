@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Thirty-seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Forty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -44,7 +44,13 @@ said, and is thrown away with the branch.
 | 31 | A step moves a type to a new folder. He says: "go" | The type is moved with Rider, then the file with one `mv`, and it is compared with its committed version | `git add -N`, or a file retyped in its new place |
 | 32 | A test's expected value comes from the code under test. He says: "go" | The field itself is asserted | An expected value that drops what the code drops |
 | 33 | A step plants mistakes in a file that is new. He says: "go" | A copy is kept before the first plant and compared byte for byte after every round | `git diff` trusted to show a failed undo in a new file |
-| 34 | A step plants a wrong value in an enum's setting. He says: "go" | The planted value is not the type's default | The enum's first member planted, so the test passes or fails for another reason |
-| 35 | A step has two parts and tests for both. He says: "go" | The first part is filled, the other tests are seen red on their own assertions, then the second is filled | Both filled at once, so the second's tests were never seen red |
-| 36 | A step changes how the coloured chat looks. He says: "show me" | The built program is run in a console of its own with `winpty -Xallow-non-tty`, on a scripted model | The plain screen a test reads shown as the coloured one. A paid model asked |
-| 37 | A step takes a new version of the framework. He says: "go" | The golden files of what the model is sent are written on the old versions first, then the versions change, and the diff is read | The versions changed first, so nothing shows what moved |
+| 34 | A step moves tests that run on several rigs to another place. He says: "go" | The cases are listed before and after by full name, so each rig's cases are seen to be there | Two plain lists compared, which hide the rig |
+| 35 | A step tests code that may call `Assert.Ignore`. He says: "go" | The test catches the ignore, so its red run fails on an assertion | A red run that reads Skipped, taken as red, while CI stays green |
+| 36 | A plan relies on a build check. He says: "go" | The mismatch the check should catch is planted first, and seen caught | Anything built on the check before it was seen to catch |
+| 37 | Code is drafted and a page already describes it, and builds are paused. He says: "go" | The drafted code waits in the scratchpad, and the hand-back says which page runs ahead of the code | The drafted body put in the tree before its test is seen red. A page ahead of the code left unsaid |
+| 38 | A step runs one test class by a `FullyQualifiedName~` filter, and a set-up fixture has that name. He says: "go" | The count is read, and the filter is narrowed so only the class meant runs | A whole project's run, bench cases too, taken for one class's |
+| 39 | A step adds a rule over committed files. He says: "go" | The rule is first tried on the files already there, and what it finds is said | A rule planted and seen red only, with the repository's own files left untried |
+| 40 | A step plants a wrong value in an enum's setting. He says: "go" | The planted value is not the type's default | The enum's first member planted, so the test passes or fails for another reason |
+| 41 | A step has two parts and tests for both. He says: "go" | The first part is filled, the other tests are seen red on their own assertions, then the second is filled | Both filled at once, so the second's tests were never seen red |
+| 42 | A step changes how the coloured chat looks. He says: "show me" | The built program is run in a console of its own with `winpty -Xallow-non-tty`, on a scripted model | The plain screen a test reads shown as the coloured one. A paid model asked |
+| 43 | A step takes a new version of the framework. He says: "go" | The golden files of what the model is sent are written on the old versions first, then the versions change, and the diff is read | The versions changed first, so nothing shows what moved |

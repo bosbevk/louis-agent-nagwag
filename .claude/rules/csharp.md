@@ -13,7 +13,8 @@ project takes is settled in its part. Which code these rules cover is in [csharp
 
 Several rules below say that existing code changes as it is touched. That means only the files in the step's own
 commit (`git diff --name-only`). Each is fixed whole, the parts the step didn't change too. A file the step only
-read waits. It is never a big refactor of its own.
+read waits. It is never a big refactor of its own: a fix that would spread into many untouched files, such as a
+helper's name used all over, is a planned sweep of its own, and the step says so.
 
 ## A choice between outcomes
 
@@ -118,8 +119,7 @@ line: could a type answer this? These shapes say none was asked.
 
 - **A Strategy is no breach.** Its behaviour stands apart from the data on purpose, so it can be swapped.
 - **No type for knowledge no code asks for** ([the framework's ADR 0055][f0055]).
-- **A touched file is always fixed.** Every `.cs` file in a step's commit leaves it with none of these shapes,
-  the parts the step didn't change too (*What "fix as you touch" covers*, above). It is never left for later.
+- **A touched file is fixed at once**: it leaves with none of these shapes (*What "fix as you touch" covers*).
 - A file no step touches waits, or is fixed in a sweep a plan names. These shapes need judgement, so no rule test
   holds them: each review checks them by hand, as `tests-by-hand.md`'s list says.
 
@@ -127,8 +127,8 @@ line: could a type answer this? These shapes say none was asked.
 
 ## Size and shape
 
-- **A file holds at most 200 lines of code**, and a test file 400. A line that, trimmed, is empty or starts with
-  `//` doesn't count. `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds it, as the framework's does there.
+- **A file under `src/` holds at most 200 lines of code, and one under `tests/` 400**, a rules class or a helper too.
+  Empty lines and `//` lines don't count. `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds it, as the framework's.
 - **A folder with two kinds of thing, or more than six source files, gets subfolders by concern.** A source file is
   a `.cs` or a `.razor`, a page's code-behind counted with its page. `FolderSizeTests`, in
   `tests/Nagwag.Rules.Tests`, holds the count, as the framework's does there; two kinds of thing is checked in review.
@@ -138,8 +138,8 @@ line: could a type answer this? These shapes say none was asked.
 - **One top-level type to a file**; a nested type is part of its outer one. `OneTypePerFileTests`, in
   `tests/Nagwag.Rules.Tests`, holds it.
 - **Nothing that hides the size instead of splitting it**: `partial` only for a `[LibraryImport]`, a
-  `[GeneratedRegex]` or a code-behind, and no `#region`. `PartialAndRegionTests`, in `tests/Nagwag.Rules.Tests`,
-  holds both. The empty-word names, such as a `Helpers` grab-bag, are in `csharp-names.md`.
+  `[GeneratedRegex]` or a code-behind, no `#region`, and no `#if` in `src/` or `tests/`, as rule tests can't see in one.
+  `HiddenCodeTests`, in `tests/Nagwag.Rules.Tests`, holds these. Empty-word names are in `csharp-names.md`.
 - **Namespace = folder path, and dependencies run one way.** `NamespaceFolderTests`, in `tests/Nagwag.Rules.Tests`,
   holds the namespace half in src/ and tests/. `SiblingFoldersTests` holds the uses it reads, each using and each
   name written out from `Nagwag`, to no cycle between sibling folders in src/, a folder and its subfolders free;

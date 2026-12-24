@@ -2071,6 +2071,12 @@ still stops while a read hangs deaf to its token or blocks its thread. `Presence
 `HealthOptionsValidatorTests` hold each deadline's range, its ends passing and a wait just outside refused, naming the
 setting.
 
+`PresenceWaitsTests`, in `Presence/`, holds the two defaults to the presence sensor's own contract. That contract,
+`PresenceSensorContract` in `tests/Nagwag.Devices.Contract.Testing`, gives any presence sensor one second to answer a
+read and five to answer a health check. By default the service waits exactly that long, and the test fails if either
+default ever becomes shorter, since a good sensor would then be marked down only for being slow. It reads the defaults
+alone, so a wait someone sets shorter in the settings isn't caught.
+
 In `OngoingWorkTests`, a head whose turns throw a fault for the radar fails the
 sweep four times and has it held, as the head's turn failing, with no part marked down. In `SamplingFailureTests`, a
 presence driver's fault for the speaker is a failed sample: no part goes down, three in a row report sampling failing
