@@ -715,8 +715,9 @@ has come back, and a stop that calls off a still and waits for its child to be g
 deadline is held as a failure too, unless one is held already. A picture reaches the port with the very request its
 caller gave, while the start's check, a trial and a scene read always ask for the usual one. Under
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
-child at a time, bounded in time and size, and a picture judged whole or not. A picture with a focus of its own is refused
-there, starting nothing and leaving the module well. `ChildReaperTests` holds that a child whose kill or whose wait throws
+child at a time, bounded in time and size, and a picture judged whole or not. They hold what each picture asks the utility
+for, that a search for focus has a longer time of its own, that a distance past the lens's reach starts nothing, and that
+the next usual picture is asked for as always, however one with its own focus ended. `ChildReaperTests` holds that a child whose kill or whose wait throws
 is kept until it is seen gone, and that one left after the reaper was let go is let go at once.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the

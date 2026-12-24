@@ -2,8 +2,9 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// The working numbers of one still: its size and quality, the most it may weigh, how long a capture may take warm
-/// and cold, how long the light settles first, and where the lens is held. Each may be tuned only inside the camera's
-/// <see cref="RpicamLimits"/>, and every value is provisional until the bench measures it.
+/// and cold, how long the light settles first, where the lens is held, and the two times of a still that looks for
+/// focus. Each may be tuned only inside the camera's <see cref="RpicamLimits"/>, and every value is provisional until
+/// the bench measures it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed record StillSettings
@@ -35,4 +36,13 @@ public sealed record StillSettings
 
     /// <summary>Where the lens is held, in dioptres; none holds it at the lens's own hyperfocal position.</summary>
     public double? LensDioptres { get; init; }
+
+    /// <summary>
+    /// How long the camera may look for focus before a still that asks for it, in whole milliseconds. The still is
+    /// taken when it ends, found or not.
+    /// </summary>
+    public TimeSpan FocusSettle { get; init; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>How long a capture that looks for focus may take, in place of the warm or the cold time.</summary>
+    public TimeSpan FocusTimeout { get; init; } = TimeSpan.FromSeconds(7);
 }

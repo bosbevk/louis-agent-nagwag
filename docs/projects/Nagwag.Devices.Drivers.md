@@ -829,15 +829,28 @@ camera. It answers at once and starts nothing, so a health check may ask it each
 `RpicamCameraHardware`, in `Camera/Hardware/Rpicam/`, is the one adapter. For each still it starts one child, the
 utility at its fixed path on the board, `/usr/bin/rpicam-still`. The path is never a setting, since a setting could
 name any program, and the arguments go to the child one by one as data and never through a shell. They ask for no
-preview, the still's size and quality, a settle time or, with none, the first frame, the lens held at a position, by
-default its own hyperfocal one, and the still on standard output, with its metadata after it on the same output as
-text, one name and value a line (`--metadata - --metadata-format txt`). No autofocus cycle is ever asked for.
+preview, the still's size and quality, what the lens does, and the still on standard output, with its metadata after it
+on the same output as text, one name and value a line (`--metadata - --metadata-format txt`).
 
-Those arguments always hold the lens, so the adapter takes only a picture whose focus is held. One that asks the camera to
-look for focus, or to send the lens to a distance, is refused with a `NotSupportedException` before any child starts. It
-is never quietly taken as a usual picture. The module is well all the same: the driver hands the refusal to its caller,
-notes nothing and marks nothing down. The adapter reads nothing of the lens from the metadata either, so each reading is
-`NotSaid`.
+What the lens does depends on the picture, and `StillArguments`, in `Camera/Hardware/Rpicam/Arguments/`, turns the
+picture's request into words the utility knows. A usual picture settles for a moment, or with no settle takes the first
+frame, and holds the lens at a position, by default its own hyperfocal one. A picture sent to a distance is the same but
+for one thing: it names its own distance in place of the setting's. A picture that looks for focus names a mode, a range,
+a speed and, when one was asked for, the part of the view to focus on. It holds no position, since the search moves the
+lens. The search starts with the camera and ends with a settle of its own, 3 seconds, and the still is taken then, found
+or not. The utility also knows a search just before the still, `--autofocus-on-capture`, whose wait has no end, so that
+one is never asked for.
+
+Every child is told all of its settings, and the adapter remembers no request. So however a picture with a focus of its own
+ended, the next usual one is asked for exactly as always.
+
+Two things the utility would swallow without a word, so the adapter doesn't let them reach it. It takes a distance past the
+lens's reach, so one is refused with an `ArgumentOutOfRangeException` before any child starts. That is the caller's mistake,
+so the module stays well. And it reads a number only up to a comma, so every number is written with a dot, whatever
+language the machine speaks. A zero with a minus sign is written as a plain 0 too, since an argument that starts with a
+minus could be taken for an option.
+
+The adapter reads nothing of the lens from the metadata, so each reading is `NotSaid`.
 
 The adapter's limits are `RpicamLimits`, and no setting reaches them: the heaviest still it will hold, what makes a
 still whole, how much of the utility's errors it keeps, how long a killed child may take to go, and the range each
@@ -850,7 +863,8 @@ A capture reads the child's output and its errors apart from the wait for its en
 child. Everything on the output, the still and its metadata together, is read up to the still's working cap, and as
 soon as more comes the child is killed. The errors are drained to their end by `StderrTail`, in
 `Camera/Hardware/Rpicam/Output/`, which keeps only the last part and counts the rest. All of it runs inside the
-capture's time, which is longer until the first good still, since that one pays for loading the camera's stack. A
+capture's time, which is longer until the first good still, since that one pays for loading the camera's stack. A still
+that looks for focus has a time of its own, 7 seconds, since its search alone may take 3. A
 child that runs past its time or its cap, or whose capture is called off, is killed and waited for within the reap
 bound, and a capture called off throws only once its child is gone. Only one capture runs at a time, and a second is
 refused while it runs.
@@ -1794,10 +1808,11 @@ board yet.
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, `SensorTimeUtc`, when its sensor says the first row was exposed, if it said, and `Reading`, the contract's `PictureReading` |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
-| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, a picture whose focus isn't held refused with no child started, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged, and a still that failed first kept as that failure when its caller leaves during the reap; `HoldsAChild`, as its reaper says; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, a distance past the lens's reach refused with no child started, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged, and a still that failed first kept as that failure when its caller leaves during the reap; `HoldsAChild`, as its reaper says; `Settings`, the working numbers it was made with; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/Arguments/StillArguments.cs` | `For(request)`, what the utility is started with for one picture: held as the settings say, sent to a distance, or searching for focus within a settle of its own |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
-| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
-| `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
+| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether the lens can be sent where a picture asks, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
+| `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position, and the settle and timeout of a still that looks for focus |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end, or as far as it came when called off |
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable; its reading of the lens is always `NotSaid` |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
@@ -2140,8 +2155,12 @@ capture asked in between. `ChildReaperTests` holds that a child whose kill or wh
 gone, and that one left after the reaper was let go is let go at once; a
 child reaped in time and one that isn't are held by the adapter's own file. The cold first capture's file also holds
 that a still that fails after a good one leaves the camera warm, its next capture still on the warm timeout.
-`StillArgumentsTests` holds that a picture that looks for focus, or sends the lens to a distance, is refused with no
-child started, that the usual picture after it comes, and that the driver's module stays well, with no note.
+`StillArgumentsTests`, in `Arguments/`, holds what each kind of picture asks the utility for: the usual one's and a search's
+arguments written out one by one, a distance over the setting's, and every number with a dot under German settings.
+`FocusedCaptureTests` holds that a search has its own two times while the others keep the usual one, that a distance past
+the reach starts nothing, and that a picture with a focus of its own leaves the driver's module well. It also holds that
+the next usual picture is asked for as always after such a picture came, failed, ran out of time, was called off, or had
+a program that couldn't be ended and went later.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
 `Nagwag.Devices.Drivers.IntegrationTests` runs the real adapter against a real child,
 `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays the utility's scenarios: a still,

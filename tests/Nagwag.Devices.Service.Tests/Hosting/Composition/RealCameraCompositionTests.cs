@@ -92,6 +92,24 @@ public sealed class RealCameraCompositionTests
     }
 
     /// <summary>
+    /// The board's own hardware is made with the two times of a still that looks for focus as the service's settings
+    /// give them, and nothing is started.
+    /// </summary>
+    [Test]
+    public async Task TheBoardsOwnHardware_HasTheTwoFocusTimes_TheSettingsGive()
+    {
+        string[] arguments = CompleteCamera.Arguments(
+            [RealCameraArgument, "--CameraStill:FocusSettle=00:00:02", "--CameraStill:FocusTimeout=00:00:06"]);
+        await using var service = CompositionTests.Built(
+            CameraComposition.Compose(arguments, new PretendEventFlow()), out _);
+
+        var hardware = service.Services.GetService<ICameraHardware>() as RpicamCameraHardware;
+
+        Assert.That((hardware?.Settings.FocusSettle, hardware?.Settings.FocusTimeout),
+            Is.EqualTo((TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(6))));
+    }
+
+    /// <summary>
     /// Under a real camera, the device's health names every other part pretend, and neither of its own.
     /// </summary>
     [Test]

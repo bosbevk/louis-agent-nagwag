@@ -1574,7 +1574,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range, its still's numbers and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller, and `CameraTrials`, handed the camera when `ProvingIn` finds it is an `IProvesAgain`, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource`; and, for a camera the container makes, what its driver is made with, `InputsIn`: the board's `RpicamCameraHardware` unless a test gave its own, the `CameraLog` and the clock, with the check of its three deadlines |
-| `Hosting/Fitting/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than its warm still may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than that last time alone, `RpicamLimits.ReapBound`, or the start is refused naming it |
+| `Hosting/Fitting/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than its warm still, or one that looks for focus, may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than that last time alone, `RpicamLimits.ReapBound`, or the start is refused naming it |
 | `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog` and the `PresenceWiring` settings and their check as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
 | `Lights/Reporting/LightsResource.cs` | The lights' latest trusted reading through `resources/read`, at `nagwag://infrared`, listed under the contract's `infrared` with the title `infrared.reading`: the driver's `ReadLatest` through `PartCalls`, as the contract's `LightsReply`, one JSON text written with the MCP SDK's settings; a stale or stopped reading is a failed read that marks the lights down |
@@ -1589,11 +1589,11 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, `ToRange()`, the two as one `AngleRange`, and `Within(reach)`, the range in force on an axis that can turn that far, each end kept within its reach |
 | `Settings/CameraOptions.cs` | The camera's ranges and waits from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `CaptureDeadline` and `AimDeadline` with their keys, `Within(reach)`, the two ranges in force on a camera with that reach, as one `AimReach`, and `KeysOf(axis)`, the two keys that set an axis, as an `AxisKeys` nested in it |
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
-| `Settings/Stills/CameraStillOptions.cs` | The real camera's working numbers from the `CameraStill` settings, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, each the driver's own `StillSettings` default unless set, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
+| `Settings/Stills/CameraStillOptions.cs` | The real camera's working numbers from the `CameraStill` settings, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, with the settle and timeout of a still that looks for focus, each the driver's own `StillSettings` default unless set, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
-| `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every wait the service itself times is checked against it as the service starts, while the still's three times under `CameraStill` are held to the camera's own limits |
+| `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every wait the service itself times is checked against it as the service starts, while the still's five times under `CameraStill` are held to the camera's own limits |
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/OriginGuard.cs` | A middleware on every request that reaches it, ahead of everything mapped, which is `/mcp` alone today: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
@@ -1761,9 +1761,11 @@ start with words that name its key. Only a real camera, under `Composition:Camer
 A real camera brings one check more, `RealCameraDeadlinesValidator`. A still that runs out of time is killed, and the
 killed program may take 2 seconds more to be gone, so the service's own deadline must be longer than the two together,
 or a working camera would be marked down. `Camera:CaptureDeadline` is held above `CameraStill:WarmTimeout` plus those 2
-seconds, since a capture is let in only after the start's own still has warmed the camera. `Qualification:Deadline` is
-held above `CameraStill:ColdTimeout` plus the same, since that first still is the cold one. Equal isn't enough. A
-deadline too short stops the service before it serves a call, in words that name both settings.
+seconds, since a capture is let in only after the start's own still has warmed the camera. A still that looks for focus
+runs under that same deadline, so it is held above `CameraStill:FocusTimeout` plus the 2 seconds as well.
+`Qualification:Deadline` is held above `CameraStill:ColdTimeout` plus the same, since that first still is the cold one.
+Equal isn't enough. A deadline too short stops the service before it serves a call, in words that name both settings, and
+for a capture they name the longer of its two times.
 
 The same check holds the stop's own deadline. A stop calls off a still in flight, and its killed program may take
 those same 2 seconds to be gone, so `OrderlyStop:Deadline` must be longer than them, or a camera still being cleaned up
@@ -1771,7 +1773,7 @@ would be reported as a failed stop. One too short stops the start too, in words 
 least that can work, not a promise that every stop fits: the lights' stop, the drivers' stops and the abandoned
 attempts all share that one deadline.
 
-A pretend camera takes no such time, so it is held to none of the three. The defaults pass them all: 7, 9 and 2
+A pretend camera takes no such time, so it is held to none of the three. The defaults pass them all: 9, 9 and 2
 seconds, each under 10.
 
 | Setting | Default | What it is |
@@ -1784,6 +1786,8 @@ seconds, each under 10.
 | `CameraStill:ColdTimeout` | `00:00:07` | How long a still may take until the camera's first good one, within the same range |
 | `CameraStill:Settle` | `00:00:01` | How long the exposure settles first, in whole milliseconds, from none, which takes the first frame, to 3 seconds |
 | `CameraStill:LensDioptres` | blank | Where the lens is held, in dioptres, from 0, which is infinity, to 10; blank holds it at its own hyperfocal position |
+| `CameraStill:FocusSettle` | `00:00:03` | How long a still that looks for focus may search, in whole milliseconds, from 1 millisecond to 3 seconds; none is refused, since nothing would be found |
+| `CameraStill:FocusTimeout` | `00:00:07` | How long a still that looks for focus may take, from 2 seconds more than its search to 30 seconds |
 
 The `Composition` section chooses, for each driver, whether its part runs on the pretend twin or the real driver. It
 holds two choices today, `Camera`, for the camera's module and its head, and `Presence`, for the radar and the heat
@@ -2050,11 +2054,12 @@ and in Detection a pan to 20 is refused with the range 0 to 0, the head never as
 `Settings/Stills/`, holds that with no key the camera's driver gets its own numbers, that every setting that driver
 has is one a key can set and reaches it as set, that a blank lens position is none, and that a misspelt key is refused
 by name. `CameraStillOptionsValidatorTests` holds that each setting outside the camera's limits is refused naming its
-key, beside the defaults and full resolution, which pass; that a service of pretend parts refuses to start on a width
+key, beside the defaults and full resolution, which pass; that a search time left as `null` in a settings file is read as
+none and refused; that a service of pretend parts refuses to start on a width
 too wide or a misspelt key, naming it, and starts on a good one; and that a still's setting written under `Camera`
 stops the start, naming it. `RealCameraDeadlinesTests`, in `Hosting/Fitting/`, holds a real camera's three deadlines,
-over the pretend camera hardware. A warm still or a cold one of 8 seconds, which with the 2 seconds to be cleaned up
-only equals its deadline of 10, refuses the start naming both settings, and one of 7.999 starts. A cold still of 12
+over the pretend camera hardware. A still given 8 seconds, warm, cold or looking for focus, which with the 2 seconds to
+be cleaned up only equals its deadline of 10, refuses the start naming both settings, and one of 7.999 starts. A cold still of 12
 seconds starts under a qualification of 15, the capture's deadline left at 10. A stop's deadline of 2 seconds, which
 only equals the time to be cleaned up, refuses the start naming its setting, its words written out in the test, and one
 the shortest step longer starts. A pretend camera is let through with deadlines a real one is refused, and the
@@ -2489,7 +2494,8 @@ sensors healthy and the radar heard seeing nobody through `HeardRadar`, the heat
 camera to Detection, a test that sets no wake rule of its own.
 `RealCameraCompositionTests` holds the camera's setting the same way. With none, the pretend driver is chosen, and
 `Composition__Camera` left in the environment never reaches a test's camera. Under `Composition:Camera=Real`, over the
-board's own hardware, the real driver is made and let go without a start. Every other test there gives
+board's own hardware, the real driver is made and let go without a start, and that hardware has the two focus times the
+settings give. Every other test there gives
 `PretendCameraHardware`: health then names the other six parts pretend, and four when presence is real too; a first
 still that fails leaves the module and the head down for `hardware_fault` and the device in Fault, still on the real
 driver; with a good still the head reads `hardware_fault` and the device sits in Fault, where a capture over MCP answers
