@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors.Hardware;
@@ -66,8 +67,11 @@ public sealed class HeadStartNotesTests
     [SetUp]
     public void FitTheHead()
     {
-        _rig = new HeadRig(switchClosesAfter: SwitchClosesAfter);
-        _rig.Clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("ahead", TimeSpan.FromHours(2), null, null));
+        // Ahead of UTC, or a note written in local time would pass for one in UTC.
+        var clock = new FakeTimeProvider();
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("ahead", TimeSpan.FromHours(2), null, null));
+
+        _rig = new HeadRig(clock: clock, switchClosesAfter: SwitchClosesAfter);
     }
 
     /// <summary>Lets go of a call that still hangs, and of the head.</summary>
@@ -151,7 +155,7 @@ public sealed class HeadStartNotesTests
         var lastStop = rig.Pan.HangWrite();
 
         // The second pass, after which the clock stands still, so only the break can end the start.
-        clock.Advance(HeadLimits.Provisional.LoopPeriod);
+        rig.MoveTheClock(HeadLimits.Provisional.LoopPeriod);
         await lastStop.Reached.WaitAsync(HeadRig.Patience);
         Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.PositionLost),
             "while the last stop hangs");
@@ -274,7 +278,7 @@ public sealed class HeadStartNotesTests
         rig.Switch.RunBeforeEachEdge(() => edgesAt.Add(rig.Clock.GetElapsedTime(startedAt)));
         rig.Switch.RunAfterEachEdge(() =>
         {
-            if (pauses && edgesAt.Count == 1) rig.Clock.Advance(TimeSpan.FromSeconds(0.1));
+            if (pauses && edgesAt.Count == 1) rig.MoveTheClock(TimeSpan.FromSeconds(0.1));
         });
 
         var start = rig.Driver.QualifyAsync(CancellationToken.None);
@@ -308,7 +312,7 @@ public sealed class HeadStartNotesTests
 
         rig.Switch.StickOpen();
         _hung = rig.Pan.HangWrite();
-        rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+        rig.MoveTheClock(HeadLimits.Provisional.LoopPeriod);
         await _hung.Reached.WaitAsync(HeadRig.Patience);
         var foundUtc = rig.Clock.GetUtcNow();
         await givingUp.CancelAsync();

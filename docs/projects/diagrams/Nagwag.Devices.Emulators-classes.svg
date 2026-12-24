@@ -389,16 +389,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="3544" text-anchor="start">FailReads(), FailWrites(), FailPulses(), Mend()</text>
       <text class="cls-member" x="14" y="3558" text-anchor="start">HangRead(), HangWrite(): HungCall</text>
       <text class="cls-member" x="14" y="3572" text-anchor="start">Degrees, Pulse, Writes, Stops, AnsweredReads</text>
-      <rect class="cls-cover" x="0" y="3851" width="413" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="3851" width="413" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="3869" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="3887.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="3879" text-anchor="start">PretendTemperatureProbe</text>
-      <text class="pic-note" x="52" y="3895" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 3915H399" />
-      <text class="cls-member" x="14" y="3933" text-anchor="start">Show(celsius), Refuse(fault), FailReads()</text>
-      <text class="cls-member" x="14" y="3947" text-anchor="start">HangRead(): HungCall</text>
-      <text class="cls-member" x="14" y="3961" text-anchor="start">IsHanging, StartedReads, AnsweredReads</text>
+      <rect class="cls-cover" x="0" y="3844" width="413" height="138" rx="14" />
+      <rect class="mrq-glass" x="0" y="3844" width="413" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="3862" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="3880.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="3872" text-anchor="start">PretendTemperatureProbe</text>
+      <text class="pic-note" x="52" y="3888" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 3908H399" />
+      <text class="cls-member" x="14" y="3926" text-anchor="start">Show(celsius), Refuse(fault), FailReads()</text>
+      <text class="cls-member" x="14" y="3940" text-anchor="start">HangRead(): HungCall</text>
+      <text class="cls-member" x="14" y="3954" text-anchor="start">RunBeforeEachAnswer(act)</text>
+      <text class="cls-member" x="14" y="3968" text-anchor="start">IsHanging, StartedReads, AnsweredReads</text>
       <rect class="cls-cover" x="0" y="4275" width="413" height="124" rx="14" />
       <rect class="mrq-glass" x="0" y="4275" width="413" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="4293" width="28" height="28" rx="9" />

@@ -9,6 +9,9 @@ public sealed class HungCall
     /// <summary>Done once the call is in.</summary>
     public Task Reached => _reached.Task;
 
+    /// <summary>Whether the test has let it go, though it may not have come back yet.</summary>
+    internal bool IsLetGo => _letGo.Task.IsCompleted;
+
     /// <summary>Lets the call go on.</summary>
     public void LetGo() => _letGo.TrySetResult();
 

@@ -141,9 +141,9 @@ public sealed class SupplyCheckTests
         // It begins 0.3 s after the last edge, and comes back 0.65 s after it.
         int ended = _rig.Driver.PassesEnded;
         _hung = _rig.Switch.HangLook();
-        _rig.Clock.Advance(Limits.LoopPeriod);
+        _rig.MoveTheClock(Limits.LoopPeriod);
         await _hung.Reached.WaitAsync(HeadRig.Patience);
-        _rig.Clock.Advance(TimeSpan.FromMilliseconds(350));
+        _rig.MoveTheClock(TimeSpan.FromMilliseconds(350));
         _hung.LetGo();
 
         // That pass, and the one that came due meanwhile, before the clock moves on.
@@ -374,7 +374,7 @@ public sealed class SupplyCheckTests
         var start = _rig.Driver.QualifyAsync(CancellationToken.None);
         await slowStop.Reached.WaitAsync(HeadRig.Patience);
 
-        _rig.Clock.Advance(TimeSpan.FromSeconds(2));
+        _rig.MoveTheClock(TimeSpan.FromSeconds(2));
         slowStop.LetGo();
         await _hung.Reached.WaitAsync(HeadRig.Patience);
 
@@ -392,7 +392,7 @@ public sealed class SupplyCheckTests
         var start = _rig.Driver.QualifyAsync(CancellationToken.None);
         await slowStop.Reached.WaitAsync(HeadRig.Patience);
 
-        _rig.Clock.Advance(Limits.SampleStaleAge);
+        _rig.MoveTheClock(Limits.SampleStaleAge);
         _rig.Pan.FailWrites();
         slowStop.LetGo();
 
@@ -473,12 +473,14 @@ public sealed class SupplyCheckTests
         var latest = Limits.SampleStaleAge + TimeSpan.FromSeconds(0.5);
         while (!start.IsCompleted && _rig.Clock.GetElapsedTime(startedAt) < latest)
         {
-            _rig.Clock.Advance(Limits.LoopPeriod);
+            _rig.MoveTheClock(Limits.LoopPeriod);
 
             // Whatever is due has this long to end the start before the clock moves on.
             await Task.WhenAny(start, Task.Delay(5));
         }
 
+        // The clock stands still from here, so a start that ends now has still ended by the latest moment.
+        await Task.WhenAny(start, Task.Delay(HeadRig.Patience));
         Assert.That(start.IsCompleted, Is.True, "still under way at the latest moment");
         Assert.That(_rig.Clock.GetElapsedTime(startedAt), Is.GreaterThanOrEqualTo(Limits.SampleStaleAge), "too early");
         Assert.That(await HeadRig.ReasonOfAsync(start), Is.EqualTo(PartReason.PositionLost));
@@ -490,7 +492,7 @@ public sealed class SupplyCheckTests
     /// </summary>
     private async Task LetAMomentPassAsync(int milliseconds = 10)
     {
-        _rig.Clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
+        _rig.MoveTheClock(TimeSpan.FromMilliseconds(milliseconds));
         await Task.Delay(1);
     }
 }

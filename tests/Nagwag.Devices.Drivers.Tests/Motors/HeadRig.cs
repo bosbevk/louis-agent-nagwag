@@ -21,6 +21,9 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>Where both motors rest unless a test says otherwise, in whole degrees.</summary>
     public static readonly AimAngles Resting = new(7, -4);
 
+    /// <summary>How long a wait looks again at once, before it rests between two looks.</summary>
+    private static readonly TimeSpan LooksAtOnce = TimeSpan.FromMilliseconds(20);
+
     private static readonly HeadLimits Usual = HeadLimits.Provisional;
 
     /// <summary>How many passes after the first one whose reading counts a quiet head takes to be steady.</summary>
@@ -65,6 +68,8 @@ internal sealed class HeadRig : IAsyncDisposable
     private static readonly int PassesWithoutAnEdge = (int)(SwitchOpensAfter / Usual.LoopPeriod);
 
     private readonly HeadLimits _limits;
+    private readonly FakeTimeProvider _clock;
+    private readonly Lock _moves = new();
     private HeadDriver _latest;
     private long? _latestSince;
 
@@ -75,7 +80,7 @@ internal sealed class HeadRig : IAsyncDisposable
     public HeadRig(AimAngles? resting = null, HeadLimits? limits = null, FakeTimeProvider? clock = null,
         TimeSpan switchClosesAfter = default, TimeSpan? switchOpensAfter = null, TimeSpan wiresWakeAfter = default)
     {
-        Clock = clock ?? new FakeTimeProvider();
+        _clock = clock ?? new FakeTimeProvider();
         _limits = limits ?? HeadLimits.Provisional;
         var rest = resting ?? Resting;
         Switch = new PretendSupplySwitch(Clock, switchOpensAfter ?? SwitchOpensAfter, switchClosesAfter);
@@ -85,8 +90,8 @@ internal sealed class HeadRig : IAsyncDisposable
         Driver = DriverOn(Clock);
     }
 
-    /// <summary>The clock both motors and the driver run on.</summary>
-    public FakeTimeProvider Clock { get; }
+    /// <summary>The clock both motors and the driver run on, to read the time from. Only the rig moves it.</summary>
+    public TimeProvider Clock => _clock;
 
     /// <summary>Where the driver writes how its start and each turn ended.</summary>
     public RecordingHeadJournal Journal { get; } = new();
@@ -147,24 +152,22 @@ internal sealed class HeadRig : IAsyncDisposable
     /// </summary>
     public async Task<PartReason?> FinishAsync(Task start, int? within = null)
     {
-        await FirstPassAsync();
+        await FirstPassAsync().ConfigureAwait(false);
         int passes = within ?? PassesUntilReadingsCount + PassesToTheBound;
-        for (int pass = 0; pass < passes && !start.IsCompleted; pass++)
-        {
-            await PassAsync(1);
 
-            // A start ends a moment after the pass that decides it.
-            await Task.WhenAny(start, Task.Delay(1));
-        }
+        // Its caller hears a moment after the pass that decides the start, and no pass may go by in between.
+        for (int pass = 0; pass < passes && !IsOver(); pass++) await PassAsync(1).ConfigureAwait(false);
 
-        return await ReasonOfAsync(start);
+        return await ReasonOfAsync(start).ConfigureAwait(false);
+
+        bool IsOver() => start.IsCompleted || _latest.IsStartDecided;
     }
 
     /// <summary>Lets passes go by, from a start's first one, up to the first one whose reading counts.</summary>
     public async Task PassUntilReadingsCountAsync()
     {
-        await FirstPassAsync();
-        await PassAsync(PassesUntilReadingsCount);
+        await FirstPassAsync().ConfigureAwait(false);
+        await PassAsync(PassesUntilReadingsCount).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -173,8 +176,19 @@ internal sealed class HeadRig : IAsyncDisposable
     public async Task FirstPassAsync()
     {
         _latestSince ??= Clock.GetTimestamp();
-        await PassHasEndedAsync(0);
-        await RoundHasEndedAsync(0);
+        await PassHasEndedAsync(0).ConfigureAwait(false);
+        await RoundHasEndedAsync(0).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Moves the clock on by this much and waits for nothing, for a test that holds the loop in a call or lets it stand
+    /// still. A move that is under way ends first.
+    /// </summary>
+    public void MoveTheClock(TimeSpan by)
+    {
+        // The fake clock drops a tick when its time changes while it is still giving that one, as a move from the
+        // loop's own thread in the middle of a pass could make it do.
+        lock (_moves) _clock.Advance(by);
     }
 
     /// <summary>
@@ -185,14 +199,18 @@ internal sealed class HeadRig : IAsyncDisposable
     {
         for (int pass = 0; pass < passes; pass++)
         {
+            // The test may have moved the clock itself, or let go of a read, so what that began ends first.
+            await ComesToRestAsync().ConfigureAwait(false);
             int ended = _latest.PassesEnded;
             int rounds = _latest.TemperatureRoundsEnded;
             int due = RoundsDue();
 
-            Clock.Advance(_limits.LoopPeriod);
-            await PassHasEndedAsync(ended);
-            if (RoundsDue() > due) await RoundHasEndedAsync(rounds);
+            MoveTheClock(_limits.LoopPeriod);
+            await PassHasEndedAsync(ended).ConfigureAwait(false);
+            if (RoundsDue() > due) await RoundHasEndedAsync(rounds).ConfigureAwait(false);
         }
+
+        await ComesToRestAsync().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -205,8 +223,8 @@ internal sealed class HeadRig : IAsyncDisposable
         long since = TimeProvider.System.GetTimestamp();
         while (_latest.PassesEnded == before && TimeProvider.System.GetElapsedTime(since) < Patience)
         {
-            Clock.Advance(TimeSpan.FromMilliseconds(10));
-            await Task.Delay(1);
+            MoveTheClock(TimeSpan.FromMilliseconds(10));
+            await Task.Delay(1).ConfigureAwait(false);
         }
 
         Assert.That(_latest.PassesEnded, Is.GreaterThan(before), "The loop ended no pass.");
@@ -218,8 +236,8 @@ internal sealed class HeadRig : IAsyncDisposable
     public async Task NextRoundAsync()
     {
         int due = RoundsDue();
-        while (RoundsDue() == due) await PassAsync(1);
-        await PassAsync(1);
+        while (RoundsDue() == due) await PassAsync(1).ConfigureAwait(false);
+        await PassAsync(1).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -230,16 +248,15 @@ internal sealed class HeadRig : IAsyncDisposable
     {
         int rounds = _latest.TemperatureRoundsEnded;
         hung.LetGo();
-        await WaitUntilAsync(() => !IsAProbeHanging);
-        await RoundHasEndedAsync(rounds);
-        await PassAsync(1);
+        await RoundHasEndedAsync(rounds).ConfigureAwait(false);
+        await PassAsync(1).ConfigureAwait(false);
     }
 
     /// <summary>Lets passes go by until each motor was sent this many pulses, which a steady head takes soon.</summary>
     public async Task PassUntilSentAsync((int Pan, int Tilt) writes)
     {
         for (int pass = 0; pass <= PassesToTheBound && (Pan.Writes.Count, Tilt.Writes.Count) != writes; pass++)
-            await PassAsync(1);
+            await PassAsync(1).ConfigureAwait(false);
 
         Assert.That((Pan.Writes.Count, Tilt.Writes.Count), Is.EqualTo(writes));
     }
@@ -278,7 +295,7 @@ internal sealed class HeadRig : IAsyncDisposable
     public async Task<Task> BeginATurnAsync(CancellationToken cancellationToken = default)
     {
         var turn = AimAsync(30, 10, cancellationToken);
-        await PassAsync(1);
+        await PassAsync(1).ConfigureAwait(false);
         WaitForWrites((2, 2));
 
         return turn;
@@ -304,7 +321,8 @@ internal sealed class HeadRig : IAsyncDisposable
     public async Task AssertHeadAndSupplyAsync(PartReason? reason, string when, PartReason? beside = null)
     {
         PartHealth[] both = [HealthOf(DevicePart.HeadPosition, beside), HealthOf(DevicePart.ServoSupply)];
-        Assert.That(await Driver.CheckHealthAsync(CancellationToken.None), Is.EqualTo(both), when);
+        var health = await Driver.CheckHealthAsync(CancellationToken.None).ConfigureAwait(false);
+        Assert.That(health, Is.EqualTo(both), when);
         return;
 
         PartHealth HealthOf(DevicePart part, PartReason? second = null) =>
@@ -312,19 +330,43 @@ internal sealed class HeadRig : IAsyncDisposable
     }
 
     /// <summary>
-    /// Lets passes go by until this turn ends, and gives why it failed, or none when it landed.
+    /// Lets passes go by until this turn ends, and gives why it failed, or none when it landed. For one that waits
+    /// behind another, let that other one end first.
     /// </summary>
     public async Task<PartReason?> FinishTurnAsync(Task turn)
     {
-        for (int pass = 0; pass <= PassesToTheMoveBound + PassesToTheBound && !turn.IsCompleted; pass++)
-        {
-            await PassAsync(1);
+        // The end of this call's own turn, kept by the very look that finds it, since the next may find it gone. An
+        // aim that waited behind another gets its turn with no pass going by. A test that moved the clock itself may
+        // have a pass under way here, and a look that finds nothing in it is only made again.
+        Task? itsEnd = null;
+        await WaitUntilAsync(() => turn.IsCompleted || (itsEnd ??= _latest.TurnInHand) is not null)
+            .ConfigureAwait(false);
+        Assert.That(turn.IsCompleted || itsEnd is not null, Is.True, "No turn was asked of the loop.");
 
-            // A turn ends a moment after the pass that ends it.
-            await Task.WhenAny(turn, Task.Delay(5));
+        for (int pass = 0; pass <= PassesToTheMoveBound + PassesToTheBound && !IsOver(); pass++)
+        {
+            await PassAsync(1).ConfigureAwait(false);
+
+            // Once the loop has ended this very turn, only its caller is waited for, and no pass may go by. The turn
+            // behind it may be in hand by then, before that caller has heard.
+            await WaitUntilAsync(IsHeardOrUnderWay).ConfigureAwait(false);
+            Assert.That(IsHeardOrUnderWay(), Is.True, "A turn ended, and its caller never heard.");
         }
 
-        return await ReasonOfAsync(turn);
+        return await ReasonOfAsync(turn).ConfigureAwait(false);
+
+        // One that a test's own pass has ended needs no other pass either.
+        bool IsOver() => turn.IsCompleted || itsEnd is { IsCompleted: true };
+
+        bool IsHeardOrUnderWay() => turn.IsCompleted || itsEnd is { IsCompleted: false };
+    }
+
+    /// <summary>Waits until the loop has a turn to carry, for an aim that waited behind another.</summary>
+    public async Task WaitForATurnAsync()
+    {
+        Task? itsEnd = null;
+        await WaitUntilAsync(() => (itsEnd ??= _latest.TurnInHand) is not null).ConfigureAwait(false);
+        Assert.That(itsEnd, Is.Not.Null, "No turn was asked of the loop.");
     }
 
     /// <summary>Every pulse this motor was sent, to the nearest microsecond.</summary>
@@ -334,19 +376,19 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>Holds that this call hasn't ended, given a moment in which a wrong one would.</summary>
     public static async Task StaysOpenAsync(Task call, string when)
     {
-        await Task.WhenAny(call, Task.Delay(50));
+        await Task.WhenAny(call, Task.Delay(50)).ConfigureAwait(false);
         Assert.That(call.IsCompleted, Is.False, when);
     }
 
     /// <summary>Why the head failed this call, or none when it ended well.</summary>
     public static async Task<PartReason?> ReasonOfAsync(Task call)
     {
-        await Task.WhenAny(call, Task.Delay(Patience));
+        await Task.WhenAny(call, Task.Delay(Patience)).ConfigureAwait(false);
         Assert.That(call.IsCompleted, Is.True, "The call never ended.");
 
         try
         {
-            await call;
+            await call.ConfigureAwait(false);
             return null;
         }
         catch (PartFailedException failed) when (failed.Part is DevicePart.HeadPosition)
@@ -361,8 +403,21 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>Waits until the loop has ended more passes than this.</summary>
     private async Task PassHasEndedAsync(int ended)
     {
-        await WaitUntilAsync(() => _latest.PassesEnded > ended);
+        await WaitUntilAsync(() => _latest.PassesEnded > ended).ConfigureAwait(false);
         Assert.That(_latest.PassesEnded, Is.GreaterThan(ended), "The loop ended no pass.");
+    }
+
+    /// <summary>
+    /// Waits until the loop and the temperature reader both wait for the clock, or a probe's read hangs, which no wait
+    /// would end.
+    /// </summary>
+    private async Task ComesToRestAsync()
+    {
+        await WaitUntilAsync(IsAtRest).ConfigureAwait(false);
+        Assert.That(IsAtRest(), Is.True, "The loop or the reader never came to rest.");
+        return;
+
+        bool IsAtRest() => _latest.IsLoopAtRest && (_latest.IsReaderAtRest || IsAProbeHanging);
     }
 
     /// <summary>Whether a read hangs in one of the probes now.</summary>
@@ -371,7 +426,7 @@ internal sealed class HeadRig : IAsyncDisposable
     /// <summary>Waits until the reader has ended more rounds than this, or a probe hangs, for then none ends.</summary>
     private async Task RoundHasEndedAsync(int ended)
     {
-        await WaitUntilAsync(IsOver);
+        await WaitUntilAsync(IsOver).ConfigureAwait(false);
         Assert.That(IsOver(), Is.True, "The reader ended no round of temperatures.");
         return;
 
@@ -386,7 +441,12 @@ internal sealed class HeadRig : IAsyncDisposable
     private static async Task WaitUntilAsync(Func<bool> isSo)
     {
         long since = TimeProvider.System.GetTimestamp();
-        while (!isSo() && TimeProvider.System.GetElapsedTime(since) < Patience)
-            await Task.Delay(1);
+        while (!isSo() && TimeProvider.System.GetElapsedTime(since) is var waited && waited < Patience)
+        {
+            // Task.Yield would go back to the caller's own thread, which a test may be blocking.
+            // Most waits last microseconds, and the shortest delay on Windows about 15 ms.
+            if (waited < LooksAtOnce) await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+            else await Task.Delay(1).ConfigureAwait(false);
+        }
     }
 }

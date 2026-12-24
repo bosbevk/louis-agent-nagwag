@@ -33,6 +33,7 @@ internal sealed class HeadLoop
     private HeadTurn? _asked;
     private HeadTurn? _turn;
     private int _passesEnded;
+    private Task<bool>? _nextTick;
 
     // Every note of a pass carries this one time, however long a motor's stop takes.
     private DateTimeOffset _passBeganUtc;
@@ -71,6 +72,18 @@ internal sealed class HeadLoop
     /// their clock may move on only between two passes.
     /// </summary>
     public int PassesEnded => Volatile.Read(ref _passesEnded);
+
+    /// <summary>
+    /// Whether no pass is under way or due, or the loop has ended. Nothing in the driver asks: the tests do, before
+    /// they move their clock.
+    /// </summary>
+    public bool IsAtRest => _end.Task.IsCompleted || Volatile.Read(ref _nextTick) is { IsCompleted: false };
+
+    /// <summary>
+    /// The end of the turn under way in the loop, or of the one that waits for it, or none. The tests ask this too.
+    /// </summary>
+    public Task? TurnInHand =>
+        _turn is { End: { IsCompleted: false } end } ? end : Volatile.Read(ref _asked)?.End;
 
     /// <summary>
     /// Asks for a turn to this aim, which the next pass takes, and gives it to wait for. Ask for one at a time.
@@ -286,11 +299,14 @@ internal sealed class HeadLoop
     }
 
     /// <summary>Waits for the period to end, and says no when the stop came instead.</summary>
-    private static bool WaitForTheNextPass(PeriodicTimer timer, CancellationToken stopping)
+    private bool WaitForTheNextPass(PeriodicTimer timer, CancellationToken stopping)
     {
         try
         {
-            return timer.WaitForNextTickAsync(stopping).AsTask().GetAwaiter().GetResult();
+            // A tick that is due already gives a wait that is over, so the loop is never at rest with a pass owed.
+            var nextTick = timer.WaitForNextTickAsync(stopping).AsTask();
+            Volatile.Write(ref _nextTick, nextTick);
+            return nextTick.GetAwaiter().GetResult();
         }
         catch (OperationCanceledException)
         {

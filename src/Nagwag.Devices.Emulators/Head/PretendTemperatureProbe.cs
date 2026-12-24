@@ -20,7 +20,8 @@ public sealed class PretendTemperatureProbe : ITemperatureProbe
     private HungCall? _hungRead;
     private int _startedReads;
     private int _answeredReads;
-    private int _hanging;
+    private readonly List<HungCall> _held = [];
+    private Action? _before;
 
     /// <summary>How many reads it was asked for, one that hangs included.</summary>
     public int StartedReads
@@ -42,27 +43,33 @@ public sealed class PretendTemperatureProbe : ITemperatureProbe
         }
     }
 
-    /// <summary>Whether a read hangs in it now.</summary>
+    /// <summary>Whether a read hangs in it now. One that was let go no longer does.</summary>
     public bool IsHanging
     {
         get
         {
             lock (_gate)
-                return _hanging > 0;
+                return _held.Exists(call => !call.IsLetGo);
         }
     }
 
     /// <inheritdoc />
     public Task<TemperatureReading> ReadAsync(CancellationToken cancellationToken)
     {
-        // Never under the gate, so a test can still look at a probe whose read hangs.
-        if (Begin() is { } hung)
-        {
-            hung.Wait();
-            lock (_gate) _hanging--;
-        }
+        // Neither is under the gate, so a test can still look at a probe whose read hangs.
+        Begin()?.Wait();
+        ActBefore()?.Invoke();
 
         return Task.FromResult(Answer());
+    }
+
+    /// <summary>
+    /// Runs this inside each read from now on, just before it answers, or nothing any more. A read that hangs runs it
+    /// once it was let go.
+    /// </summary>
+    public void RunBeforeEachAnswer(Action? act)
+    {
+        lock (_gate) _before = act;
     }
 
     /// <summary>Makes it say this temperature from now on, and answer as it should again.</summary>
@@ -105,10 +112,17 @@ public sealed class PretendTemperatureProbe : ITemperatureProbe
             _startedReads++;
             var hung = _hungRead;
             _hungRead = null;
-            if (hung is not null) _hanging++;
+            if (hung is not null) _held.Add(hung);
 
             return hung;
         }
+    }
+
+    /// <summary>What to run before an answer, or nothing.</summary>
+    private Action? ActBefore()
+    {
+        lock (_gate)
+            return _before;
     }
 
     /// <summary>Answers one read, with what it was last shown.</summary>
