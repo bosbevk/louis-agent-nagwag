@@ -5,8 +5,8 @@ that starts a process or binds a real socket. Beside them are seven more: `Nagwa
 that read the whole repository and runs whole on every step, three shared test libraries, `Nagwag.Storage.Testing`,
 `Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the tests' own:
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
-utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model, or to type 25 lines
-into the real command line.
+utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model, to have a second model
+judge what the agent said, to play a kept run back for nothing, or to type 25 lines into the real command line.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
@@ -532,35 +532,61 @@ running copy of the service makes them fail. Run them with `dotnet test tests/Na
 
 Its `BenchCli/` tests are the bench's command line against a pretend Eye, and none of them asks a real model.
 `BenchReadsTests` asks a running Eye over the real connection, `BenchOrdersTests` holds what becomes of an order once
-you've answered, and `BenchYesTests` how far a yes reaches. `BenchStartTests` starts the built program as a process of
-its own, and holds what it says with something missing or nothing missing. In `Opening/`, `EyeHealthReaderTests` asks an
-Eye how it is, and in `Typing/`, `TypedAnswerTests` types the answer at the framework's own question. In `Evals/`,
-`EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and holds that an
-Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds what the facts
-say of turns written by hand. `SameRequestTests` holds that the eval's player sends the model the same requests as the
-terminal's own chat, on the host a real eval runs on too, and that a planted difference is seen. `EvalRunTests` plays
-whole runs of ten on a scripted model: what is counted, kept and said, and when a run stops, by itself or by a person's
-hand. `EvalSetTests`, in `Evals/Sets/`, does the same for a run of several conversations, which share one file, one
-spending limit and one verdict, each on an Eye in its own scene. In `Evals/Files/`, `EvalFileReaderTests` holds that a
-slip in an eval file is refused with its place, and `BenchEvalTests` plays each conversation of the bench's own file for
-nothing, once with a model that does it right and once with one that says nothing. `KeptRunsTests`, in
-`Evals/Records/`, writes a whole run, reads it and writes it again as the same text. It holds that what the run came to
-is worked out again, so an edited verdict changes nothing, and that a call that got no answer is still read, as is a null that says there is none. Each slip
-is refused: an unknown name, a missing value, a doubled name, a null, in a list too, a number where a choice's name
-belongs, a time that isn't UTC, and a file that says only `null`. `EvalPlayTests`, in `Evals/Records/Plays/`, holds
-that a play with a turn missing is refused. `LiveBenchTests` holds that the real eval's host takes its settings and key
-from the command line's own, orders only a pretend Eye, and waits less for an answer only where the conversation is
-about a lost one. `ChecksStartTests` starts the program as a process with something
-missing, against a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in
-there for a person's user secrets, so nobody's own are read. In `Pretend/`, `PretendCheckTests` holds which Eyes count
-as all pretend. In `Typed/`, `TypedRunTests` has lines typed into the real command line, started as a process of its
-own, with `StandInModel` in place of the model's server, and holds that the program is ended with the run, or named when
-it can't be. `TypedProgramTests` holds how it is started, `TypedStepTests` how a line is marked, `GivenAnswersTests` how
-an answer that went astray is found, and `ScreenReaderTests` how its screen is read. In `Eye/`, `PretendEyeTests` holds
-that the pretend Eye reads its own settings file, wherever it is started, `EyeSceneTests` that the agent reads the scene
-the Eye was started in, someone there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes its
-place and then says its head is real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and
-runs only when a filter picks it. A pretend Eye takes port 5100 too.
+you've answered, and `BenchYesTests` how far a yes reaches. It reaches one call and no other, and a call the program's
+rule refuses by the time it would run doesn't run, whatever you answered. `BenchStartTests` starts the built program as
+a process of its own, and holds what it says with something missing or nothing missing. In `Starting/`,
+`DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on user secrets damaged by hand, and holds that
+neither prints a key. In `Opening/`, `EyeHealthReaderTests` asks an Eye how it is. In `Typing/`, `TypedAnswerTests` types
+the answer at the framework's own question. `TypedCommandTests` types `/tools` and `/help`, which no model is asked about,
+and holds that each tool is listed under what the program really does with a call to it. In `Asked/`,
+`FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to a golden file,
+`FirstRequestSnapshot.md`.
+
+In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
+holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
+what the facts say of turns written by hand. `SameRequestTests` holds that the eval's player sends the model the same
+requests as the terminal's own chat, on the host a real eval runs on too, and that a planted difference is seen.
+`EvalRunTests` plays whole runs of ten on a scripted model: what is counted, kept and said, and when a run stops, by
+itself or by a person's hand. `EvalSetTests`, in `Evals/Sets/`, does the same for a run of several conversations, which
+share one file, one spending limit and one verdict, each on an Eye in its own scene. In `Evals/Files/`,
+`EvalFileReaderTests` holds that a slip in an eval file is refused with its place, and `BenchEvalTests` plays each
+conversation of the bench's own file for nothing, once with a model that does it right and once with one that says
+nothing. It also holds which conversations the judge is asked about, and in which words, letter for letter.
+`EvalPlayTests`, in `Evals/Records/Plays/`, holds that a play with a turn missing is refused. In `Evals/Replay/`,
+`RecordingsTests` records a chat and plays it back with no model asked and nothing moved. `ReplayRunTests` holds that a
+run comes to the same again when nothing changed, and that what changed since either stops the replay or is marked.
+`AskedReplayTests` holds which kept run is played back. `LiveBenchTests` holds that the real eval's host takes its
+settings and key from the command line's own, orders only a pretend Eye, and waits less for an answer only where the
+conversation is about a lost one. `ChecksStartTests` starts the program as a process with something missing, against a
+server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in for a person's user
+secrets, here and in the other folders whose tests read them, so nobody's own are read.
+
+`Kept/` is about the files a run is kept in. `KeptRunsTests` writes a whole run, reads it and writes it again as the same
+text. It holds that what the run came to is worked out again, so an edited verdict changes nothing. A call that got no
+answer is still read, as is a null that says there is none. Each slip is refused: an unknown name, a missing value, a
+doubled name, a null, in a list too, a number where a choice's name belongs, a time that isn't UTC, and a file that says
+only `null`. `NewestRunTests` holds which file counts as the newest run of a conversation, by the time in its name.
+
+In `Judging/` a scripted model plays the judge, `ScriptedJudge`, so no mark is paid for. `LiveJudgeTests` holds that the
+judge is priced and kept to its limit, and that an answer which is no mark never counts as "not met". `TranscriptsTests`
+holds what it gets to read of a play. `JudgeTrialTests` tries it on the bench's twelve known answers: a judge that always
+says yes is wrong on the nine weak ones, and one that always says no on the three good ones. In `Trial/`,
+`TrialFileReaderTests` holds that a slip in the file of those answers is refused, `TrialRepliesTests` holds the tools'
+replies written in it to what a pretend Eye really says, and `TrialRunTests` holds that a trial passes only with every
+answer marked right, and that an edited verdict changes nothing. In `Runs/`, `KeptPlaysTests` holds which plays of a kept
+run are marked and each reason to refuse them, and `JudgeRunTests` what the marking comes to and what is on disk however
+it ends. `JudgedRunTests` holds that the marking passes only with every mark met, and that an edited verdict changes
+nothing there either. `PlayedRuns` makes kept runs without playing one, for the replay's tests too.
+
+In `Pretend/`, `PretendCheckTests` holds which Eyes count as all pretend. In `Typed/`, `TypedRunTests` has lines typed
+into the real command line, started as a process of its own, with `StandInModel` in place of the model's server, and
+holds that the program is ended with the run, or named when it can't be. `TypedProgramTests` holds how it is started,
+`TypedStepTests` how a line is marked, `GivenAnswersTests` how an answer that went astray is found, and
+`ScreenReaderTests` how its screen is read. In `Eye/`, `PretendEyeTests` holds that the pretend Eye reads its own
+settings file, wherever it is started, `EyeSceneTests` that the agent reads the scene the Eye was started in, someone
+there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes its place and then says its head is
+real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and runs only when a filter picks it.
+A pretend Eye takes port 5100 too.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
@@ -570,10 +596,16 @@ it was built with the tests, and the folder a person starts it in. The library i
 a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
-makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them.
-Both are in `Evals/`, with the file each run is kept in under `Records/`, and under `Stops/` why a run ends early, your own
-Ctrl+C too. In `Typed/`, `TypedRun` types 25 lines into the real command line. Both run only on an Eye that `PretendCheck`,
-in `Pretend/`, lets through. It costs money, so nothing here and nothing on GitHub runs it live. How it works is in
+makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
+and records each play. Both are in `Evals/`, with what a run holds under `Records/`, and under `Stops/` why a run ends
+early, your own Ctrl+C too. `Replay/` plays a kept run back from its recordings, and `EvalsSettings` holds the settings
+the agent and the judge both run on. `Kept/` saves a run's file, finds the newest and reads it back.
+
+In `Judging/`, `LiveJudge` asks the second model, through the framework's own judge from the package `LouisAgent.Evals`.
+Under `Trial/` it is tried on answers whose marks are known, and under `Runs/` it marks the first three plays of a
+conversation's newest kept run. In `Typed/`, `TypedRun` types 25 lines into the real command line. The judge starts no
+Eye, and everything else runs only on one that `PretendCheck`, in `Pretend/`, lets through. Everything but a replay costs
+money, so no test and nothing on GitHub asks a real model. How it works is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model).
 
 The fifth is `Nagwag.Storage.Tests`, the durable state storage's. Its `LibCTests` run on Linux only, against the
@@ -705,8 +737,9 @@ is killed and really gone. No test runs the real utility, which waits for the be
 tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
-the settings it is committed with, which calls ask you first, what becomes of a line you type, and the opening line on how
-the Eye is. The agent's voice has a golden file here too. What each file holds is in
+the settings it is committed with, which calls ask you first, what becomes of a line you type, the card a chat opens with,
+and the opening line on how the Eye is. `BenchHostTests`, in `Starting/`, holds that the error for a damaged settings file
+names that file and has no key in it. The agent's voice has a golden file here too. What each file holds is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#tests). Run them with `dotnet test tests/Nagwag.Bench.Cli.Tests`.
 
 The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTests` hold which folder the tool draws: the

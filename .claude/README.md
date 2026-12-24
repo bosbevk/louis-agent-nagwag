@@ -53,8 +53,9 @@ with neither is refused. A reviewer's file pins Opus 5.6 at high, and a reviewer
 medium effort and refused, so a reviewer gets one pair, passed on the call: `opus` and `high` (Louis, 2026-12-21:
 "always pass opus high"). Anything else it refuses, naming the agent and its
 pairs. The graphic designer's file pins Fable at high, the one agent Fable runs for by Louis's word of 23 December
-2026. Haiku it refuses for every agent it judges, and Fable for every other, since that runs only on Louis's word and
-he starts it himself. Its cases are in `hooks/test-agent-model-by-difficulty.sh`, which the check on GitHub runs.
+2026, and it starts with neither, or with `fable` and `high` on the call. Haiku it refuses for every agent it
+judges, and Fable for every other, since that runs only on Louis's word and he starts it himself. Its cases are in
+`hooks/test-agent-model-by-difficulty.sh`, which the check on GitHub runs.
 
 The commit itself is judged by git's own hook, `.githooks/commit-msg`, since 5 December 2026 (Louis's pick, "Git's
 own hooks + a small guard"). Three boundary reviews kept finding new ways to spell an author or a message in a

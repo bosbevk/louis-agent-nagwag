@@ -66,6 +66,8 @@ the records, links, and how big a file that Claude loads may be.
 - **In plain words** (Louis, 2026-10-26): the way a friend would explain it, casual but straight to the point, in
   short everyday sentences. Lead with what it means, then the detail. Say what a technical term means the first
   time. Name code, a class or a file, only where the reader needs to find it.
+- **A page that gives `dotnet user-secrets set` also says to mend or delete a damaged settings file first**, since that
+  command prints what stands in a file it can't read, every key in it.
 - **In English** (Louis, 2026-10-24): every developer doc, manual and write-up. A product's own texts are
   content, not docs.
 - **No build history in an official doc** (Louis, 2026-11-13, of a design doc's *What the build decided (CL60.4,

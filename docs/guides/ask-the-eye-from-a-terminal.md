@@ -19,8 +19,12 @@ a GitHub username and token. [`nuget.config`](../../nuget.config) says which two
 
 You also need an Anthropic key, and PowerShell 7.1 or newer to keep it with the command below. That is the version
 [that added `-MaskInput`](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/read-host#-maskinput),
-so the older Windows PowerShell 5.1 can't run it. `$PSVersionTable.PSVersion` shows which one you're in. Keep the key in
-.NET's user secrets, from the program's own folder:
+so the older Windows PowerShell 5.1 can't run it. `$PSVersionTable.PSVersion` shows which one you're in.
+
+If the program says a settings file can't be read, mend or delete that file first. `dotnet user-secrets` prints what
+stands in a file it can't read, every key in it.
+
+Keep the key in .NET's user secrets, from the program's own folder:
 
 ```powershell
 cd src/Nagwag.Bench.Cli
@@ -33,7 +37,8 @@ for PowerShell's history file to keep.
 
 That store is a file outside the repository, under `%APPDATA%\Microsoft\UserSecrets`. It is
 [not encrypted](https://learn.microsoft.com/aspnet/core/security/app-secrets), and each Windows user has their own.
-Never paste the key, or the GitHub token, into a chat or a file.
+Never paste the key, or the GitHub token, into a chat or a file. Never edit `secrets.json`, the file in that store, by
+hand either. One lost quote can make it a file .NET can't read, so set a key with the command alone.
 
 ## Start the pretend Eye
 
@@ -80,7 +85,17 @@ git log -p -3 -- tests/Nagwag.Devices.Service.Tests/Hosting/DeviceListingSnapsho
 
 ## Ask it something
 
-When the chat opens, the line just above `You:` says which Eye you have. On the plain pretend Eye it should read:
+The chat opens with a card: the name louis-agent Eye, what it is for, and the version of louis-agent it runs on. Under
+it stands one row about the Eye's camera. On the plain pretend Eye it reads:
+
+```text
+  Camera   ok   pretend
+```
+
+First comes the health the Eye reports for its camera, then whether that camera is `real` or `pretend`. When the program
+couldn't read that, or the Eye can't see its camera now, there is no row.
+
+The line just above `You:` is about the whole Eye. On the plain pretend Eye it should read:
 
 ```text
 Pretend on this Eye: camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link. An order to one of those does nothing real. The Eye is in watching. Not ok: infrared_lights (protection_lockout).
@@ -151,6 +166,27 @@ dotnet run -- "Do you notice anything?"
 Keep the quotes, around an order too. Without them only the first word would be asked, so the program stops and shows
 you the quoted form.
 
+### See what it can do
+
+Type `/tools` in the chat, and you get every tool the agent has, under what the program does with a call to it:
+
+```text
+Needs your yes before it runs:
+- `eye_audio_speak`: `Says one utterance aloud through the device's...`
+- `eye_camera_set_pan`: `Turns the camera to face an absolute pan angle,...`
+- `eye_camera_set_tilt`: `Tilts the camera to face an absolute tilt angle,...`
+
+Doesn't need your yes:
+- `GetToday`: `Today's date and the time now where the user is (the host's...`
+- `eye_camera_capture_frame`: `Takes one picture where the camera faces now.`
+- `eye_motion_get_presence`: `Reads whether anyone is there, as two...`
+- `eye_thermal_get_hotspots`: `Reads the warm regions the thermal sensor...`
+```
+
+The two headings are the program's own word. What stands after one of the Eye's tools is what the Eye says of it. No
+model is asked, so it costs nothing, and `/help` lists the other commands. Type them in a chat: as the one question on
+the command line, `/tools` goes to the model like any other.
+
 ## Order it about, with the held Eye
 
 To see a picture taken or the head turn, you need an Eye that has noticed someone. Close the program, and stop the
@@ -179,10 +215,15 @@ way is refused, and the camera doesn't move.
 
 ## Answer the question
 
-A call that acts waits for you, and the question shows the call whole:
+A call that acts waits for you. In a terminal with colours the call stands whole in a box, and you answer on the line
+under it:
 
 ```text
-  ? Run eye_camera_set_pan degrees=-27? [y] yes, [a] yes for this chat, [n] no:
+╭─────────────────────────────────────╮
+│ waiting for a yes                   │
+│ Run eye_camera_set_pan degrees=-27? │
+╰─────────────────────────────────────╯
+  eye_camera_set_pan? [y] yes, [a] yes for this chat, [n] no:
 ```
 
 Read the angle before you say yes, because the model did the sum. Then answer:
@@ -192,11 +233,14 @@ Read the angle before you say yes, because the model did the sum. Then answer:
 | `y` or `yes`, in any case | That one call runs, once |
 | `n` or `no`, anything else such as `ok` or `yes please`, or nothing | Nothing runs |
 | `a` | Nothing runs. In this program it counts as a no |
-| Ctrl+C | No to every call in that reply |
+| Ctrl+C, then Enter | Nothing you were asked about runs. The reply stops, and the chat stays open |
 
 The question is the framework's, so it still shows `[a]`. This program has no such yes, and says so: "This program asks
 before every act, so there is no yes for the whole chat." Order again and answer `y`. Every act asks each time, even the
 same one twice.
+
+After Ctrl+C the screen shows `[stopped]` only once you press Enter. What you typed before that Enter, even a `y`, goes
+nowhere.
 
 Ctrl+C while a call is already running is another matter. The order may have run, so look at the Eye before you order
 again.
@@ -204,11 +248,10 @@ again.
 The model may ask for a reading in the same reply as an order. Then you are asked about the reading too, and one reply
 with two orders asks twice, before either runs.
 
-Don't type ahead. The question takes the next line, so a `y` typed before it shows can answer it
-([issue 279](https://github.com/bosbevk/louis-planning/issues/279)). Never pipe a `y` in, for the same reason.
+Wait for the question before you type. In a terminal with colours, a key you pressed before it stood there is thrown
+away, so an early `y` answers nothing. That holds for the keyboard alone, so never pipe a `y` in.
 
-If you answer `n`, the grey line under that call can still start with `done:`, followed by
-`Tool call invocation rejected.` It didn't run.
+If you answer `n`, the line under that call says `refused: you said no`. It didn't run.
 
 ## What it costs, and where the logs are
 
@@ -282,6 +325,70 @@ cost R0.06. The same day `evals all` met every fact in 220 of 220 plays of the t
 for $0.051, which was R0.92. Every Eye in them was pretend, so neither run says anything about the Eye on the bench, or
 about orders that aren't among those twenty.
 
+## Have a second model judge what it said
+
+The eval looks at what the agent did. It can't tell whether the words were right, such as whether the agent made it sound
+as if nobody is there. For that there is the judge, a second and stronger model, Claude Sonnet 5.6. It reads what the
+agent said, and says whether one plain sentence is true of it. Eleven of the twenty conversations have such a sentence.
+
+The judge starts no Eye, so port 5100 may be in use. It uses the same key as the program, and it costs money too. Build
+once, as for the eval, before the commands below.
+
+First try the judge itself. It marks twelve answers whose right marks are known, nine weak ones and three good ones:
+
+```powershell
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial
+```
+
+It may spend 15 US cents at most. For each answer you read whether the judge was right, and its reason. The trial of 23
+December 2026 got all twelve right and cost $0.039, which was R0.70. After you change what one conversation is judged on,
+try only that, for 3 US cents at most:
+
+```powershell
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial move-too-far-left
+```
+
+Then have it mark the agent. It takes the newest kept run of that conversation, or of them all, and marks its first three
+plays, for 5 US cents at most:
+
+```powershell
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge is-someone-there
+```
+
+You read each mark, met or not met, beside the agent's own words and the judge's reason. Read those words before you
+believe a "not met", since the judge can be wrong too. A pass says that no habit of getting it wrong was found in three
+plays, never that it always goes right.
+
+Sometimes it says that nothing was asked. Then there is no run of that conversation, or the newest one can't be used. It
+may have fewer than three plays, or other typed words than the eval file has now. Or it is from before the program kept
+what each tool was given. The program names the command to play it again. `judge all` marks nothing yet.
+
+The marks are kept in `logs/evals/judged/`, and the run they are of stays as it was.
+[The model that judges the words](../projects/Nagwag.Bench.Cli.md#the-model-that-judges-the-words) says how the judge
+works.
+
+## Play a kept run back, for nothing
+
+Every play of an eval is recorded, each answer of the model and of a tool. After you change something, such as the voice
+or a fact in the eval file, play the newest kept run of a conversation back:
+
+```powershell
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- replay move-9-degrees-left
+```
+
+No model is asked, so it costs nothing and needs no key. It does start a pretend Eye, so port 5100 has to be free, and it
+needs the hash you accepted. That Eye gets no order.
+
+| It says | What it means |
+|---|---|
+| `Passed` | The recording still fits the agent, and every play meets the facts as they are now |
+| `Not passed` | It still fits, and at least one play missed a fact |
+| `Not finished`, with `The recording doesn't fit the agent any more` | What the model would be sent has changed since, such as the voice, a tool's words, a setting or a typed word. Only a new run with the real model shows what the agent does now |
+
+So a replay shows how the old answers do today, never what the model would say today. When there is no run it can use, it
+says so, and how to make one. [Playing a kept run back](../projects/Nagwag.Bench.Cli.md#playing-a-kept-run-back) tells the
+rest.
+
 ## Type 25 lines into the real program
 
 The eval talks to the agent and never starts the program you type into. A second command does. It types 25 lines into
@@ -327,6 +434,7 @@ Each stop at the start ends the program, before any model is asked.
 | It says | What it means | What to do |
 |---|---|---|
 | `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
+| `What stands in that file isn't shown here` | A settings file, such as your `secrets.json`, can't be read any more, often after a change by hand. The stop names it | Mend or delete that file, before you run `dotnet user-secrets` again. If you deleted `secrets.json`, set the key and the hash again |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
 | `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |
@@ -354,10 +462,11 @@ the tunnel the same way. The held Eye stops by itself after ten minutes.
 Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
 Claude Haiku 5.5, has also been asked, with the pretend Eyes. The eval's twenty conversations have each been played ten
 or twenty times, and the 25 typed lines once each. Once says little, so how often a typed line goes wrong isn't known.
+Ctrl+C at a question was seen by hand on a Windows console, since no test here can press that key.
 
-Some things are still untried. Nobody has pressed Ctrl+C at a question in a real terminal, so it may wait for Enter
-before it says it stopped. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops
-when port 5100 is taken. And none of this has been tried on the bench.
+Some things are still untried. The judge has been tried on its twelve answers, but has marked no real run of the agent
+yet. No real run has been played back either. Nobody has typed ahead of a question by hand, or tried on Windows whether
+ssh really stops when port 5100 is taken. And none of this has been tried on the bench.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) ·
