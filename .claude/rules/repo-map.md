@@ -88,10 +88,11 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2), none built yet; today Connection/, EyeConnection, one
                                # connection to an Eye with a cap on a reply's size; Health/, EyeHealthReader, with what
-                               # it brought in HealthRead, which the bench uses; Speaking/, the start of the voices
-                               # (N1.6.1): SpokenLanguage, and in Voices/ IVoiceProvider, StandInVoice, Profiles/ with
-                               # the settings' check, Failures/, Azure/ and Pretend/; and Messages/, a setting's refusals
-                               # and the voices' log lines
+                               # it brought in HealthRead, which the bench uses; Photos/, not used yet, EyePhotographer,
+                               # which has the Eye take one picture and fetches that same one as an EyePhoto, within
+                               # PhotoLimits, with its Failures/; Speaking/, the voices' start (N1.6.1): SpokenLanguage,
+                               # and in Voices/ IVoiceProvider, StandInVoice, Profiles/ with the settings' check,
+                               # Failures/, Azure/ and Pretend/; and Messages/, settings' refusals and voices' log lines
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
