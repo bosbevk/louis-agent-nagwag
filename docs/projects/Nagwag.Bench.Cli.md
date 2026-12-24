@@ -5,7 +5,7 @@
 > orders is in [Nagwag.Devices.Service](Nagwag.Devices.Service.md). How to use it is in
 > [Ask the Eye from a terminal](../guides/ask-the-eye-from-a-terminal.md).
 
-![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what waits for a yes, AskBeforeActing, which Eye it talks to, OpeningLine, and the look at each typed line, TypedLines](diagrams/Nagwag.Bench.Cli.svg)
+![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what waits for a yes, AskBeforeActing, which Eye it talks to, OpeningLine, the look at each typed line, TypedLines, and where a photo is kept, PhotoFolder](diagrams/Nagwag.Bench.Cli.svg)
 
 It's a console tool for a developer's machine, never for one of Nagwag's boards. You type a question or an order in
 plain words, and a small agent carries it to the Eye, Nagwag's camera device. This page starts with how you start it,
@@ -46,6 +46,9 @@ an SSH tunnel to its Pi:
 When something is wrong, the program tells you in plain words what to do and ends with exit code 1. No model has been
 asked by then, so it has cost nothing. It looks at your question first. If that came in as more than one word, it shows
 you how to type it with quotes.
+
+Before it looks for anything else, it opens its photo folder and clears what earlier chats left there. So that happens
+even at a start that then stops, because your key is missing for example. Section 10 is about that folder.
 
 Then it reads its settings, your user secrets among them. If you changed such a file by hand and it can't be read any
 more, the program names the file and says how to mend it. It never shows what stands in the file. .NET's own error would:
@@ -373,6 +376,28 @@ tokens arrive, in part N2.4.
 
 *Decided in:* [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md).
 
+### 10. Where a photo is kept
+
+A photo of your yard is yours to see, so the program has one folder for it that is closed to everybody else on the
+computer: `%LOCALAPPDATA%\Nagwag\bench-photos`. Today the program opens that folder, clears it and closes it. No tool of
+the agent's puts a photo in it yet: a picture it takes still comes back as words alone. What follows is how
+`PhotoFolder` treats a photo that is given to it.
+
+[The storage's private folder](Nagwag.Storage.md#9-a-folder-for-one-person-alone) does the closing, each time the program
+starts. If the folder can't be closed, or somebody else can open a file in it, `PhotoFolder` keeps no photo and says why
+in `Fault`, which can be read before a picture is taken. The same goes when Windows doesn't say where your files go. Half
+a path counts as none, since the folder you happen to be in would complete it. The program starts all the same.
+
+A photo's name is ours, such as `photo-20261224T201500Z-0123456789abcdef.jpg`: the time in UTC and sixteen letters of
+chance. Nothing the Eye says is in it. A write that fails halfway, on a full disk for example, leaves no half photo behind.
+
+The photos go when the chat ends. A single question is over before your viewer has even opened the photo, so there it stays
+until you next start the program. So does one your viewer won't let go of, and one from a program that was cut off.
+
+Two chats can be open at once, and the second must not clear away what you still look at in the first. So each chat keeps
+its own photos open for reading, from before the write is finished until it ends. A start deletes a photo only if it can
+have the file to itself, and only if the name is one of ours. Anything else in that folder is left alone.
+
 ## Structure
 
 | File | What it is |
@@ -385,6 +410,9 @@ tokens arrive, in part N2.4.
 | `Opening/OpeningLine.cs` | Makes the line that says which Eye this is, from the read of the Eye's health |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: turns an `a` into a no, and ends the chat when the Eye changed |
+| `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
+| `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
+| `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
 | `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, or why something you typed didn't count |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
@@ -396,8 +424,8 @@ tokens arrive, in part N2.4.
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What a start sets: the Development environment, and the program's own folder as the one Rider starts it in, which `dotnet run` leaves out |
 
-Of Nagwag's projects it references two, `Nagwag.Devices.Contract` and `Nagwag.Packs.Watch`, and never the device
-service, the drivers or the pretend devices, straight or through the pack. `BenchCliReferencesTests`, in
+Of Nagwag's projects it references three, `Nagwag.Devices.Contract`, `Nagwag.Packs.Watch` and `Nagwag.Storage`, and never
+the device service, the drivers or the pretend devices, straight or through another. `BenchCliReferencesTests`, in
 `tests/Nagwag.Rules.Tests`, holds that.
 
 ## Configuration
@@ -476,6 +504,12 @@ it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as 
 Eye with other pretend parts, one that no longer answers, and that the look comes after you typed and not before. A
 command such as `/tools` is looked at in the same way as an order.
 
+`PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 10 tells, in a temporary folder in place of
+yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,
+a single question leaves its photo for the next start, a file that isn't ours stays, a write that breaks leaves nothing,
+and with no place, or a folder that isn't private, no photo is kept. Three of them run on Windows only: the photo a viewer
+holds, and the two about a file that lets in others.
+
 The way to the Eye is tested in `BenchCli/`, a folder of the device service's integration tests, since they already
 start a service on port 5100. `BenchReadsTests` starts a pretend Eye and has a scripted model, one that makes the call
 a test tells it to, ask it over the real connection. It holds the exact tools offered, the reads, the refusal, a tool
@@ -492,7 +526,9 @@ Each time it holds that the program ends by itself with exit code 1, shows no st
 the Eye those are the two commands, letter for letter. For the hash they are the Eye's words, the hash and the command
 that accepts it. A program that forgot to name the `eye` tools would open a chat instead, and the test without an Eye
 would fail. None of them reads your secrets: they start the program outside Development, with a stand-in where a key is
-needed. None can reach a real model either, since the model's address is a closed port on the same machine.
+needed. None can reach a real model either, since the model's address is a closed port on the same machine. Nor does any
+come near your photos, since each is given a folder of its own for them. One start without a key finds an old photo there
+and one that is still open elsewhere, and holds that the first is gone and the second stays.
 
 `DamagedSettingsTests`, in `BenchCli/Starting/`, starts this program and the evals' one on damaged user secrets, in a
 folder of the test's own. It searches everything they print for the two made-up keys in that file, and holds that each
@@ -691,7 +727,7 @@ of several conversations, `EvalFileReaderTests`, in its `Files/`, and `KeptRunsT
 `BenchCli/Kept/`, for a file read back and for which one is the newest, hold all of that on a scripted model, a closed
 port, or a server of the test's own that refuses every request and repeats the key it was sent. One presses a real stop
 key while the program's Eye still starts: Ctrl+Break on Windows, where a test can't send Ctrl+C, and Ctrl+C on Linux.
-`PersonsSettings` stands in for your user secrets there, so none of them reads yours. `PretendCheckTests`, in
+`PersonsSettings` stands in for your user secrets and your photo folder there, so none of them touches yours. `PretendCheckTests`, in
 `BenchCli/Pretend/`, holds which Eyes the check lets through.
 
 ### The model that judges the words
@@ -946,6 +982,7 @@ it out. What comes next is in [the work log](../work-log.md).
 
 [Nagwag.Devices.Service](Nagwag.Devices.Service.md), whose tools the agent calls;
 [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md), which reads how the Eye is;
+[Nagwag.Storage](Nagwag.Storage.md), whose private folder holds the photos;
 [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the names of those tools;
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) and
 [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), the limits and the tokens a call to

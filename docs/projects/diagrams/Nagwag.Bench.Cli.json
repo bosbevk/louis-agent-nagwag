@@ -56,6 +56,12 @@
             "icon": "message",
             "title": "TypedLines",
             "text": "Each line you type passes here first. The chat ends once another Eye answers."
+          },
+          {
+            "id": "photos",
+            "icon": "folder",
+            "title": "PhotoFolder",
+            "text": "Where a photo is kept on this PC, closed to others, and cleared at the chat's end or the next start."
           }
         ]
       }

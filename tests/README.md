@@ -664,7 +664,9 @@ them in or takes one of their names. Run them with `dotnet test tests/Nagwag.Sto
 n-th call of a kind, it lets the others through and fails that one alone, counting only its own kind. Cut off by a
 power cut, it brings back what a rename whose folder sync failed replaced, and keeps a rename whose folder synced.
 A second hold while one is in use, before its writer gets there or while it waits, is refused with the first left in
-place, and once the held writer has returned the next hold is taken.
+place, and once the held writer has returned the next hold is taken. The tests in its `Closing/` hold the private folder:
+closed to all but its own person, closed again when somebody opened it, and refused when a file in it lets in others.
+Most of those run on Windows only, which GitHub's check doesn't have, so run them on a Windows PC.
 
 The sixth is `Nagwag.Devices.Drivers.Tests`, the drivers'. It holds that a reading is a finite number or not measured,
 and that the lights' limits are refused when they don't hold together. It runs the lights' driver on a bench of the
@@ -1087,7 +1089,8 @@ The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and 
 the settings it is committed with, which calls ask you first, what becomes of a line you type, the card a chat opens with,
 and the opening line on how the Eye is. `BenchHostTests`, in `Starting/`, holds that the error for a damaged settings file
 names that file and has no key in it. `VoiceProfilesFileTests` holds that a settings file listing one of the watch
-pack's voices twice is refused. The agent's voice has a golden file here too. What each file holds is in
+pack's voices twice is refused. The tests in `Photos/` hold which photos are kept, and which are deleted and when, in a
+temporary folder. The agent's voice has a golden file here too. What each file holds is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#tests). Run them with `dotnet test tests/Nagwag.Bench.Cli.Tests`.
 
 The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTests` hold which folder the tool draws: the

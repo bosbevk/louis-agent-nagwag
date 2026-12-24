@@ -7,6 +7,7 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Health;
@@ -14,6 +15,12 @@ using Nagwag.Packs.Watch.Health;
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
 // The chat asks its first argument alone, so words without quotes would lose all but one.
 if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuoted));
+
+// Opened before anything is looked for, so a start that stops for a missing key still clears the photos left behind.
+// The variable is read here, since .NET's own call asks Windows first, and a test couldn't point it elsewhere. A single
+// question ends while its photo is still opening, so that one stays.
+using var photos = PhotoFolder.Open(Environment.GetEnvironmentVariable("LOCALAPPDATA"),
+    leavesItsPhotos: args.Length > 0, TimeProvider.System);
 
 // The builder gets no arguments: they are what the person asks, never the program's settings.
 HostApplicationBuilder builder;
