@@ -40,6 +40,7 @@
     <File Path=".claude/rules/design-rules.md" />
     <File Path=".claude/rules/docs.md" />
     <File Path=".claude/rules/hosts.md" />
+    <File Path=".claude/rules/photos.md" />
     <File Path=".claude/rules/prompts.md" />
     <File Path=".claude/rules/repo-map.md" />
     <File Path=".claude/rules/tests-by-hand.md" />
