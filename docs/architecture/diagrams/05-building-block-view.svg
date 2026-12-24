@@ -367,6 +367,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">state storage and the drawing tool. The bench's command line is begun: it reads the Eye, and after a yes turns and tilts its camera or speaks. It can't switch a light yet. The agent's own tools are begun too: the read of an Eye's</tspan>
   </text>
   <text class="notes" x="38" y="1926">
-    <tspan class="note-rest">health, which the bench uses, and the start of its voices, but no tool yet.</tspan>
+    <tspan class="note-rest">health, which the bench uses, one new photo, taken and fetched, which nothing uses yet, and the start of its voices, but no tool yet.</tspan>
   </text>
 </svg>

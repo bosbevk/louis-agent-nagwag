@@ -26,8 +26,9 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
 
-A test process that is quiet isn't stuck. The drivers' unit tests take about 8 minutes at almost no processor time, until
-the clean-up NCL9 is in. Give them that long before you call a run hung or stop it.
+Know how long a run should take before you call it hung. On this PC the drivers' unit tests take about 30 seconds, so
+minutes of silence from them are worth looking into. The service's integration tests take about 4 and a half minutes,
+and its unit tests just under one, so give those their time before you stop them.
 
 ## When code moves together with its tests
 
