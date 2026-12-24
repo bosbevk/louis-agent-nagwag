@@ -410,8 +410,9 @@ screen says why in fixed words of its own. After both comes the Eye's sentence, 
 around words from outside, so the Eye can't pass its words off as ours.
 
 When there is no photo, the answer says which of the six ways it went wrong. Only for a refusal do the Eye's own words
-follow, in that same frame. It never tries again by itself. After a line that broke or a time that ran out, it says that
-nobody knows whether a picture was taken, because the Eye may have taken one.
+follow, in that same frame. It never tries again by itself. After a line that broke, a time that ran out, an answer that
+is too big or one that isn't a whole picture, it says that nobody knows whether a picture was taken, because the Eye may
+have taken one.
 
 All these words are in `PhotoToolMessage`. Whether the tool waits for a person's yes is for each program to say, since a
 pack has no rule on that.

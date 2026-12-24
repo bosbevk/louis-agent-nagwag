@@ -115,7 +115,8 @@
         "id": "private",
         "name": "PrivateFolder",
         "members": [
-          "+Make(path): closed to others, or refused"
+          "+Make(path): closed to others, or refused",
+          "+IsLink(path): only a link to another folder"
         ]
       },
       {

@@ -3,6 +3,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using Nagwag.Storage.Closing;
 using Nagwag.Storage.Failures;
+using Nagwag.Testing;
 
 namespace Nagwag.Storage.Tests.Closing;
 
@@ -110,6 +111,28 @@ public sealed class PrivateFolderOnWindowsTests
         });
     }
 
+    /// <summary>
+    /// A junction is refused and named, however its path ends, and the folder it leads to keeps the rights it had.
+    /// </summary>
+    [TestCase("")]
+    [TestCase(@"\")]
+    public void ALinkToAnotherFolder_IsNamed_AndThatFolderIsNotChanged(string ending)
+    {
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_above, "elsewhere"));
+        var before = Written(elsewhere);
+        Assert.That(WhoMayOpen(elsewhere.GetAccessControl()), Does.Contain(Users), "it is open at first");
+        FolderLink.Make(_path, elsewhere.FullName);
+        var asked = $"{_path}{ending}";
+
+        var failure = Assert.Catch(() => PrivateFolder.Make(asked));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((failure as FolderNotPrivateException)?.Place, Is.EqualTo(asked));
+            Assert.That(Written(elsewhere), Is.EqualTo(before));
+        });
+    }
+
     /// <summary>The folders above it are made too when they are missing, and those stay ordinary ones.</summary>
     [Test]
     public void TheFoldersAboveIt_StayOrdinary()
@@ -148,6 +171,10 @@ public sealed class PrivateFolderOnWindowsTests
     [Test]
     public void AFileThatIsGone_LetsInNobody() =>
         Assert.That(WindowsRights.LetsInOthers(new FileInfo(Path.Combine(_above, "gone.jpg"))), Is.False);
+
+    /// <summary>Who may open this folder, in Windows' own writing.</summary>
+    private static string Written(DirectoryInfo folder) =>
+        folder.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access);
 
     /// <summary>Everybody these rights let in, those the folder above handed down too.</summary>
     private static IEnumerable<IdentityReference> WhoMayOpen(FileSystemSecurity rights) =>

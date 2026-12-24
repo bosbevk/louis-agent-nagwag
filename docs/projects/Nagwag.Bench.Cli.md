@@ -421,15 +421,17 @@ A photo of your yard is yours to see, so the program has one folder for it that 
 computer: `%LOCALAPPDATA%\Nagwag\bench-photos`. `PhotoFolder` looks after it.
 
 [The storage's private folder](Nagwag.Storage.md#9-a-folder-for-one-person-alone) does the closing, each time the program
-starts. If the folder can't be closed, or somebody else can open a file in it, `PhotoFolder` keeps no photo and says why
-in `Fault`, which can be read before a picture is taken. The same goes when Windows doesn't say where your files go. Half
-a path counts as none, since the folder you happen to be in would complete it. The program starts all the same.
+starts. If the folder can't be closed, is only a link to another folder, or holds a file somebody else can open,
+`PhotoFolder` keeps no photo and says why in `Fault`, which can be read before a picture is taken. Behind a link it clears
+nothing away either, since that folder isn't ours. The same goes when Windows doesn't say where your files go. Half a path
+counts as none, since the folder you happen to be in would complete it. The program starts all the same.
 
 A photo's name is ours, such as `photo-20261224T201500Z-0123456789abcdef.jpg`: the time in UTC and sixteen letters of
 chance. Nothing the Eye says is in it. A write that fails halfway, on a full disk for example, leaves no half photo behind.
 
 The photos go when the chat ends. A single question is over before your viewer has even opened the photo, so there it stays
-until you next start the program. So does one your viewer won't let go of, and one from a program that was cut off.
+until you next start the program. So does one your viewer won't let go of, and one from a program that was cut off. If you
+give a blank in place of a question the framework opens a whole chat, so `SingleQuestion` counts that as a chat too.
 
 Two chats can be open at once, and the second must not clear away what you still look at in the first. So each chat keeps
 its own photos open for reading, from before the write is finished until it ends. A start deletes a photo only if it can
@@ -443,6 +445,7 @@ have the file to itself, and only if the name is one of ours. Anything else in t
 | `BenchComposition.cs` | The agent's parts, the two sets of tools it is given, the Eye's address, whether a model is chosen, and the setting of a key that is missing |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings, for this program and for the evals' one |
 | `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
+| `Starting/SingleQuestion.cs` | Whether the program was started for one question, whose photo stays, or for a chat |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the photo and the clock |
 | `Opening/OpeningLine.cs` | Makes the line that says which Eye this is, from the read of the Eye's health |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
@@ -533,6 +536,7 @@ framework calls the Eye's tools at.
 `BenchHostTests`, in `Starting/`, damages a settings file in seven ways and holds that the error names the file and has
 no key in it, not even when all of the error is printed. It holds the same of a made-up key kept under four settings that
 aren't a key's, where the error names the setting. And it holds that a missing file is told before any setting is.
+`SingleQuestionTests`, beside it, holds that no question and a blank one both count as a chat.
 `VoiceProfilesFileTests` holds that .NET's own reader refuses a settings file that lists one voice twice, in any mix of
 capitals, and names it. It is here for the voices in [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md). This program uses that
 pack to read how the Eye is, and not for its voices yet.
@@ -551,7 +555,8 @@ before. A command such as `/tools` is looked at in the same way as an order.
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,
 a single question leaves its photo for the next start, a file that isn't ours stays, a write that breaks leaves nothing,
-and with no place, or a folder that isn't private, no photo is kept. Three of them run on Windows only: the photo a viewer
+and with no place, or a folder that isn't private, no photo is kept. When the folder is only a link, nothing is deleted
+where it leads, not even a file with a name like ours. Three of them run on Windows only: the photo a viewer
 holds, and the two about a file that lets in others.
 
 `ViewerPhotoScreenTests`, in `Photos/Viewing/`, holds what is said when a photo can't be shown: not on Windows, no place

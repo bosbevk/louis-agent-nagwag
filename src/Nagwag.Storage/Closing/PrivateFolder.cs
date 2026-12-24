@@ -20,8 +20,8 @@ public static class PrivateFolder
     };
 
     /// <summary>
-    /// Makes the folder at this full path, or closes the one that is there to everybody else again. When it can't, or
-    /// when a file in it lets in somebody else, it throws <see cref="FolderNotPrivateException"/>.
+    /// Makes the folder at this full path, or closes the one that is there to everybody else again. When it can't, when
+    /// it is only a link, or when a file in it lets in others, it throws <see cref="FolderNotPrivateException"/>.
     /// </summary>
     public static void Make(string path)
     {
@@ -34,7 +34,8 @@ public static class PrivateFolder
         {
             // The folders above are ordinary ones, so they are made first, the ordinary way.
             Directory.CreateDirectory(above);
-            open = OperatingSystem.IsWindows() ? CloseOnWindows(path) : CloseOnLinux(path);
+            // Looked at before anything is closed, since closing a link says nothing of the folder it leads to.
+            open = IsLink(path) ? path : Close(path);
         }
         // .NET gives the last two for a place that keeps no rights, and for a refusal of Windows' it has no name for.
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or NotSupportedException
@@ -45,6 +46,21 @@ public static class PrivateFolder
 
         if (open is not null) throw new FolderNotPrivateException(open);
     }
+
+    /// <summary>
+    /// Whether this path is only a link to a folder somewhere else, a junction on Windows too. Such a folder is never
+    /// private, and nothing should be cleaned up in it.
+    /// </summary>
+    public static bool IsLink(string path)
+    {
+        // On Linux a path with a separator at its end means the folder behind the link.
+        var itself = Path.TrimEndingDirectorySeparator(path);
+        return new DirectoryInfo(itself).LinkTarget is not null;
+    }
+
+    /// <summary>Closes the folder the way this system does it, and gives what is still open, if anything.</summary>
+    private static string? Close(string path) =>
+        OperatingSystem.IsWindows() ? CloseOnWindows(path) : CloseOnLinux(path);
 
     /// <summary>Closes the folder to all but the three, and gives what still lets in others, if anything.</summary>
     [SupportedOSPlatform("windows")]

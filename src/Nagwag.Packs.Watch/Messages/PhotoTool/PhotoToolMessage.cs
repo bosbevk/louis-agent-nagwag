@@ -43,9 +43,13 @@ public enum PhotoToolMessage
     [Description("No photo was opened. The Eye took too long. Whether it took a picture isn't known.")]
     TimedOut,
 
-    [Description("No photo was opened. The Eye sent more than a photo may hold.")]
+    [Description("""
+        No photo was opened. The Eye sent more than a photo may hold. Whether it took a picture isn't known.
+        """)]
     TooBig,
 
-    [Description("No photo was opened. What the Eye sent isn't one whole picture.")]
+    [Description("""
+        No photo was opened. What the Eye sent isn't one whole picture. Whether it took a picture isn't known.
+        """)]
     NotAPhoto
 }

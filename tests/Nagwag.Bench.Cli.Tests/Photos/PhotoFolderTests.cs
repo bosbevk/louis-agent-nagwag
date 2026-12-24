@@ -4,6 +4,7 @@ using System.Security.Principal;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Failures;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Photos;
 
@@ -205,6 +206,29 @@ public sealed class PhotoFolderTests
             Assert.That(chat.Fault, Is.EqualTo(KeepingFault.NotPrivate));
             Assert.That((failure as PhotoNotKeptException)?.Why, Is.EqualTo(KeepingFault.NotPrivate));
             Assert.That(File.ReadAllText(Photos), Is.EqualTo("in the way"));
+        });
+    }
+
+    /// <summary>
+    /// A photo folder that is only a link keeps no photo, and nothing is deleted where it leads, not even what has a
+    /// name like ours.
+    /// </summary>
+    [Test]
+    public void AFolderThatIsALink_KeepsNoPhoto_AndNothingIsDeletedThroughIt()
+    {
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_data, "elsewhere")).FullName;
+        File.WriteAllText(Path.Combine(elsewhere, Leftover), "somebody else's");
+        Directory.CreateDirectory(Path.GetDirectoryName(Photos)!);
+        FolderLink.Make(Photos, elsewhere);
+
+        using var chat = OpenAChat();
+        var failure = Assert.Catch(() => chat.Keep(Photo));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chat.Fault, Is.EqualTo(KeepingFault.NotPrivate));
+            Assert.That((failure as PhotoNotKeptException)?.Why, Is.EqualTo(KeepingFault.NotPrivate));
+            Assert.That(Directory.GetFiles(elsewhere).Select(Path.GetFileName), Is.EqualTo(new[] { Leftover }));
         });
     }
 

@@ -1,5 +1,7 @@
 using System.Runtime.Versioning;
 using Nagwag.Storage.Closing;
+using Nagwag.Storage.Failures;
+using Nagwag.Testing;
 
 namespace Nagwag.Storage.Tests.Closing;
 
@@ -53,6 +55,29 @@ public sealed class PrivateFolderOnLinuxTests
         {
             Assert.That(File.GetUnixFileMode(path), Is.EqualTo(ItsUserAlone));
             Assert.That(File.GetUnixFileMode(_above), Is.EqualTo(Everybody));
+        });
+    }
+
+    /// <summary>
+    /// A symbolic link is refused and named, however its path ends, and the folder it leads to stays as it was.
+    /// </summary>
+    [TestCase("")]
+    [TestCase("/")]
+    public void ALinkToAnotherFolder_IsNamed_AndThatFolderIsNotChanged(string ending)
+    {
+        var elsewhere = Path.Combine(_above, "elsewhere");
+        Directory.CreateDirectory(elsewhere);
+        File.SetUnixFileMode(elsewhere, Everybody);
+        var link = Path.Combine(_above, "photos");
+        FolderLink.Make(link, elsewhere);
+        var asked = $"{link}{ending}";
+
+        var failure = Assert.Catch(() => PrivateFolder.Make(asked));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((failure as FolderNotPrivateException)?.Place, Is.EqualTo(asked));
+            Assert.That(File.GetUnixFileMode(elsewhere), Is.EqualTo(Everybody));
         });
     }
 }

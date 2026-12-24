@@ -280,13 +280,14 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="911" text-anchor="start">WaitUntilHeld, +Release</text>
       <text class="cls-member" x="14" y="925" text-anchor="start">CreateWriter(): DurableWriter</text>
       <text class="cls-member" x="14" y="939" text-anchor="start">real files, no syncs, one writer per folder</text>
-      <rect class="cls-cover" x="0" y="1236" width="434" height="84" rx="14" />
-      <rect class="mrq-glass" x="0" y="1236" width="434" height="84" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="1248" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="1266.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="1267" text-anchor="start">PrivateFolder</text>
-      <path class="cls-divide" d="M14 1288H420" />
-      <text class="cls-member" x="14" y="1306" text-anchor="start">Make(path): closed to others, or refused</text>
+      <rect class="cls-cover" x="0" y="1229" width="434" height="98" rx="14" />
+      <rect class="mrq-glass" x="0" y="1229" width="434" height="98" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="1241" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="1259.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="1260" text-anchor="start">PrivateFolder</text>
+      <path class="cls-divide" d="M14 1281H420" />
+      <text class="cls-member" x="14" y="1299" text-anchor="start">Make(path): closed to others, or refused</text>
+      <text class="cls-member" x="14" y="1313" text-anchor="start">IsLink(path): only a link to another folder</text>
       <rect class="cls-cover" x="602.2" y="34" width="350" height="112" rx="14" />
       <rect class="mrq-glass" x="602.2" y="34" width="350" height="112" rx="14" />
       <rect class="cls-badge tone-green" x="616.2" y="46" width="28" height="28" rx="9" />

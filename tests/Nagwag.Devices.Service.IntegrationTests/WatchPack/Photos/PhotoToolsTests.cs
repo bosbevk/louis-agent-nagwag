@@ -107,8 +107,10 @@ public class PhotoToolsTests
         "No photo was opened. The Eye took a picture, but no longer had it when it was fetched.")]
     [TestCase(PhotoFailure.TimedOut,
         "No photo was opened. The Eye took too long. Whether it took a picture isn't known.")]
-    [TestCase(PhotoFailure.TooBig, "No photo was opened. The Eye sent more than a photo may hold.")]
-    [TestCase(PhotoFailure.NotAPhoto, "No photo was opened. What the Eye sent isn't one whole picture.")]
+    [TestCase(PhotoFailure.TooBig,
+        "No photo was opened. The Eye sent more than a photo may hold. Whether it took a picture isn't known.")]
+    [TestCase(PhotoFailure.NotAPhoto,
+        "No photo was opened. What the Eye sent isn't one whole picture. Whether it took a picture isn't known.")]
     public async Task AnyOtherFailure_IsToldInOurWordsAlone(PhotoFailure why, string expected)
     {
         await using var eye = await StageAsync(why);

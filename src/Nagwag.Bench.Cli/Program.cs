@@ -21,7 +21,7 @@ if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuo
 // The variable is read here, since .NET's own call asks Windows first, and a test couldn't point it elsewhere. A single
 // question ends while its photo is still opening, so that one stays.
 using var photos = PhotoFolder.Open(Environment.GetEnvironmentVariable("LOCALAPPDATA"),
-    leavesItsPhotos: args.Length > 0, TimeProvider.System);
+    leavesItsPhotos: SingleQuestion.IsIn(args), TimeProvider.System);
 
 // The builder gets no arguments: they are what the person asks, never the program's settings.
 HostApplicationBuilder builder;

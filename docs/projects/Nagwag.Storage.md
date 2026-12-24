@@ -208,15 +208,25 @@ A Windows folder normally takes over the rights of the one above it. A private f
 would open it. A new one is closed from its first moment, so there is no time in between when others could look in. The
 rights are set again on every call, so a folder somebody opened to others since is closed once more.
 
+A path can also be only a link to a folder somewhere else, a junction on Windows or a symbolic link. Closing the link says
+nothing of the folder it leads to, so `Make` looks for one before it closes anything, and refuses it. The other folder
+keeps the rights it had. `PrivateFolder.IsLink` answers the same question for a caller that wants to clean up first, since
+what lies behind a link isn't its to delete.
+
+`Make` doesn't look for a link a second time once the folder is closed. Only somebody who may write in the folder above
+could put one there in between, and they could as well do it later, when nobody looks any more. So the folder above should
+be one that others can't write in, as a person's own data folder on Windows is.
+
 That still leaves the files. On Windows a file can have rights of its own that let somebody in whatever its folder says,
 as when it was moved there from elsewhere. So `Make` then looks at each file in the folder, a hidden one too. It counts a
 file as open when anybody but the three may do anything with it, or when it belongs to somebody else, since a file's owner
 can always let others in. A file whose rights can't be read counts as open too. On Linux there is nothing to look at:
 nobody else gets through the folder to a file in it.
 
-When the folder can't be closed, or a file in it is open, `Make` throws `FolderNotPrivateException`. Its `Place` is the
-folder or that file, and what went wrong underneath is inside it. It has no words of ours, so the caller says what that
-means for the person. `Make` never deletes such a file or changes its rights, since it can't know whose it is.
+When the folder can't be closed, is a link, or holds a file that is open, `Make` throws `FolderNotPrivateException`. Its
+`Place` is the folder or that file, and what went wrong underneath is inside it. It has no words of ours, so the caller
+says what that means for the person. `Make` never deletes such a file or changes its rights, since it can't know whose it
+is.
 
 A path that isn't whole, or that is the top of a disk, is the caller's mistake and is refused with an `ArgumentException`.
 Closing the top of a disk would shut out everybody from all of it.
@@ -230,7 +240,7 @@ an administrator, or from another program the same person runs.
 
 | File | What it is |
 |---|---|
-| `Closing/PrivateFolder.cs` | Makes a folder for one person alone, or closes one again: `Make(path)` |
+| `Closing/PrivateFolder.cs` | Makes a folder for one person alone, or closes one again: `Make(path)`; and says whether a path is only a link: `IsLink(path)` |
 | `Closing/WindowsRights.cs` | Who may open a private folder on Windows, and whether a folder or a file lets in anybody else |
 | `Failures/FolderNotPrivateException.cs` | A folder that can't be closed to others: the place that is still open, and the OS's failure inside when there was one |
 | `DurableWriter.cs` | The way to replace a file: `Create()`, `Replace(target, content)`, and `TemporarySuffix` |
@@ -304,10 +314,11 @@ The private folder's tests are in `Closing/`. `PrivateFolderTests` runs everywhe
 should be is named, what is in the folder already stays, and a path that isn't whole or is the top of a disk is refused.
 `PrivateFolderOnWindowsTests` runs on Windows only, so GitHub's check skips it and it has to be run on a Windows PC. It
 holds that a new folder and a file made in it let in the three alone, that a folder opened to others is closed again
-and an ordinary one is closed, that a file with rights of its own is named and left as it was, and that the folders above
-stay ordinary. It also holds, on rights written by hand, which count as letting others in. `PrivateFolderOnLinuxTests`
-holds that a new folder is for its user alone and that one opened to others is closed again. What no test shows is a disk
-that keeps no rights, or a folder that belongs to somebody else, since neither can be set up here.
+and an ordinary one is closed, that a file with rights of its own is named and left as it was, that a junction is refused
+with the folder it leads to unchanged, and that the folders above stay ordinary. It also holds, on rights written by hand,
+which count as letting others in. `PrivateFolderOnLinuxTests` holds that a new folder is for its user alone, that one
+opened to others is closed again, and that a symbolic link is refused in the same way. What no test shows is a disk that
+keeps no rights, or a folder that belongs to somebody else, since neither can be set up here.
 
 `EIO` and `EROFS` can't be made to happen on purpose in a test, so they were proved once with `strace`, which can
 make a call fail with the error it is told. In a .NET 11 container, the file sync and the folder sync each threw

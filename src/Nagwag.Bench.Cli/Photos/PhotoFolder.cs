@@ -108,6 +108,9 @@ public sealed class PhotoFolder : IDisposable
     /// <summary>Deletes each photo of ours that no chat and no viewer has open.</summary>
     private static void ClearLeftovers(string path)
     {
+        // Where a link leads isn't our folder, whatever the files in it are called.
+        if (PrivateFolder.IsLink(path)) return;
+
         try
         {
             foreach (var file in Directory.EnumerateFiles(path).Where(file => PhotoName.IsOurs(Path.GetFileName(file))))

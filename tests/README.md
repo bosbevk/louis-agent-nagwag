@@ -523,7 +523,8 @@ fails sits beneath the refusal. It opens no socket: the tests that bind a real o
 Two golden files hold what the model reads of the device, each beside its test and compared by `Golden.Match`. That is in
 `Nagwag.Testing`, a library beside the tests that holds none itself. The same library finds the repository's root, by
 climbing from where the tests run to the folder that holds `Nagwag.slnx`, and `RepositoryFolder.PathOf` gives a committed
-file's full path from there. `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
+file's full path from there. It also makes a folder that is only a link, `FolderLink`, for the tests that must refuse
+one. `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
 and member, to `Messages/ToolMessageSnapshot.json`. `Hosting/DeviceListingSnapshotTests` holds the whole listing of a
 complete pretend camera with its lights fitted, every tool in order with its schemas and hints and every resource and
 template, to `Hosting/DeviceListingSnapshot.json`. Each has a second test that makes its text twice and finds it the same.
@@ -679,7 +680,8 @@ n-th call of a kind, it lets the others through and fails that one alone, counti
 power cut, it brings back what a rename whose folder sync failed replaced, and keeps a rename whose folder synced.
 A second hold while one is in use, before its writer gets there or while it waits, is refused with the first left in
 place, and once the held writer has returned the next hold is taken. The tests in its `Closing/` hold the private folder:
-closed to all but its own person, closed again when somebody opened it, and refused when a file in it lets in others.
+closed to all but its own person, closed again when somebody opened it, and refused when it is only a link or when a file
+in it lets in others.
 Most of those run on Windows only, which GitHub's check doesn't have, so run them on a Windows PC.
 
 The sixth is `Nagwag.Devices.Drivers.Tests`, the drivers'. It holds that a reading is a finite number or not measured,
