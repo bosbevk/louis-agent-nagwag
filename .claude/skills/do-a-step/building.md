@@ -26,6 +26,11 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
 
+## The last build
+
+The step's last clean build comes after the formatter's changes are settled. A change after it makes the built copies
+stale, and a `--no-build` run then tests the older code.
+
 ## A slow run, and one that was cut off
 
 A quiet test process isn't a stuck one. On Louis's PC all but two test projects finish in under a minute. These are the

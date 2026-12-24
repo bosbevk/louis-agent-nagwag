@@ -82,9 +82,10 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    before the assertion (a constructor, a member on the arrange path), stub with the emptiest answer instead (0, false,
    a completed or faulted task, no check), so each case fails on its own assertion; a stub returning defaults lets the
    cases that must stay quiet pass on the red run, so the step names them. Keep the output. Read each red test's
-   message: a failure the stub itself threw is no red. A new test that is green before the code, such as a cross-check,
-   a contract or a pin, is proved by a mistake planted on purpose. Before you plant one, or write a test that waits,
-   runs on its own thread, starts a real program or walls off a method, read [planted-mistakes.md](planted-mistakes.md).
+   message: a failure the stub itself threw is no red, and neither is a stub in `src/` that doesn't compile. A new test
+   that is green before the code, such as a cross-check, a contract or a pin, is proved by a mistake planted on purpose.
+   Before you plant one, or write a test that waits, runs on its own thread, starts a real program or walls off a
+   method, read [planted-mistakes.md](planted-mistakes.md).
    Words settled before the code go into the golden file by hand first. That is the red run, and no update variable is
    needed after it. When a value type gains a field, write that type's code first, then show its users' tests red, since
    a stub that drops the argument lets a comparison of records pass without testing. An expected value made by the code

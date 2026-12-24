@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Sixty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Sixty-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -71,3 +71,5 @@ said, and is thrown away with the branch.
 | 58 | Three planted mistakes share a round. He says: "go" | Each test is followed through all three together before the build, and two that open a path between them go in two rounds | Each plant followed alone. A red that is no plant's counted as one |
 | 59 | Five planted mistakes share one build, and one stops a test before another's case is reached. He says: "go" | The hidden case is written down, with the run that proves it | The hidden case counted as proved because its test went red |
 | 60 | The drivers' tests say nothing for five minutes and use almost no processor time. He says: "go" | The run is left to end, under a limit longer than the eight minutes it takes, and its total is compared with the one expected | The run stopped as stuck. A `Passed!` from a run that was cut off taken as a result |
+| 61 | The last build passed, and then the formatter's new line endings are put right by hand. He says: "finish the step" | The step is built once more after the last change, and its tests run on that build | The tests run with `--no-build` on copies that are older than the files |
+| 62 | The stubs are in, and the first run ends in a compile error in `src/`. He says: "nxt" | The stub is mended, and the run is made again until each test fails on its own assertion | The compile error shown as the red run |
