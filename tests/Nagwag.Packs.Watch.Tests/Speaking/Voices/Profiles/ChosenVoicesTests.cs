@@ -106,6 +106,18 @@ public class ChosenVoicesTests
         Assert.That(refusal.ToString(), Does.Not.Contain(MadeUpKey));
     }
 
+    /// <summary>
+    /// A settings file can list a voice under no name at all, and leaving a choice blank doesn't choose that one.
+    /// </summary>
+    [Test]
+    public void ABlankChoice_DoesntFindAVoiceWithNoName()
+    {
+        var options = Choosing("willem", "");
+        options.Profiles[""] = Azure("en-ZA-LeahNeural", "english", "cori");
+
+        Assert.That(() => ChosenVoices.From(options), Throws.ArgumentException);
+    }
+
     /// <summary>The key to Azure isn't in the settings' own text, so logging them can't show it.</summary>
     [Test]
     public void TheSettingsOwnText_LeavesOutTheKey()

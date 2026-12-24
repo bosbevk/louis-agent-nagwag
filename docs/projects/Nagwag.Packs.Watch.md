@@ -4,7 +4,7 @@
 > the Eye is in [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with no tool yet, holding what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, the voice chosen for each language, and the settings that choose it](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with no tool yet, holding what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, the voice chosen for each language, the settings that choose it, and the check of those settings](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. It takes the devices' contract and two of the framework's packages, and nothing else of Nagwag's.
@@ -17,8 +17,8 @@ happens.
 
 Only the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, and how a
 person chooses one. There is no real voice, no tool the agent can call, and nothing uses the pack yet but its tests. The
-story below tells how a sentence is asked for, how a voice says it can't, what the pretend one does, and how a voice is
-chosen. The table after it is the place to look things up.
+story below tells how a sentence is asked for, how a voice says it can't, what the pretend one does, how a voice is chosen,
+and how the settings that choose it are checked. The table after it is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
@@ -26,7 +26,7 @@ chosen. The table after it is the place to look things up.
 
 ### 1. Asking for a sentence
 
-![Nagwag.Packs.Watch's types: PretendVoice implements IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions](diagrams/Nagwag.Packs.Watch-classes.svg)
+![Nagwag.Packs.Watch's types: PretendVoice implements IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions; VoiceOptionsValidator checks those options](diagrams/Nagwag.Packs.Watch-classes.svg)
 
 Whoever makes a voice's sound is a voice provider, `IVoiceProvider`. You hand its `MakeAsync` a voice and the words, and
 you get one finished sound back, the contract's `SpeechSound`. It's whole or it isn't there at all, so half a sentence
@@ -88,21 +88,53 @@ The speaker is a number, but the settings hold it as text, and `TryReadSpeaker` 
 a speaker, and `-1`, `3.5` and `x` are refused. Were it a number in the settings, .NET would drop the whole voice from the
 list without a word when it couldn't read one.
 
-`From` wants settings that have been checked. Nothing checks them yet, and no program reads them yet. When the provider,
-language or speaker of a voice it turns into a profile can't be read, it throws rather than guess. It throws too when a
-chosen voice or a stand-in isn't on the list. It doesn't say which setting is wrong, and it never repeats what the
-setting held, since somebody may have pasted a key there. It reads a stand-in's own settings without looking for a second
-stand-in behind it. One mistake is caught without us: when a file lists one voice twice, .NET's own reader refuses the
-file and names the voice.
-
 Azure's key sits in `AzureVoiceOptions`. That one is a class and its neighbours are records, because a record writes out
 all its values when it is turned into text, and the key would be among them.
+
+### 5. Checking the settings
+
+A voice that can't speak is better found when a program starts than at night. `VoiceOptionsValidator` is the check for
+that. It goes through the settings and gathers every mistake, so nobody has to start the program once for each. No program
+reads the settings yet, so nothing runs the check but its tests.
+
+Each refusal is one line: the setting's whole name, such as `Voice:Profiles:leah:StandIn`, and what to do about it. It
+never repeats what the setting held, since somebody may have pasted a key there. A voice's short name is part of the
+setting's name, so that one does show.
+
+Here is what it wants. The voice chosen for a language is on the list, and is listed for that language. A provider and a
+language are names we know, and the refusal lists them. An Azure or a Piper voice has a plain name, with only letters,
+digits, `-` and `_`, because that name goes into a web address or a file's path, and it speaks the language it is listed
+for. A pretend voice's own name isn't looked at. An Azure voice has a stand-in, a Piper voice of the same language that is
+on the list too, and no other voice may have one. Only a Piper voice may have a speaker.
+
+Azure's region is at most 24 letters and digits, capitals allowed. It becomes part of a web address, so a dot, a slash or
+an `é` is refused, since it could lead somewhere else. A path for Piper is a full one. It may be blank, but a blank region
+is refused, since the setting has a default and somebody took it out.
+
+A Piper voice also has a file of its own, and that says how many speakers it has and at what rate it sounds. The check is
+handed a way to look a voice up, and gets back an `InstalledVoice` or nothing. With one, a speaker the voice doesn't have
+is refused, and so is a voice at another rate than the Eye plays. With nothing, both are left alone, so a voice that isn't
+downloaded never stops the start. It only looks once the voice's name is right and the voices' folder is a full path, so
+a name can't lead it out of that folder.
+
+One mistake is said once. For each setting you hear the first reason only. When a voice's provider can't be read, its
+name, stand-in and speaker are left alone, because the provider decides what they must be. When a stand-in's provider or
+language can't be read, that is refused at the stand-in, and not at the voice it stands in for as well.
+
+The check and `ChosenVoices.From` read a setting through the same members, `TryFind` on the list and `FindProvider`,
+`FindLanguage` and `TryReadSpeaker` on a voice. `From` still guards itself, for a caller who skipped the check. When the
+provider, language or speaker of a voice it turns into a profile can't be read, it throws rather than guess, and it throws
+too when a chosen voice or a stand-in isn't on the list. It doesn't say which setting is wrong, and never repeats what it
+held. It reads a stand-in's own settings without looking for a second stand-in behind it.
+
+One mistake is caught without us: when a file lists one voice twice, .NET's own reader refuses the file and names the
+voice.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
 ## Structure
 
-Everything here is in `Speaking/`.
+Everything here is in `Speaking/`, but for the words a person reads, in `Messages/`.
 
 | File | What it is |
 |---|---|
@@ -111,13 +143,16 @@ Everything here is in `Speaking/`.
 | `Speaking/Voices/VoiceProviderName.cs` | Who makes a voice's sound: `azure`, `piper` or `pretend` |
 | `Speaking/Voices/Profiles/VoiceProfile.cs` | One voice: its name, provider, the provider's name for it, language, speaker and stand-in |
 | `Speaking/Voices/Profiles/ChosenVoices.cs` | The voice chosen for each language: `From(options)` and `Of(language)` |
-| `Speaking/Voices/Profiles/Settings/VoiceOptions.cs` | The `Voice` settings: the list, the two choices, Azure and Piper |
-| `Speaking/Voices/Profiles/Settings/VoiceProfileOptions.cs` | One voice on the list, as the settings write it, and `TryReadSpeaker` |
+| `Speaking/Voices/Profiles/Settings/VoiceOptions.cs` | The `Voice` settings: the list, the two choices, Azure and Piper, and `TryFind`, a voice on the list by its name |
+| `Speaking/Voices/Profiles/Settings/VoiceProfileOptions.cs` | One voice on the list, as the settings write it, and `FindProvider`, `FindLanguage` and `TryReadSpeaker`, which read it |
 | `Speaking/Voices/Profiles/Settings/AzureVoiceOptions.cs` | Azure's region and key, a class so the key is never in its text |
 | `Speaking/Voices/Profiles/Settings/PiperVoiceOptions.cs` | The full paths of Piper's program and of the voices' folder |
+| `Speaking/Voices/Profiles/Settings/VoiceOptionsValidator.cs` | The check of all of them, .NET's `IValidateOptions` |
+| `Speaking/Voices/Profiles/Settings/InstalledVoice.cs` | What a voice's own file says: its rate and how many speakers |
 | `Speaking/Voices/Failures/VoiceFailure.cs` | Why a voice made no sound, eleven codes, each with its name for the log |
 | `Speaking/Voices/Failures/VoiceFailedException.cs` | A sound that couldn't be made: `Why`, `StatusCode`, and the failure underneath |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, each an `AskedVoice` |
+| `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its seventeen reasons, with their holes in `Holes/` |
 
 ## Configuration
 
@@ -138,7 +173,7 @@ These are the settings it can take. No program reads them yet, so no settings fi
 | `Voice:Piper:VoicesFolder` | The full path of the folder the voices were downloaded to | blank |
 
 It takes two of the framework's released packages: `LouisAgent.Choices`, for the names its enums travel by, and
-`LouisAgent.Abstractions`, which nothing in it uses yet.
+`LouisAgent.Abstractions`, for the words that refuse a setting. .NET's `IValidateOptions` comes with .NET itself.
 
 ## Extending it
 
@@ -162,8 +197,13 @@ list already read doesn't change. A voice that is out says why, and that doesn't
 letters is no English voice. `ChosenVoicesTests` holds that each language gets the voice chosen for it, whole and with its
 stand-in, and that a name is found in other capitals. A chosen Piper voice has no stand-in, a stand-in or a speaker left
 blank is none, and a setting that can't be read is never guessed. A name that isn't on the list is refused and never
-repeated, and the key isn't in the settings' own text. `VoiceProfileOptionsTests` holds which text is a speaker's
-number, which is none, and which is refused.
+repeated, a blank choice doesn't find a voice listed under no name, and the key isn't in the settings' own text.
+`VoiceProfileOptionsTests` holds which text is a speaker's number, which is none, and which is refused.
+
+`VoiceOptionsValidatorTests` holds the check. A good list passes and can be chosen from. Each mistake is refused once, for
+its own reason and by the setting's whole name, and several are all named together. A null counts as a blank. A Piper voice
+with a wrong name is never looked for, nor is any without a full folder. A speaker one past the last is refused, and a
+voice at another rate too. A key pasted into any setting is in none of the words.
 
 One test is elsewhere, because it needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
@@ -171,8 +211,9 @@ refused and the voice named, and that one with two different names loads.
 
 ## Limits and plans
 
-The pretend voice makes a tone, so it can't show how a real voice sounds. The Azure and Piper voices, the check of
-the settings, the stand-in's rules and the tool aren't built. What comes next is in [the work log](../work-log.md).
+The pretend voice makes a tone, so it can't show how a real voice sounds. The Azure and Piper voices, the stand-in's
+rules and the tool aren't built, and nothing looks up a Piper voice's own file yet, so its speakers and its rate are only
+checked in tests. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

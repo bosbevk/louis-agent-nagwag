@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Packs.Watch's types",
-  "caption": "IVoiceProvider is what every voice keeps: MakeAsync gives one finished SpeechSound, from the devices' contract, or throws a VoiceFailedException naming its VoiceFailure, and FindWhyOut gives a reason known without trying. A VoiceProfile says who makes the voice, in which language, and which voice stands in for it. ChosenVoices holds the one chosen for each language, made from the settings in VoiceOptions. PretendVoice is the only provider so far.",
+  "caption": "IVoiceProvider is what every voice keeps: MakeAsync gives one finished SpeechSound, from the devices' contract, or throws a VoiceFailedException naming its VoiceFailure, and FindWhyOut gives a reason known without trying. A VoiceProfile says who makes the voice, in which language, and which voice stands in for it. ChosenVoices holds the one chosen for each language, made from the settings in VoiceOptions, which VoiceOptionsValidator checks. PretendVoice is the only provider so far.",
   "classes": {
     "types": [
       {
@@ -43,6 +43,14 @@
         ]
       },
       {
+        "id": "check",
+        "name": "VoiceOptionsValidator",
+        "members": [
+          "+Validate(name, options)",
+          "  looks an InstalledVoice up"
+        ]
+      },
+      {
         "id": "options",
         "name": "VoiceOptions",
         "kind": "record",
@@ -50,7 +58,8 @@
           "+Afrikaans, English",
           "+Profiles: by short name",
           "+Azure: region and key",
-          "+Piper: program and voices folder"
+          "+Piper: program and voices folder",
+          "+TryFind(name, out voice): bool"
         ]
       },
       {
@@ -60,6 +69,7 @@
         "members": [
           "+Provider, Voice, Language",
           "+Speaker?, StandIn?",
+          "+FindProvider(), FindLanguage()",
           "+TryReadSpeaker(out speaker): bool"
         ]
       },
@@ -154,6 +164,11 @@
       },
       {
         "from": "chosen",
+        "to": "options",
+        "kind": "uses"
+      },
+      {
+        "from": "check",
         "to": "options",
         "kind": "uses"
       },

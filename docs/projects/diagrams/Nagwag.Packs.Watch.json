@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Packs.Watch at a glance",
-  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the pretend voice, and the choice of a voice for each language: no real voice and no tool yet.",
+  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the pretend voice, and the choice of a voice for each language with the check of its settings: no real voice and no tool yet.",
   "cards": {
     "rows": [
       {
@@ -56,6 +56,12 @@
             "icon": "settings",
             "title": "VoiceOptions",
             "text": "The list of voices and the choice, as the settings give them. No program reads them yet."
+          },
+          {
+            "id": "check",
+            "icon": "checks",
+            "title": "VoiceOptionsValidator",
+            "text": "Names every setting that can't work, and never what it held."
           }
         ]
       }
@@ -84,6 +90,10 @@
       {
         "from": "profile",
         "to": "options"
+      },
+      {
+        "from": "profile",
+        "to": "check"
       }
     ]
   }

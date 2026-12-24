@@ -1,4 +1,5 @@
 using System.Globalization;
+using LouisAgent.Choices;
 
 namespace Nagwag.Packs.Watch.Speaking.Voices.Profiles.Settings;
 
@@ -21,6 +22,21 @@ public sealed record VoiceProfileOptions
 
     /// <summary>The short name of the Piper voice that speaks when this one can't.</summary>
     public string? StandIn { get; init; }
+
+    // The parser says yes to a blank, with no choice, so both look at the choice and not at its answer.
+    /// <summary>Who makes the sound, or none when it is blank or no provider we know.</summary>
+    public VoiceProviderName? FindProvider()
+    {
+        SettingChoice.TryParse<VoiceProviderName>(Provider, out var provider);
+        return provider;
+    }
+
+    /// <summary>The language it speaks, or none when it is blank or no language we know.</summary>
+    public SpokenLanguage? FindLanguage()
+    {
+        SettingChoice.TryParse<SpokenLanguage>(Language, out var language);
+        return language;
+    }
 
     /// <summary>Reads the speaker's number, or none when nothing is set. It says no to text that isn't one.</summary>
     public bool TryReadSpeaker(out int? speaker)

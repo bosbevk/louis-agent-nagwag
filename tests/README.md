@@ -711,7 +711,8 @@ hold that the pretend voice does what a real one would: a sound as long as its w
 test says so, a bad sound when it comes to nothing, and a list of what it was asked. Its `VoiceFailureTests` hold the name
 each of the eleven reasons for no sound has for the log, and that there are no others. Its `VoiceProfileTests` hold what a
 voice's profile works out from the voice's name, its `VoiceProfileOptionsTests` which text is a speaker's number, and its
-`ChosenVoicesTests` that the settings' choice becomes one whole voice for each language. Run them with
+`ChosenVoicesTests` that the settings' choice becomes one whole voice for each language. Its `VoiceOptionsValidatorTests`
+hold that settings that can't work are refused, each by its name and never with what it held. Run them with
 `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the

@@ -23,4 +23,17 @@ public sealed record VoiceOptions
 
     /// <summary>Where Piper and its voices are on this computer.</summary>
     public PiperVoiceOptions Piper { get; init; } = new();
+
+    /// <summary>
+    /// Finds a voice on the list by its short name, in any mix of capitals, and gives it with the name the list has.
+    /// </summary>
+    public bool TryFind(string? name, out KeyValuePair<string, VoiceProfileOptions> voice)
+    {
+        voice = default;
+        // A settings file can list a voice under no name at all, and leaving a choice blank doesn't choose that one.
+        if (string.IsNullOrWhiteSpace(name)) return false;
+
+        voice = Profiles.FirstOrDefault(listed => string.Equals(listed.Key, name, StringComparison.OrdinalIgnoreCase));
+        return voice.Key is not null;
+    }
 }
