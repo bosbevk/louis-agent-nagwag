@@ -33,7 +33,7 @@ that brings a test for one takes it off the list in the same commit.
   `$"{"rpicam"}-still"`, a sysfs path built from pieces (`Path.Combine`, `+`), or a name joined at run time.
 - A motor's pulse or a heartbeat's edge made by reflection, which `PulseWritersTests` can't see, since it reads names.
 - A child process started outside an adapter's folder: no test finds a `Process` or `ProcessStartInfo` in the drivers
-  outside `Camera/Hardware/Rpicam/`.
+  outside `Camera/Hardware/Rpicam/`, or in the watch pack outside `ProcessPiperChild`, which alone starts one there.
 - A real driver, or real lights hardware, written inside `Nagwag.Devices.Emulators`, which `DriverPlacementTests`
   takes for a pretend one.
 - An agent's tools and its preloaded skills match the work its file names, and its Bash runs under the guard for its

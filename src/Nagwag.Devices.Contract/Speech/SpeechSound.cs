@@ -56,15 +56,23 @@ public sealed record SpeechSound
     /// <summary>
     /// A sound from bare samples, with the header written for them. None, or half a sample, is refused.
     /// </summary>
-    public static SpeechSound FromSamples(ReadOnlySpan<byte> samples)
+    public static SpeechSound FromSamples(ReadOnlySpan<byte> samples) =>
+        TryFromSamples(samples, out var sound)
+            ? sound
+            : throw new ArgumentOutOfRangeException(nameof(samples), samples.Length, null);
+
+    /// <summary>A sound from bare samples that came from outside. None, or half a sample, gives no sound.</summary>
+    public static bool TryFromSamples(ReadOnlySpan<byte> samples, [NotNullWhen(true)] out SpeechSound? sound)
     {
-        ArgumentOutOfRangeException.ThrowIfZero(samples.Length, nameof(samples));
-        ArgumentOutOfRangeException.ThrowIfNotEqual(samples.Length % BytesPerSample, 0, nameof(samples));
+        sound = null;
+        if (samples.IsEmpty || samples.Length % BytesPerSample != 0)
+            return false;
 
         var wav = new byte[HeaderBytes + samples.Length];
         WriteHeader(wav, samples.Length);
         samples.CopyTo(wav.AsSpan(HeaderBytes));
-        return new SpeechSound(wav);
+        sound = new SpeechSound(wav);
+        return true;
     }
 
     /// <summary>

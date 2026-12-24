@@ -24,7 +24,9 @@ public enum VoiceFailure
     /// <summary>The sound stopped coming before it was whole.</summary>
     [WireName("broken_off")] BrokenOff,
 
-    /// <summary>What came is no sound the speaker can play.</summary>
+    /// <summary>
+    /// What came is no sound the speaker can play, or the voice on this computer is known to make none.
+    /// </summary>
     [WireName("bad_sound")] BadSound,
 
     /// <summary>The sound is longer than a sentence may last.</summary>

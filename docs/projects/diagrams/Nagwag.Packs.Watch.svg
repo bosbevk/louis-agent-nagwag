@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 1073" width="944" height="1073" role="img" aria-label="Nagwag.Packs.Watch at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 1137" width="944" height="1137" role="img" aria-label="Nagwag.Packs.Watch at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Packs.Watch at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,7 +198,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="1073" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="1137" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Packs.Watch at a glance</text>
@@ -222,28 +222,31 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <circle class="mrq-node" cx="333.3" cy="154" r="4.5" />
       <circle class="mrq-node" cx="562.8" cy="154" r="4.5" />
       <circle class="mrq-node" cx="792.3" cy="154" r="4.5" />
-      <rect class="crd-rail-glow" x="19.8" y="352" width="397.5" height="8" rx="0" />
-      <rect class="crd-rail" x="19.8" y="355.3" width="397.5" height="1.5" rx="0" />
+      <rect class="crd-rail-glow" x="-3.2" y="352" width="351.6" height="8" rx="0" />
+      <rect class="crd-rail" x="-3.2" y="355.3" width="351.6" height="1.5" rx="0" />
       <path class="crd-line" d="M103.8 336V356" />
       <path class="pic-march" d="M103.8 336V356" />
-      <path class="crd-line" d="M103.8 356V388" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M103.8 356V388" />
-      <path class="crd-line" d="M333.3 356V388" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M333.3 356V388" />
+      <path class="crd-line" d="M80.8 356V388" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M80.8 356V388" />
+      <path class="crd-line" d="M264.4 356V388" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M264.4 356V388" />
       <circle class="mrq-node" cx="103.8" cy="356" r="4.5" />
-      <circle class="mrq-node" cx="103.8" cy="356" r="4.5" />
-      <circle class="mrq-node" cx="333.3" cy="356" r="4.5" />
-      <rect class="crd-rail-glow" x="478.8" y="352" width="397.5" height="8" rx="0" />
-      <rect class="crd-rail" x="478.8" y="355.3" width="397.5" height="1.5" rx="0" />
+      <circle class="mrq-node" cx="80.8" cy="356" r="4.5" />
+      <circle class="mrq-node" cx="264.4" cy="356" r="4.5" />
+      <rect class="crd-rail-glow" x="364" y="352" width="535.2" height="8" rx="0" />
+      <rect class="crd-rail" x="364" y="355.3" width="535.2" height="1.5" rx="0" />
       <path class="crd-line" d="M562.8 336V356" />
       <path class="pic-march" d="M562.8 336V356" />
-      <path class="crd-line" d="M562.8 356V388" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M562.8 356V388" />
-      <path class="crd-line" d="M792.3 356V388" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M792.3 356V388" />
+      <path class="crd-line" d="M448 356V388" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M448 356V388" />
+      <path class="crd-line" d="M631.6 356V388" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M631.6 356V388" />
+      <path class="crd-line" d="M815.2 356V388" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M815.2 356V388" />
       <circle class="mrq-node" cx="562.8" cy="356" r="4.5" />
-      <circle class="mrq-node" cx="562.8" cy="356" r="4.5" />
-      <circle class="mrq-node" cx="792.3" cy="356" r="4.5" />
+      <circle class="mrq-node" cx="448" cy="356" r="4.5" />
+      <circle class="mrq-node" cx="631.6" cy="356" r="4.5" />
+      <circle class="mrq-node" cx="815.2" cy="356" r="4.5" />
       <rect class="crd-badge" x="424" y="0" width="48" height="48" rx="14" />
       <g class="crd-badge-icon" transform="translate(436 12) scale(1)">
         <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
@@ -301,143 +304,161 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="crd-name" x="752.5" y="227" text-anchor="start">VoiceFailure</text>
       <text class="pic-text" x="706.5" y="262" text-anchor="start">Why there is no sound, as a</text>
       <text class="pic-text" x="706.5" y="280" text-anchor="start">code for the log.</text>
-      <rect class="mrq-glass" x="0" y="388" width="207.5" height="150" rx="14" />
-      <rect class="mrq-edge" x="28" y="387.5" width="151.5" height="1.6" rx="0" />
+      <rect class="mrq-glass" x="0" y="388" width="161.6" height="214" rx="14" />
+      <rect class="mrq-edge" x="28" y="387.5" width="105.6" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="406" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(26 414) scale(0.75)">
         <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
         <path d="M21 21l-6 -6" />
       </g>
-      <text class="crd-name" x="64" y="429" text-anchor="start">EyeHealthReader</text>
-      <text class="pic-text" x="18" y="464" text-anchor="start">Asks the Eye how it is. The</text>
-      <text class="pic-text" x="18" y="482" text-anchor="start">answer is read whole, in the</text>
-      <text class="pic-text" x="18" y="500" text-anchor="start">contract's own words, or not</text>
-      <text class="pic-text" x="18" y="518" text-anchor="start">at all.</text>
-      <rect class="mrq-glass" x="229.5" y="388" width="207.5" height="150" rx="14" />
-      <rect class="mrq-edge" x="257.5" y="387.5" width="151.5" height="1.6" rx="0" />
-      <rect class="crd-tint" x="247.5" y="406" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(255.5 414) scale(0.75)">
+      <text class="crd-name" x="18" y="464" text-anchor="start">EyeHealthReader</text>
+      <text class="pic-text" x="18" y="492" text-anchor="start">Asks the Eye how it</text>
+      <text class="pic-text" x="18" y="510" text-anchor="start">is. The answer is</text>
+      <text class="pic-text" x="18" y="528" text-anchor="start">read whole, in the</text>
+      <text class="pic-text" x="18" y="546" text-anchor="start">contract's own</text>
+      <text class="pic-text" x="18" y="564" text-anchor="start">words, or not at</text>
+      <text class="pic-text" x="18" y="582" text-anchor="start">all.</text>
+      <rect class="mrq-glass" x="183.6" y="388" width="161.6" height="214" rx="14" />
+      <rect class="mrq-edge" x="211.6" y="387.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="201.6" y="406" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(209.6 414) scale(0.75)">
         <path d="M14 3v4a1 1 0 0 0 1 1h4" />
         <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
         <path d="M9 9l1 0" />
         <path d="M9 13l6 0" />
         <path d="M9 17l6 0" />
       </g>
-      <text class="crd-name" x="293.5" y="429" text-anchor="start">HealthRead</text>
-      <text class="pic-text" x="247.5" y="464" text-anchor="start">The health or the kind of</text>
-      <text class="pic-text" x="247.5" y="482" text-anchor="start">failure, and whether it may</text>
-      <text class="pic-text" x="247.5" y="500" text-anchor="start">still be the same Eye.</text>
-      <rect class="mrq-glass" x="459" y="388" width="207.5" height="150" rx="14" />
-      <rect class="mrq-edge" x="487" y="387.5" width="151.5" height="1.6" rx="0" />
-      <rect class="crd-tint" x="477" y="406" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(485 414) scale(0.75)">
+      <text class="crd-name" x="247.6" y="429" text-anchor="start">HealthRead</text>
+      <text class="pic-text" x="201.6" y="464" text-anchor="start">The health or the</text>
+      <text class="pic-text" x="201.6" y="482" text-anchor="start">kind of failure, and</text>
+      <text class="pic-text" x="201.6" y="500" text-anchor="start">whether it may still</text>
+      <text class="pic-text" x="201.6" y="518" text-anchor="start">be the same Eye.</text>
+      <rect class="mrq-glass" x="367.2" y="388" width="161.6" height="214" rx="14" />
+      <rect class="mrq-edge" x="395.2" y="387.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="385.2" y="406" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(393.2 414) scale(0.75)">
         <path d="M7 4v16l13 -8l-13 -8" />
       </g>
-      <text class="crd-name" x="523" y="429" text-anchor="start">PretendVoice</text>
-      <text class="pic-text" x="477" y="464" text-anchor="start">A quiet tone as long as the</text>
-      <text class="pic-text" x="477" y="482" text-anchor="start">words. A test makes it slow,</text>
-      <text class="pic-text" x="477" y="500" text-anchor="start">out or failing.</text>
-      <rect class="mrq-glass" x="688.5" y="388" width="207.5" height="150" rx="14" />
-      <rect class="mrq-edge" x="716.5" y="387.5" width="151.5" height="1.6" rx="0" />
-      <rect class="crd-tint" x="706.5" y="406" width="34" height="34" rx="10" />
-      <g class="crd-icon" transform="translate(714.5 414) scale(0.75)">
+      <text class="crd-name" x="385.2" y="464" text-anchor="start">PretendVoice</text>
+      <text class="pic-text" x="385.2" y="492" text-anchor="start">A quiet tone as long</text>
+      <text class="pic-text" x="385.2" y="510" text-anchor="start">as the words. A test</text>
+      <text class="pic-text" x="385.2" y="528" text-anchor="start">makes it slow, out</text>
+      <text class="pic-text" x="385.2" y="546" text-anchor="start">or failing.</text>
+      <rect class="mrq-glass" x="550.8" y="388" width="161.6" height="214" rx="14" />
+      <rect class="mrq-edge" x="578.8" y="387.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="568.8" y="406" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(576.8 414) scale(0.75)">
         <path d="M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878" />
       </g>
-      <text class="crd-name" x="752.5" y="429" text-anchor="start">AzureVoice</text>
-      <text class="pic-text" x="706.5" y="464" text-anchor="start">Asks Azure for one sentence.</text>
-      <text class="pic-text" x="706.5" y="482" text-anchor="start">It gives the whole sound, or</text>
-      <text class="pic-text" x="706.5" y="500" text-anchor="start">why there is none.</text>
-      <rect class="crd-quiet" x="0" y="564" width="207.5" height="125" rx="14" />
-      <g class="crd-icon quiet" transform="translate(20 584) scale(0.75)">
+      <text class="crd-name" x="614.8" y="429" text-anchor="start">AzureVoice</text>
+      <text class="pic-text" x="568.8" y="464" text-anchor="start">Asks Azure for one</text>
+      <text class="pic-text" x="568.8" y="482" text-anchor="start">sentence. It gives</text>
+      <text class="pic-text" x="568.8" y="500" text-anchor="start">the whole sound, or</text>
+      <text class="pic-text" x="568.8" y="518" text-anchor="start">why there is none.</text>
+      <rect class="mrq-glass" x="734.4" y="388" width="161.6" height="214" rx="14" />
+      <rect class="mrq-edge" x="762.4" y="387.5" width="105.6" height="1.6" rx="0" />
+      <rect class="crd-tint" x="752.4" y="406" width="34" height="34" rx="10" />
+      <g class="crd-icon" transform="translate(760.4 414) scale(0.75)">
+        <path d="M5 7l5 5l-5 5" />
+        <path d="M12 19l7 0" />
+      </g>
+      <text class="crd-name" x="798.4" y="429" text-anchor="start">PiperVoice</text>
+      <text class="pic-text" x="752.4" y="464" text-anchor="start">Starts Piper for one</text>
+      <text class="pic-text" x="752.4" y="482" text-anchor="start">sentence, and leaves</text>
+      <text class="pic-text" x="752.4" y="500" text-anchor="start">none running. It is</text>
+      <text class="pic-text" x="752.4" y="518" text-anchor="start">out where Piper</text>
+      <text class="pic-text" x="752.4" y="536" text-anchor="start">isn't installed.</text>
+      <rect class="crd-quiet" x="0" y="628" width="207.5" height="125" rx="14" />
+      <g class="crd-icon quiet" transform="translate(20 648) scale(0.75)">
         <path d="M6.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
         <path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3z" />
       </g>
-      <text class="crd-name quiet" x="50" y="598" text-anchor="start">ChosenVoices</text>
-      <text class="pic-text" x="20" y="624" text-anchor="start">The voice a person chose</text>
-      <text class="pic-text" x="20" y="641" text-anchor="start">for each language. The AI</text>
-      <text class="pic-text" x="20" y="658" text-anchor="start">can't change it.</text>
-      <rect class="crd-quiet" x="229.5" y="564" width="207.5" height="125" rx="14" />
-      <g class="crd-icon quiet" transform="translate(249.5 584) scale(0.75)">
+      <text class="crd-name quiet" x="50" y="662" text-anchor="start">ChosenVoices</text>
+      <text class="pic-text" x="20" y="688" text-anchor="start">The voice a person chose</text>
+      <text class="pic-text" x="20" y="705" text-anchor="start">for each language. The AI</text>
+      <text class="pic-text" x="20" y="722" text-anchor="start">can't change it.</text>
+      <rect class="crd-quiet" x="229.5" y="628" width="207.5" height="125" rx="14" />
+      <g class="crd-icon quiet" transform="translate(249.5 648) scale(0.75)">
         <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
         <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
       </g>
-      <text class="crd-name quiet" x="279.5" y="598" text-anchor="start">VoiceOptions</text>
-      <text class="pic-text" x="249.5" y="624" text-anchor="start">The list of voices and the</text>
-      <text class="pic-text" x="249.5" y="641" text-anchor="start">choice, as the settings</text>
-      <text class="pic-text" x="249.5" y="658" text-anchor="start">give them. No program reads</text>
-      <text class="pic-text" x="249.5" y="675" text-anchor="start">them yet.</text>
-      <rect class="crd-quiet" x="459" y="564" width="207.5" height="125" rx="14" />
-      <g class="crd-icon quiet" transform="translate(479 584) scale(0.75)">
+      <text class="crd-name quiet" x="279.5" y="662" text-anchor="start">VoiceOptions</text>
+      <text class="pic-text" x="249.5" y="688" text-anchor="start">The list of voices and the</text>
+      <text class="pic-text" x="249.5" y="705" text-anchor="start">choice, as the settings</text>
+      <text class="pic-text" x="249.5" y="722" text-anchor="start">give them. No program reads</text>
+      <text class="pic-text" x="249.5" y="739" text-anchor="start">them yet.</text>
+      <rect class="crd-quiet" x="459" y="628" width="207.5" height="125" rx="14" />
+      <g class="crd-icon quiet" transform="translate(479 648) scale(0.75)">
         <path d="M7 12l5 5l10 -10" />
         <path d="M2 12l5 5m5 -5l5 -5" />
       </g>
-      <text class="crd-name quiet" x="509" y="598" text-anchor="start">VoiceOptionsValidator</text>
-      <text class="pic-text" x="479" y="624" text-anchor="start">Names every setting that</text>
-      <text class="pic-text" x="479" y="641" text-anchor="start">can't work, and never what</text>
-      <text class="pic-text" x="479" y="658" text-anchor="start">it held.</text>
-      <rect class="crd-quiet" x="688.5" y="564" width="207.5" height="125" rx="14" />
-      <g class="crd-icon quiet" transform="translate(708.5 584) scale(0.75)">
+      <text class="crd-name quiet" x="509" y="662" text-anchor="start">VoiceOptionsValidator</text>
+      <text class="pic-text" x="479" y="688" text-anchor="start">Names every setting that</text>
+      <text class="pic-text" x="479" y="705" text-anchor="start">can't work, and never what</text>
+      <text class="pic-text" x="479" y="722" text-anchor="start">it held.</text>
+      <rect class="crd-quiet" x="688.5" y="628" width="207.5" height="125" rx="14" />
+      <g class="crd-icon quiet" transform="translate(708.5 648) scale(0.75)">
         <path d="M7 10h14l-4 -4" />
         <path d="M17 14h-14l4 4" />
       </g>
-      <text class="crd-name quiet" x="738.5" y="598" text-anchor="start">StandInVoice</text>
-      <text class="pic-text" x="708.5" y="624" text-anchor="start">Asks the chosen voice, and</text>
-      <text class="pic-text" x="708.5" y="641" text-anchor="start">its stand-in when that one</text>
-      <text class="pic-text" x="708.5" y="658" text-anchor="start">can't, each within its</text>
-      <text class="pic-text" x="708.5" y="675" text-anchor="start">time.</text>
-      <rect class="crd-quiet" x="0" y="715" width="284" height="108" rx="14" />
-      <g class="crd-icon quiet" transform="translate(20 735) scale(0.75)">
+      <text class="crd-name quiet" x="738.5" y="662" text-anchor="start">StandInVoice</text>
+      <text class="pic-text" x="708.5" y="688" text-anchor="start">Asks the chosen voice, and</text>
+      <text class="pic-text" x="708.5" y="705" text-anchor="start">its stand-in when that one</text>
+      <text class="pic-text" x="708.5" y="722" text-anchor="start">can't, each within its</text>
+      <text class="pic-text" x="708.5" y="739" text-anchor="start">time.</text>
+      <rect class="crd-quiet" x="0" y="779" width="284" height="108" rx="14" />
+      <g class="crd-icon quiet" transform="translate(20 799) scale(0.75)">
         <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
         <path d="M12 12l8 -4.5" />
         <path d="M12 12l0 9" />
         <path d="M12 12l-8 -4.5" />
       </g>
-      <text class="crd-name quiet" x="50" y="749" text-anchor="start">EyePhotographer</text>
-      <text class="pic-text" x="20" y="775" text-anchor="start">Has the Eye take one picture and fetches</text>
-      <text class="pic-text" x="20" y="792" text-anchor="start">that same one, within 30 seconds.</text>
-      <rect class="crd-quiet" x="306" y="715" width="284" height="108" rx="14" />
-      <g class="crd-icon quiet" transform="translate(326 735) scale(0.75)">
+      <text class="crd-name quiet" x="50" y="813" text-anchor="start">EyePhotographer</text>
+      <text class="pic-text" x="20" y="839" text-anchor="start">Has the Eye take one picture and fetches</text>
+      <text class="pic-text" x="20" y="856" text-anchor="start">that same one, within 30 seconds.</text>
+      <rect class="crd-quiet" x="306" y="779" width="284" height="108" rx="14" />
+      <g class="crd-icon quiet" transform="translate(326 799) scale(0.75)">
         <path d="M14 3v4a1 1 0 0 0 1 1h4" />
         <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
         <path d="M9 9l1 0" />
         <path d="M9 13l6 0" />
         <path d="M9 17l6 0" />
       </g>
-      <text class="crd-name quiet" x="356" y="749" text-anchor="start">EyePhoto</text>
-      <text class="pic-text" x="326" y="775" text-anchor="start">A whole JPEG, and the Eye's own sentence</text>
-      <text class="pic-text" x="326" y="792" text-anchor="start">about when it was taken and where the</text>
-      <text class="pic-text" x="326" y="809" text-anchor="start">camera faced.</text>
-      <rect class="crd-quiet" x="612" y="715" width="284" height="108" rx="14" />
-      <g class="crd-icon quiet" transform="translate(632 735) scale(0.75)">
+      <text class="crd-name quiet" x="356" y="813" text-anchor="start">EyePhoto</text>
+      <text class="pic-text" x="326" y="839" text-anchor="start">A whole JPEG, and the Eye's own sentence</text>
+      <text class="pic-text" x="326" y="856" text-anchor="start">about when it was taken and where the</text>
+      <text class="pic-text" x="326" y="873" text-anchor="start">camera faced.</text>
+      <rect class="crd-quiet" x="612" y="779" width="284" height="108" rx="14" />
+      <g class="crd-icon quiet" transform="translate(632 799) scale(0.75)">
         <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
         <path d="M12 9h.01" />
         <path d="M11 12h1v4h1" />
       </g>
-      <text class="crd-name quiet" x="662" y="749" text-anchor="start">PhotoFailure</text>
-      <text class="pic-text" x="632" y="775" text-anchor="start">Why there is no photo, as one of six</text>
-      <text class="pic-text" x="632" y="792" text-anchor="start">codes.</text>
+      <text class="crd-name quiet" x="662" y="813" text-anchor="start">PhotoFailure</text>
+      <text class="pic-text" x="632" y="839" text-anchor="start">Why there is no photo, as one of six</text>
+      <text class="pic-text" x="632" y="856" text-anchor="start">codes.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="887" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="951" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="909" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="973" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="937" width="896" height="88" rx="8" />
-  <g class="note-icon" transform="translate(12 947) scale(0.6667)">
+  <rect class="notebar" x="0" y="1001" width="896" height="88" rx="8" />
+  <g class="note-icon" transform="translate(12 1011) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="959">
+  <text class="notes" x="38" y="1023">
     <tspan class="note-rest">A library for the agent's own tools, with no tool in it yet. It holds one connection to the Eye and the read of its</tspan>
   </text>
-  <text class="notes" x="38" y="976">
+  <text class="notes" x="38" y="1040">
     <tspan class="note-rest">health, which the bench's command line uses, and the taking of one photo, which no program uses yet. Beside them are</tspan>
   </text>
-  <text class="notes" x="38" y="993">
-    <tspan class="note-rest">the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, the</tspan>
+  <text class="notes" x="38" y="1057">
+    <tspan class="note-rest">the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, Piper's</tspan>
   </text>
-  <text class="notes" x="38" y="1010">
-    <tspan class="note-rest">choice of a voice for each language with the check of its settings, and who speaks when that voice can't.</tspan>
+  <text class="notes" x="38" y="1074">
+    <tspan class="note-rest">voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't.</tspan>
   </text>
 </svg>

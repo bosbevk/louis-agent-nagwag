@@ -131,8 +131,8 @@ formatter can then write the older copy back, and the edit is gone. So after `re
 
 1. Build the touched project and run its tests again.
 2. If a note says the file changed on disk and it shows an older version, make the edit again.
-3. Commit only on the tests' own result. Use `set -o pipefail`, or check for the `Passed!` line. Never
-   `dotnet test … | head -1 && git commit`, where the pipe hides a failure.
+3. Commit only on the tests' own result. Use `set -o pipefail`, and compare the total with the one you expect, since a
+   run cut off prints `Passed!` too. Never `dotnet test … | head -1 && git commit`, where the pipe hides a failure.
 
 ## Rider's tools, by job
 

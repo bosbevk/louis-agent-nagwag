@@ -71,6 +71,32 @@ public class SpeechSoundTests
         Assert.That(refusal?.ParamName, Is.EqualTo("samples"));
     }
 
+    /// <summary>Samples from outside make the same sound that our own do.</summary>
+    [Test]
+    public void SamplesFromOutside_MakeTheSameSound()
+    {
+        var samples = Samples(OneSecond);
+
+        var isMade = SpeechSound.TryFromSamples(samples, out var sound);
+
+        Assert.That(isMade, Is.True);
+        Assert.That(sound?.Wav.ToArray(), Is.EqualTo(Header().Concat(samples)));
+    }
+
+    /// <summary>From outside, no samples or half a sample is no sound, and nothing is thrown.</summary>
+    [TestCase(0)]
+    [TestCase(3)]
+    public void NoSamplesFromOutside_OrHalfASample_MakeNoSound(int sampleBytes)
+    {
+        var isMade = SpeechSound.TryFromSamples(new byte[sampleBytes], out var sound);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(isMade, Is.False);
+            Assert.That(sound, Is.Null);
+        });
+    }
+
     /// <summary>
     /// A sound whose end is missing is told from one that is all there, and from something that is no sound at all.
     /// </summary>
