@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
 using Nagwag.Devices.Drivers.Presence.Hardware;
+using Nagwag.Devices.Drivers.Presence.Notes;
 using Nagwag.Devices.Emulators.Presence;
 
 namespace Nagwag.Devices.Drivers.IntegrationTests.Presence.Bench;
@@ -40,16 +41,16 @@ public sealed class StagedPresenceRig : BenchPresenceRig
         public ScriptedDriver Driver { get; } = new();
 
         /// <summary>How the driver is made over the rig's lines, when it isn't the scripted one.</summary>
-        public Func<ISensorLines, TimeProvider, DriverRoles>? MakeDriver { get; init; }
+        public Func<ISensorLines, IPresenceJournal, TimeProvider, DriverRoles>? MakeDriver { get; init; }
 
         /// <summary>How many drivers somebody began to build.</summary>
         public int DriversBuilt => Volatile.Read(ref _driversBuilt);
 
         /// <summary>Builds the driver, and remembers that somebody tried.</summary>
-        internal DriverRoles BuildDriver(ISensorLines lines, TimeProvider time)
+        internal DriverRoles BuildDriver(ISensorLines lines, IPresenceJournal journal, TimeProvider time)
         {
             Interlocked.Increment(ref _driversBuilt);
-            return MakeDriver?.Invoke(lines, time) ?? DriverRoles.Of(Driver);
+            return MakeDriver?.Invoke(lines, journal, time) ?? DriverRoles.Of(Driver);
         }
     }
 

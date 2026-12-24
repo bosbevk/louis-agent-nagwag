@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
@@ -34,27 +35,33 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
 
     private readonly ISensorLines _lines;
     private readonly DriverRoles _driver;
+    private readonly OutputJournal _journal;
     private readonly TimeProvider _time;
     private readonly BenchBound _bound;
 
     /// <summary>The real driver over the board's own pins and port, none of which it opens yet.</summary>
     private protected BenchPresenceRig(bool radarIsHeard) : this(radarIsHeard, GpioLines.Create(),
-        (lines, time) => DriverRoles.Of(WireUp(lines, name => new SerialRadarPort(name), time)), TimeProvider.System)
+        (lines, journal, time) => DriverRoles.Of(WireUp(lines, name => new SerialRadarPort(name), journal, time)),
+        TimeProvider.System)
     {
     }
 
-    /// <summary>The driver this makes over these lines, which are the rig's to let go.</summary>
+    /// <summary>
+    /// The driver this makes over these lines, which are the rig's to let go. The driver notes what it finds in the
+    /// rig's own journal.
+    /// </summary>
     private protected BenchPresenceRig(bool radarIsHeard, ISensorLines lines,
-        Func<ISensorLines, TimeProvider, DriverRoles> makeDriver, TimeProvider time)
+        Func<ISensorLines, IPresenceJournal, TimeProvider, DriverRoles> makeDriver, TimeProvider time)
     {
         RadarIsHeard = radarIsHeard;
         _lines = lines;
+        _journal = new OutputJournal(TestContext.Out, time);
         _time = time;
         _bound = new BenchBound(time);
 
         try
         {
-            _driver = makeDriver(lines, time);
+            _driver = makeDriver(lines, _journal, time);
         }
         catch
         {
@@ -105,13 +112,18 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     ];
 
     /// <summary>
-    /// Has the driver start its watch, and then waits for a radar that is to be heard, since its first frames take a
-    /// moment to come.
+    /// Has the driver start its watch, and fails when a pin can't be read or a radar that is to be heard doesn't come
+    /// up. What the sensors then say is written down, for whoever knows the scene.
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
         await _driver.Start.QualifyAsync(cancellationToken).ConfigureAwait(false);
+        ThrowForAnUnreadPin();
         if (RadarIsHeard) await WaitForTheRadarAsync(cancellationToken).ConfigureAwait(false);
+
+        // A loose wire reads as someone there and is no fault, so only a person can hold this against the scene.
+        var reading = await _driver.Sensor.ReadAsync(cancellationToken).ConfigureAwait(false);
+        _journal.WriteTheStart(reading);
     }
 
     /// <inheritdoc />
@@ -139,12 +151,22 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
 
     /// <summary>The driver on the pins and the port the device service has it on, all of them handed in.</summary>
     internal static PresenceSensorDriver WireUp(ISensorLines lines, Func<string, IRadarSerialPort> makePort,
-        TimeProvider time)
+        IPresenceJournal journal, TimeProvider time)
     {
         var wiring = new PresenceWiringOptions();
-        var journal = new OutputJournal(TestContext.Out, time);
         return new PresenceSensorDriver(lines.TakeLine(wiring.HeatSensorPin), lines.TakeLine(wiring.RadarOutPin),
             makePort(wiring.RadarPortName), PresenceLimits.Provisional, journal, time);
+    }
+
+    /// <summary>Fails with the name of each pin the driver couldn't read, since it starts all the same.</summary>
+    private void ThrowForAnUnreadPin()
+    {
+        // The driver reads both pins once before its start returns, so by now it has noted any it couldn't read.
+        var unread = _journal.UnreadPins;
+        if (unread.Count == 0) return;
+
+        throw new InvalidOperationException(
+            $"the pins couldn't all be read at the start: {string.Join(", ", unread.Select(cause => cause.Wire()))}");
     }
 
     /// <summary>Looks at the radar's health until it is ok, or fails with its last reason when time is up.</summary>
@@ -182,14 +204,40 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
             new(driver, driver, driver);
     }
 
-    /// <summary>Puts what the driver notes in the case's own output, for whoever reads the run.</summary>
-    private sealed class OutputJournal(TextWriter output, TimeProvider time) : IPresenceJournal
+    /// <summary>
+    /// Puts what the driver notes in the case's own output, for whoever reads the run, and remembers which pins it
+    /// couldn't read.
+    /// </summary>
+    internal sealed class OutputJournal(TextWriter output, TimeProvider time) : IPresenceJournal
     {
+        // The driver notes from its loops too, while the rig reads this.
+        private readonly ConcurrentQueue<PresenceCause> _unreadPins = [];
+
+        /// <summary>What the driver noted of each pin it couldn't read, so far.</summary>
+        public IReadOnlyCollection<PresenceCause> UnreadPins => _unreadPins;
+
         /// <inheritdoc />
         public void Write(PresenceNote note)
         {
-            var now = time.GetUtcNow().UtcDateTime;
-            output.WriteLine($"{now:O} {note.Part.Wire()} {note.Cause.Wire()} {note.Failure?.Message}");
+            if (note.Cause is PresenceCause.HeatSensorLineUnreadable or PresenceCause.RadarLineUnreadable)
+                _unreadPins.Enqueue(note.Cause);
+
+            WriteLine($"{note.Part.Wire()} {note.Cause.Wire()} {note.Failure?.Message}");
         }
+
+        /// <summary>Writes down what each sensor says once the driver has started.</summary>
+        public void WriteTheStart(PresenceReading reading)
+        {
+            string radar = Describe(DevicePart.Radar, reading.Radar.Detected);
+            string heatSensor = Describe(DevicePart.HeatSensor, reading.Heat.Detected);
+            WriteLine($"said at the start: {radar}, {heatSensor}");
+        }
+
+        /// <summary>One line, with the time now in front.</summary>
+        private void WriteLine(string text) => output.WriteLine($"{time.GetUtcNow().UtcDateTime:O} {text}");
+
+        /// <summary>A sensor by its name, and what it says.</summary>
+        private static string Describe(DevicePart sensor, bool isDetected) =>
+            $"{sensor.Wire()} {(isDetected ? "someone" : "nobody")}";
     }
 }

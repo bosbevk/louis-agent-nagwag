@@ -803,8 +803,9 @@ got as *observed*. What can't be read is left empty, but a row that can't be wri
 last row is never written. The run's end throws the error too, but NUnit only prints `TearDown failed`, still says
 `Passed!` and exits with 0. So **look at the file's last line after a run**: if it doesn't say `vitals ended`, the
 vitals stopped early. `BenchEvidenceTests` looks too, in every run's folder under `hardware/`: it names a
-`measurements.csv` that has any `pi-vitals` row and another last row than `vitals ended`. A file with no such row owes
-nothing. The rule keeps its own copy of both names, and a test reads the sampler's code to hold them equal.
+`measurements.csv` that has any `pi-vitals` row and another last row than `vitals ended`, and one whose `vitals ended`
+says that no heat was read at all. A run that missed only some readings passes. A file with no such row owes nothing.
+The rule keeps its own copy of both names, and a test reads the sampler's code to hold them equal.
 
 The tests of all this need no Pi: they run over a pretend tree of the kernel's files, with a clock they move themselves.
 All but one run on Windows too. `AWatchedProcess_IsFoundByItsExe_NeverByItsComm` makes a symbolic link, so it runs only
@@ -969,15 +970,23 @@ misspelt filter picks none.
 
 All three are a `BenchPresenceRig`: the real driver on the board's pins and serial port. It takes the two pins, the
 port's name and its deadlines from the device service's own settings, so a bench run can't quietly use others. Making
-the rig opens nothing. The driver opens the pins and the port when it proves its hardware, and where the radar is to be
-heard, the rig then looks at its health every 100 milliseconds until it is ok. If it isn't within five seconds, the case
-is Failed and names the radar's last reason. Everything a check asks of the sensors goes through `BoundedPresenceSensor`,
-which gives each call its deadline. The stop first waits for the driver to stop, since its loops still read the pins, and
-then lets the pins go, also when the driver couldn't stop. What the driver noted on the way is in the test's own output.
+the rig opens nothing. The driver opens the pins and the port when it proves its hardware, and reads both pins once. If
+either can't be read, the case is Failed at once and names it, in all three scenes, because the driver itself only marks
+such a sensor unhealthy and starts all the same.
 
-`BenchPresenceRigTests` holds all that with no Pi. Its rigs are a `StagedPresenceRig`, the same rig over pretend lines,
-with either a driver that does as the test tells it or the real driver and a pretend radar. It also holds that a bench
-case behind the shut gate builds nothing. One of its tests makes a symbolic link, so it runs only on Linux:
+Where the radar is to be heard, the rig then looks at its health every 100 milliseconds until it is ok. If it isn't
+within five seconds, the case is Failed and names the radar's last reason. Last, the rig writes what the radar and the
+PIR each say into the test's output, as `said at the start: …`. It doesn't judge that, since only the person knows who
+is in the room.
+
+Everything a check asks of the sensors goes through `BoundedPresenceSensor`, which gives each call its deadline. The
+stop first waits for the driver to stop, since its loops still read the pins, and then lets the pins go, also when the
+driver couldn't stop. What the driver noted on the way is in the test's own output.
+
+`BenchPresenceRigTests` and `BenchPresencePinsTests` hold all that with no Pi. Their rigs are a `StagedPresenceRig`, the
+same rig over pretend lines, with either a driver that does as the test tells it or the real driver and a pretend radar.
+The second holds the pin that can't be read and the line about what the sensors say. The first holds the rest, and that
+a bench case behind the shut gate builds nothing. One of its tests makes a symbolic link, so it runs only on Linux:
 `WhoeverHasTheFileBehindThePort_KeepsTheDriverFromBeingBuilt`.
 
 The camera has its own rig, `BenchCameraRig`, in `Camera/Bench/`. `BenchCameraContractTests` runs the ten checks of

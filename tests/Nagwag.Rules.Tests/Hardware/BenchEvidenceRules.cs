@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Nagwag.Rules.Tests.Hardware;
 
 /// <summary>
@@ -25,6 +27,7 @@ internal static class BenchEvidenceRules
     private const string MeasurementsName = "measurements.csv";
     private const string RunDateFormat = "yyyy-MM-dd";
     private const int UtcColumn = 2;
+    private const int ObservedColumn = 6;
     private const string Ld2410C = "LD2410C";
     private const char MoreWords = '…';
 
@@ -247,7 +250,7 @@ internal static class BenchEvidenceRules
 
     /// <summary>
     /// The header must be exact, every row whole with a utc that ends in Z, and the last line ended. A run that began
-    /// to follow the Pi's vitals says at its end that they ended.
+    /// to follow the Pi's vitals says at its end that they ended, and that its heat was read at least once.
     /// </summary>
     private static IEnumerable<string> CheckMeasurements(string root, string run)
     {
@@ -270,10 +273,17 @@ internal static class BenchEvidenceRules
         if (!text.EndsWith('\n')) yield return $"{at}: its last row is cut short";
 
         // The vitals write their last row after the last test, so with any other at the end they stopped before it.
-        bool followsThePi = rows.Any(row => row.Cells[0] == VitalsCaseId);
-        if (followsThePi && rows[^1].Cells is not [_, _, _, VitalsEnded, ..])
+        if (rows.All(row => row.Cells[0] != VitalsCaseId)) yield break;
+        string[] last = rows[^1].Cells;
+        if (last is not [_, _, _, VitalsEnded, ..])
             yield return $"{at}: has {VitalsCaseId} rows, and its last row isn't '{VitalsEnded}'";
+        else if (FindRowDefect(last) is null && !IsAboveZero(last[ObservedColumn]))
+            yield return $"{at}: has {VitalsCaseId} rows, and '{VitalsEnded}' says no heat was read";
     }
+
+    /// <summary>Whether a cell counts at least something. An empty one doesn't.</summary>
+    private static bool IsAboveZero(string cell) =>
+        decimal.TryParse(cell, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal number) && number > 0;
 
     /// <summary>What is wrong with one row of the measurements, or nothing.</summary>
     private static string? FindRowDefect(string[] cells)

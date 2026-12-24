@@ -104,7 +104,7 @@ public sealed class BenchPresenceRigTests
         {
             ports.Add(name);
             return _port;
-        }, TimeProvider.System);
+        }, new OutputJournal(TestContext.Out, TimeProvider.System), TimeProvider.System);
         await driver.QualifyAsync(CancellationToken.None);
         var reading = await driver.ReadAsync(CancellationToken.None);
         await AssertItEndsAsync(driver.StopAsync(CancellationToken.None), "the driver stops");
@@ -180,7 +180,7 @@ public sealed class BenchPresenceRigTests
     public void ARigThatBreaksWhileBuilt_LetsTheLinesGo()
     {
         var failure = new IOException("no driver");
-        StagedPresenceRig.Current = new StagedPresenceRig.Stage { MakeDriver = (_, _) => throw failure };
+        StagedPresenceRig.Current = new StagedPresenceRig.Stage { MakeDriver = (_, _, _) => throw failure };
 
         Assert.That(() => new StagedPresenceRig(), Throws.Exception.SameAs(failure));
 
@@ -424,7 +424,7 @@ public sealed class BenchPresenceRigTests
         StagedPresenceRig.Current = new StagedPresenceRig.Stage
         {
             Time = _clock,
-            MakeDriver = (lines, time) => DriverRoles.Of(WireUp(lines, _ => _port, time))
+            MakeDriver = (lines, journal, time) => DriverRoles.Of(WireUp(lines, _ => _port, journal, time))
         };
         Stage.Lines.Line(new PresenceWiringOptions().HeatSensorPin).FailReads();
 
@@ -505,7 +505,7 @@ public sealed class BenchPresenceRigTests
         {
             RadarIsHeard = true,
             Time = TimeProvider.System,
-            MakeDriver = (lines, time) => DriverRoles.Of(WireUp(lines, _ => _port, time))
+            MakeDriver = (lines, journal, time) => DriverRoles.Of(WireUp(lines, _ => _port, journal, time))
         };
         stage.Lines.Line(new PresenceWiringOptions().RadarOutPin).Set(high: true);
         return stage;

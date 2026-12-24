@@ -24,6 +24,7 @@ public sealed class BenchEvidenceTests
     private const string CaseRow = "c1,1,2026-12-21T10:30:05Z,pir,s,3,4,1,Passed\n";
     private const string VitalsRow = "pi-vitals,0,2026-12-21T10:31:00Z,cpu-thermal readings,count,12,12,0,\n";
     private const string EndRow = "pi-vitals,1,2026-12-21T10:31:02Z,vitals ended,count,12,12,0,\n";
+    private const string NoHeatRead = "has pi-vitals rows, and 'vitals ended' says no heat was read";
 
     private const string Bad = "2026-12-22-bad";
     private const string RadarLabel = "Real radar our driver ran over";
@@ -83,10 +84,12 @@ public sealed class BenchEvidenceTests
             Is.Not.Empty);
 
     /// <summary>
-    /// A good run, with its index beside it and a measurements file, passes, whether or not it kept the Pi's vitals.
+    /// A good run, with its index beside it and a measurements file, passes, whether or not it kept the Pi's vitals. It
+    /// may have missed some of the heat's readings.
     /// </summary>
     [TestCase(CaseRow)]
     [TestCase($"{VitalsRow}{CaseRow}{EndRow}")]
+    [TestCase($"{CaseRow}pi-vitals,2,2026-12-21T10:32:02Z,vitals ended,count,30,24,-6,\n")]
     public void AGoodRunWithAnIndexAndMeasurements_Passes(string rows)
     {
         File.WriteAllText(Path.Combine(_base, Bench, "README.md"), "index");
@@ -396,16 +399,19 @@ public sealed class BenchEvidenceTests
 
     /// <summary>
     /// A row a failed write cut short is named, whether another row was glued onto it, it lost a cell, or it is the
-    /// last one and only its line end shows that something is gone.
+    /// last one and only its line end shows that something is gone. So is a last row that says no heat was ever read.
     /// </summary>
     [TestCase("c1,2,2026-12-21T10:30:06Z,pir,sc1,3,2026-12-21T10:30:07Z,pir,s,3,4,1,Passed\n",
         "row 3 has 13 cells, not 9")]
     [TestCase("c1,2,2026-12-21T10:30:06Z,pir,s,3,4,1\n", "row 3 has 8 cells, not 9")]
     [TestCase("c1,2,2026-12-21T10:30:06Z,pir,s,3,4,1,", "its last row is cut short")]
-    public void AMeasurementsFileWithATornRow_IsNamed(string torn, string defect)
+    [TestCase("pi-vitals,5,2026-12-21T10:35:02Z,vitals ended,count,60\n", "row 3 has 6 cells, not 9")]
+    [TestCase("pi-vitals,5,2026-12-21T10:35:02Z,vitals ended,count,60,0,-60,\n", NoHeatRead)]
+    [TestCase("pi-vitals,5,2026-12-21T10:35:02Z,vitals ended,count,60,,,\n", NoHeatRead)]
+    public void AMeasurementsFileWithABadRow_IsNamed(string bad, string defect)
     {
         PlantRun(Bad);
-        WriteTo(Bad, "measurements.csv", $"{BenchEvidenceRules.MeasurementsHeader}\n{CaseRow}{torn}");
+        WriteTo(Bad, "measurements.csv", $"{BenchEvidenceRules.MeasurementsHeader}\n{CaseRow}{bad}");
 
         AssertOnlyBadIsNamed(defect, "measurements.csv");
     }
