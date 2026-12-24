@@ -34,13 +34,18 @@ artifacts/
 # Claude Code's own worktrees for an agent that runs isolated, made and removed by the session
 .claude/worktrees/
 
+# The Playwright browser's own logs and page snapshots, written to where a session was started
+.playwright-mcp/
+
 # OS files
 .DS_Store
 Thumbs.db
 
-# Logs
+# Logs, but never a bench run's own: they are its evidence, and are committed with it
 *.log
 logs/
+!hardware/*/bench/**/logs/
+!hardware/*/bench/**/*.log
 
 # Secrets and local settings: a device's key, a token, a camera's password never go into the repository
 *.env

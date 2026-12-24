@@ -68,7 +68,7 @@ public sealed class TypedProgram : IAsyncDisposable
             WorkingDirectory = BenchProgram.Folder
         };
 
-        var address = McpServersOptions.KeyOf(BenchComposition.Toolsets.Single(), nameof(McpServerOptions.Address));
+        var address = McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Address));
         Force(start, address, eye.ToString());
         // The person's key is among their user secrets, which .NET reads only in Development.
         Force(start, "DOTNET_ENVIRONMENT", Environments.Development);

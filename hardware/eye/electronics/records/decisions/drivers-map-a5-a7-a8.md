@@ -5,6 +5,8 @@
 Nagwag at `d9e4f7e`. Nothing was drawn, wired, measured, run or bought. Every figure below is from a source read
 today or a sum from one, and each sum is marked as one, never as a measurement.*
 
+*Its pins for GPIO6, 8 and 25 in the finished Eye were replaced on 23 December 2026 by [the Eye's shared pins](the-eyes-shared-pins.md): GPIO8 and GPIO25 belong to the motors' switch for good, GPIO6 is kept for the top light's command, and both lights' read-backs go to a second ADS1115 at 0x49.*
+
 Louis asked for a driver for every part he bought, each written for its part. Three of the points that raised are
 electrical. A5 asks how the ReSpeaker's LED driver proves that the SPI bus will never use GPIO8, the motors'
 heartbeat pin. A7 asks what happens to GPIO24 when the LD2410C radar is fitted, since the finished Eye puts the body's
@@ -47,6 +49,9 @@ Claims checked: "GPIO8 is the motors' heartbeat pin" is **true** for the bench d
 [the bench motor kit](../../bench-motor-kit.md)); in the finished Eye GPIO8 is the top light's command, so the same
 check guards that line. "`spi0-1cs` keeps GPIO8 unclaimed" is **true** with `cs0_pin=7`, and only with it: the overlay's
 default `cs0_pin` is 8.
+
+*Replaced by [the Eye's shared pins](the-eyes-shared-pins.md): in the finished Eye too, GPIO8 is the motors' heartbeat and not the top light's command. The check stays, and now
+guards the motors.*
 
 ### The three options
 
@@ -115,7 +120,7 @@ and it matches the "one radar fitted at a time" the plan already holds. Against:
 **(b) Move the LD2410C's OUT to a pin the bench doesn't use**, such as GPIO25 or GPIO27, which the bench leaves empty.
 The pattern is giving each signal its own pin. For: no clash on the bench. Against: those pins belong to the ball
 light's read-back and command in the finished Eye, so the clash only moves to them, the presence code's pin and its
-tests change, and the bench drifts further from the Eye.
+tests change, and the bench drifts further from the Eye. *GPIO25 is the motors' switch's sense now, by [the Eye's shared pins](the-eyes-shared-pins.md), so it isn't free on the bench either.*
 
 **(c) Put the body probe on GPIO4's line**, one 1-Wire bus for every probe, found by its ID, freeing GPIO24 for good.
 The pattern is a shared bus. For: no refusal needed. Against: one fault on that line, a broken wire through the ball's

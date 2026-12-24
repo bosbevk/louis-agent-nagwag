@@ -163,6 +163,28 @@
                     "driver_timed_out",
                     null
                   ]
+                },
+                "beside": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "not_checked_yet",
+                    "not_fitted",
+                    "not_monitored",
+                    "no_driver",
+                    "no_response",
+                    "bad_readings",
+                    "position_lost",
+                    "overheated",
+                    "hardware_fault",
+                    "over_current",
+                    "protection_lockout",
+                    "driver_timed_out",
+                    null
+                  ],
+                  "default": null
                 }
               },
               "required": [

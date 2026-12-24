@@ -19,8 +19,8 @@ when the job comes up. Six stops come first.
    instructions load beside Nagwag's, and Claude Code does not decide between two that disagree. A skill brought
    over keeps the framework's name and says nothing that its framework copy or the framework's `CLAUDE.md` says
    the other way.
-5. **Show a new skill before it is committed**, with its sources and what it was tried on. An existing one
-   moulds to the work (Louis, 2026-12-20): when it falls short, the writer changes it in that work, in the diff.
+5. **Show a new skill before it is committed**, with its sources and what it was tried on. An existing one moulds to
+   the work (Louis, 2026-12-20): the writer changes it in that work, each lesson at its step, like ones as one rule.
 6. **Tried in real work, with Louis.** The work that uses a skill proves it, and a miss goes back in then (Louis,
    2026-12-06: "we will refine them as we go forwrd"). A job no work met stays untried, said so, never a project.
 
@@ -55,9 +55,9 @@ once, or when getting it wrong costs a lot.
    - For a job with its own craft (writing, a printed part, a board, a law), the sources of that craft. A
      skill's rules come from somewhere a reader can check. Before a rule rests on a source, read how that source
      defines its own terms, and quote its words (one guide's "vertical" hole is a hole printed sideways).
-2. **Write its three test jobs first**, in `tests.md` beside the skill. Each is an ask in Louis's own words, what
-   must happen, and what must not. Anthropic's guide asks for three before the skill's text, so the text is
-   written to pass them. A skill that is changed gets a job for what the change is for.
+2. **Write its three test jobs first**, in `tests.md` beside the skill. Each is an ask in Louis's own words, what must
+   happen, and what must not. Anthropic's guide asks for three before the skill's text, so the text is written to pass
+   them. A skill that is changed gets a job for what the change is for, and a count atop `tests.md` moves with each row.
 3. **Name it** as a verb and what it acts on, lowercase with hyphens, as the framework's are: `fix-a-bug`,
    `draw-a-diagram`. At most 64 characters, never `claude` or `anthropic` in it, and never a vague word such as
    `helper` or `tools`. The folder and the `name` are the same. A skill brought over keeps the framework's name.
@@ -83,7 +83,9 @@ once, or when getting it wrong costs a lot.
 6. **Wire it in.**
    - A row in the *Skills* table of `docs/CLAUDE.md`, as `` `/name` ``, under its group, and a row in
      `.claude/README.md`'s table. Both name exactly the skills there are.
-   - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
+   - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are. Add the line with
+     the Edit tool, never `sed -i`, which in Git Bash turns every line ending of the file into LF. Then check that
+     `git ls-files --eol Nagwag.slnx`, run on its own, still says `w/crlf`.
    - A guide that should send Claude to it gets one line with the link.
    - Codex's pointer, `.agents/skills/{name}/SKILL.md`, whose description is the source's whole, or the source's cut
      before its first " Use ", changed whenever the source's is; `SkillPointerTests` in `tests/Nagwag.Rules.Tests` holds it.
@@ -94,9 +96,9 @@ once, or when getting it wrong costs a lot.
    allow, one it must refuse (a frontmatter hook that looked right never fired in N2.2.1.2). Each miss goes back in.
    With Anthropic's `skill-creator` in the session, use it beside this skill (Louis, 2026-12-05: "we should use it
    side by side"): it runs the jobs as evals and tunes the description; this skill keeps Nagwag's rules.
-8. **Run the tests that hold it.** `SkillFilesTests` in `tests/Nagwag.Rules.Tests` holds its shape: its name, its
-   description, its example and references, its `tests.md`, its rows and its files in `Nagwag.slnx`. Then go
-   through *Checks before it is shown* below by hand, and say in the review that each holds.
+8. **Run the tests that hold it.** `SkillFilesTests` in `tests/Nagwag.Rules.Tests` holds its name, description, example,
+   references, `tests.md`, rows and files in `Nagwag.slnx`. While builds are paused, do as `/do-a-step`'s
+   [building.md](../do-a-step/building.md) says. Then go through *Checks before it is shown*, and say that each holds.
 
 ## How the body is written
 
@@ -108,9 +110,9 @@ once, or when getting it wrong costs a lot.
   reason, not a script.
 - **One word for one thing** across the whole file. A step is not also a task and a stage.
 - **Plain words, in short sentences.** A table where the reader scans, paragraphs where it explains.
-- **Detail one link away, never two.** A long how-to stays in its guide, and the skill names the guide and the
-  part to read.
-- **At most 200 lines.** A skill that grows past that splits by job, or, nearing it, moves detail into a sibling reference file in its own folder, listed in `Nagwag.slnx`.
+- **Detail one link away, never two.** A long how-to stays in its guide; the skill names it and the part to read.
+- **At most 200 lines.** A skill that grows past that splits by job, or, nearing it, moves detail into a sibling
+  reference file in its folder, listed in `Nagwag.slnx`, then searches for links to it and the old file's name.
 - **Nothing that dates**, such as "until the new board arrives". What is true today goes in; the plan holds the rest.
 - **No hard stop and no secret.** A stop that must always hold is in `docs/CLAUDE.md`. A device's key, a
   password, a farm's address or a Wi-Fi name is never in any file here.
@@ -119,48 +121,9 @@ once, or when getting it wrong costs a lot.
 
 ## An example
 
-Anthropic's guide says examples show the style and the level of detail more clearly than a description of them
-does. So here is a small skill in this repository's shape, for a job done here: redrawing the docs' pictures. It is
-an example only, not a skill here, since [`/draw-a-diagram`](../draw-a-diagram/SKILL.md) holds that job.
-
-````markdown
----
-name: redraw-a-picture
-description: Redraws a picture in Nagwag's docs from its JSON with Nagwag's own tool, src/Nagwag.DocDiagrams. Use
-  when a diagrams/*.json file in Nagwag changed and its SVG must match it again. Holds the command, the check, and
-  what is committed.
----
-# Redraw a picture
-
-A picture in the docs is a JSON file, and the SVG beside it is what Nagwag's own tool draws from it.
-
-1. **Never edit an SVG by hand.** The next redraw would undo it. Change the JSON.
-2. **Never commit the JSON without its SVG.** The check fails on a picture that isn't what its JSON draws.
-
-## Steps
-
-1. Change the JSON in the `diagrams/` folder beside the doc.
-2. Run `dotnet run --project src/Nagwag.DocDiagrams` anywhere in the repository.
-3. Run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end "0 stale".
-4. Look at the SVG yourself, and show it with the step.
-
-## An example
-
-When the tool came, every picture was drawn again with it: "0 written, 40 unchanged", and the check exited 0, so
-nothing in `docs/` changed.
-
-## References
-
-- `src/Nagwag.DocDiagrams`, the tool, and decision record 0015, why it draws with the framework's packages
-````
-
-What makes it good, by Anthropic's guide:
-
-- **The description says what and when**, in the third person, names Nagwag, and uses the words a person uses
-  for the job. A bad one is "Helps with pictures". It doesn't say which, or when to load it.
-- **The stops come first**, two of them, each with its reason.
-- **The steps are short and exact.** The command is written out in full, because it must run one way.
-- **Only what Claude doesn't know, and short.** No word on what an SVG is; our paths and the two traps. Under 200.
+Anthropic's guide says examples show the style and the level of detail more clearly than a description of them does. So
+[a-sample-skill.md](a-sample-skill.md) holds a small skill, whole, in this repository's shape, for a job done here:
+redrawing the docs' pictures. After it stands what makes it good. Read it before you write a new skill's text.
 
 ## The header's fields
 

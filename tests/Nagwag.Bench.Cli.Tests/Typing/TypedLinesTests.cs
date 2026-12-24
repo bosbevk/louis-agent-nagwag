@@ -1,8 +1,8 @@
-using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Tests.Typing;
 
@@ -26,7 +26,7 @@ public sealed class TypedLinesTests
     private static readonly HealthRead Real = Eye(OperatingState.Watching);
 
     /// <summary>A read that failed.</summary>
-    private static readonly HealthRead Unread = new(null, "It couldn't be read.");
+    private static readonly HealthRead Unread = HealthRead.Unread(new HttpRequestException());
 
     /// <summary>Two Eyes that name other parts as pretend, each way round.</summary>
     private static readonly TestCaseData[] OtherEyes =
@@ -55,20 +55,36 @@ public sealed class TypedLinesTests
         });
     }
 
-    /// <summary>An Eye that noticed someone, or whose part went wrong, is still the same Eye.</summary>
-    [Test]
-    public void TheSameEye_InAnotherState_PassesTheLine()
+    /// <summary>
+    /// An Eye that noticed someone, or whose part went wrong, is still the same Eye, for an order and for one of the
+    /// chat's own commands.
+    /// </summary>
+    [TestCase("pan to 20")]
+    [TestCase("/tools")]
+    public void TheSameEye_InAnotherState_PassesTheLine(string typed)
     {
         var overheated = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
         var health = new HealthReply(OperatingState.Detection, Readiness.Lost, [overheated], null, [],
             [DevicePart.Speaker]);
-        using var lines = Lines("pan to 20", Pretend, () => new HealthRead(health, "Its speaker is too hot."));
+        using var lines = Lines(typed, Pretend, () => HealthRead.Of(health));
 
         Assert.Multiple(() =>
         {
-            Assert.That(lines.ReadLine(), Is.EqualTo("pan to 20"));
+            Assert.That(lines.ReadLine(), Is.EqualTo(typed));
             Assert.That(lines.HasEnded, Is.False);
         });
+    }
+
+    /// <summary>
+    /// One of the chat's own commands ends the input as an order does, since its answer would tell of the Eye that is
+    /// gone.
+    /// </summary>
+    [Test]
+    public void ACommand_AtAnotherEye_EndsTheInput()
+    {
+        using var lines = Lines("/tools", Pretend, () => Real);
+
+        AssertEnds(lines);
     }
 
     /// <summary>Another list of pretend parts is another Eye, so the line goes nowhere and the input ends.</summary>
@@ -105,7 +121,7 @@ public sealed class TypedLinesTests
     [Test]
     public void AnEyeNeverRead_PassesTheLine()
     {
-        using var lines = Lines("y", Unread, () => new HealthRead(null, "It didn't answer in time."));
+        using var lines = Lines("y", Unread, () => HealthRead.Unread(new TimeoutException()));
 
         Assert.That(lines.ReadLine(), Is.EqualTo("y"));
     }
@@ -167,7 +183,7 @@ public sealed class TypedLinesTests
 
     /// <summary>The health of an Eye in this state with these parts pretend.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>
-        new(new HealthReply(state, Readiness.Ready, [], null, [], pretend), "An Eye.");
+        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend));
 
     /// <summary>Someone whose Eye is swapped while they type.</summary>
     private sealed class SlowTypist(Action whileTyping) : TextReader

@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
@@ -32,6 +33,9 @@ public sealed class PretendCameraRig : ICameraFaultRig, IAimMountRig
 
     /// <inheritdoc />
     public IAimMount Mount => _camera;
+
+    /// <summary>The pretend camera always starts at home.</summary>
+    public AimAngles Resting => AimAngles.Home;
 
     /// <inheritdoc />
     public TimeProvider Clock { get; }

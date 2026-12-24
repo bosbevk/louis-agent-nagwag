@@ -178,7 +178,8 @@ internal sealed class FittedParts
         services.AddSingleton(provider =>
             new HealthRegister(profile, SourcesOf(provider), provider.GetRequiredService<ILogger<HealthRegister>>()));
         services.AddSingleton<OverdueCalls>();
-        services.AddSingleton<PartCalls>();
+        services.AddSingleton(provider => new PartCalls(provider.GetRequiredService<HealthRegister>(),
+            provider.GetRequiredService<OverdueCalls>(), FittedCamera.ProvingIn(provider)));
         services.AddSingleton(provider => new HealthResource(provider.GetRequiredService<HealthRegister>(),
             provider.GetRequiredService<CameraStates>(), pretendParts));
         services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);

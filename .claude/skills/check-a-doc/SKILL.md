@@ -22,15 +22,22 @@ the way it is? It only reports. How a doc reads, and every rewrite, is `/write-t
 
 ## The steps
 
-1. **Read the doc** top to bottom, its opening note, and the decision records and plan it links.
-2. **List its claims.** One row for each sentence that says Nagwag does, has or needs something: a device, a
+1. **Make a mechanical pass, before any reading.** Compare every name in backticks with the code, and every row of a
+   *Structure* table with the files. Leave `.claude/worktrees` out of this and every later search, since it holds whole
+   other checkouts.
+2. **Read the doc** top to bottom, its opening note, and the decision records and plan it links.
+3. **List its claims.** One row for each sentence that says Nagwag does, has or needs something: a device, a
    tool, a topic, a setting, a type, a number, a limit, an order, what a failure does. Leave out the doc's own
    framing.
-3. **Find where each lives** (the next part), and open it. Write the file and line, or the record and its part.
-4. **Find the test that holds it.** Search the tests for the type, the setting or the behaviour, and name the test.
+4. **Find where each lives** (the next part), and open it. Write the file and line, or the record and its part.
+5. **Find the test that holds it.** Search the tests for the type, the setting or the behaviour, and name the test.
    When no test holds it, the cell says "none".
-5. **Give each row its verdict** (the table below), and write the claims table.
-6. **Send each row on**, as its verdict says, and hand the table to Louis.
+6. **Give each row its verdict** (the table below), and write the claims table. Keep the count of each verdict, held
+   and wrong among them, as you go.
+7. **Send each row on**, as its verdict says, and hand the table to Louis.
+
+For words that wait for a step, say which step makes them true, what could make them untrue before the next change, and
+whether they leave out a limit the plan holds.
 
 ## Where a claim is checked
 

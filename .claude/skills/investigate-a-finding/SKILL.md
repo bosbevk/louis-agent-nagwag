@@ -13,7 +13,9 @@ come first.
    own earlier answer. Each claim that the pick rests on is checked against the code or a source, and a false one
    is said plainly, with its file and line. In the framework, on 2026-12-01, three of four CL81 findings in one
    thread carried a claim that was not true, and one of the three was this skill's author's. A pasted claim about
-   a tool names its source or is marked unconfirmed.
+   a tool names its source or is marked unconfirmed. Before you raise a finding on a package the program runs, read or
+   run the release it takes, and the very method that is called there. A working copy only hints, and so does another
+   method with a likely name.
 2. **Research before a word of answer** (Louis, 2026-11-13: "do research first"; 2026-11-21: "do research on the
    internet first on the subject where needed"). Nothing comes from memory. A source outside the repo is read that
    day and linked.
@@ -55,7 +57,7 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    in the scratchpad, in your own folder, `<scratchpad>/agents/<agent-type>/`, when you are an agent ([record 0020](../../../docs/adr/0020-each-craft-builds-its-own-files.md)), and in the session's own part, outside
    `agents/`, when you are the session; it is removed before the answer, or the answer names its path.
    A read-only owner, the investigator among them, never runs a probe, since its hook refuses it: its report names the
-   probe, what it would prove and its command, and the session that asked runs it. A builder acting as the owner may
+   probe, what it would prove and its command, for the session that asked. A builder acting as the owner may
    run its probe in its own scratchpad folder, and removes it afterwards. To probe a guard, write the probe as a
    script in your own folder and run it with bash. When the work is uncommitted or the brief
    says its files are being edited, every line the pick rests on is read again just before the report, and any
@@ -85,10 +87,12 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    walk: every check but one read only `src/` or `tests/`). An option that sends work to finish-a-feature's *For the
    framework* fits only Nagwag code to move out; a defect in the framework is a framework item.
 6. **Recommend one**, or a better one the research turned up, or the recommended one with corrections. Say why
-   it fits here and why each other option doesn't, each reason tied to something read.
+   it fits here and why each other option doesn't, each reason tied to something read. When a protection can't tell a
+   fault from normal, first ask whether the part needs power at that moment at all.
 7. **Write the block to paste into Rider**: a short quote that names the pick and every correction or extra test
    the building session needs, in its own words, so nothing depends on this thread. For a plan not yet built, it
-   says what the plan's step must hold. It names the commit it read ([answering.md](answering.md)).
+   says what the plan's step must hold. It names the commit it read ([answering.md](answering.md)). When the pick
+   changes what a record's sentence describes, quote the sentence and say whether it still holds.
 8. **Read again before the answer.** When the branch moves during the run, read what the pick rests on again at the
    new commit, and name both commits in the answer.
 9. **Post the answer, and a card only for a hard stop** (*Handing it over*).
@@ -136,26 +140,10 @@ the embedded engineer for a driver, which preloads this skill; the `investigator
 (Louis, 2026-12-19: "make sure investigations go to the appropriate agent", and "go with the specialist fully
 equipped").
 
-**Run as a subagent**, by a domain owner or the `investigator`, started by a session building the work, it has no
-card to post and no Louis to tap one, so its final report is the whole answer, in the same order: the pick, why, the
-claims checked, the three options each with its pro and its con, the paste block, the sources. Its model and effort
-are picked by the finding's difficulty and passed as rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md) says, and
-`.claude/hooks/agent-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
-on. A domain owner's Bash runs under guards that let no agent of its kind fetch: every subagent's under
-`.claude/hooks/agent-git-read-only.sh`, which lets git run only as one plain call, and a read-only owner's under
-`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. A planner (the product manager, both architects, the AI and test engineers)
-saves a draft into its own folder with Write or Edit. An owner without them saves it as one command,
-`cat > <own folder>/name.md <<'EOF'`, with the delimiter quoted whole; its body is data the guards never judge. Any
-other heredoc is refused, and a read-only owner writes nothing outside its own folder. What its guard refuses
-(step 2's fetch) or a probe, it names in its report with the command and what it would settle, and the session runs
-it and sends the result back. The investigator's own mechanics, its read-only hook and how it counts, are in
-[as-the-investigator.md](as-the-investigator.md), which its agent file loads. A point this agent already answered is
-named, saying only what the new text changes. Evidence that reaches it after its report, a run the session made, goes
-back as a short addendum that names the report it extends and says what it settles and what it doesn't. The
-session that asked takes the owner's pick under his standing rule of 2026-12-21
-([`/put-a-finding`](../put-a-finding/SKILL.md)), and sends a point left open "for Louis" back to the owner for its
-pick. Only a hard stop, or a tool, an agent file or a hook changed, goes to him on a card, and it is still his pick
-even in work he left to finish unattended ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
+**Run as a subagent**, by a domain owner or the `investigator`: read [as-a-subagent.md](as-a-subagent.md) before the
+first step. It posts no card, and its final report is the whole answer, its first line naming the model it runs on. The page
+holds what its guards let it do, where it saves a draft, who runs what a guard refused, and what the session does with
+the answer: it takes the pick, and only a hard stop, or a tool, an agent file or a hook changed, goes to Louis on a card.
 
 **How an answer is made up** is in [answering.md](answering.md): several findings at once, a finding that waits for
 another's pick, a pick that changes another owner's, a second gap, the three options an owner gives or why it can't,

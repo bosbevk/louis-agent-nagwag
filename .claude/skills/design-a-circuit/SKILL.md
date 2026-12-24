@@ -26,8 +26,14 @@ The electronics engineer drafts a circuit proposal for the approved part.
    Before one circuit is drawn, make a whole-device table of every part: its supply, its peak draw, its pins and its
    bus address. Check it for clashes (a pin used twice, two parts on one address, a supply over budget).
    Keep one pins file per device in `hardware/<device>/electronics/`, and change it in the same work as any pin.
+   When a pin moves, search `records/decisions/` for it, and put a dated line at the top and at the place in every
+   file that still gives it to another part.
+   It lists every settings line that turns a bus on, and a page that uses a bus says which line is its own.
+   When the bench borrows a pin the finished design gives to something else, name there, that day, the step that ends
+   the loan.
 3. Draw the proposed connections in the handover. Label supply, reference, connector orientation and test
    points. Give each component a reference, value, tolerance, source and purpose.
+   On a breadboard, count the holes in each row with every jumper a later test adds.
 4. For each supply tabulate simultaneous worst-case demand and available capacity under the intended conditions.
    Show units, assumptions and remaining margin. Keep uncertain peaks open for measurement.
    Count every series drop from the supply to the load (a diode, a switch, a shunt), not only the load's own.
@@ -47,6 +53,7 @@ The electronics engineer drafts a circuit proposal for the approved part.
    A protection's temperature sensor reads the part it protects. A bench offset from a sensor elsewhere is used only
    across a heat source with one load, where the offset was measured.
    A safety or privacy switch, such as a mute, is read back supervised, so a cut wire never reads as the safe state.
+   Give every pull-up, pull-down and divider its value and its worst case, never only "a pull-down".
    For each digital input, name its bias and what an open wire, a short to ground and a lost sensor supply each
    read, and how the bench proves the bias. On BCM2835-family chips the pull is write-only (`pinctrl` prints `--`),
    so never propose `pinctrl get` as the proof.
@@ -67,7 +74,10 @@ The electronics engineer drafts a circuit proposal for the approved part.
    length and thickness. Keep hand soldering as little as possible: crimped plugs and modules first (Louis, 2026-12-21: "Im bad at
    doldering also so crymping might be better").
    For every bought lead with bare ends, say how it is joined, and check its thickness against the terminal's range.
-9. For every motor, say what cuts it when it stalls and when the program hangs, and what feeds that, read in the code or marked as a duty.
+9. For every motor, say what cuts it when it stalls and when the program hangs, and what feeds that, read in the code or
+   marked as a duty. A protection built on the bench names its board, its place and its wires in the finished device, or
+   is listed as open there. A limit in code says what is compared with it, the reading or the part itself, and has a
+   bound on both sides.
 10. A protection is proved by staging its input, never by changing its bound for the test. Feed the sensor a hot
     reading, or hold the line low, and watch the trip; a test that lowers the limit so the trip happens proves the
     limit's number and never the path to the load.
@@ -104,7 +114,17 @@ Record exceptions. A clean drawing does not establish physical performance.
   the order of joining, the wiring table says which ends stay off until then.
 - Prove a ground jumper against a second ground pin on the board, never against the jumper itself.
 - A check that waits for a part names the step that brings the part, and that step points back to the check.
+- When a part goes in earlier than planned, read the later step that was going to add it.
+- A build page says at its top which of its parts aren't in hand, and what can't start without them.
+- When a page points to a step in a plan, the handover says whether the plan holds that step yet, and which of the two
+  is committed first.
 - Every row of a meter table says where both tips touch, because they don't fit a breadboard's holes.
+- A reading with the power on has its leads clipped on with the power off. No step asks a hand to hold a tip on a
+  powered circuit.
+- For each wire that meets a Pi pin, name the reading that proves that wire's own row with its Pi end free: zero ohms to
+  a bare leg of a part in the row. A reading of the row alone proves the circuit, not the wire, and a chip's own diodes
+  can copy a resistance.
+- Before a mark is chosen, work out what every other row would read, and pick the two points where none comes close.
 - A check for crossed wires touches the part's own plug, never a point after the place where the wires could cross.
 - A jumper put in for a measurement has a line that takes it out before power.
 - Put its sum beside any sentence that plays a risk down, most of all where Louis decides.

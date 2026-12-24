@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: its types",
-  "caption": "A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IAimMount within the mount's AngleRange, both in Aim/, aimed at both axes at once with AimAngles within its AimReach, beside AimAxis, and takes a CameraFrame that owns its bytes, and judges the scene's light as a SceneLight; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the checks before and after the read left empty and named in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; the infrared lights, behind IInfraredLights, answer their latest trusted reading as a LightsSample, a LightsReading of two measurements, each a number or not measured, which a LightsReply carries on the wire with the time ending in Z; and the camera's nine operating states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.",
+  "caption": "A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IAimMount within the mount's AngleRange, both in Aim/, aimed at both axes at once with AimAngles within its AimReach, beside AimAxis, and takes a CameraFrame that owns its bytes, and judges the scene's light as a SceneLight; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the checks before and after the read left empty and named in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; a SpeechSound is one finished sound, a whole WAV in the only format there is; the infrared lights, behind IInfraredLights, answer their latest trusted reading as a LightsSample, a LightsReading of two measurements, each a number or not measured, which a LightsReply carries on the wire with the time ending in Z; and the camera's nine operating states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.",
   "classes": {
     "types": [
       {
@@ -199,6 +199,20 @@
         "members": [
           "+SpeakAsync(text, volumePercent, token)",
           "  completes once playback has stopped"
+        ]
+      },
+      {
+        "id": "speechSound",
+        "name": "SpeechSound",
+        "kind": "record",
+        "members": [
+          "+Wav, 16-bit mono at 22,050 Hz",
+          "+Duration",
+          "+FromSamples(samples)",
+          "+TryFromSamples(samples, out sound): bool",
+          "+TryRead(wav, out sound)",
+          "+FindPromisedBytes(wav): long?",
+          "+IsCutShort(wav): bool"
         ]
       },
       {

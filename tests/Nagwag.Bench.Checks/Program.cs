@@ -1,27 +1,84 @@
+using LouisAgent.Choices;
+using Nagwag.Bench.Checks;
 using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Evals.Records;
+using Nagwag.Bench.Checks.Evals.Replay;
 using Nagwag.Bench.Checks.Evals.Stops;
+using Nagwag.Bench.Checks.Judging;
+using Nagwag.Bench.Checks.Judging.Runs;
+using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
+using Nagwag.Bench.Cli.Starting;
 
-// Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, or -- typed, from the repository's
-// root. Each asks the real model, so it costs money, and nothing is asked until all of that is typed.
-var asked = args is ["typed"] ? null : AskedEvals.From(args);
-if (asked?.WhyNone is { } why) return Stop(why);
+// Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
+// -- judge trial <id>, -- judge <id>, or -- replay <id>, from the repository's root. Each but the last asks a real
+// model, so it costs money, and nothing is asked until all of that is typed.
+SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
+string[] words = [.. args.Skip(1)];
+try
+{
+    return await (command switch
+    {
+        ChecksCommand.Evals => PlayAsync(words),
+        ChecksCommand.Typed when words is [] => TypeAsync(),
+        ChecksCommand.Judge => JudgeAsync(words),
+        ChecksCommand.Replay => ReplayAsync(words),
+        // No conversation is asked for, so this says how to run it.
+        _ => PlayAsync([])
+    });
+}
+// The settings are read in more than one place, so any that can't be read are heard here, wherever that shows.
+catch (DamagedSettingsException damaged)
+{
+    return Stop(damaged.Message);
+}
 
-var bench = new LiveBench();
-if (bench.FindWhatIsMissing() is { } missing) return Stop(missing);
+// Each of these gives the exit code that says how it went. The stop is heard here for the whole run: the hosts beneath
+// it come and go with every play, and each hears one only while it is up.
+static async Task<int> PlayAsync(string[] words)
+{
+    var asked = AskedEvals.From(words);
+    if ((asked.WhyNone ?? EvalsSettings.FindWhatIsMissing()) is { } why) return Stop(why);
 
-// Heard here for the whole run: the hosts beneath it come and go with every play, and each hears a stop only while it
-// is up.
-using var stop = new PersonsStop();
-if (asked is null) return (int)await new TypedRun(Console.Out).RunAsync(TypedSteps.All, stop.Token);
+    using var stop = new PersonsStop();
+    return (int)(await new EvalRun(new LiveBench(), Console.Out).RunAsync(asked.Conversations, stop.Token)).Verdict;
+}
 
-var run = await new EvalRun(bench, Console.Out).RunAsync(asked.Conversations, stop.Token);
-return (int)run.Verdict;
+static async Task<int> TypeAsync()
+{
+    if (EvalsSettings.FindWhatIsMissing() is { } missing) return Stop(missing);
 
-// Tells the person why nothing was asked, and gives the exit code of a run that proved nothing.
-static int Stop(string why)
+    using var stop = new PersonsStop();
+    return (int)await new TypedRun(Console.Out).RunAsync(TypedSteps.All, stop.Token);
+}
+
+static async Task<int> JudgeAsync(string[] words)
+{
+    var asked = AskedJudging.From(words);
+    if ((asked.WhyNone ?? EvalsSettings.FindWhatIsMissing()) is { } why) return Stop(why);
+
+    using var stop = new PersonsStop();
+    using var settings = EvalsSettings.CreateBuilder().Configuration;
+    using var judge = LiveJudge.Create(settings);
+    if (asked.Plays is { } plays)
+        return (int)(await new JudgeRun(judge, Console.Out).RunAsync(plays, stop.Token)).Verdict;
+
+    return (int)(await new JudgeTrial(judge, Console.Out).RunAsync(asked, stop.Token)).Verdict;
+}
+
+// It asks no model, so no key is looked for.
+static async Task<int> ReplayAsync(string[] words)
+{
+    var asked = AskedReplay.From(words);
+    if (asked.Plays is not { } plays) return Stop(asked.WhyNone);
+
+    using var stop = new PersonsStop();
+    return (int)(await new ReplayRun(Console.Out).RunAsync(plays, stop.Token)).Verdict;
+}
+
+// Tells the person why nothing was done, and gives the exit code of a run that proved nothing.
+static int Stop(string? why)
 {
     Console.Error.WriteLine(why);
     return (int)EvalVerdict.Unfinished;

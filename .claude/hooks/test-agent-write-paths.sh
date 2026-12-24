@@ -33,10 +33,11 @@ scratch='C:/Users/louis/AppData/Local/Temp/claude/s/1/scratchpad'
 scratch_json='C:\\Users\\louis\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad'
 
 # The agents: the four builders, the two reviewers that write a review file, the five planners that write a draft or a
-# report, and agents with no folder of their own, the retired implementer among them.
+# report with the graphic designer that draws, held to the same folder, and agents with no folder of their own, the
+# retired implementer among them.
 builders="software-engineer technical-writer mechanical-engineer electronics-engineer"
 reviewers="code-reviewer boundary-reviewer"
-planners="product-manager systems-architect software-architect ai-engineer test-engineer"
+planners="product-manager systems-architect software-architect ai-engineer test-engineer graphic-designer"
 others="general-purpose Explore investigator plan-reviewer implementer"
 writers="$builders $reviewers $planners"
 everyone="$writers $others"
@@ -267,7 +268,7 @@ for who in $reviewers; do
     write "$who" 0 "" "$scratch/agents/$who/sub/dir/x.md"
 done
 
-# The five planners write and edit a draft or a report in their own folder of the scratchpad, and nothing else: not
+# The five planners and the graphic designer write and edit in their own folder of the scratchpad, and nothing else: not
 # another agent's folder, the scratchpad itself, a path through .., a file in the repository, the guards in
 # .claude/hooks/, .claude/settings.json, git's own hooks in .githooks/, nor the planning clone beside the repository.
 for who in $planners; do

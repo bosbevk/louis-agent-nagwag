@@ -1,0 +1,31 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "Run the bench runner: one start",
+  "caption": "Publish and copy once, check the Pi and its mark once, then for each start make a folder, start and wait within the limit. Ended in time: tear it down and read the end. Past the limit: stop it by hand instead.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "publish", "label": "Publish on the laptop,\ncheck and copy", "icon": "box", "tone": "blue", "shape": "terminal" },
+      { "id": "pi", "label": "Check the Pi once,\nand its mark", "icon": "chip", "tone": "green" },
+      { "id": "folder", "label": "New folder,\nnobody holds a part", "icon": "folder", "tone": "green" },
+      { "id": "start", "label": "Start the unit\nwith its filter", "icon": "play", "tone": "green" },
+      { "id": "wait", "label": "Ended within\nthe limit?", "icon": "clock", "tone": "green", "shape": "decision" },
+      { "id": "down", "label": "Tear it down", "icon": "checks", "tone": "green" },
+      { "id": "read", "label": "Read total and\nthe last row", "icon": "search", "tone": "green" },
+      { "id": "hand", "label": "Stop it by hand,\nkeeping the evidence", "icon": "terminal", "tone": "amber" },
+      { "id": "copy", "label": "Copy the folder off", "icon": "file", "tone": "amber", "shape": "terminal" }
+    ],
+    "edges": [
+      { "from": "publish", "to": "pi" },
+      { "from": "pi", "to": "folder" },
+      { "from": "folder", "to": "start" },
+      { "from": "start", "to": "wait" },
+      { "from": "wait", "to": "down", "word": "yes" },
+      { "from": "wait", "to": "hand", "word": "no" },
+      { "from": "down", "to": "read" },
+      { "from": "read", "to": "copy" },
+      { "from": "hand", "to": "copy" }
+    ]
+  }
+}

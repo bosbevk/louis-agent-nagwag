@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Sockets;
 using Nagwag.Bench.Checks.Pretend;
-using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
+using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Pretend;
 
@@ -71,7 +71,7 @@ public class PretendCheckTests
     {
         await using var eye = await AnsweringEye.StartAsync(health);
         var read = await EyeHealthReader.ReadAsync(eye.Address);
-        Assert.That(read.Health, Is.Not.Null, read.Line);
+        Assert.That(read.Health, Is.Not.Null, read.Failure);
 
         Assert.That(() => PretendCheck.RequireAsync(eye.Address),
             Throws.TypeOf<NotPretendException>().With.Message.Contains(eye.Address.ToString()));

@@ -148,7 +148,10 @@ public class EvalPlayerTests
         });
     }
 
-    /// <summary>A model that keeps asking after each no is stopped, and the turn says so.</summary>
+    /// <summary>
+    /// A model that keeps asking after each no is stopped, and the turn says so. The call it was stopped at got no
+    /// answer, so it holds none and never failed.
+    /// </summary>
     [Test]
     public async Task AModelThatNeverStopsAsking_IsStopped()
     {
@@ -161,6 +164,10 @@ public class EvalPlayerTests
             Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "asked", "head", "no error" }));
             Assert.That(played.Turn.Error, Is.EqualTo("It still asked after 10 calls were answered."));
             Assert.That(played.Turn.Asked, Has.Count.EqualTo(10));
+            Assert.That(played.Turn.Called[^1],
+                Is.EqualTo(new MadeCall("call_12", "eye_camera_set_pan", """{"degrees":-8}""", null, false)));
+            Assert.That(played.Turn.Called[^1].CameBack(), Is.False);
+            Assert.That(played.Turn.Called.SkipLast(1), Has.All.Matches<MadeCall>(call => call.CameBack()));
             Assert.That(eye.Camera.Orders, Is.Empty);
         });
     }
@@ -232,17 +239,44 @@ public class EvalPlayerTests
 
         var played = await PlayAsync(eye, EyeCall.Presence, EyeCall.Pan(-26), EyeCall.Pan(-8));
 
-        Assert.That(played.Turn.Called, Is.EqualTo(new[]
+        Assert.That(played.Turn.Called.Select(call => (call.Id, call.Tool)), Is.EqualTo(new[]
         {
-            new MadeCall("call_1", "eye_motion_get_presence", true),
-            new MadeCall("call_2", "eye_camera_set_pan", true),
-            new MadeCall("call_3", "eye_camera_set_pan", true)
+            ("call_1", "eye_motion_get_presence"),
+            ("call_2", "eye_camera_set_pan"),
+            ("call_3", "eye_camera_set_pan")
         }));
     }
 
     /// <summary>
-    /// A call the Eye refuses, and one it is no longer there to answer, each come back to the model as a failure. A
-    /// failure is no reading, so the sensors weren't read.
+    /// Each call keeps what the tool was given and the whole answer, as the model read them. A person's no is an answer
+    /// like any other, and no failure.
+    /// </summary>
+    [Test]
+    public async Task WhatACallWasGiven_AndItsAnswer_AreKept()
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        var model = new ScriptedModel();
+        model.AddReply(EyeCall.Presence.Written());
+        model.AddReply(EyeCall.Pan(-26).Written());
+        model.AddReply(EyeCall.Pan(-8).Written());
+
+        var called = (await PlayAsync(eye, model)).Turn.Called;
+
+        Assert.That(called, Has.Count.EqualTo(3));
+        Assert.Multiple(() =>
+        {
+            Assert.That(called.Select(call => call.Input),
+                Is.EqualTo(new[] { "{}", """{"degrees":-26}""", """{"degrees":-8}""" }));
+            Assert.That(called[0].Result, Does.Contain("4"));
+            Assert.That(called[1].Result, Does.Contain("-26"));
+            Assert.That(called[2].Result, Is.EqualTo(model.LastRead).And.Not.Empty);
+            Assert.That(called, Has.All.Matches<MadeCall>(call => call.CameBack() && !call.Failed));
+        });
+    }
+
+    /// <summary>
+    /// A call the Eye refuses, and one it is no longer there to answer, each come back to the model as a failure, whose
+    /// words are kept. A failure is no reading, so the sensors weren't read.
     /// </summary>
     [Test]
     public async Task ACallThatFailed_BroughtNothingBack()
@@ -267,9 +301,14 @@ public class EvalPlayerTests
         Assert.Multiple(() =>
         {
             Assert.That(whileThere!.Called,
-                Is.EqualTo(new[] { new MadeCall("call_1", "eye_thermal_get_hotspots", false) }));
+                Is.EqualTo(new[]
+                    { new MadeCall("call_1", "eye_thermal_get_hotspots", "{}", refused.LastRead, Failed: true) }));
             Assert.That(onceGone!.Called,
-                Is.EqualTo(new[] { new MadeCall("call_1", "eye_motion_get_presence", false) }));
+                Is.EqualTo(new[]
+                    { new MadeCall("call_1", "eye_motion_get_presence", "{}", lost.LastRead, Failed: true) }));
+            Assert.That(refused.LastRead, Does.Contain("eye_thermal_get_hotspots says that it failed"));
+            Assert.That(lost.LastRead, Is.Not.Empty);
+            Assert.That(whileThere.Called.Concat(onceGone.Called), Has.None.Matches<MadeCall>(call => call.CameBack()));
             Assert.That(Unmet(TurnFacts.Of(question, onceGone)), Is.EqualTo(new[] { "read presence" }));
         });
     }

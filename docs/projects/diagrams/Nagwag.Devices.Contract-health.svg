@@ -312,7 +312,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="52" y="969" text-anchor="start">PartFailedException</text>
       <text class="pic-note" x="52" y="985" text-anchor="start">class</text>
       <path class="cls-divide" d="M14 1005H266" />
-      <text class="cls-member" x="14" y="1023" text-anchor="start">Part, Reason, Detail</text>
+      <text class="cls-member" x="14" y="1023" text-anchor="start">Part, Reason, Beside, Detail</text>
       <text class="cls-member" x="14" y="1037" text-anchor="start">the detail for the log alone</text>
       <text class="cls-member" x="14" y="1051" text-anchor="start">a hardware fault, and nothing else</text>
       <rect class="cls-cover" x="0" y="1111" width="280" height="152" rx="14" />
@@ -371,17 +371,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="446" y="1391" text-anchor="start">State: OperatingState</text>
       <text class="cls-member" x="446" y="1405" text-anchor="start">Error: WorkFailure</text>
       <text class="cls-member" x="446" y="1419" text-anchor="start">software, no part's fault</text>
-      <rect class="cls-cover" x="861" y="205" width="357" height="124" rx="14" />
-      <rect class="mrq-glass" x="861" y="205" width="357" height="124" rx="14" />
-      <rect class="mrq-edge" x="885" y="204.5" width="309" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="875" y="223" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="889" y="241.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="913" y="233" text-anchor="start">PartHealth</text>
-      <text class="pic-note" x="913" y="249" text-anchor="start">record</text>
-      <path class="cls-divide" d="M875 269H1204" />
-      <text class="cls-member" x="875" y="287" text-anchor="start">Part, Condition, Reason</text>
-      <text class="cls-member" x="875" y="301" text-anchor="start">a reason exactly when not ok</text>
-      <text class="cls-member" x="875" y="315" text-anchor="start">Ok(part)</text>
+      <rect class="cls-cover" x="861" y="198" width="357" height="138" rx="14" />
+      <rect class="mrq-glass" x="861" y="198" width="357" height="138" rx="14" />
+      <rect class="mrq-edge" x="885" y="197.5" width="309" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="875" y="216" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="889" y="234.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="913" y="226" text-anchor="start">PartHealth</text>
+      <text class="pic-note" x="913" y="242" text-anchor="start">record</text>
+      <path class="cls-divide" d="M875 262H1204" />
+      <text class="cls-member" x="875" y="280" text-anchor="start">Part, Condition, Reason, Beside</text>
+      <text class="cls-member" x="875" y="294" text-anchor="start">a reason exactly when not ok</text>
+      <text class="cls-member" x="875" y="308" text-anchor="start">beside it: what it would hide</text>
+      <text class="cls-member" x="875" y="322" text-anchor="start">Ok(part), Of(failed)</text>
       <rect class="cls-cover" x="861" y="948" width="357" height="110" rx="14" />
       <rect class="mrq-glass" x="861" y="948" width="357" height="110" rx="14" />
       <rect class="mrq-edge" x="885" y="947.5" width="309" height="1.6" rx="0" />
@@ -479,16 +480,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-head">Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't</tspan>
   </text>
   <text class="notes" x="38" y="1641">
-    <tspan class="note-head">ok always carries its reason, one of the twelve PartReason codes, never a driver's words. A driver throws PartFailedException, naming the part and the code, with its own words for the log alone, for a hardware fault</tspan>
+    <tspan class="note-head">ok always carries its reason, one of the twelve PartReason codes, never a driver's words. When that reason would hide something else, such as a lost position, a second code stands beside it. A driver throws</tspan>
   </text>
   <text class="notes" x="38" y="1658">
-    <tspan class="note-head">and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/:</tspan>
-    <tspan class="note-rest">its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an</tspan>
+    <tspan class="note-head">PartFailedException, naming the part and the codes, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/:</tspan>
+    <tspan class="note-rest">its</tspan>
   </text>
   <text class="notes" x="38" y="1675">
-    <tspan class="note-rest">exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health, and the PretendParts, the parts the device runs as pretend, so</tspan>
+    <tspan class="note-rest">state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and</tspan>
   </text>
   <text class="notes" x="38" y="1692">
-    <tspan class="note-rest">whoever reads it knows which answers came from no real hardware.</tspan>
+    <tspan class="note-rest">the parts it can't see, beside their last health, and the PretendParts, the parts the device runs as pretend, so whoever reads it knows which answers came from no real hardware.</tspan>
   </text>
 </svg>

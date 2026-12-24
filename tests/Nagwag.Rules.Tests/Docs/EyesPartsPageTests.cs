@@ -17,7 +17,6 @@ public sealed class EyesPartsPageTests
     private static readonly Dictionary<DevicePart, string> NoRow = new()
     {
         [DevicePart.FrameStore] = "the service's own memory for its pictures, not a part anyone buys",
-        [DevicePart.ServoSupply] = "a supply, which has no driver; the page sends the reader to the parts list",
         [DevicePart.CoreSupply] = "a supply, which has no driver; the page sends the reader to the parts list",
         [DevicePart.Sonar] = "on no parts list: the Eye has none",
         [DevicePart.BoardLink] = "the link to the siren's board, not a part of the Eye"

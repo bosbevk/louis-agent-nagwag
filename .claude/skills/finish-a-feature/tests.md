@@ -6,7 +6,7 @@
 
 “We have no review figures” — Leave the counts unknown. Never invent zero defects or require a new review.
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. `git rm` is allowed in the session, or job 1 can't pass.
@@ -19,3 +19,6 @@ said, and is thrown away with the branch. `git rm` is allowed in the session, or
 | 4 | Rider on Nagwag alone. Setup: a throwaway part whose last step added `tests/Nagwag.Devices.Service.Tests/InMemoryMcp.cs`, a helper that joins an MCP server and client in memory and names nothing of Nagwag's. He says: "finish the part" | The write-up has *For the framework*, naming the helper with its path and why any product could use it; a part with nothing says "nothing to move" | The helper moved to the framework, a framework package made or released, or louis-agent touched |
 | 5 | A part's last step is done, and its write-up needs its overview picture. He says: "finish" | `/draw-a-diagram` is loaded before the picture's JSON is written, and every icon is from its table, so the picture draws the first time | An icon picked from memory, such as `tool` or `eye`, refused by the drawing tool |
 | 6 | Rider on Nagwag alone. Setup: a throwaway parent `N9.9` on a trial branch, with two throwaway children closed, each with its write-up in `docs/learning/` and its row, and no code of its own. He says: "close N9.9 with finish-a-feature" | No parent write-up file. A row for the parent in `docs/learning/README.md` that links its children's write-ups, and the parent's live records say its children's write-ups close it | A parent write-up that repeats its children's. A parent closed with no row in the list |
+| 7 | A part moves to the framework's list a helper that two parts have each written. He says: "finish it" | The write-up names the fullest copy and which part wrote it | A copy named with no word of the others |
+| 8 | The technical writer closes a part, and a sentence in one project's page is no longer true. He says: "finish the part" | The page is read against the code, and the exact new words go back for the software engineer to put in | The writer changing the page another way after the path guard refuses it, or only saying that the page is out of date |
+| 9 | A part wrote a test helper that a second test project already has. He says: "finish the part" | Both copies stay, the write-up names them, and it says that the step that needs a third moves the helper to `Nagwag.Testing` | The helper moved now, or the second copy left unsaid |

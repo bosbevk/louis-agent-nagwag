@@ -23,8 +23,9 @@ stops come first.
    new decision record, a new package or a paid run. Each goes to him on a card.
 5. **Every commit is authored as Louis, a merge of `main` too** (*The commit*).
 6. **Never rebase a branch that is on the remote.** It rewrites pushed history, and Louis may have pushed to it.
-7. **One pull request at a time.** The last one is merged before the next branch starts, and fix branches are
-   not stacked on each other.
+7. **One pull request at a time**, over all sessions. Only one is open, and the next opens once it is merged. A second
+   session may meanwhile build its own branch, cut from `main`, in its own clone. Fix branches are not stacked on each
+   other.
 
 ## The branch
 
@@ -73,7 +74,13 @@ Run `git fetch origin main` and look at `origin/main`. The local `main` can be f
 
 1. **Merge `main` in.** `git fetch origin`, then `git merge origin/main`, authored as Louis. A merge, never a
    rebase: `git ls-remote --heads origin <branch>` says whether the branch is on the remote. After it, read the
-   Nagwag task in GitHub Issues again and verify its status against the merged code.
+   Nagwag task in GitHub Issues again and verify its status against the merged code. Then search the docs for the parts
+   the branch built, beside "yet", "alone", "no driver" and "later": git merges such a sentence cleanly though it has
+   become untrue. When one side moved a text to another page, look in the clash for what the other side changed in it,
+   and put that on the new page. Read the pages joined without a clash too, since a paragraph can land under the wrong
+   heading. Then read again what the branch's own docs say about what came in, such as "nothing uses it yet" or the
+   number of a page's part. Count the lines of each loaded file as well (`.claude/rules/`, every `SKILL.md`, every
+   `CLAUDE.md`), since two branches can each fit in 200 and not fit together.
 2. **Build the whole solution.** `dotnet build Nagwag.slnx`, which must end with no error.
 3. **The checks.** From part 2, the full suite of unit tests, `dotnet test Nagwag.slnx`, and it passes. Until then
    the checks by hand stand in
@@ -101,7 +108,7 @@ new line in the list is a new package, and needs his yes first.
 - **Louis's own review is the approval.** On his yes to `/review-the-code`, the thread that built a branch, a
   docs-only one too, starts `code-reviewer` on Opus 5.6 at high, passed on the start, and fixes what it reports. On his
   "no review", none runs, and the merge waits for his own.
-- **Then the next branch starts**, from `origin/main` after a fetch.
+- **A new branch starts** from `origin/main` after a fetch.
 
 ## Checks before it is shown
 

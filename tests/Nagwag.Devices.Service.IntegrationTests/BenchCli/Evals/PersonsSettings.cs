@@ -22,7 +22,8 @@ internal sealed class PersonsSettings : IDisposable
     public const string KeySetting = "Llm:Profiles:anthropic:ApiKey";
 
     /// <summary>The setting that holds the hash of the tools a person accepted.</summary>
-    public static readonly string HashSetting = McpServersOptions.KeyOf(Eye, nameof(McpServerOptions.Hash));
+    public static readonly string HashSetting =
+        McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Hash));
 
     /// <summary>Where the system looks for user secrets, as a variable of the process.</summary>
     private const string SecretsRoot = "APPDATA";
@@ -56,8 +57,8 @@ internal sealed class PersonsSettings : IDisposable
         foreach (var (name, value) in settings)
             secrets[name] = value;
 
-        var folder = Directory.CreateDirectory(Path.Combine(Root, "Microsoft", "UserSecrets", SecretsName)).FullName;
-        File.WriteAllText(Path.Combine(folder, "secrets.json"), JsonSerializer.Serialize(secrets));
+        Directory.CreateDirectory(Path.GetDirectoryName(SecretsFile)!);
+        File.WriteAllText(SecretsFile, JsonSerializer.Serialize(secrets));
 
         foreach (var name in OwnSettings())
             Set(name, null);
@@ -67,11 +68,11 @@ internal sealed class PersonsSettings : IDisposable
     /// <summary>The folder all of it is in.</summary>
     public string Root { get; } = Directory.CreateTempSubdirectory("persons-settings-").FullName;
 
+    /// <summary>The file that stands in for the person's user secrets.</summary>
+    public string SecretsFile => Path.Combine(Root, "Microsoft", "UserSecrets", SecretsName, "secrets.json");
+
     /// <summary>The folder the person's logs go to.</summary>
     public string Logs => Path.Combine(Root, "logs");
-
-    /// <summary>What the settings call the Eye's server.</summary>
-    private static string Eye => BenchComposition.Toolsets.Single();
 
     /// <summary>
     /// The hash a person would accept for this running Eye's tools, those the committed settings name.
@@ -79,7 +80,7 @@ internal sealed class PersonsSettings : IDisposable
     public static Task<string> HashOfAsync(PretendEye eye)
     {
         var committed = new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build();
-        var tools = committed.GetSection(McpServersOptions.KeyOf(Eye)).Get<McpServerOptions>()!.Tools;
+        var tools = committed.GetSection(McpServersOptions.KeyOf(BenchComposition.Eye)).Get<McpServerOptions>()!.Tools;
         return PretendEye.HashOfAsync(eye.Address, tools);
     }
 

@@ -74,6 +74,7 @@ Google's guide puts the design first: "The most important thing to cover in a re
 | Would each test fail if the code were broken? | A test that passes with the method's body removed. No test seen failing first ([the framework's ADR 0014][f0014]) |
 | What happens when the model, the network or a device fails or is slow? | A failure with no reason carried, a call that can hang ([the framework's ADR 0005][f0005]) |
 | For each state flag a driver keeps, what does a cancelled start leave behind? | A flag set before the start finished and never cleared, so the part reads as started or healthy when it isn't |
+| For each guard that asks a state, what does it answer once the thing is stopped? | A guard that still says yes after the stop |
 | Can text from the model reach a shell, a path or a query? | An argument built into a command line ([the framework's ADR 0004][f0004]) |
 
 ## What pass two checks
@@ -101,12 +102,16 @@ A review that only reads misses what a test would say. Run 1 to 3 on the branch;
 result in the review with its numbers. As the agent, you can't check a branch out, since your git only reads. So build
 and test from a copy of the reviewed commit's files, `Nagwag.slnx` at its root, in your own scratchpad folder, where a
 builder's edits in the checkout can't reach your result, and say in the review that you did. When the git guard
-refuses a checkout, make the copy with `cp -r` of each folder you name, by full paths, then hold it against
-`git ls-tree -r <sha>` for a file missing or extra.
+refuses a checkout, make the copy with `cp -r` of each folder you name. Every `cp` and `sed` on the copy takes full
+paths typed out, with no `cd` first, since the path guard refuses a target it can't place, such as one in a shell
+variable. Then hold the copy against `git ls-tree -r <sha>` for a file missing or extra. Start a second test command
+only when the first has ended, or it fails on locked files. To judge a fix not built yet, try its sketch in your copy,
+run the touched folder, and plant a mistake for each line the sketch says no test holds. When the brief forbids a build,
+run with `--no-build`, say that the numbers rest on the builder's build, and list what to build later.
 
 1. `dotnet build` of each project the change touched.
 2. The tests of every project the change touched, picked as `tests.md` says, and `Nagwag.Rules.Tests` whole, which
-   holds the sizes, the messages, the layout, names, locks and limits. What it can't hold, `tests.md`'s list, is
+   holds the sizes, the messages, the layout, names, locks and limits. What it can't hold, `tests-by-hand.md`'s list, is
    checked by hand: a summary on every type and method, no message text inline, and the rest of that list. Take a test
    count from each project's own output, never one summary, which can hide the tests a platform skips.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
@@ -126,6 +131,7 @@ fix or the choice. It is about the code, never about who wrote it, and it says w
 |---|---|---|
 | Blocks the merge | A bug, a broken rule or record, a missing test, a safety hole | Fixed by the thread that built it before the merge |
 | A choice | More than one good answer, or a rule that clashes with the plan | To its owner through `/put-a-finding`, the one that changes the most first, and a card to Louis only on a hard stop |
+| Wording | A small wording fault, confirmed, in a comment, a message or a doc, even where a rule names it | Fixed in the same round, and never a blocker |
 | Small | Polish no rule asks for | Listed as "Nit", his to take or leave |
 | Good | Something done well, said plainly | Kept in the review |
 
