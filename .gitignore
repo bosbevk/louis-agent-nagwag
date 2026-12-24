@@ -34,6 +34,9 @@ artifacts/
 # Claude Code's own worktrees for an agent that runs isolated, made and removed by the session
 .claude/worktrees/
 
+# The Playwright browser's own logs and page snapshots, written to where a session was started
+.playwright-mcp/
+
 # OS files
 .DS_Store
 Thumbs.db

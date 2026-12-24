@@ -12,8 +12,11 @@ What is left needs judgement, so no test can hold it, and every review checks it
 that brings a test for one takes it off the list in the same commit.
 
 - No message text inline, and the ask-the-type shapes (`csharp.md`).
+- A record a strict reader fills has no public property it works out itself (`csharp.md`).
 - The message texts of `Nagwag.Bench.Checks` and `Nagwag.Bench.Testing`, and that each one's holes fit its template:
   `MessageEnumsTests` reads only `src/`.
+- The own message of the framework's `JudgeFailedException` is never shown or kept, since it repeats what the model's
+  side wrote (`LiveJudge`).
 - Summaries a person could have written (`csharp-summaries.md`).
 - A doc's facts (`/check-a-doc`), and a finished part's write-up.
 - Each row of [the Eye's parts page](../../docs/projects/the-eyes-parts.md) is right for its part:
@@ -38,8 +41,8 @@ that brings a test for one takes it off the list in the same commit.
 - No unit test starts a real camera or presence composition over the board's own hardware: `Composition:Camera` or
   `Composition:Presence` set to `Real` is run over it only on the Pi bench. The unit tests run the real drivers over the
   pretend camera hardware, lines and radar port.
-- Each `Nagwag.slnx` entry is added by the writer of its file: a project, hook or CI file by the software engineer,
-  a doc, skill, rule or agent file by the technical writer.
+- Each `Nagwag.slnx` entry is added by whoever writes the file: a project, its page in `docs/projects/`, a hook or a CI
+  file by the software engineer, any other doc, a skill, a rule or an agent file by the technical writer.
 - A change under `.claude/hooks/` or `.claude/agents/`, or to a `.claude/settings*.json`, carries Louis's own word,
   never an owner's pick, since each changes what the guards enforce (rule 10 of `docs/CLAUDE.md`).
 - The bench gate, past what `BenchGateProofTests` reads: whether each proof names the right case, any name added to its

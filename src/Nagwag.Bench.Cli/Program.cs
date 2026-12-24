@@ -2,12 +2,12 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
-using LouisAgent.Core.Hosting.Builder.ProgramFiles;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Typing;
 
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
@@ -15,7 +15,16 @@ using Nagwag.Bench.Cli.Typing;
 if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuoted));
 
 // The builder gets no arguments: they are what the person asks, never the program's settings.
-var builder = Host.CreateApplicationBuilder();
+HostApplicationBuilder builder;
+try
+{
+    builder = BenchHost.CreateBuilder();
+}
+catch (DamagedSettingsException damaged)
+{
+    return Stop(damaged.Message);
+}
+
 if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 
 try
@@ -28,7 +37,7 @@ try
     // The chat reads what a person types from the console, so each line passes here first.
     using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye), Console.Error);
     Console.SetIn(lines);
-    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, opening.Line);
+    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, opening.Line, ChatLook.Of(opening));
     return lines.HasEnded ? Stop(MessageText.Format(BenchUserText.AnotherEye)) : 0;
 }
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.
@@ -37,18 +46,9 @@ catch (ToolsetException refused)
     return Stop(MessageText.Format(BenchUserText.EyeNotReady, EyeNotReadyHoles.Of(refused)));
 }
 
-// What the program can't start without: its settings file first, since without it every setting is missing.
+// What the program can't start without, once its settings can be read: a model, and that model's key.
 static string? FindWhatIsMissing(HostApplicationBuilder builder)
 {
-    try
-    {
-        AppSettingsFile.Require(builder.Environment);
-    }
-    catch (InvalidOperationException noFile)
-    {
-        return noFile.Message;
-    }
-
     if (!BenchComposition.HasModel(builder.Configuration)) return MessageText.Format(BenchUserText.NoModelChosen);
     if (BenchComposition.FindMissingKey(builder.Configuration) is not { } setting) return null;
     var noKey = new NoModelKeyHoles(setting);

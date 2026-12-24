@@ -1,0 +1,120 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Packs.Watch at a glance",
+  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the pretend voice, Azure's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't: no tool yet.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "box",
+            "title": "Nagwag.Packs.Watch",
+            "look": "highlight",
+            "text": "A library. The agent's own tools, today only the start of its voices."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "provider",
+            "icon": "message",
+            "title": "IVoiceProvider",
+            "text": "Makes a sentence into one finished sound, whole or not at all."
+          },
+          {
+            "id": "profile",
+            "icon": "user",
+            "title": "VoiceProfile",
+            "text": "One voice: who makes it, its language, and its stand-in."
+          },
+          {
+            "id": "failure",
+            "icon": "info",
+            "title": "VoiceFailure",
+            "text": "Why there is no sound, as a code for the log."
+          },
+          {
+            "id": "pretend",
+            "icon": "play",
+            "title": "PretendVoice",
+            "text": "A quiet tone as long as the words. A test makes it slow, out or failing."
+          },
+          {
+            "id": "azure",
+            "icon": "cloud",
+            "title": "AzureVoice",
+            "text": "Asks Azure for one sentence. It gives the whole sound, or why there is none."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "chosen",
+            "icon": "tag",
+            "title": "ChosenVoices",
+            "text": "The voice a person chose for each language. The AI can't change it."
+          },
+          {
+            "id": "options",
+            "icon": "settings",
+            "title": "VoiceOptions",
+            "text": "The list of voices and the choice, as the settings give them. No program reads them yet."
+          },
+          {
+            "id": "check",
+            "icon": "checks",
+            "title": "VoiceOptionsValidator",
+            "text": "Names every setting that can't work, and never what it held."
+          },
+          {
+            "id": "standin",
+            "icon": "exchange",
+            "title": "StandInVoice",
+            "text": "Asks the chosen voice, and its stand-in when that one can't, each within its time."
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "top",
+        "to": "provider"
+      },
+      {
+        "from": "top",
+        "to": "profile"
+      },
+      {
+        "from": "top",
+        "to": "failure"
+      },
+      {
+        "from": "top",
+        "to": "pretend"
+      },
+      {
+        "from": "top",
+        "to": "azure"
+      },
+      {
+        "from": "profile",
+        "to": "chosen"
+      },
+      {
+        "from": "profile",
+        "to": "options"
+      },
+      {
+        "from": "profile",
+        "to": "check"
+      },
+      {
+        "from": "profile",
+        "to": "standin"
+      }
+    ]
+  }
+}

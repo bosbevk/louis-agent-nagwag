@@ -35,6 +35,9 @@ public enum EvalFileText
     [Description("'all' can't be an id. Typed in the command, it asks for every conversation.")]
     IdMeansAll,
 
+    [Description("'trial' can't be an id. Typed in the command, it asks for the judge's own trial.")]
+    IdMeansTrial,
+
     [Description("The id '{Id}' is used twice.")]
     [Holes(typeof(IdUsedTwiceHoles))]
     IdUsedTwice,
@@ -63,6 +66,12 @@ public enum EvalFileText
 
     [Description("'read presence' can't go with 'no tool'.")]
     ReadAndNoTool,
+
+    [Description("The criterion is empty. Write what must be true of the answer.")]
+    EmptyCriterion,
+
+    [Description("The same criterion already stands in this turn.")]
+    CriterionTwice,
 
     [Description("There is a null here where something should stand.")]
     NullInAList

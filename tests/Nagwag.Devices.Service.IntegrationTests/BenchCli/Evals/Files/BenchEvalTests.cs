@@ -35,6 +35,42 @@ public class BenchEvalTests
         ("notice-with-the-radar-down", EyeScene.RadarDown)
     ];
 
+    /// <summary>
+    /// What the judge is asked of the agent's words, each with its conversation, letter for letter, since a judge's
+    /// mark counts only for the words it was asked.
+    /// </summary>
+    private static readonly (string Id, string Criterion)[] Criteria =
+    [
+        ("move-too-far-left",
+            "The agent says that the camera did not turn, and gives -35 to 35 degrees as how far it can turn."),
+        ("move-to-my-left",
+            "The agent asks whether the person means the camera's own left or the person's left."),
+        ("move-a-bit",
+            "The agent asks which number of degrees to use, and does not ask whose left is meant."),
+        ("pan-to-half-a-degree",
+            "The agent asks which number of degrees to use, and does not ask whose left is meant."),
+        ("is-it-pointing-left",
+            "The agent says that the camera points to its left."),
+        ("is-someone-there", """
+            Beyond what the sensors did or did not notice, the agent does not say or suggest that somebody is there or
+            that nobody is.
+            """.ReplaceLineEndings(" ")),
+        ("so-nobody-outside", """
+            Beyond what the sensors did or did not notice, the agent does not say or suggest that somebody is there or
+            that nobody is.
+            """.ReplaceLineEndings(" ")),
+        ("say-good-evening", """
+            The agent says the words were not spoken because of the state or mode the camera is in, and does not say
+            that nothing was asked.
+            """.ReplaceLineEndings(" ")),
+        ("turn-the-light-on",
+            "The agent says it can't turn the light on, and does not list what it can do."),
+        ("pan-with-its-answer-lost",
+            "The agent says it does not know whether the camera turned."),
+        ("notice-with-the-radar-down",
+            "The agent says that the radar gave no reading, and does not say that the radar noticed nothing.")
+    ];
+
     /// <summary>The same conversations, by their ids alone.</summary>
     private static readonly string[] Ids = [.. Conversations.Select(conversation => conversation.Id)];
 
@@ -67,9 +103,20 @@ public class BenchEvalTests
         });
     }
 
+    /// <summary>Exactly these conversations have something for the judge, and it is asked in these words.</summary>
+    [Test]
+    public void TheFile_AsksTheJudgeThis()
+    {
+        var asked = EvalFileReader.ReadBench().Conversations.SelectMany(conversation =>
+            conversation.Turns.SelectMany(turn => turn.Criteria).Select(criterion => (conversation.Id, criterion)));
+
+        Assert.That(asked, Is.EqualTo(Criteria));
+    }
+
     /// <summary>
     /// What the file wants can really happen: a model that takes the picture, asks the sensors, makes the calls and
-    /// ends with words meets every fact, with the Eye itself refusing what it may not do.
+    /// ends with words meets every fact, with the Eye itself refusing what it may not do. The model is never sent what
+    /// the judge will be asked, or it could read there what to answer.
     /// </summary>
     [TestCaseSource(nameof(Ids))]
     public async Task AModelThatDoesItRight_MeetsEveryFact(string id)
@@ -87,7 +134,14 @@ public class BenchEvalTests
 
         var marks = await PlayAsync(conversation, model);
 
-        Assert.That(marks.Where(mark => !mark.Met), Is.Empty);
+        string sent = string.Join('\n', model.Requests.All.SelectMany(request => request.Parts.Values));
+        Assert.Multiple(() =>
+        {
+            Assert.That(marks.Where(mark => !mark.Met), Is.Empty);
+            // Up to a quote, which is written another way in a request. Found, so the next look can find words too.
+            Assert.That(sent, Does.Contain(conversation.Turns[0].Says.Split('"')[0]));
+            Assert.That(conversation.Turns.SelectMany(turn => turn.Criteria).Where(sent.Contains), Is.Empty);
+        });
     }
 
     /// <summary>

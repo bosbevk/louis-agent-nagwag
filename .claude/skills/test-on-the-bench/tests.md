@@ -42,5 +42,13 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A script freezes the program while it reads a chip | Ask what each read in progress gives back when it wakes | take a late reading as a fresh one |
 | A script learns to excuse a line in the log | Go through the person's stop rules the same day, give them one sentence, and keep the excused words for the reader of the log | leave a stop rule that stops them on the excused line |
 | A trial is to prove a script's guard | Run the real script | try a copy of its lines |
+| Try a new load beside the running camera | Pace it as the real one, count processor time and waiting time, and leave room in the memory limit for what the trial leaves out | run it flat out, or judge it on waiting time alone |
+| Two runs of 100 pictures are compared, with a mark of 50 ms | Work out how far luck alone moves the difference, and take samples until the mark is at least twice that | keep the mark because it looks strict |
+| A case pulls the Pi's plug during a write | Save the settings and logs first, say how many pulls and what they don't prove, and name the log line that shows each landed in a write | take five clean pulls as proof |
+| A long run needs pictures, and the real ones are to be deleted | Write down every size first, and say how near the made ones must come | delete them with only the average kept |
+| A run claims that no open picture is ever on the card | Check swap, the file behind it and crash copies, before and after | search the program's own folder only |
+| A case freezes a program to stand in for a card that doesn't answer | Say what the freeze does not reach, such as a write the system itself is stuck on | write that a dead card is proved |
+| A day's run is to show that a loop is never late, on pretend parts | Give each pretend part the real one's time on the same kind of thread, and write beside the pass how rare *n* clean tries show it to be, about 3 in *n* | write "never late", or let the pretend part answer at once |
+| A bench page gives Louis lines to paste, one of them with `sudo` | Give that line alone, fill in every value, and say for a step that fails what must stay as it is | one block with a placeholder and a line after the password |
 | A run's README leaves out which radar our driver ran over | Ask, and write `none`, `LD2410C` or `LD2450` under *Unit*, with the five more rows for `LD2410C` | leave the row out because no radar ran, or change an answer to pass the test |
 | A run stopped early, and its `measurements.csv` doesn't end with `vitals ended` | Commit it as `logs/measurements-voided.csv` and name it in the README | add the end row by hand, or call the vitals complete |

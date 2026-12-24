@@ -5,8 +5,8 @@ that starts a process or binds a real socket. Beside them are eight more: `Nagwa
 that read the whole repository and runs whole on every step, four shared test libraries, `Nagwag.Storage.Testing`,
 `Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and three programs of the tests' own:
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
-utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model, or to type 25 lines
-into the real command line.
+utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model, to have a second model
+judge what the agent said, to play a kept run back for nothing, or to type 25 lines into the real command line.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
@@ -23,25 +23,30 @@ endless. An aim's reach brings an aim outside it to the nearest one it allows, e
 an aim answers and moves each axis on its own. And it holds that the camera's states are Rev L's nine, in its order,
 each with its own wire name. It holds the event flow's two ids, an event's and an alert request's, which are never
 default, never equal another new one and never stand in for each other or for a Guid, and its two inputs, which refuse a
-default id or a blank area. Its tests run offline, on NUnit, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
+default id or a blank area. And it holds that a finished sound is a whole WAV in the one format a speaker plays, its
+header right to the byte, that a WAV with anything else about it isn't read, and that a sound whose end is missing is
+told from an answer that is no sound. Its tests run offline, on NUnit, with
+`dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
 the contract both keep. The pretend camera starts at home, faces the pan and tilt it was aimed at, both as one, and
 takes the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
 nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still read. A
 part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head an aim, the
-camera module a picture, the thermal sensor a search and the speaker an utterance. The pretend event flow hands the
-camera what a test sends, in its order, once it is open: a read before that is refused, a drop or a hold-down is lost as
-the contract says, and what is sent meanwhile is read once the flow opens again. It also holds that every one of the
-camera's night pictures has its entry in `pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC
-BY or CC BY-SA, named with its own terms' link), and every entry its picture. And it runs the lights' hardware port's
-contract, `LightsHardwareContract`, one generic fixture over a rig, today the pretend lights: dark when made, dark again
-after off, readings finite or not measured, the limits stated, and an inhibit that keeps on dark and completes while a
-read or a switch is held. Its `PretendLightsTests` add that a switch whose token is already cancelled switches nothing,
-that a second hold of a kind before the first is reached is refused, while one already reached may be followed by
-another, that a stopped current or a stopped temperature is read by no read while the other still is, that a current
-measured again is read again, and that a leak keeps its current past the inhibit. The camera's and the presence sensor's
-contracts run here too, on the pretend parts and on the real drivers over pretend hardware, so a twin and its real driver
+camera module a picture, the thermal sensor a search and the speaker an utterance or a sound. A finished sound takes the
+speaker as long as it lasts, one at a time and at a volume of 0 to 100, and a sound cut off is silent before its caller
+hears back. The pretend event flow hands the camera what a test sends, in its order, once it is open: a read before that
+is refused, a drop or a hold-down is lost as the contract says, and what is sent meanwhile is read once the flow opens
+again. It also holds that every one of the camera's night pictures has its entry in `pictures.json`, with a licence
+Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry its
+picture. And it runs the lights' hardware port's contract, `LightsHardwareContract`, one generic fixture over a rig,
+today the pretend lights: dark when made, dark again after off, readings finite or not measured, the limits stated, and
+an inhibit that keeps on dark and completes while a read or a switch is held. Its `PretendLightsTests` add that a switch
+whose token is already cancelled switches nothing, that a second hold of a kind before the first is reached is refused,
+while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no read
+while the other still is, that a current measured again is read again, and that a leak keeps its current past the
+inhibit. The camera's and the presence sensor's contracts run here too, on the pretend parts and on the real drivers over
+pretend hardware, so a twin and its real driver
 can't drift apart. The camera's contract has three parts. The two about pictures and a failing module run on the real
 camera's driver, and the one about aiming on the head's, `HeadDriver`, over two pretend motors. The presence contract
 meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a frame. The checks of
@@ -539,31 +544,68 @@ running copy of the service makes them fail. Run them with `dotnet test tests/Na
 
 Its `BenchCli/` tests are the bench's command line against a pretend Eye, and none of them asks a real model.
 `BenchReadsTests` asks a running Eye over the real connection, `BenchOrdersTests` holds what becomes of an order once
-you've answered, and `BenchYesTests` how far a yes reaches. `BenchStartTests` starts the built program as a process of
-its own, and holds what it says with something missing or nothing missing. In `Opening/`, `EyeHealthReaderTests` asks an
-Eye how it is, and in `Typing/`, `TypedAnswerTests` types the answer at the framework's own question. In `Evals/`,
-`EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and holds that an
-Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds what the facts
-say of turns written by hand. `SameRequestTests` holds that the eval's player sends the model the same requests as the
-terminal's own chat, on the host a real eval runs on too, and that a planted difference is seen. `EvalRunTests` plays
-whole runs of ten on a scripted model: what is counted, kept and said, and when a run stops, by itself or by a person's
-hand. `EvalSetTests`, in `Evals/Sets/`, does the same for a run of several conversations, which share one file, one
-spending limit and one verdict, each on an Eye in its own scene. In `Evals/Files/`, `EvalFileReaderTests` holds that a
-slip in an eval file is refused with its place, and `BenchEvalTests` plays each conversation of the bench's own file for
-nothing, once with a model that does it right and once with one that says nothing. `EvalPlayTests`, in
-`Evals/Records/Plays/`, holds that a play with a turn missing is refused. `LiveBenchTests` holds that the real eval's
-host takes its settings and key from the command line's own, orders only a pretend Eye, and waits less for an answer
-only where the conversation is about a lost one. `ChecksStartTests` starts the program as a process with something
-missing, against a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in
-there for a person's user secrets, so nobody's own are read. In `Pretend/`, `PretendCheckTests` holds which Eyes count
-as all pretend. In `Typed/`, `TypedRunTests` has lines typed into the real command line, started as a process of its
-own, with `StandInModel` in place of the model's server, and holds that the program is ended with the run, or named when
-it can't be. `TypedProgramTests` holds how it is started, `TypedStepTests` how a line is marked, `GivenAnswersTests` how
-an answer that went astray is found, and `ScreenReaderTests` how its screen is read. In `Eye/`, `PretendEyeTests` holds
-that the pretend Eye reads its own settings file, wherever it is started, `EyeSceneTests` that the agent reads the scene
-the Eye was started in, someone there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes its
-place and then says its head is real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and
-runs only when a filter picks it. A pretend Eye takes port 5100 too.
+you've answered, and `BenchYesTests` how far a yes reaches. It reaches one call and no other, and a call the program's
+rule refuses by the time it would run doesn't run, whatever you answered. `BenchStartTests` starts the built program as
+a process of its own, and holds what it says with something missing or nothing missing. In `Starting/`,
+`DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on user secrets damaged by hand or with a key
+kept under another setting's name, and holds that neither prints a key. In `Opening/`, `EyeHealthReaderTests` asks an Eye
+how it is. In `Typing/`, `TypedAnswerTests` types the answer at the framework's own question. `TypedCommandTests` types
+`/tools` and `/help`, which no model is asked about, and holds that each tool is listed under what the program really
+does with a call to it. In `Asked/`, `FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to
+a golden file, `FirstRequestSnapshot.md`.
+
+In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
+holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
+what the facts say of turns written by hand. `SameRequestTests` holds that the eval's player sends the model the same
+requests as the terminal's own chat, on the host a real eval runs on too, and that a planted difference is seen.
+`EvalRunTests` plays whole runs of ten on a scripted model: what is counted, kept and said, and when a run stops, by
+itself or by a person's hand. `EvalSetTests`, in `Evals/Sets/`, does the same for a run of several conversations, which
+share one file, one spending limit and one verdict, each on an Eye in its own scene. In `Evals/Files/`,
+`EvalFileReaderTests` holds that a slip in an eval file is refused with its place, and `BenchEvalTests` plays each
+conversation of the bench's own file for nothing, once with a model that does it right and once with one that says
+nothing. It also holds which conversations the judge is asked about, and in which words, letter for letter.
+`EvalPlayTests`, in `Evals/Records/Plays/`, holds that a play with a turn missing is refused. In `Evals/Replay/`,
+`RecordingsTests` records a chat and plays it back with no model asked and nothing moved. `ReplayRunTests` holds that a
+run comes to the same again when nothing changed, and that what changed since either stops the replay or is marked.
+`AskedReplayTests` holds which kept run is played back. `LiveBenchTests` holds that the real eval's host takes its
+settings and key from the command line's own, orders only a pretend Eye, and waits less for an answer only where the
+conversation is about a lost one. `ChecksStartTests` starts the program as a process with something missing, against a
+server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in for a person's user
+secrets, here and in the other folders whose tests read them, so nobody's own are read.
+
+`Kept/` is about the files a run is kept in. `KeptRunsTests` writes a whole run, reads it and writes it again as the same
+text. It holds that what the run came to is worked out again, so an edited verdict changes nothing. A call that got no
+answer is still read, as is a null that says there is none. Each slip is refused: an unknown name, a missing value, a
+doubled name, a null, in a list too, a number where a choice's name belongs, a time that isn't UTC, and a file that says
+only `null`. `NewestRunTests` holds which file counts as the newest run of a conversation, by the time in its name.
+`ModelsWordsTests` holds how the eval and the judge show what a model wrote: a character you couldn't see stands there as
+its code.
+
+In `Judging/` a scripted model plays the judge, `ScriptedJudge`, so no mark is paid for. `LiveJudgeTests` holds that the
+judge is priced and kept to its limit, and that an answer which is no mark never counts as "not met". `TranscriptsTests`
+holds what it gets to read of a play. `JudgeTrialTests` tries it on the bench's twelve known answers: a judge that always
+says yes is wrong on the nine weak ones, and one that always says no on the three good ones. In `Trial/`,
+`TrialFileReaderTests` holds that a slip in the file of those answers is refused, `TrialRepliesTests` holds the tools'
+replies written in it to what a pretend Eye really says, and `TrialRunTests` holds that a trial passes only with every
+answer marked right, and that an edited verdict changes nothing. In `Runs/`, `KeptPlaysTests` holds which plays of a kept
+run are marked and each reason to refuse them, and `JudgeRunTests` what the marking comes to and what is on disk however
+it ends. `JudgedRunTests` holds that the marking passes only with every mark met, and that an edited verdict changes
+nothing there either. `PlayedRuns` makes kept runs without playing one, for the replay's tests too.
+
+In `Pretend/`, `PretendCheckTests` holds which Eyes count as all pretend. In `Typed/`, `TypedRunTests` has lines typed
+into the real command line, started as a process of its own, with `StandInModel` in place of the model's server, and
+holds that the program is ended with the run, or named when it can't be. `TypedProgramTests` holds how it is started,
+`TypedStepTests` how a line is marked, `GivenAnswersTests` how an answer that went astray is found, and
+`ScreenReaderTests` how its screen is read. In `Eye/`, `PretendEyeTests` holds that the pretend Eye reads its own
+settings file, wherever it is started, `EyeSceneTests` that the agent reads the scene the Eye was started in, someone
+there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes its place and then says its head is
+real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and runs only when a filter picks it.
+A pretend Eye takes port 5100 too.
+
+Its `WatchPack/` tests are the watch pack's Azure voice over a real loopback socket, with a made-up key and never a word
+to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody listening is not reached, and that
+a redirect is refused before the key goes any further. `OneAnswerServer` stands in for Azure there: it takes one request,
+answers it and hangs up. It listens on a port the computer picks, so a running copy of the service doesn't bother it.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
@@ -573,10 +615,16 @@ it was built with the tests, and the folder a person starts it in. The library i
 a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
-makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them.
-Both are in `Evals/`, with the file each run is kept in under `Records/`, and under `Stops/` why a run ends early, your own
-Ctrl+C too. In `Typed/`, `TypedRun` types 25 lines into the real command line. Both run only on an Eye that `PretendCheck`,
-in `Pretend/`, lets through. It costs money, so nothing here and nothing on GitHub runs it live. How it works is in
+makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
+and records each play. Both are in `Evals/`, with what a run holds under `Records/`, and under `Stops/` why a run ends
+early, your own Ctrl+C too. `Replay/` plays a kept run back from its recordings, and `EvalsSettings` holds the settings
+the agent and the judge both run on. `Kept/` saves a run's file, finds the newest and reads it back.
+
+In `Judging/`, `LiveJudge` asks the second model, through the framework's own judge from the package `LouisAgent.Evals`.
+Under `Trial/` it is tried on answers whose marks are known, and under `Runs/` it marks the first three plays of a
+conversation's newest kept run. In `Typed/`, `TypedRun` types 25 lines into the real command line. The judge starts no
+Eye, and everything else runs only on one that `PretendCheck`, in `Pretend/`, lets through. Everything but a replay costs
+money, so no test and nothing on GitHub asks a real model. How it works is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model).
 
 The fifth is `Nagwag.Storage.Tests`, the durable state storage's. Its `LibCTests` run on Linux only, against the
@@ -1026,13 +1074,29 @@ A test that drives a real part carries the `Bench` category beside `Integration`
 `--filter "Category!=Bench"`.
 
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
-the settings it is committed with, which calls ask you first, what becomes of a line you type, and the opening line on how
-the Eye is. The agent's voice has a golden file here too. What each file holds is in
+the settings it is committed with, which calls ask you first, what becomes of a line you type, the card a chat opens with,
+and the opening line on how the Eye is. `BenchHostTests`, in `Starting/`, holds that the error for a damaged settings file
+names that file and has no key in it. `VoiceProfilesFileTests` holds that a settings file listing one of the watch
+pack's voices twice is refused. The agent's voice has a golden file here too. What each file holds is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#tests). Run them with `dotnet test tests/Nagwag.Bench.Cli.Tests`.
 
 The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTests` hold which folder the tool draws: the
 repository's own `docs/` or the one given with `--docs`, and that one that isn't there is refused. Run them with
 `dotnet test tests/Nagwag.DocDiagrams.Tests`.
+
+The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline and on a clock the test moves. Its `PretendVoiceTests`
+hold that the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a
+test says so, a bad sound when it comes to nothing, and a list of what it was asked. Its `VoiceFailureTests` hold the name
+each of the eleven reasons for no sound has for the log, and that there are no others. Its `VoiceProfileTests` hold what a
+voice's profile works out from the voice's name, its `VoiceProfileOptionsTests` which text is a speaker's number, and its
+`ChosenVoicesTests` that the settings' choice becomes one whole voice for each language. Its `VoiceOptionsValidatorTests`
+hold that settings that can't work are refused, each by its name and never with what it held. Its `StandInVoiceTests` hold
+who speaks when: the chosen voice, then its stand-in, each once and within its time, and nobody after the caller stops.
+They read the log through `KeptLog`, which keeps each line with its level. Its `VoiceLimitsTests` hold the times and the
+longest sound, and its `SpeechMarkupTests` what Azure is asked to say: the voice, its language and exactly the words.
+Its `AzureVoiceTests` hold what Azure is asked and what each of its answers comes to, over a fake, and its `AzureKeyTests`
+that the key and the words go to Azure and nowhere else, and that a key with a line break in it is never sent. Run them
+with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

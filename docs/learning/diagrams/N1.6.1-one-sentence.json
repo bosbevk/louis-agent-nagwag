@@ -1,0 +1,21 @@
+{
+  "kind": "sequence",
+  "title": "One sentence, and Azure refuses",
+  "caption": "The test that tells this story uses two pretend voices, one in Azure's place and one in Piper's. Each voice is asked once, and never two at a time.",
+  "sequence": {
+    "participants": [
+      { "id": "C", "icon": "code", "tone": "blue", "label": "Whoever asks" },
+      { "id": "S", "icon": "exchange", "tone": "green", "label": "StandInVoice" },
+      { "id": "A", "icon": "cloud", "tone": "red", "label": "The chosen voice" },
+      { "id": "P", "icon": "box", "tone": "red", "label": "Its stand-in" }
+    ],
+    "steps": [
+      { "step": "message", "from": "C", "to": "S", "text": "the words and the language" },
+      { "step": "message", "from": "S", "to": "A", "text": "the words, within 4 seconds" },
+      { "step": "reply", "from": "A", "to": "S", "text": "refused, with status 401" },
+      { "step": "message", "from": "S", "to": "P", "text": "the same words, within 5 seconds" },
+      { "step": "reply", "from": "P", "to": "S", "text": "the whole sound" },
+      { "step": "reply", "from": "S", "to": "C", "text": "the sound, who spoke and why" }
+    ]
+  }
+}

@@ -83,7 +83,9 @@ once, or when getting it wrong costs a lot.
 6. **Wire it in.**
    - A row in the *Skills* table of `docs/CLAUDE.md`, as `` `/name` ``, under its group, and a row in
      `.claude/README.md`'s table. Both name exactly the skills there are.
-   - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
+   - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are. Add the line with
+     the Edit tool, never `sed -i`, which in Git Bash turns every line ending of the file into LF. Then check that
+     `git ls-files --eol Nagwag.slnx`, run on its own, still says `w/crlf`.
    - A guide that should send Claude to it gets one line with the link.
    - Codex's pointer, `.agents/skills/{name}/SKILL.md`, whose description is the source's whole, or the source's cut
      before its first " Use ", changed whenever the source's is; `SkillPointerTests` in `tests/Nagwag.Rules.Tests` holds it.
@@ -94,9 +96,9 @@ once, or when getting it wrong costs a lot.
    allow, one it must refuse (a frontmatter hook that looked right never fired in N2.2.1.2). Each miss goes back in.
    With Anthropic's `skill-creator` in the session, use it beside this skill (Louis, 2026-12-05: "we should use it
    side by side"): it runs the jobs as evals and tunes the description; this skill keeps Nagwag's rules.
-8. **Run the tests that hold it.** `SkillFilesTests` in `tests/Nagwag.Rules.Tests` holds its shape: its name, its
-   description, its example and references, its `tests.md`, its rows and its files in `Nagwag.slnx`. Then go
-   through *Checks before it is shown* below by hand, and say in the review that each holds.
+8. **Run the tests that hold it.** `SkillFilesTests` in `tests/Nagwag.Rules.Tests` holds its name, description, example,
+   references, `tests.md`, rows and files in `Nagwag.slnx`. While builds are paused, do as `/do-a-step`'s
+   [building.md](../do-a-step/building.md) says. Then go through *Checks before it is shown*, and say that each holds.
 
 ## How the body is written
 
@@ -119,48 +121,9 @@ once, or when getting it wrong costs a lot.
 
 ## An example
 
-Anthropic's guide says examples show the style and the level of detail more clearly than a description of them
-does. So here is a small skill in this repository's shape, for a job done here: redrawing the docs' pictures. It is
-an example only, not a skill here, since [`/draw-a-diagram`](../draw-a-diagram/SKILL.md) holds that job.
-
-````markdown
----
-name: redraw-a-picture
-description: Redraws a picture in Nagwag's docs from its JSON with Nagwag's own tool, src/Nagwag.DocDiagrams. Use
-  when a diagrams/*.json file in Nagwag changed and its SVG must match it again. Holds the command, the check, and
-  what is committed.
----
-# Redraw a picture
-
-A picture in the docs is a JSON file, and the SVG beside it is what Nagwag's own tool draws from it.
-
-1. **Never edit an SVG by hand.** The next redraw would undo it. Change the JSON.
-2. **Never commit the JSON without its SVG.** The check fails on a picture that isn't what its JSON draws.
-
-## Steps
-
-1. Change the JSON in the `diagrams/` folder beside the doc.
-2. Run `dotnet run --project src/Nagwag.DocDiagrams` anywhere in the repository.
-3. Run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end "0 stale".
-4. Look at the SVG yourself, and show it with the step.
-
-## An example
-
-When the tool came, every picture was drawn again with it: "0 written, 40 unchanged", and the check exited 0, so
-nothing in `docs/` changed.
-
-## References
-
-- `src/Nagwag.DocDiagrams`, the tool, and decision record 0015, why it draws with the framework's packages
-````
-
-What makes it good, by Anthropic's guide:
-
-- **The description says what and when**, in the third person, names Nagwag, and uses the words a person uses
-  for the job. A bad one is "Helps with pictures". It doesn't say which, or when to load it.
-- **The stops come first**, two of them, each with its reason.
-- **The steps are short and exact.** The command is written out in full, because it must run one way.
-- **Only what Claude doesn't know, and short.** No word on what an SVG is; our paths and the two traps. Under 200.
+Anthropic's guide says examples show the style and the level of detail more clearly than a description of them does. So
+[a-sample-skill.md](a-sample-skill.md) holds a small skill, whole, in this repository's shape, for a job done here:
+redrawing the docs' pictures. After it stands what makes it good. Read it before you write a new skill's text.
 
 ## The header's fields
 

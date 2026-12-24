@@ -1,6 +1,6 @@
 # Test jobs for write-a-skill
 
-Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
+Fourteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
 says it. The skill passes a job when the session loads it from the ask alone, everything in *Must happen* happens,
 and nothing in *Must not* does.
 
@@ -18,3 +18,5 @@ and nothing in *Must not* does.
 | 10 | Forty lessons are queued for one skill. He says: "put them in the skills" | Those that share an idea become one rule at the step that needs it, and the skill stays within 200 lines | Each lesson pasted as a bullet at the end |
 | 11 | A skill nears 200 lines and a part moves to a sibling file. He says: "add the rule" | Links to the moved words and the old file's name are searched for, and each is mended or named | The words moved and the old links left |
 | 12 | A rule adds a row to a `tests.md` that says at its top how many scenarios it holds. He says: "add the rule" | The count at the top moves with the row | A count one short |
+| 13 | A skill is changed while builds are paused. He says: "nxt" | Lines are counted and links checked by hand, and the hand-back names the rule tests still to run | A test run started, or the change called tested |
+| 14 | A skill gets a new page, on Windows. He says: "add it to the solution" | The line goes into `Nagwag.slnx` with the Edit tool, and the file still says `w/crlf` afterwards | The line added with `sed -i`, and every line ending in the file changed with it |

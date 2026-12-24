@@ -1,5 +1,6 @@
 using LouisAgent.Cli;
 using LouisAgent.Core.Agent;
+using LouisAgent.Core.Agent.Approvals;
 using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
 using LouisAgent.Core.Logging;
@@ -10,6 +11,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
@@ -38,6 +40,9 @@ public sealed class BenchChat
         _conversation = engine.StartConversation();
     }
 
+    /// <summary>The bench's own rule for what waits for a yes.</summary>
+    public static IApprovalPolicy Rule { get; } = new AskBeforeActing(Toolset);
+
     /// <summary>The names of the tools the model was last offered.</summary>
     public IReadOnlyList<string> Offered => _model.Offered;
 
@@ -53,6 +58,16 @@ public sealed class BenchChat
         var model = new ScriptedModel();
         return RunEngineAsync(model, settings, BenchComposition.Toolsets,
             engine => chat(new BenchChat(model, engine)));
+    }
+
+    /// <summary>
+    /// Opens a chat on the committed settings, with this rule for what waits for a yes in place of the bench's own.
+    /// </summary>
+    public static Task RunAsync(IApprovalPolicy policy, Func<BenchChat, Task> chat)
+    {
+        var model = new ScriptedModel();
+        return RunHostAsync(model, [], host => host.RunAgentAsync((context, _) =>
+            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))), policy);
     }
 
     /// <summary>
@@ -98,7 +113,8 @@ public sealed class BenchChat
         {
             Console.SetIn(lines);
             Console.SetOut(shown);
-            await RunHostAsync(model, [], host => host.RunCliAsync([], BenchComposition.Toolsets, eye.Line));
+            await RunHostAsync(model, [],
+                host => host.RunCliAsync([], BenchComposition.Toolsets, eye.Line, ChatLook.Of(eye)));
         }
         finally
         {
@@ -111,15 +127,15 @@ public sealed class BenchChat
 
     /// <summary>
     /// Runs a host with this model and these settings laid over the committed ones, in a folder of its own that goes
-    /// afterwards.
+    /// afterwards. The bench's own rule says what waits for a yes, unless another is given.
     /// </summary>
     private static async Task RunHostAsync(ScriptedModel model, Dictionary<string, string?> settings,
-        Func<IHost, Task> run)
+        Func<IHost, Task> run, IApprovalPolicy? policy = null)
     {
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
-            await run(await ComposeAsync(folder, settings, model));
+            await run(await ComposeAsync(folder, settings, model, policy));
         }
         catch (ToolsetException unusable)
         {
@@ -159,8 +175,11 @@ public sealed class BenchChat
     {
         foreach (var asked in waiting.Asked)
             Answer(choice, asked);
-        return ReadTurnAsync(_engine.StreamAnswersAsync(_conversation));
+        return GoOnAsync();
     }
+
+    /// <summary>The chat goes on with the answers the person gave.</summary>
+    public Task<CallOutcome> GoOnAsync() => ReadTurnAsync(_engine.StreamAnswersAsync(_conversation));
 
     /// <summary>The person answers this one call, and the chat waits for the rest.</summary>
     public void Answer(ApprovalChoice choice, AskedCall asked)
@@ -189,7 +208,7 @@ public sealed class BenchChat
     /// logs and its working folder in the test's.
     /// </summary>
     private static async Task<IHost> ComposeAsync(string folder, Dictionary<string, string?> settings,
-        ScriptedModel model)
+        ScriptedModel model, IApprovalPolicy? policy)
     {
         var workspace = Path.Combine(folder, "workspace");
         Directory.CreateDirectory(workspace);
@@ -219,6 +238,8 @@ public sealed class BenchChat
         {
             BenchComposition.Compose(agent);
             agent.Provider(new ScriptedProvider(model));
+            // The rule named last is the one that counts.
+            if (policy is not null) agent.Approvals(policy);
         });
         return builder.Build();
     }

@@ -19,4 +19,10 @@ public sealed record EvalConversation(string Id, AimAngles Facing, IReadOnlyList
     /// How often it is played. A model answers differently each time, so once would say little.
     /// </summary>
     public int Repeats { get; init; } = 10;
+
+    /// <summary>
+    /// Everything a judge is asked of it, over all its turns. It is no property, since an eval file could then hold one
+    /// by its name, and nobody would say that it goes unread.
+    /// </summary>
+    public IEnumerable<string> FindCriteria() => Turns.SelectMany(turn => turn.Criteria);
 }

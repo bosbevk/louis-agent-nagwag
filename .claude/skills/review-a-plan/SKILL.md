@@ -15,11 +15,10 @@ the code is, and says what is wrong and what is missing. Five stops come first.
    with what would check it.
 3. **Not your own plan, alone.** A plan reviewed by the thread that wrote it misses what that thread assumed. The
    main session never writes a plan ([`/plan-a-feature`](../plan-a-feature/SKILL.md), *Who writes which part*), but
-   it saves the owners' drafts and files the plan, so it starts the reviewer, never reviews alone. Before you start
-   it, or review your own thread's plan, read [starting-the-plan-reviewer.md](starting-the-plan-reviewer.md). When the
-   code is on a branch still being built, the brief names the full hash of its tip at the start, never the branch
-   alone, and says the review holds for that hash. A reviewer that stopped is started fresh with the full corrected
-   brief, never resumed by a message, since its worktree is removed when it hands back.
+   it saves the owners' drafts and files the plan, so it starts the reviewer, never reviews alone. **Before every start,
+   or before you review your own thread's plan, read
+   [starting-the-plan-reviewer.md](starting-the-plan-reviewer.md)** and go through its list of what the brief holds. A
+   reviewer without the code's full commit hash stops at once.
 4. **A gap is not a decision.** Each gap gets its research and three ways to close it, and goes to its owner on its
    own through [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken; a hard stop, or a change to a
    tool, an agent file or a hook, goes to Louis. A gap that changes the scope is never closed in the review.
@@ -41,7 +40,8 @@ or unsupported physical claim. A target rating alone never justifies another ste
    the file the plan leans on, and put a name left unopened under *Could not check*. Every one it adds is marked
    new and absent today, and held to [the framework's ADR 0126][f0126]: a method a verb, a factory named by what
    it is made from, a type a noun with no empty word, and plain enough that a reader knows what it is without
-   looking it up. A doubtful name is a finding (Louis, 2026-11-23, of `Tally`: "tally of what?").
+   looking it up. A doubtful name is a finding (Louis, 2026-11-23, of `Tally`: "tally of what?"). For a name found only
+   on an unmerged branch, the brief says whether it counts as existing.
 4. **Pass two, gaps.** Walk the main case end to end as the person it is for, then the cross-cutting concerns
    (*What pass two asks*), then run the pre-mortem.
 5. **Research each gap**: what we found with its source, three ways to close it with the pattern each follows, and
@@ -78,41 +78,20 @@ Each row the plan answers, or a line in it says why the row doesn't apply.
 | A device tool's steps put the pretend twin's test before the real device's | [Decision record 0001][n0001] |
 | The step that adds, removes or renames a program changes `hosts.md`'s paths, which `ProgramsTests` holds | [repo-map.md](../../rules/repo-map.md) |
 | No step reaches the siren, a relay or the armed state without naming its boundary review, and none breaks decision records [0004][n0004], [0006][n0006], [0010][n0010] or [0014][n0014], and each record exception a bench runs under is walked clause by clause, as a row | [The hard stops](../../../docs/CLAUDE.md#hard-stops) |
+| Each new setting in a build file, and each new kind of file, is one `Nagwag.Rules.Tests` allows in that place, or the step that adds it changes the rule too | `BuildFileAllowList`, in `tests/Nagwag.Rules.Tests/Projects/Packages/`, and the other rule tests |
+| A step that moves a type or adds a reference between projects names each rule test that goes red, and changes it in that step | `tests/Nagwag.Rules.Tests`, searched for the type and for both projects |
 | No part would have to come from overseas without that being put to Louis as a finding | [Decision record 0001][n0001] |
 | Every plan this one delays or makes out of date has a dated line saying so | [`/plan-a-feature`](../plan-a-feature/SKILL.md), *The records that go with it* |
 | Its sections are the ones `docs.md` names, and the Nagwag task links to this plan | [docs.md](../../rules/docs.md), Louis's pick of 6 December 2026 |
 
 ## What pass two asks
 
-**The main case, as the person.** Follow one real user from the first thing they do to the result, step by step,
-and at each step ask what they see and what the system holds. A gap shows up as a step the plan has no part for:
-the alarm nobody hears, the input the reader can't read, the case the farmer meets on night one.
+**Before you start pass two, read [what-pass-two-asks.md](what-pass-two-asks.md)**, and work through it in its order:
 
-**The concerns that cross every plan.** Google's design docs always weigh security, privacy and observability, and
-count *Alternatives considered* among the most important sections. The rest of this table is this repo's own rules.
-For each row, the plan either answers it or says why it doesn't apply.
-
-| Concern | The question |
-|---|---|
-| Failure | What happens when each outside service, the model, the network or a board fails or is slow? |
-| Security and privacy | What does it trust, what does it store, who can see it, and how is it deleted? |
-| Cost | What does one use cost, who pays, and where is the cap ([the framework's ADR 0007][f0007])? |
-| Limits | Which limits of a platform, a tool or a part does it rest on, and were they read in its docs or data sheet? |
-| Observability | How will we know it works on the farm, and see when it doesn't? |
-| Measurement | What proves it is better, before and after ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 7)? |
-| What Louis does by hand | Accounts, approvals, parts bought, documents and keys outside the code, and how long they take |
-| The alternatives | Did the plan say why not the obvious other way, with sources? |
-| Reuse | Does the repo or a maintained package already hold a part it builds ([the framework's ADR 0030][f0030])? |
-| Too much | Does a part solve a problem no one has now? Google's reviewers watch for over-engineering ([the framework's ADR 0055][f0055]) |
-| Tests | Would each step's test actually fail if the step were broken? |
-| Timers | Add up each bench case's waits. Can any timer in the code act by itself before the case ends? For a bound over a repeating read, is the worst case written as the gap plus the read? |
-| Dead parts and stop rules | For each "it counts only if", what would a dead part show? For each stop rule, who or what sees its sign, stage by stage? |
-| Files on a device | For each file, which plan publishes there, and to which folder? |
-
-**The pre-mortem.** Imagine the part shipped and failed six months later. Write down every reason it could have
-failed, then keep those the plan doesn't already guard against. This is Gary Klein's pre-mortem: assume the project
-has just failed and give the plausible reasons for it. Starting from the failure makes it safe to name the doubts a
-plan's author would rather not hear.
+- **The main case, as the person**: one real user followed from the first thing they do to the result.
+- **The concerns that cross every plan**: a table, from failure and cost to timers and the files on a device. The plan
+  answers each row or says why it doesn't apply.
+- **The pre-mortem**: the part has shipped and failed six months later, and you write down why.
 
 ## The review file
 

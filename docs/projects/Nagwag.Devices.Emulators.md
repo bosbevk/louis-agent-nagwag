@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend motor, which fills the drivers' pulse and voltage ports, the pretend probe on a motor's case, which fills their temperature port, and the pretend switch in the motors' supply, which fills their heartbeat port and the port that senses the motors' power, and the pretend device tree, which fills their port for the kernel's list of the board, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker that plays a sound for as long as it lasts, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend motor, which fills the drivers' pulse and voltage ports, the pretend probe on a motor's case, which fills their temperature port, the pretend switch in the motors' supply, which fills their heartbeat port and the port that senses the motors' power, and the pretend device tree, which fills their port for the kernel's list of the board, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -103,14 +103,30 @@ taken.
 hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
 list, so a test that changes its own list afterwards doesn't change what the sensor answers.
 
-`PretendSpeaker` keeps `ISpeaker`. It plays at once, so `SpeakAsync` is done the moment it's called, which keeps the
+`PretendSpeaker` keeps `ISpeaker`. Words are done at once: `SpeakAsync` is over the moment it's called, which keeps the
 contract's promise that it answers only once it's silent. It keeps each utterance it was asked to say, with its volume,
 as an `Utterance`, and `Said` gives a test a copy of them all, in order. An utterance whose caller has already given up
 isn't kept.
 
-`Show`, `Sense` and `Said` belong to the pretend classes, not to the contract. So the device service, which holds only
-the contract's interfaces, can't reach them. Each pretend part a test can set while a tool reads it keeps its state
-behind a plain lock, so a reading is never half old and half new.
+A finished sound is different, because it takes time. `PlayAsync` takes one of the contract's `SpeechSound`s and a
+volume, and plays it for as long as it lasts on the speaker's `Clock`, the computer's own unless a test gives it
+another. There's nothing to hear. `IsPlaying` says whether a sound is on right now, and once a sound is over `Played`
+has it as a `PlayedSound`, with its volume and whether it was heard to its end. A cancellation cuts the sound off right
+away. The speaker falls silent and keeps the sound as not whole, and only then does the caller get its
+`OperationCanceledException`, so whoever hears back knows it's quiet. A second sound while one plays is refused with an
+`InvalidOperationException`, and the first plays on. A sound whose caller has already given up isn't played or kept.
+Nor is one at a volume below 0 or above 100: a volume is a percentage, so that is refused with an
+`ArgumentOutOfRangeException`. Words aren't checked that way, and `SpeakAsync` still takes any volume.
+
+A real speaker may need a moment to fall silent, and a test can stage that. `Hold` hands it a `HeldSound` for the next
+sound. That sound is done when the test calls `Release` and not before, whatever the clock says and also when it was
+cancelled meanwhile, and `Reached` tells the test the sound is being held.
+
+`PlayAsync` isn't part of `ISpeaker` yet, so only tests play a sound, and the device service still says words.
+
+`Show`, `Sense`, `Said`, `Played` and `Hold` belong to the pretend classes, not to the contract.
+So the device service, which holds only the contract's interfaces, can't reach them. Each pretend part a test can set
+while a tool reads it keeps its state behind a plain lock, so a reading is never half old and half new.
 
 ### 7. Each part answers its health, ok until a test says otherwise
 
@@ -130,7 +146,7 @@ the head and the reason the test gave, and the second one beside it if the test 
 fails the same, since the head is asked before the reach, and the camera stays where it was. With its camera module
 failed, a picture fails the same way, naming the module, while the head still turns; and a failed head alone
 still takes a picture. A failed thermal sensor fails a search for hotspots, and a failed speaker fails an
-utterance and keeps nothing as said, each naming itself.
+utterance or a sound and keeps nothing of it, each naming itself.
 
 The presence sensor is the one that never fails a reading. A failed radar or heat sensor still reads, and the device
 service learns of it from the part's health, never from a fault the reading reports.
@@ -325,7 +341,7 @@ there is no answer, and a read of a node nobody made throws, as on the board. `F
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture, and PretendServo fills the drivers' IPulseOutput and IVoltageInput, and PretendTemperatureProbe their ITemperatureProbe, each handing out its HungCalls, and PretendSupplySwitch, from which a PretendServo may take its power, fills their IHeartbeatLine and ISupplySense, and PretendDeviceTree fills their IDeviceTree](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance and each PlayedSound and handing out a HeldSound, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture, and PretendServo fills the drivers' IPulseOutput and IVoltageInput, and PretendTemperatureProbe their ITemperatureProbe, each handing out its HungCalls, and PretendSupplySwitch, from which a PretendServo may take its power, fills their IHeartbeatLine and ISupplySense, and PretendDeviceTree fills their IDeviceTree](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -338,8 +354,10 @@ This is the place to look things up.
 | `Presence/PretendSensorLine.cs` | One output line with no sensor, filling the drivers' `ISensorLine`: low at first; `Set(high)`, `FailReads()`, `HoldReads()`, `LetGo()`, `HeldReads` and `Reads` |
 | `Presence/PretendSensorLines.cs` | The set of lines with no board, filling the drivers' `ISensorLines`: one `PretendSensorLine` a pin through `Line(pin)`; refuses a negative pin and a pin already taken; a read after `Dispose` throws; `Taken`, `Disposals` and `ReadsAfterDisposal` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
-| `Speech/PretendSpeaker.cs` | Plays at once; `Said`, a copy of every utterance with its volume, in order; ok until `Answer(health)`, and failed, an utterance fails naming the speaker and isn't kept |
+| `Speech/PretendSpeaker.cs` | Words are done at once, a sound takes as long as it lasts on `Clock`; `Said`, a copy of every utterance with its volume, in order; `PlayAsync(sound, volumePercent, cancellationToken)`, one sound at a time and at a volume of 0 to 100, `IsPlaying`, `Played`, a copy of every sound that is over, and `Hold()`, which holds the next one; ok until `Answer(health)`, and failed, an utterance or a sound fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
+| `Speech/PlayedSound.cs` | One sound played: `Sound`, `VolumePercent`, and `WasWhole`, whether it was heard to its end |
+| `Speech/HeldSound.cs` | One held sound: `Reached`, once it is being held, and `Release()`, which lets the speaker fall silent |
 | `Health/PretendHealth.cs` | The health a pretend part answers for the parts it holds, each ok until `Answer`; a part it doesn't hold is refused; `FaultOf(part)`, the `PartFailedException` a real driver would throw for a part set anything but ok, with its reason and any second one beside it |
 | `Events/PretendEventFlow.cs` | The event flow with no board behind it: `Send(input)`, then, once `OpenAsync` connected, `ReadAllAsync` answers each input in the order sent, until the reader cancels or `Drop()` cuts it as lost; `HoldDown()` makes each open lost until `Restore()`, and `Attempts` counts the opens |
 | `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `Limits`, the drivers' `LightsLimits.Provisional` |
@@ -392,6 +410,14 @@ nothing and answers what a test set, in order. The thermal sensor's and the spea
 caller that has already given up, the presence sensor's being held by its contract's tests below. The thermal sensor's
 also holds that a test's list changed afterwards changes nothing, and the speaker's that a cancelled utterance isn't
 kept.
+
+`PretendSpeakerSoundTests` plays a sound of two seconds on a clock the test moves. A held sound that is cancelled goes
+on playing until the test lets it go, and only then does the call end, with the speaker silent and the sound kept as not
+whole. With no hold, one cut off after a second ends right then, with the clock standing still. The sound still plays at
+1,999 ms, and at 2,000 it's over and kept whole, with its volume. A sound already cancelled and one on a failed speaker
+aren't kept, the second failing with the speaker's name and the reason. A volume of -1 or 101 is refused and nothing is
+kept, while 0 and 100 both play, and a call already cancelled is cancelled whatever its volume. And a second sound while
+one plays is refused, while the first plays on and ends whole.
 
 For health, `PretendCameraTests` holds that a failure set for the head is answered while the camera module stays ok,
 and that the radar's health given to the camera is refused naming `health`. A head set lost beside a lockout refuses an
@@ -569,10 +595,11 @@ steady.
 
 ## Limits and plans
 
-Almost everything here happens at once: the camera turns at once and the speaker plays at once. Only the pretend motor
-takes time to turn, on its test's clock. What waits is a pretend radar link's read, until a test sends it bytes, fails
-it, closes it or the reader gives up, and whatever a test holds on purpose. The device service serves the tools of all
-four parts, and nothing in the product reads `pictures.json`. The pretend radar port, the pretend lines, the pretend
+Almost everything here happens at once: the camera turns at once and the speaker's words are done at once. Only the
+pretend motor takes time to turn, on its test's clock, and the pretend speaker takes time to play a sound, on its own.
+What waits is a pretend radar link's read, until a test sends it bytes, fails it, closes it or the reader gives up, and
+whatever a test holds on purpose. The device service serves the tools of all four parts, and nothing in the product
+reads `pictures.json`. The pretend radar port, the pretend lines, the pretend
 camera hardware, the pretend motor, its probe and the switch are used by tests alone. The real drivers in
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over all six there, and when the device service fits one of
 those drivers in the product, it runs over the board's own hardware. It doesn't fit the head's yet. The pretend device tree

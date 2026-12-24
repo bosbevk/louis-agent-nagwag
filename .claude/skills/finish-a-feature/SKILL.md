@@ -48,7 +48,8 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    [docs/projects/](../../../docs/projects/README.md) and its how-to in `docs/guides/` against the code as it is
    now: the parts, the structure table, the settings, how to extend it. Its pictures too: one that no longer shows
    the code is changed in its JSON and redrawn with [`/draw-a-diagram`](../draw-a-diagram/SKILL.md), never by
-   hand. Then the lists no single part owns, when it adds a project, a pack or a program: the indexes
+   hand. A page in `docs/projects/` is the software engineer's to change, its pictures too, so whoever closes the part
+   hands over the exact words. Then the lists no single part owns, when it adds a project, a pack or a program: the indexes
    ([docs](../../../docs/README.md), [projects](../../../docs/projects/README.md),
    [guides](../../../docs/guides/README.md)) and the map in [repo-map.md](../../rules/repo-map.md). Then search
    `docs/` and `.claude/` for the part's id, and fix every sentence that still speaks of it as coming.
@@ -79,8 +80,9 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
     the part wrote, its code and its test helpers, for anything any product on the framework could use, such as
     N2.1's in-memory MCP test helper. The write-up names each under *For the framework*, with its path and why it
     is general, or says "nothing to move". Where it has been written more than once, name the fullest copy and which part
-    wrote it. Nothing moves now: NCL2, last of all, reads every write-up's list and
-    moves the lot as released packages ([decision record 0015][n0015]).
+    wrote it. Nothing moves now: NCL2, last of all, reads every write-up's list and moves the lot as released packages
+    ([decision record 0015][n0015]). Within Nagwag, a test helper that is there twice stays until a third project needs
+    it, and that step moves it to `Nagwag.Testing`.
 
 ## Checks before the pull request
 
