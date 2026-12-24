@@ -1,0 +1,35 @@
+using System.Globalization;
+
+namespace Nagwag.Packs.Watch.Speaking.Voices.Profiles.Settings;
+
+/// <summary>One voice on the list, as the settings write it.</summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
+public sealed record VoiceProfileOptions
+{
+    /// <summary>Who makes the sound: azure, piper or pretend.</summary>
+    public string Provider { get; init; } = "";
+
+    /// <summary>The provider's own name for the voice, such as en-ZA-LeahNeural.</summary>
+    public string Voice { get; init; } = "";
+
+    /// <summary>The language it speaks: afrikaans or english.</summary>
+    public string Language { get; init; } = "";
+
+    // Text and not a number: .NET drops the whole voice from the list, without a word, when a number can't be read.
+    /// <summary>Which speaker, in a Piper voice that holds several, counted from 0.</summary>
+    public string? Speaker { get; init; }
+
+    /// <summary>The short name of the Piper voice that speaks when this one can't.</summary>
+    public string? StandIn { get; init; }
+
+    /// <summary>Reads the speaker's number, or none when nothing is set. It says no to text that isn't one.</summary>
+    public bool TryReadSpeaker(out int? speaker)
+    {
+        speaker = null;
+        if (string.IsNullOrWhiteSpace(Speaker)) return true;
+        if (!int.TryParse(Speaker, NumberStyles.None, CultureInfo.InvariantCulture, out var number)) return false;
+
+        speaker = number;
+        return true;
+    }
+}

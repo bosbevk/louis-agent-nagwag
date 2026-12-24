@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Packs.Watch's types",
-  "caption": "IVoiceProvider is what every voice keeps: MakeAsync gives one finished SpeechSound, from the devices' contract, or throws a VoiceFailedException naming its VoiceFailure, and FindWhyOut gives a reason known without trying. A VoiceProfile says who makes the voice, in which language, and which voice stands in for it. PretendVoice is the only provider so far.",
+  "caption": "IVoiceProvider is what every voice keeps: MakeAsync gives one finished SpeechSound, from the devices' contract, or throws a VoiceFailedException naming its VoiceFailure, and FindWhyOut gives a reason known without trying. A VoiceProfile says who makes the voice, in which language, and which voice stands in for it. ChosenVoices holds the one chosen for each language, made from the settings in VoiceOptions. PretendVoice is the only provider so far.",
   "classes": {
     "types": [
       {
@@ -30,7 +30,37 @@
         "members": [
           "+Name, Provider, Voice",
           "+Language, Speaker?",
-          "+StandIn: VoiceProfile?"
+          "+StandIn: VoiceProfile?",
+          "+IsMultilingual, SpeaksItsLanguage"
+        ]
+      },
+      {
+        "id": "chosen",
+        "name": "ChosenVoices",
+        "members": [
+          "+From(options): ChosenVoices",
+          "+Of(language): VoiceProfile"
+        ]
+      },
+      {
+        "id": "options",
+        "name": "VoiceOptions",
+        "kind": "record",
+        "members": [
+          "+Afrikaans, English",
+          "+Profiles: by short name",
+          "+Azure: region and key",
+          "+Piper: program and voices folder"
+        ]
+      },
+      {
+        "id": "listed",
+        "name": "VoiceProfileOptions",
+        "kind": "record",
+        "members": [
+          "+Provider, Voice, Language",
+          "+Speaker?, StandIn?",
+          "+TryReadSpeaker(out speaker): bool"
         ]
       },
       {
@@ -115,6 +145,21 @@
       {
         "from": "profile",
         "to": "language",
+        "kind": "holds"
+      },
+      {
+        "from": "chosen",
+        "to": "profile",
+        "kind": "holds"
+      },
+      {
+        "from": "chosen",
+        "to": "options",
+        "kind": "uses"
+      },
+      {
+        "from": "options",
+        "to": "listed",
         "kind": "holds"
       }
     ]

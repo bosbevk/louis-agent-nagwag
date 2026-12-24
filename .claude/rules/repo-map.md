@@ -81,8 +81,8 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # bounded voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2); today only Speaking/, the start of its voices:
                                # SpokenLanguage, and in Voices/ IVoiceProvider, which makes a sentence a SpeechSound,
-                               # VoiceProviderName, Profiles/VoiceProfile, Failures/ (VoiceFailure and its exception)
-                               # and Pretend/PretendVoice, a tone as long as the words
+                               # VoiceProviderName, Profiles/ (VoiceProfile, ChosenVoices, Settings/), Failures/
+                               # (VoiceFailure, its exception) and Pretend/PretendVoice, a tone as long as the words
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)

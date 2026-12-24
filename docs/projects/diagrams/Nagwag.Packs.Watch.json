@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Packs.Watch at a glance",
-  "caption": "A library for the agent's own tools. Today it holds what a voice provider is and the pretend voice: no real voice and no tool yet.",
+  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the pretend voice, and the choice of a voice for each language: no real voice and no tool yet.",
   "cards": {
     "rows": [
       {
@@ -42,6 +42,22 @@
             "text": "A quiet tone as long as the words. A test makes it slow, out or failing."
           }
         ]
+      },
+      {
+        "cards": [
+          {
+            "id": "chosen",
+            "icon": "tag",
+            "title": "ChosenVoices",
+            "text": "The voice a person chose for each language. The AI can't change it."
+          },
+          {
+            "id": "options",
+            "icon": "settings",
+            "title": "VoiceOptions",
+            "text": "The list of voices and the choice, as the settings give them. No program reads them yet."
+          }
+        ]
       }
     ],
     "links": [
@@ -60,6 +76,14 @@
       {
         "from": "top",
         "to": "pretend"
+      },
+      {
+        "from": "profile",
+        "to": "chosen"
+      },
+      {
+        "from": "profile",
+        "to": "options"
       }
     ]
   }

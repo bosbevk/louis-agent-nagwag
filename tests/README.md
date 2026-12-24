@@ -698,7 +698,8 @@ tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
 the settings it is committed with, which calls ask you first, what becomes of a line you type, and the opening line on how
-the Eye is. The agent's voice has a golden file here too. What each file holds is in
+the Eye is. It also holds that a settings file listing one of the watch pack's voices twice is refused. The agent's voice
+has a golden file here too. What each file holds is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#tests). Run them with `dotnet test tests/Nagwag.Bench.Cli.Tests`.
 
 The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTests` hold which folder the tool draws: the
@@ -708,7 +709,9 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline and on a clock the test moves. Its `PretendVoiceTests`
 hold that the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a
 test says so, a bad sound when it comes to nothing, and a list of what it was asked. Its `VoiceFailureTests` hold the name
-each of the eleven reasons for no sound has for the log, and that there are no others. Run them with
+each of the eleven reasons for no sound has for the log, and that there are no others. Its `VoiceProfileTests` hold what a
+voice's profile works out from the voice's name, its `VoiceProfileOptionsTests` which text is a speaker's number, and its
+`ChosenVoicesTests` that the settings' choice becomes one whole voice for each language. Run them with
 `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
