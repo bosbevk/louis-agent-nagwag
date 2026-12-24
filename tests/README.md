@@ -717,8 +717,11 @@ caller gave, while the start's check, a trial and a scene read always ask for th
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
 child at a time, bounded in time and size, and a picture judged whole or not. They hold what each picture asks the utility
 for, that a search for focus has a longer time of its own, that a distance past the lens's reach starts nothing, and that
-the next usual picture is asked for as always, however one with its own focus ended. `ChildReaperTests` holds that a child whose kill or whose wait throws
-is kept until it is seen gone, and that one left after the reaper was let go is let go at once.
+the next usual picture is asked for as always, however one with its own focus ended. In `Output/`, `StillMetadataTests`
+holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It
+reads two real texts from the Eye, kept in `Output/Measured/`, and no line that is bad, doubled or cut off ever gives a
+wrong value. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
+one left after the reaper was let go is let go at once.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.

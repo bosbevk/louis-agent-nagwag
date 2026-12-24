@@ -1,22 +1,14 @@
 using System.Buffers.Binary;
-using System.Globalization;
-using System.Text;
-using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Pictures;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
 /// <summary>
-/// What the still utility wrote on standard output: its JPEG, then the still's metadata as text, one name and value a
-/// line. Only a well-formed sensor time is read from the text; a time missing or unreadable is none, never a failure.
+/// What the still utility wrote on standard output: its JPEG, then the still's metadata as text. Only the JPEG decides
+/// whether there is a still, whatever the text says.
 /// </summary>
 internal static class StillOutput
 {
-    /// <summary>The start of the metadata line that names when the sensor's first row was exposed.</summary>
-    private const string WallClockKey = "FrameWallClock=";
-
-    /// <summary>The highest byte plain ASCII text holds.</summary>
-    private const byte HighestAscii = 0x7F;
-
     /// <summary>How many bytes a JPEG's marker takes: FF, then the byte that says which one.</summary>
     private const int MarkerBytes = 2;
 
@@ -30,10 +22,10 @@ internal static class StillOutput
     private static ReadOnlySpan<byte> JpegEnd => [0xFF, 0xD9];
 
     /// <summary>
-    /// Splits what was written into the JPEG and the sensor's time, or gives none when the picture has no end of its
-    /// own, as one cut off after its thumbnail hasn't.
+    /// Splits what was written for a picture asked for with this focus into the JPEG and what the camera says of it, or
+    /// gives none when the picture has no end of its own, as one cut off after its thumbnail hasn't.
     /// </summary>
-    public static CameraStill? Split(byte[] written)
+    public static CameraStill? Split(byte[] written, PictureFocus asked)
     {
         // The thumbnail sits inside the header, so an end marker there is the thumbnail's. After the header the JPEG
         // ends at the last one, since the metadata is ASCII, which never holds the byte FF.
@@ -41,10 +33,9 @@ internal static class StillOutput
         int end = written.AsSpan(headerEnd).LastIndexOf(JpegEnd);
         if (end < 0) return null;
 
-        // The text names the lens too, and none of that is read here, so the still says nothing of it.
         int metadataStart = headerEnd + end + JpegEnd.Length;
-        var sensorTime = SensorTimeIn(written.AsSpan(metadataStart));
-        return new CameraStill(written[..metadataStart], sensorTime, PictureReading.NotSaid);
+        var metadata = new StillMetadata(written.AsSpan(metadataStart));
+        return new CameraStill(written[..metadataStart], metadata.SensorTimeUtc, metadata.ReadingFor(asked));
     }
 
     /// <summary>
@@ -62,25 +53,5 @@ internal static class StillOutput
         }
 
         return at;
-    }
-
-    /// <summary>The time the sensor's line names, when the text is plain ASCII and the line is well formed.</summary>
-    private static DateTimeOffset? SensorTimeIn(ReadOnlySpan<byte> metadata)
-    {
-        if (metadata.ContainsAnyInRange((byte)(HighestAscii + 1), byte.MaxValue)) return null;
-
-        string? line = Encoding.ASCII.GetString(metadata).Split('\n')
-            .FirstOrDefault(each => each.StartsWith(WallClockKey, StringComparison.Ordinal));
-        return line is null ? null : TimeOf(line[WallClockKey.Length..]);
-    }
-
-    /// <summary>
-    /// The moment these digits name, in nanoseconds since 1970 in UTC; a sign, a space, a fraction or a number past
-    /// a long is none.
-    /// </summary>
-    private static DateTimeOffset? TimeOf(string nanoseconds)
-    {
-        if (!long.TryParse(nanoseconds, NumberStyles.None, CultureInfo.InvariantCulture, out long since)) return null;
-        return DateTimeOffset.UnixEpoch.AddTicks(since / TimeSpan.NanosecondsPerTick);
     }
 }

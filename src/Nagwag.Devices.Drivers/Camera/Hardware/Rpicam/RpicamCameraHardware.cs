@@ -73,7 +73,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         bool captured = false;
         try
         {
-            var still = await RunAsync(arguments, timeout, cancellationToken);
+            var still = await RunAsync(request.Focus, arguments, timeout, cancellationToken);
             captured = true;
             return still;
         }
@@ -97,7 +97,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     /// Runs one child to its end: its still read up to the cap and its errors drained, each apart from the wait for
     /// its exit, all within the capture's time or the caller's call-off.
     /// </summary>
-    private async Task<CameraStill> RunAsync(IReadOnlyList<string> arguments, TimeSpan timeout,
+    private async Task<CameraStill> RunAsync(PictureFocus asked, IReadOnlyList<string> arguments, TimeSpan timeout,
         CancellationToken cancellationToken)
     {
         // Made before the child, so from its start on nothing can throw without the child being ended.
@@ -144,7 +144,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors, callOff);
 
         child.Dispose();
-        return Judge(whole.Written, whole.ExitCode, whole.Said);
+        return Judge(whole.Written, asked, whole.ExitCode, whole.Said);
     }
 
     /// <summary>
@@ -181,14 +181,14 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     /// The still a child that ended on its own gave, or why it isn't one: a failing exit, named as a held camera
     /// when the utility said so, comes first, since an exit of 0 proves nothing until the still is checked.
     /// </summary>
-    private CameraStill Judge(byte[] written, int exitCode, string said)
+    private CameraStill Judge(byte[] written, PictureFocus asked, int exitCode, string said)
     {
         if (exitCode != 0 && said.Contains(HeldWords, StringComparison.Ordinal))
             throw new CaptureFailedException(CameraCause.HeldElsewhere, said);
         if (exitCode != 0) throw new CaptureFailedException(CameraCause.ExitFailed, said);
 
         // Only the JPEG is judged: the metadata after it may be missing or junk and never fails the still.
-        var still = StillOutput.Split(written);
+        var still = StillOutput.Split(written, asked);
         if (still is null || !_limits.IsWholeJpeg(still.Jpeg))
             throw new CaptureFailedException(CameraCause.JpegInvalid, said);
         return still;

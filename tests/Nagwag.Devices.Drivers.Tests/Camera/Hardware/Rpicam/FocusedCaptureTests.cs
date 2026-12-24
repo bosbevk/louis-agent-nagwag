@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Output.Measured;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam;
@@ -148,6 +150,34 @@ public sealed class FocusedCaptureTests
         _started[^1].Exit(0, FakeStillChild.Jpeg);
 
         Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.Null);
+    }
+
+    /// <summary>
+    /// A picture comes back with what the camera says of its lens, read beside the focus that picture was asked for
+    /// with: the same words after a search and after a held lens mean different things.
+    /// </summary>
+    [Test]
+    public async Task WhatTheCameraSaysOfItsLens_IsReadBesideWhatWasAsked()
+    {
+        var found = await ReadingAfterAsync(Search, MeasuredMetadata.Found);
+        var usual = await ReadingAfterAsync(new PictureFocus.Held(), MeasuredMetadata.Ordinary);
+        var neverSearched = await ReadingAfterAsync(Search, MeasuredMetadata.Ordinary);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(found, Is.EqualTo(new PictureReading(2.663995, FocusResult.Found, 9672)));
+            Assert.That(usual, Is.EqualTo(new PictureReading(1, FocusResult.Held, 5443)));
+            Assert.That(neverSearched, Is.EqualTo(new PictureReading(1, FocusResult.NotSaid, 5443)));
+        });
+    }
+
+    /// <summary>What a picture with this focus says of its lens, when its program prints this text after it.</summary>
+    private async Task<PictureReading> ReadingAfterAsync(PictureFocus focus, byte[] metadata)
+    {
+        var capture = CaptureAsync(focus);
+        _started[^1].Exit(0, [.. FakeStillChild.Jpeg, .. metadata]);
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.Null);
+        return (await capture).Reading;
     }
 
     /// <summary>

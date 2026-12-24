@@ -850,8 +850,6 @@ so the module stays well. And it reads a number only up to a comma, so every num
 language the machine speaks. A zero with a minus sign is written as a plain 0 too, since an argument that starts with a
 minus could be taken for an option.
 
-The adapter reads nothing of the lens from the metadata, so each reading is `NotSaid`.
-
 The adapter's limits are `RpicamLimits`, and no setting reaches them: the heaviest still it will hold, what makes a
 still whole, how much of the utility's errors it keeps, how long a killed child may take to go, and the range each
 working number may be tuned in. `StillSettings` holds those working numbers, and the adapter refuses settings outside
@@ -902,10 +900,30 @@ Otherwise only the JPEG part is checked: it must be at least the smallest still'
 does, or the cause is an invalid JPEG too. The check doesn't decode the picture, so bytes lost from the middle of one
 that still has its end aren't seen.
 
-From the text after it, `StillOutput` reads the line that starts `FrameWallClock=`, a whole number of nanoseconds
-since 1970, into a time at offset zero. A line that is missing, empty, signed, spaced, fractional or too big for a
-long, or text after the JPEG that isn't ASCII, gives no time, and the still still comes back: a sensor time never fails
-a capture. It reads with plain string methods, never a regular expression.
+`StillMetadata`, in the same folder, reads four lines of the text after it. `FrameWallClock=` is when the picture was
+taken, a whole number of nanoseconds since 1970, read into a time at offset zero. `LensPosition=` is where the lens was, in
+dioptres. `AfState=` is what the focus was doing, and `FocusFoM=` is the camera's own score of it, a whole number.
+
+One strict rule holds for all four: a value counts only when its line is there exactly once and has its line end. The
+utility ends every line, so a good picture loses nothing. Without that rule a text cut off in the middle of 12.5 would
+read as 1, and a line that comes twice would leave a guess which one is right. After the rule each value is read just as
+the utility writes it, digits and at most one dot. A line that is missing, empty, signed, spaced, `nan`, or written with a
+comma or an exponent leaves its own value not said, and the others stay. Text that isn't ASCII isn't the utility's, so then
+nothing is said. The still comes back whatever the text says. A distance nearer than a caller may ask for is kept, since a
+search is the camera's own.
+
+The focus state means nothing without the question. The utility prints a 0 after every picture whose lens was held, and
+would print the same after a search that never began. So the state is read beside the focus the picture was asked for with:
+
+| `AfState` | After a search | After a held lens, or one sent to a distance |
+|---|---|---|
+| 0, not searching | not said | held |
+| 1, still searching | not found | not said |
+| 2, in focus | found | not said |
+| 3, ended without focus | not found | not said |
+| anything else | not said | not said |
+
+It all reads with plain string methods, never a regular expression.
 
 The child itself sits behind `IStillChild`, and `ProcessStillChild` is its only real implementation, a thin wrapper
 over a process. So every rule above is tested on a double, among them a child no kill ends and an output that stays
@@ -1814,7 +1832,8 @@ board yet.
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether the lens can be sent where a picture asks, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position, and the settle and timeout of a still that looks for focus |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end, or as far as it came when called off |
-| `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable; its reading of the lens is always `NotSaid` |
+| `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written, asked)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, with what the text after it says |
+| `Camera/Hardware/Rpicam/Output/StillMetadata.cs` | The text after the JPEG: `SensorTimeUtc`, and `ReadingFor(asked)`, the lens, what came of focus and its score, read beside the focus the picture was asked for with; each value none or not said when its line is missing, bad, there twice or cut off |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
 | `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `Limits`, the contract's `PictureLimits.Provisional`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and, once it has ended, fails as the module's fault for a child the port still holds; `Reach`, home alone, and `Aim`, home |
@@ -2143,9 +2162,13 @@ unheard radar, an empty room and someone there, as [the pretend devices' doc](Na
 The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera/Hardware/Rpicam/`, runs every rule
 of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments and the
 cold first capture each in their own file, and the stderr tail and the output's split in `Output/`, where
-`StillOutputTests` holds the split at the last end marker, that output without one is no still, and every way a time
-line can be missing or bad. The adapter's own file holds that a whole still with a header and a thumbnail comes back
-whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
+`StillOutputTests` holds the split at the last end marker, that output without one is no still, every way a time
+line can be missing or bad, and that the text never costs the picture. `StillMetadataTests` holds the text's four values on
+two real texts, kept unchanged in `Output/Measured/`: one after a picture that found focus and one after an ordinary one,
+both from the utility run by hand on the Eye. It holds each focus state beside each kind of picture, that a bad, missing or
+doubled line costs its own value alone, and that a text cut at any byte never gives a wrong one. No real text of a search
+that found nothing is among them yet. The adapter's own file holds that a whole still with a header and a thumbnail comes
+back whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
 refused as invalid, with and without metadata after it. It also holds that a failure nobody foresaw while a still is
 read has its child killed and reaped before the camera is freed, and is unreapable when the child won't go. That
 failure, and a still past its own time or its cap, stay what they are when the caller leaves while the child is being
@@ -2160,7 +2183,8 @@ arguments written out one by one, a distance over the setting's, and every numbe
 `FocusedCaptureTests` holds that a search has its own two times while the others keep the usual one, that a distance past
 the reach starts nothing, and that a picture with a focus of its own leaves the driver's module well. It also holds that
 the next usual picture is asked for as always after such a picture came, failed, ran out of time, was called off, or had
-a program that couldn't be ended and went later.
+a program that couldn't be ended and went later. And it holds that what the camera says of its lens comes back with the
+picture, read beside what that picture was asked for with.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
 `Nagwag.Devices.Drivers.IntegrationTests` runs the real adapter against a real child,
 `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays the utility's scenarios: a still,
@@ -2168,9 +2192,9 @@ a failing exit, a camera another process holds, no output, junk, too much, a han
 a still followed by its metadata, with a good time, a junk one, a thumbnail's end marker inside the JPEG, and more
 metadata than a pipe holds, which is read whole under a roomy cap and killed as oversized under a tight one. Those
 tests see the child killed and gone, which a double can't show, and each fails naming its scenario if a child it
-started is still running after it. No test has run the real utility yet, so its words for a held camera, its timings,
-the order of the still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in
-which unit, are proved only on the bench. `ScriptedRpicamStill` also stands in for Piper, the program that makes speech,
+started is still running after it. No test has run the real utility yet, so its words for a held camera, its timings, and
+the order of the still and its metadata on the pipe are proved only on the bench. The two real texts do show that its
+metadata names `FrameWallClock`, and in nanoseconds. `ScriptedRpicamStill` also stands in for Piper, the program that makes speech,
 in [the watch pack's tests](Nagwag.Packs.Watch.md#tests).
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
