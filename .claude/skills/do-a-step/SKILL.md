@@ -145,7 +145,7 @@ Lift code out first as it is, with its tests unchanged and green, then add new b
 
 Before you run a build or a test, or change a project file or the solution, read [building.md](building.md): which tests
 a step runs, how long the slow ones take, what to do on a PC short of memory or while builds are paused, a project
-file's line endings, and how a scratch path is written.
+file's line endings, how a scratch path is written, and what to say of your drafts when the work stops.
 
 ## Who builds it
 

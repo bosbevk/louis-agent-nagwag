@@ -92,4 +92,7 @@ that `.gitattributes` keeps at LF and that got CRLF goes back the same way with 
 
 Write a scratch path out in full. The path guard refuses a shell variable in a path it has to judge.
 
+When the work stops, the hand-back names each draft kept for a later step and where it is, and says that the scratchpad
+can be emptied, so whoever needs a draft saves it first.
+
 [f0075]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0075-test-what-you-touch.md
