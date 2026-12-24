@@ -10,6 +10,7 @@ using LouisAgent.Core.Llm.UsageMapping;
 using LouisAgent.Core.Pricing.Prices;
 using LouisAgent.Core.Pricing.Rates;
 using LouisAgent.Core.Usage.Budgets;
+using LouisAgent.Core.Usage.Records;
 using LouisAgent.Core.Usage.Sinks;
 using LouisAgent.Evals.Grading;
 using Microsoft.Extensions.AI;
@@ -79,8 +80,15 @@ public sealed class LiveJudge : IDisposable
     /// Marks one criterion, and says what that cost. It throws a <see cref="JudgeFailedException"/> when there is no
     /// mark, whose own message is never to be shown or kept, since it repeats what the model's side wrote.
     /// </summary>
-    public Task<JudgedMark> MarkAsync(CriterionAsk ask, CancellationToken stopping) =>
-        _judge.MarkAsync(ask.Criterion, ask.Conversation, stopping);
+    /// <exception cref="InvalidOperationException">It is asked outside a spending limit.</exception>
+    public Task<JudgedMark> MarkAsync(CriterionAsk ask, CancellationToken stopping)
+    {
+        // The framework lets a request through when no limit is there to hold it, and each one here is paid for.
+        if (UsageScope.Current?.Check is null)
+            throw new InvalidOperationException(MessageText.Format(JudgeUserText.NoLimitSet));
+
+        return _judge.MarkAsync(ask.Criterion, ask.Conversation, stopping);
+    }
 
     /// <summary>Lets go of the model.</summary>
     public void Dispose() => _model.Dispose();

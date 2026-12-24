@@ -226,6 +226,19 @@ public class LiveJudgeTests
         });
     }
 
+    /// <summary>Asked where no spending limit holds, the judge refuses, and its model hears nothing.</summary>
+    [Test]
+    public void WithNoLimitSet_NothingIsAsked()
+    {
+        using var settings = new PersonsSettings([]);
+        var model = Answering([Met], Usual);
+        using var judge = With(model);
+
+        Assert.That(() => judge.MarkAsync(Ask("first"), CancellationToken.None),
+            Throws.InvalidOperationException.With.Message.Contains("no spending limit is set"));
+        Assert.That(model.Requests.All, Is.Empty);
+    }
+
     /// <summary>With no usage ledger no limit could hold, so there is no judge at all.</summary>
     [Test]
     public void WithNoLedger_ThereIsNoJudge()

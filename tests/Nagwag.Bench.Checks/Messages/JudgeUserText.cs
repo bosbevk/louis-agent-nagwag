@@ -12,6 +12,9 @@ public enum JudgeUserText
     [Description("What the judge costs can't be counted with these settings, so no spending limit could hold.")]
     NoLedger,
 
+    [Description("The judge wasn't asked: no spending limit is set.")]
+    NoLimitSet,
+
     [Description("""
         The trial has nothing for "{Conversation}". These are the conversations it has something for:
           {Conversations}
