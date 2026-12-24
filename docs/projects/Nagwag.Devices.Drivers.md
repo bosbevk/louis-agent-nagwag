@@ -2419,7 +2419,8 @@ turn the loop has to carry. The rig keeps the one that belongs to the call it wa
 the rig lets no pass go by until its caller has heard, even when the turn that waited behind it is in hand already. A wait
 looks again at once for its first 20 ms and only then rests between two looks, since most last microseconds and the shortest
 rest on Windows is about 15 ms. `HeadLoopTests` holds that too, with twenty turns that each end at the time in their own
-note.
+note, and with a first caller that hears late on purpose while the turn behind it is already in hand. A last test there
+holds that the rig's waits for a start and for a turn never need their caller's thread.
 
 The aim mount's shared tests run on the driver too, the very ones the pretend camera keeps. They live with the pretend
 devices' tests, in `AimMountContract`, over a `HeadDriverRig`, and

@@ -73,8 +73,7 @@ internal sealed class HeadLoop
     public int PassesEnded => Volatile.Read(ref _passesEnded);
 
     /// <summary>
-    /// The end of the turn under way in the loop, or of the one that waits for it, or none. The tests ask this too,
-    /// between passes.
+    /// The end of the turn under way in the loop, or of the one that waits for it, or none. The tests ask this too.
     /// </summary>
     public Task? TurnInHand =>
         _turn is { End: { IsCompleted: false } end } ? end : Volatile.Read(ref _asked)?.End;

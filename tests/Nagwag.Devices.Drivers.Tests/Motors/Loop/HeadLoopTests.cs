@@ -51,4 +51,101 @@ public sealed class HeadLoopTests
             Assert.That(note.EndedUtc, Is.EqualTo(rig.Clock.GetUtcNow()), $"turn {turn}");
         }
     }
+
+    /// <summary>
+    /// The rig goes by the turn it was given. Once that one has ended no pass goes by until its caller has heard,
+    /// though the turn that waited behind it is in hand already.
+    /// </summary>
+    [Test]
+    public async Task ATurnWhoseCallerHearsLate_LetsNoPassGoBy_ThoughTheNextIsInHand()
+    {
+        await using var rig = new HeadRig(AimAngles.Home);
+        await rig.StartAsync();
+        var mayHear = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var aim = rig.AimAsync(30, 10);
+        var first = HearLateAsync();
+        await rig.PassAsync(1);
+        var second = rig.AimAsync(-30, -10);
+
+        // From here the first turn has ended and the second is in hand, and only the first's caller hasn't heard.
+        var finishing = rig.FinishTurnAsync(first);
+        await aim.WaitAsync(HeadRig.Patience);
+        await rig.WaitForATurnAsync();
+        await HeadRig.StaysOpenAsync(finishing, "before its caller has heard");
+        var stoodAtUtc = rig.Clock.GetUtcNow();
+
+        mayHear.SetResult();
+        Assert.That(await finishing, Is.Null, "the first");
+        Assert.That(stoodAtUtc, Is.EqualTo(rig.Journal.WaitForTurns(1)[0].EndedUtc), "no pass went by");
+        Assert.That(await rig.FinishTurnAsync(second), Is.Null, "the second");
+        return;
+
+        async Task HearLateAsync()
+        {
+            await aim;
+            await mayHear.Task;
+        }
+    }
+
+    /// <summary>
+    /// The rig's waits for a start and for a turn never need their caller's thread to go on. So a test that blocks
+    /// that thread until one of them ends isn't stuck for good.
+    /// </summary>
+    [Test]
+    public async Task TheRigsWaits_NeverGoBackToTheirCallersThread()
+    {
+        await using var rig = new HeadRig(AimAngles.Home);
+        var caller = new CountingCaller();
+
+        // The loop is held each time, so the rig has to wait while it is still on its caller's thread. The driver is
+        // asked outside it, since only the rig's own waits are meant.
+        var stop = rig.Pan.HangWrite();
+        var start = rig.Driver.QualifyAsync(CancellationToken.None);
+        var starting = caller.Call(() => rig.FinishAsync(start));
+        await stop.Reached.WaitAsync(HeadRig.Patience);
+        stop.LetGo();
+        Assert.That(await starting, Is.Null, "the start");
+
+        var pulse = rig.Pan.HangWrite();
+        var aim = rig.AimAsync(30, 10);
+        var hearing = caller.Call(() => HeadRig.ReasonOfAsync(aim));
+        var turning = caller.Call(() => rig.FinishTurnAsync(aim));
+        await pulse.Reached.WaitAsync(HeadRig.Patience);
+        pulse.LetGo();
+
+        Assert.That(await turning, Is.Null, "the turn");
+        Assert.That(await hearing, Is.Null, "the same turn, only waited for");
+        Assert.That(caller.Posts, Is.Zero);
+    }
+
+    /// <summary>A caller's thread that counts how often work is sent back to it.</summary>
+    private sealed class CountingCaller : SynchronizationContext
+    {
+        private int _posts;
+
+        /// <summary>How often work was sent back.</summary>
+        public int Posts => Volatile.Read(ref _posts);
+
+        /// <summary>Makes this call on that thread.</summary>
+        public Task<T> Call<T>(Func<Task<T>> call)
+        {
+            var before = Current;
+            SetSynchronizationContext(this);
+            try
+            {
+                return call();
+            }
+            finally
+            {
+                SetSynchronizationContext(before);
+            }
+        }
+
+        /// <inheritdoc />
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            Interlocked.Increment(ref _posts);
+            base.Post(d, state);
+        }
+    }
 }

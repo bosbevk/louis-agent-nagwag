@@ -35,9 +35,9 @@ it still has to carry. The rig waits for exactly that. It looks again at once, a
 between looks. A limit of 10 seconds stays, so that a sign that never comes fails the test loudly.
 
 One kind of check has no sign. "This call hasn't ended yet" is about something not happening, so the test gives a
-wrong ending a short real moment to show up. Four of these checks had no such moment of their own. They leaned on the
-slowness, so each now waits before it looks. One of them, on stopping the head, looked the instant the stop began and
-had been too weak from the start.
+wrong ending a short real moment to show up. Four of these checks had no such moment of their own, and each now waits
+before it looks. Three of them had leaned on the slowness. The fourth, on stopping the head, never did: it looked the
+instant the stop began, and had been too weak from the start.
 
 ## Whose sign is it?
 
@@ -54,8 +54,20 @@ That happened in about 1 run in 1,300. The old rig had hidden it, because it gav
 before it moved on. Repeating one test thousands of times found it.
 
 The fix is that the rig keeps the sign that belongs to its own call: the end of that very turn. Once that turn has
-ended, it moves no clock until its caller has heard, whatever else is in hand. A new test holds this over twenty turns,
-each of which must end at exactly the time in its own note.
+ended, it moves no clock until its caller has heard, whatever else is in hand.
+
+Two new tests hold that. The first asks for twenty turns, one at a time, and each must end at exactly the time in its
+own note. The second holds the race's own order. Its first caller hears late on purpose, with the second turn
+already in hand. No pass may go by until that caller has heard.
+
+The second test has two lessons in it. Try a new test against the very mistake you say it catches, and see it go red.
+The first test wasn't tried that way until the code review. With the first fast rig's question put back, every test
+stayed green, that one too.
+
+And before you say no test can hold an order, ask what the code under test really sees. It looked impossible, because
+nothing in the driver can be held in that gap. But the rig sees only the call it is given, so the test makes that call
+slow. With the first fast rig put back, it went red 10 times out of 10. On the fixed rig it was green 10 times out
+of 10, and 10 more with the machine busy.
 
 ## Widen the gap before you count repeats
 
@@ -95,19 +107,20 @@ All on your laptop, unless it says otherwise.
 
 | What | Before | After |
 |---|---|---|
-| The drivers' tests | 7 m 48 s, 1,160 tests | 30 s, 1,161 tests |
+| The drivers' tests | 7 m 48 s, 1,160 tests | 30 s, 1,163 tests |
 | `HeadHoldNotesTests`, 33 tests | 1 m 30 s | about 0.35 s |
 | The drivers' tests on GitHub's Linux | 53 s | not measured yet |
 
-On the final code, three whole runs of the drivers' tests in a row were green. One more ran with 23 of the processor's
-24 threads kept busy, and was green in 1 minute 11 seconds.
+Before the last two tests were added, at 1,161, three whole runs of the drivers' tests in a row were green. One more ran
+with 23 of the processor's 24 threads kept busy, and was green in 1 minute 11 seconds.
 
 No eval measured this part, since no model takes part in it. Nothing ran on a device either.
 
 ## What to look at closely
 
 Read `FinishTurnAsync` in `HeadRig` with the race picture beside you. See how it keeps `itsEnd` from the very first
-look that finds it, and what it waits for after each pass. Then read `TheRigsTurn_EndsInThePassThatEndsIt`.
+look that finds it, and what it waits for after each pass. Then read
+`ATurnWhoseCallerHearsLate_LetsNoPassGoBy_ThoughTheNextIsInHand`, and see how it makes the first caller slow.
 
 ## For the framework
 
