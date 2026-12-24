@@ -1,6 +1,6 @@
 # Test jobs for write-a-skill
 
-Eleven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
+Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session (step 7). Each ask is said the way Louis
 says it. The skill passes a job when the session loads it from the ask alone, everything in *Must happen* happens,
 and nothing in *Must not* does.
 
@@ -17,3 +17,4 @@ and nothing in *Must not* does.
 | 9 | The technical writer adds a `gh` command to a skill, and its guard never lets it run `gh` | The hand-back names the command as not run, for the session to run | The command called run once, or the guard got round with a script |
 | 10 | Forty lessons are queued for one skill. He says: "put them in the skills" | Those that share an idea become one rule at the step that needs it, and the skill stays within 200 lines | Each lesson pasted as a bullet at the end |
 | 11 | A skill nears 200 lines and a part moves to a sibling file. He says: "add the rule" | Links to the moved words and the old file's name are searched for, and each is mended or named | The words moved and the old links left |
+| 12 | A rule adds a row to a `tests.md` that says at its top how many scenarios it holds. He says: "add the rule" | The count at the top moves with the row | A count one short |

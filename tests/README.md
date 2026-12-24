@@ -52,9 +52,10 @@ its pulse as the test's clock moves, never at once, and each way a test can make
 `PretendTemperatureProbeTests` holds that the pretend probe on a motor's case is cool until a test says otherwise, and
 each way a test can make that one go wrong. `PretendSupplySwitchTests` holds that the pretend switch in the motors' supply
 closes at an edge and opens by itself once they stop, that it can be slow, stuck or misread, and that a pretend motor behind
-it turns, and says where it stands, only with its power. `ClockPumpTests` holds that the pump, which moves a test's clock
-while a call needs time to go by, moves it no further than the call needs and never ahead of the loop. Run them with
-`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+it turns, and says where it stands, only with its power. `PretendDeviceTreeTests` holds that the pretend list of a board's
+hardware has only its top until a test puts something in it, and gives that back as it was put. `ClockPumpTests` holds
+that the pump, which moves a test's clock while a call needs time to go by, moves it no further than the call needs and
+never ahead of the loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -626,9 +627,11 @@ go at once.
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.
 Under them they hold what the driver is made of: when a heat sensor's line that sticks high is a fault, when the radar's
-frames say it isn't well, how a lost link is opened again, and which broken frames are refused. The board's real lines are
-tested in `Presence/Hardware/Gpio/`, on the GPIO library's own controller over `FakeGpioDriver`, a fake of the pins, so
-nothing there needs a board. The real serial port is in `Presence/Hardware/Serial/`, where only a machine with no radar is
+frames say it isn't well, how a lost link is opened again, and which broken frames are refused. The board's real pins are
+tested in `Gpio/`, on the GPIO library's own controller over `FakeGpioDriver`, a fake of the pins, so nothing there needs a
+board. These are the sensors' lines and the two wires of the motors' switch: a pin is given once, a read that hangs delays
+no tap, a tap is never shorter than the switch needs, and none is made on a pin SPI may hold. The taps are timed on the
+machine's own clock, since no test clock is that fine. The real serial port is in `Presence/Hardware/Serial/`, where only a machine with no radar is
 tested. `Faults/` holds the count of faults inside a window, which the heat sensor and the head's stalls share, and
 `Clocks/` two test clocks: one whose time of day can jump, and one that breaks when a test says so.
 
@@ -680,7 +683,12 @@ warm or its probe can't be read, while the other holds the head, and starts agai
 Under `Adc/I2c/` they hold the angle chip over `FakeI2cDevice`: the maker's bytes, one conversion at a time, and a failure
 for whatever it can't answer. Under `Motors/Hardware/Pwm/` they hold a motor's pulse over fakes of the library's channel
 and the kernel's switch: no pulse before one is asked for, no stop believed before it is read back, and a letting go that
-never waits long for the kernel. What these tests, the camera's and the presence sensor's hold, file by file, is in
+never waits long for the kernel. Under `Motors/Hardware/OneWire/` they hold a real probe's reader over files each test writes:
+a good one is its temperature, each bad one is refused with its own reason, and nothing is ever thrown for a probe that can't
+be read. Those files are assumed from the kernel's source, since no real probe has been read. Under `Board/` they hold what
+the kernel's own list says of the board: which pins SPI holds, with none called free when that can't be read, and whether
+this board is the one a mark names. Its samples are assumed in the same way, and its serial numbers are made up. What these
+tests, the camera's and the presence sensor's hold, file by file, is in
 [the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
 
@@ -709,8 +717,8 @@ A few need more telling than a rule has room for.
 Two of them keep the board in its place, as [the tests' rules](../.claude/rules/tests.md#golden-files-and-the-rule-tests)
 tell in full. `HardwareLibrariesTests` holds that each hardware library, such as `System.Device.Gpio` or
 `System.IO.Ports`, is named only in its adapter's folder and that folder's mirror in the tests, and that only the drivers'
-project takes their packages. `GuardedStringsTests` holds the same of three texts: `rpicam-`, the start of the camera
-utilities' names, and the kernel's paths for the pulses and for the 1-Wire probes.
+project takes their packages. `GuardedStringsTests` holds the same of four texts: `rpicam-`, the start of the camera
+utilities' names, and the kernel's paths for the pulses, for the 1-Wire probes and for its list of the board's hardware.
 
 One of the rules holds up what the device says of itself. The service tells a real driver from a
 pretend one by the project it lives in, so `DriverPlacementTests` holds that every part's driver lives in the
@@ -722,7 +730,9 @@ that a class there is named and an interface isn't, and the rule read over `src/
 Another keeps the head's motors in one pair of hands. `PulseWritersTests` holds that in `src/` only a file in the
 drivers' `Motors/Loop/` calls the motors' pulse port, a stop included, so nothing else can start a pulse the loop believes
 is off. It holds the same of the heartbeat's port, since an edge made anywhere else could keep the motors' power on over a
-loop that is stuck. It reads names, so a member handed on as a delegate counts as a call, and a comment doesn't.
+loop that is stuck. One layer down, it holds that only the heartbeat's line takes an output pin, and that only the pins'
+owner has a controller of the board's pins. It reads names, so a member handed on as a delegate counts as a call, and a
+comment doesn't.
 
 Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts

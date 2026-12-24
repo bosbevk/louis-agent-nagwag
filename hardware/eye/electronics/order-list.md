@@ -2,13 +2,13 @@
 
 This is a reference: every electrical part, cable, plug and tool the Eye needs, where each is sold in South Africa,
 and what it cost when it was read. **It is a proposal, never an order, and Louis buys.** Two sections are different.
-"Ordered for the bench" names the parts Louis's own order pages showed as ordered on 22 December 2026. "The PiShop list kept
-for Louis" is bought, by his word on 23 December, with no order page to confirm it. The totals leave both out. Every other
-row is still a proposal, and as far as anyone here knows it isn't bought.
+"Ordered for the bench" names the parts Louis's own order pages showed as ordered on 22 December 2026, and the totals leave it out.
+"The PiShop list kept for Louis" was not ordered, 24 December 2026, so its rows for the motors' bench count in the totals again. Every
+other row is still a proposal, and as far as anyone here knows it isn't bought.
 
 ![The order list at a glance: order now, the parts ordered for the bench, order later, the wires end to end, and delivery](diagrams/order-list-overview.svg)
 
-Every price was read on the shop's own page, or on Communica's search, on 21 and 22 December 2026, but for the second analogue reader and the speaker's screw terminal, read on 23 December. Prices include VAT
+Every price was read on the shop's own page, or on Communica's search, on 21 and 22 December 2026, but for the second analogue reader and the speaker's screw terminal, read on 23 December, and the 4.7 kΩ resistors, read on 24 December. Prices include VAT
 and are for the whole quantity in the row. The list is kept by hand, so a price or a count is only as fresh as that
 date, and it is read again before paying. Screws, printing, foam, tape and heat paste are on the mechanical engineer's
 list.
@@ -16,21 +16,20 @@ list.
 | | PiShop | Make | Takealot | Communica | Rabtron | DIYElectronics | Total |
 |---|---|---|---|---|---|---|---|
 | Order now | R59.90 | R638.10 | | | | | **R698.00** |
-| The motors' bench, next | R0.00 | | R97.00 | R170.68 | | | **R267.68** |
+| The motors' bench, next | R104.60 | | R97.00 | R170.68 | | | **R372.28** |
 | Order later | R1853.92 | | | R159.07 | R213.75 | R0.00 | **R2226.74** |
 | Small parts for the boards, later | | | | R345.93 | | | **R345.93** |
 | Tools, only if he has none | R188.69 | | | | | | **R188.69** |
-| **All of it** | R2102.51 | R638.10 | R97.00 | R675.68 | R213.75 | R0.00 | **R3727.04** |
+| **All of it** | R2207.11 | R638.10 | R97.00 | R675.68 | R213.75 | R0.00 | **R3831.64** |
 
 **This is what isn't known to be bought yet.** Each amount adds up the rows of that section whose pick is that shop, without the
 rows marked as ordered or bought.
 
-**What Louis has said he bought.** He said "I'll pay it now" of [the PiShop list kept for him](#the-pishop-list-kept-for-louis),
-and then "I bought the stuff". On 23 December 2026 he named the shops, through the session on his computer: "PiShop and
-diyelectronics and takealot". This is what follows from that, shop by shop:
+**What Louis has said he bought.** On 23 December 2026 he named the shops, through the session on his computer: "PiShop and
+diyelectronics and takealot". This is what is known now, shop by shop:
 
-- **PiShop.** The list made for him, R314.35 before delivery, is bought, by his word on 23 December. It isn't confirmed by an order
-  page, and not confirmed as arrived. The other PiShop rows on this page weren't on that list, so they still count above.
+- **PiShop.** The bench parts his order page showed are ordered. [The list made for him](#the-pishop-list-kept-for-louis) is not
+  ordered, 24 December 2026. Asked about it on a card, he answered: "No, not ordered".
 - **DIYElectronics.** That is the two SER0047 motors, which his order page already showed.
 - **Takealot.** His order page has four parts, and the thermal pad, R97.00, isn't one of them. He answered on 23 December 2026,
   through the session on his computer: "the thermal pad must still be ordered". So it isn't bought, he orders it himself, and it counts above.
@@ -42,8 +41,9 @@ diyelectronics and takealot". This is what follows from that, shop by shop:
 **What the totals leave out:**
 
 - the bench orders his order pages showed, the two SER0047 motors among them, R284.00 at DIYElectronics
-- the whole PiShop list. R169.50 of it is the motors' bench's four PiShop rows. The other R144.85, for jumpers, a spare camera
-  cable, screws and nuts, has no row in these sections
+- **the motors' two temperature probes,** because [no shop with a proven one](#the-motors-two-probes-only-the-makers-own) is
+  confirmed, so they have no price
+- R144.85 of the PiShop list, for jumpers, a spare camera cable, screws and nuts, which have no row in these sections
 - R23.29 of [the Communica list](#the-communica-list-kept-for-louis): four spare capacitors, the 10 kΩ and 1 kΩ resistors, and the
   heat-shrink. The switch needs the resistors and a cover for its bare legs, but he has some of each
 - [the long ties](#the-long-ties-round-the-motors-clips), which come from a walk-in shop and have no price yet
@@ -150,31 +150,32 @@ and the bench waits for the SER0047s instead.
 
 ## The motors' bench, next
 
-This is what the head's two SER0047s still need before they may move on [the bench motor kit](bench-motor-kit.md). Its four
-PiShop rows are bought, by Louis's word on 23 December 2026. **The rest isn't known to be bought, and that is what holds the
-bench up:** without Communica's R170.68, which is R152.68 for the motors' switch and R18.00 for the short ties, the switch can't
-be built, and no motor may turn on the bench before it works. The thermal pad, R97.00 at Takealot, isn't bought either: Louis still has to order it.
+This is what the head's two SER0047s still need before they may move on [the bench motor kit](bench-motor-kit.md). **None
+of it is known to be bought, and that is what holds the bench up.** Without Communica's R170.68, which is R152.68 for the motors'
+switch and R18.00 for the short ties, and PiShop's box of links, the switch can't be built, and no motor may turn on the bench before
+it works. No motor may turn without two genuine temperature probes either, and no shop is confirmed to have them. The thermal pad,
+R97.00 at Takealot, isn't bought: Louis still has to order it.
 
-**Anything still to pay at PiShop: before 12:00 on 23 December 2026, the safe day.** Its blog says it "will stop shipping on the 24th of December", and
-doesn't say whether orders still leave on the 24th. Pay through PayFast: PiShop's post on paying says a plain bank transfer takes
-about 12 hours to clear, and up to 48, and nothing is sent before it has. That post is from 19 November 2021, so it may be out of
-date. [Delivery](#delivery) has the rest.
+**PiShop's safe day to pay has passed.** That was before 12:00 on 23 December 2026. Its blog says it "will stop shipping on the 24th of
+December", without saying whether orders still leave on the 24th, and its FAQ says it is closed between Christmas and New Year. So don't
+count on anything more from PiShop before January. Takealot has the plug adapter and the crocodile-clip leads too, dearer, in the rows
+below. When PiShop is paid, pay through PayFast: its post on paying says a plain bank transfer takes about 12 hours to clear, and up to
+48, and nothing is sent before it has. That post is from 19 November 2021, so it may be out of date. [Delivery](#delivery) has the rest.
 
 ### The PiShop list kept for Louis
 
-**Bought, by his word on 23 December 2026; not confirmed by an order page, and not confirmed as arrived.** The session on Louis's
-computer made this list and sent these lines that day. He said "I'll pay it now" of it, then "I bought the stuff", and he named
-PiShop among the shops. Until an order page shows it, it stays here and doesn't move to
-["Ordered for the bench"](#ordered-for-the-bench). The four rows of the motors' bench that are PiShop's are all in it, so don't
-order them again.
+**Not ordered, 24 December 2026.** Louis's own words, on a card: "No, not ordered". The session on his computer made this list on 23
+December, for R314.35. Two lines have changed since. The two steel probes, R69.80, came out, because
+[the motors need the maker's own chip](#the-motors-two-probes-only-the-makers-own). A pack of 4.7 kΩ resistors went in, because one
+used to come in the steel probes' bag. It is a proposal, and its prices are read again before paying.
 
 | Line | How many | Price | On this page |
 |---|---|---|---|
 | Euro to South African plug adapter | 1 | R10.90 | the motors' bench |
-| Temperature probes DS18B20, steel tip | 2 | R69.80 | the motors' bench |
 | Crocodile-clip leads | 10 | R28.90 | the motors' bench |
 | Breadboard links, 140 in a box | 1 | R59.90 | the motors' bench |
-| *The motors' bench part* | | *R169.50* | |
+| Resistors 4.7 kΩ, a pack | 10 | R4.90 | the motors' bench, for the two probes' data wire |
+| *The motors' bench part* | | *R104.60* | |
 | Jumpers, male to female, 200 mm | 40 | R19.90 | no row, but worth having: the ones he ordered are 10 cm |
 | Spare camera cable, 200 mm | 1 | R18.89 | no row: only a spare, in case the one he has fails. He also has [a spare ribbon](#what-he-already-has-so-dont-order-it), whose kind isn't read yet |
 | Screws M2.5 × 6 | 60 | R54.00 | [the mechanical parts list](../parts.md) |
@@ -184,9 +185,10 @@ order them again.
 | Screws M2 × 6 | 20 | R14.00 | the same |
 | Nuts M2.5 | 4 | R2.76 | the same |
 | *The screws and nuts* | | *R106.06* | |
-| **All of it, before delivery** | | **R314.35** | |
+| **All of it, before delivery** | | **R249.45** | |
 
-The screws and nuts were read on PiShop's own pages on 23 December 2026, and the mechanical engineer checked how many.
+The screws and nuts were read on PiShop's own pages on 23 December 2026, and the mechanical engineer checked how many. The resistors
+were read on 24 December, and the first three lines on 22 December.
 
 ### The Communica list kept for Louis
 
@@ -245,19 +247,21 @@ The heat-shrink is 3.2 mm wide and shrinks to 1.6 mm, so it can stay loose on a 
 
 | Part | How many | For | Takealot | Other shop | My pick | Stock on 22 December 2026 |
 |---|---|---|---|---|---|---|
-| Temperature probe DS18B20, steel tip, with its 4.7 kΩ | 2 | one on each motor's case | R149 each, CPT and JHB https://www.takealot.com/x/PLID103673444 | PiShop https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras | **PiShop**, R69.80. Bought, by his word | 54 |
-| Euro to South African plug adapter | 1 | the 24 V pack's plug | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90. Bought, by his word | 73 |
+| Temperature probe, **a genuine DS18B20+ by Analog Devices or Maxim**, three legs, TO-92 | 2 | one on each motor's case. [The shopping rule](#the-motors-two-probes-only-the-makers-own) says how to know one | none proven | RS South Africa, stock number 540-2805, to be confirmed by phone https://za.rs-online.com/web/p/temperature-sensors-humidity-sensors/5402805 | **No shop confirmed**, so no price | not read: RS's page didn't open on 24 December |
+| Resistors 4.7 kΩ, 5%, pack of 10 | 1 (one used) | holds the probes' data wire up. It used to come with the steel probes | not searched | PiShop https://www.pishop.co.za/store/resistors-47-k-ohm-10-pack | **PiShop**, R4.90 | 491 on 24 December |
+| The probes' leads: hookup wire 0.22 mm², red, yellow and black | 5.4 m, 1.8 m of each | three wires of 90 cm to each probe | the row under [Order later](#order-later-and-what-each-waits-for) | the same row | **Communica**, 5 m of each colour, R37.05 by my sum. Counted under "Order later", but needed now | the same row |
+| Euro to South African plug adapter | 1 | the 24 V pack's plug | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90. Not ordered, 24 December 2026 | 73 |
 | Thermal pad, 100 × 100 × 1 mm | 1 | a strip between each probe and its motor | R97, CPT and JHB https://www.takealot.com/x/PLID73701446 | PiShop, 2 mm thick, R139.90 https://www.pishop.co.za/store/16pcs-blue-thermal-heatsink-conductive-silicone-pad-25x25x2mm | **Takealot**, R97.00. Not bought: he orders it himself (23 December 2026) | CPT and JHB |
 | Cable ties, 100 × 2.5 mm, black, 100 | 1 | one on each probe's lead, three on each bench holder, a try-out of joined ties, and the Eye's bundles later | R89, CPT, DBN and JHB https://www.takealot.com/x/PLID96306535 | Communica https://www.communica.co.za/products/cbtss25100blk | **Communica**, R18.00 | available |
 | Cable ties, 200 × 2.5 mm, black, 100 | 1 | 14 round the motors' probe clips, with the spares. See [the long ties](#the-long-ties-round-the-motors-clips) before paying | R139, "Ships in 3 - 5 work days", no warehouse https://www.takealot.com/x/PLID102392598 | Social Media Guru, R45.02 and R119 delivery https://www.socialmediaguru.co.za/shop/product/noble-2-5-x-200mm-pack-of-100-black-nylon-cable-ties-nbl-147-2bk | **A walk-in hardware shop**, price not read, so not in the totals. Social Media Guru only if no shelf has them | Social Media Guru: "In stock", no count, and it doesn't say where it ships from |
-| Crocodile-clip leads | 2 (one set) | hold the meter in the motors' 5 V for their current at rest and for a small push (CR-1 and CR-2 in N7.7.5's plan), so nobody holds its tips there. He has none | a set, R119, DBN and JHB, how many not read https://www.takealot.com/x/PLID99277035 ; 20 leads, R179, CPT, DBN and JHB https://www.takealot.com/x/PLID100882697 | PiShop, 10 leads of 250 mm https://www.pishop.co.za/store/set-with-10-cables-25cm-5-colours-with-booted-crocodile-clips | **PiShop**, R28.90. Bought, by his word | 230, read on 22 December. The page gives no current rating |
+| Crocodile-clip leads | 2 (one set) | hold the meter in the motors' 5 V for their current at rest and for a small push (CR-1 and CR-2 in N7.7.5's plan), so nobody holds its tips there. He has none | a set, R119, DBN and JHB, how many not read https://www.takealot.com/x/PLID99277035 ; 20 leads, R179, CPT, DBN and JHB https://www.takealot.com/x/PLID100882697 | PiShop, 10 leads of 250 mm https://www.pishop.co.za/store/set-with-10-cables-25cm-5-colours-with-booted-crocodile-clips | **PiShop**, R28.90. Not ordered, 24 December 2026 | 230, read on 22 December. The page gives no current rating |
 
 **The switch's parts may be bought on Louis's word, and those from Communica aren't bought.** The electronics reviewer found
 [the circuit](motor-switch/README.md) sound, and has let it gain one part, the 1 nF. He has passed it for building, and for
 power with no motor joined. [Its time](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) fits decision record 0004
 now: Louis said "yes, one second is fine" on 23 December 2026. So the 750 kΩ resistors below stay, and the 620 kΩ that stood here
-as an option isn't needed. His yes is no yes to powering a motor. No motor is joined until C1 to C7 have passed, C6a among them,
-and turning one waits for his word that day.
+as an option isn't needed. His yes is no yes to powering a motor. No motor is joined until C1 to C7 have passed, C2a and C6a
+among them, and turning one waits for his word that day.
 
 | Part | How many | For | Takealot | Other shop | My pick | Stock on 22 December 2026 |
 |---|---|---|---|---|---|---|
@@ -277,12 +281,43 @@ and turning one waits for his word that day.
 | 1% resistors: 750 kΩ × 3, 100 kΩ × 4, 47 kΩ × 2, 2.2 kΩ × 2, 470 Ω × 4, 220 Ω × 2, 1 MΩ × 3 | 20 | the switch, with spares; the 1 MΩ hold the angle inputs | a kit of 600, R159, its values not listed https://www.takealot.com/x/PLID102789749 | Communica, one page each: https://www.communica.co.za/products/mfr25f-750k and `-100k`, `-47k`, `-2k2`, `-470r`, `-220r`, `-1m0`. PiShop's packs of 10 are R4.90, without the 750 kΩ and 1 MΩ | **Communica**, R8.05 | available |
 | Red LED, 5 mm, L-53ID | 1 + 1 spare | shows the switched 5 V | none read | Communica https://www.communica.co.za/products/l-53id ; PiShop, 10 mixed, R6.90 https://www.pishop.co.za/store/mixed-5mm-diffused-led-10-pcs | **Communica**, R3.91 | available |
 | Screw terminal, 3-way, 5.08 mm, CZM5,08-3E | 5 + 1 spare | three hold the switch, the 24 V resistor and the switched 5 V, off the breadboard; two join [the probes](bench-motor-kit.md#joining-the-two-probes) | not searched | Communica https://www.communica.co.za/products/czm5-08-3e | **Communica**, R36.23 | "In stock" |
-| Breadboard links, stiff and ready-bent, 140 in a box | 1 | the switch's 25 short links and its two in the screws; the 120-piece jumper kit has too few, and they loop | 840 pieces, R249, CPT https://www.takealot.com/x/PLID104193110 | PiShop https://www.pishop.co.za/store/breadboard-jumper-wire-kit-140pcs | **PiShop**, R59.90. Bought, by his word | 18 |
+| Breadboard links, stiff and ready-bent, 140 in a box | 1 | the switch's 25 short links and its two in the screws; the 120-piece jumper kit has too few, and they loop | 840 pieces, R249, CPT https://www.takealot.com/x/PLID104193110 | PiShop https://www.pishop.co.za/store/breadboard-jumper-wire-kit-140pcs | **PiShop**, R59.90. Not ordered, 24 December 2026 | 18 |
 | Breadboard, 400 points | 1 | the switch's own | 830 points, R89 https://www.takealot.com/x/PLID72549016 | Communica https://www.communica.co.za/products/bmt-breadboard-8-3x5-5cm-400tp ; PiShop R13.90 https://www.pishop.co.za/store/solderless-400-point-breadboard | **Communica**, R15.00 | available |
 
 Louis has 10 kΩ and 1 kΩ resistors, so they aren't in this table. The switch needs **five of 10 kΩ**. The bench needs **five of
 1 kΩ**: two at the angle reader, two in the motors' signal wires and one in the radar's TX. If he has fewer, PiShop's packs of
 10 are R4.90. The switch can't be built without a multimeter, and he has one.
+
+### The motors' two probes: only the maker's own
+
+A motor's probe is what stops it when it gets too hot, and many probes sold as a DS18B20 are copies. Some copies can say "cool" when
+they aren't, so [the driver refuses the ones it can tell](records/decisions/n7.7-genuine-probes.md), and then no motor turns.
+
+**Buy:** Analog Devices or Maxim Integrated, part number **DS18B20+**, with three legs, in a TO-92 case. **DS18B20+T&R** is the same
+part cut from a reel. A listing that says only "DS18B20" is fine only if it names one of those two makers and the seller is an
+authorised dealer. Ask for the exact number.
+
+**Don't buy for the motors:**
+
+| Not this | Because |
+|---|---|
+| DS18B20-PAR, DS18B20+PAR, or a chip marked 18B20P | it takes its power from the data wire only |
+| DS18S20, DS1822, MAX31820 | they are other parts |
+| DS18B20Z, DS18B20U | the right maker, but flat circuit-board parts that don't fit the clip |
+| Any other maker: UMW, GXCAS, 7Q-Tek or QT18B20, HXY, MSKSEMI, XBLW or Xinbole, HT18B20, NS18B20, MY18B20, SE18B20 | it isn't the maker's own part |
+| A probe with two wires | it needs three: power, ground and data |
+| A steel probe on a cable | its listing can't show whose chip is inside. Only if the seller says in writing which maker's it is and where it was bought, or if it can go back |
+
+"Original", "DALLAS" on the chip, "DS18B20 compatible", good reviews and a high price prove nothing. **If no genuine one can be had,
+don't buy a doubtful one for the motors.**
+
+**No shop with a proven one is confirmed.** RS South Africa by phone is the one lead. Its listing 540-2805 is Maxim's DS18B20+, but the
+page didn't open on 24 December 2026, and a search's copies of it disagree: one says "not currently available", another "78 Available"
+at R97.99 each. RS is closed until 4 January. Ask it whether the stock is in South Africa. PiShop's bare one, R21.90, gives its brand
+as "Generic1", so it isn't for the motors.
+
+A bare one also needs a lead, which is [six small soldered joints](bench-motor-kit.md#making-the-two-probes-leads) for the two, and
+[a changed clip](../motor-probe-clip/README.md).
 
 ### The long ties round the motors' clips
 
@@ -347,11 +382,11 @@ done with this meter, and no motor is joined, since CR-1 is the motors' first st
 | 60 °C switch, KSD-60 | 1 | darkens the light by itself | overseas https://www.takealot.com/x/PLID102636390 | Communica https://www.communica.co.za/products/ksd-60 | **Communica**, R36.22 | available | the light board's review |
 | Current sensor board, INA219 | 1 | proves the light is on | overseas https://www.takealot.com/x/PLID98879064 | PiShop https://www.pishop.co.za/store/ina219-i2c-interface-high-side-dc-current-sensor-breakout-power | **PiShop**, R28.90 | 13 | the light board's review |
 | Second analogue reader, ADS1115, set to 0x49 | 1 | reads the lights' latches and switches back | overseas only https://www.takealot.com/x/PLID102732581 | PiShop https://www.pishop.co.za/store/4-channels-ads1115-adc-module | **PiShop**, R48.90 | 39 on 23 December | the light board's review |
-| Temperature probe DS18B20, steel tip | 1 | the light's metal plate | R149, CPT and JHB https://www.takealot.com/x/PLID103673444 | PiShop https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras | **PiShop**, R34.90 | 54 | the drawing |
-| DS18B20, bare | 2 | one for the air beside the camera, on its own 12 × 10 mm board; one on a second 12 × 10 mm board beside the turning motor, for the body's air there | on a bigger board, R103, no warehouse https://www.takealot.com/x/PLID98501277 | PiShop https://www.pishop.co.za/store/ds18b20-temperature-sensor-to-92 | **PiShop**, R43.80 | 643 | the drawing |
+| Temperature probe DS18B20, steel tip | 1 | the light's metal plate | R149, CPT and JHB https://www.takealot.com/x/PLID103673444 | PiShop https://www.pishop.co.za/store/waterproof-ds18b20-digital-temperature-sensor---extras | **PiShop**, R34.90 | 54 | the drawing, and N7.4's word on [a chip that can be trusted](#the-motors-two-probes-only-the-makers-own) |
+| DS18B20, bare | 2 | one for the air beside the camera, on its own 12 × 10 mm board; one on a second 12 × 10 mm board beside the turning motor, for the body's air there | on a bigger board, R103, no warehouse https://www.takealot.com/x/PLID98501277 | PiShop https://www.pishop.co.za/store/ds18b20-temperature-sensor-to-92 | **PiShop**, R43.80. Its brand is "Generic1" | 643 | the drawing, and for the one by the camera N7.4's word on [a chip that can be trusted](#the-motors-two-probes-only-the-makers-own) |
 | Tall 40-pin connector | 1 | lifts the sensors' board over the Pi | not searched there on 21 December 2026 | PiShop https://www.pishop.co.za/store/40-pin-gpio-connector-header-extender---extra-tall | **PiShop**, R26.90 | 156 | the drawing |
 | Mute switch, 8011PCB-SH, two poles (on-on) | 1 | one pole cuts the microphones, the other reads back | none in local stock: the small two-pole ones ship in 14 to 16 work days | Communica https://www.communica.co.za/products/8011pcb-sh | **Communica**, R35.07 | available | the drawing |
-| Hookup wire 0.22 mm², 5 m each of black, red, yellow, brown, grey | 25 m | 17.65 m needed, from the wire table; the rest is spare and practice | 22 AWG silicone†, price not read https://www.takealot.com/x/PLID100616169 | Communica https://www.communica.co.za/products/cab01-22mbk https://www.communica.co.za/products/cab01-22mrd https://www.communica.co.za/products/cab01-22myl https://www.communica.co.za/products/cab01-22mbr https://www.communica.co.za/products/cab01-22mgy | **Communica**, R61.75 | available | the drawing: lengths. He has some wire, thickness not recorded |
+| Hookup wire 0.22 mm², 5 m each of black, red, yellow, brown, grey | 25 m | 17.65 m needed, from the wire table; the rest is spare and practice | 22 AWG silicone†, price not read https://www.takealot.com/x/PLID100616169 | Communica https://www.communica.co.za/products/cab01-22mbk https://www.communica.co.za/products/cab01-22mrd https://www.communica.co.za/products/cab01-22myl https://www.communica.co.za/products/cab01-22mbr https://www.communica.co.za/products/cab01-22mgy | **Communica**, R61.75 | available | the drawing: lengths. **The red, yellow and black don't wait:** the motors' probes need 1.8 m of each now, so the drawing counts again. He has some wire, thickness not recorded |
 | Two-core wire 0.5 mm², red and black | 1 m | 24 V, socket to power board to light board | not searched there on 21 December 2026 | Communica https://www.communica.co.za/products/cab02-50riprdbk | **Communica**, R5.69 | available | the drawing |
 | Spiral wrap 6.4 mm, black | 1 m | the bundles in the body | 2 m†, width not given https://www.takealot.com/x/PLID90816217 | Communica https://www.communica.co.za/products/spiroband-6-4mm-blk | **Communica**, R6.88 | available | comes with the wire |
 | Screw terminal, 2-way, 5.08 mm, CZM5,08-2E | 1 + 1 spare | joins the speaker lead's two bare wires to one speaker box, [as the parts list says](parts.md#audio-prices-read-2026-12-16) | none that fits: 20 for R238 https://www.takealot.com/x/PLID100834541 | Communica https://www.communica.co.za/products/czm5-08-2e ; PiShop's unplug, 5 for R11.39, 197 in stock on 23 December, and give no wire thickness https://www.pishop.co.za/store/2-pin-plug-in-screw-terminal-block-connector-508mm-pitchpack-of-5 | **Communica**, R7.59 | available, read on 23 December | nothing: it can go with the switch's order. Its grip on wires this thin isn't proved |
@@ -395,7 +430,8 @@ The repository doesn't say. Order only what is missing.
 | Small screwdrivers, set of 6 | 1 | screw terminals | Bebona 14-piece, R120† https://www.takealot.com/x/PLID99454540 | PiShop https://www.pishop.co.za/store/mini-screwdriver-set-of-6 | **PiShop**, R18.89 | **7** |
 
 **No soldering iron is on this list,** because he has one. With the boards made for him, the only joints left are the angle
-reader's ten ([above](#ordered-for-the-bench)), and ten more on the second one, when the ball light comes.
+reader's ten ([above](#ordered-for-the-bench)), six on [the motors' two probes](bench-motor-kit.md#making-the-two-probes-leads), and ten
+more on the second reader, when the ball light comes.
 
 ## What he already has, so don't order it
 
@@ -464,7 +500,7 @@ The PIR's run is still open in the housing, where a plug on its pins leaves the 
 
 | Shop | What it says |
 |---|---|
-| PiShop | a flat rate, shown only in the cart. 1 to 3 working days, more for farms. Its [blog of 3 December 2026](https://blog.pishop.co.za/maker-gift-guide-2026-top-starter-kits-stocking-stuffers-under-r500/) says "PiShop will stop shipping on the 24th of December." It doesn't say whether orders still leave on the 24th. Its [Shipment Times page](https://www.pishop.co.za/store/shipment-times) says the courier collects at "12 midday", its [FAQ](https://www.pishop.co.za/store/faqs) "usually before 15:00". **So pay before 12:00 on 23 December, the safe day.** Its [post on paying](https://blog.pishop.co.za/navigating-pishop-online-store/), from 19 November 2021 and so perhaps out of date, says an order paid through PayFast before 12:00 leaves the same day, and that a bank transfer takes about 12 hours to clear, and up to 48. The FAQ also says it is closed between Christmas and New Year, and that couriers run 3 to 5 working days late in this season. All read on 23 December |
+| PiShop | a flat rate, shown only in the cart. 1 to 3 working days, more for farms. Its [blog of 3 December 2026](https://blog.pishop.co.za/maker-gift-guide-2026-top-starter-kits-stocking-stuffers-under-r500/) says "PiShop will stop shipping on the 24th of December." It doesn't say whether orders still leave on the 24th. Its [Shipment Times page](https://www.pishop.co.za/store/shipment-times) says the courier collects at "12 midday", its [FAQ](https://www.pishop.co.za/store/faqs) "usually before 15:00". **So pay before 12:00 on 23 December, the safe day.** Its [post on paying](https://blog.pishop.co.za/navigating-pishop-online-store/), from 19 November 2021 and so perhaps out of date, says an order paid through PayFast before 12:00 leaves the same day, and that a bank transfer takes about 12 hours to clear, and up to 48. The FAQ also says it is closed between Christmas and New Year, and that couriers run 3 to 5 working days late in this season. All read on 23 December. **That day has passed, and the list kept for Louis was not ordered** |
 | Make | worked out in the cart. Closed from 12:30 on 22 December to 6 January |
 | Takealot | not read |
 | Communica | by courier, price not stated. **It closes at 15:30 on 24 December,** and an old banner gives 2 to 4 working days, both read on 23 December by the session on Louis's computer. Closed on 25 and 26 December and 1 and 2 January, read on 21 December. It **gives no last sending date** |

@@ -29,7 +29,7 @@ public sealed class HardwareLibrariesTests
     /// </summary>
     private static readonly HardwareLibrary[] Libraries =
     [
-        new("System.Device.Gpio", Mirrored("Presence/Hardware/Gpio")),
+        new("System.Device.Gpio", Mirrored("Gpio")),
         new("System.IO.Ports", Mirrored("Presence/Hardware/Serial")),
         new("System.Device.I2c", Mirrored("Adc/I2c")),
         new("System.Device.Pwm", Mirrored("Motors/Hardware/Pwm")),
@@ -82,8 +82,8 @@ public sealed class HardwareLibrariesTests
             Assert.That(naming,
                 Is.SupersetOf(new[]
                 {
-                    $"{DriversFolder}/Presence/Hardware/Gpio/GpioLines.cs names System.Device.Gpio",
-                    $"{DriversTestsFolder}/Presence/Hardware/Gpio/FakeGpioDriver.cs names System.Device.Gpio",
+                    $"{DriversFolder}/Gpio/GpioLines.cs names System.Device.Gpio",
+                    $"{DriversTestsFolder}/Gpio/FakeGpioDriver.cs names System.Device.Gpio",
                     $"{DriversFolder}/Adc/I2c/Ads1115.cs names System.Device.I2c",
                     $"{DriversTestsFolder}/Adc/I2c/FakeI2cDevice.cs names System.Device.I2c",
                     $"{DriversFolder}/Motors/Hardware/Pwm/PwmPulseOutput.cs names System.Device.Pwm",
@@ -101,14 +101,15 @@ public sealed class HardwareLibrariesTests
     [Test]
     public void AFileNamingALibraryOutsideItsFolders_IsNamed()
     {
-        Plant($"{DriversFolder}/Presence/Hardware/Gpio/Lines.cs", "using System.Device.Gpio;\nclass Lines { }");
-        Plant($"{DriversTestsFolder}/Presence/Hardware/Gpio/Fake.cs", "using System.Device.Gpio;\nclass Fake { }");
+        Plant($"{DriversFolder}/Gpio/Lines.cs", "using System.Device.Gpio;\nclass Lines { }");
+        Plant($"{DriversTestsFolder}/Gpio/Fake.cs", "using System.Device.Gpio;\nclass Fake { }");
         Plant($"{DriversFolder}/Presence/Hardware/Serial/Port.cs", "using System.IO.Ports;\nclass Port { }");
-        Plant($"{DriversFolder}/Presence/Hardware/Gpio/Deep/Pin.cs", "class Pin { System.Device.Gpio.PinMode m; }");
+        Plant($"{DriversFolder}/Gpio/Deep/Pin.cs", "class Pin { System.Device.Gpio.PinMode m; }");
+        Plant($"{DriversFolder}/Presence/Hardware/Gpio/Line.cs", "using System.Device.Gpio;\nclass Line { }");
         Plant("src/Nagwag.Devices.Service/Pins.cs", "using System.Device.Gpio;\nclass Pins { }");
         Plant($"{DriversFolder}/Presence/Hardware/Serial/Mode.cs",
             "class Mode\n{\n    System.Device.Gpio.PinMode m;\n}");
-        Plant($"{DriversFolder}/Presence/Hardware/Gpio/Port.cs", "global using P = System.IO.Ports.SerialPort;");
+        Plant($"{DriversFolder}/Gpio/Port.cs", "global using P = System.IO.Ports.SerialPort;");
         Plant("src/Nagwag.A/Global.cs", "class G\n{\n    global::System.Device.Gpio.PinValue v;\n}");
         Plant("tests/Nagwag.A.Tests/Ports.cs", "class T { void M() => System.IO.Ports.SerialPort.GetPortNames(); }");
         Plant("src/Nagwag.A/Quiet.cs", "// System.Device.Gpio\nclass Q { string s = \"System.IO.Ports\"; }");
@@ -121,7 +122,8 @@ public sealed class HardwareLibrariesTests
             Is.EqualTo(new[]
             {
                 "src/Nagwag.A/Global.cs:3 names System.Device.Gpio",
-                $"{DriversFolder}/Presence/Hardware/Gpio/Port.cs:1 names System.IO.Ports",
+                $"{DriversFolder}/Gpio/Port.cs:1 names System.IO.Ports",
+                $"{DriversFolder}/Presence/Hardware/Gpio/Line.cs:1 names System.Device.Gpio",
                 $"{DriversFolder}/Presence/Hardware/Serial/Mode.cs:3 names System.Device.Gpio",
                 "src/Nagwag.Devices.Service/Pins.cs:1 names System.Device.Gpio",
                 "tests/Nagwag.A.Tests/Ports.cs:1 names System.IO.Ports"
@@ -135,15 +137,12 @@ public sealed class HardwareLibrariesTests
     [Test]
     public void ALibraryInTheIntegrationTestsMirror_IsNamed()
     {
-        Plant($"{DriversIntegrationTestsFolder}/Presence/Hardware/Gpio/X.cs", "using System.Device.Gpio;\nclass X { }");
+        Plant($"{DriversIntegrationTestsFolder}/Gpio/X.cs", "using System.Device.Gpio;\nclass X { }");
 
         var files = CSharpFiles.In(_base);
 
         Assert.That(FindNamesOutside(files),
-            Is.EqualTo(new[]
-            {
-                $"{DriversIntegrationTestsFolder}/Presence/Hardware/Gpio/X.cs:1 names System.Device.Gpio"
-            }));
+            Is.EqualTo(new[] { $"{DriversIntegrationTestsFolder}/Gpio/X.cs:1 names System.Device.Gpio" }));
     }
 
     /// <summary>
@@ -188,10 +187,10 @@ public sealed class HardwareLibrariesTests
     {
         Plant($"{DriversFolder}/Adc/I2c/Spi.cs", "class S { global::System.Device.Spi.SpiDevice d; }");
         Plant($"{DriversTestsFolder}/Motors/Hardware/Pwm/Info.cs", "class I { System.Device.ComponentInformation c; }");
-        Plant($"{DriversFolder}/Presence/Hardware/Gpio/Alias.cs", "using D = System.Device;\nclass A { D.Pwm.X x; }");
+        Plant($"{DriversFolder}/Gpio/Alias.cs", "using D = System.Device;\nclass A { D.Pwm.X x; }");
         Plant("src/Nagwag.A/Bare.cs", "using System.Device;\nclass B { ComponentInformation c; }");
         Plant("src/Nagwag.A/Near.cs", "using System.DeviceLike;\nclass N { Mine.System.Device.Spi.X x; }");
-        Plant($"{DriversFolder}/Presence/Hardware/Gpio/Lines.cs", "using System.Device.Gpio;\nclass Lines { }");
+        Plant($"{DriversFolder}/Gpio/Lines.cs", "using System.Device.Gpio;\nclass Lines { }");
 
         var named = FindNamesOutside(CSharpFiles.In(_base));
 
@@ -200,7 +199,7 @@ public sealed class HardwareLibrariesTests
             {
                 "src/Nagwag.A/Bare.cs:1 names System.Device",
                 $"{DriversFolder}/Adc/I2c/Spi.cs:1 names System.Device.Spi",
-                $"{DriversFolder}/Presence/Hardware/Gpio/Alias.cs:1 names System.Device",
+                $"{DriversFolder}/Gpio/Alias.cs:1 names System.Device",
                 $"{DriversTestsFolder}/Motors/Hardware/Pwm/Info.cs:1 names System.Device"
             }));
     }

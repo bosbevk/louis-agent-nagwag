@@ -8,8 +8,8 @@
 ![The motors' switch at a glance: the heartbeat, the timer, the gate, the switch and its read-back](diagrams/motor-switch-overview.svg)
 
 > **Revision C.** The electronics reviewer found the circuit of revision A sound. **He has passed it for building, and for power
-> with no motor joined. No motor is joined until C1 to C7 have passed, C6a among them, and powering or turning one waits for
-> Louis's word that day.** Nothing here has been built or measured.
+> with no motor joined. No motor is joined until C1 to C7 have passed, C2a and C6a among them, and powering or turning one waits
+> for Louis's word that day.** Nothing here has been built or measured.
 >
 > **Its time fits [decision record 0004](../../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions),** which says
 > that the switch opens by itself within one second of the last edge, and as a rule in about half a second. The drawn circuit takes
@@ -173,8 +173,8 @@ points at a time:**
    its wires. Tug each lead.
 3. **If the table gives ohms, read them now.** A lead that touches nothing also shows about 0 V, so this proves both clips.
 4. Turn the dial to DC volts, on the 20 V range, with the red lead in the volts socket. Say both aloud.
-5. **Hands off.** The Pi's plug goes in first, then the pack. In step 9 the Pi stays unplugged. Where the driver must run, the
-   case's script starts it. Read the display.
+5. **Hands off.** The Pi's plug goes in first. [GPIO8 is read](#before-the-24-v-goes-in-read-gpio8), and then the pack goes in. In step 9
+   the Pi stays unplugged. Where the driver must run, the case's script starts it. Read the display.
 6. If the service ran, [end the run as every run ends](#ending-every-run). If it didn't, take the pack out. Then, if the Pi
    is on, shut it down and pull its plug. Wait 10 s. Only then is a clip touched.
 7. Before anything else is done on the page, take both jumpers out and count them: two. One left behind is a loose live end.
@@ -185,6 +185,7 @@ points at a time:**
 | the sense, in step 9 and C5 | left 17 | left blue | |
 | the motors' rail, in C1, C5 and C8 | the motors' red | the motors' blue | **2 kΩ range:** 205 to 235 Ω. With the motors joined: 20 to 235 Ω. Under 20 Ω: stop, the clips touch or there is a short |
 | Q1's G to S, in C3 and C5 | right 29, which is joined to G | left 27, which is joined to S | **200 kΩ range, red lead on right 29:** 25 to 55 kΩ, once it settles. This proves the clips only. Step 10 proves R10 and R11 |
+| the timer's input, in C2a | left 8, its one free hole | left blue | **20 kΩ range:** 1.5 to 10.5 kΩ, once it settles. This proves the clips only |
 
 **G to S is never read at Q1's own screws,** because D sits between them. **In C5 three clips can kill the Pi:**
 
@@ -208,14 +209,18 @@ for a loose leg or one in the wrong row, and read again. Still wrong: stop and a
    | `tr -d '\0' < /proc/device-tree/soc/spi@7e204000/status; echo` | `disabled` |
    | `ls /dev/spidev*` | no such file |
    | `gpioinfo -c gpiochip0 8` | no consumer named |
+   | `pinctrl get 8` | no `a` with a number |
 
-   Any other answer stops the build. `pinctrl get 8` isn't the check: on this Pi, SPI's pin shows as a plain output there.
+   Any other answer stops the build. The first three are the check for SPI, and the third names any of the Pi's SPI buses that holds
+   the pin. `pinctrl get 8` can't show that, because SPI's pin is a plain output on this Pi, so its `ip` or `op` proves nothing here.
+   But an `a` with a number means that another part of the Pi has the pin. The `hi` or `lo` on the same line has a use of its own: it
+   is [read before every 24 V](#before-the-24-v-goes-in-read-gpio8).
 2. **The converter.** Do steps 1 and 2 of
    [the kit's stage 1](../bench-motor-kit.md#stage-1-the-supply-alone-with-todays-parts): the pack's plus by meter, then 5.0 V, checked by
    meter as well as its display, with the meter clipped on each time. It leaves the factory near 20 V, and the timer dies
    above 7. Pack out. Then take every wire out of its OUT screws, and take every wire of the motors' board off the Pi. Pin
    34's goes back in step 11, and the angle reader's after it. If the probes were already joined, pins 17 and 7 go back
-   last, by [the kit's Checks 1 and 2](../bench-motor-kit.md#joining-the-two-probes).
+   last, after check C2a, which borrows pin 17, by [the kit's Checks 1 and 2](../bench-motor-kit.md#joining-the-two-probes).
 3. **Measure R3, R4 and R7 before they go in.** R3 and R4: 735 to 765 kΩ each. R7: 9.5 to 10.5 kΩ. One outside that
    isn't used. Read the letters on C3 and C6, and the print on D1 and D2.
 4. **Build the switch board** from the two tables, all but **the chip**, R14 and R15. No wire leaves the board yet. Keep the
@@ -319,13 +324,32 @@ The Pi goes on first. GPIO8 may float up inside the Pi, but the 10 kΩ at the ch
 chip reads as low. Then the 24 V goes on. The timer resets itself, its output is low, and both pull-downs hold Q1 off. The
 LED stays dark, and stays so until the driver's first tap.
 
+**A killed service can leave GPIO8 high.** A tap is a high and then a low, and a kill can land between the two. The code sets the
+pin low as it lets the pins go, so an orderly stop leaves it low. Only a kill still leaves it high, or a program that ends while a
+read hangs. The switch opens all the same, since a steady level is no tap. But if the 24 V then goes out and comes back, the timer
+powers up with its input already high. Its maker says that it resets itself at power-up, and gives no word on an input that is high
+by then. Two things answer that: the rule below keeps the pin low before the 24 V goes in, and check C2a tries what the timer does
+if it isn't.
+
+### Before the 24 V goes in, read GPIO8
+
+This holds every time, whenever pin 24's wire is on the Pi and the Pi is on. With the service stopped, the session types
+`pinctrl get 8`. **It must say `lo`.**
+
+- **`hi`, or no answer:** the 24 V stays out. Restart the Pi, and read it again.
+- **Still `hi`:** stop, and look for a loose R1 or R2, or pin 24's wire off its place. The Pi pulls that pin up inside, and only R2
+  holds it down.
+- **If the 24 V ever goes off and comes back by itself,** pull it, and read the pin before it goes in again.
+
+In check C2 one reading before the first plug is enough, since no program runs between the others.
+
 ## The checks with power, in order
 
-A person is at the 24 V plug from C1 on. **No motor is joined until C1 to C7 have passed, C6a among them.** C1 to C4 need no driver. C5 on waits for the
+A person is at the 24 V plug from C1 on. **No motor is joined until C1 to C7 have passed, C2a and C6a among them.** C1 to C4 need no driver. C5 on waits for the
 head's driver in the device service and its boundary review, and the taps come only from that driver. No script or `pinctrl set`
 ever taps GPIO8. The driver, `HeadDriver`, is written and has run on pretend motors only. The device service can't pick it yet, and
-no code reaches a real switch or a real probe yet. The code for the motors' pulse and the angle reader is written, and has run only
-over fakes.
+no program reaches a real part yet. The code for the motors' pulse, the angle reader, the probes and the switch's two wires is written, and
+has run only over fakes.
 
 **At anything unexpected, pull the plug first.** That holds too for a converter display over 5.3 V, since nothing on this bench
 stops a failing converter from passing the 24 V on.
@@ -333,7 +357,8 @@ stops a failing converter from passing the 24 V on.
 | Check | Do | Pass |
 |---|---|---|
 | C1 | [Clip the meter](#volts-with-the-24-v-in-clips-never-a-hand) to the motors' rail. Pi on, 24 V on, no driver running | LED dark; motors' rail under 0.2 V; `pinctrl get 25` reads `lo` |
-| C2 | Plug the 24 V out and in ten times slowly, then ten times quickly, under a second out | LED dark every time, without a blink |
+| C2 | Plug the 24 V out and in thirty times, filmed, by [the steps below](#the-24-v-out-and-in-thirty-times) | LED dark every time, without a blink, on the film too; the converter's display comes back every time. It counts only by the rule in C2a's row |
+| C2a | The same thirty with the timer's input held high, as a kill can leave it, by [the steps below](#the-same-with-the-timers-input-held-high). **No motor joined, no service running** | the same, and the meter shows the input high from the first plug to the last. **C2 and C2a count only once C5 has passed on the same board, with nothing mended or changed since but C4's two links and pin 24's wire,** since a board that can't light is dark too. If anything else was mended, do both again |
 | C3 | Clip the meter to Q1's G to S. Pi on, 24 V on, no driver running | about 0 V |
 | C4 | Pack out. Lift both links of left 9, to left red and to left 7. Pack in, and watch the LED for a minute. Pack out, put both back, and do step 7's three beeps for leg 5 again | no pass mark. Write down what the LED did: it shows whether a loose leg 5 really picks up hum |
 | C5 | The driver starts its taps. **Three starts, one for each reading:** the motors' rail, then Q1's G to S, then left 17. The clips are moved between them, with all power off | at each start the LED is on within 0.2 s; rail 4.8 V or more; G to S 11 to 13 V; left 17 at 2.0 to 2.5 V |
@@ -359,6 +384,51 @@ under 1.0 s, and it isn't tried again to get a better one.
 
 The pulled plug is timed by phone: film the plug and the LED together at 60 frames a second or more, and count the frames
 from the plug leaving to the LED dark. The LED fades out near 2 V, so this can only read long.
+
+### The 24 V out and in, thirty times
+
+This is how checks C2 and C2a pull the plug. **Pulling it doesn't yet show that the timer lost its power,** because the pack and the
+converter can carry this small load for a moment. The converter's display is the sign to go by. Nobody has measured how closely the
+timer's 5 V follows it, so the slow ones wait 5 seconds more. Film the LED and the display together, at 60 frames a second or more.
+The film matters, since a very short pulse lights the LED for only about a tenth of a second.
+
+1. **Ten times slowly:** the 24 V out, wait until the display is dark and 5 seconds more, then in.
+2. **Ten times quickly:** the 24 V out, and back in the moment the display goes dark.
+3. **Ten times quicker still:** under a second out, whatever the display does. The 5 V may only dip here, and a dip is worth trying
+   too, because the timer's maker doesn't say how far it must fall for the reset to work again.
+
+Each time, wait for the display to come back before the next one. In the first two kinds it must have gone dark, and one where it
+didn't is done again. If it doesn't come back, the 24 V never did, and that one doesn't count.
+
+**Any light at a plug going in, or a light that stays on: pull the 24 V.** No motor is joined until the circuit is changed and
+reviewed. Thirty dark ones don't prove that it can never happen, which is why the rule about GPIO8 stays.
+
+**C2 and C2a are both done again** after a new pack, converter or timer chip, or a new C1, C2, C3, C6, D4, R1, R2 or R5, each
+time with no motor joined.
+
+### The same, with the timer's input held high
+
+This is check C2a. It comes after C2, with no motor joined and no service running. Pin 24's wire is moved to the Pi's own 3.3 V, so
+the timer's input is high before the 24 V comes, just as a kill can leave it. **No command sets the pin high instead.** Decision
+record 0004 lets only the driver's own completed passes tap this switch, and a typed high would be a tap. Moved this way, the
+input never rises while the timer has power, so nothing taps it at all.
+
+1. **All power off.** If the probes are joined, take pins 17 and 7 off the Pi and tape their ends.
+2. Move the Pi end of pin 24's wire to **pin 17**. It is in the inner row, the twelfth from the right-hand end, held as in step 11. A
+   second person counts.
+3. [Clip the meter](#volts-with-the-24-v-in-clips-never-a-hand) to the timer's input, and put it in the film's picture.
+4. The Pi on, then the 24 V in. **GPIO8 isn't read here:** its wire is off it, so it says `hi`. The LED stays dark, and the meter reads
+   **2.5 to 2.9 V**. Near 0 V, the wire isn't on pin 17. Near 3.3 V, R2 is loose. Near 4 V, the wire is on a 5 V pin. Each of those:
+   pull the 24 V, all power off, and look.
+5. Do the thirty above. Whenever the 24 V is in, the meter is back at 2.5 to 2.9 V. With it out, the reading should fall,
+   to about 1.1 V. That is a sum and no pass mark, so write down what it was.
+6. After the last one, with the 24 V in, read the meter once more: 2.5 to 2.9 V. **If it isn't, the check hasn't been done.**
+7. All power off, both jumpers out and counted. Pin 24's wire goes back to **pin 24**, the ninth from the right-hand end in the edge row,
+   and a second person counts.
+8. The Pi on, with the 24 V out. **`pinctrl get 8` must say `lo`.** With the wire anywhere else it says `hi`, because then only the Pi's
+   own pull is left on the pin. So this shows that the wire is home.
+9. If the probes were joined, all power off, and pins 17 and 7 go back by
+   [the kit's Checks 1 and 2](../bench-motor-kit.md#joining-the-two-probes).
 
 ### The timing capacitors, each on its own
 
@@ -400,7 +470,7 @@ says how long the 24 V may stay in, and when both probes are read after the stop
 
 A switch that is stuck closed looks just like a good one while the driver taps, and this is the one moment that shows it.
 **If the LED was still lit 1 second after "the service is gone",** nothing runs again until the switch is mended and C1 to C7 have
-passed once more. **If "the service is gone" never came,** the program didn't end. Nothing runs again until the embedded engineer
+passed once more, C2a and C6a among them. **If "the service is gone" never came,** the program didn't end. Nothing runs again until the embedded engineer
 has named the cause, and then the first case shows the switch opening again.
 
 ## What it doesn't do

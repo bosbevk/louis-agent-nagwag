@@ -23,8 +23,9 @@ stops come first.
    new decision record, a new package or a paid run. Each goes to him on a card.
 5. **Every commit is authored as Louis, a merge of `main` too** (*The commit*).
 6. **Never rebase a branch that is on the remote.** It rewrites pushed history, and Louis may have pushed to it.
-7. **One pull request at a time.** The last one is merged before the next branch starts, and fix branches are
-   not stacked on each other.
+7. **One pull request at a time**, over all sessions. Only one is open, and the next opens once it is merged. A second
+   session may meanwhile build its own branch, cut from `main`, in its own clone. Fix branches are not stacked on each
+   other.
 
 ## The branch
 
@@ -104,7 +105,7 @@ new line in the list is a new package, and needs his yes first.
 - **Louis's own review is the approval.** On his yes to `/review-the-code`, the thread that built a branch, a
   docs-only one too, starts `code-reviewer` on Opus 5.6 at high, passed on the start, and fixes what it reports. On his
   "no review", none runs, and the merge waits for his own.
-- **Then the next branch starts**, from `origin/main` after a fetch.
+- **A new branch starts** from `origin/main` after a fetch.
 
 ## Checks before it is shown
 

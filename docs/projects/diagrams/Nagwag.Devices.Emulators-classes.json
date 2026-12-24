@@ -296,6 +296,26 @@
         ]
       },
       {
+        "id": "ptree",
+        "name": "PretendDeviceTree",
+        "kind": "class",
+        "members": [
+          "+Put(node, property, value)",
+          "+PutText(node, property, text)",
+          "+FailReads()"
+        ]
+      },
+      {
+        "id": "tree",
+        "name": "IDeviceTree",
+        "kind": "interface",
+        "members": [
+          "+HasNode(node)",
+          "+Read(node, property): bytes, none when missing",
+          "+ReadText(node, property)"
+        ]
+      },
+      {
         "id": "pflow",
         "name": "PretendEventFlow",
         "kind": "class",
@@ -350,7 +370,8 @@
       { "from": "pprobe", "to": "hung", "kind": "holds" },
       { "from": "pservo", "to": "pswitch", "kind": "holds" },
       { "from": "pswitch", "to": "heartbeat", "kind": "implements" },
-      { "from": "pswitch", "to": "sense", "kind": "implements" }
+      { "from": "pswitch", "to": "sense", "kind": "implements" },
+      { "from": "ptree", "to": "tree", "kind": "implements" }
     ]
   }
 }
