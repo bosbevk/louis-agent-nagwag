@@ -25,7 +25,7 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
             _released.SetResult();
     }
 
-    /// <summary>What was asked of the lights, in order: "qualify", "qualified", "inhibit", "stop".</summary>
+    /// <summary>What was asked of the lights, in order: "qualify", "qualified", "on", "inhibit", "stop".</summary>
     public IReadOnlyList<string> Asked
     {
         get
@@ -95,8 +95,12 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
             ? new TaskCompletionSource<IReadOnlyList<PartHealth>>().Task
             : Task.FromResult<IReadOnlyList<PartHealth>>([PartHealth.Ok(DevicePart.InfraredLights)]);
 
-    /// <summary>Not asked in these tests.</summary>
-    public Task TurnOnAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    /// <summary>Notes that light was asked for, and gives none.</summary>
+    public Task TurnOnAsync(CancellationToken cancellationToken)
+    {
+        Note("on");
+        return Task.CompletedTask;
+    }
 
     /// <summary>Not asked in these tests.</summary>
     public Task TurnOffAsync(CancellationToken cancellationToken) => throw new NotSupportedException();

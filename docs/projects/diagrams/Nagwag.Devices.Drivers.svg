@@ -336,10 +336,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="477" y="281" text-anchor="start">The camera on a head with no</text>
       <text class="pic-text" x="477" y="299" text-anchor="start">motor: no still until one</text>
       <text class="pic-text" x="477" y="317" text-anchor="start">has proved it at the start,</text>
-      <text class="pic-text" x="477" y="335" text-anchor="start">held down for a while after</text>
-      <text class="pic-text" x="477" y="353" text-anchor="start">a failed one, and a stop</text>
-      <text class="pic-text" x="477" y="371" text-anchor="start">that calls off a still in</text>
-      <text class="pic-text" x="477" y="389" text-anchor="start">flight.</text>
+      <text class="pic-text" x="477" y="335" text-anchor="start">held down after a failed one</text>
+      <text class="pic-text" x="477" y="353" text-anchor="start">until a trial still comes</text>
+      <text class="pic-text" x="477" y="371" text-anchor="start">back, and a stop that calls</text>
+      <text class="pic-text" x="477" y="389" text-anchor="start">off a still in flight.</text>
       <rect class="mrq-glass" x="688.5" y="205" width="207.5" height="366" rx="14" />
       <rect class="mrq-edge" x="716.5" y="204.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="706.5" y="223" width="34" height="34" rx="10" />

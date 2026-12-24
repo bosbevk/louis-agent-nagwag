@@ -31,9 +31,9 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # the parts it runs as pretend; State/, the camera's nine OperatingStates; and Events/,
                                # the board's event flow, IEventFlow, opened before it is read, of FlowInput, on two
                                # ids, DeviceEventId and AlertRequestId, that never mix, and in Events/Failures/
-                               # FlowLostException, the one loss a reader tries again; Qualification/IQualifies, a
-                               # driver's proof at the start; Stopping/IStops, a driver with work of its own the stop
-                               # ends; and Time/UtcTimeConverter, which every time carries, written Z
+                               # FlowLostException, the one loss a reader tries again; Qualification/, IQualifies, a
+                               # proof at the start, and IProvesAgain, a failed part's trial; Stopping/IStops, a driver
+                               # with work the stop ends; and Time/UtcTimeConverter, which every time carries, written Z
 src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hardware (part 2); today the pretend camera,
                                # PretendCamera, which aims at once, refuses past its reach of -35 to 35 on each axis,
                                # and takes the picture a test shows from Camera/Pictures, ten night pictures with their
@@ -59,16 +59,16 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # owner of the board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull,
                                # and the two wires of the motors' switch, GpioHeartbeatLine and GpioSupplySense;
                                # Stopping/, BoundedRelease, a letting go waited for at most 2 s; Camera/, the camera's
-                               # driver CameraDriver, with what it holds of the module in CameraModuleState (its 30 s
-                               # hold-off after a failed still) and its notes in Notes/ (CameraNote, CameraFinding,
-                               # ICameraJournal); Camera/Hardware/, the camera's port ICameraHardware, one CameraStill a
-                               # call (the JPEG and the sensor's time, when given) and whether it still holds a child,
-                               # with CameraCause and CaptureFailedException, and in Rpicam/ the adapter
-                               # RpicamCameraHardware, one child of rpicam-still for each still with its metadata after
-                               # it, bounded and drained, ended or kept by ChildReaper, with RpicamLimits, StillSettings
-                               # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
-                               # StillOutput, which splits the output at the JPEG's last end marker after the header and
-                               # reads the sensor's time; and InfraredLights/Hardware/, the lights' port ILightsHardware
+                               # driver CameraDriver, with its module's state in CameraModuleState (down after a failed
+                               # still until a trial comes back, one due 30 s after the last use) and notes in Notes/
+                               # (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, port ICameraHardware,
+                               # one CameraStill a call (the JPEG and, when given, the sensor's time) and whether it
+                               # holds a child, with CameraCause and CaptureFailedException, and in Rpicam/ the adapter
+                               # RpicamCameraHardware, one child of rpicam-still for each still, its metadata after it,
+                               # bounded and drained, ended or kept by ChildReaper, with RpicamLimits, StillSettings and
+                               # the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
+                               # StillOutput, which splits the output at the JPEG's last end marker after the header
+                               # and reads the sensor's time; InfraredLights/Hardware/, the lights' port ILightsHardware
                                # with its LightsLimits, over the contract's LightsReading and LightsOutput; and the
                                # lights' driver, InfraredLightsDriver (the Eye's lights are only proposals, and the code
                                # still has this infrared one), with its sealed history (History/), its notes (Notes/),
@@ -103,22 +103,22 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # over MCP at /mcp, on loopback only, with its composition (Hosting/), whose
                                # Composition:Camera and Composition:Presence each pick the real or pretend driver
                                # (Hosting/Composition/: DriverSource, CompositionOptions, FittedComposition), each
-                               # part's fitting, the camera's, the lights' and the sensors', the real drivers made by
-                               # the container and RealCameraDeadlinesValidator among them (Hosting/Fitting/), with the
-                               # start's qualification (Hosting/Qualification/), the orderly stop, which ends each
-                               # StoppingDriver, an IStops, the real camera's CameraDriver among them, after the lights
-                               # (Hosting/Stopping/), guards (Guards/), settings (Settings/, the real camera's stills in
-                               # Settings/Stills/), health (Health/), state (State/), controller (Control/), with its
-                               # own lights (Control/Lights/), the camera's one job at a time (Camera/, with the real
-                               # driver's CameraInputs and CameraLog, its words in Messages/Camera/), gate (Gate/) with
-                               # what a call does and each state allows (Gate/Actions/), the lights' tool (Tools/), and
-                               # the lights' fitting, log, inhibit and one turn (Lights/), and their reading at
-                               # nagwag://infrared (Lights/Reporting/); the presence driver's journal, PresenceLog, in
-                               # Presence/, with its words in Messages/Presence/, and the line each presence change
-                               # writes, with HalfEvidence, what each half said, read by HalfEvidences.Of, in
-                               # Control/Presence/; the speaker's limits and turn (Speech/), the pictures kept and
-                               # served by reference (Frames/) and a failure's word for the log (Diagnostics/); where
-                               # each type sits is the Structure of docs/projects/Nagwag.Devices.Service.md
+                               # part's fitting, the camera's, the lights' and the sensors', the container's real
+                               # drivers and RealCameraDeadlinesValidator (Hosting/Fitting/), with the start's
+                               # qualification (Hosting/Qualification/), the orderly stop, ending each StoppingDriver,
+                               # an IStops, the real CameraDriver too, after the lights (Hosting/Stopping/), guards
+                               # (Guards/), settings (Settings/, the real camera's stills in Settings/Stills/), health
+                               # (Health/), state (State/), controller (Control/), with its own lights
+                               # (Control/Lights/), one camera job at a time (Camera/, with the real driver's
+                               # CameraInputs and CameraLog, words in Messages/Camera/, and CameraTrials, a failed
+                               # camera's trials in Fault, in Trials/), gate (Gate/) with what a call does and each
+                               # state allows (Gate/Actions/), the lights' tool (Tools/), the lights' fitting, log,
+                               # inhibit and one turn (Lights/), their reading at nagwag://infrared (Lights/Reporting/);
+                               # the presence driver's PresenceLog in Presence/, words in Messages/Presence/, and each
+                               # presence change's line, with HalfEvidence, what each half said, read by
+                               # HalfEvidences.Of, in Control/Presence/; the speaker's limits and turn (Speech/), the
+                               # pictures kept and served by reference (Frames/) and a failure's word for the log
+                               # (Diagnostics/); each type: the Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)

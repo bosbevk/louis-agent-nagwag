@@ -97,9 +97,11 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    assertions, then fill the second. Right after writing C#, run `LineLengthTests`, in `tests/Nagwag.Rules.Tests`, which
    fails on a line over 120 characters. Right after the first green, before any planted mistake or doc, run the whole
    test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
-   everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
-   why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that
-   spells git with no operator in it and for each passing heredoc into the agent's own folder.
+   everything green. A new test that mixes a fake clock with real waits is run at least 20 times before the hand-back,
+   and a flake's cause is proved by widening its gap. After adding cases to a shell suite, such as a hook's, say the
+   rise its count should show and why, and check it did: the git guard's suite counts each case, then one more for each
+   new passing Bash case that spells git with no operator in it and for each passing heredoc into the agent's own
+   folder.
 
 **A device tool is tested on its pretend twin first** ([decision record 0001][n0001], and
 [tests.md](../../rules/tests.md)). The test is written against the shared contract in `Nagwag.Devices.Contract`,

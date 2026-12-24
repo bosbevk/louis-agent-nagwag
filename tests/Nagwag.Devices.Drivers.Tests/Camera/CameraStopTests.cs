@@ -174,7 +174,7 @@ public sealed class CameraStopTests
     }
 
     /// <summary>
-    /// A still that comes back after one whose child couldn't be reaped proves that child gone, so a stop after it
+    /// A trial that comes back after a still whose child couldn't be reaped proves that child gone, so a stop after it
     /// ends well.
     /// </summary>
     [Test]
@@ -185,14 +185,50 @@ public sealed class CameraStopTests
         await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
         bench.Clock.Advance(CameraModuleState.FailureHoldOff);
         bench.Hardware.Mend();
-        var later = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var later = await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(CancellationToken.None));
+        var afterTheTrial = await bench.HealthOfAsync(DevicePart.CameraModule);
 
         var stop = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(CancellationToken.None));
 
         Assert.Multiple(() =>
         {
             Assert.That(later, Is.Null);
+            Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(3), "the trial took no still");
+            Assert.That(afterTheTrial, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
             Assert.That(stop, Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// A stop while a trial's still is taken calls it off, ends well once its child is reaped, inside its deadline, and
+    /// owes no trial an hour later.
+    /// </summary>
+    [Test]
+    public async Task AStopMidTrial_ReapsTheChild_AndOwesNoTrial()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        bench.Hardware.Fail(CameraCause.ExitFailed);
+        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
+        var held = bench.Hardware.Hold();
+        var trial = bench.Driver.TakeTrialAsync(CancellationToken.None);
+        await CameraBench.ReachedAsync(held);
+        using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
+
+        var stop = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(deadline.Token));
+        bool endedInTime = !deadline.IsCancellationRequested;
+        var outcome = await CameraBench.OutcomeOfAsync(trial);
+
+        // An hour on, so the hold-off the called-off trial started is long over.
+        bench.Clock.Advance(TimeSpan.FromHours(1));
+        bool dueAfter = bench.Driver.IsTrialDue;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stop, Is.Null);
+            Assert.That(endedInTime, Is.True);
+            Assert.That(outcome, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(dueAfter, Is.False);
         });
     }
 

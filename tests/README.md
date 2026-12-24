@@ -111,6 +111,15 @@ state ends stops where it reached, and the camera is free for the next job once 
 once, ends its wait taking nothing when the state changes or the service stops, and never misses a free that races
 it, over two hundred rounds.
 
+Its `Camera/Trials/` tests hold how a camera that failed is tried again. `CameraTrialsTests` holds the runner over the
+real camera driver and the pretend hardware: when it takes a trial, what calls one off, and what a trial that never
+answers or breaks leaves. It also holds that a picture past its deadline keeps the camera down until a trial comes back,
+and that a question that breaks is told once and never ends the runner. `TrialInFaultTests` holds a missed deadline and
+a trial on the whole service, built in memory by `TrialScenario`.
+While one hangs, a picture is refused at the gate, an alert is still heard and the sensors are still read. One that came
+back leaves no picture, event, cause for an alert or light behind. Its clock moves one sample period at a time and waits
+for the sensors' next reading, so no reading is ever made late by the test itself.
+
 Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend sensors.
 They hold that each is listed with its title, four hints and an output schema of type object; that a presence reading
 comes back as its record, the radar and the heat as two parts, nothing left out or unseen, with the same JSON as text;
@@ -190,18 +199,19 @@ and from a health check. `PartCallsTests` holds that a fault for the call's part
 still reaches the caller, that the mark-down is logged once, the driver's words cleaned onto one line, that a
 cancellation or a refused argument marks nothing, through `RecordingLogger` as the register's own log, since the
 register logs what it marks down, and that a fault named for another part marks and logs nothing and reaches the
-caller as a `MisnamedPartFaultException` holding it. The register answers a call's fault as the call's even with its
-part already down, and another part's as not, changing nothing. `OngoingWorkTests` holds that a head's fault for
-another part fails the sweep until it is held, and `SamplingFailureTests` that a presence driver's is a failed sample,
-never an absence. `LonePartCalls` gives a tool's own test a way to the drivers over a register nothing else reads.
-`HealthRefreshTests` holds that each driver is asked on its own, over `FailingHealthDriver`, a driver whose check the
-test makes throw: one that throws keeps its parts as they stood and shows them unseen by the health check while the
-others are still asked, two failing stand apart, and one failing its very first check still names its parts. A
-failure is logged once as it starts and once as it ends,
-its words cleaned; the caller's cancellation goes back to it, while a driver's own is its failure; and sources that
-don't fit the device are refused, naming why. Over `HeldHealthDriver`, which the test answers or fails check by
-check, an answer that isn't exactly one health for each of the driver's own parts is set aside whole, its parts
-unseen and one warning naming what it answered for, as is one that says a part is `not_fitted` or `not_monitored`,
+caller as a `MisnamedPartFaultException` holding it. It also holds that a camera that owes trials hears of a missed
+deadline before its part is marked, and never of a caller who gave up. The register answers a call's fault as the
+call's even with its part already down, and another part's as not, changing nothing. `OngoingWorkTests` holds that a
+head's fault for another part fails the sweep until it is held, and `SamplingFailureTests` that a presence driver's is a
+failed sample, never an absence. `LonePartCalls` gives a tool's own test a way to the drivers over a register nothing
+else reads. `HealthRefreshTests` holds that each driver is asked on its own, over `FailingHealthDriver`, a driver whose
+check the test makes throw: one that throws keeps its parts as they stood and shows them unseen by the health check
+while the others are still asked, two failing stand apart, and one failing its very first check still names its parts. A
+failure is logged once as it starts and once as it ends, its words cleaned; the caller's cancellation goes back to it,
+while a driver's own is its failure; and sources that don't fit the device are refused, naming why. Over
+`HeldHealthDriver`, which the test answers or fails check by check, an answer that isn't exactly one health for each of
+the driver's own parts is set aside whole, its parts unseen and one warning naming what it answered for, as is one that
+says a part is `not_fitted` or `not_monitored`,
 or gives one of the register's own reasons under unavailable or degraded, until the next answer that holds is taken
 with no restart, and of two checks of one driver under way at once, the older changes nothing once the newer began,
 in either order. `HealthCheckFaultTests` holds a check that throws a part's
@@ -698,10 +708,12 @@ deadlines fit the stale age. The bench's clock moves only once the driver has ta
 never lands on a deadline the driver hasn't seen answered.
 
 Its `Camera/` tests hold the camera's driver over the pretend camera hardware, on a fake clock: the still that proves the
-module at the start, the time a picture is stamped with, how a failed still holds the module down for a while and a child
-that couldn't be ended for as long as it is held, and a stop that calls off a still and waits for its child to be gone.
-Under `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`:
-one child at a time, bounded in time and size, and a picture judged whole or not. `ChildReaperTests` there holds that a
+module at the start, the time a picture is stamped with, how a failed still holds the module down until a trial still
+has come back, and a stop that calls off a still and waits for its child to be gone. They hold when a trial is due too:
+30 seconds after the camera was last in use, and never while a child that couldn't be ended is still held. A missed
+deadline is held as a failure too, unless one is held already. Under
+`Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
+child at a time, bounded in time and size, and a picture judged whole or not. `ChildReaperTests` there holds that a
 child whose kill or whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let
 go at once.
 
@@ -1162,6 +1174,11 @@ is off. It holds the same of the heartbeat's port, since an edge made anywhere e
 loop that is stuck. One layer down, it holds that only the heartbeat's line takes an output pin, and that only the pins'
 owner has a controller of the board's pins. It reads names, so a member handed on as a delegate counts as a call, and a
 comment doesn't.
+
+`CameraTrialCallerTests`, in `Limits/`, does the same for a failed camera's trial. In `src/` the name `TakeTrialAsync`
+stands only in the contract's `IProvesAgain`, the camera's driver and the service's `CameraTrials`. A trial goes past the
+refusal every other still meets, so nothing else may ask for one. The scan must find the name in all three files, so it
+can't pass by reading nothing.
 
 Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts

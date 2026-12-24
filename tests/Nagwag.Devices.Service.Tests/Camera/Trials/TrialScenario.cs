@@ -1,0 +1,140 @@
+using LouisAgent.Choices;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Events;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Control.Events;
+using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Control.Presence;
+using Nagwag.Devices.Service.Tests.Hosting;
+using Nagwag.Devices.Service.Tests.Hosting.Qualification;
+
+namespace Nagwag.Devices.Service.Tests.Camera.Trials;
+
+/// <summary>
+/// The whole service as its builder makes it, served in memory: a real camera's driver over the pretend hardware, every
+/// other part pretend and the lights fitted, on a clock that moves only when a test moves it. The camera's head has no
+/// motor, so the device sits in Fault, where a picture may be asked for.
+/// </summary>
+internal sealed class TrialScenario : IAsyncDisposable
+{
+    /// <summary>How far the clock moves at a time: one sample period of the sensors.</summary>
+    private static readonly TimeSpan SamplePeriod = TimeSpan.FromMilliseconds(500);
+
+    private InMemoryDeviceHost _device = null!;
+
+    /// <summary>A scenario not started yet.</summary>
+    private TrialScenario()
+    {
+    }
+
+    /// <summary>The clock the whole device runs on.</summary>
+    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 24, 21, 0, 0, TimeSpan.Zero));
+
+    /// <summary>The pretend camera module, which a test fails, mends and holds.</summary>
+    public PretendCameraHardware Hardware { get; } = new();
+
+    /// <summary>The pretend event flow, which a test speaks through for the board.</summary>
+    public PretendEventFlow Flow { get; } = new();
+
+    /// <summary>The pretend lights, which keep what was asked of them.</summary>
+    public HeldLights Lights { get; } = new(held: false);
+
+    /// <summary>The device's state now.</summary>
+    public OperatingState State => Part<CameraStates>().Current;
+
+    /// <summary>The device's health register.</summary>
+    public HealthRegister Register => Part<HealthRegister>();
+
+    /// <summary>What the camera knows of its events and of the alert's causes.</summary>
+    public EventLedger Ledger => Part<EventLedger>();
+
+    /// <summary>The pictures the device keeps.</summary>
+    public FrameStore Frames => Part<FrameStore>();
+
+    /// <summary>What the register says of the camera's module.</summary>
+    public PartHealth Module => Register.Parts.Single(health => health.Part == DevicePart.CameraModule);
+
+    /// <summary>The pretend radar and heat sensor, sensing nobody, which count their readings.</summary>
+    private FailingPresence Presence { get; } = new();
+
+    /// <summary>Starts the service, and waits for Fault with the module ok, no picture asked for yet.</summary>
+    public static async Task<TrialScenario> WithAWorkingCameraAsync()
+    {
+        var scenario = new TrialScenario();
+        await scenario.StartAsync();
+        return scenario;
+    }
+
+    /// <summary>
+    /// Starts the service, waits for Fault with the module ok, then asks for a picture that fails, so the module is
+    /// down. The camera works again from then on, unless a test fails or holds it.
+    /// </summary>
+    public static async Task<TrialScenario> WithAFailedPictureAsync()
+    {
+        var scenario = await WithAWorkingCameraAsync();
+        scenario.Hardware.Fail(CameraCause.HeldElsewhere);
+        await scenario.AskForAPictureAsync();
+        Assert.That(scenario.Module, Is.EqualTo(TrialRig.Down(PartReason.HardwareFault)), "the picture failed first");
+        scenario.Hardware.Mend();
+        return scenario;
+    }
+
+    /// <summary>Asks for a picture over MCP, as an agent would, and answers its words.</summary>
+    public async Task<string> AskForAPictureAsync()
+    {
+        var answer = await _device.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask()
+            .WaitAsync(TrialRig.Patience);
+        return string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));
+    }
+
+    /// <summary>
+    /// Lets this much time pass, a sample period at a time, and fails the test when the sensors aren't read in one of
+    /// them.
+    /// </summary>
+    public async Task PassTimeAsync(TimeSpan time)
+    {
+        // Each reading is waited for before the clock moves on, so none is ever made late by the test itself.
+        for (var passed = TimeSpan.Zero; passed < time; passed += SamplePeriod)
+        {
+            var before = Presence.Reads.Reached;
+            Clock.Advance(SamplePeriod);
+            await TrialRig.UntilAsync(() => Presence.Reads.Reached > before, "The sensors' next reading");
+        }
+    }
+
+    /// <summary>Closes the client, then stops the service.</summary>
+    public async ValueTask DisposeAsync() => await _device.DisposeAsync();
+
+    /// <summary>Builds and starts the service, and waits until its first check brings Fault for the head.</summary>
+    private async Task StartAsync()
+    {
+        _device = await InMemoryDeviceHost.StartAsync(builder => builder
+            .WithCamera(inputs => new CameraDriver(inputs.Hardware, inputs.Journal, inputs.Time))
+            .WithCameraHardware(() => Hardware)
+            .WithPresenceSensor(Presence)
+            .WithThermalSensor(new PretendThermalSensor())
+            .WithSpeaker(new PretendSpeaker())
+            .WithInfraredLights(_ => Lights)
+            .WithEventFlow(Flow)
+            .WithWebHost(web => web.ConfigureServices(services => services.AddSingleton<TimeProvider>(Clock))));
+
+        await ControllerRig.UntilAsync(() => State == OperatingState.Fault, "The device's Fault");
+        Assert.That(Module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)), "only the head is down at the start");
+    }
+
+    /// <summary>One of the service's own parts, as its container holds it.</summary>
+    private TPart Part<TPart>()
+        where TPart : notnull => _device.Services.GetRequiredService<TPart>();
+}
