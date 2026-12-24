@@ -9,6 +9,7 @@ using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Typing;
+using Nagwag.Packs.Watch.Health;
 
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
 // The chat asks its first argument alone, so words without quotes would lose all but one.
@@ -37,7 +38,8 @@ try
     // The chat reads what a person types from the console, so each line passes here first.
     using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye), Console.Error);
     Console.SetIn(lines);
-    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, opening.Line, ChatLook.Of(opening));
+    await builder.Build()
+        .RunCliAsync(args, BenchComposition.Toolsets, OpeningLine.Of(opening), ChatLook.Of(opening));
     return lines.HasEnded ? Stop(MessageText.Format(BenchUserText.AnotherEye)) : 0;
 }
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.

@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The device service's tests that start a program or bind a real loopback socket, with the bench's command line
-       and the watch pack's Azure voice beside them. They carry the Integration category, so the unit run leaves them
-       out, the check on GitHub runs them in a step of their own on Linux, and they run offline. -->
+       and the watch pack's Azure voice and photos beside them. They carry the Integration category, so the unit
+       run leaves them out, the check on GitHub runs them in a step of their own on Linux, and they run offline. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Service.IntegrationTests</RootNamespace>
   </PropertyGroup>
@@ -17,7 +17,7 @@
   <!-- The service the sockets tests build, and the programs the process tests start, built beside them, so each one's
        path is known from a type it holds. The bench's command line is here because its tests need the service's port,
        which one test at a time may bind, and the pretend Eye they ask is in the test library beside this project. The
-       watch pack is here because its Azure voice is asked over a real socket too. -->
+       watch pack is here because its Azure voice and its photos come over a real socket too. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Devices.Service\Nagwag.Devices.Service.csproj" />

@@ -154,14 +154,14 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-march" d="M332 78L478.1 78" />
       <path class="pic-line pic-edge tone-green" d="M332 426L430.1 426Q454.1 426 454.1 402L454.1 108Q454.1 96 466.1 96L478.1 96" marker-end="url(#arrow-green)" />
       <path class="pic-march" d="M332 426L430.1 426Q454.1 426 454.1 402L454.1 108Q454.1 96 466.1 96L478.1 96" />
-      <path class="pic-line pic-edge tone-green" d="M332 426L430.1 426Q454.1 426 454.1 402L454.1 264Q454.1 252 466.1 252L478.1 252" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M332 426L430.1 426Q454.1 426 454.1 402L454.1 264Q454.1 252 466.1 252L478.1 252" />
+      <path class="pic-line pic-edge tone-green" d="M332 426L478.1 426" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M332 426L478.1 426" />
       <path class="pic-line pic-edge tone-green" d="M332 426L430.1 426Q454.1 426 454.1 450L454.1 753Q454.1 765 466.1 765L478.1 765" marker-end="url(#arrow-green)" />
       <path class="pic-march" d="M332 426L430.1 426Q454.1 426 454.1 450L454.1 753Q454.1 765 466.1 765L478.1 765" />
-      <path class="pic-line pic-edge tone-green" d="M332 426L430.1 426Q454.1 426 454.1 450L454.1 900Q454.1 912 466.1 912L478.1 912L848.1 912L1008.3 912L1325.1 912L1385.2 912" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M332 426L430.1 426Q454.1 426 454.1 450L454.1 900Q454.1 912 466.1 912L478.1 912L848.1 912L1008.3 912L1325.1 912L1385.2 912" />
-      <path class="pic-line pic-edge tone-green" d="M848.1 252L960.2 252Q984.2 252 984.2 276L984.2 882Q984.2 894 996.2 894L1008.3 894L1325.1 894L1385.2 894" marker-end="url(#arrow-green)" />
-      <path class="pic-march" d="M848.1 252L960.2 252Q984.2 252 984.2 276L984.2 882Q984.2 894 996.2 894L1008.3 894L1325.1 894L1385.2 894" />
+      <path class="pic-line pic-edge tone-green" d="M332 426L430.1 426Q454.1 426 454.1 450L454.1 882Q454.1 894 466.1 894L478.1 894L848.1 894L1008.3 894L1325.1 894L1385.2 894" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M332 426L430.1 426Q454.1 426 454.1 450L454.1 882Q454.1 894 466.1 894L478.1 894L848.1 894L1008.3 894L1325.1 894L1385.2 894" />
+      <path class="pic-line pic-edge tone-green" d="M848.1 426L960.2 426Q984.2 426 984.2 450L984.2 900Q984.2 912 996.2 912L1008.3 912L1325.1 912L1385.2 912" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M848.1 426L960.2 426Q984.2 426 984.2 450L984.2 900Q984.2 912 996.2 912L1008.3 912L1325.1 912L1385.2 912" />
       <path class="pic-line pic-edge tone-green" d="M332 948L478.1 948L848.1 948L1008.3 948L1325.1 948L1385.2 948" marker-end="url(#arrow-green)" />
       <path class="pic-march" d="M332 948L478.1 948L848.1 948L1008.3 948L1325.1 948L1385.2 948" />
       <path class="pic-line pic-edge tone-green" d="M332 1122L430.1 1122Q454.1 1122 454.1 1098L454.1 978Q454.1 966 466.1 966L478.1 966L848.1 966L1008.3 966L1325.1 966L1385.2 966" marker-end="url(#arrow-green)" />
@@ -182,6 +182,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-march" d="M332 1296L412.1 1296Q436.1 1296 436.1 1272L436.1 1023Q436.1 1002 457.1 1002L478.1 1002L848.1 1002L1008.3 1002L1325.1 1002L1385.2 1002" />
       <path class="pic-line pic-edge tone-green" d="M332 600L412.1 600Q436.1 600 436.1 624L436.1 762Q436.1 783 457.1 783L478.1 783" marker-end="url(#arrow-green)" />
       <path class="pic-march" d="M332 600L412.1 600Q436.1 600 436.1 624L436.1 762Q436.1 783 457.1 783L478.1 783" />
+      <path class="pic-line pic-edge tone-green" d="M332 600L412.1 600Q436.1 600 436.1 576L436.1 465Q436.1 444 457.1 444L478.1 444" marker-end="url(#arrow-green)" />
+      <path class="pic-march" d="M332 600L412.1 600Q436.1 600 436.1 576L436.1 465Q436.1 444 457.1 444L478.1 444" />
       <path class="pic-line pic-edge tone-green" d="M332 600L412.1 600Q436.1 600 436.1 624L436.1 909Q436.1 930 457.1 930L478.1 930L848.1 930L1008.3 930L1325.1 930L1385.2 930" marker-end="url(#arrow-green)" />
       <path class="pic-march" d="M332 600L412.1 600Q436.1 600 436.1 624L436.1 909Q436.1 930 457.1 930L478.1 930L848.1 930L1008.3 930L1325.1 930L1385.2 930" />
       <rect class="pic-pill pic-edge tone-amber" x="359" y="69" width="50" height="18" rx="9" />
@@ -271,16 +273,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="pic-name" x="530.1" y="75" text-anchor="start">Nagwag.Identities.Watcher</text>
       <text class="pic-name" x="530.1" y="91" text-anchor="start">who the watcher is, and its rules</text>
-      <rect class="pic-panel" x="478.1" y="218" width="370" height="68" rx="10" />
-      <rect class="pic-fill tone-green" x="494.1" y="238" width="28" height="28" rx="9" />
-      <g class="pic-badge-icon" transform="translate(500.1 244) scale(0.6667)">
+      <rect class="pic-panel" x="478.1" y="392" width="370" height="68" rx="10" />
+      <rect class="pic-fill tone-green" x="494.1" y="412" width="28" height="28" rx="9" />
+      <g class="pic-badge-icon" transform="translate(500.1 418) scale(0.6667)">
         <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
         <path d="M12 12l8 -4.5" />
         <path d="M12 12l0 9" />
         <path d="M12 12l-8 -4.5" />
       </g>
-      <text class="pic-name" x="530.1" y="249" text-anchor="start">Nagwag.Packs.Watch</text>
-      <text class="pic-name" x="530.1" y="265" text-anchor="start">the agent's own tools</text>
+      <text class="pic-name" x="530.1" y="423" text-anchor="start">Nagwag.Packs.Watch</text>
+      <text class="pic-name" x="530.1" y="439" text-anchor="start">the agent's own tools</text>
       <rect class="pic-panel" x="478.1" y="740" width="370" height="68" rx="10" />
       <rect class="pic-fill tone-violet" x="494.1" y="760" width="28" height="28" rx="9" />
       <g class="pic-badge-icon" transform="translate(500.1 766) scale(0.6667)">
@@ -327,7 +329,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="1437.2" y="1657" text-anchor="start">durable state storage, references none</text>
       <circle class="pic-port pic-edge tone-amber" cx="332" cy="78" r="4" />
       <circle class="pic-port pic-edge tone-green" cx="332" cy="426" r="4" />
-      <circle class="pic-port pic-edge tone-green" cx="848.1" cy="252" r="4" />
+      <circle class="pic-port pic-edge tone-green" cx="848.1" cy="426" r="4" />
       <circle class="pic-port pic-edge tone-green" cx="332" cy="948" r="4" />
       <circle class="pic-port pic-edge tone-green" cx="332" cy="1122" r="4" />
       <circle class="pic-port pic-edge tone-green" cx="848.1" cy="1296" r="4" />
@@ -362,9 +364,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">the contract, the pretend devices, the drivers, the device service, the durable</tspan>
   </text>
   <text class="notes" x="38" y="1909">
-    <tspan class="note-rest">state storage and the drawing tool. The bench's command line is begun: it reads the Eye, and after a yes turns and tilts its camera or speaks. It can't switch a light yet. The agent's own tools are begun too: only the start of its</tspan>
+    <tspan class="note-rest">state storage and the drawing tool. The bench's command line is begun: it reads the Eye, and after a yes turns and tilts its camera or speaks. It can't switch a light yet. The agent's own tools are begun too: the read of an Eye's</tspan>
   </text>
   <text class="notes" x="38" y="1926">
-    <tspan class="note-rest">voices, and no tool yet.</tspan>
+    <tspan class="note-rest">health, which the bench uses, one new photo, taken and fetched, which nothing uses yet, and the start of its voices, but no tool yet.</tspan>
   </text>
 </svg>

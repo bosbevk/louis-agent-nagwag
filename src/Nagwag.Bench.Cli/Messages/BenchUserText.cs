@@ -32,6 +32,16 @@ public enum BenchUserText
     QuestionNotQuoted,
 
     [Description("""
+        There is no appsettings.json in {Folder}, where this program reads its settings, so it has none of them.
+
+        Start it in its own folder. From the repository's root:
+          cd src/Nagwag.Bench.Cli
+          dotnet run
+        """)]
+    [Holes(typeof(NoSettingsFileHoles))]
+    NoSettingsFile,
+
+    [Description("""
         {Failure}
         {Reason}
 

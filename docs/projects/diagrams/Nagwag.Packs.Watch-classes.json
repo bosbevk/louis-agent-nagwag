@@ -1,6 +1,6 @@
 {
   "kind": "classes",
-  "title": "Nagwag.Packs.Watch's types",
+  "title": "The voices' types in Nagwag.Packs.Watch",
   "caption": "IVoiceProvider is what every voice keeps: MakeAsync gives one finished SpeechSound, from the devices' contract, or throws a VoiceFailedException naming its VoiceFailure, and FindWhyOut gives a reason known without trying. A VoiceProfile says who makes the voice, in which language, and which voice stands in for it. ChosenVoices holds the one chosen for each language, made from the settings in VoiceOptions, which VoiceOptionsValidator checks. StandInVoice asks the chosen voice and then its stand-in, each within VoiceLimits, and gives a MadeSpeech. PretendVoice and AzureVoice are the providers.",
   "classes": {
     "types": [

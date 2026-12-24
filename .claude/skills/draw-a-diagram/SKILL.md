@@ -36,14 +36,14 @@ a kind you have not written in this session.
    picture under `docs/` whose SVG differs from its JSON, names each one it writes, and names a JSON it can't
    read with the reason. A plan's pictures sit in the private planning repository instead, beside the plan in its
    `nagwag/docs/diagrams/`, and are drawn there from Nagwag's checkout with `-- --docs ../louis-planning/nagwag/docs`,
-   which draws the folder it is given and finds only folders named `diagrams`; `--check` works after it the same way. Never link a live plan's picture at a fixed old commit: it lives beside the plan.
-   An agent that may not run the tool hands its JSON to the session, which draws it, checks it and looks at it.
+   which draws only the folders named `diagrams` in the folder it is given; `--check` works after it the same way. While another agent changes other
+   pictures, draw only your folder's, as with `-- --docs docs/architecture`. Never link a live plan's picture at a fixed old commit: it lives beside the
+   plan. An agent that may not run the tool hands its JSON to the session, which draws it, checks it and looks at it.
    A brief that forbids a build, or another session that has the build slot, still lets you draw. Build nothing: run the
    copy already built, `src/Nagwag.DocDiagrams/bin/Debug/net11.0/Nagwag.DocDiagrams.exe`, or a copy of it from your own
-   folder, started in the repository with the same arguments. Where `dotnet` is allowed,
-   `dotnet run --no-build --project src/Nagwag.DocDiagrams` does it too. Windows' Smart App Control can block the tool in
-   its own build folder (Code Integrity events 3033 and 3077). Then run the copy in
-   `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/`. If a rebuild is blocked there too, put it to Louis.
+   folder, started in the repository with the same arguments. Where `dotnet` is allowed, `dotnet run --no-build --project src/Nagwag.DocDiagrams`
+   does it too. Windows' Smart App Control can block the tool in its own build folder (Code Integrity events 3033 and 3077).
+   Then run the copy in `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/`. If a rebuild is blocked there too, put it to Louis.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Whoever draws it opens the render and reads every name before handing back; an agent that can't render
    it says it has not been looked at. To render one on Louis's Windows machine, give Edge a headless screenshot with

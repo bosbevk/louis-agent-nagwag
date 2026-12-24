@@ -12,7 +12,7 @@ namespace Nagwag.Bench.Testing.Chat;
 /// </summary>
 public sealed class RevocablePolicy : IApprovalPolicy
 {
-    private readonly AskBeforeActing _bench = new(BenchComposition.Toolsets.Single());
+    private readonly AskBeforeActing _bench = new(BenchComposition.Eye);
     private readonly ConcurrentQueue<string> _refused = [];
     private volatile bool _isRevoked;
 

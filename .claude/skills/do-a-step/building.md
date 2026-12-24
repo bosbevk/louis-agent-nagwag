@@ -26,6 +26,21 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
 
+Know how long a run should take before you call it hung. On this PC the drivers' unit tests take about 30 seconds, so
+minutes of silence from them are worth looking into. The service's integration tests take about 4 and a half minutes,
+and its unit tests just under one, so give those their time before you stop them.
+
+## When code moves together with its tests
+
+Put the new home's shells and its tests in first: each type with its members, stubbed as the skill's *Test first* says.
+The caller stays on the old code for the red run, so what goes red is the new home and nothing else. Then fill the
+shells, see them green, move the caller over and take the old code out.
+
+Before half of a method moves out of a `try`, list what the other half's exceptions were catching, since a check may be
+hiding there. In N1.5's step 1 the read of the Eye's health moved out, and the sentence made from it stayed behind.
+Making that sentence had been what caught a health with a hole in it, so the reader had to check for one itself. A check
+found this way is new logic in the new home, so it gets its own failing test.
+
 ## On a PC short of memory
 
 Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have used without running short, or with

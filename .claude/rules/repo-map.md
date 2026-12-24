@@ -86,13 +86,13 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # what the board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread, why
                                # they can't be read; BenchBoard, whether this board is the one a mark names; and
                                # Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
-src/Nagwag.Packs.Watch         # the agent's own tools (part 2); now Speaking/, the start of its voices: SpokenLanguage,
-                               # and in Voices/ IVoiceProvider, which makes a sentence a SpeechSound, VoiceProviderName,
-                               # StandInVoice, which asks the chosen voice and then its stand-in and gives a MadeSpeech,
-                               # Profiles/ (VoiceProfile, VoiceLimits, ChosenVoices, Settings/ with VoiceOptionsValidator,
-                               # the check), Failures/ (VoiceFailure, its exception, FailedVoice), Azure/ (AzureVoice,
-                               # which asks Azure for the sound, and SpeechMarkup, what to say), Pretend/PretendVoice,
-                               # a tone as long as the words; Messages/, a setting's refusals and the voices' log lines
+src/Nagwag.Packs.Watch         # the agent's own tools (part 2), none built yet; today Connection/, EyeConnection, one
+                               # connection to an Eye with a cap on a reply's size; Health/, EyeHealthReader, with what
+                               # it brought in HealthRead, which the bench uses; Photos/, not used yet, EyePhotographer,
+                               # which has the Eye take one picture and fetches that same one as an EyePhoto, within
+                               # PhotoLimits, with its Failures/; Speaking/, the voices' start (N1.6.1): SpokenLanguage,
+                               # and in Voices/ IVoiceProvider, StandInVoice, Profiles/ with the settings' check,
+                               # Failures/, Azure/ and Pretend/; and Messages/, settings' refusals and voices' log lines
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)

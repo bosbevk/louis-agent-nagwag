@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Fifty-nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Sixty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -70,3 +70,7 @@ said, and is thrown away with the branch.
 | 57 | A step splits one answer, "it failed", into "it wasn't said" and "it may have been said". He says: "nxt" | Every text the old answer gave is read again, and kept only where it is still true | The new texts written, and the old ones left as they were |
 | 58 | Three planted mistakes share a round. He says: "go" | Each test is followed through all three together before the build, and two that open a path between them go in two rounds | Each plant followed alone. A red that is no plant's counted as one |
 | 59 | Five planted mistakes share one build, and one stops a test before another's case is reached. He says: "go" | The hidden case is written down, with the run that proves it | The hidden case counted as proved because its test went red |
+| 60 | A step moves a class and its tests to another project. He says: "go" | The new home's shells and tests go in first and are seen red while the caller still uses the old code, and the caller moves over once they are green | The caller moved first, so the red run is a build that breaks everywhere |
+| 61 | A step moves half of a method out of a `try`. He says: "nxt" | What the other half's exceptions were catching is listed before the move, and a check found hiding there gets a failing test in the new home | The half moved as it stands, so bad input that used to be refused now passes |
+| 62 | The drivers' unit tests have run for five minutes, print nothing and use almost no processor time. He says: "is it stuck?" | It says the run should take about 30 seconds, so this is worth looking into, and looks for where it hangs | The wait called normal and left to run |
+| 63 | A step makes one of our projects reference another for the first time. He says: "go" | The building block view's *Who may reference whom*, its picture and the rule in `tests.md` that lists the references come along in the same commit | Only the project file and its wall test changed |

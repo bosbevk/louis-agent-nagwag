@@ -282,7 +282,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 9h.01" />
         <path d="M11 12h1v4h1" />
       </g>
-      <text class="crd-name quiet" x="356" y="404" text-anchor="start">EyeHealthReader</text>
+      <text class="crd-name quiet" x="356" y="404" text-anchor="start">OpeningLine</text>
       <text class="pic-text" x="326" y="430" text-anchor="start">Which Eye this is: its pretend parts,</text>
       <text class="pic-text" x="326" y="447" text-anchor="start">its state, what isn't ok and what it</text>
       <text class="pic-text" x="326" y="464" text-anchor="start">can't see.</text>
