@@ -51,9 +51,9 @@ src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hard
                                # and Board/PretendDeviceTree, which fills the port for the kernel's list of the board
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
                                # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors'
-                               # drivers: PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch), Radar/ (its
-                               # watch, Loop/ with the reader loop and reopen backoff, Reports/ with the frame reader
-                               # and its reports), Notes/ (the journal and its notes), and Hardware/, the ports
+                               # drivers: PresenceSensorDriver, LinesLoop and PartOnset, HeatSensor/ (its watch), Radar/
+                               # (its watch, Loop/ with the reader loop and reopen backoff, Reports/ with the frame
+                               # reader and its reports), Notes/ (the journal and its notes), and Hardware/, the ports
                                # ISensorLine, ISensorLines, IRadarConnection and IRadarSerialPort with PresenceLimits,
                                # and in Serial/ SerialRadarPort and its connection, over System.IO.Ports; Gpio/, the one
                                # owner of the board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull,

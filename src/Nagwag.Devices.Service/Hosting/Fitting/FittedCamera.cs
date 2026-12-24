@@ -55,7 +55,8 @@ internal static class FittedCamera
             AddDriversInputs(services);
 
         // The numbers the camera's controller runs by are checked as the service starts too, against the camera's
-        // range and the radar's own reach. A camera's profile always brings the presence sensor.
+        // range, the motion sensor's hold and the radar's own reach. A camera's profile always brings the presence
+        // sensor, and with it the limits its driver holds.
         services.AddSingleton<IValidateOptions<ControllerOptions>, ControllerOptionsValidator>();
         services.AddOptions<ControllerOptions>().BindConfiguration(ControllerOptions.Section).ValidateOnStart();
 
