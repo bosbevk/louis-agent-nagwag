@@ -128,7 +128,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     moves, check that each test that finds its target by that code still reads the right thing.
 39. For a web program, ask the program itself for its addresses, and try those its list doesn't show too, such as a
     library's own. Compare a shut address with one that doesn't exist, letter for letter, headers too. Try it all in
-    `Development` as well, where .NET does more by itself.
+    `Development` as well, where .NET does more by itself. For each web test, say which program was started, and what .NET
+    looks up by that program's name, such as its list of page files, since a test's own program has another name.
 40. A row whose result depends on another repository's release has both results written down: the one with the release,
     and the one without it.
 

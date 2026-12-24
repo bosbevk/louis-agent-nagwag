@@ -46,6 +46,12 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - Does it wait for a release in another repository? Name the release, say whether anybody has approved it, and say what
   happens if it never comes, or comes without a part this plan needs.
 - Does it add a machine or a job to GitHub's checks? Name the step that adds it.
+- Does a step raise a package's version? Name each of our projects that takes the package, read from the project files,
+  and say whether the Eye's own program changes with it.
+- Does a step use a part that only a later step or another repository brings? Say what stands in for it until then, and
+  what Louis reads on the screen meanwhile.
+- Did a reviewer close a finding on a condition? Name the step that holds that condition.
+- Does it say that Louis "is asked again"? Name who looks, when, and by what sign, each time it says so.
 - Does it carry work to a later part? Put the words on that part's issue in the same fold, not only in this plan. A
   question that outlives the plan goes in the row of the later part that must answer it.
 - Does it ask Louis something? Each question names what rests on it and when it is needed. One that nothing rests on yet

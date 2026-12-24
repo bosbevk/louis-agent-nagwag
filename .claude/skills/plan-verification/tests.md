@@ -39,3 +39,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A row's result depends on a release another repository hasn't made | Write down both results, with the release and without it | write only the result hoped for |
 | A test asks a database library for the value of one of its settings | Make the library use the setting first, such as by reading a row, then ask | ask on a connection that has done nothing yet |
 | A try by hand ends with "delete it all and empty the recycle bin" | Let the try clear away only what it made itself, and leave the bin alone | empty a bin that holds the person's own things |
+| A web test starts a small program of its own in place of the real one | Say which program was started, and what .NET looks up by its name | take a missing page for a fault of the page |

@@ -11,10 +11,13 @@ rule's words, and mend or report each place. A changed rule's paste list names e
 the old one; a record's sentence beside it is read again word for word, and you say whether the new rule still does it.
 A pick that changes how a call ends reaches every sum that uses the call's time.
 
-Save a copy of a page before a pick replaces what the page stands on, so the way back is still there.
+Save a copy of a page before a pick replaces what the page stands on, so the way back is still there. A way back that the
+plan names stands whole in the planning repository, never only in a scratchpad, which a cleanup can clear, and the plan
+says whether it was reviewed.
 
 For each question that moves off Louis's page, say which of its facts stay there. When a question falls away, search
-every page for the old question numbers, since the ones after it move up.
+every page for the old question numbers, since the ones after it move up. When a fact changes, carry it into any question
+that is already with him, and tell him what changed.
 
 ## Count again
 

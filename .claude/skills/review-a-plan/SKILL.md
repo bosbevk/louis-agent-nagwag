@@ -106,6 +106,9 @@ For each row, the plan either answers it or says why it doesn't apply.
 | Questions to Louis | For each, can it wait until something rests on it? |
 | A wait for another plan's step | Does that step reach `main` by itself, or only with its plan's whole merge? Has that plan found something new since this one was written? |
 | The alternatives | Did the plan say why not the obvious other way, with sources? Is a pick a stopgap for something an approved plan already chose? |
+| A way back | Is each way back the plan keeps whole, saved in the repository, and reviewed? |
+| A part before its time | Does a step or its test use a type or a part that only a later step, a later step's package or another repository brings? What stands in until then, and what does Louis read meanwhile? |
+| Conditions | On which conditions did an earlier review close a finding, and which step holds each? |
 | Reuse | Does the repo or a maintained package already hold a part it builds ([the framework's ADR 0030][f0030])? |
 | Too much | Does a part solve a problem no one has now? Google's reviewers watch for over-engineering ([the framework's ADR 0055][f0055]) |
 | Tests | Would each step's test actually fail if the step were broken? |

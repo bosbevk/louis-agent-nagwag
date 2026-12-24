@@ -44,6 +44,8 @@ Map an agreed goal to the parts responsible for delivering it.
    gone: fail, or make an empty one without a word. Name the package's own setting that decides what a power cut does to
    a save, and the test that goes red when a new version changes that setting's default. For every option handed to a
    package, say whether it is filled from settings, and whether a setting may switch it on.
+   For every name a program gives itself, say who else reads it: its secrets, its keys, its settings files, and the log's
+   filter.
    When a setting that decides how long something is kept changes, say what happens to what is already there. For every
    delete of more than one thing, give the order, and say what a power cut leaves after each step.
    For each folder, say who makes it, with which owner and rights, and who can already read the folder above it. Check its
