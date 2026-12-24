@@ -5,12 +5,13 @@ using LouisAgent.Core.Agent.EngineTools.Clock;
 using LouisAgent.Core.Agent.Tools;
 using LouisAgent.Core.Mcp;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Packs.Watch.Photos.Showing;
 
 namespace Nagwag.Bench.Cli.Approvals;
 
 /// <summary>
-/// The bench's rule for what waits for a person's yes: the Eye's three reads and the framework's clock run, and
-/// anything else is asked about, whatever the Eye says of it.
+/// The bench's rule for what waits for a person's yes: the Eye's three reads, the photo they asked for and the
+/// framework's clock run, and anything else is asked about, whatever the Eye says of it.
 /// </summary>
 /// <remarks>
 /// Strategy (Gang of Four), this program's own for the framework's <see cref="IApprovalPolicy"/>. The framework's
@@ -27,7 +28,10 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
 
     /// <summary>The tools that run without a yes, by the names the model calls them by.</summary>
     private readonly HashSet<string> _runs =
-        [nameof(ClockTools.GetToday), .. Reads.Select(tool => ServerToolName.Of(server, tool.Wire()))];
+    [
+        nameof(ClockTools.GetToday), nameof(PhotoTools.ShowPhoto),
+        .. Reads.Select(tool => ServerToolName.Of(server, tool.Wire()))
+    ];
 
     /// <summary>Runs a tool on the list, and asks about any other.</summary>
     public ToolApproval Decide(ToolEffect effect, string tool, TurnIdentity? identity) =>

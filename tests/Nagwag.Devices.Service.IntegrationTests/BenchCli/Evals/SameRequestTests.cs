@@ -8,6 +8,7 @@ using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Judging.Runs;
 
@@ -185,14 +186,14 @@ public class SameRequestTests
     /// stopped, and what the model was sent.
     /// </summary>
     private static async Task<(PretendEye Eye, KeptRequests Played)> PlayAsync(
-        Func<ScriptedModel, Func<AgentEngine, Task>, Task> runEngine, params EvalTurn[] turns)
+        Func<ScriptedModel, Func<AgentEngine, PretendViewer, Task>, Task> runEngine, params EvalTurn[] turns)
     {
         await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var model = Scripted();
         var conversation = new EvalConversation("the script", AimAngles.Home, turns);
 
-        await runEngine(model,
-            engine => new EvalPlayer(engine, eye, () => Task.CompletedTask).PlayAsync(conversation));
+        await runEngine(model, (engine, viewer) =>
+            new EvalPlayer(engine, eye, viewer, () => Task.CompletedTask).PlayAsync(conversation));
 
         return (eye, model.Requests);
     }

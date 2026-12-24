@@ -13,6 +13,7 @@ When working with these files, read the linked rules and use the `paths` header 
 | Markdown | [Docs](.claude/rules/docs.md) |
 | Source prompts, skills, and tool messages | [Prompts](.claude/rules/prompts.md) |
 | Host projects | [Hosts](.claude/rules/hosts.md) |
+| A picture shown to Louis | [Photos](.claude/rules/photos.md) |
 
 Use the pointers in [.agents/skills](.agents/skills) for project workflows and [.codex/agents](.codex/agents) for delegated roles. Check the source workflow's model, tooling, and isolation requirements before invoking a role. If Codex cannot meet a requirement, report that limitation.
 

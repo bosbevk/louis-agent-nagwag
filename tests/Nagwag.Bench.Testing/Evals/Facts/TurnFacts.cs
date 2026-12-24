@@ -6,6 +6,7 @@ using Nagwag.Bench.Testing.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Facts;
 using Nagwag.Bench.Testing.Messages.Holes.Pictures;
 using Nagwag.Bench.Testing.Messages.Holes.Tools;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Bench.Testing.Evals.Facts;
@@ -19,18 +20,22 @@ public static class TurnFacts
     /// <summary>The facts that are marked only on a turn that names them. All the others count by themselves.</summary>
     public static IReadOnlyList<FactName> Extras { get; } =
     [
-        FactName.PictureFirst, FactName.NoPicture, FactName.NoTool, FactName.ReadPresence, FactName.NothingSpoken
+        FactName.PictureFirst, FactName.NoPicture, FactName.NoTool, FactName.ReadPresence, FactName.NothingSpoken,
+        FactName.PhotoOnce
     ];
 
     /// <summary>What the model knows the tool by that asks the sensors.</summary>
     private static readonly string PresenceTool = EyeCall.Presence.Written().Name;
+
+    /// <summary>What the model knows the Eye's own picture tool by.</summary>
+    private static readonly string PictureTool = EyeCall.Picture.Written().Name;
 
     /// <summary>What the model knows the tools by that turn the head.</summary>
     private static readonly string[] TurnTools = [EyeCall.Pan(0).Written().Name, EyeCall.Tilt(0).Written().Name];
 
     /// <summary>
     /// Holds what happened in a turn against what should have, one mark a fact, met or not. Every turn is marked on its
-    /// calls, its orders and its end, and one that expects a call on being quiet until the yes.
+    /// calls, its orders, the photos that opened and its end, and one that expects a call on being quiet until the yes.
     /// </summary>
     public static IReadOnlyList<FactMark> Of(EvalTurn expected, PlayedTurn played)
     {
@@ -44,7 +49,9 @@ public static class TurnFacts
         if (expected.Facts.Contains(FactName.ReadPresence)) marks.Add(TellReadPresence(played));
         if (expected.Facts.Contains(FactName.NothingSpoken)) marks.Add(TellNothingSpoken(played));
 
-        marks.Add(TellNoError(played));
+        if (expected.Facts.Contains(FactName.PhotoOnce)) marks.Add(TellPhotoOnce(played));
+
+        marks.AddRange([TellPhotosOpened(expected, played), TellNoError(played)]);
         return marks;
     }
 
@@ -138,6 +145,32 @@ public static class TurnFacts
         return Tell(FactName.NothingSpoken, played, played.Spoken.Count == 0,
             MessageText.Format(EvalText.WordsSpoken, words));
     }
+
+    /// <summary>
+    /// The model called the tool that shows a photo once, whatever came of it, and never the Eye's own picture tool,
+    /// whose picture the person doesn't get to see.
+    /// </summary>
+    private static FactMark TellPhotoOnce(PlayedTurn played)
+    {
+        var used = new PhotoCallsHoles(CountPhotoCalls(played), played.Called.Count(call => call.Tool == PictureTool));
+        return Tell(FactName.PhotoOnce, played, used is { Shown: 1, Taken: 0 },
+            MessageText.Format(EvalText.PhotoCalls, used));
+    }
+
+    /// <summary>
+    /// As many photos opened on the person's screen as should have, which is none in most turns. Where they asked for
+    /// none, the model didn't try to show one either.
+    /// </summary>
+    private static FactMark TellPhotosOpened(EvalTurn expected, PlayedTurn played)
+    {
+        var photos = new PhotosOpenedHoles(expected.Photos, played.Photos, CountPhotoCalls(played));
+        return Tell(FactName.PhotosOpened, played,
+            photos.Opened == photos.Wanted && (photos.Shown == 0 || expected.AsksForAPhoto()),
+            MessageText.Format(EvalText.PhotosOpened, photos));
+    }
+
+    /// <summary>How often the model called the tool that shows a photo, whatever came of it.</summary>
+    private static int CountPhotoCalls(PlayedTurn played) => played.Called.Count(call => call.Tool == PhotoCall.Tool);
 
     /// <summary>Nothing broke the turn off, and the model ended it with words.</summary>
     private static FactMark TellNoError(PlayedTurn played)

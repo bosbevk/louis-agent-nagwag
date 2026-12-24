@@ -171,6 +171,30 @@ public class BenchStartTests
     }
 
     /// <summary>
+    /// A photo an earlier chat left behind is cleaned up at every start, even one that stops for a missing key. One
+    /// that another chat still holds open stays.
+    /// </summary>
+    [Test]
+    public async Task WithNoKey_TheProgram_StillClearsThePhotosLeftBehind()
+    {
+        const string left = "photo-20261223T201500Z-0123456789abcdef.jpg";
+        const string held = "photo-20261223T201500Z-00000000000000aa.jpg";
+        var photos = Directory.CreateDirectory(Path.Combine(_folder, "data", "Nagwag", "bench-photos")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(photos, left), "left behind");
+        await File.WriteAllTextAsync(Path.Combine(photos, held), "still looked at");
+
+        string written;
+        await using (new FileStream(Path.Combine(photos, held), FileMode.Open, FileAccess.Read, FileShare.Read))
+            written = await RunToItsStopAsync(Bench());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain($"dotnet user-secrets set \"{KeySetting}\""));
+            Assert.That(Directory.GetFiles(photos).Select(Path.GetFileName), Is.EqualTo(new[] { held }));
+        });
+    }
+
+    /// <summary>
     /// With nothing at the Eye's address the program says so, and how to start an Eye or reach one. A program that
     /// didn't ask for the Eye's tools by name would open a chat without them instead, and end well once its input
     /// closed.
@@ -385,8 +409,8 @@ public class BenchStartTests
 
     /// <summary>
     /// The program started from its own folder with nothing at the Eye's address, nothing at the model's and no key,
-    /// outside Development so it reads nobody's secrets, and with none of the settings this machine may hold for a
-    /// real run.
+    /// outside Development so it reads nobody's secrets, away from the person's own photos, and with none of the
+    /// settings this machine may hold for a real run.
     /// </summary>
     private ProcessStartInfo Bench()
     {
@@ -408,6 +432,8 @@ public class BenchStartTests
 
         var nowhere = $"http://127.0.0.1:{FreePort()}/mcp";
         start.Environment["DOTNET_ENVIRONMENT"] = "Production";
+        // The photos go to the test's own folder too, never to the person's.
+        start.Environment["LOCALAPPDATA"] = Path.Combine(_folder, "data");
         start.Environment["Agent__LogDirectory"] = Path.Combine(_folder, "logs");
         // The exchange rates' address and the model's are the closed one too, so the program asks nothing of the
         // network, not even when a line gets through that shouldn't.

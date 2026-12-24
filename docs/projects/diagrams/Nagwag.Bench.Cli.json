@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Bench.Cli at a glance",
-  "caption": "You ask or order in plain words, and a small agent carries it to the Eye. A read runs at once. A turn or a sentence waits for your yes. It can't switch a light.",
+  "caption": "You ask or order in plain words, and a small agent carries it to the Eye. A read runs at once, and a photo you ask for opens on your screen. A turn or a sentence waits for your yes. It can't switch a light.",
   "cards": {
     "rows": [
       {
@@ -21,7 +21,7 @@
             "id": "composition",
             "icon": "stack",
             "title": "BenchComposition",
-            "text": "The agent's parts, put together once: Claude, a chat, the Eye's tools and who it is."
+            "text": "The agent's parts, put together once: Claude, a chat, the Eye's tools, the photo tool and who it is."
           },
           {
             "id": "identity",
@@ -43,7 +43,7 @@
             "id": "asks",
             "icon": "checks",
             "title": "AskBeforeActing",
-            "text": "What waits for your yes: everything but the three reads and the clock."
+            "text": "What waits for your yes: everything but the three reads, the photo and the clock."
           },
           {
             "id": "opening",
@@ -56,6 +56,22 @@
             "icon": "message",
             "title": "TypedLines",
             "text": "Each line you type passes here first. The chat ends once another Eye answers."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "photos",
+            "icon": "folder",
+            "title": "PhotoFolder",
+            "text": "Where a photo is kept on this PC, closed to others, and cleared at the chat's end or the next start."
+          },
+          {
+            "id": "viewer",
+            "icon": "browser",
+            "title": "WindowsPhotoViewer",
+            "text": "Opens a photo with the program Windows shows your pictures in. Windows only."
           }
         ]
       }

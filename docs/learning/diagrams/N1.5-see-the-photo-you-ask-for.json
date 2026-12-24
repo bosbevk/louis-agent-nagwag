@@ -1,0 +1,57 @@
+{
+  "kind": "cards",
+  "title": "N1.5 at a glance",
+  "caption": "You ask for a photo and it opens on your screen. The AI only reads when it was taken and which way the camera faced. The real model met every fact in 250 plays. What stays on the PC after a chat is still to be checked by hand.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "browser",
+            "title": "ShowPhoto",
+            "look": "highlight",
+            "text": "One tool that takes a photo, fetches that same one and opens it on your screen."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "words",
+            "icon": "message",
+            "title": "The AI gets words",
+            "text": "The time and the angles. Never the picture, a link to it or a full path."
+          },
+          {
+            "id": "folder",
+            "icon": "folder",
+            "title": "A private folder",
+            "text": "Closed to other people on the computer, and emptied when the chat ends."
+          },
+          {
+            "id": "evals",
+            "icon": "checks",
+            "title": "Every photo counted",
+            "text": "In the evals, a photo that opens when nobody asked for one is a miss."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "later",
+            "icon": "clock",
+            "title": "Still to come",
+            "text": "Your own check on Windows: what a chat leaves on the PC once it has ended."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "words" },
+      { "from": "top", "to": "folder" },
+      { "from": "top", "to": "evals" }
+    ]
+  }
+}

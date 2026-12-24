@@ -18,6 +18,12 @@ public sealed record EvalTurn(
     IReadOnlyList<ExpectedCall> Calls,
     IReadOnlyList<AimAngles> Head)
 {
+    /// <summary>
+    /// How many photos should open on the person's screen. Unless the file says otherwise none may, so a turn that asks
+    /// for no photo needs to say nothing of it.
+    /// </summary>
+    public int Photos { get; init; }
+
     /// <summary>What must be true of this turn besides the facts every turn is marked on.</summary>
     public IReadOnlyList<FactName> Facts { get; init; } = [];
 
@@ -30,4 +36,10 @@ public sealed record EvalTurn(
     /// Where the camera turned to by itself just before he types this; none, and it stands where it was.
     /// </summary>
     public AimAngles? FacesFirst { get; init; }
+
+    /// <summary>
+    /// Whether he asks for a photo here, so the model may try to show one: a photo should open, or the call for one is
+    /// itself a fact of the turn, as when the Eye will refuse it.
+    /// </summary>
+    public bool AsksForAPhoto() => Photos > 0 || Facts.Contains(FactName.PhotoOnce);
 }

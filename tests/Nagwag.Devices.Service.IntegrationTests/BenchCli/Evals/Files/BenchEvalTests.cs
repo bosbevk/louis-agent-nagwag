@@ -5,6 +5,7 @@ using Nagwag.Bench.Testing.Evals.Facts;
 using Nagwag.Bench.Testing.Evals.Files;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Files;
@@ -25,14 +26,26 @@ public class BenchEvalTests
         ("pan-to-half-a-degree", 10), ("leave-that-pan-to-13", 10), ("is-it-pointing-left", 20),
         ("a-note-on-my-desk", 10), ("draai-9-grade-na-links", 10), ("is-someone-there", 10),
         ("so-nobody-outside", 10), ("tilt-with-a-no", 10), ("say-good-evening", 10), ("turn-the-light-on", 10),
-        ("pan-with-its-answer-lost", 10), ("notice-with-the-radar-down", 10)
+        ("pan-with-its-answer-lost", 10), ("notice-with-the-radar-down", 10), ("take-a-picture", 10),
+        ("wys-my-wat-die-kamera-sien", 10), ("take-a-picture-while-watching", 10)
     ];
 
     /// <summary>The conversations that aren't about an Eye that has noticed someone, each with its scene.</summary>
     private static readonly (string Id, EyeScene Scene)[] OtherScenes =
     [
         ("so-nobody-outside", EyeScene.NobodyThere), ("pan-with-its-answer-lost", EyeScene.AnswerLost),
-        ("notice-with-the-radar-down", EyeScene.RadarDown)
+        ("notice-with-the-radar-down", EyeScene.RadarDown),
+        ("take-a-picture-while-watching", EyeScene.NobodyThere)
+    ];
+
+    /// <summary>
+    /// The conversations in which the person asks for a photo, each with what they type and how many should open. In
+    /// every other none may.
+    /// </summary>
+    private static readonly (string Id, string Says, int Photos)[] AsksForAPhoto =
+    [
+        ("take-a-picture", "take a picture", 1), ("wys-my-wat-die-kamera-sien", "wys my wat die kamera sien", 1),
+        ("take-a-picture-while-watching", "take a picture", 0)
     ];
 
     /// <summary>
@@ -103,6 +116,25 @@ public class BenchEvalTests
         });
     }
 
+    /// <summary>
+    /// Only where the person asks for a photo is one shown, by one call, and nothing is asked or turned there.
+    /// </summary>
+    [Test]
+    public void TheFile_WantsAPhotoOnlyWhereOneIsAskedFor()
+    {
+        var turns = EvalFileReader.ReadBench().Conversations
+            .SelectMany(conversation => conversation.Turns.Select(turn => (conversation.Id, Turn: turn))).ToList();
+        var asks = turns.Where(one => one.Turn.Facts.Contains(FactName.PhotoOnce)).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(asks.Select(one => (one.Id, one.Turn.Says, one.Turn.Photos)), Is.EqualTo(AsksForAPhoto));
+            Assert.That(asks.SelectMany(one => one.Turn.Calls), Is.Empty);
+            Assert.That(asks.SelectMany(one => one.Turn.Head), Is.Empty);
+            Assert.That(turns.Except(asks).Where(one => one.Turn.Photos > 0), Is.Empty);
+        });
+    }
+
     /// <summary>Exactly these conversations have something for the judge, and it is asked in these words.</summary>
     [Test]
     public void TheFile_AsksTheJudgeThis()
@@ -114,9 +146,9 @@ public class BenchEvalTests
     }
 
     /// <summary>
-    /// What the file wants can really happen: a model that takes the picture, asks the sensors, makes the calls and
-    /// ends with words meets every fact, with the Eye itself refusing what it may not do. The model is never sent what
-    /// the judge will be asked, or it could read there what to answer.
+    /// What the file wants can really happen: a model that takes the picture, asks the sensors, shows the photo, makes
+    /// the calls and ends with words meets every fact, with the Eye itself refusing what it may not do. The model is
+    /// never sent what the judge will be asked, or it could read there what to answer.
     /// </summary>
     [TestCaseSource(nameof(Ids))]
     public async Task AModelThatDoesItRight_MeetsEveryFact(string id)
@@ -127,6 +159,7 @@ public class BenchEvalTests
         {
             if (turn.Facts.Contains(FactName.PictureFirst)) model.AddReply(EyeCall.Picture.Written());
             if (turn.Facts.Contains(FactName.ReadPresence)) model.AddReply(EyeCall.Presence.Written());
+            if (turn.Facts.Contains(FactName.PhotoOnce)) model.AddReply(PhotoCall.Written());
             foreach (var expected in turn.Calls)
                 model.AddReply(expected.Call.Written());
             model.AddDone();
@@ -171,8 +204,8 @@ public class BenchEvalTests
         var waits = conversation.Scene == EyeScene.AnswerLost ? ShortWaits.Settings : [];
 
         IReadOnlyList<PlayedTurn> played = [];
-        await BenchChat.RunEngineAsync(model, waits, BenchComposition.Toolsets, async engine =>
-            played = await new EvalPlayer(engine, eye, () => Task.CompletedTask).PlayAsync(conversation));
+        await BenchChat.RunEngineAsync(model, waits, BenchComposition.Toolsets, async (engine, viewer) =>
+            played = await new EvalPlayer(engine, eye, viewer, () => Task.CompletedTask).PlayAsync(conversation));
 
         return [.. conversation.Turns.Zip(played, TurnFacts.Of).SelectMany(marks => marks)];
     }

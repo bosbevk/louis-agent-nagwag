@@ -1,0 +1,24 @@
+{
+  "kind": "sequence",
+  "title": "One photo, and who gets what",
+  "caption": "The picture goes from the Eye to your screen. The AI asks for it and gets words. When the screen can't show a photo, the Eye is asked for nothing.",
+  "sequence": {
+    "participants": [
+      { "id": "A", "icon": "message", "tone": "red", "label": "The AI" },
+      { "id": "T", "icon": "code", "tone": "green", "label": "ShowPhoto" },
+      { "id": "E", "icon": "server", "tone": "green", "label": "The Eye" },
+      { "id": "S", "icon": "browser", "tone": "blue", "label": "Your screen" }
+    ],
+    "steps": [
+      { "step": "message", "from": "A", "to": "T", "text": "show a photo" },
+      { "step": "message", "from": "T", "to": "S", "text": "can you show one?" },
+      { "step": "reply", "from": "S", "to": "T", "text": "yes" },
+      { "step": "message", "from": "T", "to": "E", "text": "take a picture" },
+      { "step": "reply", "from": "E", "to": "T", "text": "a link, the time and the angles" },
+      { "step": "message", "from": "T", "to": "E", "text": "read that same picture" },
+      { "step": "reply", "from": "E", "to": "T", "text": "the picture" },
+      { "step": "message", "from": "T", "to": "S", "text": "the picture, kept and opened" },
+      { "step": "reply", "from": "T", "to": "A", "text": "words: the time and the angles" }
+    ]
+  }
+}

@@ -89,7 +89,7 @@ public class TranscriptsTests
     /// <summary>A turn in which he typed this, the agent said these pieces and made these calls.</summary>
     private static MarkedTurn Turn(string says, IReadOnlyList<string> said, params IReadOnlyList<MadeCall> calls)
     {
-        var played = new PlayedTurn([], [], 0, calls, [], said, null);
+        var played = new PlayedTurn([], [], 0, 0, calls, [], said, null);
         return new MarkedTurn(says, played, []);
     }
 }
