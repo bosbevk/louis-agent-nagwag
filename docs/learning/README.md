@@ -6,7 +6,7 @@ parent part with no code of its own has no file of its own: its row links its ch
 
 | Part | Write-up | Skills |
 |---|---|---|
-| NCL9 | [The motors' tests wait on the loop](NCL9-the-motors-tests-wait-on-the-loop.md): the drivers' tests down from 7 m 48 s to 30 s by waiting for the loop's own signs, a race that came with the speed and how widening its gap proved it, and the driver doing nothing differently | 18 |
+| NCL9 | [The motors' tests wait on the loop](NCL9-the-motors-tests-wait-on-the-loop.md): the drivers' tests down from 7 m 48 s to 30 s by waiting for the loop's own signs, a race that came with the speed, then a red check on GitHub that 12,000 green repeats had not foreseen, the clock moved only at rest, and the motors told nothing differently | 18 |
 | N7.6 | [The bench runner](N7.6-the-bench-runner.md), not finished until its run on the Pi: a real part run against its pretend twin's contract, a gate built shut, a case that ends in a verdict with deadlines, readings that are written or seen to be missing, and nothing run on a real part yet | 14, 15, 17, 18 |
 | N7.7.1 | [The motors' driver on pretend motors](N7.7.1-the-motors-driver-on-fakes.md): the head's two motors turned by one loop that lets go of a stalled, warm or lost motor, a dead man's switch a start must prove, health that names first what only a new start ends, and no real motor turned yet | 14, 15, 17, 18 |
 | NFX6 | [A bench run's logs can be committed](NFX6-bench-logs-can-be-committed.md): git left out every log, a run's own too, while the check on the laptop stayed green, so two exceptions let them in, and a test and a person check each run before it reaches a public repository | 15, 18 |

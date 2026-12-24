@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "NCL9 at a glance",
-  "caption": "The motors' tests stop resting for set times and wait for the loop to say it is done. The driver does nothing differently.",
+  "caption": "The motors' tests stop resting for set times and wait for the driver to say it is done. The motors are told the same things as before.",
   "cards": {
     "rows": [
       {
@@ -30,6 +30,12 @@
             "text": "Each call listens for the end of its own turn."
           },
           {
+            "id": "rest",
+            "icon": "clock",
+            "title": "Move at rest",
+            "text": "The clock moves only once the loop and the reader wait."
+          },
+          {
             "id": "proof",
             "icon": "search",
             "title": "Prove the race",
@@ -41,6 +47,7 @@
     "links": [
       { "from": "top", "to": "sign" },
       { "from": "top", "to": "own" },
+      { "from": "top", "to": "rest" },
       { "from": "top", "to": "proof" }
     ]
   }

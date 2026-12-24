@@ -1,18 +1,19 @@
 # NCL9, the motors' tests wait on the loop
 
-> **Explanation.** Why the motor driver's tests were slow, the race that came with making them fast, and what it
-> teaches about waiting. **Elsewhere:** how the tests move the clock is in
+> **Explanation.** Why the motor driver's tests were slow, the races that came with making them fast, and what they
+> teach about waiting. **Elsewhere:** how the tests move the clock is in
 > [Nagwag.Devices.Drivers](../projects/Nagwag.Devices.Drivers.md).
 
-![NCL9 at a glance: the motors' tests wait for a sign from the loop instead of for a set time, each call listens for its own sign, and a race is proved by widening its gap before counting repeats](diagrams/NCL9-the-motors-tests-wait-on-the-loop.svg)
+![NCL9 at a glance: the motors' tests wait for a sign from the loop instead of for a set time, each call listens for its own sign, the clock moves only when the driver is at rest, and a race is proved by widening its gap](diagrams/NCL9-the-motors-tests-wait-on-the-loop.svg)
 
 The head's driver does its work in a loop, and one round of that loop is a **pass**. Its tests run on a fake clock that
 moves only when the test moves it. A **test rig**, the code that sets up the pretend hardware for them, steps that
 clock one pass at a time. So the tests should take almost no real time. On your laptop the whole drivers' project took
-7 minutes and 48 seconds. It now takes 30 seconds.
+7 minutes and 48 seconds. It now takes 30 seconds. Then GitHub's check ran the fast tests and went red, which is the
+best part of this story and comes further down.
 
-The driver does nothing differently. It gained three read-only members, and only the tests look at them. This cleanup
-works on skill 18, testing and shipping, of the [goal](../GOAL.md).
+What the driver does to the motors, and when, is as it was. It has six members that only the tests read, four of them
+new here. This cleanup works on skill 18, testing and shipping, of the [goal](../GOAL.md).
 
 ## Where the time went
 
@@ -21,8 +22,8 @@ millisecond or a few, look again. Windows doesn't keep that promise. Its timer i
 [a delay that short lasts about 15 ms](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.delay).
 
 That was paid once or twice in every pass. A start whose temperature probe never answers takes 140 passes before it
-gives up. The 33 tests about what the head notes while it holds still took a minute and a half. They now take about a
-third of a second.
+gives up. The 33 tests about what the head notes while it holds still took a minute and a half. On the first fast rig
+they took about a third of a second.
 
 ## Wait for a sign, not for time
 
@@ -83,6 +84,8 @@ Then count. With the delay gone, the fixed rig ran green 12,000 times. If the bu
 much luck would be about one chance in 10,000. So the confidence is over 99.9%. The rate itself rests on few failures,
 so read it as rough.
 
+Hold on to what that number is about. It's about this one race, on this one computer. It says nothing about any other.
+
 ## Did any test lose its teeth?
 
 A faster test that no longer catches anything is worse than a slow one. A **planted mistake** is a bug you put in on
@@ -91,6 +94,38 @@ both.
 
 The list that said which test should catch which was wrong in two rows. Other tests caught those two mistakes, and the
 list was corrected. Two more mistakes were planted to check what those two rows were after.
+
+## Then GitHub's check went red
+
+The rig had been through 12,000 green repeats. Both code reviews passed the code, and every run on your laptop was green.
+Then GitHub ran them and 2 of 1,163 went red. A second computer, with Windows, failed one more in one of three runs.
+The driver was right every time. All the faults were in the test rig.
+
+**A read that was still on its way back.** A test holds a temperature probe's read, then lets it go. Letting go isn't
+the same as being back, because the read's thread still has to wake. A machine with fewer processors can be slow to
+wake it. The rig ran on, the driver skipped a round because one read was still out, and the rig counted that round.
+
+**A clock that moved during a pass.** A test moved the clock itself, and the pass that this began was still under way.
+The rig then asked for one more pass and took the old one's end for the new one's. So it moved the clock before anyone
+had looked. A delay planted there gives the message that fits the Windows failure. That computer's own message is still
+to come, so take this cause as likely and not yet shown.
+
+**A tick that gets lost.** A **tick** is a timer saying that its period is over. The fake clock drops one if you move it
+while it is still giving that one. Nobody has seen this go wrong. It was found by reading the code.
+
+The first two had been there all along, under the 15 ms rests. Making the rig fast uncovered them.
+
+The mend is one rule. The clock has one door, so moves come one after another. And the rig moves it only when the loop
+and the temperature reader both wait for their next tick. That is what **at rest** means here. A read that a test holds
+on purpose is the one thing it doesn't wait for. To say they're at rest, the loop and the reader keep hold of the wait
+they were already making.
+
+Each of the three faults was planted. The old rig went red 10 times out of 10, and the mended one stayed green 10 times
+out of 10. Five mistakes planted in the new code, and a note written in local time, each turned a test red.
+
+Here's the lesson, the way you'd tell it to a friend. A rig that had passed 12,000 repeats was still wrong, because the
+machine that broke it was slower in one spot. Repeating a test is waiting for luck. Planting a delay in that spot showed
+in seconds what luck hadn't.
 
 ## Why this matters when an agent writes the code
 
@@ -107,12 +142,14 @@ All on your laptop, unless it says otherwise.
 
 | What | Before | After |
 |---|---|---|
-| The drivers' tests | 7 m 48 s, 1,160 tests | 30 s, 1,163 tests |
-| `HeadHoldNotesTests`, 33 tests | 1 m 30 s | about 0.35 s |
-| The drivers' tests on GitHub's Linux | 53 s | not measured yet |
+| The drivers' tests | 7 m 48 s, 1,160 tests | 30 s, 1,166 tests |
+| `HeadHoldNotesTests`, 33 tests, on the first fast rig | 1 m 30 s | about 0.35 s |
 
-Before the last two tests were added, at 1,161, three whole runs of the drivers' tests in a row were green. One more ran
-with 23 of the processor's 24 threads kept busy, and was green in 1 minute 11 seconds.
+On GitHub's Linux the drivers' tests took 53 s before this cleanup, and 22 s on the run that went red.
+
+On the mended rig they ran whole 27 times with no red. Some runs had nothing else going on, some had 23 processors kept
+busy, and some had only 2 processors, or 1. Runs with many processors had missed what a slower spot showed, so the few
+were worth having.
 
 No eval measured this part, since no model takes part in it. Nothing ran on a device either.
 
@@ -122,9 +159,15 @@ Read `FinishTurnAsync` in `HeadRig` with the race picture beside you. See how it
 look that finds it, and what it waits for after each pass. Then read
 `ATurnWhoseCallerHearsLate_LetsNoPassGoBy_ThoughTheNextIsInHand`, and see how it makes the first caller slow.
 
+Then read `MoveTheClock` and `ComesToRestAsync`, the one door and the wait in front of it. Ask of each what happens if a
+test moves the clock some other way.
+
 ## For the framework
 
-Nothing to move. The new waits are a few private lines in the head's own rig.
+Nothing has been moved. One small helper could serve any product built on the framework. `CountingCaller`, a private
+class in `tests/Nagwag.Devices.Drivers.Tests/Motors/Loop/HeadLoopTests.cs`, counts work sent back to a caller's thread.
+A test of any waiting helper could use it. The rule about moving a clock only at rest travels too, but its code is tied
+to the head.
 
 ## What to read
 
