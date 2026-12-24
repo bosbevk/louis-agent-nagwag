@@ -13,9 +13,9 @@ while somebody walked. It went high 11 times in 49 seconds, and each high was ov
 Nagwag's driver, the code that reads the wire, looked at it every half second. It had been built on highs of three to
 five seconds, which you had read by eye. A comment in the code even said that no high could fall between two looks.
 
-A shorter high can. One of 0.4 seconds, looked for every 0.5, is missed about one time in five. No run recorded Nagwag
-missing one, because its log writes down only what it noticed. The run showed that it could happen, and a watcher that
-misses a short movement gives no sign that it did.
+A shorter high can. One of 0.4 seconds, looked for every 0.5, is missed about one time in five. That run didn't record
+Nagwag missing one, because its log writes down only what it noticed. The run showed that it could happen, and a watcher
+that misses a short movement gives no sign that it did.
 
 ## Looking more often wasn't enough
 
@@ -32,11 +32,11 @@ look is missed.
 There were two other ways. A screw on the sensor sets how long a high lasts. But nothing in our code can see that screw,
 and a knock or a new sensor would undo it. The Pi can also tell a program the moment a wire changes. That catches even
 shorter highs, but it takes more code, and the regular looks would have to stay beside it. It is the next step only if a
-finer timing finds highs shorter than a tenth of a second.
+finer timing finds highs shorter than a tenth of a second. The two timings so far found none under 0.65 seconds.
 
 The hold has a small price. A visit may end up to 2 seconds later than before, though never sooner. Two movements close
-together can also run into one. On the bench the wire was low for at least 2.3 seconds between two highs, and the hold
-fills all but about 0.3 of those. So someone who walks steadily can look like one long movement to a caller that asks
+together can also run into one. On the bench the wire was low for at least 2.18 seconds between two highs. The hold can
+fill all but 0.2 to 0.3 of those. So someone who walks steadily can look like one long movement to a caller that asks
 once a second. And when an alert is cleared while a sighting is still held, the same movement can open a second event.
 That is settled later, in N2.6.
 
@@ -44,8 +44,8 @@ That is settled later, in N2.6.
 
 The driver also judges whether the sensor can be trusted. A wire that is still high more than 10 seconds after its last
 real low is called stuck, since a cut wire reads high too. Imagine that rule going by the held answer. Between two highs
-of someone who keeps moving, that answer says "nobody" for only about 0.3 seconds. A sensor that works would soon look
-stuck, and the Eye would stop trusting it.
+of someone who keeps moving, that answer can say "nobody" for only 0.2 to 0.3 seconds. A sensor that works would soon
+look stuck, and the Eye would stop trusting it.
 
 So `HeatSensorWatch` keeps the two apart. The answer is held. The stuck rule and the lockout after three faults go by
 the wire itself. So does the time a stuck wire must stay low before it is trusted again. A wire that can't be read makes
@@ -61,7 +61,7 @@ seconds and was found. At ten looks a second nearly every touch is seen. The tim
 Eye would hear "someone" all night from a wire it called healthy.
 
 So a low now counts for the stuck rule only once it has lasted a full second. A working sensor's lows on the bench were
-2.3 seconds or longer, so they still count, and a brief touch doesn't. The second is short on purpose. Calling a good
+2.18 seconds or longer, so they still count, and a brief touch doesn't. The second is short on purpose. Calling a good
 sensor stuck costs more than missing a loose wire, because the Eye then notices less.
 
 One case stays open. A faulty wire may keep low for a second or more between its highs. It then looks just like a
@@ -106,13 +106,28 @@ one reading.
 Before the review, mistakes were put back on purpose, to see whether the tests notice. With the old pace alone, both of
 those service tests failed. With the hold alone taken out, the same two failed. So neither half of the fix is
 enough by itself, and no later change can drop one of them unseen. With the health judged by the held answer, the tests
-that keep the two apart failed too.
+that keep the two apart failed too. After the review came 18 more rounds, for the loose wire, the failed read and the
+limit on the log. Each one turned red the test that was meant to catch it.
 
-**What isn't known yet.** None of this has run on the Pi. Nobody has measured what ten looks a second cost its
-processor. A high shorter than 0.1 seconds can still be missed. Nobody has timed the highs and lows finely either, since
-the bench script itself looked only about every 0.45 seconds. The lows are those of one sensor, so another one must be
-timed before it is fitted. So the numbers in `PresenceLimits.Provisional` stay provisional, as their name says, until
-the bench times the sensor.
+Later that day the sensor itself was timed twice, by a script on the Pi and not by our driver.
+[That run](../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md) read the wire more than 90 times a second,
+never more than 16 milliseconds apart. For five minutes one person walked in and out of the room three times. Then, in
+a recording of four minutes, one person kept moving in the room for about 18 seconds. The wire went high 23 times in all,
+for 0.66 to 2.23 seconds, and sixteen of those highs were about 0.66. Between two highs it stayed low for at least 2.18
+seconds. Those 18 seconds of movement gave six short highs, never one long one.
+
+So no high was as short as the 0.4 seconds of the first run, whose script looked only about every 0.45. The old driver,
+looking every half second, would have read each one, though with little to spare. But the wire could be low again before
+the service asked. What the faster look and the hold add is room, for a shorter high, a late look or a missed one.
+
+That loss was seen on the real sensor too, in the second recording, with Nagwag's build from before this fix. It was
+asked once a second who is there, and two of the wire's eleven highs never reached whoever asked.
+
+**What isn't known yet.** Ten looks a second has still not run on the Pi in our driver, and nor has the rest of this fix.
+Nobody has measured what that pace costs the Pi's processor. A high shorter than 0.1 seconds can still be missed. The
+times are those of one sensor on one day, and nobody wrote down how its screws were set. So another sensor must be timed
+before it is fitted. The numbers in `PresenceLimits.Provisional` stay provisional, as their name says, until the driver
+itself has run with them on the Pi.
 
 ## What didn't work
 

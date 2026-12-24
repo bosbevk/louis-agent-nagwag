@@ -567,9 +567,17 @@ times are the clock's monotonic timestamps, which a change to the wall clock can
 no low of 1 s, clears after 30 s, latches on the third fault in 24 hours, and counts the sensor as heard for 2 s after
 its last good read, the same age the radar's frames get. A high longer than 0.1 s meets a read, and **a shorter one can
 still fall between two and be missed**. The hold must be longer than two of the service's sample periods, and it is four
-of the default ones. The service refuses a longer `PresenceSamplePeriod` as it starts. Those numbers stand until the
-bench times the PIR's highs, which nobody has timed finely: one day they were read by eye at 3 to 5 s, and on another a
-script that looked about every 0.45 s gave the 0.4 to 1.9 s above.
+of the default ones. The service refuses a longer `PresenceSamplePeriod` as it starts.
+
+The PIR's own times have been measured by a script, not by this driver. In
+[a run of 24 December 2026](../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md) it read the line more than
+90 times a second, in two recordings of five and four minutes. The line was high 23 times, for 0.66 to 2.23 s, and
+sixteen of those highs were about 0.66 s. Between two highs it was low for at least 2.18 s, well over the lasting low.
+One person who kept moving for about 18 s gave six short highs, never one long one.
+
+The two earlier figures were coarser: 3 to 5 s, read by eye, and the 0.4 to 1.9 s above, from a script that looked about
+every 0.45 s. How the sensor's screws were set isn't recorded for any of these. Reading the lines every 0.1 s has not
+run on the Pi in this driver, so its numbers stay provisional until it has.
 
 The watch is pure logic: it reads no line itself and starts no loop, so it is tested on a fake clock alone.
 
@@ -2613,9 +2621,10 @@ the service's that writes them on the device's log, `PresenceLog` and `CameraLog
 [the device service's page](Nagwag.Devices.Service.md).
 
 [The bench's index](../../hardware/eye/bench/README.md) holds one run of both drivers on the board, by hand, which timed
-nothing finely and left many of its cases open, so their numbers are provisional. The presence sensor's stand until the
-bench times the PIR and measures the radar, the radar's no-one duration among them, which stays the maker's default until
-it is read back from the radar. What reading both lines every 0.1 s costs the board's processor isn't measured either.
+nothing finely and left many of its cases open, so their numbers are provisional. A script has timed the PIR's line
+since, as section 18 says. The presence sensor's numbers stand until this driver has run with them on the Pi and the
+bench measures the radar. The radar's no-one duration is among them, and stays the maker's default until it is read back
+from the radar. What reading both lines every 0.1 s costs the board's processor isn't measured either.
 Every number in the camera adapter's limits and settings, and its driver's hold-off, stands until the bench measures the
 Camera Module 3.
 
