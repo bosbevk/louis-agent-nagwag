@@ -92,8 +92,9 @@ it stands one row about the Eye's camera. On the plain pretend Eye it reads:
   Camera   ok   pretend
 ```
 
-First comes the health the Eye reports for its camera, then whether that camera is `real` or `pretend`. When the program
-couldn't read that, or the Eye can't see its camera now, there is no row.
+First comes the health the Eye reports for its camera, then whether that camera is `real` or `pretend`. A camera that
+isn't fitted, or that nobody watches, is never called real: its row ends after its health. When the program couldn't read
+that, or the Eye can't see its camera now, there is no row.
 
 The line just above `You:` is about the whole Eye. On the plain pretend Eye it should read:
 
@@ -435,6 +436,7 @@ Each stop at the start ends the program, before any model is asked.
 |---|---|---|
 | `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
 | `What stands in that file isn't shown here` | A settings file, such as your `secrets.json`, can't be read any more, often after a change by hand. The stop names it | Mend or delete that file, before you run `dotnet user-secrets` again. If you deleted `secrets.json`, set the key and the hash again |
+| `A setting holds something it doesn't take` | A setting under `Agent`, `Llm` or `Limits` holds a value that doesn't fit, perhaps a key kept under the wrong name. The stop names the setting where it can, never the value | Take it away where you set it. In your user secrets, from `src/Nagwag.Bench.Cli`: `dotnet user-secrets remove "<the setting>"` |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
 | `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |

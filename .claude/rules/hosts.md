@@ -62,9 +62,12 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
   Each failure names the program, the profile, or the file for a key beside the profiles, and the key.
 - **A local run's secrets are the developer's user secrets**, never in a file of the repository. The store's id is
   settled in the part that builds the first program.
-- **No program ever prints .NET's own error for a settings file it can't read**, since that error can quote the rest of
-  the file, every key in it. It stops with words of its own that name the file and say how to mend it, as `BenchHost`
-  and its `DamagedSettingsException`, in `src/Nagwag.Bench.Cli/Starting/`, do.
+- **A program that holds a key never prints another's error for settings it can't read**, since that error can quote the
+  rest of the file, or the value itself, a key among them. This holds from the step that gives a program its first key
+  or its user secrets store, and that step brings the guard with its test. The program stops with words of its own that
+  name the file or the setting and say how to mend it, never what stands there, as `BenchHost` and its
+  `DamagedSettingsException`, in `src/Nagwag.Bench.Cli/Starting/`, do. `Nagwag.Devices.Service` holds no key and has no
+  store, so it has no guard yet.
 - **No device's key is ever in a file of the repository** ([decision record 0008][n0008]).
 
 [messages]: https://github.com/bosbevk/louis-agent/blob/main/src/engine/LouisAgent.Core/CLAUDE.md#messages-and-logging

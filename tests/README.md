@@ -535,12 +535,12 @@ Its `BenchCli/` tests are the bench's command line against a pretend Eye, and no
 you've answered, and `BenchYesTests` how far a yes reaches. It reaches one call and no other, and a call the program's
 rule refuses by the time it would run doesn't run, whatever you answered. `BenchStartTests` starts the built program as
 a process of its own, and holds what it says with something missing or nothing missing. In `Starting/`,
-`DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on user secrets damaged by hand, and holds that
-neither prints a key. In `Opening/`, `EyeHealthReaderTests` asks an Eye how it is. In `Typing/`, `TypedAnswerTests` types
-the answer at the framework's own question. `TypedCommandTests` types `/tools` and `/help`, which no model is asked about,
-and holds that each tool is listed under what the program really does with a call to it. In `Asked/`,
-`FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to a golden file,
-`FirstRequestSnapshot.md`.
+`DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on user secrets damaged by hand or with a key
+kept under another setting's name, and holds that neither prints a key. In `Opening/`, `EyeHealthReaderTests` asks an Eye
+how it is. In `Typing/`, `TypedAnswerTests` types the answer at the framework's own question. `TypedCommandTests` types
+`/tools` and `/help`, which no model is asked about, and holds that each tool is listed under what the program really
+does with a call to it. In `Asked/`, `FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to
+a golden file, `FirstRequestSnapshot.md`.
 
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
@@ -566,6 +566,8 @@ text. It holds that what the run came to is worked out again, so an edited verdi
 answer is still read, as is a null that says there is none. Each slip is refused: an unknown name, a missing value, a
 doubled name, a null, in a list too, a number where a choice's name belongs, a time that isn't UTC, and a file that says
 only `null`. `NewestRunTests` holds which file counts as the newest run of a conversation, by the time in its name.
+`ModelsWordsTests` holds how the eval and the judge show what a model wrote: a character you couldn't see stands there as
+its code.
 
 In `Judging/` a scripted model plays the judge, `ScriptedJudge`, so no mark is paid for. `LiveJudgeTests` holds that the
 judge is priced and kept to its limit, and that an answer which is no mark never counts as "not met". `TranscriptsTests`

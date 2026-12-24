@@ -49,21 +49,29 @@ every key in it. `BenchHost` stops that error and lets only its first two senten
 fault. The command `dotnet user-secrets` prints that same error itself on a file it can't read. So mend the file or delete
 it before you run that command again, as the program's own words say.
 
-Next it checks that its settings file was there at all, because without that every other setting is missing too. Started
-from another folder, it names the `appsettings.json` it wanted and the folder it looked in. Then it looks at which model
-profile the settings choose. If you left that choice blank, it says so and never asks for a key, since no setting would
-hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank, it names that very setting
-and the command that keeps it.
+Next it checks that its own settings file was there at all, because without that every other setting is missing or looks
+wrong. Started from another folder, it names the `appsettings.json` it wanted and the folder it looked in.
+
+A file can be whole and still hold something a setting doesn't take, such as a word where a number belongs. That may be
+your key, kept under the wrong name, so here too the program shows the setting's name and never what it holds.
+`BenchHost` reads the settings of the model, the agent and its limits once at the start, as the framework will read them
+later, and stops any error from that. The framework's words quote the value, so `BenchHost` looks up which settings hold
+it and names those. When the words quote none, as with a model's profile that lacks its alias, you read only the three
+sections to look in.
+
+Then it looks at which model profile the settings choose. If you left that choice blank, it says so and never asks for a
+key, since no setting would hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank,
+it names that very setting and the command that keeps it.
 
 Last it asks the Eye for its tools. If no Eye answers, if you haven't accepted its tools yet, or if the settings name no
 Eye at all, you get the framework's own reason. Under it are the two commands above, and the one that accepts the tools,
 which section 5 explains. It never opens a chat without the Eye's tools. When the chat does open, it says
 whose chat it is and which Eye you have, and section 6 is about that.
 
-Those six stops are all it knows at the start. Anything else that goes wrong there, such as an address that isn't one
-or a profile that isn't there, still ends in .NET's own error with its stack trace. The program can't say what to do
-about it, so it doesn't hide it. One more stop can come later, in the middle of a chat, when the Eye is no longer the
-same one. Section 6 tells that too.
+Those seven stops are all it knows at the start. Anything else that goes wrong there, such as an address of the Eye that
+isn't one, still ends in .NET's own error with its stack trace. The program can't say what to do about it, so it doesn't
+hide it. One more stop can come later, in the middle of a chat, when the Eye is no longer the same one. Section 6 tells
+that too.
 
 The pretend Eye's sensors notice nothing, so it stays in Watching, the state it rests in. There it answers for its
 sensors and its warm places, and refuses a picture, a turn and a sentence, whatever you say yes to. That is the Eye
@@ -169,10 +177,10 @@ plain lines. Under the card stands one row about the Eye's camera:
 
 The first word after the name is the health the Eye reports for it: `ok`, `degraded`, `unavailable`, `not_fitted` or
 `not_monitored`. The last says whether the camera is `real` or `pretend`, so a pretend camera that works never passes
-for a real one. `ChatLook` makes the card and the row from the same health read as the line below. When that read
-failed, says nothing of the camera, or says that the Eye can't see its camera now, there is no row at all, since a green
-`ok` would claim what nobody knows. The row is about the camera alone. For the rest of the Eye you need the line under
-it.
+for a real one. A camera that isn't fitted, or that nobody watches, is never called real: the row ends after its health.
+`ChatLook` makes the card and the row from the same health read as the line below. When that read failed, says nothing
+of the camera, or says that the Eye can't see its camera now, there is no row at all, since a green `ok` would claim
+what nobody knows. The row is about the camera alone. For the rest of the Eye you need the line under it.
 
 A pretend Eye answers just like a real one. It says the camera turned, and nothing moved. The agent can't tell the two
 apart either, so the program tells you itself, before your first question:
@@ -364,7 +372,7 @@ tokens arrive, in part N2.4.
 | `Program.cs` | The start: it looks for what is wrong, builds the host, asks which Eye this is, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the one set of tools it is given, the Eye's address, whether a model is chosen, and the setting of a key that is missing |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings, for this program and for the evals' one |
-| `Starting/DamagedSettingsException.cs` | A settings file that can't be read, in words that hold nothing of the file |
+| `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads and the clock |
 | `Opening/EyeHealthReader.cs` | Reads the Eye's health and makes the line that says which Eye this is |
 | `Opening/HealthRead.cs` | What one read brought, the health if there is one and its line, and whether two reads may be of the same Eye |
@@ -372,7 +380,7 @@ tokens arrive, in part N2.4.
 | `Opening/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: turns an `a` into a no, and ends the chat when the Eye changed |
 | `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, or why something you typed didn't count |
-| `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the setting a key is missing from, and which settings file can't be read and why |
+| `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and no packs |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
@@ -440,15 +448,17 @@ takes its header off with the framework's own reader, and compares it with `Iden
 `BenchSettingsTests` reads the committed files. It holds that the Eye is the one server, on this machine, that every
 tool a device can serve is either allowed or left out with a reason, that no key or hash is committed, that the model
 has a price, that only the log's warnings reach the screen while all of it is kept, and that the launch profile sets the
-environment alone. `BenchCompositionTests` holds that a missing or
-blank key counts as none, that it is looked for in the profile the settings choose, and that the health is read from the
-address the framework calls the Eye's tools at. `BenchHostTests`, in `Starting/`, damages a settings file in seven ways
-and holds that the error names the file and has no key in it, not even when all of the error is printed.
-`EyeHealthReaderTests` holds the opening line for each kind of answer:
-what is pretend, what isn't ok, what the Eye can't see, an answer that isn't a whole health, and one that carries free
-text with control characters. It also holds that a second reason beside the first is read, and that one it doesn't know
-makes the answer unread. `ChatLookTests` holds the card's words and the camera's row: one for each health it can have, a
-pretend camera called pretend, and no row for a camera nobody knows about.
+environment alone. `BenchCompositionTests` holds that a missing or blank key counts as none, that it is looked for in the
+profile the settings choose, and that the health is read from the address the framework calls the Eye's tools at.
+`BenchHostTests`, in `Starting/`, damages a settings file in seven ways and holds that the error names the file and has
+no key in it, not even when all of the error is printed. It holds the same of a made-up key kept under four settings that
+aren't a key's, where the error names the setting. And it holds that a missing file is told before any setting is.
+
+`EyeHealthReaderTests` holds the opening line for each kind of answer: what is pretend, what isn't ok, what the Eye can't
+see, an answer that isn't a whole health, and one that carries free text with control characters. It also holds that a
+second reason beside the first is read, and that one it doesn't know makes the answer unread. `ChatLookTests` holds the
+card's words and the camera's row: one for each health it can have, a pretend camera called pretend, one that isn't
+fitted or watched never called real, and no row for a camera nobody knows about.
 
 `AskBeforeActingTests` holds that the three reads and the clock run and that anything else asks, whatever the Eye says of
 it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another state, an
@@ -475,7 +485,8 @@ needed. None can reach a real model either, since the model's address is a close
 
 `DamagedSettingsTests`, in `BenchCli/Starting/`, starts this program and the evals' one on damaged user secrets, in a
 folder of the test's own. It searches everything they print for the two made-up keys in that file, and holds that each
-program names the file, says how to mend it and ends.
+program names the file, says how to mend it and ends. It does the same with a whole file that has a key under a setting
+of another name, and there it also searches every file the program left.
 
 Four more of the `BenchStartTests` start the program with nothing wrong. One holds the chat's opening, with the camera's
 row, and that no ordinary log line is on the screen while the log file has them. One holds that the last thing it says
@@ -637,11 +648,12 @@ from the marks each time it is read. So changing "missed" to "passed" by hand ch
 
 `LiveBench` makes the agent as `Program.cs` does: the same composition, the settings in `src/Nagwag.Bench.Cli`, your key
 from that program's user secrets, and the hash of the tools you accepted. It never accepts tools for you. When one of
-those settings files can't be read, every job of this program ends with exit code 2 and the same words as the command
-line's, with nothing of the file in them.
+those settings files can't be read, or one of the settings holds something it doesn't take, every job of this program
+ends with exit code 2 and the same words as the command line's, with nothing in them of what stands there.
 
 A few things are set for it. `EvalsSettings` has the logs go to the evals' own folder and the recordings beneath it,
-keeps the usage ledger on and shows a cost in rand, for the judge's model as well as the agent's. `LiveBench` itself has
+keeps the usage ledger on and shows a cost in rand, for the judge's model as well as the agent's. If you left the logs'
+folder blank, it takes the repository's `logs/`, so a run never lands where git would pick it up. `LiveBench` itself has
 the agent work in an empty folder, and the Eye's address is always that of the pretend Eye it just started, so a tunnel
 to the bench in your settings is never used. Only in the lost-answer scene, it waits 2 seconds for an answer, not 30.
 The Eye gives up on a turn after 5 seconds and says so, and with the longer wait the agent would read that, and no
@@ -683,8 +695,9 @@ something to do.
 model, how hard it thinks, which is high, and how much one answer may take, which is 4,000 tokens with its thinking
 among them. Without that last one the framework would allow 16,000, about 16 US cents for a single answer that runs
 away. At 4,000 it is about 4 cents. Its requests go in the same usage ledger as the agent's, under the purpose
-`grading`, and with no ledger there is no judge, since nothing could then hold it to a limit. What the framework logs
-about it goes to the terminal's error stream and to no file, since there is no agent's host to open one.
+`grading`, and with no ledger there is no judge, since nothing could then hold it to a limit. It also refuses to ask when
+no limit was set. What the framework logs about it goes to the terminal's error stream and to no file, since there is no
+agent's host to open one.
 
 `Marking` asks it one criterion after another, with one `SpendingLimit` for them all. When the judge gives an answer
 that isn't a reason and a yes or a no, such as one cut short, that criterion has no mark. It is never taken for a "no",
@@ -764,6 +777,10 @@ yet: that costs much more, so it waits for a yes of its own, and says so.
 For each play you read the judge's mark with its reason, whether code found every fact met, what was asked, and what the
 agent said. The two stand side by side and neither changes the other. The exit code speaks for the judge alone: 0 when
 every mark is met, 1 when one isn't, and 2 when the run didn't finish or a play got no mark.
+
+What the agent and the judge wrote is shown as plain text here, in the trial and in the eval. A character you couldn't
+see, or a line break, stands there as its code, such as `\n`, so a model's words can't change the lines around them. The
+framework's `VisibleText` does that. `ModelsWordsTests`, in `BenchCli/Kept/`, holds it for all three.
 
 It may spend 5 US cents at most, which `JudgeRun` holds with the same `SpendingLimit`, so one request can go past it. The
 marks are kept in a file of their own under `logs/evals/judged/`, with the judge's model and its thinking and the name of
@@ -892,12 +909,16 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 
 ## Limits and plans
 
-No test asks a real model. How well one follows this voice is measured only by the eval you start by hand, on
-the twenty conversations in its file, and only by what it did: no fact looks at whether what it said was right. The 25
-typed lines ask it for other things too, but once each, and once proves little. In the tests of "10 left" the model is
-handed the angle, so what is proved there is that a picture gives the right angle to count from and that the camera ends
-where it was ordered. The golden file holds the voice alone, not the principles the
-framework puts before it.
+No test asks a real model. How well one follows this voice is measured only by what you start by hand. The eval plays
+the twenty conversations in its file, and its facts look only at what the agent did. What it said is the judge's to
+mark, a second model that can be wrong too. It does so for the eleven conversations that have a criterion, on three
+plays of each, and it has marked no kept run yet. The 25 typed lines ask for other things too, but once each, and once
+proves little.
+
+In the tests of "10 left" the model is handed the angle, so what is proved there is that a picture gives the right angle
+to count from and that the camera ends where it was ordered. Two golden files hold what the model is told, and neither
+says how well it listens. `BenchVoiceSnapshot.md` holds the voice alone. `FirstRequestSnapshot.md` holds the whole first
+request, with the framework's principles before the voice, the settings and the tools.
 
 Most tests answer in your place, by the same way in as the chat uses, and never see the question. Only
 `TypedAnswerTests` and `TypedRunTests` find it on the screen, with the call and its angle. How the rest of it looks is

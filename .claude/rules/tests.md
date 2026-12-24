@@ -22,6 +22,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **Written first, and seen failing** ([the framework's ADR 0014][f0014]). The how is in
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step).
 - **A constraint is built fresh for each assert**, never one local shared by two.
+- **A character that doesn't show is looked for with an ordinal search**, such as `IndexOfAny`. NUnit's `Does.Contain` on
+  text compares by culture, so it "finds" one, such as a right-to-left mark, in any text.
 - **Offline.** No network, no model and no Docker. `FakeChatClient` plays the model and `StubHandler` answers HTTP.
   They are the framework's shared fakes (*Use the shared fakes*); which framework package a test project takes is
   settled in its part, on Louis's word.
