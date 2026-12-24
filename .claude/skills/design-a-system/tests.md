@@ -56,3 +56,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design hands options to a package that a program's settings can fill too | Say for each option whether settings fill it, and whether a setting may switch it on | list only the options the code sets |
 | A package saves a password change, and the power goes right after "Done" | Name the package's setting that decides whether the save is still there, and the test that goes red when a new version changes its default | say that the package saves safely |
 | A program is given a name of its own in code | Say who else reads that name: its secrets, its keys, its settings files and the log's filter | say only what the name is for |
+| A design checks its settings as the program starts, and a key may be pasted into the wrong one | Say what the code behind the check does when a caller skipped it, and whether that error repeats the value | show only that the check itself keeps quiet |

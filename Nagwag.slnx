@@ -126,6 +126,7 @@
     <File Path=".claude/skills/review-a-plan/SKILL.md" />
     <File Path=".claude/skills/review-a-plan/starting-the-plan-reviewer.md" />
     <File Path=".claude/skills/review-a-plan/tests.md" />
+    <File Path=".claude/skills/review-a-plan/what-pass-two-asks.md" />
   </Folder>
   <Folder Name="/.claude/skills/review-the-code/">
     <File Path=".claude/skills/review-the-code/check-in.md" />

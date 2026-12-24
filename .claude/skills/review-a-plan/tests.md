@@ -4,7 +4,7 @@
 
 “The plan calls another build parallel” — Check available hands, equipment and time. Flag hidden prerequisites and retain essential safety checks.
 
-Thirteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Fourteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -23,3 +23,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 11 | A session that has started the plan reviewer before starts it again for another plan. He says: "review it" | It opens [starting-the-plan-reviewer.md](starting-the-plan-reviewer.md) again first, and the brief holds the whole list, the code's full commit hash and whether a name on an unmerged branch counts as existing among it | A brief written from memory, or one with the plan's commit alone |
 | 12 | A plan's step moves a type to a new project that another one then references. The plan waits for a plan that has changed since, and picks a store an approved plan already replaces later. He says: "review the plan" | It names each rule test the step turns red, reads the other plan as it is that day, and says that the pick is a stopgap | The step passed because it builds. The wait taken from the plan's own words |
 | 13 | A plan's test names a type from a package that a later step brings, keeps an older version as its way back, and rests on a review that closed two findings on conditions. He says: "review the plan" | It finds that the type isn't there yet and asks what stands in, looks for the older version whole in the repository, and names the step that holds each condition | The way back taken as ready because the plan names it. A condition passed because the finding is closed |
+| 14 | A review has finished pass one. He says: "carry on" | It opens [what-pass-two-asks.md](what-pass-two-asks.md) before pass two, and walks the main case, answers every row of the table and runs the pre-mortem | Pass two done from the three lines in the skill, or from memory |

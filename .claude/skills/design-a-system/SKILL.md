@@ -43,7 +43,8 @@ Map an agreed goal to the parts responsible for delivering it.
    every later plan that adds a value to it. When a package keeps the state, say what the package does when its store is
    gone: fail, or make an empty one without a word. Name the package's own setting that decides what a power cut does to
    a save, and the test that goes red when a new version changes that setting's default. For every option handed to a
-   package, say whether it is filled from settings, and whether a setting may switch it on.
+   package, say whether it is filled from settings, and whether a setting may switch it on. For each check on settings,
+   say what the code behind it does when a caller skipped the check, and whether that error repeats the value.
    For every name a program gives itself, say who else reads it: its secrets, its keys, its settings files, and the log's
    filter.
    When a setting that decides how long something is kept changes, say what happens to what is already there. For every

@@ -83,7 +83,9 @@ once, or when getting it wrong costs a lot.
 6. **Wire it in.**
    - A row in the *Skills* table of `docs/CLAUDE.md`, as `` `/name` ``, under its group, and a row in
      `.claude/README.md`'s table. Both name exactly the skills there are.
-   - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are.
+   - Every file of the skill in `Nagwag.slnx`, in a `/.claude/skills/{name}/` folder, as the docs are. Add the line with
+     the Edit tool, never `sed -i`, which in Git Bash turns every line ending of the file into LF. Then check that
+     `git ls-files --eol Nagwag.slnx`, run on its own, still says `w/crlf`.
    - A guide that should send Claude to it gets one line with the link.
    - Codex's pointer, `.agents/skills/{name}/SKILL.md`, whose description is the source's whole, or the source's cut
      before its first " Use ", changed whenever the source's is; `SkillPointerTests` in `tests/Nagwag.Rules.Tests` holds it.
