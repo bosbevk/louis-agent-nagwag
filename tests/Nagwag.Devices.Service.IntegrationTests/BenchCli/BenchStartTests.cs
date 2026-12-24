@@ -83,6 +83,7 @@ public class BenchStartTests
         Assert.Multiple(() =>
         {
             Assert.That(written, Does.Contain($"There is no appsettings.json in {_folder},"));
+            Assert.That(written, Does.Contain("cd src/Nagwag.Bench.Cli"));
             Assert.That(written, Does.Not.Contain("ApiKey"));
             Assert.That(written, Does.Not.Contain("Anthropic key"));
         });

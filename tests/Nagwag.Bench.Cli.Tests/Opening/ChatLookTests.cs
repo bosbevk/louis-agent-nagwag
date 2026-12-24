@@ -3,6 +3,7 @@ using Nagwag.Bench.Cli.Opening;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Tests.Opening;
 
@@ -78,9 +79,9 @@ public sealed class ChatLookTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(ChatLook.Of(new HealthRead(null, "It couldn't be read.")).Status, Is.Empty);
+            Assert.That(ChatLook.Of(HealthRead.Unread(new TimeoutException())).Status, Is.Empty);
             Assert.That(ChatLook.Of(Read(PartHealth.Ok(DevicePart.Radar))).Status, Is.Empty);
-            Assert.That(ChatLook.Of(new HealthRead(health, "It can't see its camera.")).Status, Is.Empty);
+            Assert.That(ChatLook.Of(HealthRead.Of(health)).Status, Is.Empty);
         });
     }
 
@@ -91,6 +92,6 @@ public sealed class ChatLookTests
     private static HealthRead Read(IReadOnlyList<DevicePart> pretend, params IReadOnlyList<PartHealth> parts)
     {
         var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, null, [], pretend);
-        return new HealthRead(health, "An Eye.");
+        return HealthRead.Of(health);
     }
 }

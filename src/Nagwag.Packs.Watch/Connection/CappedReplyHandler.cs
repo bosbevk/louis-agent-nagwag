@@ -1,4 +1,4 @@
-namespace Nagwag.Bench.Cli.Opening;
+namespace Nagwag.Packs.Watch.Connection;
 
 /// <summary>
 /// Reads each reply whole before anyone gets it, and fails on one that holds more bytes than it may.

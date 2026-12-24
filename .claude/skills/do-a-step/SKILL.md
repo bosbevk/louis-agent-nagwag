@@ -56,6 +56,8 @@ Capture this in the step's existing record without adding a reporting task.
     `src/README.md` and `tests/README.md`;
   - the technical writer: [the repository map](../../rules/repo-map.md), and
     [the building block view](../../../docs/architecture/05-building-block-view.md) with its picture.
+- **A new reference between two of our projects.** The same commit brings along the building block view's *Who may
+  reference whom* and its picture, and the rule in [tests.md](../../rules/tests.md) that lists what a project references.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit, and `ProgramsTests` fails when they stop matching
   ([repo-map.md](../../rules/repo-map.md)).
@@ -139,13 +141,15 @@ the file is gone. Rider's move-to-namespace leaves the file, so for a move to a 
 then the file with one plain `mv`, then compare it with its committed version (`git diff HEAD:<old> <new>`). Never
 `git add -N`: a builder doesn't stage. Check the moved test's `using` lines too, since an unused one can stay behind.
 
-Lift code out first as it is, with its tests unchanged and green, then add new behaviour with its own failing test.
+Lift code out first as it is, with its tests unchanged and green, then add new behaviour with its own failing test. When
+its tests move with it, to another project say, read [building.md](building.md#when-code-moves-together-with-its-tests).
 
 ## Which tests to run while you build
 
 Before you run a build or a test, or change a project file or the solution, read [building.md](building.md): which tests
-a step runs, how long the slow ones take, what to do on a PC short of memory or while builds are paused, a project
-file's line endings, how a scratch path is written, and what to say of your drafts when the work stops.
+a step runs, how long the slow ones take, how code moves with its tests, what to do on a PC short of memory or while
+builds are paused, a project file's line endings, how a scratch path is written, and what to say of your drafts when the
+work stops.
 
 ## Who builds it
 

@@ -76,8 +76,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         var forAPlay = new Dictionary<string, string?>
         {
             ["Agent:WorkspaceRoot"] = workspace,
-            [McpServersOptions.KeyOf(BenchComposition.Toolsets.Single(), nameof(McpServerOptions.Address))] =
-                eye.Address.ToString()
+            [McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Address))] = eye.Address.ToString()
         };
         builder.Configuration.AddInMemoryCollection(forAPlay);
         if (WithoutKey) builder.Configuration.AddInMemoryCollection(EvalsSettings.WithoutKeys(builder.Configuration));

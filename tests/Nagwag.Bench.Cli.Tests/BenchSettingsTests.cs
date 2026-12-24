@@ -132,10 +132,10 @@ public sealed class BenchSettingsTests
     }
 
     /// <summary>
-    /// The launch profile names the environment, which lets a developer's own secrets in, and sets no more.
+    /// The one variable the launch profile sets is the environment's name, which lets a developer's own secrets in.
     /// </summary>
     [Test]
-    public void TheLaunchProfile_SetsTheEnvironmentAlone()
+    public void TheLaunchProfile_SetsNoVariable_ButTheEnvironment()
     {
         var launch = new ConfigurationBuilder()
             .AddJsonFile(PathOf("Properties/launchSettings.json"), optional: true).Build();

@@ -603,15 +603,22 @@ there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes 
 real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and runs only when a filter picks it.
 A pretend Eye takes port 5100 too.
 
-Its `WatchPack/` tests are the watch pack's two real voices. Azure's goes over a real loopback socket, with a made-up key
-and never a word to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody listening is not
-reached, and that a redirect is refused before the key goes any further. `OneAnswerServer` stands in for Azure there: it
-takes one request, answers it and hangs up. It listens on a port the computer picks, so a running copy of the service
-doesn't bother it.
+Its `WatchPack/` tests are the watch pack's, of three kinds. One is Azure's voice over a real loopback socket, with a
+made-up key and never a word to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody
+listening is not reached, and that a redirect is refused before the key goes any further. `OneAnswerServer` stands in for
+Azure there: it takes one request, answers it and hangs up. It listens on a port the computer picks, so a running copy of
+the service doesn't bother it.
 
-Piper's voice goes over a real program. `PiperProcessTests` starts the camera's stand-in in Piper's place, and holds that
-it goes when it is called off, that only a short list of our environment and no open pipe of ours reaches it, and that it
-works in its own folder. `RealPiperTests` starts the real Piper, and only when you ask for it by its name.
+The second is Piper's voice over a real program. `PiperProcessTests` starts the camera's stand-in in Piper's place, and
+holds that it goes when it is called off, that only a short list of our environment and no open pipe of ours reaches it,
+and that it works in its own folder. `RealPiperTests` starts the real Piper, and only when you ask for it by its name.
+
+The third, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhotographerTests` holds that each photo is
+the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
+`PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once. The
+true answers come from the pretend Eye, on port 5100. The others come from `StagedEye`, a small server that speaks the
+same protocol, on a port the computer picks. A test can put anything in the place of its answers, and it counts what it
+was asked.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
@@ -1092,10 +1099,18 @@ The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTes
 repository's own `docs/` or the one given with `--docs`, and that one that isn't there is refused. Run them with
 `dotnet test tests/Nagwag.DocDiagrams.Tests`.
 
-The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline and on a clock the test moves. Its `PretendVoiceTests`
-hold that the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a
-test says so, a bad sound when it comes to nothing, and a list of what it was asked. Its `VoiceFailureTests` hold the name
-each of the eleven reasons for no sound has for the log, and that there are no others. Its `VoiceProfileTests` hold what a
+The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
+is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
+message. Its `HealthReadTests` hold when two reads may be of the same Eye. In `Photos/`, its `TakenPictureTests` hold that
+only the one picture that was taken, whole, is a photo, and that the Eye's words are cut and cleaned. Its `EyePhotoTests`
+hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its
+`EyePhotographerTests` that with no address the Eye is lost. `EyeConnectionTests`, in `Connection/`, holds that the
+pack's connection can't be used from outside it.
+
+The rest of them are the voices', on a clock the test moves where time counts. The pack's `PretendVoiceTests` hold that
+the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a test says
+so, a bad sound when it comes to nothing, and a list of what it was asked. Its `VoiceFailureTests` hold the name each of
+the eleven reasons for no sound has for the log, and that there are no others. Its `VoiceProfileTests` hold what a
 voice's profile works out from the voice's name, its `VoiceProfileOptionsTests` which text is a speaker's number, and its
 `ChosenVoicesTests` that the settings' choice becomes one whole voice for each language. Its `VoiceOptionsValidatorTests`
 hold that settings that can't work are refused, each by its name and never with what it held. Its `StandInVoiceTests` hold

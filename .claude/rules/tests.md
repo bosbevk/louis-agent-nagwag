@@ -190,8 +190,8 @@ No test can hold every rule. The rules left to judgement, which every review che
   finds the drivers' integration tests' real rigs by their bases, never a list, and names any other way to build, keep
   or run one. A pretend rig outside `Bench/` has a name that starts `Staged`. Past a rig's own file, only the test
   `ARealRigThatWasOnlyBuilt_CanBeStopped` may build a real one, calling no `…Async` but `StopAsync` and `AssertItEndsAsync`.
-- **The bench's command line reaches the device service only through the contract.** Of our projects it references
-  that one alone, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
+- **The bench's command line only calls the device service.** Of our projects it references the contract and the watch
+  pack and no other, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
   inside its project, and only `Nagwag.Bench.Cli` names a user secrets store (`BuildFileAllowListTests`).
 - **No `Nagwag.Devices.*` project in `src/` reaches the voices**, in `Nagwag.Packs.Watch`, straight or through another
   (`DevicesStayOffTheVoicesTests`, for [record 0021](../../docs/adr/0021-speech-is-made-on-the-main-computer.md)).

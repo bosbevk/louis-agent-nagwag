@@ -2107,7 +2107,8 @@ metadata than a pipe holds, which is read whole under a roomy cap and killed as 
 tests see the child killed and gone, which a double can't show, and each fails naming its scenario if a child it
 started is still running after it. No test has run the real utility yet, so its words for a held camera, its timings,
 the order of the still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in
-which unit, are proved only on the bench.
+which unit, are proved only on the bench. `ScriptedRpicamStill` also stands in for Piper, the program that makes speech,
+in [the watch pack's tests](Nagwag.Packs.Watch.md#tests).
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
 `CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw.

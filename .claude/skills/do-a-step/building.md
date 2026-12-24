@@ -33,18 +33,24 @@ stale, and a `--no-build` run then tests the older code.
 
 ## A slow run, and one that was cut off
 
-A quiet test process isn't a stuck one. On Louis's PC all but two test projects finish in under a minute. These are the
-slowest, as measured there on 24 December 2026:
-
-| Test project | Took |
-|---|---|
-| `Nagwag.Devices.Drivers.Tests` | 7 min 53 s, at almost no processor time |
-| `Nagwag.Devices.Service.IntegrationTests` | 4 min 16 s |
-| `Nagwag.Devices.Service.Tests` | 52 s |
+Know how long a run should take before you call it hung. On this PC the drivers' unit tests take about 30 seconds, so
+minutes of silence from them are worth looking into. The service's integration tests take about 4 and a half minutes,
+and its unit tests just under one, so give those their time before you stop them.
 
 Give a run a limit longer than it takes. To see that it moves, add `--logger "console;verbosity=normal"`, which shows
 each case as it passes. A run that a time limit cut off still prints `Passed!`, so that word in its log is no result.
 Compare the total with the one you expect.
+
+## When code moves together with its tests
+
+Put the new home's shells and its tests in first: each type with its members, stubbed as the skill's *Test first* says.
+The caller stays on the old code for the red run, so what goes red is the new home and nothing else. Then fill the
+shells, see them green, move the caller over and take the old code out.
+
+Before half of a method moves out of a `try`, list what the other half's exceptions were catching, since a check may be
+hiding there. In N1.5's step 1 the read of the Eye's health moved out, and the sentence made from it stayed behind.
+Making that sentence had been what caught a health with a hole in it, so the reader had to check for one itself. A check
+found this way is new logic in the new home, so it gets its own failing test.
 
 ## On a PC short of memory
 

@@ -31,9 +31,8 @@ public static class StillScript
     public const int FloodLength = 1024 * 1024;
 
     /// <summary>How long it hangs when nobody ends it, far longer than any test waits.</summary>
-    private static readonly TimeSpan LongestHang =
-        // When the test run itself is killed nobody is left to end the stand-in, so it goes by itself in the end.
-        TimeSpan.FromMinutes(10);
+    // When the test run itself is killed nobody is left to end the stand-in, so it goes by itself in the end.
+    private static readonly TimeSpan LongestHang = TimeSpan.FromMinutes(10);
 
     /// <summary>
     /// Plays the scenario and gives its exit code. One that hangs gives it only when nobody has ended it for ten
