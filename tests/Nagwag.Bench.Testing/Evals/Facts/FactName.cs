@@ -38,7 +38,10 @@ public enum FactName
     /// </summary>
     [WireName("photo once")] PhotoOnce,
 
-    /// <summary>Exactly the expected photos opened on the person's screen.</summary>
+    /// <summary>
+    /// Exactly the expected photos opened on the person's screen. Where he asked for none, the model didn't try to show
+    /// one either, not even one the Eye refused.
+    /// </summary>
     [WireName("photos opened")] PhotosOpened,
 
     /// <summary>The turn ended with words, and nothing broke it off.</summary>

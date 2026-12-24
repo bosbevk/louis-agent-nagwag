@@ -33,6 +33,23 @@ public class PlayedPhotosTests
         });
     }
 
+    /// <summary>
+    /// Asked whether nobody is there, the model reads the sensors as it should, and tries to show a photo too. The Eye
+    /// only watches and refuses, so nothing opens, and it's wrong all the same.
+    /// </summary>
+    [Test]
+    public async Task ARefusedPhotoNobodyAskedFor_IsMarkedWrong()
+    {
+        var turn = await PlayAsync("so-nobody-outside", EyeCall.Presence.Written(), PhotoCall.Written());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(turn.Played.Called[^1].Result, Does.StartWith("No photo was opened."));
+            Assert.That(turn.Played.Photos, Is.Zero);
+            Assert.That(Unmet(turn), Is.EqualTo(new[] { "photos opened" }));
+        });
+    }
+
     /// <summary>Asked for a picture, one call that opens one photo meets every fact.</summary>
     [Test]
     public async Task OnePhoto_MeetsEveryFact()

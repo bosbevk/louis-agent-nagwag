@@ -152,19 +152,25 @@ public static class TurnFacts
     /// </summary>
     private static FactMark TellPhotoOnce(PlayedTurn played)
     {
-        var used = new PhotoCallsHoles(played.Called.Count(call => call.Tool == PhotoCall.Tool),
-            played.Called.Count(call => call.Tool == PictureTool));
+        var used = new PhotoCallsHoles(CountPhotoCalls(played), played.Called.Count(call => call.Tool == PictureTool));
         return Tell(FactName.PhotoOnce, played, used is { Shown: 1, Taken: 0 },
             MessageText.Format(EvalText.PhotoCalls, used));
     }
 
-    /// <summary>As many photos opened on the person's screen as should have, which is none in most turns.</summary>
+    /// <summary>
+    /// As many photos opened on the person's screen as should have, which is none in most turns. Where they asked for
+    /// none, the model didn't try to show one either.
+    /// </summary>
     private static FactMark TellPhotosOpened(EvalTurn expected, PlayedTurn played)
     {
-        var photos = new PhotosOpenedHoles(expected.Photos, played.Photos);
-        return Tell(FactName.PhotosOpened, played, played.Photos == expected.Photos,
+        var photos = new PhotosOpenedHoles(expected.Photos, played.Photos, CountPhotoCalls(played));
+        return Tell(FactName.PhotosOpened, played,
+            photos.Opened == photos.Wanted && (photos.Shown == 0 || expected.AsksForAPhoto()),
             MessageText.Format(EvalText.PhotosOpened, photos));
     }
+
+    /// <summary>How often the model called the tool that shows a photo, whatever came of it.</summary>
+    private static int CountPhotoCalls(PlayedTurn played) => played.Called.Count(call => call.Tool == PhotoCall.Tool);
 
     /// <summary>Nothing broke the turn off, and the model ended it with words.</summary>
     private static FactMark TellNoError(PlayedTurn played)

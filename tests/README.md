@@ -562,11 +562,11 @@ never gets it.
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
 what the facts say of turns written by hand. `PlayedPhotosTests`, beside it, plays turns that open a photo, and holds
-that one nobody asked for is marked wrong, and so is every way but one to show the one that was. `SameRequestTests` holds
-that the eval's player sends the model the same requests as the terminal's own chat, on the host a real eval runs on too,
-and that a planted difference is seen.
-`EvalRunTests` plays whole runs of ten on a scripted model: what is counted, kept and said, and when a run stops, by
-itself or by a person's hand. `EvalSetTests`, in `Evals/Sets/`, does the same for a run of several conversations, which
+that one nobody asked for is marked wrong, a refused one too, and so is every way but one to show the one that was.
+`SameRequestTests` holds that the eval's player sends the model the same requests as the terminal's own chat, on the host
+a real eval runs on too, and that a planted difference is seen. `EvalRunTests` plays whole runs of ten on a scripted
+model: what is counted, kept and said, and when a run stops, by itself or by a person's hand. `EvalSetTests`, in
+`Evals/Sets/`, does the same for a run of several conversations, which
 share one file, one spending limit and one verdict, each on an Eye in its own scene. In `Evals/Files/`,
 `EvalFileReaderTests` holds that a slip in an eval file is refused with its place, and `BenchEvalTests` plays each
 conversation of the bench's own file for nothing, once with a model that does it right and once with one that says

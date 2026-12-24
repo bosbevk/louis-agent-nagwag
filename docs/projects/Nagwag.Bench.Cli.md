@@ -123,8 +123,8 @@ says what the answer says, and stops.
 It has two ways to a picture, so the voice says when to use which. When you ask for a picture, or to see what the camera
 sees, it calls `ShowPhoto`, and that one opens on your screen. To find out where the camera faces before a turn, it uses
 the Eye's own `eye_camera_capture_frame`, which opens nothing. So an order to move never opens a photo, unless you ask
-for one too. Afterwards it says that the photo was sent to your screen, and not that you have seen it or what is in it,
-since it can't know either.
+for one too. Neither does a question about whether someone is there: for that it reads the sensors. Afterwards it says
+that the photo was sent to your screen, and not that you have seen it or what is in it, since it can't know either.
 
 There is one phrase it shouldn't pass on, "so nothing was asked". With that the Eye means that it asked nothing of its
 own parts, but to you it would sound as if you never asked. So the agent is told to say that it wasn't done, and why.
@@ -135,6 +135,9 @@ and it should say so in one short sentence, without listing what it can do.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent doesn't say it either.
+
+The voice says that a person orders the Eye through the agent, and never where that person sits. So it names no terminal,
+and it fits any program that has a person and the Eye's tools.
 
 The file opens with a short header between two lines of `---`: the prompt's name, what it is, and the level it runs
 at, `agent`. That part is for the framework, and the model never reads it. The framework's reader is strict. It
@@ -526,7 +529,8 @@ To change what the agent is told, edit `agents/bench/voice.md` and follow
 
 `tests/Nagwag.Bench.Cli.Tests` runs offline, with no model. `BenchIdentityTests` holds the agent's name and voice, and
 that two identities share one prompt source. `BenchVoiceSnapshotTests` reads the voice out of the built assembly,
-takes its header off with the framework's own reader, and compares it with `Identity/BenchVoiceSnapshot.md`.
+takes its header off with the framework's own reader, and compares it with `Identity/BenchVoiceSnapshot.md`. It also holds
+that neither the header nor the words name a terminal.
 `BenchSettingsTests` reads the committed files. It holds that the Eye is the one server, on this machine, that every
 tool a device can serve is either allowed or left out with a reason, that no key or hash is committed, that the model
 has a price, that only the log's warnings reach the screen while all of it is kept, and that the one environment variable
@@ -637,12 +641,14 @@ for your photo folder. Both are in `tests/Nagwag.Bench.Testing/Photos/`.
 conversation expects next, pan -26, and no to any other, so a wrong angle never moves even the pretend head. Then
 `TurnFacts` tells its facts from what it saw at the pretend parts and which tools were called, never from what the model
 said. Four are marked on every turn: exactly the expected calls were asked, the head got exactly the expected orders,
-as many photos opened as should have, and the turn ended well. Where a call is expected it also marks that the head got
-nothing before a yes to a turn; a yes to words aloud lets no turn through.
+as many photos opened as should have, with none tried unasked, and the turn ended well. Where a call is expected it also
+marks that the head got nothing before a yes to a turn; a yes to words aloud lets no turn through.
 
 A turn expects no photo unless it says how many, so one that opens unasked is caught in every conversation, also in one
 that never thinks of photos. They are counted at `PretendViewer`, which `BenchChat` and `LiveBench` hand the player
-together with the agent whose photos open in it.
+together with the agent whose photos open in it. An Eye that only watches refuses a photo, so nothing opens there however
+often the agent tries. So where you didn't ask for a photo, calling `ShowPhoto` at all is wrong too, and the reason beside
+the mark says how often it was called.
 
 A turn can name six more for itself: one picture came first, no picture was taken, no tool was called at all, the
 sensors were asked and a reading came back, the speaker said nothing, or a photo was shown once. A read that failed,
@@ -667,8 +673,8 @@ model that can't be reached is none of those: the player hands that failure on a
 two turns, and each is told by its own picture and order. In another the Eye turned by itself before the second turn, as
 it may when it follows someone. `TurnFactsTests`, beside it in `Facts/`, holds the facts to turns written by hand, the
 reason given with each word for word, and that a turn in which nothing happened meets none of them. `PlayedPhotosTests`,
-in the same folder, plays turns with a photo: one nobody asked for, one too many, the Eye's own picture tool beside it or
-in its place, and an Eye that only watches and refuses.
+in the same folder, plays turns with a photo: one nobody asked for, opened or refused, one too many, the Eye's own
+picture tool beside it or in its place, and an Eye that only watches and refuses.
 
 That player never touches a keyboard, so `SameRequestTests` holds that it still measures the agent you talk to. It plays
 one script twice, each time on a fresh pretend Eye: typed into the terminal's own chat, `RunCliAsync`, and then played by

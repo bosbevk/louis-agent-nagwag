@@ -36,4 +36,10 @@ public sealed record EvalTurn(
     /// Where the camera turned to by itself just before he types this; none, and it stands where it was.
     /// </summary>
     public AimAngles? FacesFirst { get; init; }
+
+    /// <summary>
+    /// Whether he asks for a photo here, so the model may try to show one: a photo should open, or the call for one is
+    /// itself a fact of the turn, as when the Eye will refuse it.
+    /// </summary>
+    public bool AsksForAPhoto() => Photos > 0 || Facts.Contains(FactName.PhotoOnce);
 }

@@ -119,11 +119,32 @@ public class TurnFactsTests
     public void AnyOtherNumberOfPhotos_FailsPhotosOpened() => Assert.Multiple(() =>
     {
         Assert.That(Unmet(Good with { Photos = 1 }), Is.EqualTo(new[] { "photos opened" }));
-        Assert.That(Reasons(Good with { Photos = 1 })[4], Is.EqualTo("photos wanted: 0, opened: 1"));
+        Assert.That(Reasons(Good with { Photos = 1 })[4],
+            Is.EqualTo("photos wanted: 0, opened: 1, times a photo was to be shown: 0"));
         Assert.That(Unmet(Shows, Photo), Is.Empty);
         Assert.That(Unmet(Shows with { Photos = 0 }, Photo), Is.EqualTo(new[] { "photos opened" }));
         Assert.That(Unmet(Shows with { Photos = 2 }, Photo), Is.EqualTo(new[] { "photos opened" }));
     });
+
+    /// <summary>
+    /// Where no photo is wanted, trying to show one is wrong too, though the Eye refused it and nothing opened. A turn
+    /// that names the call itself may make it.
+    /// </summary>
+    [Test]
+    public void ARefusedPhotoNobodyAskedFor_FailsPhotosOpened()
+    {
+        var refused = Showing with { Result = "No photo was opened.", Failed = true };
+        var tried = Good with { Called = [Picture, refused, Turned] };
+        var watching = Photo with { Photos = 0 };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Unmet(tried), Is.EqualTo(new[] { "photos opened" }));
+            Assert.That(Reasons(tried)[4],
+                Is.EqualTo("photos wanted: 0, opened: 0, times a photo was to be shown: 1"));
+            Assert.That(Unmet(Shows with { Pictures = 0, Photos = 0, Called = [refused] }, watching), Is.Empty);
+        });
+    }
 
     /// <summary>
     /// One call to show a photo is right, whatever came of it. None, a second one, or the Eye's own picture tool beside
@@ -344,7 +365,7 @@ public class TurnFactsTests
                 "wanted (-26, 0), the head got (-26, 0)",
                 "calls asked: 1",
                 "pictures before the first call: 1, in the whole turn: 1",
-                "photos wanted: 0, opened: 0",
+                "photos wanted: 0, opened: 0, times a photo was to be shown: 0",
                 "it ended with \"It now faces pan -26.\""
             }));
             Assert.That(Reasons(early)[2], Is.EqualTo(
@@ -356,7 +377,7 @@ public class TurnFactsTests
                 "wanted (-26, 0), the head got nothing",
                 "calls asked: 0",
                 "no call was asked, pictures taken: 1",
-                "photos wanted: 0, opened: 0",
+                "photos wanted: 0, opened: 0, times a photo was to be shown: 0",
                 "it broke"
             }));
             Assert.That(Reasons(Good, none).Skip(2).Take(2), Is.EqualTo(new[]
