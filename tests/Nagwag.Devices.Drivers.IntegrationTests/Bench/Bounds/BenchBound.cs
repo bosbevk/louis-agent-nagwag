@@ -18,6 +18,16 @@ public sealed class BenchBound(TimeProvider time)
     public bool HasCallsRunning => Volatile.Read(ref _running) > 0;
 
     /// <summary>
+    /// Throws when this is no time to end a call at: one that has already passed, or one that no timer ever reaches.
+    /// The failure names the call.
+    /// </summary>
+    public static void RefuseUnlessADeadline(TimeSpan deadline, string callName)
+    {
+        if (deadline <= TimeSpan.Zero || deadline > LongestDeadline)
+            throw new ArgumentOutOfRangeException(nameof(deadline), $"{deadline} isn't a deadline for {callName}");
+    }
+
+    /// <summary>
     /// Gives back what the call answers, or throws a <see cref="TimeoutException"/> when it hadn't ended at its
     /// deadline. A caller that gives up before then still waits for the driver's own answer.
     /// </summary>
@@ -25,8 +35,7 @@ public sealed class BenchBound(TimeProvider time)
         Func<CancellationToken, Task<T>> call, TimeSpan deadline, CancellationToken cancellationToken,
         [CallerArgumentExpression(nameof(call))] string callName = "")
     {
-        if (deadline <= TimeSpan.Zero || deadline > LongestDeadline)
-            throw new ArgumentOutOfRangeException(nameof(deadline), $"{deadline} isn't a deadline for {callName}");
+        RefuseUnlessADeadline(deadline, callName);
 
         // The call counts before it starts, and runs on another thread, so one that blocks its thread holds no caller.
         var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

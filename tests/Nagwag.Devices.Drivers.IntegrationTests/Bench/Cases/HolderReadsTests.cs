@@ -1,0 +1,295 @@
+using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
+using Nagwag.Devices.Drivers.IntegrationTests.Bench.Ownership;
+using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes.PlantedProcesses;
+
+namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases;
+
+/// <summary>
+/// Who holds a part is read before a case, during it and after it, and means something else each time. A process that
+/// couldn't be read gets one more moment, and only when nothing else stands in the way.
+/// </summary>
+/// <remarks>
+/// The second look waits on a clock that only the test moves, so a reading that has ended without that was a single
+/// look. Every wait for a reading that should end is bounded in real time.
+/// </remarks>
+[Category("Integration")]
+public sealed class HolderReadsTests
+{
+    private const int Unread = 202;
+    private const int Stranger = 203;
+    private const int Child = 501;
+
+    /// <summary>What can't be read of the unread process, in the check's own words.</summary>
+    private const string UnreadSays = "what pid 202 (python3) holds couldn't be read";
+
+    /// <summary>How long after the first look the second one comes.</summary>
+    private static readonly TimeSpan SecondLookAfter = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>The shortest time a timer can tell apart.</summary>
+    private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(1);
+
+    /// <summary>How long, in real time, something that should happen may take on a slow machine.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// A short real wait, in which a reading that waited for nothing would have ended, and one that waited on the
+    /// machine's own clock too.
+    /// </summary>
+    private static readonly TimeSpan Moment = SecondLookAfter + TimeSpan.FromMilliseconds(100);
+
+    private PlantedProcesses _planted = null!;
+    private FakeTimeProvider _clock = null!;
+    private HolderReads _reads = null!;
+
+    /// <summary>When in a case a reading is taken.</summary>
+    public enum CaseMoment
+    {
+        /// <summary>Before the case has built anything.</summary>
+        Before,
+
+        /// <summary>While the case has its rig.</summary>
+        During,
+
+        /// <summary>Once the rig has stopped.</summary>
+        After
+    }
+
+    /// <summary>What can stand in a case's way beside a process that couldn't be read.</summary>
+    public enum Obstacle
+    {
+        /// <summary>A process nobody of the runner's started has the node.</summary>
+        Outsider,
+
+        /// <summary>The processes can't be listed.</summary>
+        NoList,
+
+        /// <summary>A node can't be followed to where it leads.</summary>
+        UnfollowedNode
+    }
+
+    /// <summary>A case that needs the pins, on a clock that stands still, with no process but the runner.</summary>
+    [SetUp]
+    public void SetTheCase()
+    {
+        _planted = new PlantedProcesses();
+        _clock = new FakeTimeProvider();
+        _reads = ReadsOf(Pins);
+    }
+
+    /// <summary>The copy goes once the test is done.</summary>
+    [TearDown]
+    public void RemoveTheCopy() => _planted.Dispose();
+
+    /// <summary>
+    /// What a process of the runner's holds stops a case that hasn't started, is the rig's own while the case runs, and
+    /// was left behind once it has stopped. Each reading is kept under its own moment.
+    /// </summary>
+    [Test]
+    public async Task EachReading_HasItsOwnJudge()
+    {
+        _reads = ReadsOf(Video);
+        _planted.WriteStill(Child, parent: Runner);
+
+        foreach (var moment in Enum.GetValues<CaseMoment>()) await InTimeAsync(ReadAsync(moment));
+
+        Assert.That(new[] { _reads.Before, _reads.During, _reads.After }.Select(reading => reading?.Verdict.Outcome),
+            Is.EqualTo(new HolderVerdict.Answer?[]
+            {
+                HolderVerdict.Answer.HeldByAnother, HolderVerdict.Answer.Proceed, HolderVerdict.Answer.LeftBehind
+            }));
+    }
+
+    /// <summary>A reading is kept under its own moment alone, with all that it found and when.</summary>
+    [Test]
+    public async Task AReading_IsKeptWithWhatItFound([Values] CaseMoment moment)
+    {
+        _planted.WriteProcess(33, "daemon", user: Root);
+        RefuseReading(_planted.PathOf("proc/33/maps"));
+
+        var reading = await InTimeAsync(ReadAsync(moment));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(new[] { _reads.Before, _reads.During, _reads.After },
+                Is.EqualTo(Enum.GetValues<CaseMoment>().Select(each => each == moment ? reading : null)));
+            Assert.That((reading.Verdict, reading.Explanation, reading.IsSecondLook),
+                Is.EqualTo((HolderVerdict.Proceed, "", false)));
+            Assert.That(reading.Found.OtherUsersUnreadable, Is.EqualTo(1));
+            Assert.That(reading.Utc, Is.EqualTo(_clock.GetUtcNow()));
+        });
+    }
+
+    /// <summary>
+    /// A process that is just ending can't be read for a moment. So everything is read once more, not sooner than that
+    /// moment, and what stood in the way is gone.
+    /// </summary>
+    [Test]
+    public async Task AProcessUnreadForAMoment_IsReadOnceMore([Values] CaseMoment moment)
+    {
+        _planted.WriteUnreadProcess(Unread, "python3");
+        var reading = ReadAsync(moment);
+        _clock.Advance(SecondLookAfter - Tick);
+        await Task.Delay(Moment);
+        Assert.That(reading.IsCompleted, Is.False, "ended before the second look was due");
+
+        _planted.EndProcess(Unread);
+        _clock.Advance(Tick);
+        var read = await InTimeAsync(reading);
+
+        Assert.That((read.Verdict, read.Explanation, read.IsSecondLook, read.Utc, read.Found.OwnUserUnreadable.Count),
+            Is.EqualTo((HolderVerdict.Proceed, "", true, _clock.GetUtcNow(), 0)));
+    }
+
+    /// <summary>
+    /// A process that still can't be read at the second look stops the case. There is no third look, and nobody says
+    /// that the device was held.
+    /// </summary>
+    [Test]
+    public async Task AProcessUnreadTwice_IsNotReadAThirdTime([Values] CaseMoment moment)
+    {
+        _planted.WriteUnreadProcess(Unread, "python3");
+        var reading = ReadAsync(moment);
+        _clock.Advance(SecondLookAfter);
+        var read = await InTimeAsync(reading);
+
+        Assert.That((read.Verdict, read.Explanation, read.IsSecondLook),
+            Is.EqualTo((new HolderVerdict(HolderVerdict.Answer.HeldByAnother, UnreadSays), CouldNotBeTold(UnreadSays),
+                true)));
+    }
+
+    /// <summary>The second look reads everything, and counts also when it finds what the first one didn't.</summary>
+    [Test]
+    public async Task AHolderFoundByTheSecondLook_Counts([Values] CaseMoment moment)
+    {
+        _planted.WriteUnreadProcess(Unread, "python3");
+        var reading = ReadAsync(moment);
+        _planted.EndProcess(Unread);
+        PlantAStranger();
+        _clock.Advance(SecondLookAfter);
+        var read = await InTimeAsync(reading);
+
+        Assert.That((read.Verdict.Outcome, read.Explanation),
+            Is.EqualTo((HolderVerdict.Answer.HeldByAnother, $"the device was held: {StrangerSays}")));
+    }
+
+    /// <summary>
+    /// Where more than an unread process stands in the way, a second look could only lose sight of it. So the first one
+    /// counts at once, and says that the device was held only when somebody was seen to hold it.
+    /// </summary>
+    [Test]
+    public void WhatIsMoreThanUnread_IsSettledAtOnce([Values] CaseMoment moment, [Values] Obstacle obstacle)
+    {
+        _planted.WriteUnreadProcess(Unread, "python3");
+        string explained = Plant(obstacle);
+
+        var reading = ReadAsync(moment);
+
+        Assert.That(reading.IsCompleted, "ended with no second look");
+        Assert.That((reading.Result.Verdict.Outcome, reading.Result.Explanation, reading.Result.IsSecondLook),
+            Is.EqualTo((HolderVerdict.Answer.HeldByAnother, explained, false)));
+    }
+
+    /// <summary>
+    /// While a case runs, its rig's own still doesn't stand in the way of a second look at another process. Nor does it
+    /// make anyone say that the device was held.
+    /// </summary>
+    [Test]
+    public async Task DuringACase_TheRigsOwnHold_DoesNotPreventASecondLook()
+    {
+        _reads = ReadsOf(Video);
+        _planted.WriteStill(Child, parent: Runner);
+        _planted.WriteUnreadProcess(Unread, "python3");
+
+        var reading = _reads.ReadDuringAsync();
+        _clock.Advance(SecondLookAfter);
+        var read = await InTimeAsync(reading);
+
+        Assert.That((read.IsSecondLook, read.Explanation), Is.EqualTo((true, CouldNotBeTold(UnreadSays))));
+    }
+
+    /// <summary>What the runner itself left behind was seen, and no second look may lose it.</summary>
+    [Test]
+    public void AfterACase_WhatWasLeftBehind_IsSettledAtOnce()
+    {
+        _planted.WriteProcess(Runner, "runner", mapped: [_planted.PathOf(Pins)]);
+        _planted.WriteUnreadProcess(Unread, "python3");
+
+        var reading = _reads.ReadAfterAsync();
+
+        string left = $"pid 500 (runner) holds {_planted.PathOf(Pins)}";
+        Assert.That(reading.IsCompleted, "ended with no second look");
+        Assert.That((reading.Result.Verdict, reading.Result.Explanation), Is.EqualTo(
+            (new HolderVerdict(HolderVerdict.Answer.LeftBehind, left), $"the device was held: {left}")));
+    }
+
+    /// <summary>A login's own processes refuse at every look and stop nothing, so nobody waits for them.</summary>
+    [Test]
+    public void ALoginsOwnProcesses_AreNotWaitedFor([Values] CaseMoment moment)
+    {
+        _planted.WriteUnreadProcess(Unread, "sshd-session");
+
+        var reading = ReadAsync(moment);
+
+        Assert.That(reading.IsCompleted, "ended with no second look");
+        Assert.That((reading.Result.Verdict, reading.Result.IsSecondLook, reading.Result.Found.OwnUserUnreadable.Count),
+            Is.EqualTo((HolderVerdict.Proceed, false, 1)));
+    }
+
+    /// <summary>What a stranger's hold of the pins is called.</summary>
+    private string StrangerSays => $"pid 203 (stranger) holds {_planted.PathOf(Pins)}";
+
+    /// <summary>What is said when nobody was seen to hold the device, and somebody might.</summary>
+    private static string CouldNotBeTold(string because) =>
+        $"it couldn't be told whether the device was held: {because}";
+
+    /// <summary>The readings of a case whose rig opens these nodes.</summary>
+    private HolderReads ReadsOf(params string[] nodes) =>
+        new(_planted.PathOf("proc"), Runner, [.. nodes.Select(_planted.PathOf)], _clock);
+
+    /// <summary>Takes the reading of this moment.</summary>
+    private Task<HolderReads.Reading> ReadAsync(CaseMoment moment) => moment switch
+    {
+        CaseMoment.Before => _reads.ReadBeforeAsync(),
+        CaseMoment.During => _reads.ReadDuringAsync(),
+        CaseMoment.After => _reads.ReadAfterAsync(),
+        _ => throw new ArgumentOutOfRangeException(nameof(moment))
+    };
+
+    /// <summary>Puts this in the way of the case, beside what is there, and gives the words to tell it in.</summary>
+    private string Plant(Obstacle obstacle)
+    {
+        switch (obstacle)
+        {
+            case Obstacle.Outsider:
+                PlantAStranger();
+                return $"the device was held: {StrangerSays}; {UnreadSays}";
+
+            case Obstacle.NoList:
+                Directory.Delete(_planted.PathOf("proc"), recursive: true);
+                return CouldNotBeTold("the processes couldn't be listed");
+
+            case Obstacle.UnfollowedNode:
+                // A name longer than the system takes can't be followed, on any system.
+                string node = $"dev/{new string('a', 300)}";
+                _reads = ReadsOf(node, Pins);
+                return CouldNotBeTold($"where {_planted.PathOf(node)} leads couldn't be read; {UnreadSays}");
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(obstacle));
+        }
+    }
+
+    /// <summary>Plants a process the runner didn't start, which has the pins.</summary>
+    private void PlantAStranger() =>
+        _planted.WriteProcess(Stranger, "stranger", mapped: [_planted.PathOf(Pins)]);
+
+    /// <summary>Waits for a reading that should end. A hang fails by its name.</summary>
+    private static async Task<HolderReads.Reading> InTimeAsync(Task<HolderReads.Reading> reading)
+    {
+        await Task.WhenAny(reading, Task.Delay(Patience)).ConfigureAwait(false);
+        Assert.That(reading.IsCompleted, "in time, the reading ends");
+
+        return await reading.ConfigureAwait(false);
+    }
+}

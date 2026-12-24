@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reasons;
+using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
 
 namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
 
@@ -522,21 +523,5 @@ public sealed class BenchBoundTests
             await Task.Delay(1).ConfigureAwait(false);
 
         Assert.That(isSo(), $"in time, {what}");
-    }
-
-    /// <summary>A caller's own way back to its thread, which counts how often it is asked for.</summary>
-    private sealed class CountingContext : SynchronizationContext
-    {
-        private int _posts;
-
-        /// <summary>How often work was sent back.</summary>
-        public int Posts => Volatile.Read(ref _posts);
-
-        /// <inheritdoc />
-        public override void Post(SendOrPostCallback d, object? state)
-        {
-            Interlocked.Increment(ref _posts);
-            base.Post(d, state);
-        }
     }
 }

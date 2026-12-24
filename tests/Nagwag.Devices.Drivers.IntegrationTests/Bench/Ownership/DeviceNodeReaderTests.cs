@@ -1,4 +1,6 @@
 using System.Runtime.Versioning;
+using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
+using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes.PlantedProcesses;
 
 namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Ownership;
 
@@ -11,32 +13,17 @@ public sealed class DeviceNodeReaderTests
 {
     private const string NeedsLink = "It needs a symbolic link, which Windows lets only an administrator make.";
 
-    private const string Pins = "dev/gpiomem";
-    private const string Chip = "dev/gpiochip0";
-    private const string Video = "dev/video0";
-
-    // A process has four users, the real, the effective, the saved and the file system's, and most often all are one.
-    private const string Root = "0\t0\t0\t0";
-    private const string RunnersUser = "1000\t1000\t1000\t1000";
-
-    private const int First = 1;
-    private const int Runner = 500;
     private const int Other = 202;
 
-    private string _root = "";
+    private PlantedProcesses _planted = null!;
 
     /// <summary>A copy that holds three free nodes and no process but the runner.</summary>
     [SetUp]
-    public void MakeTheRoot()
-    {
-        _root = Directory.CreateTempSubdirectory("nagwag-holders-").FullName;
-        foreach (string node in new[] { Pins, Chip, Video }) Write(node, "");
-        WriteProcess(Runner, "runner");
-    }
+    public void MakeTheRoot() => _planted = new PlantedProcesses();
 
     /// <summary>The copy goes once the test is done.</summary>
     [TearDown]
-    public void RemoveTheRoot() => Directory.Delete(_root, recursive: true);
+    public void RemoveTheRoot() => _planted.Dispose();
 
     /// <summary>With no process but the runner nothing is held, nothing went unread, and a case goes on.</summary>
     [Test]
@@ -55,7 +42,7 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void AMappedNode_IsHeld_WithNoFileOpen()
     {
-        WriteProcess(Other, "python3", mapped: [PathOf(Pins), PathOf(Pins)]);
+        _planted.WriteProcess(Other, "python3", mapped: [PathOf(Pins), PathOf(Pins)]);
 
         var found = Read(Pins, Chip);
 
@@ -72,10 +59,10 @@ public sealed class DeviceNodeReaderTests
     [Platform("Linux", Reason = NeedsLink)]
     public void AnOpenNode_IsHeld_WithNothingMapped(string after)
     {
-        WriteProcess(Other, "gpiomon");
-        Open(Other, 0, "/dev/null");
-        Open(Other, 3, $"{PathOf(Chip)}{after}");
-        Open(Other, 4, "socket:[2248868]");
+        _planted.WriteProcess(Other, "gpiomon");
+        _planted.Open(Other, 0, "/dev/null");
+        _planted.Open(Other, 3, $"{PathOf(Chip)}{after}");
+        _planted.Open(Other, 4, "socket:[2248868]");
 
         Assert.That(NamesOf(Read(Pins, Chip).Held), Is.EqualTo(new[] { (Other, "gpiomon", PathOf(Chip)) }));
     }
@@ -84,8 +71,8 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void AHolderOutsideAnyUnit_IsFound()
     {
-        WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
-        Write($"proc/{Other}/cgroup", "0::/user.slice/user-1000.slice/session-3.scope\n");
+        _planted.WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
+        _planted.Write($"proc/{Other}/cgroup", "0::/user.slice/user-1000.slice/session-3.scope\n");
 
         Assert.That(NamesOf(Read(Pins).Held), Is.EqualTo(new[] { (Other, "python3", PathOf(Pins)) }));
     }
@@ -94,7 +81,7 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void TheRunnersOwnHold_IsKeptApart()
     {
-        WriteProcess(Runner, "runner", mapped: [PathOf(Pins)]);
+        _planted.WriteProcess(Runner, "runner", mapped: [PathOf(Pins)]);
 
         var found = Read(Pins);
 
@@ -116,7 +103,7 @@ public sealed class DeviceNodeReaderTests
     [TestCase("/tmp/a copy of ", "", false)]
     public void AMappedPath_IsMatchedWhole(string before, string after, bool isHeld)
     {
-        WriteProcess(Other, "python3", mapped: [$"{before}{PathOf(Pins)}{after}"]);
+        _planted.WriteProcess(Other, "python3", mapped: [$"{before}{PathOf(Pins)}{after}"]);
 
         Assert.That(Read(Pins).Held, Has.Count.EqualTo(isHeld ? 1 : 0));
     }
@@ -126,8 +113,8 @@ public sealed class DeviceNodeReaderTests
     public void ANodeWithSpacesInItsName_IsFound()
     {
         const string node = "dev/the  spare pins";
-        Write(node, "");
-        WriteProcess(Other, "python3", mapped: [PathOf(node)]);
+        _planted.Write(node, "");
+        _planted.WriteProcess(Other, "python3", mapped: [PathOf(node)]);
 
         Assert.That(NamesOf(Read(node).Held), Is.EqualTo(new[] { (Other, "python3", PathOf(node)) }));
     }
@@ -141,14 +128,14 @@ public sealed class DeviceNodeReaderTests
     public void ANodeIsMatchedByItsFinalTarget()
     {
         const string node = "dev/serial0";
-        Write("dev/ttyS0", "");
-        Link("dev/console-port", PathOf("dev/ttyS0"));
-        Link(node, PathOf("dev/console-port"));
-        WriteProcess(Other, "minicom");
-        Open(Other, 3, PathOf("dev/ttyS0"));
-        WriteProcess(203, "bystander");
-        Open(203, 3, PathOf(Video));
-        Open(Runner, 3, PathOf("dev/ttyS0"));
+        _planted.Write("dev/ttyS0", "");
+        _planted.Link("dev/console-port", PathOf("dev/ttyS0"));
+        _planted.Link(node, PathOf("dev/console-port"));
+        _planted.WriteProcess(Other, "minicom");
+        _planted.Open(Other, 3, PathOf("dev/ttyS0"));
+        _planted.WriteProcess(203, "bystander");
+        _planted.Open(203, 3, PathOf(Video));
+        _planted.Open(Runner, 3, PathOf("dev/ttyS0"));
 
         var found = Read(node, Chip);
 
@@ -163,7 +150,7 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void ANodeThatIsNotThere_IsHeldByNobody()
     {
-        WriteProcess(Other, "python3");
+        _planted.WriteProcess(Other, "python3");
 
         AssertNothingIsKnown(Read("dev/gpiochip9", "no-such-folder/node"));
     }
@@ -180,10 +167,10 @@ public sealed class DeviceNodeReaderTests
     public void ANodeWhoseLinkCantBeFollowed_IsNamed(string node, string end, bool isClosed)
     {
         Directory.CreateDirectory(PathOf("dev/closed"));
-        Link("dev/serial0", PathOf("dev/closed/port"));
-        Link("dev/closed/port", PathOf(end));
+        _planted.Link("dev/serial0", PathOf("dev/closed/port"));
+        _planted.Link("dev/closed/port", PathOf(end));
 
-        if (isClosed) WhileClosed("dev/closed", () => AssertUnfollowed(node));
+        if (isClosed) _planted.WhileClosed("dev/closed", () => AssertUnfollowed(node));
         else AssertUnfollowed(node);
     }
 
@@ -198,7 +185,7 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void AnUnreadableProcessOfTheRunnersUser_IsNamed([Values] bool isRefused)
     {
-        WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
+        _planted.WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
         string maps = PathOf($"proc/{Other}/maps");
         if (isRefused) RefuseReading(maps);
         using var hold = isRefused ? null : new FileStream(maps, FileMode.Open, FileAccess.Read, FileShare.None);
@@ -214,9 +201,9 @@ public sealed class DeviceNodeReaderTests
     [SupportedOSPlatform("linux")]
     public void AProcessWhoseOpenFilesAreRefused_IsNamed()
     {
-        WriteProcess(Other, "python3");
+        _planted.WriteProcess(Other, "python3");
 
-        WhileClosed($"proc/{Other}/fd", () => AssertUnreadable(Read(Pins), Other, "python3"));
+        _planted.WhileClosed($"proc/{Other}/fd", () => AssertUnreadable(Read(Pins), Other, "python3"));
     }
 
     /// <summary>
@@ -226,9 +213,9 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void OnlyTheEffectiveUser_MakesItTheRunners()
     {
-        WriteProcess(Other, "root-tool", user: "1000\t0\t0\t0");
+        _planted.WriteProcess(Other, "root-tool", user: "1000\t0\t0\t0");
         RefuseReading(PathOf($"proc/{Other}/maps"));
-        WriteProcess(203, "ours", user: "0\t1000\t0\t0");
+        _planted.WriteProcess(203, "ours", user: "0\t1000\t0\t0");
         RefuseReading(PathOf("proc/203/maps"));
 
         var found = Read(Pins);
@@ -250,7 +237,7 @@ public sealed class DeviceNodeReaderTests
     [TestCase("S (sleeping)", 1, false)]
     public void ADeadProcessNotYetReaped_HoldsNothing(string state, int threads, bool isDead)
     {
-        WriteProcess(Other, "still", state: state, threads: threads);
+        _planted.WriteProcess(Other, "still", state: state, threads: threads);
         RefuseReading(PathOf($"proc/{Other}/maps"));
 
         var found = Read(Pins);
@@ -263,7 +250,7 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void AProcessOfAnUnknownUser_CountsAsTheRunnersUsers([Values] bool isRefused)
     {
-        WriteProcess(Other, "python3");
+        _planted.WriteProcess(Other, "python3");
         string status = PathOf($"proc/{Other}/status");
         if (isRefused) RefuseReading(status);
         else File.WriteAllText(status, "Name:\tpython3\n");
@@ -276,10 +263,10 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void AHoldSeenOfADeadProcess_StillCounts()
     {
-        WriteProcess(Other, "still", mapped: [PathOf(Pins)], state: "Z (zombie)");
+        _planted.WriteProcess(Other, "still", mapped: [PathOf(Pins)], state: "Z (zombie)");
         // A file where the folder belongs can't be listed, on any system.
         Directory.Delete(PathOf($"proc/{Other}/fd"));
-        Write($"proc/{Other}/fd", "");
+        _planted.Write($"proc/{Other}/fd", "");
 
         Assert.That(NamesOf(Read(Pins).Held), Is.EqualTo(new[] { (Other, "still", PathOf(Pins)) }));
     }
@@ -288,7 +275,7 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void AHoldBesideAnUnreadableFile_StillCounts()
     {
-        WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
+        _planted.WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
         RefuseReading(PathOf($"proc/{Other}/status"));
 
         var found = Read(Pins);
@@ -323,12 +310,12 @@ public sealed class DeviceNodeReaderTests
     {
         foreach (int pid in new[] { First, 33, 44 })
         {
-            WriteProcess(pid, "daemon", user: Root);
+            _planted.WriteProcess(pid, "daemon", user: Root);
             RefuseReading(PathOf($"proc/{pid}/maps"));
         }
 
         var alone = Read(Pins);
-        WriteProcess(55, "stranger", user: Root, mapped: [PathOf(Pins)]);
+        _planted.WriteProcess(55, "stranger", user: Root, mapped: [PathOf(Pins)]);
         var withAHolder = Read(Pins);
 
         Assert.Multiple(() =>
@@ -348,7 +335,7 @@ public sealed class DeviceNodeReaderTests
     [TestCase("fd")]
     public void AProcessThatEndedMeanwhile_HoldsNothing(string gone)
     {
-        WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
+        _planted.WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
         Assert.That(Read(Pins).Held, Has.Count.EqualTo(1), "while it still runs");
 
         string path = PathOf($"proc/{Other}/{gone}");
@@ -377,7 +364,7 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void AHolderWithNoName_IsStillAHolder()
     {
-        WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
+        _planted.WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
         File.Delete(PathOf($"proc/{Other}/comm"));
 
         Assert.That(NamesOf(Read(Pins).Held), Is.EqualTo(new[] { (Other, (string?)null, PathOf(Pins)) }));
@@ -390,11 +377,11 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void JudgeLeftBehind_CountsTheRunnersChild_NotAnOutsider()
     {
-        WriteProcess(First, "init", parent: 0, user: Root);
-        WriteStill(501, parent: Runner);
+        _planted.WriteProcess(First, "init", parent: 0, user: Root);
+        _planted.WriteStill(501, parent: Runner);
         var ofTheRunner = Read(Video);
-        Directory.Delete(PathOf("proc/501"), recursive: true);
-        WriteStill(601, parent: First);
+        _planted.EndProcess(501);
+        _planted.WriteStill(601, parent: First);
         var ofAnOutsider = Read(Video);
 
         Assert.That(new[] { ofTheRunner, ofAnOutsider }.Select(found => NodeHolderCheck.JudgeLeftBehind(found).Outcome),
@@ -408,9 +395,9 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public void AGrandchildOfTheRunner_IsTheRunners()
     {
-        WriteProcess(501, "shell", parent: Runner);
-        WriteStill(502, parent: 501);
-        WriteStill(602, parent: 601);
+        _planted.WriteProcess(501, "shell", parent: Runner);
+        _planted.WriteStill(502, parent: 501);
+        _planted.WriteStill(602, parent: 601);
 
         Assert.That(Read(Video).Held.Select(holder => (holder.Pid, holder.ParentPid, holder.StartedByTheRunner)),
             Is.EqualTo(new[] { (502, (int?)501, true), (602, 601, false) }));
@@ -423,8 +410,8 @@ public sealed class DeviceNodeReaderTests
     [Test]
     public async Task AParentChainThatLoops_EndsAsAnOutsider()
     {
-        WriteStill(601, parent: 602);
-        WriteProcess(602, "shell", parent: 601);
+        _planted.WriteStill(601, parent: 602);
+        _planted.WriteProcess(602, "shell", parent: 601);
 
         var found = await Task.Run(() => Read(Video)).WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -439,8 +426,8 @@ public sealed class DeviceNodeReaderTests
     {
         // Each process is the parent of the next, and the last of them is the holder.
         for (int step = 1; step < steps; step++)
-            WriteProcess(600 + step, "shell", parent: step == 1 ? Runner : 600 + step - 1);
-        WriteStill(600 + steps, parent: 600 + steps - 1);
+            _planted.WriteProcess(600 + step, "shell", parent: step == 1 ? Runner : 600 + step - 1);
+        _planted.WriteStill(600 + steps, parent: 600 + steps - 1);
 
         var found = await Task.Run(() => Read(Video)).WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -453,8 +440,8 @@ public sealed class DeviceNodeReaderTests
     [Platform("Linux", Reason = NeedsLink)]
     public void AHoldersProgram_IsNamedWhereItCanBeRead()
     {
-        WriteStill(501, parent: Runner);
-        WriteProcess(502, "still", mapped: [PathOf(Video)]);
+        _planted.WriteStill(501, parent: Runner);
+        _planted.WriteProcess(502, "still", mapped: [PathOf(Video)]);
 
         Assert.That(Read(Video).Held.Select(holder => (holder.Pid, holder.Exe)),
             Is.EqualTo(new[] { (501, "still-utility"), (502, (string?)null) }));
@@ -476,7 +463,7 @@ public sealed class DeviceNodeReaderTests
     /// <summary>Holds that this node is named as one nobody could follow, beside a holder of another.</summary>
     private void AssertUnfollowed(string node)
     {
-        WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
+        _planted.WriteProcess(Other, "python3", mapped: [PathOf(Pins)]);
 
         var found = Read(node, Pins);
 
@@ -496,83 +483,6 @@ public sealed class DeviceNodeReaderTests
             Assert.That(NodeHolderCheck.Judge(found).Outcome, Is.EqualTo(HolderVerdict.Answer.HeldByAnother));
         });
 
-    /// <summary>Writes a process that has the camera's node mapped and runs the still utility.</summary>
-    private void WriteStill(int pid, int parent)
-    {
-        WriteProcess(pid, "still", parent, mapped: [PathOf(Video)]);
-
-        // Where a link can be made, the program is the same for every still, so it can't tell whose one is.
-        if (OperatingSystem.IsLinux()) Link($"proc/{pid}/exe", "/usr/bin/still-utility");
-    }
-
-    /// <summary>Writes a process as the kernel shows it, with these paths mapped beside a library and memory.</summary>
-    private void WriteProcess(int pid, string comm, int parent = First, string user = RunnersUser,
-        string[]? mapped = null, string state = "S (sleeping)", int threads = 1)
-    {
-        Write($"proc/{pid}/comm", $"{comm}\n");
-        Write($"proc/{pid}/status",
-            $"""
-             Name:	{comm}
-             State:	{state}
-             Pid:	{pid}
-             PPid:	{parent}
-             Uid:	{user}
-             Gid:	77	77	77	77
-             Threads:	{threads}
-
-             """);
-        string[] paths = ["/usr/lib/libc.so.6", "", .. mapped ?? []];
-        Write($"proc/{pid}/maps", string.Concat(paths.Select(MapsLine)));
-        Directory.CreateDirectory(PathOf($"proc/{pid}/fd"));
-    }
-
-    /// <summary>Runs this while a folder of the copy lets nobody in. Root always gets in, so root skips it.</summary>
-    [SupportedOSPlatform("linux")]
-    private void WhileClosed(string folder, Action act)
-    {
-        if (Environment.IsPrivilegedProcess) Assert.Ignore("Root may use any folder, so nothing is refused here.");
-
-        File.SetUnixFileMode(PathOf(folder), UnixFileMode.None);
-        try
-        {
-            act();
-        }
-        finally
-        {
-            // Or the copy can't be taken away.
-            File.SetUnixFileMode(PathOf(folder),
-                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
-    }
-
-    /// <summary>
-    /// A line of a process's maps, its path set out in a column of its own as the kernel does. Plain memory has no
-    /// path.
-    /// </summary>
-    private static string MapsLine(string path) =>
-        $"7fa0000000-7fa0001000 rw-s 3f200000 00:06 130                        {path}\n";
-
-    /// <summary>Makes a file one that may not be read. A folder in its place is refused on every system.</summary>
-    private static void RefuseReading(string file)
-    {
-        File.Delete(file);
-        Directory.CreateDirectory(file);
-    }
-
-    /// <summary>Gives a process an open file, as the link the kernel shows for it.</summary>
-    private void Open(int pid, int number, string target) => Link($"proc/{pid}/fd/{number}", target);
-
-    /// <summary>Makes a link in the copy.</summary>
-    private void Link(string link, string target) => File.CreateSymbolicLink(PathOf(link), target);
-
-    /// <summary>Writes a file of the copy, and the folders above it.</summary>
-    private void Write(string file, string text)
-    {
-        string path = PathOf(file);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, text);
-    }
-
-    /// <summary>Where a file of the copy is, written the way the system itself writes it.</summary>
-    private string PathOf(string file) => Path.GetFullPath(Path.Combine(_root, file));
+    /// <summary>Where a file of the copy is.</summary>
+    private string PathOf(string file) => _planted.PathOf(file);
 }

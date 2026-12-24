@@ -796,14 +796,14 @@ on Linux.
 
 Before a test may drive a real part, somebody has to make sure that nothing else is using it. A device on the Pi is a
 file, called a node, such as `/dev/gpiomem` for the pins, and the pins turn nobody away, so a second program on them
-would go unnoticed. `Bench/Ownership/` finds that out, and **nothing asks it yet**. `DeviceNodeReader` is given the
-nodes a test will open and looks through the files the kernel keeps on every process, under `/proc`. A process holds a
-node when it has the node's file open, or has it mapped into its memory. It looks for both, since a program on the pins
-may show only the second. The serial port also goes by a second name, a link, so the reader first follows a link to its
-end, as the kernel only tells a file's own name. When a node was taken away while a process had it, say because a USB plug
-was pulled, the kernel writes ` (deleted)` behind its name, and that process still counts as its holder. A node that
-isn't there is held by nobody, and whoever opens it finds it missing. One thing can't be seen: once the link itself is
-gone, nothing tells where it led, so nobody is found holding the file behind it.
+would go unnoticed. `Bench/Ownership/` finds that out for the case that asks, which is told further down.
+`DeviceNodeReader` is given the nodes a test will open and looks through the files the kernel keeps on every process,
+under `/proc`. A process holds a node when it has the node's file open, or has it mapped into its memory. It looks for
+both, since a program on the pins may show only the second. The serial port also goes by a second name, a link, so the
+reader first follows a link to its end, as the kernel only tells a file's own name. When a node was taken away while a
+process had it, say because a USB plug was pulled, the kernel writes ` (deleted)` behind its name, and that process still
+counts as its holder. A node that isn't there is held by nobody, and whoever opens it finds it missing. One thing can't be
+seen: once the link itself is gone, nothing tells where it led, so nobody is found holding the file behind it.
 
 What it finds is a `NodeHolders`, and `NodeHolderCheck` says what that means at three moments. Before a test, `Judge` says
 it may go on only when no other process holds a node. While the test runs, `JudgeDuring` says the same, but lets a process
@@ -827,7 +827,8 @@ pass by their exact names. That three is read from the source of those programs,
 Another process can borrow such a name, so a person looks at everything with `sudo lsof`. A hold that was seen always
 counts, whoever's it is.
 
-`DeviceNodeReaderTests` plays all of this on a pretend `/proc`, and `NodeHolderCheckTests` holds the answers. Five of the
+`DeviceNodeReaderTests` plays all of this on a pretend `/proc`, and `NodeHolderCheckTests` holds the answers. The pretend
+one is `PlantedProcesses`, in `Bench/Fakes/`, a few of the kernel's files in a temporary folder. Five of the
 reader's tests run only on Linux: `AnOpenNode_IsHeld_WithNothingMapped`, `ANodeIsMatchedByItsFinalTarget`,
 `ANodeWhoseLinkCantBeFollowed_IsNamed` and `AHoldersProgram_IsNamedWhereItCanBeRead` make a symbolic link, and
 `AProcessWhoseOpenFilesAreRefused_IsNamed` takes a folder's permissions away.
@@ -838,7 +839,8 @@ call on another thread and lets the caller go at the deadline, whatever the driv
 `TimeoutException` that names the call and its deadline, and the driver is told to end. A caller that gives up earlier
 tells the driver so, but still waits for the driver's own answer, the deadline at the latest. A stop is waited for in the
 same way, under a deadline of its own. A deadline of zero, a negative one, one that never comes, or one longer than a
-timer can wait, almost 50 days, is refused before the driver is called.
+timer can wait, almost 50 days, is refused before the driver is called. That rule is a member of its own,
+`RefuseUnlessADeadline`, so it can be asked before there is any call to make.
 
 A driver that is told to end at its deadline may answer or fail in that same moment. Then the caller always reads that
 the call was too late, since the deadline is settled before the driver hears of it. Anything the driver says in time
@@ -856,6 +858,26 @@ still held.
 What a test drives is an `IBenchRig`: one real part, set up for one case. Its type says which part that is, which nodes it
 will open, and how long proving the hardware and stopping may take, so all of that is known before any rig is built.
 There is no rig yet. `BenchBoundTests` and `SpentPartsTests` hold the rest, with pretend calls and a clock they move
+themselves.
+
+Whether a case may start at all is settled by `CaseEntry`, in `Bench/Cases/`, before anything of the part is built. **No
+test that drives a part goes through it yet**, and it can't build a rig itself. It asks four things in this order, and the
+first one that isn't so ends the case, with NUnit's own word for it. A shut gate, or a part that isn't on the gate's list,
+is Ignored. A part spent earlier in the run is Inconclusive, as in `spent by case-1: StopFailed`, with the case that spent
+it and one of the four reasons. A rig whose time for proving its hardware or for stopping is no deadline is Failed, by the
+rig's name. Only then does anybody look at the device, and one that is in use is Inconclusive too, with who has it.
+
+`HolderReads`, beside it, does that looking, before the case, while it runs and after it has stopped, each with the
+judge of that moment. A process that is just ending can't be read for an instant. So when something unread is all that
+stands in the way, it waits 200 milliseconds and reads everything once more. That second look counts whatever it finds,
+and there is never a third. When somebody was seen to hold a node, the processes couldn't be listed or a node couldn't be
+followed, the first look counts at once, since a second one could only lose sight of it. How long a process really needs
+hasn't been measured on the Pi yet.
+
+Each reading is kept: when it was taken, all that was found, what it means, and whether it took a second look. A case that
+was ended by the first reading still has it, so it can be written down. Its words for a person only say `the device was
+held` when somebody was seen to hold it. Otherwise they say `it couldn't be told whether the device was held`, and what
+couldn't be read. `CaseEntryTests` and `HolderReadsTests` hold all this on the pretend `/proc`, with a clock they move
 themselves.
 
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
