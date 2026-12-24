@@ -17,7 +17,7 @@ internal sealed class FakeStillChild : IStillChild
 
     private readonly ScriptedPipe _output = new();
     private readonly ScriptedPipe _errors = new();
-    private readonly TaskCompletionSource _exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<int> _exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _killed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>A child started with these arguments.</summary>
@@ -89,8 +89,9 @@ internal sealed class FakeStillChild : IStillChild
     /// <inheritdoc />
     public bool HasExited => _exited.Task.IsCompleted;
 
-    /// <inheritdoc />
-    public int ExitCode { get; private set; }
+    /// <summary>Its exit code, refused while it still runs, as a real process refuses it.</summary>
+    /// <exception cref="InvalidOperationException">The child hasn't ended.</exception>
+    public int ExitCode => HasExited ? _exited.Task.Result : throw new InvalidOperationException();
 
     /// <summary>A start that hands out a new fake child each time and keeps them in order in this list.</summary>
     public static Func<IReadOnlyList<string>, IStillChild> StartingInto(List<FakeStillChild> started) =>
@@ -129,6 +130,15 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Makes the next read of its output fail with this, though the child still runs.</summary>
     public void FailOutput(Exception failure) => _output.Fail(failure);
 
+    /// <summary>
+    /// Closes its output and its errors, each unless it is kept open, and runs on, as a process may before it ends.
+    /// </summary>
+    public void ClosePipes()
+    {
+        if (!KeepsOutputOpen) _output.Close();
+        if (!KeepsErrorsOpen) _errors.Close();
+    }
+
     /// <summary>Writes this still and these errors, closes both and ends with this code.</summary>
     public void Exit(int exitCode, byte[] output, string errors = "")
     {
@@ -160,10 +170,8 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Ends the child with this code, closing each of its streams unless it is kept open.</summary>
     private void End(int exitCode)
     {
-        if (!KeepsOutputOpen) _output.Close();
-        if (!KeepsErrorsOpen) _errors.Close();
-        ExitCode = exitCode;
-        _exited.TrySetResult();
+        ClosePipes();
+        _exited.TrySetResult(exitCode);
     }
 
     /// <summary>
