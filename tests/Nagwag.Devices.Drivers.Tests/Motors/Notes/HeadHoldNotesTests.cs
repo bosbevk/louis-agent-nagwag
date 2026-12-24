@@ -157,7 +157,7 @@ public sealed class HeadHoldNotesTests
         var read = _rig.Tilt.HangRead();
         int ended = _rig.Driver.PassesEnded;
 
-        _rig.Clock.Advance(Limits.LoopPeriod);
+        _rig.MoveTheClock(Limits.LoopPeriod);
         await read.Reached.WaitAsync(HeadRig.Patience);
         Told[] told =
         [
@@ -184,7 +184,7 @@ public sealed class HeadHoldNotesTests
         rig.Switch.RunAfterEachEdge(clock.BreakOnThisThread);
 
         // That pass never ends, so the test moves the clock itself.
-        clock.Advance(Limits.LoopPeriod);
+        rig.MoveTheClock(Limits.LoopPeriod);
         Told[] told = [NowTold(rig, PartReason.PositionLost)];
         AssertNotedSince(rig, before, told);
         Assert.That(rig.Stops, Is.EqualTo((panStops + 1, tiltStops + 1)));
@@ -422,11 +422,11 @@ public sealed class HeadHoldNotesTests
         await rig.PassAsync(HeadRig.PassesToAStall);
         var stop = rig.Pan.HangWrite();
         int ended = rig.Driver.PassesEnded;
-        rig.Clock.Advance(Limits.LoopPeriod);
+        rig.MoveTheClock(Limits.LoopPeriod);
         await stop.Reached.WaitAsync(HeadRig.Patience);
         Told[] told = [NowTold(rig, PartReason.OverCurrent, AimAxis.Pan), NowTold(rig, PartReason.PositionLost)];
 
-        rig.Clock.Advance(TimeSpan.FromSeconds(1));
+        rig.MoveTheClock(TimeSpan.FromSeconds(1));
         stop.LetGo();
 
         // That pass, and the one that came due meanwhile.

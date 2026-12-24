@@ -215,7 +215,7 @@ public sealed class HeadLockoutTests
 
         // The pass of the stall doesn't end while its stop hangs, so the clock is moved without waiting for it.
         var hung = rig.Pan.HangWrite();
-        rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+        rig.MoveTheClock(HeadLimits.Provisional.LoopPeriod);
         await Task.WhenAny(hung.Reached, Task.Delay(HeadRig.Patience));
         var reason = rig.Driver.State.CheckPosition().Reason;
         hung.LetGo();

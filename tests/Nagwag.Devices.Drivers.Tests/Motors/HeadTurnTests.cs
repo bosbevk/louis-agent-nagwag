@@ -93,6 +93,7 @@ public sealed class HeadTurnTests
 
         await WanderInMidTurnAsync();
         Assert.That(await _rig.FinishTurnAsync(first), Is.Null, "the first");
+        await _rig.WaitForATurnAsync();
         await _rig.PassUntilSentAsync((3, 3));
         await WanderInMidTurnAsync();
         Assert.That(await _rig.FinishTurnAsync(second), Is.Null, "the second");
@@ -191,13 +192,13 @@ public sealed class HeadTurnTests
         _hung = rig.Pan.HangWrite();
         var turn = rig.AimAsync(30, 10);
 
-        rig.Clock.Advance(Limits.LoopPeriod);
+        rig.MoveTheClock(Limits.LoopPeriod);
         await Task.WhenAny(_hung.Reached, Task.Delay(HeadRig.Patience));
         Assert.That(_hung.Reached.IsCompleted, Is.True, "The pulse that hangs was never sent.");
-        rig.Clock.Advance(TimeSpan.FromSeconds(4.5) - Limits.LoopPeriod * 2);
+        rig.MoveTheClock(TimeSpan.FromSeconds(4.5) - Limits.LoopPeriod * 2);
         await HeadRig.StaysOpenAsync(turn, "a pass early");
 
-        rig.Clock.Advance(Limits.LoopPeriod);
+        rig.MoveTheClock(Limits.LoopPeriod);
         Assert.That(await HeadRig.ReasonOfAsync(turn), Is.EqualTo(PartReason.PositionLost));
         Assert.That(rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.PositionLost), "the health");
         Assert.That(await rig.ReasonOfAimAsync(10, 0), Is.EqualTo(PartReason.PositionLost), "the next aim");

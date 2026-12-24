@@ -22,6 +22,7 @@ internal sealed class TemperatureReader(
     private volatile TemperatureSample? _latest;
     private Task _lastRead = Task.CompletedTask;
     private int _roundsEnded;
+    private Task<bool>? _nextTick;
 
     // Set before the head's loop, which asks for it, begins.
     private long? _beganAt;
@@ -31,6 +32,13 @@ internal sealed class TemperatureReader(
     /// a round has no pass to end with.
     /// </summary>
     public int RoundsEnded => Volatile.Read(ref _roundsEnded);
+
+    /// <summary>
+    /// Whether no round is under way or due, or the reader was stopped, with no read still out. Nothing in the driver
+    /// asks: the tests do.
+    /// </summary>
+    public bool IsAtRest =>
+        Volatile.Read(ref _nextTick) is { IsCompleted: false } or { IsCanceled: true } && _lastRead.IsCompleted;
 
     /// <summary>Why each motor may not be used for its warmth now, or none for a motor that is cool.</summary>
     public WarmthPair Judge()
@@ -116,11 +124,13 @@ internal sealed class TemperatureReader(
         await read.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
     /// <summary>Waits for the period to end, and says no when the stop came instead.</summary>
-    private static async Task<bool> WaitForTheNextRoundAsync(PeriodicTimer timer, CancellationToken stopping)
+    private async Task<bool> WaitForTheNextRoundAsync(PeriodicTimer timer, CancellationToken stopping)
     {
         try
         {
-            return await timer.WaitForNextTickAsync(stopping);
+            var nextTick = timer.WaitForNextTickAsync(stopping).AsTask();
+            Volatile.Write(ref _nextTick, nextTick);
+            return await nextTick;
         }
         catch (OperationCanceledException)
         {

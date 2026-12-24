@@ -71,6 +71,44 @@ public sealed class PretendTemperatureProbeTests
         Assert.That(_probe.IsHanging, Is.False);
     }
 
+    /// <summary>A read that was let go hangs no more, though it hasn't answered yet.</summary>
+    [Test]
+    public async Task AReadThatWasLetGo_HangsNoMore_BeforeItHasAnswered()
+    {
+        var mayAnswer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _probe.RunBeforeEachAnswer(() => mayAnswer.Task.Wait(Patience));
+        var hung = _probe.HangRead();
+        var read = ReadAsync();
+        await hung.Reached.WaitAsync(Patience);
+        Assert.That(_probe.IsHanging, Is.True, "before it was let go");
+
+        hung.LetGo();
+        var (isHanging, answered) = (_probe.IsHanging, _probe.AnsweredReads);
+        mayAnswer.SetResult();
+        Assert.That((isHanging, answered), Is.EqualTo((false, 0)), "on its way back");
+        Assert.That(await read, Is.Not.Null);
+    }
+
+    /// <summary>With two reads held at once, the probe hangs until both were let go, the later one first too.</summary>
+    [Test]
+    public async Task TwoReadsThatHang_HangUntilBothAreLetGo()
+    {
+        var earlier = _probe.HangRead();
+        var first = ReadAsync();
+        await earlier.Reached.WaitAsync(Patience);
+        var later = _probe.HangRead();
+        var second = ReadAsync();
+        await later.Reached.WaitAsync(Patience);
+
+        later.LetGo();
+        bool isHanging = _probe.IsHanging;
+        earlier.LetGo();
+        await Task.WhenAll(first, second);
+
+        Assert.That(isHanging, Is.True, "with the earlier one still held");
+        Assert.That(_probe.IsHanging, Is.False, "with both let go");
+    }
+
     /// <summary>Reads it as the driver does, on a thread to spare.</summary>
     private Task<TemperatureReading> ReadAsync() =>
         Task.Run(() => _probe.ReadAsync(CancellationToken.None)).WaitAsync(Patience);

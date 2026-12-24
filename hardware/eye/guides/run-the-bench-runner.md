@@ -34,7 +34,8 @@ port. The camera is on by [connect the bench camera](connect-the-bench-camera.md
 
 On the laptop you need this repository, the .NET SDK and PowerShell. The sitting has more checks of its own, written
 in [the plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.6-the-bench-runner.md). Do those too
-before a real part is driven.
+before a real part is driven. The ten starts may be split over days, with S1 always first and again after a new publish;
+they are on [step 9's page][starts].
 
 ## Publish it on the laptop
 
@@ -312,6 +313,15 @@ sudo systemctl stop nagwag-eye-runner
 sudo journalctl -b -u nagwag-eye-runner --since "${from:?}" -o short-iso-precise | hide > "${out:?}/logs/journal.log"
 ```
 
+Then see whether the Pi's own log lost anything:
+
+```bash
+sudo journalctl -b -t systemd-journald -o short-iso-precise |
+  grep -E 'Journal (started|stopped)|Suppressed [0-9]+ messages from' | hide | tee "${out:?}/logs/journald.txt"
+```
+
+You should see the "Journal started" of this boot, which shows that the search works.
+
 **5. Clear a failed unit.** Only if step 2 read `ActiveState=failed`:
 
 ```bash
@@ -331,13 +341,13 @@ sync
 ```
 
 The first command must list no units. `is-enabled` must read `disabled`, or `not-found` on a Pi where the bench unit was
-never installed. `is-active` must read `inactive`. Only then copy the folder off the Pi, so that nothing is still writing
-to it.
+never installed. `is-active` must read `inactive`. Only then copy the folder off the Pi, so that nothing is still
+writing to it.
 
 ### When you have to stop it by hand
 
-Do this only once the limit has passed. The order matters, because some of it can only be read while the runner still
-runs.
+Do this only once the limit has passed, except in S9, the start that is stopped on purpose, which begins at step 3 (said
+below). The order matters, because some of it can only be read while the runner still runs.
 
 **1. Keep what it looks like now.** Run the commands of steps 2 and 3 above while it is still running. An
 `rpicam-still` listed now is no finding, since the run hasn't ended.
@@ -358,7 +368,8 @@ ps -C rpicam-still -o pid,ppid,stat,args
 sudo lsof /dev/gpiomem /dev/gpiochip0 /dev/ttyS0 /dev/media* /dev/video*
 ```
 
-You want no process and no holder. An `rpicam-still` still there is a camera fault: restart the Pi before any new start.
+You want no process and no holder. An `rpicam-still` still there is a camera fault: restart the Pi before any new start,
+but only after step 6 and the copy, so that the logs of step 4 are saved first.
 
 **4. Keep the journal, and set the readings aside.**
 
@@ -371,6 +382,16 @@ mv "${out:?}/measurements.csv" "${out:?}/logs/measurements-voided.csv"
 The `stop` may answer that the unit isn't loaded. After a stop by hand that is normal. The readings have no
 `vitals ended`, which is why they are kept as voided. The `mv` finds no file if the start never wrote one.
 
+Then see whether the Pi's own log lost anything:
+
+```bash
+sudo journalctl -b -t systemd-journald -o short-iso-precise |
+  grep -E 'Journal (started|stopped)|Suppressed [0-9]+ messages from' | hide | tee "${out:?}/logs/journald.txt"
+```
+
+Do this before any restart of the Pi. `-b` shows only the boot you are in, so after a restart neither log command shows
+this run.
+
 **5. Clear a failed unit.** Only if this now reads `failed`, do step 5 above:
 
 ```bash
@@ -381,7 +402,18 @@ systemctl show -p ActiveState --value nagwag-eye-runner
 to read, so go on with [Copy it off](#copy-it-off-and-what-you-may-keep).
 
 What a stop by hand leaves behind has only been read from source code. The plan tries it once, as `P-S3`, with a still
-open. **If P-S3 comes out Failed, restart the Pi after every stop by hand**, until that is settled.
+open. **Until P-S3 has passed, restart the Pi after every stop by hand,** once these six steps are done and the folder
+is copied off. If P-S3 comes out Failed, that stays the rule until it is settled.
+
+**Between S9 and S10 you don't restart the Pi.** S9 is the start that is stopped in the middle, and S10 the one after
+it. Those two starts are P-S3 itself. A restart frees the camera whatever the stop left behind, so S10 would then prove
+nothing. In S9, P-S3's own command stops the runner before the limit, so begin at step 3 above. That command and what it
+must print are on [the page for a stop during a still][still]. Restart after S9 in two cases only:
+
+- **The stop left something:** a still or a holder is there, or P-S3's two times are more than 2 seconds apart. P-S3 has
+  Failed, and S10 isn't done as its second half.
+- **The stop missed the still:** P-S3's output lists no camera, or the still wasn't the runner's. That is Inconclusive.
+  Do S9 once more after the restart, in a new folder, and then S10.
 
 ## Read the end
 
@@ -405,19 +437,19 @@ code: it is 8 when every case was Ignored, and 8 when the filter found nothing. 
 kept, even when the run says it passed. Keep the file as `logs/measurements-voided.csv`, with the `mv` line of
 [a stop by hand](#when-you-have-to-stop-it-by-hand). A start whose every case is Ignored writes no file at all.
 
-**Then compare that line's two numbers.** The first is how many times the Pi's heat should have been read, the second how
-often it was. If the second is a little lower, write both in the README under *Not measured*. If it is `0` or empty, the
-heat was never read: keep the file as voided in the same way, and write "the Pi's heat" under *Not measured*. The cases
-keep their own results, and the start isn't repeated for it. Before the next start,
+**Then compare that line's two numbers.** The first is how many times the Pi's heat should have been read, the second
+how often it was. If the second is a little lower, write both in the README under *Not measured*. If it is `0` or empty,
+the heat was never read: keep the file as voided in the same way, and write "the Pi's heat" under *Not measured*. The
+cases keep their own results, and the start isn't repeated for it. Before the next start,
 `cat /sys/class/thermal/thermal_zone0/temp` must print a number.
 
 The `case_id` column says which scene ran, since all three presence scenes print the same case names. Every row but the
 `pi-vitals` ones must name your start's own rig.
 
-**For a presence start, read what the two sensors said.** Each case whose sensors started writes one such line, so a
-count below the number of cases means that some never got that far. The first of the two presence commands counts them
-by what they say. A pin whose wire is loose reads as someone there, so a PIR that isn't connected still passes every
-case, and only these lines give it away. The PIR is `heat_sensor` in them.
+**For a presence start, read what the two sensors said.** Each case whose sensors started writes one such line, and a
+case that never got that far has none. The first of the two presence commands counts them by what they say. A pin
+whose wire is loose reads as someone there, so a PIR that isn't connected still passes every case, and only these lines
+give it away. The PIR is `heat_sensor` in them.
 
 | The scene | What must be said |
 |---|---|
@@ -428,8 +460,15 @@ case, and only these lines give it away. The PIR is `heat_sensor` in them.
 If it isn't so, the scene is Inconclusive in the README, whatever the runner printed. Look at the wires with the plug
 out, and do it once more in a new folder. If it says the same again, that is a finding.
 
-The second command should print nothing. A line there is a pin or a sensor lost on the way, and its case is Failed in the
-README even when the runner says Passed.
+The second command should print nothing. A line there is a pin or a sensor lost on the way, and its case is Failed in
+the README even when the runner says Passed.
+
+**"Nothing" and "every time" count only if no line was lost.** First, `total:` is there, with the right number. If it
+isn't, the start is *Not measured*, as the table below says. Then two more things. There is at least one `said at the
+start` line for each case that passed, since no case passes without writing one. And in `logs/journald.txt` nothing is
+newer than this start: no "Journal started" or "Journal stopped", and no "Suppressed … messages from
+nagwag-eye-runner". If one of these two isn't so, the scene is Inconclusive, and you do it once more in a new folder. A
+fault that you do see is Failed all the same.
 
 | You see | What it means | What you do |
 |---|---|---|
@@ -464,3 +503,4 @@ in the runner only because there is no alarm here. No bench run proves it; the a
 [Docs index](../../../docs/README.md) · Related: [Eye guides](README.md), [the tests' page](../../../tests/README.md), [bench evidence](../bench/README.md), [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md)
 
 [starts]: https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/picks/test-engineer/n7.6-step-9-starts.md
+[still]: https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/picks/test-engineer/n7.6-a-stop-during-a-still.md
