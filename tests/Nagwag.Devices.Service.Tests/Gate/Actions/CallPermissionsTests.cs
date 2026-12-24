@@ -46,6 +46,44 @@ public class CallPermissionsTests
         Assert.That(wrong, Is.Empty);
     }
 
+    /// <summary>
+    /// With pictures let in in Watching, exactly one of the seventy-two cells differs, a picture in Watching, and the
+    /// permissions it was asked of still refuse it.
+    /// </summary>
+    [Test]
+    public void WithPicturesInWatching_ExactlyOneCellDiffers()
+    {
+        var camera = CallPermissions.Camera;
+        var opened = camera.WithPicturesInWatching();
+
+        var differing = Cells()
+            .Where(cell => opened.Allows(cell.State, cell.Action) != camera.Allows(cell.State, cell.Action));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Cells().Count(), Is.EqualTo(72));
+            Assert.That(differing, Is.EqualTo(new[] { (CameraCaptureFrame, Watching) }));
+            Assert.That(opened.Allows(Watching, CameraCaptureFrame), Is.True);
+            Assert.That(camera.Allows(Watching, CameraCaptureFrame), Is.False);
+        });
+    }
+
+    /// <summary>
+    /// Opening Watching leaves the two lists as they were, so a picture let in there is still cut off when the state
+    /// ends, and still needs its parts.
+    /// </summary>
+    [Test]
+    public void WithPicturesInWatching_KeepsBothLists()
+    {
+        var opened = CallPermissions.Camera.WithPicturesInWatching();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened.AlwaysAllowed, Is.EquivalentTo(CallPermissions.Camera.AlwaysAllowed));
+            Assert.That(opened.LeaseBound, Is.EquivalentTo(CallPermissions.Camera.LeaseBound));
+        });
+    }
+
     /// <summary>The lights' off is let in in all nine states, as one action always allowed.</summary>
     [Test]
     public void TheLightsOff_IsLetIn_InAllNineStates()

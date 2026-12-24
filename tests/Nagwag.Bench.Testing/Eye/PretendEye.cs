@@ -26,8 +26,8 @@ public sealed class PretendEye : IAsyncDisposable
 
     /// <summary>
     /// The service's own settings file, which is built beside the program that holds the Eye, its area, a sweep that
-    /// rests far longer than any test, so every order its head gets is a caller's, and every part pretend, whatever
-    /// the terminal the program was started in still has set.
+    /// rests far longer than any test, so every order its head gets is a caller's, every part pretend and the bench's
+    /// picture switch off, whatever the terminal the program was started in still has set.
     /// </summary>
     private static readonly string[] Settings =
     [
@@ -36,6 +36,7 @@ public sealed class PretendEye : IAsyncDisposable
         "--Controller:SweepDwell=01:00:00",
         "--Composition:Camera=Pretend",
         "--Composition:Presence=Pretend",
+        "--Bench:PicturesInWatching=False",
         // Only what is wrong with it is worth a line among those of whoever holds it, and a start that failed is told
         // in plain words below, not in the host's own.
         "--Logging:LogLevel:Default=Warning",

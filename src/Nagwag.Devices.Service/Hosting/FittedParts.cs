@@ -11,6 +11,7 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Emulators.Events;
@@ -56,6 +57,23 @@ internal sealed class FittedParts
     /// <summary>Whether the board's flow is the pretend one; a device given no flow has none that is.</summary>
     public bool FlowIsPretend => _flow is PretendEventFlow;
 
+    /// <summary>Whether any driver given turns the head with a real motor.</summary>
+    public bool HasARealMotor =>
+        Fittings().Any(fitting => fitting.Driver is { } driver && TurnsAHead(driver, fitting.Parts));
+
+    /// <summary>
+    /// Whether a driver of this type turns the head with a real motor, which any real one that answers for the head is
+    /// taken to do.
+    /// </summary>
+    internal static bool TurnsAHead(Type driver, IReadOnlyList<DevicePart> parts)
+    {
+        // This camera answers for its head and has no motor to turn it.
+        if (driver == typeof(CameraDriver))
+            return false;
+
+        return RunsARealPart(driver) && parts.Contains(DevicePart.HeadPosition);
+    }
+
     /// <summary>
     /// Finds the real parts fitted beside a flow that isn't the pretend one, and says which they are, so what a real
     /// part says, or fails to say, never reaches a house.
@@ -63,7 +81,11 @@ internal sealed class FittedParts
     public bool TryFindRealPartsBesideAnotherFlow([NotNullWhen(true)] out string? refusal)
     {
         IReadOnlyList<DevicePart> real =
-            [.. Fittings().Where(fitting => fitting.RunsARealPart).SelectMany(fitting => fitting.Parts)];
+        [
+            .. Fittings()
+                .Where(fitting => fitting.Driver is { } driver && RunsARealPart(driver))
+                .SelectMany(fitting => fitting.Parts)
+        ];
         if (FlowIsPretend || real.Count == 0)
         {
             refusal = null;
@@ -232,6 +254,16 @@ internal sealed class FittedParts
         return all.Where(fitting => fitting.IsGiven);
     }
 
+    /// <summary>Whether a driver of this type runs real hardware, as every one in the drivers' project does.</summary>
+    private static bool RunsARealPart(Type driver)
+    {
+        // The lights' driver is let off alone, while the only hardware there is for it is pretend.
+        if (driver == typeof(InfraredLightsDriver))
+            return false;
+
+        return driver.Assembly == typeof(PresenceSensorDriver).Assembly;
+    }
+
     /// <summary>Puts a resource in the list the MCP server offers, beside any other.</summary>
     internal static void AddResource(McpServerOptions server, McpServerResource resource)
     {
@@ -261,10 +293,5 @@ internal sealed class FittedParts
     {
         /// <summary>Whether the device was given this driver.</summary>
         public bool IsGiven => Driver is not null;
-
-        /// <summary>Whether the driver runs real hardware, as every one in the drivers' project does.</summary>
-        // The lights' driver is let off alone, while the only hardware there is for it is pretend.
-        public bool RunsARealPart =>
-            Driver?.Assembly == typeof(PresenceSensorDriver).Assembly && Driver != typeof(InfraredLightsDriver);
     }
 }

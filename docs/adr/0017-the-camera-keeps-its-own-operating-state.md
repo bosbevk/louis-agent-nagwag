@@ -1,8 +1,8 @@
 # 0017. The camera keeps its own operating state; the siren's board keeps the farm's safety state
 
-**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.") · **Amended:** 2026-12-07, a presence reading counts only while its health check can see its sensor, and the heat sensor's quiet alone is never absence, both on the review of PR #33; 2026-12-12, a caller asks by action, `Allows(state, action)`, the action resolved from the tool and its arguments before admission, on N2.2.1.2.4's plan; 2026-12-21, the wake rule, turning in Verification, an event keeps its settings and the light's states (Louis, 21 December 2026, "yes to all five", the record words as one set); 2026-12-21, the camera turns itself, and only a picture ends a visit (Louis, 21 December 2026, "yes to both rules and the siren setting, finish unattended"); 2026-12-22, a bench switch lets a caller turn and tilt the camera, take a picture, speak and light the Eye in Watching too, on the Pi bench with a pretend event flow (Louis, 22 December 2026, "yes", to the exact words, after his pick the same day, "B: a bench switch (Recommended)")
+**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.") · **Amended:** 2026-12-07, a presence reading counts only while its health check can see its sensor, and the heat sensor's quiet alone is never absence, both on the review of PR #33; 2026-12-12, a caller asks by action, `Allows(state, action)`, the action resolved from the tool and its arguments before admission, on N2.2.1.2.4's plan; 2026-12-21, the wake rule, turning in Verification, an event keeps its settings and the light's states (Louis, 21 December 2026, "yes to all five", the record words as one set); 2026-12-21, the camera turns itself, and only a picture ends a visit (Louis, 21 December 2026, "yes to both rules and the siren setting, finish unattended"); 2026-12-22, a bench switch lets a caller turn and tilt the camera, take a picture, speak and light the Eye in Watching too, on the Pi bench with a pretend event flow (Louis, 22 December 2026, "yes", to the exact words, after his pick the same day, "B: a bench switch (Recommended)"); 2026-12-24, a picture in Watching may come sooner, by a switch of its own that allows nothing else and is off while a real motor is wired in (Louis, 24 December 2026, "3, yes", to the exact words)
 
-![0017 at a glance: the camera's local controller runs its nine operating states and acts on its own, a caller asks through one Allows(state, action) policy, the fail-safe alarm is decided per event from the armed state stamped on it, Fault is reported and never switches the camera off, the siren's board keeps the armed state, the events, the verdict's check and the house siren, and a presence sensor its health check can't see, or the heat sensor's quiet alone, is never evidence that nobody is there](diagrams/0017-the-camera-keeps-its-own-operating-state.svg)
+![0017 at a glance: the camera's local controller runs its nine operating states and acts on its own, a caller asks through one Allows(state, action) policy, the fail-safe alarm is decided per event from the armed state stamped on it, Fault is reported and never switches the camera off, the siren's board keeps the armed state, the events, the verdict's check and the house siren, and a presence sensor its health check can't see, or the heat sensor's quiet alone, is never evidence that nobody is there; on the bench a switch only Louis sets lets a caller take a picture in Watching](diagrams/0017-the-camera-keeps-its-own-operating-state.svg)
 
 ## Context
 
@@ -77,6 +77,15 @@ Louis, 22 December 2026, "yes", to these exact words, after his pick the same da
 >
 > It ends with [record 0007's bench exception](0007-a-tool-call-carries-a-short-lived-token.md#exceptions), in the commit that lands N2.4, which takes the switch out. Not built
 > yet: none of it comes before the sweep is gone (N2.6 step 2), and the light only once it ends by itself (NCL7 step 3).
+
+### A picture's own switch, amended 2026-12-24
+
+Louis, 24 December 2026, "3, yes", to these exact words.
+
+> A picture in Watching may come before the sweep is gone, by a switch of its own that allows nothing else. While a real
+> motor is wired in it is off, whatever its file says. Every other condition of the bench switch holds, its end too.
+
+This switch is built, as `Bench:PicturesInWatching`. The bench switch above is not. Not built yet: the start's log and the Eye's health don't say when this one is on (N7.17 step 2). The code can't tell the Pi's bench from another computer, so that one condition is kept by hand.
 
 ## What it costs
 

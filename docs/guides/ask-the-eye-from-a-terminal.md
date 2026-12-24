@@ -236,7 +236,7 @@ When no photo comes, the agent tells you why:
 
 | What it tells you | What to do |
 |---|---|
-| The Eye isn't allowed to take a picture in its state, such as Watching | Use the Eye with an alert on |
+| The Eye isn't allowed to take a picture in its state, such as Watching | Use the Eye with an alert on. On the Pi's bench, [a switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) can let a watching Eye take one too |
 | Photos open only on Windows | Ask from a Windows computer. No picture was taken |
 | The photo folder can't be closed to others | A file in that folder may let somebody else in, or the folder is only a link to another. Look there first. No picture was taken |
 | The photo was saved, but your viewer didn't open | Open it yourself in the folder it names, before you end the chat |
