@@ -5,6 +5,7 @@ using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing;
 
 namespace Nagwag.Bench.Checks.Evals;
@@ -53,7 +54,7 @@ public static class EvalsSettings
             ContentRootPath = BenchProgram.Folder,
             EnvironmentName = Environments.Development
         };
-        var builder = Host.CreateApplicationBuilder(asTheCommandLine);
+        var builder = BenchHost.CreateBuilder(asTheCommandLine);
         var forARun = new Dictionary<string, string?>
         {
             [LogDirectory] = PathFrom(builder.Configuration, LogDirectory, Name),

@@ -40,18 +40,27 @@ an SSH tunnel to its Pi:
 
 When something is wrong, the program tells you in plain words what to do and ends with exit code 1. No model has been
 asked by then, so it has cost nothing. It looks at your question first. If that came in as more than one word, it shows
-you how to type it with quotes. Then it looks for its settings file, because without that every other setting is
-missing too. Started from another folder, it names the `appsettings.json` it wanted and the folder it looked in. Next it
-looks at which model profile the settings choose. If you left that choice blank, it says so and never asks for a key,
-since no setting would hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank, it
-names that very setting and the command that keeps it.
+you how to type it with quotes.
+
+Then it reads its settings, your user secrets among them. If you changed such a file by hand and it can't be read any
+more, the program names the file and says how to mend it. It never shows what stands in the file. .NET's own error would:
+when a value has lost its quotes and starts like `true`, `false` or `null`, that error quotes the whole rest of the file,
+every key in it. `BenchHost` stops that error and lets only its first two sentences through, which name the file and the
+fault. The command `dotnet user-secrets` prints that same error itself on a file it can't read. So mend the file or delete
+it before you run that command again, as the program's own words say.
+
+Next it checks that its settings file was there at all, because without that every other setting is missing too. Started
+from another folder, it names the `appsettings.json` it wanted and the folder it looked in. Then it looks at which model
+profile the settings choose. If you left that choice blank, it says so and never asks for a key, since no setting would
+hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank, it names that very setting
+and the command that keeps it.
 
 Last it asks the Eye for its tools. If no Eye answers, if you haven't accepted its tools yet, or if the settings name no
 Eye at all, you get the framework's own reason. Under it are the two commands above, and the one that accepts the tools,
 which section 5 explains. It never opens a chat without the Eye's tools. When the chat does open, it says
 whose chat it is and which Eye you have, and section 6 is about that.
 
-Those five stops are all it knows at the start. Anything else that goes wrong there, such as an address that isn't one
+Those six stops are all it knows at the start. Anything else that goes wrong there, such as an address that isn't one
 or a profile that isn't there, still ends in .NET's own error with its stack trace. The program can't say what to do
 about it, so it doesn't hide it. One more stop can come later, in the middle of a chat, when the Eye is no longer the
 same one. Section 6 tells that too.
@@ -331,6 +340,8 @@ tokens arrive, in part N2.4.
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, builds the host, asks which Eye this is, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the one set of tools it is given, the Eye's address, whether a model is chosen, and the setting of a key that is missing |
+| `Starting/BenchHost.cs` | Makes the host builder, which reads the settings, for this program and for the evals' one |
+| `Starting/DamagedSettingsException.cs` | A settings file that can't be read, in words that hold nothing of the file |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads and the clock |
 | `Opening/EyeHealthReader.cs` | Reads the Eye's health and makes the line that says which Eye this is |
 | `Opening/HealthRead.cs` | What one read brought, the health if there is one and its line, and whether two reads may be of the same Eye |
@@ -338,7 +349,7 @@ tokens arrive, in part N2.4.
 | `Opening/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: turns an `a` into a no, and ends the chat when the Eye changed |
 | `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, or why something you typed didn't count |
-| `Messages/Holes/` | What fills the texts of a stop: the framework's reason, and the setting a key is missing from |
+| `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the setting a key is missing from, and which settings file can't be read and why |
 | `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and no packs |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
@@ -408,7 +419,9 @@ tool a device can serve is either allowed or left out with a reason, that no key
 has a price, that only the log's warnings reach the screen while all of it is kept, and that the launch profile sets the
 environment alone. `BenchCompositionTests` holds that a missing or
 blank key counts as none, that it is looked for in the profile the settings choose, and that the health is read from the
-address the framework calls the Eye's tools at. `EyeHealthReaderTests` holds the opening line for each kind of answer:
+address the framework calls the Eye's tools at. `BenchHostTests`, in `Starting/`, damages a settings file in seven ways
+and holds that the error names the file and has no key in it, not even when all of the error is printed.
+`EyeHealthReaderTests` holds the opening line for each kind of answer:
 what is pretend, what isn't ok, what the Eye can't see, an answer that isn't a whole health, and one that carries free
 text with control characters. `ChatLookTests` holds the card's words and the camera's row: one for each health it can
 have, a pretend camera called pretend, and no row for a camera nobody knows about.
@@ -435,10 +448,15 @@ that accepts it. A program that forgot to name the `eye` tools would open a chat
 would fail. None of them reads your secrets: they start the program outside Development, with a stand-in where a key is
 needed. None can reach a real model either, since the model's address is a closed port on the same machine.
 
-Four more start it with nothing wrong. One holds the chat's opening, with the camera's row, and that no ordinary log line
-is on the screen while the log file has them. One holds that the last thing it says before it asks for a question is
-which Eye this is. One waits for that question, swaps the Eye for another on the same port and types an order: the
-program ends and no model is asked. The last types an `a`, and holds that the program refuses it and asks again.
+`DamagedSettingsTests`, in `BenchCli/Starting/`, starts this program and the evals' one on damaged user secrets, in a
+folder of the test's own. It searches everything they print for the two made-up keys in that file, and holds that each
+program names the file, says how to mend it and ends.
+
+Four more of the `BenchStartTests` start the program with nothing wrong. One holds the chat's opening, with the camera's
+row, and that no ordinary log line is on the screen while the log file has them. One holds that the last thing it says
+before it asks for a question is which Eye this is. One waits for that question, swaps the Eye for another on the same
+port and types an order: the program ends and no model is asked. The last types an `a`, and holds that the program
+refuses it and asks again.
 
 A second `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds
@@ -579,7 +597,9 @@ reason. The verdict, the counts and whether a play passed stand in the file for 
 from the marks each time it is read. So changing "missed" to "passed" by hand changes nothing.
 
 `LiveBench` makes the agent as `Program.cs` does: the same composition, the settings in `src/Nagwag.Bench.Cli`, your key
-from that program's user secrets, and the hash of the tools you accepted. It never accepts tools for you. A few things
+from that program's user secrets, and the hash of the tools you accepted. It never accepts tools for you. When one of
+those settings files can't be read, every job of this program ends with exit code 2 and the same words as the command
+line's, with nothing of the file in them. A few things
 are set for it. `EvalsSettings` has the logs go to the evals' own folder, keeps the usage ledger on and shows a cost in
 rand, for the judge's model as well as the agent's. `LiveBench` itself has the agent work in an empty folder, and the
 Eye's address is always that of the pretend Eye it just started, so a tunnel to the bench in your settings is never

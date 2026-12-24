@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Typing;
 
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
@@ -15,7 +16,16 @@ using Nagwag.Bench.Cli.Typing;
 if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuoted));
 
 // The builder gets no arguments: they are what the person asks, never the program's settings.
-var builder = Host.CreateApplicationBuilder();
+HostApplicationBuilder builder;
+try
+{
+    builder = BenchHost.CreateBuilder();
+}
+catch (DamagedSettingsException damaged)
+{
+    return Stop(damaged.Message);
+}
+
 if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 
 try
