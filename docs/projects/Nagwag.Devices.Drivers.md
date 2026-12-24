@@ -1943,9 +1943,9 @@ a failing exit, a camera another process holds, no output, junk, too much, a han
 a still followed by its metadata, with a good time, a junk one, a thumbnail's end marker inside the JPEG, and more
 metadata than a pipe holds, which is read whole under a roomy cap and killed as oversized under a tight one. Those
 tests see the child killed and gone, which a double can't show, and each fails naming its scenario if a child it
-started is still running after it. No test runs the real utility, so its words for a held camera, its timings, the
-order of the still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in which
-unit, are proved only on the bench.
+started is still running after it. No test has run the real utility yet, so its words for a held camera, its timings,
+the order of the still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in
+which unit, are proved only on the bench.
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
 `CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw.
@@ -2241,9 +2241,11 @@ which runs without `dotnet test` and sends no usage reports. [The tests' page](.
 it.
 
 The presence driver also has tests for the real PIR and radar, in the integration tests' `Presence/Bench/` folder. They
-run the contract the pretend sensors keep on the board's own pins and serial port. None has ever run on the Pi: the gate
-that lets them through, `BenchGate`, has no way yet to know which board it runs on, so it says no to every one and they
-are Ignored. The tests' page says what the gate asks, and which scene each of them needs.
+run the contract the pretend sensors keep on the board's own pins and serial port. The camera's driver has them for the
+real camera in `Camera/Bench/`, where they run the contract the pretend camera keeps on the board's own still utility.
+None of them has ever run on the Pi: the gate that lets them through, `BenchGate`, has no way yet to know which board it
+runs on, so it says no to every one and they are Ignored. The tests' page says what the gate asks, which scene each of
+the sensors' tests needs, and which of the camera's contracts can't run on the bench.
 
 ## Limits and plans
 

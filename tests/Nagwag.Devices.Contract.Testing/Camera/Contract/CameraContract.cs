@@ -27,6 +27,8 @@ public static class CameraContract
     /// <summary>The two bytes a whole JPEG ends with, its end-of-image marker.</summary>
     private static readonly byte[] EndOfImage = [0xFF, 0xD9];
 
+    // A check with more waits than the longest one here, two captures, also needs a longer WholeCheckDeadline on the
+    // bench's camera rig.
     /// <summary>Every check a camera must pass, each a case under its own name.</summary>
     public static IEnumerable<TestCaseData> Cases =>
     [

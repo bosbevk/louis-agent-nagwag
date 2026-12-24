@@ -45,6 +45,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **The drivers' integration tests are also a program**, with NUnit's own runner. `UsageReports` switches Microsoft's
   usage reports off in it, which `TheBuiltRunner_SendsNoUsageReports` holds. The built runner's `--list-tests` takes no
   notice of `--filter`, and a run whose every picked test is Ignored exits 8, "zero tests ran".
+  A filter that finds nothing exits 8 too, so read `total:`.
 - **No test in an integration project has `[Retry]`, and a `[Repeat]` there gives only its count.** `[Retry]` drops a
   failed assert once a later try passes, and a `[Repeat]` told not to stop drops a thrown failure. A plain `[Repeat(n)]`
   stops at the first round that isn't a pass. `BenchRepeatTests`, in `tests/Nagwag.Rules.Tests`, holds it.

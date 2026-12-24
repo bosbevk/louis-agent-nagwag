@@ -696,8 +696,8 @@ so its class carries the `Integration` category too. The child is `Nagwag.Device
 plays the utility's scenarios: a still, one with its metadata after it, a failing exit, a camera another process holds,
 no output, junk, too much, a hang and a flood of errors. They hold what a double can't show: that a still bigger than a
 pipe comes back whole, that a flood of errors never stalls it, and that a child past its time or its cap, or called off,
-is killed and really gone. No test runs the real utility, which waits for the bench. Run them with `dotnet test
-tests/Nagwag.Devices.Drivers.IntegrationTests`.
+is killed and really gone. Only the camera's bench cases, told further down, would run the real utility, and they are
+Ignored everywhere today. Run them all with `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
 This project is also a program of its own, with NUnit's runner inside it, so its built tests can run without
 `dotnet test`. Build it, then start `Nagwag.Devices.Drivers.IntegrationTests` from its `bin/Debug/net11.0` folder:
@@ -946,8 +946,10 @@ case's name:
 
 No test can see whether the scene is really there, so run one scene at a time, with
 `--filter "Category=Bench&FullyQualifiedName~BenchEmptyRoomRig"`. The built program takes no notice of `--filter` when it
-only lists its tests, so `--list-tests` always shows them all. When every test it picked is Ignored, as all 24 are today,
-it ends with exit code 8.
+only lists its tests, so `--list-tests` always shows them all. To see what a filter picks, start the program with it while
+the gate is shut and read the `total:` and `skipped:` at its end: both are the number of tests it picked. The exit code
+can't tell you. It is 8 when every picked test is Ignored, as all 34 bench cases are today, and also 8 when a misspelt
+filter picks none.
 
 All three are a `BenchPresenceRig`: the real driver on the board's pins and serial port. It takes the two pins, the
 port's name and its deadlines from the device service's own settings, so a bench run can't quietly use others. Making
@@ -961,6 +963,28 @@ then lets the pins go, also when the driver couldn't stop. What the driver noted
 with either a driver that does as the test tells it or the real driver and a pretend radar. It also holds that a bench
 case behind the shut gate builds nothing. One of its tests makes a symbolic link, so it runs only on Linux:
 `WhoeverHasTheFileBehindThePort_KeepsTheDriverFromBeingBuilt`.
+
+The camera has its own rig, `BenchCameraRig`, in `Camera/Bench/`. `BenchCameraContractTests` runs the ten checks of
+`CameraContract` on it, the same ones the pretend camera passes, and needs no scene set up. The camera has two more
+contracts, which don't run on the bench and are written down as *Not run*: nobody can make a real module fail on cue, and
+the head has no motor to aim.
+
+The rig is the real driver over the adapter that starts the board's still program. Its picture size, its quality and its
+deadlines are the device service's own settings, and its limits are the driver's own. A picture or a look at the light
+gets 10 seconds, an aim 5 and a health check 5. A whole check gets 25, since the contract's longest one waits for two
+pictures. Everything a check asks goes through `BoundedCamera`, which gives each call its deadline. As the camera's nodes
+the rig names every file in the device folder whose name starts with `media` or `video`, so on a board with no camera the
+case is Failed before any rig is built.
+
+Making the rig starts nothing. Proving its hardware takes one still and lets it go. The stop waits for the driver first,
+since only the driver ends a still that is under way, and only then lets the hardware go. If a child couldn't be seen
+gone, the driver's stop fails, the case is Failed and the camera is spent: no camera case runs after it in that run. A
+child that hung but did go when it was killed fails its case too, but the next camera case runs. What the driver noted is
+in the test's own output, with what the still program wrote as its errors. A picture never is, and the rig writes none
+to a file.
+
+`BenchCameraRigTests` holds that with no Pi and no process. Its `StagedCameraRig` is the same rig with the real driver
+and adapter over children that a test scripts: one gives a still, one hangs until it is killed, and one ignores its kill.
 
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with
