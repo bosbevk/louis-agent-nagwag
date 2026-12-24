@@ -38,6 +38,8 @@ a kind you have not written in this session.
    `nagwag/docs/diagrams/`, and are drawn there from Nagwag's checkout with `-- --docs ../louis-planning/nagwag/docs`,
    which draws the folder it is given and finds only folders named `diagrams`; `--check` works after it the same way. Never link a live plan's picture at a fixed old commit: it lives beside the plan.
    An agent that may not run the tool hands its JSON to the session, which draws it, checks it and looks at it.
+   A brief that forbids a build still lets you draw: run the copy already built,
+   `src/Nagwag.DocDiagrams/bin/Debug/net11.0/Nagwag.DocDiagrams.exe`, with the same arguments.
    Windows' Smart App Control can block the tool in its own build folder (Code Integrity events 3033 and 3077). Run
    the copy built into `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/Nagwag.DocDiagrams.exe` instead, with the same
    arguments. If a rebuild is blocked there too, put it to Louis.

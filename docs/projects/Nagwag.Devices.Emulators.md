@@ -413,6 +413,9 @@ nobody and both lines are low. In `PresenceSensorDriverSomeoneThereRig` the fram
 half off and both lines are high. Those last two send their frame ten times a second, and the scene is given to the
 test only once the radar answers ok.
 
+The same list runs on the real PIR and radar, and `CameraContract` on the real camera, from the bench cases in
+`Nagwag.Devices.Drivers.IntegrationTests`. None has run on the Pi, since the gate lets none through yet.
+
 Whatever is in front of the sensor, the contract holds that a read answers within a second, its `ReadDeadline`, with
 both the radar's and the heat sensor's reading. It holds that a radar's distance is only what its frames measured:
 exactly 0 metres when nobody is there, a number when its frames see someone, and none at all when only its line does. A

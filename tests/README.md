@@ -704,7 +704,8 @@ This project is also a program of its own, with NUnit's runner inside it, so its
 `--list-tests` lists what it holds, and `--filter "Category=Integration"` runs the tests of one category. A filter that
 matches nothing ends with exit code 8, where `dotnet test` says so and still ends with 0. Its project file asks for the
 runner with `EnableNUnitRunner`, which `BuildFileAllowListTests` allows only in an integration test project under
-`tests/`. `dotnet test` runs this project the same way it runs every other.
+`tests/`. `dotnet test` runs this project the same way it runs every other. That program is the bench runner, and
+[Run the bench runner on the Pi](../hardware/eye/guides/run-the-bench-runner.md) says how to start it there.
 
 Started like that, the test platform inside it would tell Microsoft how it is used. `UsageReports` switches that off as
 the program loads, so nobody has to remember it. `UsageReportsTests` starts the built program with the switch unset and

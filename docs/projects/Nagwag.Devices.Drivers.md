@@ -2238,7 +2238,8 @@ The aim mount's shared checks run on the driver too, the very ones the pretend c
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
 and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`. The integration tests are also a program of their own,
 which runs without `dotnet test` and sends no usage reports. [The tests' page](../../tests/README.md) says how to start
-it.
+it. That program is the bench runner, and
+[Run the bench runner on the Pi](../../hardware/eye/guides/run-the-bench-runner.md) says how to start it there.
 
 The presence driver also has tests for the real PIR and radar, in the integration tests' `Presence/Bench/` folder. They
 run the contract the pretend sensors keep on the board's own pins and serial port. The camera's driver has them for the

@@ -42,7 +42,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   `ProcessStartInfo`, `new Process`). No key sees a socket, Mongo or a tool, so those are checked in review. `Bench`,
   the category of a case that may drive a real part, stands only in an integration project, on a class that is
   `Integration` too, never on a whole assembly. The same test holds it.
-- **The drivers' integration tests are also a program**, with NUnit's own runner. `UsageReports` switches Microsoft's
+- **The drivers' integration tests are also a program**, with NUnit's own runner: the bench runner, which
+  [this how-to](../../hardware/eye/guides/run-the-bench-runner.md) starts on the Pi. `UsageReports` switches Microsoft's
   usage reports off in it, which `TheBuiltRunner_SendsNoUsageReports` holds. The built runner's `--list-tests` takes no
   notice of `--filter`, and a run whose every picked test is Ignored exits 8, "zero tests ran".
   A filter that finds nothing exits 8 too, so read `total:`.

@@ -95,6 +95,7 @@ A bench script and its guards are code that can fail too, so they are tried befo
 - Interrupt a start and an end halfway, and look 5 s later at what still runs. Try each clean-up in every state the case
   can be in, a frozen one too. To try a leftover process, start it in a session of its own, or it may end with the script
   that made it.
+- Write every shell name a command needs as `${name:?}`, since a new login loses them and an empty one runs on.
 - A guard's helper ends with the thing it guards, not with the script, and a lock shows there is only one. A script that
   notes when something ended also notes when it last saw it alive. Before a guard gets another rule, ask which of its
   rules the system's own supervisor can hold.
@@ -141,7 +142,7 @@ A run folder holds:
   After a run with `pi-vitals` rows the last line says `vitals ended`, or its vitals weren't all kept. A voided or cut-off
   run's file is committed as `logs/measurements-voided.csv` and named in the README. The README also gives the kernel
   (`uname -r`), whether memory pressure is on (`grep -o 'psi=[^ ]*' /proc/cmdline; ls /proc/pressure/memory`) and where
-  swap lives (`swapon --show`).
+  swap lives (`cat /proc/swaps`).
 - `twin-differences.md`, always present, one row per difference from the pretend twin: case, twin, device,
   difference, and its explanation or the link to its investigation. A run with none says "none found" and names the
   cases compared.
