@@ -138,6 +138,9 @@ What no test holds is checked by hand, and the review says each holds
   {sub(/^ *>? */,""); if(text=="") start=FNR; text=text $0 " "}
   ENDFILE{check(); code=0}' docs/path/to/doc.md
   ```
+- Text wraps at about 120 characters, which a small edit easily breaks. After the last edit, this lists each longer
+  line; a table's row, a picture, a link and a heading may stay long:
+  `awk 'length>122 && !/^[|!#[]/ {print FILENAME ":" FNR}' docs/path/to/doc.md`
 - No bulleted list where it explains; no bold label followed by type names in brackets.
 - No build history: no "Claude picked", no "unattended", no dates of how the work went.
 - Every framework decision is "the framework's ADR 00xx" with its link, and every Nagwag record is linked.

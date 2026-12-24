@@ -112,7 +112,7 @@ folder, before reading the change.
 
 [lifecycle.md](lifecycle.md) has the questions, and every review reads it at step 4: a power cut, a restart or a silent
 model; a fault, a watchdog and a script's end; a trial that can go back, and a person's press; data kept for days; a
-guard that is taken out later; a program put together anew; and a part that may now fail alone.
+guard that is taken out later; a program put together anew; a part that may now fail alone; and a change of pace.
 
 ## The second lens
 
