@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.HeatSensor;
 using Nagwag.Devices.Drivers.Presence.Notes;
+using static Nagwag.Devices.Drivers.Tests.Presence.Hardware.SampleLimits;
 
 namespace Nagwag.Devices.Drivers.Tests.Presence.HeatSensor;
 
@@ -38,7 +39,7 @@ public sealed class HeatSensorWatchTests
         Assert.That((line.Noted, line.Report()), Is.EqualTo((Array.Empty<PresenceCause>(), Ok)));
     }
 
-    /// <summary>A line high for longer than the bound since it was last read low is a fault.</summary>
+    /// <summary>A line high for longer than the bound since its first read, a low, is a fault.</summary>
     [Test]
     public void AHighPastTheBound_IsAFault()
     {
@@ -403,12 +404,6 @@ public sealed class HeatSensorWatchTests
         reads(other);
         return ([.. one.Noted], [.. other.Noted]);
     }
-
-    /// <summary>Limits that hold together, with any number changed.</summary>
-    private static PresenceLimits Limits(TimeSpan? stuckHighBound = null, TimeSpan? clearingHold = null,
-        int faultsToLatch = 3, TimeSpan? faultWindow = null) =>
-        new(TimeSpan.FromMilliseconds(500), stuckHighBound ?? S(10), clearingHold ?? S(30), faultsToLatch,
-            faultWindow ?? Window, S(2), 5, 3, S(8), S(5), S(0.5), S(10), StaleAge, S(6), S(2));
 
     /// <summary>The heat sensor unavailable for that reason.</summary>
     private static PartHealth Unavailable(PartReason reason) =>

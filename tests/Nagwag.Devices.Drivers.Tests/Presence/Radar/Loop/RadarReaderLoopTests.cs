@@ -6,6 +6,7 @@ using Nagwag.Devices.Drivers.Presence.Radar;
 using Nagwag.Devices.Drivers.Presence.Radar.Loop;
 using Nagwag.Devices.Drivers.Presence.Radar.Reports;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
+using Nagwag.Devices.Drivers.Tests.Presence.Hardware;
 using Nagwag.Devices.Emulators.Presence;
 
 namespace Nagwag.Devices.Drivers.Tests.Presence.Radar.Loop;
@@ -252,10 +253,8 @@ public sealed class RadarReaderLoopTests
     /// </summary>
     private sealed class Rig
     {
-        private static readonly PresenceLimits Limits = new(TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(10),
-            TimeSpan.FromSeconds(30), 3, TimeSpan.FromHours(24), TimeSpan.FromSeconds(2), 5, 3,
-            TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5), FirstDelay, LongestDelay, TimeSpan.FromSeconds(2),
-            SilenceBound, TimeSpan.FromSeconds(2));
+        private static readonly PresenceLimits Limits = SampleLimits.Limits(reopenFirstDelay: FirstDelay,
+            reopenMaxDelay: LongestDelay, linkSilenceBound: SilenceBound);
 
         private Task _running = Task.CompletedTask;
         private int _waitsPassed;

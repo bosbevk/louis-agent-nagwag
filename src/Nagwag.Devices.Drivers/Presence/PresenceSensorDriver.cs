@@ -12,7 +12,8 @@ namespace Nagwag.Devices.Drivers.Presence;
 
 /// <summary>
 /// The eye's radar and heat sensor, watched all the time by the driver's own loops, so a read or a health check
-/// answers from memory at once, and a part that turns faulty is thrown once, at the first read after.
+/// answers from memory at once, and a part that turns faulty is thrown once, at the first read after, and not again
+/// until a health check has shown it ok.
 /// </summary>
 /// <remarks>
 /// Ports and Adapters: the watching is written once here, over <see cref="ISensorLine"/> and
@@ -22,9 +23,13 @@ namespace Nagwag.Devices.Drivers.Presence;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, IAsyncDisposable
 {
+    // The radar judges its own line's failed reads, and its health turns only once they last.
+    private const int NoSpells = 0;
+
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stopping = new();
-    private readonly HashSet<DevicePart> _seenOk = [];
+    private readonly PartOnset _radarOnset = new();
+    private readonly PartOnset _heatOnset = new();
     private readonly HeatSensorWatch _heat;
     private readonly RadarWatch _radar;
     private readonly LinesLoop _lines;
@@ -84,10 +89,7 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
 
-        var now = _time.GetTimestamp();
-        IReadOnlyList<PartHealth> health = [_radar.Report(now), _heat.Report(now)];
-        KeepShownOk(health);
-        return Task.FromResult(health);
+        return Task.FromResult(TakeHealth());
     }
 
     /// <summary>
@@ -164,43 +166,37 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
     }
 
     /// <summary>
-    /// Remembers each part a check showed ok, since the service trusts it from then on, so the part turning faulty
-    /// before any read is still thrown at the first. A part the check showed faulty is left as it was.
+    /// Both parts' health for a check. The service trusts a part the check shows ok from then on, so its next fault is
+    /// thrown even when no read has run since.
     /// </summary>
-    private void KeepShownOk(IReadOnlyList<PartHealth> health)
+    private IReadOnlyList<PartHealth> TakeHealth()
     {
         lock (_gate)
         {
-            foreach (var part in health)
-            {
-                if (part.Reason is null) _seenOk.Add(part.Part);
-            }
+            // Counted before the look, so a line read that fails during it is still thrown later, never forgotten.
+            var failedSpells = _heat.FailedSpells;
+            var now = _time.GetTimestamp();
+            var radar = _radar.Report(now);
+            var heat = _heat.Report(now);
+
+            _radarOnset.TakeCheck(radar, NoSpells);
+            _heatOnset.TakeCheck(heat, failedSpells);
+            return [radar, heat];
         }
     }
 
     /// <summary>
-    /// The failure of a part that has turned faulty since a read or a check last saw it ok, given once to whichever
-    /// read comes first; none when no part has. Looking never counts as a health check showing the fault.
+    /// The failure of a part that has turned faulty since it was last seen ok, given once to whichever read comes
+    /// first; none when no part has. Looking never counts as a health check showing the fault.
     /// </summary>
     private PartFailedException? TakeOnset(long now)
     {
         lock (_gate)
         {
-            PartFailedException? onset = null;
-            foreach (var health in new[] { _radar.HealthAt(now), _heat.HealthAt(now) })
-            {
-                if (health.Reason is not { } reason)
-                {
-                    _seenOk.Add(health.Part);
-                    continue;
-                }
-
-                // A second part that turned faulty at once keeps its onset for the next read.
-                if (onset is null && _seenOk.Remove(health.Part))
-                    onset = new PartFailedException(health.Part, reason);
-            }
-
-            return onset;
+            // Counted before the look here too. A second part that turned faulty keeps its onset for the next read.
+            var failedSpells = _heat.FailedSpells;
+            return _radarOnset.TakeFor(_radar.HealthAt(now), NoSpells)
+                ?? _heatOnset.TakeFor(_heat.HealthAt(now), failedSpells);
         }
     }
 }

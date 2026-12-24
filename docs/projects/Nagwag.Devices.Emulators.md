@@ -99,6 +99,11 @@ that says no one is there at more than 0 metres, naming the reading as what's wr
 metres, someone at a distance and someone at no distance measured, as the real radar's line alone can say, are all
 taken.
 
+It differs from the real one in how a sighting ends. The pretend heat sensor stops saying someone is there the moment a
+test sets that nobody is. The real driver goes on saying it for 2 seconds after its sensor's line was last read high, as
+part 18 of [the drivers' page](Nagwag.Devices.Drivers.md) tells. So a test on this pretend sensor can't show what those
+2 seconds do to a visit. A test that needs them runs the real driver over the pretend lines.
+
 `PretendThermalSensor` keeps `IThermalSensor`. At first it finds no hotspots. A test calls `Sense` with a list of
 hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
 list, so a test that changes its own list afterwards doesn't change what the sensor answers.

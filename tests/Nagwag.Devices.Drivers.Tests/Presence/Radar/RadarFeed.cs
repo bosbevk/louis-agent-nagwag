@@ -5,6 +5,7 @@ using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.Notes;
 using Nagwag.Devices.Drivers.Presence.Radar;
 using Nagwag.Devices.Drivers.Presence.Radar.Reports;
+using Nagwag.Devices.Drivers.Tests.Presence.Hardware;
 
 namespace Nagwag.Devices.Drivers.Tests.Presence.Radar;
 
@@ -84,8 +85,8 @@ internal sealed class RadarFeed
     /// <summary>Limits that hold together, with three good frames to recover and five refused to fault.</summary>
     internal static PresenceLimits Limits(TimeSpan? staleAge = null, int refusedRunToFault = 5,
         int goodFramesToRecover = 3, TimeSpan? crossCheckBound = null) =>
-        new(TimeSpan.FromMilliseconds(500), S(10), S(30), 3, TimeSpan.FromHours(24), staleAge ?? S(2),
-            refusedRunToFault, goodFramesToRecover, crossCheckBound ?? S(2), S(1), S(0.5), S(10), S(2), S(6), S(2));
+        SampleLimits.Limits(staleAge: staleAge, refusedRunToFault: refusedRunToFault,
+            goodFramesToRecover: goodFramesToRecover, crossCheckBound: crossCheckBound ?? S(2), noOneDuration: S(1));
 
     /// <summary>A span of seconds.</summary>
     internal static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);

@@ -25,7 +25,11 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
     private bool _failing;
     private long _lastReadAt;
     private long? _lastHigh;
-    private long _lastLow;
+    private int _failedSpells;
+
+    // When the line last showed that it isn't stuck, by a low that lasted, or was first read; a high past the bound
+    // from then on is a fault.
+    private long _notStuckAt;
     private long _lowSince;
     private bool _faulted;
     private bool _shown;
@@ -39,6 +43,18 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
     {
         lock (_gate)
             return new HeatReading(_high || IsHeld(now));
+    }
+
+    /// <summary>
+    /// How many spells of failed reads the line has had, so one that was over before anybody asked can still be told.
+    /// </summary>
+    public int FailedSpells
+    {
+        get
+        {
+            lock (_gate)
+                return _failedSpells;
+        }
     }
 
     /// <summary>Takes one read of the line, and gives back what changed, for the driver to note after.</summary>
@@ -57,7 +73,9 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
             if (high) _lastHigh = at;
 
             if (_latched) return [];
-            return high ? TakeHigh(at, afterAGap) : TakeLow(at, wasLow);
+            // Whatever its level, the first read after a gap is where the stuck time starts.
+            if (afterAGap) _notStuckAt = at;
+            return high ? TakeHigh(at) : TakeLow(at, wasLow);
         }
     }
 
@@ -73,6 +91,7 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
             if (_failing) return [];
 
             _failing = true;
+            _failedSpells++;
             return [PresenceCause.HeatSensorLineUnreadable];
         }
     }
@@ -111,11 +130,10 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
         return _faulted ? Unavailable(PartReason.BadReadings) : PartHealth.Ok(DevicePart.HeatSensor);
     }
 
-    /// <summary>A read of the line high: a fault once it has stayed high past the bound since its last low.</summary>
-    private IReadOnlyList<PresenceCause> TakeHigh(long at, bool afterAGap)
+    /// <summary>A read of the line high: a fault once no low has lasted for longer than the bound.</summary>
+    private IReadOnlyList<PresenceCause> TakeHigh(long at)
     {
-        if (afterAGap) _lastLow = at;
-        if (_faulted || time.GetElapsedTime(_lastLow, at) <= limits.StuckHighBound) return [];
+        if (_faulted || time.GetElapsedTime(_notStuckAt, at) <= limits.StuckHighBound) return [];
 
         // The fault's onset counts in the window, and the one that fills it is given as the lockout alone.
         _faults.Add(at);
@@ -129,12 +147,18 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
         return [PresenceCause.HeatSensorStuckHigh];
     }
 
-    /// <summary>A read of the line low: clears a shown fault once the line has read low for the whole hold.</summary>
+    /// <summary>
+    /// A read of the line low, which shows the line isn't stuck once the low has lasted, and clears a shown fault once
+    /// it has gone on for the whole hold.
+    /// </summary>
     private IReadOnlyList<PresenceCause> TakeLow(long at, bool wasLow)
     {
-        _lastLow = at;
         if (!wasLow) _lowSince = at;
-        if (!_faulted || !_shown || time.GetElapsedTime(_lowSince, at) < limits.ClearingHold) return [];
+
+        // A loose wire touches low for a moment now and then, so only a low as long as a working sensor's counts.
+        var lowFor = time.GetElapsedTime(_lowSince, at);
+        if (lowFor >= limits.LastingLow) _notStuckAt = at;
+        if (!_faulted || !_shown || lowFor < limits.ClearingHold) return [];
 
         _faulted = false;
         _shown = false;

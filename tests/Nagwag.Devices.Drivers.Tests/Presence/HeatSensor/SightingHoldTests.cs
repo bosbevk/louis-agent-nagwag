@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.HeatSensor;
 using Nagwag.Devices.Drivers.Presence.Notes;
+using Nagwag.Devices.Drivers.Tests.Presence.Hardware;
 
 namespace Nagwag.Devices.Drivers.Tests.Presence.HeatSensor;
 
@@ -47,21 +47,25 @@ public sealed class SightingHoldTests
     }
 
     /// <summary>
-    /// Highs with a low read between each never count as stuck, though the held sighting carries on across them for
+    /// Highs with a lasting low between each never count as stuck, though the held sighting carries on across them for
     /// three times the stuck bound.
     /// </summary>
     [Test]
-    public void HighsWithLowsBetween_AreNeverStuck_ThoughTheSightingNeverEnds()
+    public void HighsWithLastingLowsBetween_AreNeverStuck_ThoughTheSightingNeverEnds()
     {
-        var watch = Watch(S(2));
+        var watch = Watch(S(3));
         var noted = new List<PresenceCause>();
         var levels = new List<bool>();
 
-        for (var pulse = 0; pulse < 60; pulse++)
+        // Each pulse is high for 1.9 seconds, then low for 2.3, and ends with its last low read.
+        for (var pulse = 0; pulse < 8; pulse++)
         {
-            noted.AddRange(watch.Observe(true, At(S(0.5 * pulse))));
-            noted.AddRange(watch.Observe(false, At(S(0.5 * pulse + 0.4))));
-            levels.Add(SeesSomeone(watch, S(0.5 * pulse + 0.4)));
+            var from = S(4.2) * pulse;
+            noted.AddRange(watch.Observe(true, At(from)));
+            noted.AddRange(watch.Observe(true, At(from + S(1.8))));
+            noted.AddRange(watch.Observe(false, At(from + S(1.9))));
+            noted.AddRange(watch.Observe(false, At(from + S(4.1))));
+            levels.Add(SeesSomeone(watch, from + S(4.1)));
         }
 
         Assert.Multiple(() =>
@@ -115,12 +119,8 @@ public sealed class SightingHoldTests
     }
 
     /// <summary>A watch that calls a line stuck after ten seconds, and holds a sighting this long.</summary>
-    private HeatSensorWatch Watch(TimeSpan sightingHold)
-    {
-        var limits = new PresenceLimits(S(0.1), S(10), S(30), 3, TimeSpan.FromHours(24), S(2), 5, 3, S(8), S(5),
-            S(0.5), S(10), StaleAge, S(6), sightingHold);
-        return new HeatSensorWatch(limits, _time);
-    }
+    private HeatSensorWatch Watch(TimeSpan sightingHold) =>
+        new(SampleLimits.Limits(linesPeriod: S(0.1), sightingHold: sightingHold), _time);
 
     /// <summary>Whether the watch says someone is there at that time from the start.</summary>
     private bool SeesSomeone(HeatSensorWatch watch, TimeSpan at) => watch.Reading(At(at)).Detected;

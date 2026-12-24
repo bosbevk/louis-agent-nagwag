@@ -138,8 +138,9 @@ nearest end of its range when it is outside it. Answers the pan and the tilt the
 # tool eye_motion_get_presence
 
 Reads whether anyone is there, as two separate readings: the radar, with whether it sees something move and
-how far away in metres, and the heat sensor, with whether it feels a body's warmth. A radar that sees
-something with its metres null can't say how far: the distance is unknown, neither near nor far, never 0.
+how far away in metres, and the heat sensor, with whether it feels a body's warmth. The heat sensor goes on
+saying so for about 2 seconds after the movement ends. A radar that sees something with its metres null
+can't say how far: the distance is unknown, neither near nor far, never 0.
 Nothing detected is a reading, not an error. A sensor that isn't working gives no reading at all: its half is
 empty, and leftOut names it, with its condition and why. A sensor whose health check can't see it now gives
 no reading either, even if its last health was ok: its half is empty, and unseen names it. leftOut and unseen

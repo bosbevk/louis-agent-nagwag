@@ -66,6 +66,22 @@ public sealed class PresenceLogTests
         });
     }
 
+    /// <summary>
+    /// The line for the heat sensor's failed read says what ends it, a health check and never a read that works again.
+    /// </summary>
+    [Test]
+    public void TheHeatSensorsFailedRead_SaysWhatBringsTheSensorBack()
+    {
+        var logger = new RecordingLogger<PresenceLog>();
+
+        new PresenceLog(logger).Write(new PresenceNote(DevicePart.HeatSensor, PresenceCause.HeatSensorLineUnreadable));
+
+        const string words = """
+            The heat sensor's line couldn't be read, so the heat sensor is left out until a health check finds it ok.
+            """;
+        Assert.That(logger.Lines.Select(line => line.Text), Is.EqualTo(new[] { words }));
+    }
+
     /// <summary>A note's failure is on its line, on one clean line, after the cause's own words.</summary>
     [Test]
     public void ANotesFailure_IsOnItsLine_Cleaned()

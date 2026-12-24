@@ -590,7 +590,8 @@ contract's `PresenceReply`, a typed record, sent as MCP's structured content: a 
 `radar`, `heat`, `leftOut`, `unseen` and `changedDuringRead`. The radar says whether it saw something move and how
 far away, in metres, and the heat sensor whether it felt a body's warmth. A radar that senses something with its
 `metres` null can't say how far, and the tool's own words tell the model that distance is unknown, neither near nor
-far, and never 0. They stay two parts, never folded into one
+far, and never 0. The real heat sensor goes on saying so for about 2 seconds after the movement ends, and the tool's
+words tell the model that too. They stay two parts, never folded into one
 verdict, so a later check can see which of them agreed. Nothing detected is a reading too, both parts saying no,
 and never an error.
 
@@ -1182,7 +1183,8 @@ driver holds a sighting for 2 seconds after its line was last read high, longer 
 [The drivers' page](Nagwag.Devices.Drivers.md) tells how, in its part 18. Two sample periods must be shorter than that
 hold, so a short movement is still heard when one sample is missed. A `PresenceSamplePeriod` of 1 second or more is
 refused as the service starts, under the pretend sensor too. A person's visit may end up to those 2 seconds later, never
-sooner.
+sooner. A sighting that is still held when Recovery begins can open a second event for the same movement, which is
+settled in N2.6.
 
 A reading can also fail with an error that names no part: a driver's lost link, its own bug, or a cancellation of its
 own while the service runs on. That sample is thrown away. It says nobody is there no more than it says someone is:
