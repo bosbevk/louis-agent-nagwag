@@ -23,6 +23,8 @@ public static class PresenceSensorContract
     /// </summary>
     public static readonly TimeSpan CheckDeadline = TimeSpan.FromSeconds(5);
 
+    // A check with more waits than the longest one here, two health checks, also needs a longer WholeCheckDeadline on
+    // the bench's presence rigs.
     /// <summary>Every check a presence sensor must pass, each a case under its own name.</summary>
     public static IEnumerable<TestCaseData> Cases =>
     [

@@ -43,7 +43,12 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   the category of a case that may drive a real part, stands only in an integration project, on a class that is
   `Integration` too, never on a whole assembly. The same test holds it.
 - **The drivers' integration tests are also a program**, with NUnit's own runner. `UsageReports` switches Microsoft's
-  usage reports off in it, which `TheBuiltRunner_SendsNoUsageReports` holds.
+  usage reports off in it, which `TheBuiltRunner_SendsNoUsageReports` holds. The built runner's `--list-tests` takes no
+  notice of `--filter`, and a run whose every picked test is Ignored exits 8, "zero tests ran".
+- **No test in an integration project has `[Retry]`, and a `[Repeat]` there gives only its count.** `[Retry]` drops a
+  failed assert once a later try passes, and a `[Repeat]` told not to stop drops a thrown failure. A plain `[Repeat(n)]`
+  stops at the first round that isn't a pass. `BenchRepeatTests`, in `tests/Nagwag.Rules.Tests`, holds it.
+- **A test that jumps the time of day uses its clock's `Jump`, never `AdjustTime`,** which moves the steady time too.
 - **A set-up fixture's failed teardown fails nothing.** A `[OneTimeTearDown]` that throws in NUnit's `[SetUpFixture]` is
   printed, and the run still says `Passed` and exits 0. A `[OneTimeSetUp]` that throws there fails every test under it.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.

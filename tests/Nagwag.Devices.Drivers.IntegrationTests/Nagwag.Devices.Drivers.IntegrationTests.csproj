@@ -20,9 +20,13 @@
   </ItemGroup>
 
   <!-- The drivers under test, and the stand-in the adapter starts, built beside the tests, so its path is known from
-       the type it holds. -->
+       the type it holds. The bench rigs take their pins, their port and their deadlines from the device service's own
+       options, so none of them is written down twice, and the pretend devices come with it. The checks a real part must
+       pass are the shared contract's. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Devices.Drivers\Nagwag.Devices.Drivers.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Service\Nagwag.Devices.Service.csproj" />
+    <ProjectReference Include="..\Nagwag.Devices.Contract.Testing\Nagwag.Devices.Contract.Testing.csproj" />
     <ProjectReference Include="..\Nagwag.Devices.Drivers.ScriptedRpicamStill\Nagwag.Devices.Drivers.ScriptedRpicamStill.csproj" />
   </ItemGroup>
 

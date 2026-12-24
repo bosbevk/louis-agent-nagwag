@@ -48,6 +48,8 @@ that brings a test for one takes it off the list in the same commit.
   from a namespace around `Bench/`, as `BenchRun` can be; a pin or port opened as a plain file; a name in code from a
   root outside the six it reads (`System`, `Microsoft`, `Nagwag`, `LouisAgent`, `ModelContextProtocol`, `NUnit`); and a
   type loaded by its name in a string, such as `Type.GetType` or `Activator`.
+- A repeat `BenchRepeatTests` can't see: an attribute of our own that repeats a test (`IRepeatTest`), or `[Retry]` or
+  `[Repeat]` under a `using` alias.
 - A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still
   carries no stranger's face; the repository's visibility suits what is committed (Louis, 2026-12-21: public is
   fine); and each verdict follows from its numbers. No file holds a key, an address or a serial number, each `.gz`

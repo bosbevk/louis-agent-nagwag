@@ -710,9 +710,9 @@ Started like that, the test platform inside it would tell Microsoft how it is us
 the program loads, so nobody has to remember it. `UsageReportsTests` starts the built program with the switch unset and
 reads in the platform's own log that the program set it.
 
-`Bench/` holds the gate for tests that drive a real part on the Pi. **It can't open yet, and there are no such tests
-yet.** `BenchGate` asks three things before it lets one through: `NAGWAG_BENCH_RUN` is exactly `eye`, the mark in
-`Composition__BenchBoard` names the board it runs on, and the part is one that an exception of
+`Bench/` holds the gate for tests that drive a real part on the Pi. **It can't open yet, so every such test is Ignored
+wherever you run it.** `BenchGate` asks three things before it lets one through: `NAGWAG_BENCH_RUN` is exactly `eye`,
+the mark in `Composition__BenchBoard` names the board it runs on, and the part is one that an exception of
 [decision record 0004](../docs/adr/0004-a-devices-limits-live-in-the-device.md) covers, which today are the camera and
 the two presence sensors. The gate has no way to know a board yet, so its answer to any mark is no, and nothing you set
 opens it. A shut gate gives its reason by the variable's name, never the mark itself. `BenchGateTests` tries it over a
@@ -834,13 +834,13 @@ reader's tests run only on Linux: `AnOpenNode_IsHeld_WithNothingMapped`, `ANodeI
 `AProcessWhoseOpenFilesAreRefused_IsNamed` takes a folder's permissions away.
 
 A real driver can also hang, and a test that waits for it would then hang the whole run. So each call to one gets a
-deadline, and `Bench/Bounds/` holds what keeps it. **Nothing drives a real part through it yet.** `BenchBound` makes a
-call on another thread and lets the caller go at the deadline, whatever the driver is doing. The caller then gets a
-`TimeoutException` that names the call and its deadline, and the driver is told to end. A caller that gives up earlier
-tells the driver so, but still waits for the driver's own answer, the deadline at the latest. A stop is waited for in the
-same way, under a deadline of its own. A deadline of zero, a negative one, one that never comes, or one longer than a
-timer can wait, almost 50 days, is refused before the driver is called. That rule is a member of its own,
-`RefuseUnlessADeadline`, so it can be asked before there is any call to make.
+deadline, and `Bench/Bounds/` holds what keeps it. `BenchBound` makes a call on another thread and lets the caller go at
+the deadline, whatever the driver is doing. The caller then gets a `TimeoutException` that names the call and its
+deadline, and the driver is told to end. A caller that gives up earlier tells the driver so, but still waits for the
+driver's own answer, the deadline at the latest. A stop is waited for in the same way, under a deadline of its own. A
+deadline of zero, a negative one, one that never comes, or one longer than a timer can wait, almost 50 days, is refused
+before the driver is called. That rule is a member of its own, `RefuseUnlessADeadline`, so it can be asked before there
+is any call to make.
 
 A driver that is told to end at its deadline may answer or fail in that same moment. Then the caller always reads that
 the call was too late, since the deadline is settled before the driver hears of it. Anything the driver says in time
@@ -858,8 +858,9 @@ may still hold when that couldn't be read.
 What a test drives is an `IBenchRig`: one real part, set up for one case. Its type says which part that is, which nodes it
 will open, and how long three things may take: proving the hardware, one whole check, and stopping. So all of that is
 known before any rig is built. The time for a whole check, `WholeCheckDeadline`, is longer than all the waits of the rig's
-longest check together. There is no rig of a real part yet. `BenchBoundTests` and `SpentPartsTests` hold the rest, with pretend calls and a clock
-they move themselves.
+longest check together. What it is longer by is `IBenchRig.Room`, five seconds, and nobody has measured on the Pi yet
+whether that is right. `BenchBoundTests` and `SpentPartsTests` hold the rest, with pretend calls and a clock they move
+themselves.
 
 A test that drives a part hands its check to `BenchCase`, in `Bench/Cases/`, and that is told a little further down.
 Whether a case may start at all is settled first, by `CaseEntry`, in `Bench/Cases/Entry/`, before anything of the part is
@@ -886,11 +887,11 @@ couldn't be read. `CaseEntryTests` and `HolderReadsTests` hold all this on the p
 themselves.
 
 `BenchCase` is what puts all of this together, and a test calls it once, as `BenchCase.ForTheRun.RunAsync`, with the rig
-it wants and its check. **No test of a real part does yet.** Only one case runs at a time in the whole run, and a case
-asks nothing until its turn comes, so it always knows what the one before it left behind. Then it asks `CaseEntry`, builds
-the rig, has it prove its hardware under the rig's own deadline, and only then runs the check, under a deadline too. While
-the rig still has the part it reads who else does. It stops the rig under a third deadline, looks for a call that still
-runs, and reads who holds the part now. A call that is just ending gets the same 200 milliseconds and one second look.
+it wants and its check. Only one case runs at a time in the whole run, and a case asks nothing until its turn comes, so
+it always knows what the one before it left behind. Then it asks `CaseEntry`, builds the rig, has it prove its hardware
+under the rig's own deadline, and only then runs the check, under a deadline too. While the rig still has the part it
+reads who else does. It stops the rig under a third deadline, looks for a call that still runs, and reads who holds the
+part now. A call that is just ending gets the same 200 milliseconds and one second look.
 
 From the moment a rig is built, nothing that goes wrong skips the stop or what comes after it: not a rig that fails to
 prove its hardware, a check that fails or hangs, a run that is given up or a reading that throws. A rig that broke while
@@ -931,6 +932,35 @@ becomes a semicolon, as in `TheRadar_Counts(1;2)`. A row that can't be written f
 `Bench/Fakes/`. `PretendRig` does as a test tells it, `CheckEnding` lists each way a check can end, `WaitedClock` moves on
 only once somebody waits on it and can change its time of day alone, and `BenchCaseScene` puts them together and tells
 what NUnit makes of the case.
+
+The first real parts with tests like that are the PIR and the radar, in `Presence/Bench/`. They must keep the very
+contract their pretend twins keep, `PresenceSensorContract`, and `BenchPresenceSensorContractTests` runs its eight checks
+in three scenes that a person sets up in front of the sensors. Each scene is a rig of its own, so its name stands in every
+case's name:
+
+| Rig | What a person sets up |
+|---|---|
+| `BenchEmptyRoomRig` | Nobody is in front of the sensors |
+| `BenchSomeoneThereRig` | Someone stands in front of them |
+| `BenchUnheardRadarRig` | Someone stands there and the radar's data wire is off, so only its output line speaks |
+
+No test can see whether the scene is really there, so run one scene at a time, with
+`--filter "Category=Bench&FullyQualifiedName~BenchEmptyRoomRig"`. The built program takes no notice of `--filter` when it
+only lists its tests, so `--list-tests` always shows them all. When every test it picked is Ignored, as all 24 are today,
+it ends with exit code 8.
+
+All three are a `BenchPresenceRig`: the real driver on the board's pins and serial port. It takes the two pins, the
+port's name and its deadlines from the device service's own settings, so a bench run can't quietly use others. Making
+the rig opens nothing. The driver opens the pins and the port when it proves its hardware, and where the radar is to be
+heard, the rig then looks at its health every 100 milliseconds until it is ok. If it isn't within five seconds, the case
+is Failed and names the radar's last reason. Everything a check asks of the sensors goes through `BoundedPresenceSensor`,
+which gives each call its deadline. The stop first waits for the driver to stop, since its loops still read the pins, and
+then lets the pins go, also when the driver couldn't stop. What the driver noted on the way is in the test's own output.
+
+`BenchPresenceRigTests` holds all that with no Pi. Its rigs are a `StagedPresenceRig`, the same rig over pretend lines,
+with either a driver that does as the test tells it or the real driver and a pretend radar. It also holds that a bench
+case behind the shut gate builds nothing. One of its tests makes a symbolic link, so it runs only on Linux:
+`WhoeverHasTheFileBehindThePort_KeepsTheDriverFromBeingBuilt`.
 
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with
@@ -985,6 +1015,12 @@ entry a `new AllowedPart(…)` written out in full, its folder and case as plain
 `AllowedPart` anywhere else in the gate's folder, is named as unreadable. Three things are left to a review: whether
 each proof names the right case, any name added to the list of parts that need one proof, and that the gate opens by its
 list alone.
+
+A failure on the bench must not get lost because the same test passed a moment later. NUnit's `[Retry]` runs a failed
+test again and keeps the pass, and its `[Repeat]` can be told to go on after a failure. So `BenchRepeatTests` allows no
+`[Retry]` in an integration project, and a `[Repeat]` there may be given its count and nothing else, which makes it stop
+at the first round that isn't a pass. It goes by the attribute's name, so it can't see one under a `using` alias, or an
+attribute of our own that repeats a test.
 
 A run's own record is read as well. `BenchEvidenceTests` holds every run folder in `hardware/<device>/bench/` to the
 layout [the bench skill](../.claude/skills/test-on-the-bench/SKILL.md) sets, and one part of it is about the radar. Under

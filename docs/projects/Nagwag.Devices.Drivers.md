@@ -2240,9 +2240,10 @@ and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`. The integration
 which runs without `dotnet test` and sends no usage reports. [The tests' page](../../tests/README.md) says how to start
 it.
 
-No test here drives a real part yet. The gate that will let one through on the Pi, `BenchGate`, is in the integration
-tests' `Bench/` folder, and it can't open: it has no way yet to know which board it runs on, so it says no to every
-one. The tests' page says what it asks.
+The presence driver also has tests for the real PIR and radar, in the integration tests' `Presence/Bench/` folder. They
+run the contract the pretend sensors keep on the board's own pins and serial port. None has ever run on the Pi: the gate
+that lets them through, `BenchGate`, has no way yet to know which board it runs on, so it says no to every one and they
+are Ignored. The tests' page says what the gate asks, and which scene each of them needs.
 
 ## Limits and plans
 

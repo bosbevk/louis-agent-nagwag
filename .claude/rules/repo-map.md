@@ -139,7 +139,9 @@ tests/                         # one test project per project in src/ (.Integrat
                                # FailingHost, ScriptedRpicamStill and Nagwag.Bench.Checks, run by hand on the paid model
                                # (Evals/, Records/, Stops/, Typed/, Pretend/); Clocks/ holds test clocks. What each holds is in
                                # tests/README.md, and the walls on hardware libraries and strings in rules/tests.md;
-                               # the bench runner is Nagwag.Devices.Drivers.IntegrationTests, run as a program
+                               # the bench runner is Nagwag.Devices.Drivers.IntegrationTests, run as a program, with
+                               # what every case shares in Bench/ and the presence rigs in Presence/Bench/; it
+                               # references the device service
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records),
                                # architecture/, plans/, projects/, guides/, learning/, fixes/;
                                # adr/, architecture/, plans/, guides/ and learning/ keep their pictures in

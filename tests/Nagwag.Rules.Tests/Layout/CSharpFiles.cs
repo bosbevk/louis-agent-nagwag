@@ -37,6 +37,10 @@ public static class CSharpFiles
         /// <summary>The file's syntax tree.</summary>
         public SyntaxNode Root => _root.Value;
 
+        /// <summary>Whether it sits in an .IntegrationTests project, the first folder under tests/.</summary>
+        public bool IsInIntegrationProject =>
+            Path.Split('/')[1].EndsWith(".IntegrationTests", StringComparison.Ordinal);
+
         /// <summary>The line a place in a file starts on, counted from one.</summary>
         public static int FindLine(Location location) => location.GetLineSpan().StartLinePosition.Line + 1;
     }

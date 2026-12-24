@@ -8,6 +8,12 @@ namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
 public interface IBenchRig
 {
+    /// <summary>
+    /// What a whole check gets on top of the waits it may add up, for everything that lies between them. Nobody has
+    /// measured on the Pi yet how much that is.
+    /// </summary>
+    static TimeSpan Room { get; } = TimeSpan.FromSeconds(5);
+
     /// <summary>The part it drives.</summary>
     static abstract BenchPart Part { get; }
 

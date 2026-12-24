@@ -450,7 +450,7 @@ public sealed class IntegrationPlacementTests
     /// <summary>What one file's categories get wrong for its project, each with the class it belongs to.</summary>
     private static IEnumerable<string> FindMisplaced(CSharpFiles.CSharpFile file)
     {
-        bool inIntegrationProject = InIntegrationProject(file);
+        bool inIntegrationProject = file.IsInIntegrationProject;
         foreach (var list in file.Root.DescendantNodes().OfType<AttributeListSyntax>())
         {
             var readings = CategoryMarks.ReadList(list).ToList();
@@ -512,10 +512,6 @@ public sealed class IntegrationPlacementTests
             .Where(call => call.Expression is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax &&
                            AttributeSections.SimpleNameOf(call.Expression) == nameof(TestCaseData.SetCategory))
             .Select(OwnerOf);
-
-    /// <summary>Whether the file sits in an .IntegrationTests project, the first folder under tests/.</summary>
-    private static bool InIntegrationProject(CSharpFiles.CSharpFile file) =>
-        file.Path.Split('/')[1].EndsWith(".IntegrationTests", StringComparison.Ordinal);
 
     /// <summary>The type a node stands on or in, the innermost one, or none at the file's top.</summary>
     private static TypeDeclarationSyntax? NearestType(SyntaxNode node) =>
