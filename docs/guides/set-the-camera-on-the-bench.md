@@ -11,8 +11,16 @@ The device service runs the pretend camera unless a setting asks for the real on
 [decision record 0004's exceptions](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions): they say who may
 run a real camera, and where.
 
-No run of the service with the real camera has been made yet, so no still has been taken through it. What this guide
-says about a real camera comes from the code and its tests.
+The real camera has taken pictures through the service on a Pi Zero 2 W, on an open bench. A capture answered in 2.5
+seconds, and the whole picture was read back by its `nagwag://` address. With the real PIR and radar chosen beside it,
+pictures also came through the chat. The radar wasn't wired, so it read `no_response`.
+
+Know two things before you rely on it. The service doesn't focus on what is near, so things closer than about half a
+metre come out blurred. And one run didn't end on a SIGINT that was sent to it. It isn't known whether the signal
+reached it.
+
+Holding a failed camera down and trying it again has not run on the Pi. What this guide says about that, and about the
+refusals and failures below, comes from the code and its tests.
 
 ## Before you start
 
