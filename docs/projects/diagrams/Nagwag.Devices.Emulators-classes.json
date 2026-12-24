@@ -258,6 +258,7 @@
         "members": [
           "+Show(celsius), Refuse(fault), FailReads()",
           "+HangRead(): HungCall",
+          "+RunBeforeEachAnswer(act)",
           "+IsHanging, StartedReads, AnsweredReads"
         ]
       },

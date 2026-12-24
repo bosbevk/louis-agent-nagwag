@@ -32,8 +32,8 @@
           {
             "id": "rest",
             "icon": "clock",
-            "title": "Move at rest",
-            "text": "The clock moves only once the loop and the reader wait."
+            "title": "Rest, then move",
+            "text": "Each new pass waits for the loop and the reader to rest."
           },
           {
             "id": "proof",

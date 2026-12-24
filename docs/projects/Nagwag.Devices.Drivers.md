@@ -2411,14 +2411,18 @@ That rig moves its clock one pass at a time, and only once the loop has ended th
 for that, `PassesEnded`, since a pass goes on after its reads: it judges a push by the clock, sends its pulses and tells a
 motor to stop. A clock that moved in the middle of that would give a slow machine another answer than a fast one. When a
 round of temperatures comes due, the rig waits for its end too, by the reader's own count, unless a probe hangs. So no
-sample grows old only because the machine was slow. Before each move it also asks both whether they are at rest,
+sample grows old only because the machine was slow. Before each of these passes it also asks both whether they are at rest,
 `IsAtRest`, since a test may have moved the clock itself, or let go of a read that is still on its way back.
 
-A test that moves the clock itself does it through the rig, with `MoveTheClock`, which waits for nothing but a move that is
-still under way. The fake clock drops a tick when its time changes while it is giving that one, so two moves always come one
-after the other. `HeadLoopTests`, in `Motors/Loop/`, holds the rig to one pass at a time, with a pulse that hangs. It also
-holds that no time goes by while a pass the test began itself is under way, or while a probe's late read is on its way back,
-and that a second move waits for the first.
+Two moves don't wait for rest. `MoveTheClock` is for a test that moves the clock itself, since it holds the loop in a call or
+lets it stand still. It waits for nothing but a move that is still under way: the fake clock drops a tick when its time
+changes while it is giving that one, so two moves always come one after the other. `PassWithAReadHungAsync` is for a pass
+whose read of an angle hangs. Only that read's deadline can end such a pass, so the rig moves the clock on in the middle of
+it, 10 ms at a time, until it has ended.
+
+`HeadLoopTests`, in `Motors/Loop/`, holds the rig to one pass at a time, with a pulse that hangs. It also holds that no time
+goes by while a pass the test began itself is under way, or while a probe's late read is on its way back, and that a second
+move waits for the first.
 
 A caller hears how its start or its turn ended a moment after the pass that ended it. The rig waits for that on the loop's
 own signs too, and never for a set time. `IsStartDecided` says that the start is decided, and `TurnInHand` is the end of the

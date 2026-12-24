@@ -257,10 +257,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
         <path d="M12 7v5l3 3" />
       </g>
-      <text class="crd-name" x="523" y="227" text-anchor="start">Move at rest</text>
-      <text class="pic-text" x="477" y="262" text-anchor="start">The clock moves only once</text>
-      <text class="pic-text" x="477" y="280" text-anchor="start">the loop and the reader</text>
-      <text class="pic-text" x="477" y="298" text-anchor="start">wait.</text>
+      <text class="crd-name" x="523" y="227" text-anchor="start">Rest, then move</text>
+      <text class="pic-text" x="477" y="262" text-anchor="start">Each new pass waits for the</text>
+      <text class="pic-text" x="477" y="280" text-anchor="start">loop and the reader to rest.</text>
       <rect class="mrq-glass" x="688.5" y="186" width="207.5" height="142" rx="14" />
       <rect class="mrq-edge" x="716.5" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="706.5" y="204" width="34" height="34" rx="10" />
