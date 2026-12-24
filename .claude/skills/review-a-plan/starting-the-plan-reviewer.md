@@ -5,7 +5,8 @@ thread.
 
 When the plan is this thread's own or was filed by it, start the [plan reviewer](../../agents/plan-reviewer.md) with the full
 planning file, URL, commit, pictures (beside the plan in the planning repository's `nagwag/docs/diagrams/`,
-checked from Nagwag with `-- --docs ../louis-planning/nagwag/docs --check`) and exact code commit. A plan
+checked from Nagwag with `-- --docs ../louis-planning/nagwag/docs --check`) and exact code commit. Beside the commit,
+the brief gives the first characters of each file's SHA-256, so the reviewer can see it read the same file. A plan
 committed in the local `C:/Users/louis/RiderProjects/louis-planning` clone but not pushed has no URL yet: save its
 plan and pictures from that commit into a folder of this session's scratchpad outside `agents/`, and the brief names the folder, the
 full hash and that it is unpushed. The reviewer reads that copy, never GitHub and never through `git -C`, which the

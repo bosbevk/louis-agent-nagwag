@@ -17,6 +17,7 @@ Compare a real device with its pretend twin. Record the result in the existing p
    Say how the program under test was started, what else could change its settings, and what proves what really ran.
 3. Keep the raw observation, timestamp, expected value and deviation. Use repeat results from planned runs
    and identify changed conditions. Otherwise mark repeatability unverified and name the next relevant check.
+   What may be taken out of a committed log is in [what-never-goes-in.md](what-never-goes-in.md).
 
 ## Compare equivalent runs
 
@@ -39,7 +40,8 @@ in from the bench:
 In the order you meet the questions, from what the case does to how it is judged.
 
 - If a case takes a fitting apart, run it before the cases that rest on that fitting.
-- A case that sends two parts to the same place can't show that their wires are crossed. Move one alone.
+- A case that sends two parts to the same place can't show that their wires are crossed. Move one alone, or give two
+  parts of one kind different inputs, and say which reading would swap.
 - To prove a lost part is noticed, first look in its maker's schematic for a supply or enable line the system already
   switches. Unplug only with the power off, never with it on. Name the safe way first, with the electronics
   engineer's yes.
@@ -56,9 +58,20 @@ In the order you meet the questions, from what the case does to how it is judged
 - Give each powered case its own time with the power in, worked out from its waits. When a test's time is shortened,
   rework every mark that counts a change over that time.
 - Where a protection counts from an act, note the time before the act.
+- A mark counted from a baseline says when the baseline is taken, and that it isn't taken again. Say how old a room
+  reading may be before a mark is counted from it.
+- A case that times how soon something becomes true first makes it untrue, and its log shows that it was.
+- A log read after a second start begins at that start's own time, so the first one's words can't answer for it.
+- When a setting is added to a start, ask which older builds are still started that way, and whether they refuse it.
+- When a part's resting state changes, go through every case and script for the state it starts from, not only the one
+  it ends in. When a new protection stops something by itself, list every watchdog and case that reads that stop as a
+  fault.
 - Check that what an instrument reads exists at the moment the case runs.
 - For each scale or mark, name the step that sets its zero, and check that it comes before the case.
 - For a case judged by eye, say what the eye sees move, how big that is, and how anyone knows which way is right.
+- Say for each reading whether it shows what was asked for or what the hardware did.
+- For a reading that should be about zero, first prove that both leads touch.
+- For each clip, name what is one slip away and what that does.
 - Name a pass by what was reached, never "safe". Say what the meter must show when it works, so a dead reading ends the
   case.
 
@@ -70,6 +83,31 @@ In the order you meet the questions, from what the case does to how it is judged
   so that the guard's death stops the run. Give the person at the plug no other job.
 - Try a guard on what the last case left behind, such as a pulse left on by a kill, or a failed unit still in memory.
 - The first start of a new part is watched by the instrument that shows its fault fastest.
+
+## Guards, stand-ins and scripts
+
+A bench script and its guards are code that can fail too, so they are tried before they are trusted.
+
+- A stand-in behaves as the real thing is documented to, never as the script expects. It can also ignore a stop or give
+  no answer, so try both: a stop tried only on something that ends at once is half proved.
+- A trial runs the real script, never a copy of its lines.
+- Run each safety trial once against the text without its mend, and see it fail.
+- Interrupt a start and an end halfway, and look 5 s later at what still runs. Try each clean-up in every state the case
+  can be in, a frozen one too. To try a leftover process, start it in a session of its own, or it may end with the script
+  that made it.
+- A guard's helper ends with the thing it guards, not with the script, and a lock shows there is only one. A script that
+  notes when something ended also notes when it last saw it alive. Before a guard gets another rule, ask which of its
+  rules the system's own supervisor can hold.
+- Never excuse a missing guard with the thing the case is there to prove. When a guard is left out of a case, list what
+  else it wrote or timed, and say what does that now.
+- When two programs start together, write down which must be ready first, by how much, and what shows it.
+- Before a script reads a part the driver also reads, find out whether they share a wire or a lock, and what a late
+  answer does to the driver. For a chip several readers share, ask what each failed call may have left running, and what
+  the next reader would then take as its own.
+- A script that excuses a word after a planned fault matches the whole word where it stands, and has a trial in which a
+  worse fault carries that word too. The same day, go through the person's stop rules: give the person one sentence, and
+  keep the excused words for whoever reads the log.
+- Before you freeze a program, ask what each read in progress gives back when it wakes.
 
 ## Bench and live-driver evidence is committed, one folder per run
 
@@ -94,7 +132,9 @@ A run folder holds:
 - `twin-differences.md`, always present, one row per difference from the pretend twin: case, twin, device,
   difference, and its explanation or the link to its investigation. A run with none says "none found" and names the
   cases compared.
-- `photos/`, and `logs/` for run files and the service log. Each case's README row names the files that prove it.
+- `photos/`, and `logs/` for run files and the service log. A text file is `.log` or `.txt`, and git takes both here.
+  The repository is public, so before the commit each file is looked at for everything under
+  [what-never-goes-in.md](what-never-goes-in.md). Each case's README row names the files that prove it.
 
 Photo and file names have no spaces: `<case-id>_<yyyyMMddTHHmmssZ>[_<trigger>].jpg`, for example
 `pir-trigger-1m_20261221T103005Z_both.jpg`. The case id and the trigger are lowercase, and the UTC timestamp keeps
@@ -105,8 +145,13 @@ over 5 MB is gzipped (`.log.gz`). A file still over 5 MB, such as a 24-hour soak
 machine, and the run README records its name, size, sha256 and counts. Over about 25 MB of new evidence in one run, or
 about 50 MiB in one file, goes to Louis before the commit. Git LFS is not used.
 
-Never committed: raw or recorded audio ([decision record 0018][n0018]); keys, tokens, passwords and SSH material;
-EXIF location data; stills with a person other than Louis, unless he says yes.
+### What never goes in
+
+Open [what-never-goes-in.md](what-never-goes-in.md) before a log is copied off the Pi, and before a run's files are
+committed or pushed, and follow all of it. It holds what is never committed, the filter the logs are saved through,
+what no filter or test can see and a person still looks for, and the checks before the commit and the push.
+
+### What the run proves
 
 A passed case is claimed only from the run record, and a simulated or pretend result is labelled as such. The lasting
 differences from the twin move into the part's project doc and write-up (rule 8) when the part closes, and the run
@@ -115,7 +160,7 @@ A bench run also updates the part's row in [the Eye's parts and their drivers](.
 
 The repository is public, and photos are committed to it. Louis, 2026-12-21, asked whether that suits: "who cares".
 So a still is published, which is why a stranger's face stays out. The visibility is still checked by hand
-([tests.md](../../rules/tests.md#what-is-still-checked-by-hand)).
+([tests-by-hand.md](../../rules/tests-by-hand.md)).
 
 ## Checks
 
@@ -132,9 +177,10 @@ For the Eye camera, pair the planned capture with its replay. Record whether a f
 ## References
 
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
+- git's [gitignore](https://git-scm.com/docs/gitignore) and [git add](https://git-scm.com/docs/git-add): an ignored
+  file is skipped without a word when its folder is added, and `--dry-run` adds nothing
 
 - [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)
 
 [n0006]: ../../../docs/adr/0006-what-nagwag-may-do-alone.md
-[n0018]: ../../../docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md

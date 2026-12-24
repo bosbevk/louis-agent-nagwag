@@ -28,4 +28,11 @@ public static class PartReasonOwnership
     /// Whether a driver may give this reason of its own hardware; a number that is no reason is no one's.
     /// </summary>
     public static bool IsDrivers(PartReason reason) => Enum.IsDefined(reason) && Of(reason) == PartReasonOwner.Driver;
+
+    /// <summary>
+    /// Whether this reason may be said beside a first one: there is a first, it says something else, and it is a
+    /// driver's to give.
+    /// </summary>
+    public static bool MayStandBeside(PartReason beside, PartReason? first) =>
+        first.HasValue && beside != first && IsDrivers(beside);
 }

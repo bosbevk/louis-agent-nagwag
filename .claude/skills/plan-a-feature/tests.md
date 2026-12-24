@@ -4,7 +4,7 @@
 
 “Plan N7 without moving the demo” — Identify the biggest uncertainty and the evidence the existing run can supply. Put extra work under a named later part.
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -28,3 +28,11 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A plan copies a test helper into a new test project, and an open branch holds a copy of its own | List every copy, the open branches' too, and say whether they become one shared library | count the copies on `main` alone |
 | A type lives only from one step of a plan to a later one, and a step adds a file to a rule tests' folder | Check the folder dependencies and the file counts at each of those steps, the rule tests' folders counted too | check the end state alone |
 | A plan delays another plan, and saves something about a person | Put a dated line in the delayed plan, and say on Louis's page every case where the saved thing stays | leave the other plan silent, or name only the usual deletion |
+| A pick adds a test to a step of a plan he approved | Change the step, the pictures and every sentence with the old rule, count again and tell him | record the pick only under Approved during the build |
+| A pick adds a type to a plan, and its folder holds six | Count the folder again, and name the new folder in the plan | add the seventh file with no word |
+| A plan's step needs a part to be bought | Say what it is for and whether it is bought, and leave prices and totals on the order list | copy a price or a total into the plan |
+| Louis answers the plan's question and approves it | In the commit that marks it Approved, the question on the first page and in Waiting for you becomes his answer | leave an answered question standing |
+| A plan adds a file to a test folder that holds one not committed yet | Count the test folder with that file | count only what is committed |
+| A plan ships in more than one pull request and goes to Louis | Say how many, what each reviewer reads, and that his unattended yes names that number | leave the number unsaid |
+| Louis's answer changes the order of a plan that has a page counting days | Redo that page in the same change | leave the days of the old order |
+| A part of a parent is split | Look for every record that ends at that part's number, and ask whether the split moves that end | split and leave the record's end unread |

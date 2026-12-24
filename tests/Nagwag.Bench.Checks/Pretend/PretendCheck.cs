@@ -10,7 +10,7 @@ namespace Nagwag.Bench.Checks.Pretend;
 public static class PretendCheck
 {
     /// <summary>
-    /// The parts no Eye calls pretend, since no driver, real or pretend, answers for them yet.
+    /// The parts no Eye calls pretend, since the device service has no driver, real or pretend, for them yet.
     /// </summary>
     private static readonly DevicePart[] NoDriverYet =
         [DevicePart.ServoSupply, DevicePart.CoreSupply, DevicePart.Sonar, DevicePart.Microphones];

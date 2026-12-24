@@ -20,7 +20,14 @@ Detail for [`/plan-a-feature`](SKILL.md), *What it holds*, item 2. Read it befor
     held in memory, or who holds it, changes.
 - **A namespace map**: a table of every type the plan adds, moves or changes, with its folder, its namespace and the
   step that does it. Tests are in it too.
-- **Folder trees**, when the plan adds or splits projects or folders: the tree today and the tree after.
+- **Folder trees**, when the plan adds or splits projects or folders: the tree today and the tree after. A folder table
+  lists every type a step adds, with the expected size of its main file. A step that names a new file gives the count of
+  the folder it lands in, test folders, message folders and their holes folders too. When a pick adds a type, count its
+  folder against six again, and name the new folder in the plan when it needs one.
+- **What the words and the calls carry.** For each tool a model calls, every argument's description, who reads the
+  argument and how the tool gets that reading, and what the answer tells the model when the change has no effect. For
+  each text with a hole that holds a list or a set, the type that writes it. For a method only tests call, what it takes
+  and which rows go through it.
 - **What is reused.** For each piece, the existing component or the package it uses. A new package is put to Louis
   first, with [`/put-a-finding`](../put-a-finding/SKILL.md).
 

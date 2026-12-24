@@ -42,6 +42,7 @@
     <File Path=".claude/rules/hosts.md" />
     <File Path=".claude/rules/prompts.md" />
     <File Path=".claude/rules/repo-map.md" />
+    <File Path=".claude/rules/tests-by-hand.md" />
     <File Path=".claude/rules/tests.md" />
   </Folder>
   <Folder Name="/.claude/agents/">
@@ -71,6 +72,7 @@
   <Folder Name="/.claude/skills/do-a-step/">
     <File Path=".claude/skills/do-a-step/briefing.md" />
     <File Path=".claude/skills/do-a-step/building.md" />
+    <File Path=".claude/skills/do-a-step/planted-mistakes.md" />
     <File Path=".claude/skills/do-a-step/SKILL.md" />
     <File Path=".claude/skills/do-a-step/tests.md" />
   </Folder>
@@ -140,6 +142,7 @@
   <Folder Name="/.claude/skills/test-on-the-bench/">
     <File Path=".claude/skills/test-on-the-bench/SKILL.md" />
     <File Path=".claude/skills/test-on-the-bench/tests.md" />
+    <File Path=".claude/skills/test-on-the-bench/what-never-goes-in.md" />
   </Folder>
   <Folder Name="/.claude/skills/test-the-environment/">
     <File Path=".claude/skills/test-the-environment/SKILL.md" />
@@ -258,12 +261,14 @@
     <File Path="docs/learning/N2.2.1.2.4-exposure.md" />
     <File Path="docs/learning/eye-housing-a-holder-that-fits-and-no-inserts.md" />
     <File Path="docs/learning/N7.5-the-real-pir-and-radar.md" />
+    <File Path="docs/learning/N7.7.1-the-motors-driver-on-fakes.md" />
     <File Path="docs/learning/NCL3.1-the-named-checks.md" />
     <File Path="docs/learning/NCL3.2.1-the-text-checks.md" />
     <File Path="docs/learning/NCL3.2.2-the-syntax-checks.md" />
     <File Path="docs/learning/NCL6-each-craft-builds-its-own.md" />
     <File Path="docs/learning/NCL8-the-records-follow.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
+    <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/N2-the-device-tools.md" />

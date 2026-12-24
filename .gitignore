@@ -41,9 +41,11 @@ artifacts/
 .DS_Store
 Thumbs.db
 
-# Logs
+# Logs, but never a bench run's own: they are its evidence, and are committed with it
 *.log
 logs/
+!hardware/*/bench/**/logs/
+!hardware/*/bench/**/*.log
 
 # Secrets and local settings: a device's key, a token, a camera's password never go into the repository
 *.env

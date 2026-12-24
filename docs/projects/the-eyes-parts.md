@@ -4,7 +4,7 @@
 > **Elsewhere:** how a driver works is in [the drivers' page](Nagwag.Devices.Drivers.md), and every pin, for the
 > finished Eye and for the bench, is in [the pin plan](../../hardware/eye/electronics/pins.md).
 
-![The Eye's parts at a glance: nothing is proved on the bench yet; the camera, the PIR and the LD2410C radar have real code with no bench run; the head's motors, the speaker, the thermal sensor and the white light with its current sensor run only as pretend; and the LD2450 radar, the angle reader, the motors' switch, the ReSpeaker, the probes and the rest have no driver](diagrams/the-eyes-parts.svg)
+![The Eye's parts at a glance: nothing is proved on the bench yet; the camera, the PIR, the LD2410C radar, the head's motors with their switch, the angle reader and the motors' two probes have real adapters with no bench run; the speaker, the thermal sensor and the white light with its current sensor run only as pretend; and the LD2450 radar, the ReSpeaker, the mute switch, the top light and the rest have no driver](diagrams/the-eyes-parts.svg)
 
 Find the part in your hand in the first column, or a name from the code in the fourth. A driver is the class that runs a
 part and protects it. Its port is the small interface it reaches the hardware through, its adapter is the class that
@@ -14,10 +14,10 @@ After a part's name, **ordered** means it is on [the order list][order] and nobo
 arrived, and **not bought** means what it says. A part with neither is one Louis already has, or sits on the part named
 beside it. The pins are the pin plan's, so that page is right if the two ever differ.
 
-"How far" is one of four. **Proved** is real code shown to work on the bench. **Not proved** is real code with no bench
-run yet. **Pretend only** is a part the program can run only as its pretend twin. **No driver** is a part no code of
-ours touches. No part is proved yet: [the bench's index](../../hardware/eye/bench/README.md) holds no run with a driver
-of ours.
+"How far" is one of four. **Proved** is real code shown to work on the bench. **Not proved** is a part with a real
+adapter that no bench run has tried, even where no program makes it yet. **Pretend only** is a part with a pretend twin
+and no real adapter, so only the twin can stand for it. **No driver** is a part no code of ours touches. No part is
+proved yet: [the bench's index](../../hardware/eye/bench/README.md) holds no run with a driver of ours.
 
 A setting is one of the device service's, written as its section and its key. Where it says "none, always pretend", the
 program has no choice to make.
@@ -34,11 +34,17 @@ program has no choice to make.
 
 ## Turning the head
 
+**The head's driver is written, but the program doesn't use it yet.** `HeadDriver` runs in the tests alone, over pretend
+motors, pretend probes and a pretend switch. The device service has no way to pick it, so an aim there reaches
+`PretendCamera`, or `CameraDriver`, which refuses it. The real adapters are written: one for a motor's pulse, one for
+the angle reader, one for a probe, and one for each of the switch's two wires. None has run on the board, and nothing in
+the program makes any of them.
+
 | Part, as bought | What it does | Pins or bus | Driver, port, adapter | Pretend twin | Setting | Data sheet, wiring | How far |
 |---|---|---|---|---|---|---|---|
-| DFRobot SER0047 servo with angle feedback, two (ordered) | turn and nod the camera | [GPIO12 turns, GPIO13 nods][pins] | none yet; it is N7.7.1's work; health `head_position`, which reads as a hardware fault while the real camera runs, since `CameraDriver` has no motor | the aim of `PretendCamera` | `Composition:Camera` | [sheets][ds-m]; [motor kit][kit] | pretend only |
-| ADS1115 angle reader (ordered) | reads both motors' angles, and later the mute switch | [I2C 0x48][i2c] | none yet; it is N7.7.1's work | none | none | [sheets][ds-b]; [motor kit][kit] | no driver |
-| The motors' switch, our own circuit (not built) | cuts the motors' 5 V when the head's driver stops | [GPIO8 taps it, GPIO25 reads it back, on the bench][pins] | none yet; it is N7.7.1's work | none | none | [sheets][ds-s]; [the switch][sw] | no driver |
+| DFRobot SER0047 servo with angle feedback, two (ordered) | turn and nod the camera | [GPIO12 turns, GPIO13 nods][pins] | `HeadDriver`, over `IPulseOutput` for each motor's pulse, filled by `PwmPulseOutput`, and over `IVoltageInput` for its angle, the next row; health `head_position`, which reads as a hardware fault while the real camera runs, since `CameraDriver` has no motor | the aim of `PretendCamera`; under the real driver, in the tests alone, `PretendServo` | `Composition:Camera` picks the aim of `PretendCamera` or `CameraDriver`'s refusal; none picks `HeadDriver` | [sheets][ds-m]; [motor kit][kit] | not proved |
+| ADS1115 angle reader (ordered) | reads both motors' angles, and later the mute switch | [I2C 0x48][i2c]; [the motors' angles on AIN0 and AIN1][ain] | `HeadDriver`, over `IVoltageInput`, one for each motor, filled by an input of `Ads1115`; nothing reads the mute switch yet | the angle wire of `PretendServo`, in the tests alone | none | [sheets][ds-b]; [motor kit][kit] | not proved |
+| The motors' switch, our own circuit (not built) | cuts the motors' 5 V when the head's driver stops | [GPIO8 taps it, GPIO25 reads it back][pins] | `HeadDriver`, over `IHeartbeatLine`, which taps it, filled by `GpioHeartbeatLine`, and `ISupplySense`, which reads it back, filled by `GpioSupplySense`, both on pins `GpioLines` owns; health `servo_supply`, which the device service doesn't watch yet | `PretendSupplySwitch`, in the tests alone | none | [sheets][ds-s]; [the switch][sw] | not proved |
 | TowerPro MG90S servo, two (ordered) | nothing our software uses | none | none, on purpose: it reports no angle, and [record 0004][r4] lets our software turn only a motor whose angle it can read | none | none | [sheets][ds-m]; [why not][kit-may] | no driver |
 
 ## Sound
@@ -68,10 +74,11 @@ doesn't fit the ReSpeaker's 2-pin socket. The Eye uses one box, and how it is jo
 
 | Part, as bought | What it does | Pins or bus | Driver, port, adapter | Pretend twin | Setting | Data sheet, wiring | How far |
 |---|---|---|---|---|---|---|---|
-| The white light in the ball: one 3 W LED, its LDD-700H driver and its KSD-60 heat switch (not bought; its circuit isn't drawn) | lights what the camera looks at | [command GPIO27, heartbeat 22, inhibit 26, read-backs 6 and 25][pins] | `InfraredLightsDriver`, over `ILightsHardware`, with no adapter; health `infrared_lights`. Both names are from the infrared light the Eye no longer has | `PretendLightsHardware`, under the real driver | none, always pretend; `Lights:HistoryFolder` is where the driver keeps its history | no sheet listed; no wiring guide yet | pretend only |
+| The white light in the ball: one 3 W LED, its LDD-700H driver and its KSD-60 heat switch (not bought; its circuit isn't drawn) | lights what the camera looks at | [command GPIO27, heartbeat 22, inhibit 26][pins]; [read back on the second ADS1115's AIN0 and AIN1][ain] | `InfraredLightsDriver`, over `ILightsHardware`, with no adapter; health `infrared_lights`. Both names are from the infrared light the Eye no longer has | `PretendLightsHardware`, under the real driver | none, always pretend; `Lights:HistoryFolder` is where the driver keeps its history | no sheet listed; no wiring guide yet | pretend only |
 | INA219 current sensor for that light (not bought) | proves the light is on | [I2C 0x41][i2c] | the current read through `ILightsHardware`, with no adapter | `PretendLightsHardware` | none, always pretend | [sheets][ds-b]; no wiring guide yet | pretend only |
-| DS18B20 temperature probes (not bought) | on the bench, both motors' cases; in the Eye, the light's plate, the air by the camera and the air by the turning motor | [1-Wire on GPIO4, and on 24 in the finished Eye][pins] | none yet; [record 0004][r4] has the head's driver read the motors' two | none; the light's own temperature is one of `PretendLightsHardware`'s readings | none | no sheet listed; [motor kit][kit] | no driver |
-| The top light, on the body, with an INA219 of its own (not bought; it comes last, as N7.10) | a strong light | [command GPIO8, the ball light's heartbeat and inhibit; I2C 0x44; read back on the ADS1115's AIN3][pins] | none | none | none | [sheets][ds-b] for the INA219; no wiring guide yet | no driver |
+| DS18B20 temperature probes (not bought, none of the five; the motors' two are to be the maker's own DS18B20+, since the driver refuses copies whose fixed bytes are wrong) | on the bench, both motors' cases; in the finished Eye five: both motors' cases, the light's plate, the air by the camera and the air by the turning motor | [1-Wire][w1]: on the bench, GPIO4 at 12 bits; in the finished Eye at 10 bits, the plate's, the camera air's and the nodding motor's on GPIO4, and the body air's and the turning motor's on GPIO24 once the LD2410C is gone | for the motors' two, `HeadDriver`, over `ITemperatureProbe`, filled by `OneWireTemperatureProbe`; for the other three, none yet | for the motors' two, `PretendTemperatureProbe`, in the tests alone; the light's own temperature is one of `PretendLightsHardware`'s readings | none | [sheet, an old copy][ds-t]; [motor kit][kit] | the motors' two not proved, the other three no driver |
+| The top light, on the body, with an INA219 of its own (not bought; it comes last, as N7.10) | a strong light | [command GPIO6, the ball light's heartbeat and inhibit][pins]; [I2C 0x44][i2c]; [read back on the second ADS1115's AIN2 and AIN3][ain] | none | none | none | [sheets][ds-b] for the INA219; no wiring guide yet | no driver |
+| A second ADS1115 (not bought) | reads back each light's latch and 24 V switch | [I2C 0x49][i2c]; [the ball light on AIN0 and AIN1, the top light on AIN2 and AIN3][ain] | none yet | none | none | [sheets][ds-b]; no wiring guide yet | no driver |
 
 The Pi, the supplies, the converter, the cables and the resistors need no driver, so they have no row. They are in
 [the parts list](../../hardware/eye/electronics/parts.md) and [the order list][order].
@@ -82,6 +89,8 @@ The Pi, the supplies, the converter, the cables and the resistors need no driver
 [pins]: ../../hardware/eye/electronics/pins.md#the-40-pin-header
 [i2c]: ../../hardware/eye/electronics/pins.md#the-i2c-bus
 [ain]: ../../hardware/eye/electronics/pins.md#the-angle-readers-four-inputs
+[w1]: ../../hardware/eye/electronics/pins.md#the-1-wire-lines-and-their-probes
+[ds-t]: ../../hardware/eye/electronics/records/datasheets.md#the-temperature-probes-the-thermal-board-and-the-screw-terminals
 [mute]: ../../hardware/eye/electronics/pins.md#the-mutes-read-back
 [order]: ../../hardware/eye/electronics/order-list.md
 [cam]: ../../hardware/eye/guides/connect-the-bench-camera.md

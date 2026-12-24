@@ -39,11 +39,11 @@ internal sealed class PretendHealth
 
     /// <summary>
     /// The hardware fault a real driver would report for this part when a test has set it anything but ok, naming the
-    /// part and why; nothing while it is ok.
+    /// part and all that its health says; nothing while it is ok.
     /// </summary>
     public PartFailedException? FaultOf(DevicePart part) =>
-        Of(part) is { Condition: not PartCondition.Ok, Reason: { } reason }
-            ? new PartFailedException(part, reason)
+        Of(part) is { Condition: not PartCondition.Ok, Reason: { } reason } health
+            ? new PartFailedException(part, reason, beside: health.Beside)
             : null;
 
     /// <summary>The health of each of its parts, in the order it was given them.</summary>

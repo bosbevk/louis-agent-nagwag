@@ -9,7 +9,7 @@
         { "id": "c0", "icon": "box", "title": "Already his", "text": "Pi, motion sensor, radar, resistors, supply." },
         { "id": "c1", "icon": "tag", "title": "Camera", "text": "The standard Camera Module 3. Ordered, not arrived yet." },
         { "id": "c2", "icon": "clock", "title": "Also ordered", "text": "Two motors with their angle reader and converter, the tracking radar, the microphone board and the speaker." },
-        { "id": "c4", "icon": "search", "title": "Only proposed", "text": "The heat sensor, the white light, the temperature probes and the speaker's screw terminals." },
+        { "id": "c4", "icon": "search", "title": "Only proposed", "text": "The heat sensor, the white light with its temperature probes, and the speaker's screw terminals." },
         { "id": "c3", "icon": "shield", "title": "Infrared, not used", "text": "Kept as a reference; buy and build nothing." }
       ] }
     ],

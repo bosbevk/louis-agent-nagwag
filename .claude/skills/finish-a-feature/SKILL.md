@@ -78,7 +78,8 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
 10. **Out to the framework** (Louis's pick, 6 December 2026, "List at each part, move at the end"): look at what
     the part wrote, its code and its test helpers, for anything any product on the framework could use, such as
     N2.1's in-memory MCP test helper. The write-up names each under *For the framework*, with its path and why it
-    is general, or says "nothing to move". Nothing moves now: NCL2, last of all, reads every write-up's list and
+    is general, or says "nothing to move". Where it has been written more than once, name the fullest copy and which part
+    wrote it. Nothing moves now: NCL2, last of all, reads every write-up's list and
     moves the lot as released packages ([decision record 0015][n0015]).
 
 ## Checks before the pull request

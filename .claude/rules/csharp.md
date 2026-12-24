@@ -36,13 +36,14 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 ## Values, and what is stored or sent
 
 - **Records for values, classes for things.** A request, an answer, a key or a line of a file is a record. What
-  owns a lock, a client or a file, or changes over time, is a class. A record holds no resource. Both are sealed.
+  owns a lock, a client or a file, or changes over time, is a class. A record holds no resource; it may carry a port
+  it doesn't own, as `PresenceInputs` does, and its summary then says who lets the port go. Both are sealed.
 - **Required for existence, optional for configuration.** The constructor takes what a type can't be without; an
   option is an init property with a default, never `required` in a constructor's place; an options type is all
   defaulted and parameterless. A limits object is required: a part takes it and reads it where used, never `= null`,
   `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. State that starts at a
   limit is kept nullable, none meaning the limit, and read where it is used. The framework's `LimitsAreGivenTests`
-  holds it there; here it holds the shapes it reads over `src/`, and a review the rest (`tests.md`).
+  holds it there; here it holds the shapes it reads over `src/`, and a review the rest (`tests-by-hand.md`).
 - **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
   object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
@@ -120,7 +121,7 @@ line: could a type answer this? These shapes say none was asked.
 - **A touched file is always fixed.** Every `.cs` file in a step's commit leaves it with none of these shapes,
   the parts the step didn't change too (*What "fix as you touch" covers*, above). It is never left for later.
 - A file no step touches waits, or is fixed in a sweep a plan names. These shapes need judgement, so no rule test
-  holds them: each review checks them by hand, as `tests.md`'s list says.
+  holds them: each review checks them by hand, as `tests-by-hand.md`'s list says.
 
 *Decided in:* [the framework's ADR 0123][f0123].
 
@@ -142,7 +143,7 @@ line: could a type answer this? These shapes say none was asked.
 - **Namespace = folder path, and dependencies run one way.** `NamespaceFolderTests`, in `tests/Nagwag.Rules.Tests`,
   holds the namespace half in src/ and tests/. `SiblingFoldersTests` holds the uses it reads, each using and each
   name written out from `Nagwag`, to no cycle between sibling folders in src/, a folder and its subfolders free;
-  test projects are left out, and `tests.md`'s hand list names the uses it can't read.
+  test projects are left out, and `tests-by-hand.md`'s list names the uses it can't read.
 
 *Decided in:* [the framework's ADR 0010][f0010], [0034][f0034], [0044][f0044].
 
@@ -168,14 +169,13 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
   texts, then `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word: CI checks it.
 - **After Rider's reformat, check raw-string literals** (a tool's `[Description]`, say): Rider re-indents them to
   their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it. Undo each one you didn't
-  change. Rider can also join attributes onto one line. Check every `///` and `//` line over 120 too, and run
-  `LineLengthTests` alone as the quick check.
-- **A `//` or `///` line over 120 is wrapped by hand.** Rider never wraps a comment. Where no Rider runs, every
-  long line is wrapped by hand.
-- **In Rider, Rider's tools come first** for any job they cover, a rename by its refactoring, never search and replace,
-  as [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) in `docs/CLAUDE.md` says.
+  change. Rider can also join attributes onto one line, or split one from its member. Check every `///` and `//` line
+  too, and run `LineLengthTests` alone before the full check: one character over 120 costs a whole run.
+- **A `//` or `///` line over 120 is wrapped by hand**, since Rider never wraps a comment, and so is every long line
+  where no Rider runs. Counting a line in Git Bash, strip its `\r` first.
+- **In Rider, Rider's tools come first** for any job they cover, a rename by its refactoring, never search and replace.
 - **Test first.** A step that changes behaviour starts with its test, run and seen failing for the expected reason, then
-  the code, in one commit with both, on Linux too. The how: [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step).
+  the code, both in one commit. Tests run on Linux too. The how: [the loop](../../docs/CLAUDE.md#the-loop-of-a-step).
 
 *Decided in:* [the framework's ADR 0052][f0052], [0054][f0054], [0014][f0014].
 

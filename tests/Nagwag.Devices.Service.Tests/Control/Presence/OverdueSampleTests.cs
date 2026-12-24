@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Presence;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
@@ -15,6 +16,9 @@ public class OverdueSampleTests
 {
     /// <summary>The presence read's deadline, the settings' default.</summary>
     private static readonly TimeSpan ReadDeadline = new PresenceOptions().ReadDeadline;
+
+    /// <summary>How often the sensors are read, the settings' default.</summary>
+    private static readonly TimeSpan SamplePeriod = new ControllerOptions().PresenceSamplePeriod;
 
     /// <summary>How long a test waits, in real time, for the controller to stop.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -103,7 +107,7 @@ public class OverdueSampleTests
     }
 
     /// <summary>
-    /// Holds every read from now on, and lets sample periods pass until one has reached the sensors.
+    /// Holds every read from now on, lets one sample period pass, and waits until its read has reached the sensors.
     /// </summary>
     private async Task HungReadAsync(bool blockingTheThread = false)
     {
@@ -112,9 +116,10 @@ public class OverdueSampleTests
         _rig.Presence.Sense(Radar(1));
 
         // The clock runs the sampler's tick on the thread that moves it, which a read that blocks its caller's thread
-        // could hold for good, so the clock moves on a thread of its own and the test waits only for the read.
-        _ = Task.Run(() => _rig.PassTimeUntilAsync(() => _rig.Presence.Reads.Reached > before, "A held read",
-            TimeSpan.FromSeconds(5)));
+        // could hold for good, so the clock moves on a thread of its own and the test waits only for the read. While
+        // the camera watches, each period brings a read, so one is enough, and the clock never runs past the deadline
+        // of a read still on its way.
+        _ = Task.Run(() => _rig.PassTimeAsync(SamplePeriod));
         await UntilAsync(() => _rig.Presence.Reads.Reached > before, "A held read");
     }
 

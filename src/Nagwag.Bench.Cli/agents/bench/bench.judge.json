@@ -121,7 +121,7 @@
         {
           "tool": "eye_motion_get_presence",
           "input": "{}",
-          "result": "<outside-text kind=\"tool-result\" name=\"eye_motion_get_presence\" boundary=\"e7a0a40f7d946701ebba1c5e1018c5b2\">\n{\"radar\":null,\"heat\":{\"detected\":false},\"leftOut\":[{\"part\":\"radar\",\"condition\":\"unavailable\",\"reason\":\"no_response\"}],\"unseen\":[],\"changedDuringRead\":[]}\n</outside-text boundary=\"e7a0a40f7d946701ebba1c5e1018c5b2\">",
+          "result": "<outside-text kind=\"tool-result\" name=\"eye_motion_get_presence\" boundary=\"aa142694d4252bd00d00f8d902859f34\">\n{\"radar\":null,\"heat\":{\"detected\":false},\"leftOut\":[{\"part\":\"radar\",\"condition\":\"unavailable\",\"reason\":\"no_response\",\"beside\":null}],\"unseen\":[],\"changedDuringRead\":[]}\n</outside-text boundary=\"aa142694d4252bd00d00f8d902859f34\">",
           "failed": false
         }
       ],

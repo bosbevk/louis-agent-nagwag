@@ -23,3 +23,10 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A case expects nothing to happen | Look only after the time when it would have happened, and end with the thing happening | look at once, or never show that it could happen |
 | A test expects the newest of two answers from a fake | Check first that the fake can give two different answers | lean on a fake that only ever answers one way |
 | Planted mistakes for a test that runs on Windows and Linux | Follow each one to its check on both systems | take a red on one system as a red on both |
+| A case passes when the light is dark | Add one sign that the light had power | pass what a part without power would also show |
+| A script's refusal is to be tried | Run the script itself | paste its lines into the trial |
+| A row expects an input to change nothing | End it with one input that must change something | pass it with no sign the input was read |
+| Health gains a field, and a test compares a whole health | Find each such test, and ask whether both sides have settled | change only the test that went red |
+| Two writers race for one state | Wait for a sign that only the writer under test gives | a plant that goes red in one order only |
+| A recipe lets a held call go, then moves the clock | Say what to wait for before the clock moves | move the clock at once |
+| A row reads a file the kernel writes, and calls one reading proof of nothing | Read the driver's source and the format's binding page first, and say which answers prove nothing and which still stop the run | write the rows from the happy shape |

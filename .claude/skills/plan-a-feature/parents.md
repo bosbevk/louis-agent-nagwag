@@ -28,13 +28,16 @@ bench step that proves the part is done.
 
 A parent whose bench moves into a child closes when that child's bench passes, and may merge earlier on Louis's word.
 
+A plan that spans two parents goes in nagwag/docs under a plain name, linked from both parents.
+
 ## Exceptions in a record name the hardware
 
 A decision record's exception, such as a bench run that may differ from the pretend twin, names the part or the
 hardware it applies to. A child's id may say when the exception ends or which work it covers, as decision records
 [0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md) and
 [0007](../../../docs/adr/0007-a-tool-call-carries-a-short-lived-token.md) do, but never stands in for the hardware:
-ids are renumbered when a parent is cut again, and a part is still what it was.
+ids are renumbered when a parent is cut again, and a part is still what it was. When a part is split, look for every
+record that ends at that part's number, and ask whether the split moves that end.
 
 ## Long runs on hardware
 
@@ -51,8 +54,8 @@ both plans say so: the earlier one names the work it takes, and each later one s
 ## A power and its lock land together
 
 A step that gives a caller a new power, such as a tool that changes a setting, never lands before the lock that
-guards it. Both are in the same step, and the plan lists every action that can reach the power and says what the lock
-does to each: a change, a read, a restart, and "back to defaults", which can move the very value the lock protects,
+guards it. Both are in the same step, or the lock lands first and shut, and whatever opens it lands with the power. The
+plan lists every action that can reach the power and says what the lock does to each: a change, a read, a restart, and "back to defaults", which can move the very value the lock protects,
 so the plan must answer what the lock does to it.
 
 ## A step that waits on another part
@@ -89,7 +92,7 @@ docs/work-log.md`, and the same in the planning repository).
 
 A plan of any length opens with a "read this first" line that says what it settles and where its open points are. A
 *Verification* section that grows past a screen or two becomes a page of its own, linked from the plan, with the
-done-when kept in the plan itself.
+done-when kept in the plan itself. Two children may share one *Verification* page.
 
 ## When a plan removes or postpones a part
 
@@ -102,7 +105,8 @@ what each parent's *Done when* says about it.
 
 ## A check a later part takes out, and a move
 
-A check that a later part takes out gets a second test that pins why it is there, so the later part turns it red. A
+A check that a later part takes out gets a second test that pins why it is there, so the later part turns it red. When
+a pick takes a case out in a later step, name the test that holds its planted mistake from then on. A
 move that touches more than a few files is a commit of its own, and is counted in the number of steps Louis approves.
 
 ## A step that lets a caller change a setting

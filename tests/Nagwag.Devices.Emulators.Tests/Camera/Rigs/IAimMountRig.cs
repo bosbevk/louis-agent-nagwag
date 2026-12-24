@@ -11,6 +11,9 @@ public interface IAimMountRig : IAsyncDisposable
     /// <summary>The mount under test, seen only through the contract.</summary>
     IAimMount Mount { get; }
 
+    /// <summary>Where the mount's head rests as the test begins.</summary>
+    AimAngles Resting { get; }
+
     /// <summary>Makes the head fail from now on, so it can't turn.</summary>
     void FailHead();
 

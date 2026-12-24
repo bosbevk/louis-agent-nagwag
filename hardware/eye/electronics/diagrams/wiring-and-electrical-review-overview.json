@@ -6,7 +6,7 @@
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "Wiring and electrical review", "look": "highlight", "text": "Reference with wiring steps; the white light stays unpowered until reviewed." } ] },
       { "cards": [
-        { "id": "c0", "icon": "chip", "title": "The whole Eye", "text": "Every part, its supply, its draw and its pins." },
+        { "id": "c0", "icon": "chip", "title": "The whole Eye", "text": "Every part, bench or finished Eye, its supply, its draw and its pins." },
         { "id": "c1", "icon": "search", "title": "PIR and radar pins", "text": "Pins 2, 9, 16 and 18, verified before use." },
         { "id": "c2", "icon": "shield", "title": "White light", "text": "Not drawn yet; the checks before it gets power." },
         { "id": "c3", "icon": "info", "title": "Infrared, not used", "text": "Kept as a reference; buy and build nothing." }

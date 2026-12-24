@@ -39,6 +39,9 @@ Capture this in the step's existing record without adding a reporting task.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
+  When the step adds a value to an enum, search the tests and docs for "each way", "every" and counts beside it too,
+  since they go untrue with nothing turning red. When the step adds a test case, check the page's sentence that lists
+  the cases.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
   `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six.
   `FileSizeTests` and `FolderSizeTests` hold both once the step is built. A file or a folder the step would push
@@ -70,25 +73,15 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    and fails on its assertion; a test written only through members that exist needs none. Where that throw would fire
    before the assertion (a constructor, a member on the arrange path), stub with the emptiest answer instead (0, false,
    a completed or faulted task, no check), so each case fails on its own assertion; a stub returning defaults lets the
-   cases that must stay quiet pass on the red run, so the step names them. Keep the output. A red case inside
-   `Assert.Multiple` can hide a throw from the trx's message, so read each failed case's stack trace too (N2.2.1.2.4's
-   L1). A new test that is green from the start, such as a check of a guarantee that already holds (a cross-check, a
-   contract, a pin), is proved by putting the mistake in on purpose: seed it in the tree with Edit, see the test fail,
-   name its red output, and take it out. Or prove it on a changed copy in your own scratchpad folder, made to fail, then
-   remove the copy. Where a case has two checks, put the count at
-   the part first, or the other check hides it. Plant and revert a seeded defect as whole lines, mark it with one word,
-   and grep for that word after each revert. After the last revert, a file you touched only to plant in shows no line in
-   `git status`. A rules test the repository already passes is proved red by stubbing its readers to find nothing, so
-   its planted cases and self-check fail; with no code to stub, prove each planted case by an exact expected list, a
-   passing case beside each failing one (`AgentPointerTests`). Code on its own thread (`Task.Run`): move a
-   `FakeTimeProvider` one tick short of the deadline, let real time pass briefly, then move the last tick (N7.5). Such a
-   test waits through a helper that asserts it finished within the wait, so red fails on an assertion, not a timeout. A
-   test of a fitted driver waits on `StartupSignal`, not `ApplicationStarted`. A git read is the only command in its
-   Bash call: the git guard refuses a chain after it. A test that fails only by chance gets the delay that makes the
-   race certain: the old test then fails, the new one passes, and the new one still fails when what it waits for never
-   comes. A planted mistake that goes red on the real thing and stays green on the fake means the fake's test is too
-   blunt: sharpen it until it goes red too. Read each red test's message: a failure the stub itself threw is no red.
-3. **Write the code until it passes.** Then run the project's whole suite, not only the filter, and tidy with
+   cases that must stay quiet pass on the red run, so the step names them. Keep the output. Read each red test's
+   message: a failure the stub itself threw is no red. A new test that is green before the code, such as a cross-check,
+   a contract or a pin, is proved by a mistake planted on purpose. Before you plant one, or write a test that waits,
+   runs on its own thread or walls off a method, read [planted-mistakes.md](planted-mistakes.md). When a value type gains
+   a field, write that type's code first, then show its users' tests red, since a stub that drops the argument lets a
+   comparison of records pass without testing. An expected value made by the code under test hides what that code
+   drops, so assert the field itself. A pick's pasted code is checked for 120 characters at its real indent.
+3. **Write the code until it passes.** Right after the first green, before any planted mistake or doc, run the whole
+   test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that
    spells git with no operator in it and for each passing heredoc into the agent's own folder.
@@ -112,19 +105,10 @@ real one refuses, or the test passes on broken code. A docs-only or configuratio
 change the tests can't reach says how it was checked instead. The shared fakes and how a test project is added are
 in the framework's [Write and run tests][guide].
 
-A wall test, one that reads compiled code for who may call a method, proves each kind of catch with a caught case:
-a type of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name.
-Nested in the wall's class it is charged to the class, which already calls the target (N2.2.1.2.4's L1).
-
 Loosening a rule test, so that it holds less than before, takes three things. A direct test of the loosened reading,
 with a case that lasts whatever the repository later holds, as `MessageUseTests` compiles its own. A look for other
 ways round the rule that the new reading leaves open. And what the rule holds, listed before and after and compared,
 so nothing drops out unseen.
-
-A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A
-removed test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown. A
-test that must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded
-defect. A step that changes a rule searches the tests for each case pinning the old one, and names them.
 
 A refactor that changes no behaviour has no new test first either. Fowler's refactoring changes the code's inside
 "without changing its observable behavior", so the tests already there hold it, passing before and after, unchanged.
@@ -133,10 +117,11 @@ too, stays held by them. A refactor that adds logic the old code didn't have, or
 pure: that part gets its test first. If no test holds the behaviour that moves, say so before moving it, and send it
 to its owner with `/put-a-finding`. A pure move of a nested class to its own file is proved by a
 diff after dedenting, where only access modifiers and the type's own name differ; after Rider's safe delete, check
-the file is gone. Rider's move-to-namespace leaves the file, so a move to a new folder adds a byte-identical file move.
+the file is gone. Rider's move-to-namespace leaves the file, so for a move to a new folder, move the type with Rider,
+then the file with one plain `mv`, then compare it with its committed version (`git diff HEAD:<old> <new>`). Never
+`git add -N`: a builder doesn't stage. Check the moved test's `using` lines too, since an unused one can stay behind.
 
-A check over the real `src/` is seen red too, by a file planted there for one run and deleted after. Lift code out first
-as it is, with its tests unchanged and green, then add new behaviour with its own failing test.
+Lift code out first as it is, with its tests unchanged and green, then add new behaviour with its own failing test.
 
 ## Which tests to run while you build
 

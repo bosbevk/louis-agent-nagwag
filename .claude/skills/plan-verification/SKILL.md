@@ -20,31 +20,103 @@ Choose evidence that could disprove each requirement.
    independent judgement or a real environment. Keep optional new trials outside the current milestone.
 4. For an AI task separate selection from outcome, exclude controls from enabled rates and reserve unseen
    inputs. A replay checks the grader. A changed agent needs fresh evidence before its rating is current.
-5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded defect
-   and, for an assert of absence, by that defect made late, so it acts after the point a hasty assert would look.
-6. When two owners' words are merged into one rule, each owner re-checks their tests against the merged words, since a
-   merge can loosen a clause one draft held.
-7. Check that each test's ports and fakes exist at its own step, in the code or an earlier step. A hand read on the
-   bench never asks for a line, port or sound card that the driver under test holds.
-8. When a later step adds a second protection, go through each earlier planted mistake again: the new one may hide it.
-9. Make each limit on time say what it counts: moving, holding, or power on.
-10. Check that a run made to fail on purpose really creates the fault.
-11. Set each mark well under the largest effect the fault could have.
-12. When the twin and the driver share a conversion, write the expected raw value out in the test.
-13. Say what happens after a fail, so nobody repeats a test until it passes.
-14. When a mark rests on a sum, write down the case it was worked out for, and check it against its other cases.
-15. When a direction can flip, find every place that adds a correction, and give each its own case.
-16. For each part that reads ok, say what last proved it, and how long ago that may be.
-17. Before you write a planted mistake down, follow it to the assert, and name anything on the way that gives the same
-    result.
-18. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
-    happening. Where "nothing" on a meter is a pass, a row before it proves that both tips make contact, not only one.
-19. A test that is meant to go red later names the step that turns it red, and that step may do what the test asks.
-20. When a guard's death and the work it guards give the same result, the test asks for the guard's own words.
-21. In a table of faults, check that each fault can do every step of the test. One that lasts until a new start can't
+
+Then hold the cases to the rules below, group by group.
+
+### Each case can fail for its own reason
+
+5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded
+   defect and, for an assert of absence, by that defect made late, so it acts after the point a hasty assert looks.
+   When two writers race, wait for a sign that only the writer under test gives, so the plant goes red in either order.
+6. A test that expects a failure also shows how far the work got, so an earlier check can't give the same failure.
+   When a guard's death and the work it guards give the same result, ask for the guard's own words.
+7. For every case that ends in "dark", "still" or "cool", ask what a part without power would show, and add one sign
+   that it had power. An Inconclusive that excuses a guard needs a sign that the guarded thing was right, not only that
+   the guard was late.
+8. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
+   happening. Where "nothing" on a meter is a pass, a row before it proves that both tips make contact, not only one.
+   A row that must do nothing ends with one thing that must do something, so it shows the input was read.
+9. When a test tells a right value from a wrong one, check that the two differ in its own numbers, at the moment they
+   are read. A rule that picks between two readings is tried with the wrong one first, and then second.
+10. A part that is stuck fails under any limit. To hold a limit, use a part just inside it and one just past it, and
+    give the number in a row that says "at its bound".
+11. Before a row repeats a failing act, check that the act really happens. Check that a run made to fail on purpose
+    really creates the fault, and say whether it comes once or goes on, since a fault that goes on may end the same
+    with the mistake as without it.
+
+### Planted mistakes
+
+A planted mistake is a fault put into the code on purpose, to see the test go red.
+
+12. A planted mistake names the line it changes and is followed to the assert through the exact call the test makes,
+    on every system the test runs on. Name anything on the way that gives the same result. When it can sit in several
+    places, follow it in each, since one red test rarely holds them all.
+13. Each row, each new case in an old row, each "nothing is sent" and each control that stays green names the mistake
+    that turns it red, in its own row, and the assertion that fails. A row that holds an order names a plant that swaps
+    it, and one that needs two conditions at once names them as one case.
+14. Say green or red before the code for each case and each assertion, not only each row. One that is green is marked
+    "proved by its plant", so nobody expects it red.
+15. When two guards hold one thing, say so in the row, and plant both together and each alone. When a time limit hides
+    a guard, give one case limits of its own where that limit comes later.
+16. A new protection, a new cause of an old state or a new check at the start changes older rows. Go through each for a
+    planted mistake it now hides, a long test that now reaches the cause, and a stop that now has two reasons.
+17. When an enum's order or a default changes, walk every planted mistake again, since the first member hides whatever
+    was never read.
+
+### Fakes, rigs and wiring
+
+18. Each test's ports and fakes exist at its own step, in the code or an earlier step. A hand read on the bench never
+    asks for a line, port or sound card that the driver under test holds.
+19. When a page lists a fake's modes, walk every later row and name the mode it uses, its planted mistake and control
+    included. Before a "the newest one" test leans on a fake, check that it can give two different answers.
+20. When a shared test runs on a new thing, plant at least one mistake in that thing for each shared test, not only in
+    its rig. A fixture that starts something in its constructor needs a bound outside itself. A trial of a script runs
+    the script itself, since a pasted copy of its lines proves only the copy.
+21. When a test hands a guard its parts, one case uses the guard as the program builds it, and is refused. Where two
+    parts of one type are wired from two settings, one case crosses them. Set a setting the way its owner writes it,
+    since a command line and a JSON file don't hand over the same text.
+22. When a script reads a sensor the driver also reads, give it every bad reading the driver's own reader refuses.
+    Before the rows are written for a file the kernel writes, read in the driver's source what it gives on each
+    failure, and for a format the kernel or a tool defines, read its binding page for every shape it allows. When a
+    reading is said to prove nothing, say which of its answers prove nothing and which still stop the run.
+23. When the twin and the driver share a conversion, write the expected raw value out in the test.
+24. A test that moves a fake clock waits until the code's whole round has ended, not only until it has read. Before a
+    test acts on a saved change, wait for a sign that the change is in use. When health gains a field, look for each test
+    that compares a whole health, and ask whether both sides have settled. A test recipe that lets a held call go says
+    what to wait for before the clock moves on.
+
+### Marks, counts and clocks
+
+25. Make each limit on time say what it counts: moving, holding, or power on. For each protection that counts time or
+    faults, list everything that sets the count back to zero, and try each one just before it trips.
+26. Set each mark well under the largest effect the fault could have. A mark that rests on a sum says which case it was
+    worked out for, and is checked against the others.
+27. Two readings compared across a change need a sign that nothing else changed. Comparing two readings of one part
+    can't see a fault that shifts both.
+28. A mark a person reads from a log is tested where the log line is written, not only where the number is made.
+29. For each part that reads ok, say what last proved it, and how long ago that may be.
+
+### Every path, and the cases around it
+
+30. A new script that can refuse gets a case that makes it refuse, in the same pick. Try it through its caller too:
+    the proof is that the next act didn't happen.
+31. When a rule lists the only reasons for a refusal, give each reason a case, and one case where a reason not on the
+    list gets through. When two places or two limits refuse with one answer, write a case for each where only it acts.
+32. Each call the design says can hang has its own case, or a reason why not. A check that runs at two points in a pass
+    gets, at each, a case the other can't see. For each way to put a setting back, ask whether it still works when the
+    card can't be written.
+33. When a direction can flip, find every place that adds a correction, and give each its own case.
+34. A wall that reads names lists every way the language can shorten a name before its rows are written, and a
+    hand-check line carries an example shown to compile.
+35. In a table of faults, check that each fault can do every step of the test. One that lasts until a new start can't
     come back.
-22. Before a "the newest one" test leans on a fake, check that the fake can give two different answers.
-23. Follow each planted mistake to its check on every system the test runs on, Windows and Linux.
+36. A trial that moves or changes something real names who puts it back if the script under test ends early, and ends
+    by checking that it is back.
+37. Say what happens after a fail, so nobody repeats a test until it passes. A test meant to go red later names the
+    step that turns it red, and that step may do what the test asks.
+38. When two owners' words are merged into one rule, each owner checks their tests against the merged words, since a
+    merge can loosen a clause one draft held. Search the plans for a new case's name before you give it, and when a
+    case moves to another file, check that each row saying "as in" still points at something that file can run.
 
 ## Checks
 
