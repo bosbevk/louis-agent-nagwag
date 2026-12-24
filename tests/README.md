@@ -1094,8 +1094,9 @@ who speaks when: the chosen voice, then its stand-in, each once and within its t
 They read the log through `KeptLog`, which keeps each line with its level. Its `VoiceLimitsTests` hold the times and the
 longest sound, and its `SpeechMarkupTests` what Azure is asked to say: the voice, its language and exactly the words.
 Its `AzureVoiceTests` hold what Azure is asked and what each of its answers comes to, over a fake, and its `AzureKeyTests`
-that the key and the words go to Azure and nowhere else, and that a key with a line break in it is never sent. Run them
-with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
+that the key and the words go to Azure and nowhere else, and that a key with a line break in it is never sent. Its
+`PiperVoiceTests` and `PiperReaperTests` hold that Piper gets exactly the words, one sentence at a time, and that none is
+left running unseen, over a pretend program. Run them with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

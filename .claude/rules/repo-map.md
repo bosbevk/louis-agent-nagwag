@@ -88,11 +88,13 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2); now Speaking/, the start of its voices: SpokenLanguage,
                                # and in Voices/ IVoiceProvider, which makes a sentence a SpeechSound, VoiceProviderName,
-                               # StandInVoice, which asks the chosen voice and then its stand-in and gives a MadeSpeech,
-                               # Profiles/ (VoiceProfile, VoiceLimits, ChosenVoices, Settings/ with VoiceOptionsValidator,
-                               # the check), Failures/ (VoiceFailure, its exception, FailedVoice), Azure/ (AzureVoice,
-                               # which asks Azure for the sound, and SpeechMarkup, what to say), Pretend/PretendVoice,
-                               # a tone as long as the words; Messages/, a setting's refusals and the voices' log lines
+                               # StandInVoice, which asks the chosen voice, then its stand-in, for a MadeSpeech,
+                               # Profiles/ (VoiceProfile, VoiceLimits, ChosenVoices, Settings/ with
+                               # VoiceOptionsValidator, the check), Failures/ (VoiceFailure, its exception,
+                               # FailedVoice), Azure/ (AzureVoice, and SpeechMarkup, what it asks for), Piper/
+                               # (PiperVoice, which starts a Piper for a sentence, one at a time, and none while one
+                               # won't go, over IPiperChild, which PiperReaper ends), Pretend/PretendVoice, a tone as
+                               # long as the words; Messages/, a setting's refusals and the voices' log lines
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
@@ -182,19 +184,17 @@ film/                          # the product film's script, its pages and the sc
 .agents/skills/, .codex/agents/ # Codex's pointers to .claude/'s skills and agents, which are the
                                # source; each skill a SKILL.md with its name and description
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub: the cases of the model hook, the read-only guard,
-                               # the commit guard, the git guard and the path guard, with its shell cases, no file tracked under bin/ or obj/,
-                               # restore, build, the unit tests and the
-                               # service's and drivers' integration tests, on each pull request and on main
+.github/workflows/ci.yml       # the check on GitHub, on each pull request and on main: the cases of the model hook and
+                               # of the read-only, commit, git and path guards, no file tracked under bin/ or obj/,
+                               # restore, build, the unit tests and the service's and drivers' integration tests
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.
 
 Five of the projects are programs that start on a machine: `Nagwag.Brain`, `Nagwag.SirenBoard`,
-`Nagwag.Devices.Service`, `Nagwag.Relay` and `Nagwag.Adapter`. The rules for a program's own texts, its settings and
-its secrets are in `hosts.md`, and they load by those five folders' names, so a program missing from its list gets
-none of them and nothing says so. That is why a step that adds, removes or renames a program changes `hosts.md`'s
-paths in the same commit (Louis, 5 December 2026: "make updating hosts.md a required step whenever a host program is
-added, removed or renamed"), and `ProgramsTests` checks that every program's folder is named there and every folder
-named there exists, and that no other project in `src/` starts as a program but two console tools,
-`Nagwag.DocDiagrams` and `Nagwag.Bench.Cli`.
+`Nagwag.Devices.Service`, `Nagwag.Relay` and `Nagwag.Adapter`. The rules for a program's own texts, its settings and its
+secrets are in `hosts.md`, and they load by those five folders' names, so a program missing from its list gets none of
+them and nothing says so. So a step that adds, removes or renames a program changes `hosts.md`'s paths in the same
+commit (Louis, 5 December 2026: "make updating hosts.md a required step whenever a host program is added, removed or
+renamed"), and `ProgramsTests` checks that every program's folder is named there and every folder named there exists,
+and that only two others in `src/`, both console tools, start as one: `Nagwag.DocDiagrams` and `Nagwag.Bench.Cli`.

@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Packs.Watch at a glance",
-  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the pretend voice, Azure's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't: no tool yet.",
+  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the choice of a voice for each language with the check of its settings, who speaks when that voice can't, and the three providers it can ask, the pretend voice, Azure's voice and Piper's voice: no tool yet.",
   "cards": {
     "rows": [
       {
@@ -34,18 +34,6 @@
             "icon": "info",
             "title": "VoiceFailure",
             "text": "Why there is no sound, as a code for the log."
-          },
-          {
-            "id": "pretend",
-            "icon": "play",
-            "title": "PretendVoice",
-            "text": "A quiet tone as long as the words. A test makes it slow, out or failing."
-          },
-          {
-            "id": "azure",
-            "icon": "cloud",
-            "title": "AzureVoice",
-            "text": "Asks Azure for one sentence. It gives the whole sound, or why there is none."
           }
         ]
       },
@@ -76,6 +64,28 @@
             "text": "Asks the chosen voice, and its stand-in when that one can't, each within its time."
           }
         ]
+      },
+      {
+        "cards": [
+          {
+            "id": "pretend",
+            "icon": "play",
+            "title": "PretendVoice",
+            "text": "A quiet tone as long as the words. A test makes it slow, out or failing."
+          },
+          {
+            "id": "azure",
+            "icon": "cloud",
+            "title": "AzureVoice",
+            "text": "Asks Azure for one sentence. It gives the whole sound, or why there is none."
+          },
+          {
+            "id": "piper",
+            "icon": "terminal",
+            "title": "PiperVoice",
+            "text": "Starts Piper for one sentence, and leaves none running. It has no program to start yet."
+          }
+        ]
       }
     ],
     "links": [
@@ -92,14 +102,6 @@
         "to": "failure"
       },
       {
-        "from": "top",
-        "to": "pretend"
-      },
-      {
-        "from": "top",
-        "to": "azure"
-      },
-      {
         "from": "profile",
         "to": "chosen"
       },
@@ -114,6 +116,18 @@
       {
         "from": "profile",
         "to": "standin"
+      },
+      {
+        "from": "standin",
+        "to": "pretend"
+      },
+      {
+        "from": "standin",
+        "to": "azure"
+      },
+      {
+        "from": "standin",
+        "to": "piper"
       }
     ]
   }
