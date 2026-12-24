@@ -27,14 +27,11 @@ public sealed class ChatLookTests
     }
 
     /// <summary>
-    /// The camera's row has the health's own word for it, coloured by whether it works. A camera nobody has looked at
-    /// is neither good nor bad.
+    /// The camera's row has the health's own word for it, coloured by whether it works.
     /// </summary>
     [TestCase(PartCondition.Ok, null, "ok", CliStatusLevel.Good)]
     [TestCase(PartCondition.Degraded, PartReason.NoResponse, "degraded", CliStatusLevel.Warning)]
     [TestCase(PartCondition.Unavailable, PartReason.NoResponse, "unavailable", CliStatusLevel.Bad)]
-    [TestCase(PartCondition.NotFitted, PartReason.NotFitted, "not_fitted", CliStatusLevel.Neutral)]
-    [TestCase(PartCondition.NotMonitored, PartReason.NoDriver, "not_monitored", CliStatusLevel.Neutral)]
     public void TheCamera_HasARow(PartCondition condition, PartReason? reason, string word, CliStatusLevel level)
     {
         var look = ChatLook.Of(Read(new PartHealth(DevicePart.CameraModule, condition, reason)));
@@ -45,6 +42,18 @@ public sealed class ChatLookTests
             Note = "real"
         };
         Assert.That(look.Status, Is.EqualTo(new[] { camera }));
+    }
+
+    /// <summary>
+    /// A camera that isn't there, or that nobody looks at, is not called real: its health says no more than that.
+    /// </summary>
+    [TestCase(PartCondition.NotFitted, PartReason.NotFitted, "not_fitted")]
+    [TestCase(PartCondition.NotMonitored, PartReason.NoDriver, "not_monitored")]
+    public void ACameraNobodySees_IsNotCalledReal(PartCondition condition, PartReason reason, string word)
+    {
+        var look = ChatLook.Of(Read(new PartHealth(DevicePart.CameraModule, condition, reason)));
+
+        Assert.That(look.Status, Is.EqualTo(new[] { new CliStatus("Camera", word) }));
     }
 
     /// <summary>A pretend camera that works is never told as a real one.</summary>

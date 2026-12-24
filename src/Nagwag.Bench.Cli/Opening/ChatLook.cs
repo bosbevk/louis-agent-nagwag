@@ -34,9 +34,18 @@ public static class ChatLook
         return new CliStatus(MessageText.Format(BenchUserText.CameraRow), camera.Condition.Wire())
         {
             Level = LevelOf(camera.Condition),
-            Note = MessageText.Format(isPretend ? BenchUserText.PretendPart : BenchUserText.RealPart)
+            Note = isPretend ? MessageText.Format(BenchUserText.PretendPart) : NoteOf(camera.Condition)
         };
     }
+
+    /// <summary>
+    /// What a camera that isn't pretend is called: real, or nothing when none is there or nobody looks at it.
+    /// </summary>
+    private static string? NoteOf(PartCondition condition) => condition switch
+    {
+        PartCondition.NotFitted or PartCondition.NotMonitored => null,
+        _ => MessageText.Format(BenchUserText.RealPart)
+    };
 
     /// <summary>Whether a part in this condition is good or bad news. One nobody looked at is neither.</summary>
     private static CliStatusLevel LevelOf(PartCondition condition) => condition switch
