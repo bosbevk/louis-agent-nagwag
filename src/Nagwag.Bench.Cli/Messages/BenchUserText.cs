@@ -48,6 +48,20 @@ public enum BenchUserText
     DamagedSettings,
 
     [Description("""
+        A setting holds something it doesn't take. Look at:
+          {Settings}
+
+        What it holds isn't shown here, since it may be a key that was kept under the wrong name.
+        Take it away, wherever you set it. If that is your user secrets, from src/Nagwag.Bench.Cli:
+          dotnet user-secrets remove "<the setting>"
+        """)]
+    [Holes(typeof(WrongSettingHoles))]
+    WrongSetting,
+
+    [Description("one under Agent, Llm or Limits, I can't tell which")]
+    UnknownSetting,
+
+    [Description("""
         No model is chosen: the setting Llm:Profile is blank.
 
         Take that blank away, wherever you set it, and the program uses the one in appsettings.json.

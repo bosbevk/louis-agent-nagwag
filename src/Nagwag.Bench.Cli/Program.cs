@@ -2,7 +2,6 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
-using LouisAgent.Core.Hosting.Builder.ProgramFiles;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
@@ -47,18 +46,9 @@ catch (ToolsetException refused)
     return Stop(MessageText.Format(BenchUserText.EyeNotReady, EyeNotReadyHoles.Of(refused)));
 }
 
-// What the program can't start without: its settings file first, since without it every setting is missing.
+// What the program can't start without, once its settings can be read: a model, and that model's key.
 static string? FindWhatIsMissing(HostApplicationBuilder builder)
 {
-    try
-    {
-        AppSettingsFile.Require(builder.Environment);
-    }
-    catch (InvalidOperationException noFile)
-    {
-        return noFile.Message;
-    }
-
     if (!BenchComposition.HasModel(builder.Configuration)) return MessageText.Format(BenchUserText.NoModelChosen);
     if (BenchComposition.FindMissingKey(builder.Configuration) is not { } setting) return null;
     var noKey = new NoModelKeyHoles(setting);
