@@ -55,7 +55,7 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    in the scratchpad, in your own folder, `<scratchpad>/agents/<agent-type>/`, when you are an agent ([record 0020](../../../docs/adr/0020-each-craft-builds-its-own-files.md)), and in the session's own part, outside
    `agents/`, when you are the session; it is removed before the answer, or the answer names its path.
    A read-only owner, the investigator among them, never runs a probe, since its hook refuses it: its report names the
-   probe, what it would prove and its command, and the session that asked runs it. A builder acting as the owner may
+   probe, what it would prove and its command, for the session that asked. A builder acting as the owner may
    run its probe in its own scratchpad folder, and removes it afterwards. To probe a guard, write the probe as a
    script in your own folder and run it with bash. When the work is uncommitted or the brief
    says its files are being edited, every line the pick rests on is read again just before the report, and any
@@ -149,12 +149,12 @@ on. A domain owner's Bash runs under guards that let no agent of its kind fetch:
 saves a draft into its own folder with Write or Edit. An owner without them saves it as one command,
 `cat > <own folder>/name.md <<'EOF'`, with the delimiter quoted whole; its body is data the guards never judge. Any
 other heredoc is refused, and a read-only owner writes nothing outside its own folder. What its guard refuses
-(step 2's fetch) or a probe, it names in its report with the command and what it would settle, and the session runs
-it and sends the result back. The investigator's own mechanics, its read-only hook and how it counts, are in
-[as-the-investigator.md](as-the-investigator.md), which its agent file loads. A point this agent already answered is
-named, saying only what the new text changes. Evidence that reaches it after its report, a run the session made, goes
-back as a short addendum that names the report it extends and says what it settles and what it doesn't. The
-session that asked takes the owner's pick under his standing rule of 2026-12-21
+(step 2's fetch) or a probe, it names in its report with the command and what it would settle. The session runs it only
+when it is plainly its own work, else Louis is asked, and the result goes back. The investigator's own mechanics,
+its read-only hook and how it counts, are in [as-the-investigator.md](as-the-investigator.md), which its agent file
+loads. A point this agent already answered is named, saying only what the new text changes. Evidence that
+reaches it after its report, such as a run's result, goes back as a short addendum that names the report it extends and
+says what it settles and what it doesn't. The session that asked takes the owner's pick under his rule of 2026-12-21
 ([`/put-a-finding`](../put-a-finding/SKILL.md)), and sends a point left open "for Louis" back to the owner for its
 pick. Only a hard stop, or a tool, an agent file or a hook changed, goes to him on a card, and it is still his pick
 even in work he left to finish unattended ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).

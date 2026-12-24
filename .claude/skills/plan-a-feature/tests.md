@@ -45,3 +45,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A plan adds steady work and a new folder to a device that already runs a timed loop | Have its *Design* name the loop and who makes the folder, with which rights | leave both for the build to find |
 | A step sets a new property in a project file | Search `tests/Nagwag.Rules.Tests` for its name before the step is written, and put the rule's change in the step when the list doesn't hold it | let the build find that the rule test refuses it |
 | A pick moves a question off his first page to a later list | Say which of its facts stay on the page | move the question with every fact, and leave him to answer the rest without them |
+| A design with one overview picture turns out to be a parent with three children | Open the parent with that overview, and have the product manager write the JSON of one for each child | leave a child with no overview, or give every child the parent's |

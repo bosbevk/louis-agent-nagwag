@@ -8,7 +8,7 @@ fetch to the session, as the skill's *Run as a subagent* says.
 It runs in the main checkout, and a hook, `.claude/hooks/read-only-agents.sh`, refuses every command of its
 that could change something there, so it reads, and downloads only into its own folder of the scratchpad,
 `<scratchpad>/agents/investigator/`. A probe that runs code is
-named in its report, and the session that asked runs it.
+named in its report, and the session that asked runs it only when it is plainly its own work, else Louis is asked.
 
 A count across many symbols is one multiline Grep, since the hook refuses a shell `for` loop, and a folder's size
 counts only its `.cs` and `.razor` files, as the framework's `FolderSizeTests.CountSourceFiles` does. Top-level types

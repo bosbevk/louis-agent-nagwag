@@ -38,6 +38,9 @@ a short page of its own: what he gets from it, what it costs and when. It links 
 what is the child's alone. The parent keeps what the children share, and each child has its own steps, tests and
 done-when.
 
+When a design turns out to be a parent with children, its overview picture opens the parent, and the product manager
+writes the JSON of a new overview for each child.
+
 ## Exceptions in a record name the hardware
 
 A decision record's exception, such as a bench run that may differ from the pretend twin, names the part or the

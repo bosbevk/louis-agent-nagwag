@@ -45,7 +45,8 @@ Then hold the cases to the rules below, group by group.
     give the number in a row that says "at its bound".
 11. Before a row repeats a failing act, check that the act really happens. Check that a run made to fail on purpose
     really creates the fault, and say whether it comes once or goes on, since a fault that goes on may end the same
-    with the mistake as without it.
+    with the mistake as without it. When a stand-in makes the fault, check that the system gives that very fault for this
+    stand-in, and not another one.
 
 ### Planted mistakes
 
@@ -121,7 +122,11 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     table: what changed since, and which run is done again.
 38. When two owners' words are merged into one rule, each owner checks their tests against the merged words, since a
     merge can loosen a clause one draft held. Search the plans for a new case's name before you give it, and when a
-    case moves to another file, check that each row saying "as in" still points at something that file can run.
+    case moves to another file, check that each row saying "as in" still points at something that file can run. When code
+    moves, check that each test that finds its target by that code still reads the right thing.
+39. For a web program, ask the program itself for its addresses, and try those its list doesn't show too, such as a
+    library's own. Compare a shut address with one that doesn't exist, letter for letter, headers too. Try it all in
+    `Development` as well, where .NET does more by itself.
 
 ## Checks
 

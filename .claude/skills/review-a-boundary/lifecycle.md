@@ -21,5 +21,11 @@ whether an open copy reaches the disk through swap, a log or a crash copy.
 very part the guard protects, and shows the thing it guards against. A run on a pretend part shows neither. Ask too
 whether a review still follows the commit that takes the guard out.
 
+**A program put together anew.** When a later part builds the program in another way, ask which guards its builder brings
+back as a setting, or in another order.
+
+**A part that may now fail alone.** When one part may fail while the rest runs on, ask what still says that it works: a
+page, a health reply, a light, the last line in a window or a log.
+
 [n0009]: ../../../docs/adr/0009-an-event-is-written-down-before-it-is-answered.md
 [n0012]: ../../../docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md

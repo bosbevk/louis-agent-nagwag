@@ -49,3 +49,6 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design adds steady work on large pictures to the program that also turns the motors | Name the motors' loop and its deadline, and say whether the new work takes its threads, its processor time or its pauses for cleaning memory | judge the new part on its own speed |
 | A design keeps files in a new folder on a device, and a sister plan names a folder there too | Say who makes the folder, with which owner and rights, and check the path against the sister plan | leave the folder to the program or to whoever sets it up |
 | A design caps a copy at a share of the Wi-Fi's speed, not measured yet | Name who measures it, who sets the cap, when it is measured again, and the number that counts until then | write the share as if the number were known |
+| A package keeps the accounts in a store, and the store's file is deleted | Say whether the package fails or makes an empty store without a word, read in its source or docs | assume that it fails |
+| A design keeps a private file in a new folder | Say who can already read the folder above it | look at the new folder's own rights alone |
+| A sign-in gets a time limit, and a package does the work | Follow the limit through the package and say whether it reaches the work it should stop | count the limit as kept because it is set |

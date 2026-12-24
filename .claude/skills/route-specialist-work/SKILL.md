@@ -40,13 +40,17 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    blocker instead of looping. Follow the existing finding procedure for unsettled design choices.
    Save a report that another agent needs to a file. Whether you or a script saved it, read the file back before you
    name it to anyone: its length and its last line must be the report's own.
+   A command an agent may not run, such as one that measures this PC, stands in its report with what it would settle, and
+   is settled before the next brief. That an agent was refused it is never a reason to run it: the session runs only what
+   is plainly its own work, and the rest goes to Louis.
 6. Give the builder of the craft the approved scope, specialist brief, expected failure and any existing
    reproduction. A software engineer writes and runs the failing test when the step requires one. Apply
    existing review, approval and shipping rules. Keep a single writer for each file.
 7. Hold each small correction until the agent hands back, and send them all in one brief then, since a message in the
    middle can cancel the calls the agent is running. Only what stops the work being done is sent at once: a wrong path,
    a wrong premise, or an input called final that changed again, and that goes to everyone who builds on it. A wording
-   fix waits.
+   fix waits. When several review one version, wait for all of them before you send its owner on, since two versions that
+   cross cost a round.
 8. A brief for a records change, the decision records or their index, pastes the pull request body whole for its
    reviewer, never a summary of it, since the body is what the reviewer checks the change against.
 

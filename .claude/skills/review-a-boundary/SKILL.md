@@ -74,6 +74,8 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | A device's key | Is a key or its check value anywhere in the repository, a log or a message (0008)? |
 | A secret shown once on a screen | Who else reads that screen? A shell that an AI runs is one |
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
+| A web door a person signs in at | What answers before the check, such as an address with .NET's [short-circuit mark][short]? What answers without being on the program's list? Who on the same machine can make himself that person? |
+| The browser at that door | Which other ports and names get the cookie, which [no port keeps apart][cookie]? What does the browser hand over by itself before he types, and to whom when our program isn't there? |
 | A signal sent only once | Every path that can swallow it: a cancel, a timeout, a failed read, a dropped link, a catch. Is it settled inside the call, so no path loses it? |
 | A wall that moved inward | When a check moves from an outer part to an inner one, who may call the new chokepoint, and what holds that list: a wall test of its callers, or a check inside it? (N2.2.1.2.4's lights turn, whose callers nothing held) |
 | A circuit's wire to a Pi pin | For each wire that meets a pin, which reading proves its row and its voltage before power can reach it? |
@@ -105,18 +107,20 @@ folder, before reading the change.
 ## The lifecycle
 
 [lifecycle.md](lifecycle.md) has the questions, and every review reads it at step 4: a power cut, a restart or a silent
-model; a fault, a watchdog and a script's end; data kept for days; and a guard that is taken out later.
+model; a fault, a watchdog and a script's end; data kept for days; a guard that is taken out later; a program put
+together anew; and a part that may now fail alone.
 
 ## The second lens
 
 Nagwag is a guard people trust at night. Ask whether the change opens what should fail shut: an unreadable state
 read as disarmed (0010), no model taken as "all clear" when the house must be woken ([record 0005][n0005]), or a
-framework part copied in instead of taken as a released package ([record 0015][n0015]).
+framework part copied in instead of taken as a released package ([record 0015][n0015]). For each limit told to Louis,
+try the strongest person or program it names against it, and say whether its words still hold.
 
-## Checking proposed record words
+## Checking proposed record words, or a design on paper
 
-Before you check a record's new words, or a claim that no record changes, read [record-words.md](record-words.md). The
-words stay Louis's to approve.
+Before you check a record's new words, a claim that no record changes, or a design with nothing built yet, read
+[record-words.md](record-words.md). The words stay Louis's to approve.
 
 ## The report
 
@@ -182,6 +186,8 @@ that reads the compose file and fails when a folder laid over holds a file `git 
 - The framework's [review-a-boundary](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/review-a-boundary/SKILL.md),
   at `d4f13bda`, rewritten here
 
+[short]: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/routing?view=aspnetcore-10.0
+[cookie]: https://www.rfc-editor.org/rfc/rfc6265.html#section-8.5
 [n0005]: ../../../docs/adr/0005-a-filter-in-code-then-the-agent-judges.md
 [n0013]: ../../../docs/adr/0013-no-port-is-opened-on-a-farm.md
 [n0015]: ../../../docs/adr/0015-the-framework-only-as-released-packages.md

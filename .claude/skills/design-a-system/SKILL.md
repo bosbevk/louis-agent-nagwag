@@ -39,10 +39,12 @@ Map an agreed goal to the parts responsible for delivering it.
    it. For every setting, say what a blank, a null, and text where a number belongs read as. For a choice, say it for a
    list and a number too, and put the safest member first. When saved values are refused, say how a person gets out, and
    check that the natural way out doesn't raise the same fault. When a file is trusted or refused as a whole, check
-   every later plan that adds a value to it.
+   every later plan that adds a value to it. When a package keeps the state, say what the package does when its store is
+   gone: fail, or make an empty one without a word.
    When a setting that decides how long something is kept changes, say what happens to what is already there. For every
    delete of more than one thing, give the order, and say what a power cut leaves after each step.
-   For each folder, say who makes it, with which owner and rights, and check its path against the sister plans.
+   For each folder, say who makes it, with which owner and rights, and who can already read the folder above it. Check its
+   path against the sister plans.
    For anything private, held in memory only too, say whether the system can write that memory to a disk, by swap or a
    crash copy. For a secret, list each library error that could quote it, also when it is pasted into the wrong setting
    or its file is damaged.
@@ -51,6 +53,7 @@ Map an agreed goal to the parts responsible for delivering it.
    side of the call it is taken, and which way it can be wrong.
    When a wait is added, say which check and which act it sits between.
    For every time limit, say in which phases it runs, what runs in its place in the others, and what may start it again.
+   Follow it to the work it should stop, through each package on the way, and say whether it really gets there.
    When a state hands out a copy, say how long a caller may keep it, and which test goes red when it is kept longer.
 8. For two sensors on one body, ask whether they disturb each other (the same band, the same power rail, the same
    view), and ask what each sees that the part it helps doesn't, since a sensor that points a part where to look must

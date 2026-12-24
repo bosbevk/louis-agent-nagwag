@@ -1,7 +1,7 @@
-# Checking proposed record words
+# Checking proposed record words, and a design with nothing built yet
 
-Detail for [`/review-a-boundary`](SKILL.md). Read it before you check a record's new words, or a claim that no record
-changes.
+Detail for [`/review-a-boundary`](SKILL.md). Read it before you check a record's new words, a claim that no record
+changes, or a design no code exists for. The design is at the end.
 
 A session may ask for a check of a record's new words before they are pushed, often two owners' drafts merged. It
 checks words, not a push: nothing is run, and the report says so. It opens with a *Verdict*: whether the words close
@@ -31,3 +31,16 @@ block for two. A table on the page says which block goes in when.
 
 When a record neither allows nor forbids a thing, call it arguable, give the sentences on both sides and the exact
 words, and leave it to Louis.
+
+## A design with nothing built yet
+
+The layers, the lifecycle and the severity scale hold as they are, and four things change.
+
+- **What was reviewed** is each design page by its version and time, beside the commit of the code it stands on. The
+  report says that it is a look on paper, that nothing ran, and that the review of the code still comes.
+- **Evidence** is a sentence of the design, or a source read at a named version: a package's or .NET's code, a standard,
+  a maker's page. What depends on how the thing gets built is a hypothesis. Rank each finding by what it would allow
+  once built.
+- **A finding closes on paper** by words in the design. Give those words, the owner who puts them in, and the step whose
+  test will hold them. Check that the test pages say what the newest design says.
+- **What was read and not tried** goes under *Could not check*, with the step that will show it.
