@@ -26,6 +26,21 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
 
+## A slow run, and one that was cut off
+
+A quiet test process isn't a stuck one. On Louis's PC all but two test projects finish in under a minute. These are the
+slowest, as measured there on 24 December 2026:
+
+| Test project | Took |
+|---|---|
+| `Nagwag.Devices.Drivers.Tests` | 7 min 53 s, at almost no processor time |
+| `Nagwag.Devices.Service.IntegrationTests` | 4 min 16 s |
+| `Nagwag.Devices.Service.Tests` | 52 s |
+
+Give a run a limit longer than it takes. To see that it moves, add `--logger "console;verbosity=normal"`, which shows
+each case as it passes. A run that a time limit cut off still prints `Passed!`, so that word in its log is no result.
+Compare the total with the one you expect.
+
 ## On a PC short of memory
 
 Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have used without running short, or with
