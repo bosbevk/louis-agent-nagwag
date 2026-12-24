@@ -16,6 +16,8 @@ Where a case has two checks, put the count at the part first, or the other check
 When the stub already takes the old fault away, the test for that fault can't go red on it. Its red run is then a plant
 that puts the old fault back, and your list of cases says so.
 Before the step is handed back, each case that was green from the start has gone red under some plant.
+A stub that is itself the planted mistake counts only when each such case was seen red alone, not only in one run of
+them all.
 
 A test of code that may call `Assert.Ignore` catches it, or its red run reads Skipped and CI stays green.
 
