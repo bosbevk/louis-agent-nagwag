@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
+namespace Nagwag.Devices.Contract.Testing.Camera.Rigs;
 
 /// <summary>
 /// A camera rig that can make its module stop giving frames, so the contract can see how the camera says so. A rig

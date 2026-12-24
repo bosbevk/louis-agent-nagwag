@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;

@@ -1,6 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 
-namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
+namespace Nagwag.Devices.Contract.Testing.Camera.Rigs;
 
 /// <summary>
 /// A mount with a head that turns, set up on a bench for the contract's tests, with its head made to fail or lose

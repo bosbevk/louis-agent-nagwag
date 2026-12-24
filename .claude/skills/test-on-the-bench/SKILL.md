@@ -95,6 +95,7 @@ A bench script and its guards are code that can fail too, so they are tried befo
 - Interrupt a start and an end halfway, and look 5 s later at what still runs. Try each clean-up in every state the case
   can be in, a frozen one too. To try a leftover process, start it in a session of its own, or it may end with the script
   that made it.
+- Write every shell name a command needs as `${name:?}`, since a new login loses them and an empty one runs on.
 - A guard's helper ends with the thing it guards, not with the script, and a lock shows there is only one. A script that
   notes when something ended also notes when it last saw it alive. Before a guard gets another rule, ask which of its
   rules the system's own supervisor can hold.
@@ -126,9 +127,23 @@ A run folder holds:
   per acceptance case: id, stimulus, expected, observed, evidence file, and a verdict that is exactly `Passed`,
   `Failed`, `Inconclusive` or `Not run`. A row says `Passed` only with an observation and an evidence file, and a
   case that was only simulated says `Not run` and names the twin test. *Not measured* says what was not measured and
-  which revision must be retested.
+  which revision must be retested. The *Case* cell holds only the case's id, once in the table, since the bench gate's
+  proof is matched on it letter for letter. Runs already committed stay as they are.
+  Under *Unit*, every run has the row `Real radar our driver ran over`, once, the label in the first cell: `none`,
+  `LD2410C` or `LD2450`, the radar's name if it ran in any case; a print's fit test and a run by hand say `none`. With
+  `LD2410C`, five more rows follow, as record 0004 asks: `LD2410C's own settings` (`not read by our driver`),
+  `LD2410C's Bluetooth` (`on`), `Commands our driver sent the LD2410C` (`none`),
+  `Hi-Link's app during the run` (`not opened`, or `opened: ` and what was changed) and
+  `Event flow` (`pretend: ` or `none: `, then how it is met). If one of these wasn't so, write what happened and stop:
+  it goes to Louis.
 - `measurements.csv` (optional), one row per reading: `case_id,repeat,utc,instrument,unit,expected,observed,deviation,verdict`.
-  Times are UTC with `Z`, and an unknown reading is left empty, never 0.
+  Times are UTC with `Z`, and an unknown reading is left empty, never 0. Every row has the header's nine cells and the
+  file ends in a whole line, or the rule test names the run; after a failed write, the run starts again in a new folder.
+  After a run with `pi-vitals` rows the last line says `vitals ended`, or its vitals weren't all kept. If its *observed*
+  is 0 or empty, no heat was read, and the file is voided too. A voided or cut-off run's file is committed as
+  `logs/measurements-voided.csv` and named in the README. The README also gives the kernel (`uname -r`), whether memory
+  pressure is on (`grep -o 'psi=[^ ]*' /proc/cmdline; ls /proc/pressure/memory`) and where swap lives
+  (`cat /proc/swaps`).
 - `twin-differences.md`, always present, one row per difference from the pretend twin: case, twin, device,
   difference, and its explanation or the link to its investigation. A run with none says "none found" and names the
   cases compared.
@@ -179,7 +194,6 @@ For the Eye camera, pair the planned capture with its replay. Record whether a f
 - [NASA product integration](https://www.nasa.gov/reference/5-2-product-integration/)
 - git's [gitignore](https://git-scm.com/docs/gitignore) and [git add](https://git-scm.com/docs/git-add): an ignored
   file is skipped without a word when its folder is added, and `--dry-run` adds nothing
-
 - [Eye build, electronics parts](../../../hardware/eye/electronics/parts.md)
 - [NIST measurement traceability](https://www.nist.gov/metrology/metrological-traceability) and [NASA verification](https://www.nasa.gov/reference/5-3-product-verification/)
 

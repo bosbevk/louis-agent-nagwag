@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
 using Nagwag.Devices.Drivers.Motors.Notes;

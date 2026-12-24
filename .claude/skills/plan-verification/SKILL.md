@@ -94,7 +94,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 27. Two readings compared across a change need a sign that nothing else changed. Comparing two readings of one part
     can't see a fault that shifts both.
 28. A mark a person reads from a log is tested where the log line is written, not only where the number is made.
-29. For each part that reads ok, say what last proved it, and how long ago that may be.
+29. For each part that reads ok, say what last proved it, and how long ago that may be. Of every hardware case, ask what
+    it reads when the part is unplugged or its wire is loose.
 
 ### Every path, and the cases around it
 
