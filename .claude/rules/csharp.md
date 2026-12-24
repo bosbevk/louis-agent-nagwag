@@ -7,14 +7,8 @@ paths: ["**/*.cs"]
 Loaded when a `.cs` file is read or edited. How a summary is written is in `csharp-summaries.md`, how a lock is
 held in `csharp-locks.md`, and how a thing is named in `csharp-names.md`; all three load alongside this file. Every
 ADR below is the framework's, linked. A type named as the framework's is in one of its packages, and which one a
-project takes is settled in its part. Which code these rules cover is in [csharp-scope.md](csharp-scope.md).
-
-## What "fix as you touch" covers
-
-Several rules below say that existing code changes as it is touched. That means only the files in the step's own
-commit (`git diff --name-only`). Each is fixed whole, the parts the step didn't change too. A file the step only
-read waits. It is never a big refactor of its own: a fix that would spread into many untouched files, such as a
-helper's name used all over, is a planned sweep of its own, and the step says so.
+project takes is settled in its part. Which code these rules cover, and what "fix as you touch" covers, is in
+[csharp-scope.md](csharp-scope.md).
 
 ## A choice between outcomes
 
@@ -45,6 +39,10 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   `?? new XLimits()`, `new XLimits().Value` or a copied value; a clock's fallback isn't one. State that starts at a
   limit is kept nullable, none meaning the limit, and read where it is used. The framework's `LimitsAreGivenTests`
   holds it there; here it holds the shapes it reads over `src/`, and a review the rest (`tests-by-hand.md`).
+- **A default doesn't survive a JSON `null`.** Since .NET 10 it [binds as null][null-settings]: a text is null, so check
+  it with `IsNullOrWhiteSpace`, and a number, an enum or a `TimeSpan` that isn't nullable becomes 0, with no error. In a
+  list or a dictionary of options, an entry with a number .NET can't read vanishes whole, with no error, so hold that
+  number as text and check it. The vanishing is read in .NET's source (`ConfigurationBinder`, v11.0.0), not run.
 - **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
   object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
@@ -119,7 +117,7 @@ line: could a type answer this? These shapes say none was asked.
 
 - **A Strategy is no breach.** Its behaviour stands apart from the data on purpose, so it can be swapped.
 - **No type for knowledge no code asks for** ([the framework's ADR 0055][f0055]).
-- **A touched file is fixed at once**: it leaves with none of these shapes (*What "fix as you touch" covers*).
+- **A touched file is fixed at once**: it leaves with none of these shapes, as `csharp-scope.md` says.
 - A file no step touches waits, or is fixed in a sweep a plan names. These shapes need judgement, so no rule test
   holds them: each review checks them by hand, as `tests-by-hand.md`'s list says.
 
@@ -169,10 +167,11 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
   texts, then `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word: CI checks it.
 - **After Rider's reformat, check raw-string literals** (a tool's `[Description]`, say): Rider re-indents them to
   their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it. Undo each one you didn't
-  change. Rider can also join attributes onto one line, or split one from its member. Check every `///` and `//` line
-  too, and run `LineLengthTests` alone before the full check: one character over 120 costs a whole run.
+  change. Rider can also join attributes onto one line, or split one from its member.
 - **A `//` or `///` line over 120 is wrapped by hand**, since Rider never wraps a comment, and so is every long line
-  where no Rider runs. Counting a line in Git Bash, strip its `\r` first.
+  where no Rider runs. Then run `LineLengthTests` alone before the full check: one character over costs a whole run.
+  Without a build, Git Bash names the same lines, CRLF or not:
+  `LC_ALL=C.UTF-8 awk '{sub(/\r$/,"")} length($0)>120&&!/https?:\/\//{print FILENAME":"FNR}' <files>`.
 - **In Rider, Rider's tools come first** for any job they cover, a rename by its refactoring, never search and replace.
 - **Test first.** A step that changes behaviour starts with its test, run and seen failing for the expected reason, then
   the code, both in one commit. Tests run on Linux too. The how: [the loop](../../docs/CLAUDE.md#the-loop-of-a-step).
@@ -198,3 +197,4 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
 [f0119]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0119-declare-name-then-pass.md
 [f0123]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md
 [mcp-tools]: https://modelcontextprotocol.io/specification/2025-11-25/server/tools#tool-names
+[null-settings]: https://learn.microsoft.com/dotnet/core/compatibility/extensions/10.0/configuration-null-values-preserved

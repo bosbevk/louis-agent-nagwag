@@ -1,13 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The pack's tests: what is made of an Eye's answer about its health, and whether two reads may be of the same Eye.
-       They run offline, and reference only the pack, which brings the contract with it. What needs a real connection
-       is in the device service's integration tests, which already bind that service's port. -->
+  <!-- The pack's tests: what is made of an Eye's answer about its health, whether two reads may be of the same Eye, and
+       that the pretend voice does what a real one would, so whatever asks for a voice can be proved with it. They run
+       offline, the voices' on a fake clock, and reference only the pack, which brings the contract with it. What needs
+       a real connection is in the device service's integration tests, which already bind that service's port. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Packs.Watch.Tests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit.Analyzers" />

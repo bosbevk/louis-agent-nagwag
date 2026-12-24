@@ -23,25 +23,30 @@ endless. An aim's reach brings an aim outside it to the nearest one it allows, e
 an aim answers and moves each axis on its own. And it holds that the camera's states are Rev L's nine, in its order,
 each with its own wire name. It holds the event flow's two ids, an event's and an alert request's, which are never
 default, never equal another new one and never stand in for each other or for a Guid, and its two inputs, which refuse a
-default id or a blank area. Its tests run offline, on NUnit, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
+default id or a blank area. And it holds that a finished sound is a whole WAV in the one format a speaker plays, its
+header right to the byte, that a WAV with anything else about it isn't read, and that a sound whose end is missing is
+told from an answer that is no sound. Its tests run offline, on NUnit, with
+`dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
 the contract both keep. The pretend camera starts at home, faces the pan and tilt it was aimed at, both as one, and
 takes the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
 nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still read. A
 part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head an aim, the
-camera module a picture, the thermal sensor a search and the speaker an utterance. The pretend event flow hands the
-camera what a test sends, in its order, once it is open: a read before that is refused, a drop or a hold-down is lost as
-the contract says, and what is sent meanwhile is read once the flow opens again. It also holds that every one of the
-camera's night pictures has its entry in `pictures.json`, with a licence Nagwag may redistribute (public domain, CC0, CC
-BY or CC BY-SA, named with its own terms' link), and every entry its picture. And it runs the lights' hardware port's
-contract, `LightsHardwareContract`, one generic fixture over a rig, today the pretend lights: dark when made, dark again
-after off, readings finite or not measured, the limits stated, and an inhibit that keeps on dark and completes while a
-read or a switch is held. Its `PretendLightsTests` add that a switch whose token is already cancelled switches nothing,
-that a second hold of a kind before the first is reached is refused, while one already reached may be followed by
-another, that a stopped current or a stopped temperature is read by no read while the other still is, that a current
-measured again is read again, and that a leak keeps its current past the inhibit. The camera's and the presence sensor's
-contracts run here too, on the pretend parts and on the real drivers over pretend hardware, so a twin and its real driver
+camera module a picture, the thermal sensor a search and the speaker an utterance or a sound. A finished sound takes the
+speaker as long as it lasts, one at a time and at a volume of 0 to 100, and a sound cut off is silent before its caller
+hears back. The pretend event flow hands the camera what a test sends, in its order, once it is open: a read before that
+is refused, a drop or a hold-down is lost as the contract says, and what is sent meanwhile is read once the flow opens
+again. It also holds that every one of the camera's night pictures has its entry in `pictures.json`, with a licence
+Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry its
+picture. And it runs the lights' hardware port's contract, `LightsHardwareContract`, one generic fixture over a rig,
+today the pretend lights: dark when made, dark again after off, readings finite or not measured, the limits stated, and
+an inhibit that keeps on dark and completes while a read or a switch is held. Its `PretendLightsTests` add that a switch
+whose token is already cancelled switches nothing, that a second hold of a kind before the first is reached is refused,
+while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no read
+while the other still is, that a current measured again is read again, and that a leak keeps its current past the
+inhibit. The camera's and the presence sensor's contracts run here too, on the pretend parts and on the real drivers over
+pretend hardware, so a twin and its real driver
 can't drift apart. The camera's contract has three parts. The two about pictures and a failing module run on the real
 camera's driver, and the one about aiming on the head's, `HeadDriver`, over two pretend motors. The presence contract
 meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a frame. The checks of
@@ -597,6 +602,11 @@ there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes 
 real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and runs only when a filter picks it.
 A pretend Eye takes port 5100 too.
 
+Its `WatchPack/` tests are the watch pack's Azure voice over a real loopback socket, with a made-up key and never a word
+to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody listening is not reached, and that
+a redirect is refused before the key goes any further. `OneAnswerServer` stands in for Azure there: it takes one request,
+answers it and hangs up. It listens on a port the computer picks, so a running copy of the service doesn't bother it.
+
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
 own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Evals/` has an eval's file,
@@ -1065,7 +1075,8 @@ A test that drives a real part carries the `Bench` category beside `Integration`
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
 the settings it is committed with, which calls ask you first, what becomes of a line you type, the card a chat opens with,
 and the opening line on how the Eye is. `BenchHostTests`, in `Starting/`, holds that the error for a damaged settings file
-names that file and has no key in it. The agent's voice has a golden file here too. What each file holds is in
+names that file and has no key in it. `VoiceProfilesFileTests` holds that a settings file listing one of the watch
+pack's voices twice is refused. The agent's voice has a golden file here too. What each file holds is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#tests). Run them with `dotnet test tests/Nagwag.Bench.Cli.Tests`.
 
 The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTests` hold which folder the tool draws: the
@@ -1074,8 +1085,21 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
-message. Its `HealthReadTests` hold when two reads may be of the same Eye. Run them with
-`dotnet test tests/Nagwag.Packs.Watch.Tests`.
+message. Its `HealthReadTests` hold when two reads may be of the same Eye.
+
+The rest of them are the voices', on a clock the test moves where time counts. The pack's `PretendVoiceTests` hold that
+the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a test says
+so, a bad sound when it comes to nothing, and a list of what it was asked. Its `VoiceFailureTests` hold the name each of
+the eleven reasons for no sound has for the log, and that there are no others. Its `VoiceProfileTests` hold what a
+voice's profile works out from the voice's name, its `VoiceProfileOptionsTests` which text is a speaker's number, and its
+`ChosenVoicesTests` that the settings' choice becomes one whole voice for each language. Its `VoiceOptionsValidatorTests`
+hold that settings that can't work are refused, each by its name and never with what it held. Its `StandInVoiceTests` hold
+who speaks when: the chosen voice, then its stand-in, each once and within its time, and nobody after the caller stops.
+They read the log through `KeptLog`, which keeps each line with its level. Its `VoiceLimitsTests` hold the times and the
+longest sound, and its `SpeechMarkupTests` what Azure is asked to say: the voice, its language and exactly the words.
+Its `AzureVoiceTests` hold what Azure is asked and what each of its answers comes to, over a fake, and its `AzureKeyTests`
+that the key and the words go to Azure and nowhere else, and that a key with a line break in it is never sent. Run them
+with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

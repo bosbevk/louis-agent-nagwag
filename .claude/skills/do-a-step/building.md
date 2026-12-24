@@ -8,7 +8,8 @@ Louis, 2026-11-07: "We should only run the tests of the code we touched, and whe
 suite".
 
 - **The projects the step touches.** That is the step's own test project, and the project that tests anything it changed.
-- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
+- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Draw the changed pictures
+  first, since a picture that draws wrong can still change its doc, and this run reads the docs. Its `FileSizeTests` and
   `FolderSizeTests` hold `csharp.md`'s sizes, `SolutionListsEveryProjectTests` that `Nagwag.slnx` lists exactly the
   projects of `src/` and `tests/`, and `ProjectNameTests` that a project is named for its namespace, starting
   `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages; no test sees Louis's yes
@@ -24,6 +25,20 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 `dotnet test`. The plain list hides which rig a case ran on.
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
+
+A test process that is quiet isn't stuck. The drivers' unit tests take about 8 minutes at almost no processor time, until
+the clean-up NCL9 is in. Give them that long before you call a run hung or stop it.
+
+## When code moves together with its tests
+
+Put the new home's shells and its tests in first: each type with its members, stubbed as the skill's *Test first* says.
+The caller stays on the old code for the red run, so what goes red is the new home and nothing else. Then fill the
+shells, see them green, move the caller over and take the old code out.
+
+Before half of a method moves out of a `try`, list what the other half's exceptions were catching, since a check may be
+hiding there. In N1.5's step 1 the read of the Eye's health moved out, and the sentence made from it stayed behind.
+Making that sentence had been what caught a health with a hole in it, so the reader had to check for one itself. A check
+found this way is new logic in the new home, so it gets its own failing test.
 
 ## On a PC short of memory
 
@@ -43,6 +58,12 @@ which page runs ahead.
 A fault in code that is already built can still be proved: run that built program on made-up input, and keep what it
 says. It proves the code as it was built, not what you changed since.
 
+Write the pictures' JSON too. A picture is still drawn while builds are paused, with the copy of the tool already built,
+as [`/draw-a-diagram`](../draw-a-diagram/SKILL.md) says in step 2.
+
+For a change to a skill or a rules file, count its lines and check its links by hand, and name the rule tests still to
+run: `SkillFilesTests`, `SkillPointerTests` and `InstructionFileSizeTests`.
+
 ## Before a version change
 
 When a step takes a new version of a package that shapes what the model is sent, write the golden files of that on the old
@@ -54,6 +75,12 @@ A test redirects the console, so it gets the plain screen and never the coloured
 `winpty -Xallow-non-tty <the built program>` gives the program a console of its own, with its keys piped in and what it
 writes read from the output. Run it on a scripted model, so it costs nothing. In a shell that says nothing of its size,
 winpty can stop at once with "Assertion failed" about `cols` and `rows`.
+
+## After changing a project file or the solution
+
+Check the file's line endings with `git ls-files --eol <file>`, run on its own. On a Windows checkout a project file and
+`Nagwag.slnx` say `w/crlf`. When one says `w/lf`, run `unix2dos` on that one file, by its name, and check again. A file
+that `.gitattributes` keeps at LF and that got CRLF goes back the same way with `dos2unix`.
 
 ## Scratch paths
 

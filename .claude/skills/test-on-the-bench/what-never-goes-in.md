@@ -1,11 +1,19 @@
 # What never goes in
 
-Opened from [/test-on-the-bench](SKILL.md): before a log is copied off the Pi, and before a bench run's files are
-committed or pushed.
+Opened from [/test-on-the-bench](SKILL.md): before a run's photos are taken, before a log is copied off the Pi, and
+before a bench run's files are committed or pushed.
 
 Never committed: raw or recorded audio ([decision record 0018][n0018]); keys, tokens, passwords and SSH material;
 EXIF location data; stills with a person other than Louis, unless he says yes. Nor is a board's serial number, a
 network or Bluetooth address, a device's name that holds part of one, or a picture that shows one or a square code.
+
+Louis, 2026-12-21, asked whether photos in a public repository suit: "who cares". So a still is published, which is why a
+stranger's face stays out. The visibility is still checked by hand ([tests-by-hand.md](../../rules/tests-by-hand.md)).
+
+A photo is a JPEG or PNG of at most 3 MB, so set the capture size at the camera and don't edit afterwards. A log
+over 5 MB is gzipped (`.log.gz`). A file still over 5 MB, such as a 24-hour soak log, stays on the Pi or on Louis's
+machine, and the run README records its name, size, sha256 and counts. Over about 25 MB of new evidence in one run, or
+about 50 MiB in one file, goes to Louis before the commit. Git LFS is not used.
 
 Only a key, a token, a password, an address, a serial number or a name holding one is taken out of a log, with
 `[removed]` in its place. No other line is dropped, and the run's README says what was removed. The unfiltered log may stay on
@@ -38,7 +46,8 @@ goes, so `serial=deadbeef,pan=12.5` loses the angle. The unfiltered log on the P
 tried on made-up lines, and the part that reads the Pi's number hasn't been run on a Pi yet.
 
 Before the commit, `git add --dry-run <run folder>` shows whether git takes every file of the run: on a new folder, a
-file it doesn't list is one git leaves out. Before the push, `Nagwag.Rules.Tests` is run whole with the run folder in
-place, since GitHub's check runs once the text is public.
+file it doesn't list is one git leaves out. [Git skips an ignored file](https://git-scm.com/docs/gitignore) without a
+word when its folder is added, and [`--dry-run`](https://git-scm.com/docs/git-add) adds nothing. Before the push,
+`Nagwag.Rules.Tests` is run whole with the run folder in place, since GitHub's check runs once the text is public.
 
 [n0018]: ../../../docs/adr/0018-raw-audio-never-leaves-the-camera-by-default.md
