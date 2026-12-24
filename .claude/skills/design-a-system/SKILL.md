@@ -64,7 +64,8 @@ Map an agreed goal to the parts responsible for delivering it.
    who in the program is handed the request.
    Before you go round a library's check because of its error, read that error's text in the library's source.
    For a program or a library we start, say what it reports about itself, to whom, and what switches that off in the
-   build that is installed.
+   build that is installed. For a program, say too from which folder it loads code, what it inherits from us (variables,
+   open files and pipes, the folder it works in), and what ends it when we crash.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
    side of the call it is taken, and which way it can be wrong.

@@ -74,3 +74,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design sends a service's key with .NET's own web client | Say what the connection adds by itself, tracing headers among them, and who in the program is handed the request | name only the settings the design sets |
 | A design stops reading an answer that is over its limit | Say what the answer counts as when it isn't the kind expected, such as a web page where a sound should be | call every long answer a sound that is too long |
 | A design starts another maker's program on the main computer | Say what it reports about itself, to whom, and what switches that off in the build that is installed | take the switch from the program's docs alone |
+| A design starts another program for each job | Say from which folder it loads code, what it inherits from us, and what ends it when we crash | name only its path and its arguments |
