@@ -53,7 +53,8 @@ library.
 While another agent works in this checkout, plant only in a file your step owns, and say when the plants were in. A file
 planted in `src/` for one run, to see a check over the real `src/` go red, is deleted by its full path, with no `cd`
 before it. A plant that blocks runs against one named test with `--blame-hang-timeout`, since on Windows a `timeout`
-leaves the test host running. A plant that ends a loop gets a round of its own.
+leaves the test host running. A plant that ends a loop gets a round of its own. A plant that keeps static state, such as
+a task in a static field, leaks into other tests, so its red tests are run again alone before they count.
 
 ## A plant that stays green
 

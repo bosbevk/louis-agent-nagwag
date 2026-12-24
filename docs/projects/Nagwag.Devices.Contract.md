@@ -213,6 +213,20 @@ the start, through `IQualifies` in `Qualification/`: a qualification whose token
 driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor its
 limits; they stay with the driver.
 
+A driver's part can also fail after that good start. One that then stays down until it has shown it works again says so
+through `IProvesAgain`, in the same folder. `IsTrialDue` answers at once whether a trial may be taken now, and starts
+nothing. It has to be asked regularly, whatever the device's state. A part still held counts as in use only when this is
+asked, and its rest then starts again. `TakeTrialAsync` takes one trial and hands nothing back. One that comes back lets
+the part work again, one that fails throws as the part's fault, and with none due it does nothing.
+
+The driver knows when a trial may come, and whoever asks for it picks a moment when it disturbs nobody. That is a
+circuit breaker's half-open try: a part is never let back in because time went by, only because one bounded try came
+back. The real camera's driver is the one that owes trials.
+
+A breaker counts a timeout as a failure too, and only the device knows of one. Its deadline ends a call's token, and to
+the driver that looks just like a caller who gave up. So the device says it with `KeepTimeout`, naming the call's parts.
+It answers at once, starts nothing and never throws.
+
 Some drivers have work of their own the stop must end, such as the real presence sensor's loops, which watch its radar
 and its heat sensor the whole time, or a still the real camera has in flight. Such a driver says so through `IStops`, in
 `Stopping/`, and its one method, `StopAsync`, ends that work. It fails when it couldn't leave its hardware stopped, so
@@ -402,6 +416,7 @@ This is the place to look things up.
 | `Lights/Reporting/LightsReply.cs` | The lights' reading on the wire: `CurrentAmps`, `BoardCelsius` and `ReadAtUtc`; `Of(sample)` |
 | `Time/UtcTimeConverter.cs` | Writes a time as UTC with a `Z`, and reads back only a time written that way |
 | `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
+| `Qualification/IProvesAgain.cs` | A driver whose part stays down after a failure until a trial comes back: `IsTrialDue`, at once and starting nothing, to be asked in every state; `TakeTrialAsync(cancellationToken)`, one trial that hands nothing back, and nothing at all when none is due; and `KeepTimeout(parts)`, told that a call for these parts missed its deadline |
 | `Stopping/IStops.cs` | A driver with work of its own the device's stop must end: `StopAsync(cancellationToken)`, which fails when the hardware couldn't be left stopped and walks away when its token ends, a second stop doing no new work |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
 | `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok, and `Beside`, a second one the first would hide, none unless given; `Ok(part)`, and `Of(failed)`, the health a driver's fault leaves |

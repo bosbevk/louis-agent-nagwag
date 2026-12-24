@@ -11,8 +11,16 @@ The device service runs the pretend camera unless a setting asks for the real on
 [decision record 0004's exceptions](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions): they say who may
 run a real camera, and where.
 
-No run of the service with the real camera has been made yet, so no still has been taken through it. What this guide
-says about a real camera comes from the code and its tests.
+The real camera has taken pictures through the service on a Pi Zero 2 W, on an open bench. A capture answered in 2.5
+seconds, and the whole picture was read back by its `nagwag://` address. With the real PIR and radar chosen beside it,
+pictures also came through the chat. The radar wasn't wired, so it read `no_response`.
+
+Know two things before you rely on it. The service doesn't focus on what is near, so things closer than about half a
+metre come out blurred. And one run didn't end on a SIGINT that was sent to it. It isn't known whether the signal
+reached it.
+
+Holding a failed camera down and trying it again has not run on the Pi. What this guide says about that, and about the
+refusals and failures below, comes from the code and its tests.
 
 ## Before you start
 
@@ -137,23 +145,29 @@ refused.
 
 ## If a still fails
 
-`camera_module` then reads `unavailable`, and the log has a line that starts `A still failed:`.
+`camera_module` then reads `unavailable`, and the log has a line that starts `A still failed:`. A picture that misses
+`Camera:CaptureDeadline` has a line that starts `The call to camera_module missed its deadline` instead. Its reason is
+`driver_timed_out`. Once the late still has ended, it is `no_response` from the next health check on.
 
 | The log says | The module's reason | Where to look |
 |---|---|---|
 | `couldn't start` | `hardware_fault` | Is `/usr/bin/rpicam-still` there and runnable? |
 | `ended with a failure` | `hardware_fault` | What the program said, at the end of the same line |
-| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program was stopped, so the next still may work |
+| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program was stopped, so the next trial may work |
 | `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera |
-| `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused until it's gone. If reading the still failed first, that failure is at the end of the same line |
+| `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused at least until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
 | `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout` or `WarmTimeout`, and the deadline above it |
 
 If the first still at the start fails, the module stays down until you start the service again. After a good start, a
-failed still holds it down for 30 seconds, and then the next request may try again. The one exception then is a program
-that couldn't be ended. The module stays down until that program is gone and the 30 seconds are over, however long
-that takes, and then reads ok by itself.
+failed still, or one past its deadline, holds the camera down until it proves itself. About every 30 seconds it tries a
+picture by itself, and throws it away. The service tries only while it is in Fault. With a real camera it always is
+today, since the camera's head has no motor yet.
+
+**Pull the motors' 24 V plug before you touch the camera or its cable.** The Eye tries the camera by itself, and the
+head may turn when it works again. Before the cable goes in or out, stop the service, shut the Pi down and take its
+power away too. The next start tries the camera again.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) ·
