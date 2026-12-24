@@ -94,6 +94,7 @@
   </Folder>
   <Folder Name="/.claude/skills/investigate-a-finding/">
     <File Path=".claude/skills/investigate-a-finding/answering.md" />
+    <File Path=".claude/skills/investigate-a-finding/as-a-subagent.md" />
     <File Path=".claude/skills/investigate-a-finding/SKILL.md" />
     <File Path=".claude/skills/investigate-a-finding/as-the-investigator.md" />
     <File Path=".claude/skills/investigate-a-finding/tests.md" />
@@ -105,6 +106,7 @@
   </Folder>
   <Folder Name="/.claude/skills/plan-a-feature/">
     <File Path=".claude/skills/plan-a-feature/design-section.md" />
+    <File Path=".claude/skills/plan-a-feature/folding-a-pick.md" />
     <File Path=".claude/skills/plan-a-feature/parents.md" />
     <File Path=".claude/skills/plan-a-feature/questions.md" />
     <File Path=".claude/skills/plan-a-feature/SKILL.md" />
@@ -116,6 +118,7 @@
   </Folder>
   <Folder Name="/.claude/skills/review-a-boundary/">
     <File Path=".claude/skills/review-a-boundary/guards.md" />
+    <File Path=".claude/skills/review-a-boundary/lifecycle.md" />
     <File Path=".claude/skills/review-a-boundary/record-words.md" />
     <File Path=".claude/skills/review-a-boundary/SKILL.md" />
     <File Path=".claude/skills/review-a-boundary/tests.md" />
@@ -124,6 +127,7 @@
     <File Path=".claude/skills/review-a-plan/SKILL.md" />
     <File Path=".claude/skills/review-a-plan/starting-the-plan-reviewer.md" />
     <File Path=".claude/skills/review-a-plan/tests.md" />
+    <File Path=".claude/skills/review-a-plan/what-pass-two-asks.md" />
   </Folder>
   <Folder Name="/.claude/skills/review-the-code/">
     <File Path=".claude/skills/review-the-code/check-in.md" />
@@ -140,6 +144,7 @@
     <File Path=".claude/skills/review-the-electronics/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/test-on-the-bench/">
+    <File Path=".claude/skills/test-on-the-bench/plugs-stand-ins-and-private-data.md" />
     <File Path=".claude/skills/test-on-the-bench/SKILL.md" />
     <File Path=".claude/skills/test-on-the-bench/tests.md" />
     <File Path=".claude/skills/test-on-the-bench/what-never-goes-in.md" />
@@ -181,6 +186,7 @@
     <File Path=".claude/skills/design-a-circuit/tests.md" />
   </Folder>
   <Folder Name="/.claude/skills/write-a-skill/">
+    <File Path=".claude/skills/write-a-skill/a-sample-skill.md" />
     <File Path=".claude/skills/write-a-skill/header-fields.md" />
     <File Path=".claude/skills/write-a-skill/SKILL.md" />
     <File Path=".claude/skills/write-a-skill/tests.md" />
@@ -252,6 +258,7 @@
     <File Path="docs/learning/N0.2-the-rules.md" />
     <File Path="docs/learning/N0.3-the-build-loop.md" />
     <File Path="docs/learning/N0.4-ship-and-write.md" />
+    <File Path="docs/learning/N1.6.1-the-chosen-voice-and-its-stand-in.md" />
     <File Path="docs/learning/N2.1-the-first-tool.md" />
     <File Path="docs/learning/N2.2.1-the-cameras-night-tools.md" />
     <File Path="docs/learning/N2.2.1.1-states-and-health.md" />
@@ -286,6 +293,7 @@
     <File Path="docs/projects/Nagwag.Devices.Emulators.md" />
     <File Path="docs/projects/Nagwag.Devices.Service.md" />
     <File Path="docs/projects/Nagwag.DocDiagrams.md" />
+    <File Path="docs/projects/Nagwag.Packs.Watch.md" />
     <File Path="docs/projects/Nagwag.Storage.md" />
     <File Path="docs/projects/README.md" />
     <File Path="docs/projects/the-eyes-parts.md" />
@@ -322,6 +330,7 @@
     <Project Path="tests/Nagwag.Devices.Service.IntegrationTests/Nagwag.Devices.Service.IntegrationTests.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.Tests/Nagwag.Devices.Service.Tests.csproj" />
     <Project Path="tests/Nagwag.DocDiagrams.Tests/Nagwag.DocDiagrams.Tests.csproj" />
+    <Project Path="tests/Nagwag.Packs.Watch.Tests/Nagwag.Packs.Watch.Tests.csproj" />
     <Project Path="tests/Nagwag.Rules.Tests/Nagwag.Rules.Tests.csproj" />
     <Project Path="tests/Nagwag.Storage.Testing/Nagwag.Storage.Testing.csproj" />
     <Project Path="tests/Nagwag.Storage.Tests/Nagwag.Storage.Tests.csproj" />

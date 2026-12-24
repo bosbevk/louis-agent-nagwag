@@ -8,7 +8,8 @@ Louis, 2026-11-07: "We should only run the tests of the code we touched, and whe
 suite".
 
 - **The projects the step touches.** That is the step's own test project, and the project that tests anything it changed.
-- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Its `FileSizeTests` and
+- **The rules that read the whole repo**, on every step: `Nagwag.Rules.Tests`, run whole. Draw the changed pictures
+  first, since a picture that draws wrong can still change its doc, and this run reads the docs. Its `FileSizeTests` and
   `FolderSizeTests` hold `csharp.md`'s sizes, `SolutionListsEveryProjectTests` that `Nagwag.slnx` lists exactly the
   projects of `src/` and `tests/`, and `ProjectNameTests` that a project is named for its namespace, starting
   `Nagwag.`. `PackagesTests` holds `Directory.Packages.props` as the one list of packages; no test sees Louis's yes
@@ -43,6 +44,12 @@ which page runs ahead.
 A fault in code that is already built can still be proved: run that built program on made-up input, and keep what it
 says. It proves the code as it was built, not what you changed since.
 
+Write the pictures' JSON too. A picture is still drawn while builds are paused, with the copy of the tool already built,
+as [`/draw-a-diagram`](../draw-a-diagram/SKILL.md) says in step 2.
+
+For a change to a skill or a rules file, count its lines and check its links by hand, and name the rule tests still to
+run: `SkillFilesTests`, `SkillPointerTests` and `InstructionFileSizeTests`.
+
 ## Before a version change
 
 When a step takes a new version of a package that shapes what the model is sent, write the golden files of that on the old
@@ -54,6 +61,12 @@ A test redirects the console, so it gets the plain screen and never the coloured
 `winpty -Xallow-non-tty <the built program>` gives the program a console of its own, with its keys piped in and what it
 writes read from the output. Run it on a scripted model, so it costs nothing. In a shell that says nothing of its size,
 winpty can stop at once with "Assertion failed" about `cols` and `rows`.
+
+## After changing a project file or the solution
+
+Check the file's line endings with `git ls-files --eol <file>`, run on its own. On a Windows checkout a project file and
+`Nagwag.slnx` say `w/crlf`. When one says `w/lf`, run `unix2dos` on that one file, by its name, and check again. A file
+that `.gitattributes` keeps at LF and that got CRLF goes back the same way with `dos2unix`.
 
 ## Scratch paths
 

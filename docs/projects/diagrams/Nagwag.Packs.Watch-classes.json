@@ -1,0 +1,264 @@
+{
+  "kind": "classes",
+  "title": "Nagwag.Packs.Watch's types",
+  "caption": "IVoiceProvider is what every voice keeps: MakeAsync gives one finished SpeechSound, from the devices' contract, or throws a VoiceFailedException naming its VoiceFailure, and FindWhyOut gives a reason known without trying. A VoiceProfile says who makes the voice, in which language, and which voice stands in for it. ChosenVoices holds the one chosen for each language, made from the settings in VoiceOptions, which VoiceOptionsValidator checks. StandInVoice asks the chosen voice and then its stand-in, each within VoiceLimits, and gives a MadeSpeech. PretendVoice and AzureVoice are the providers.",
+  "classes": {
+    "types": [
+      {
+        "id": "pretend",
+        "name": "PretendVoice",
+        "members": [
+          "+MillisecondsPerLetter = 80",
+          "+TakesToMake, SoundLasts",
+          "+Out, Failure",
+          "+Asked: the latest 100, in order"
+        ]
+      },
+      {
+        "id": "azure",
+        "name": "AzureVoice",
+        "members": [
+          "+FindWhyOut, MakeAsync",
+          "+Dispose()",
+          "  its own connection"
+        ]
+      },
+      {
+        "id": "markup",
+        "name": "SpeechMarkup",
+        "members": [
+          "+For(profile, words): string"
+        ]
+      },
+      {
+        "id": "provider",
+        "name": "IVoiceProvider",
+        "kind": "interface",
+        "members": [
+          "+FindWhyOut(profile): VoiceFailure?",
+          "+MakeAsync(profile, words, token): SpeechSound"
+        ]
+      },
+      {
+        "id": "profile",
+        "name": "VoiceProfile",
+        "kind": "record",
+        "members": [
+          "+Name, Provider, Voice",
+          "+Language, Speaker?",
+          "+StandIn: VoiceProfile?",
+          "+IsMultilingual, SpeaksItsLanguage"
+        ]
+      },
+      {
+        "id": "chosen",
+        "name": "ChosenVoices",
+        "members": [
+          "+From(options): ChosenVoices",
+          "+Of(language): VoiceProfile"
+        ]
+      },
+      {
+        "id": "standin",
+        "name": "StandInVoice",
+        "members": [
+          "+MakeAsync(words, language, token): MadeSpeech"
+        ]
+      },
+      {
+        "id": "made",
+        "name": "MadeSpeech",
+        "kind": "record",
+        "members": [
+          "+Sound?, SpokenBy?",
+          "+Failed: each FailedVoice, in order"
+        ]
+      },
+      {
+        "id": "limits",
+        "name": "VoiceLimits",
+        "kind": "record",
+        "members": [
+          "+Azure, Piper, LongestSound",
+          "+MostWavBytes",
+          "+For(provider): TimeSpan"
+        ]
+      },
+      {
+        "id": "check",
+        "name": "VoiceOptionsValidator",
+        "members": [
+          "+Validate(name, options)",
+          "  looks an InstalledVoice up"
+        ]
+      },
+      {
+        "id": "options",
+        "name": "VoiceOptions",
+        "kind": "record",
+        "members": [
+          "+Afrikaans, English",
+          "+Profiles: by short name",
+          "+Azure: region and key",
+          "+Piper: program and voices folder",
+          "+TryFind(name, out voice): bool"
+        ]
+      },
+      {
+        "id": "listed",
+        "name": "VoiceProfileOptions",
+        "kind": "record",
+        "members": [
+          "+Provider, Voice, Language",
+          "+Speaker?, StandIn?",
+          "+FindProvider(), FindLanguage()",
+          "+TryReadSpeaker(out speaker): bool"
+        ]
+      },
+      {
+        "id": "sound",
+        "name": "SpeechSound (Nagwag.Devices.Contract)",
+        "kind": "record",
+        "members": [
+          "+Wav, Duration"
+        ]
+      },
+      {
+        "id": "failed",
+        "name": "VoiceFailedException",
+        "members": [
+          "+Why: VoiceFailure",
+          "+StatusCode?",
+          "  no text of ours"
+        ]
+      },
+      {
+        "id": "why",
+        "name": "VoiceFailure",
+        "kind": "enum",
+        "members": [
+          "NoKey, NotInstalled",
+          "NotReached, Refused",
+          "TimedOut, BrokenOff, BadSound, TooLong",
+          "NotStarted, ExitFailed, StillRunning"
+        ]
+      },
+      {
+        "id": "name",
+        "name": "VoiceProviderName",
+        "kind": "enum",
+        "members": [
+          "Azure",
+          "Piper",
+          "Pretend"
+        ]
+      },
+      {
+        "id": "language",
+        "name": "SpokenLanguage",
+        "kind": "enum",
+        "members": [
+          "Afrikaans",
+          "English"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "pretend",
+        "to": "provider",
+        "kind": "implements"
+      },
+      {
+        "from": "azure",
+        "to": "provider",
+        "kind": "implements"
+      },
+      {
+        "from": "azure",
+        "to": "markup",
+        "kind": "uses"
+      },
+      {
+        "from": "azure",
+        "to": "limits",
+        "kind": "uses"
+      },
+      {
+        "from": "azure",
+        "to": "options",
+        "kind": "uses"
+      },
+      {
+        "from": "provider",
+        "to": "profile",
+        "kind": "uses"
+      },
+      {
+        "from": "provider",
+        "to": "sound",
+        "kind": "creates"
+      },
+      {
+        "from": "provider",
+        "to": "failed",
+        "kind": "creates"
+      },
+      {
+        "from": "failed",
+        "to": "why",
+        "kind": "holds"
+      },
+      {
+        "from": "profile",
+        "to": "name",
+        "kind": "holds"
+      },
+      {
+        "from": "profile",
+        "to": "language",
+        "kind": "holds"
+      },
+      {
+        "from": "chosen",
+        "to": "profile",
+        "kind": "holds"
+      },
+      {
+        "from": "chosen",
+        "to": "options",
+        "kind": "uses"
+      },
+      {
+        "from": "check",
+        "to": "options",
+        "kind": "uses"
+      },
+      {
+        "from": "options",
+        "to": "listed",
+        "kind": "holds"
+      },
+      {
+        "from": "standin",
+        "to": "chosen",
+        "kind": "holds"
+      },
+      {
+        "from": "standin",
+        "to": "provider",
+        "kind": "uses"
+      },
+      {
+        "from": "standin",
+        "to": "limits",
+        "kind": "uses"
+      },
+      {
+        "from": "standin",
+        "to": "made",
+        "kind": "creates"
+      }
+    ]
+  }
+}

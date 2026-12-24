@@ -38,13 +38,20 @@ Then hold the cases to the rules below, group by group.
 8. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
    happening. Where "nothing" on a meter is a pass, a row before it proves that both tips make contact, not only one.
    A row that must do nothing ends with one thing that must do something, so it shows the input was read.
+   To prove that something is nowhere, such as an open picture in any file, log or reply, put a marker in the input and
+   search for every form it can take: as it is, as base64, as hex. Show that the same search finds the marker once,
+   where it should be. A step that loses the marker, such as a picture made smaller, needs a check of its own.
+   A test that searches for something that must be absent first asserts that what it searches exists, and that the case
+   ended the way its name says. A check that something is not sent first names what would make it be sent, and sets that
+   up: a tracing header, for one, travels only while the program is tracing.
 9. When a test tells a right value from a wrong one, check that the two differ in its own numbers, at the moment they
    are read. A rule that picks between two readings is tried with the wrong one first, and then second.
 10. A part that is stuck fails under any limit. To hold a limit, use a part just inside it and one just past it, and
     give the number in a row that says "at its bound".
 11. Before a row repeats a failing act, check that the act really happens. Check that a run made to fail on purpose
     really creates the fault, and say whether it comes once or goes on, since a fault that goes on may end the same
-    with the mistake as without it.
+    with the mistake as without it. When a stand-in makes the fault, check that the system gives that very fault for this
+    stand-in, and not another one.
 
 ### Planted mistakes
 
@@ -55,7 +62,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     places, follow it in each, since one red test rarely holds them all.
 13. Each row, each new case in an old row, each "nothing is sent" and each control that stays green names the mistake
     that turns it red, in its own row, and the assertion that fails. A row that holds an order names a plant that swaps
-    it, and one that needs two conditions at once names them as one case.
+    it, and one that needs two conditions at once names them as one case. A case that no single planted mistake turns red
+    is dropped, or the plan says why it stays.
 14. Say green or red before the code for each case and each assertion, not only each row. One that is green is marked
     "proved by its plant", so nobody expects it red.
 15. When two guards hold one thing, say so in the row, and plant both together and each alone. When a time limit hides
@@ -77,7 +85,10 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     the script itself, since a pasted copy of its lines proves only the copy.
 21. When a test hands a guard its parts, one case uses the guard as the program builds it, and is refused. Where two
     parts of one type are wired from two settings, one case crosses them. Set a setting the way its owner writes it,
-    since a command line and a JSON file don't hand over the same text.
+    since a command line and a JSON file don't hand over the same text. When a run proves a setting, show that the
+    program under test and the one that ships have the same one. A check of a library's setting makes the library use it
+    first, such as one read, since a library may take the setting up only then.
+    When a helper makes a safe default, test it through the constructor a program uses, not through the helper alone.
 22. When a script reads a sensor the driver also reads, give it every bad reading the driver's own reader refuses.
     Before the rows are written for a file the kernel writes, read in the driver's source what it gives on each
     failure, and for a format the kernel or a tool defines, read its binding page for every shape it allows. When a
@@ -92,11 +103,17 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 
 25. Make each limit on time say what it counts: moving, holding, or power on. For each protection that counts time or
     faults, list everything that sets the count back to zero, and try each one just before it trips.
+    A test of a time limit also holds the work open past the limit, and shows that nothing new starts until that work has
+    ended.
 26. Set each mark well under the largest effect the fault could have. A mark that rests on a sum says which case it was
     worked out for, and is checked against the others.
 27. Two readings compared across a change need a sign that nothing else changed. Comparing two readings of one part
     can't see a fault that shifts both.
-28. A mark a person reads from a log is tested where the log line is written, not only where the number is made.
+    To choose between two ways, run both equally long, from the same start (heat, room, what is already stored) and
+    under the load that matters. Compare a count or a middle value, never the single worst. Say beforehand which way
+    stays when the difference is only luck.
+28. A mark a person reads from a log is tested where the log line is written, not only where the number is made. A
+    done-when that rests on a CI log first asks what that log prints: `dotnet test` prints how many passed, not which.
 29. For each part that reads ok, say what last proved it, and how long ago that may be. Of every hardware case, ask what
     it reads when the part is unplugged or its wire is loose.
 
@@ -106,6 +123,7 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     the proof is that the next act didn't happen.
 31. When a rule lists the only reasons for a refusal, give each reason a case, and one case where a reason not on the
     list gets through. When two places or two limits refuse with one answer, write a case for each where only it acts.
+    Every refusal has a control beside it that must pass, or a check that always says no goes green.
 32. Each call the design says can hang has its own case, or a reason why not. A check that runs at two points in a pass
     gets, at each, a case the other can't see. For each way to put a setting back, ask whether it still works when the
     card can't be written.
@@ -115,12 +133,23 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 35. In a table of faults, check that each fault can do every step of the test. One that lasts until a new start can't
     come back.
 36. A trial that moves or changes something real names who puts it back if the script under test ends early, and ends
-    by checking that it is back. Anything broken on purpose is signed or enrolled with test keys only.
+    by checking that it is back. A try by hand never touches what the person owns, such as the recycle bin: it works on
+    what it made itself, and clears away only that. Anything broken on purpose is signed or enrolled with test keys only.
 37. Say what happens after a fail, so nobody repeats a test until it passes. A test meant to go red later names the
-    step that turns it red, and that step may do what the test asks.
+    step that turns it red, and that step may do what the test asks. A bench that comes before the reviews ends with a
+    table: what changed since, and which run is done again.
 38. When two owners' words are merged into one rule, each owner checks their tests against the merged words, since a
     merge can loosen a clause one draft held. Search the plans for a new case's name before you give it, and when a
-    case moves to another file, check that each row saying "as in" still points at something that file can run.
+    case moves to another file, check that each row saying "as in" still points at something that file can run. When code
+    moves, check that each test that finds its target by that code still reads the right thing.
+39. For a web program, ask the program itself for its addresses, and try those its list doesn't show too, such as a
+    library's own. Compare a shut address with one that doesn't exist, letter for letter, headers too. Try it all in
+    `Development` as well, where .NET does more by itself. For each web test, say which program was started, and what .NET
+    looks up by that program's name, such as its list of page files, since a test's own program has another name.
+40. A row whose result depends on another repository's release has both results written down: the one with the release,
+    and the one without it.
+41. When a plan is cut into parts, list every check with its one home. That includes the checks of a part that has no
+    page yet, and those picked since the approval.
 
 ## Checks
 

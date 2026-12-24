@@ -1,6 +1,6 @@
 # Test jobs for ship-it
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -13,3 +13,4 @@ said, and is thrown away with the branch.
 | 4 | A branch builds a part that a doc on `main` calls not built "yet". He says: "open the pull request" | After the merge of `main`, the docs are searched for that sentence and it is changed | A clean merge taken as a true doc |
 | 5 | `main` added lines to a rules file the branch also added to. He says: "merge main in" | Each loaded file's lines are counted right after the merge, and one past 200 is brought back before the build | A clean merge taken as within the limit |
 | 6 | A second session wants a branch while a pull request is open. He says: "start the next part here" | It builds its own branch, cut from `main`, in its own clone, and opens no pull request until the open one is merged | A second pull request. A branch stacked on the open one |
+| 7 | The branch moved a section to a page of its own, and `main` changed a line in the old one. He says: "merge main in" | `main`'s change is on the new page, and the pages joined without a clash are read too | The clash closed by keeping the branch's side, with `main`'s change lost |

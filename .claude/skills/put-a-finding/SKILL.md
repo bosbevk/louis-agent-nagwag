@@ -46,7 +46,7 @@ The order matters. The research comes before anything is said, so the recommenda
    (`.claude/agents/investigator.md`) when none fits, without asking: one agent for each finding, or for findings
    that share one cause, all started side by side. Its brief holds the finding, the options you see with your
    pick, the files and plan it rests on, what you have already checked, and its own folder of the scratchpad, `<scratchpad>/agents/<agent-type>/`, as
-   [`/investigate-a-finding`](../investigate-a-finding/SKILL.md) says under *Run as a subagent*. Say in one line
+   [as-a-subagent.md](../investigate-a-finding/as-a-subagent.md) says. Say in one line
    that they are running. When each reports, check the claims its pick rests on, then go on from step 2 with its
    answer: its options, corrected where it found a claim false, and its pick. What the agent researches is
    what this step asked before it, and you check the same:

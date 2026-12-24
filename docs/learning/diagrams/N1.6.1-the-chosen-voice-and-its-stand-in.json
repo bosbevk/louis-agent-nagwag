@@ -1,0 +1,57 @@
+{
+  "kind": "cards",
+  "title": "N1.6.1 at a glance",
+  "caption": "A sentence becomes one finished sound, in the voice a person chose or in its stand-in's. No program uses it yet, and nobody has heard a voice through it.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "exchange",
+            "title": "StandInVoice",
+            "look": "highlight",
+            "text": "Asks the chosen voice once. When it can't speak, its stand-in says the whole sentence."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "sound",
+            "icon": "file",
+            "title": "One finished sound",
+            "text": "Whole, or not there at all. The pretend speaker plays it for as long as it lasts."
+          },
+          {
+            "id": "chosen",
+            "icon": "settings",
+            "title": "The chosen voices",
+            "text": "One for each language. A check names every wrong setting, and never what it held."
+          },
+          {
+            "id": "azure",
+            "icon": "shield",
+            "title": "Azure's voice",
+            "text": "Its key goes to one address, and stays out of the log, the answer and every error."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "later",
+            "icon": "clock",
+            "title": "Not built yet",
+            "text": "Piper's voice, which is the real stand-in, and the tool the agent calls to speak."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "sound" },
+      { "from": "top", "to": "chosen" },
+      { "from": "top", "to": "azure" }
+    ]
+  }
+}

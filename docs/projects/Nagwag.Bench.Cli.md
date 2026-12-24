@@ -453,6 +453,9 @@ profile the settings choose, and that the health is read from the address the fr
 `BenchHostTests`, in `Starting/`, damages a settings file in seven ways and holds that the error names the file and has
 no key in it, not even when all of the error is printed. It holds the same of a made-up key kept under four settings that
 aren't a key's, where the error names the setting. And it holds that a missing file is told before any setting is.
+`VoiceProfilesFileTests` holds that .NET's own reader refuses a settings file that lists one voice twice, in any mix of
+capitals, and names it. It is here for the voices in [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md), which this program
+doesn't use yet.
 
 `EyeHealthReaderTests` holds the opening line for each kind of answer: what is pretend, what isn't ok, what the Eye can't
 see, an answer that isn't a whole health, and one that carries free text with control characters. It also holds that a

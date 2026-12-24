@@ -23,6 +23,7 @@ public sealed class MessageUseTests
     [TestCase("Nagwag.Bench.Cli.dll")]
     [TestCase("Nagwag.Devices.Service.dll")]
     [TestCase("Nagwag.DocDiagrams.dll")]
+    [TestCase("Nagwag.Packs.Watch.dll")]
     public void AProjectWithMessages_IsHeld(string file) =>
         Assert.That(MessageEnums.UsesMessages(Path.Combine(AppContext.BaseDirectory, file)), Is.True);
 

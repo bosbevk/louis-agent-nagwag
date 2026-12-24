@@ -36,8 +36,40 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Notes from two threads go into one queue | Say what sets their order, and whether anything reads it | take the order they arrive in as given |
 | A question to a part leaves one case out | Write down what each asker does with that case | answer the listed cases only |
 | A time is compared with a limit around a call | Say on which side of the call it is taken, and which way it can be wrong | name the limit alone |
+| A design has a device say words aloud, and the call can fail | List each error the caller can get, and say for each whether the words may already have been heard | call every error "not said" |
+| A design leaves a program running all night over a link to a device whose address another can take | Say how many hours a day the link must be up, who opens it again, and what tells the reader which device answered | assume the link stays up, or that the address names the device |
+| A design has a call that turns a sentence into sound | Say what an empty sentence gives, and which declared failure carries it | list only the failures of the service behind it |
+| A design copies a device's pictures to a drive and keeps them for days | Say what bounds their size, count and time if the device lies, and whether they can push out what is already kept | trust the times and sizes the device gives |
+| A reply is capped at 64 KB and holds a list | Give the list a cap of its own | cap the reply alone |
+| A design keeps private pictures in memory only | Say whether swap or a crash copy can write that memory to the disk | write "memory only" as if it settled it |
+| A design reads a service's key and a speed from the settings | Say what a blank, a null and text read as for the speed, and list each library error that could quote the key, pasted into the speed or in a damaged file too | check the key in its own setting only |
+| A design keeps recordings for a number of hours that Louis sets | Say what a new number does to what is there, in what order files are deleted, what a power cut leaves after each step, and how the hours the device was off show | describe the first start and a full disk only |
+| A design's check that nothing private can reach the disk goes bad while work is waiting | Say what happens to the waiting work, as well as to new work | refuse new work and say nothing of the rest |
+| A design for a first small part carries every guard the whole will need | Say for each what goes wrong in this part without it, and write down which later part brings back the ones left out | build them all now, or drop one without a word |
+| A design adds steady work on large pictures to the program that also turns the motors | Name the motors' loop and its deadline, and say whether the new work takes its threads, its processor time or its pauses for cleaning memory | judge the new part on its own speed |
+| A design keeps files in a new folder on a device, and a sister plan names a folder there too | Say who makes the folder, with which owner and rights, and check the path against the sister plan | leave the folder to the program or to whoever sets it up |
+| A design caps a copy at a share of the Wi-Fi's speed, not measured yet | Name who measures it, who sets the cap, when it is measured again, and the number that counts until then | write the share as if the number were known |
+| A package keeps the accounts in a store, and the store's file is deleted | Say whether the package fails or makes an empty store without a word, read in its source or docs | assume that it fails |
+| A design keeps a private file in a new folder | Say who can already read the folder above it | look at the new folder's own rights alone |
+| A sign-in gets a time limit, and a package does the work | Follow the limit through the package and say whether it reaches the work it should stop | count the limit as kept because it is set |
+| A pick stores accounts in one database, and an approved plan already names another for later | Find that plan and say in the pick that this one is a stopgap, and until when | weigh the options as if nothing were chosen |
+| A design hands options to a package that a program's settings can fill too | Say for each option whether settings fill it, and whether a setting may switch it on | list only the options the code sets |
+| A package saves a password change, and the power goes right after "Done" | Name the package's setting that decides whether the save is still there, and the test that goes red when a new version changes its default | say that the package saves safely |
+| A program is given a name of its own in code | Say who else reads that name: its secrets, its keys, its settings files and the log's filter | say only what the name is for |
+| A design checks its settings as the program starts, and a key may be pasted into the wrong one | Say what the code behind the check does when a caller skipped it, and whether that error repeats the value | show only that the check itself keeps quiet |
+| A design sends a service's key in a header, from a setting | Name the check the key gets where it enters, and the test that tries it with a letter outside ASCII and with a line break | leave it to the call to fail on a bad key |
+| A design sends a service's key over HTTPS | Name each setting that decides who may receive the key: the address, redirects, the proxy, and the check of the certificate | name the address alone |
+| A design says "do it as this class does" of one that is there already | Name what that class relies on around it, and say whether the new place has it | copy the shape and leave its surroundings unsaid |
+| One part refuses some letters in a sentence so that the next part can put it in its markup | Say what the next part does when the check was skipped, and name the test that runs both over the same values | test each part on values of its own |
+| A design adds up four waits to give the longest call | Name the one path that runs through all four, or take the longest path there is | add up waits that never come in one call |
+| A design goes round a library's check, since its error might repeat a key | Read the error's text in the library's source first | go round it on a guess |
+| A design plays a sound, and works out its reply after that | List what can throw in working out the reply, and do that work before the sound is played | let an error after the act read as if nothing was said |
+| A tool takes at most 160 letters, each counted as a person counts it | Give the words a second limit on their raw size | hold the count of letters alone |
+| A guard was there for an error that turns out not to come | Weigh it again, and look for a real input it would refuse before it stays or goes | keep it on its old reason, or drop it with that reason |
 | A design saves a person's pictures in a folder | Say who can read the folder, and what a file moved into it brings along | take a private folder as making every file in it private |
 | A design goes back to the last version marked "kept" | Say how the very first version gets that mark | leave the first start with nothing to go back to |
 | A gate refuses every version that fails a check | Say how the version that mends the check gets through | build a gate that stops its own cure |
 | A card waits for a yes to turn the camera, and the camera is turned meanwhile | Say what makes the yes out of date, and who checks | run the turn on the old yes |
 | A design is judged with every part's state known | Take the first minute after a start as the worst case, and say what holds then | judge it only once everything has reported |
+| A design sends a service's key with .NET's own web client | Say what the connection adds by itself, tracing headers among them, and who in the program is handed the request | name only the settings the design sets |
+| A design stops reading an answer that is over its limit | Say what the answer counts as when it isn't the kind expected, such as a web page where a sound should be | call every long answer a sound that is too long |

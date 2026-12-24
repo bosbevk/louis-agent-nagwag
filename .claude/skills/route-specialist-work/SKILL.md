@@ -26,25 +26,39 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    time estimate when it starts.
 4. Give each agent the repository, revision, scope, governing decisions, relevant files, permitted actions,
    required skill and evidence to return. Provide only the context needed. Specialists report to this session.
+   Give every input file's full path and the time it was last changed, and say whether it is final or still being
+   written. Start the one who joins several owners' parts last. Copy a file from another session's scratchpad into this
+   one's first.
    Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:
    "always pass opus high"); the graphic-designer gets fable with high (Louis, 2026-12-23). The short description
    each agent is started with begins with its model and effort, as "Opus high: the judge's trial" or "Fable high: draw
    the parts", since Louis reads it in the list of running agents; the type's own name stays, because the guards know
    it. Every brief's first line names the model and the effort, and why; a reviewer's is
    "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
-   and the model hook refuses a reviewer started on any other pair. A
-   review brief carries the pull request's body and CI's result on its last push as text, since a reviewer's guard
+   and the model hook refuses a reviewer started on any other pair.
+   Before you start any formal reviewer, open [check-in.md](../review-the-code/check-in.md), and for a plan
+   [starting-the-plan-reviewer.md](../review-a-plan/starting-the-plan-reviewer.md) too, each time and not from memory:
+   they list what its brief holds, and a reviewer whose brief lacks it stops at once. A code or boundary review's brief
+   carries the pull request's body and CI's result on its last push as text, since a reviewer's guard
    refuses `gh`, and says whether a boundary review runs beside it. Ask
    every agent to end its report with *What I found lacking*: each skill, tool or agent file that fell short in
    the work, what it lacked and the change it proposes, or "nothing".
 5. Compare findings against sources and inspect outputs. Resolve overlaps before assigning a writer.
    Return a specific failed check to its owner. If the same issue recurs without new evidence, report the
    blocker instead of looping. Follow the existing finding procedure for unsettled design choices.
+   Save a report that another agent needs to a file. Whether you or a script saved it, read the file back before you
+   name it to anyone: its length and its last line must be the report's own.
+   A command an agent may not run, such as one that measures this PC, stands in its report with what it would settle, and
+   is settled before the next brief. That an agent was refused it is never a reason to run it: the session runs only what
+   is plainly its own work, and the rest goes to Louis.
 6. Give the builder of the craft the approved scope, specialist brief, expected failure and any existing
    reproduction. A software engineer writes and runs the failing test when the step requires one. Apply
    existing review, approval and shipping rules. Keep a single writer for each file.
-7. Hold a small correction until the agent hands back, and send it with the next brief, unless it stops the work
-   being done: a wrong path or a wrong premise is sent at once, a wording fix waits.
+7. Hold each small correction until the agent hands back, and send them all in one brief then, since a message in the
+   middle can cancel the calls the agent is running. Only what stops the work being done is sent at once: a wrong path,
+   a wrong premise, or an input called final that changed again, and that goes to everyone who builds on it. A wording
+   fix waits. When several review one version, wait for all of them before you send its owner on, since two versions that
+   cross cost a round.
 8. A brief for a records change, the decision records or their index, pastes the pull request body whole for its
    reviewer, never a summary of it, since the body is what the reviewer checks the change against.
 
@@ -80,9 +94,9 @@ The plan, code and boundary reviews keep their own reviewers: plan-reviewer, cod
 boundary-reviewer. For a task outside the table use its existing procedure and report any missing
 domain owner. Never ask a subagent to dispatch another.
 
-A brief that has an agent write outside the repository names its own folder, `<scratchpad>/agents/<agent-type>/`.
-The session keeps its own files in the scratchpad outside `agents/`, and never runs git, a script or a program
-inside `agents/`.
+A brief that has an agent write outside the repository names its own folder, `<scratchpad>/agents/<agent-type>/`, and
+the session makes that folder before it starts the agent. The session keeps its own files in the scratchpad outside
+`agents/`, and never runs git, a script or a program inside `agents/`.
 
 ## A new agent
 
