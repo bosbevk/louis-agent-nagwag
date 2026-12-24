@@ -33,15 +33,16 @@ public sealed class JudgedRunReport(TextWriter screen)
     {
         var mark = run.Marks[^1];
         var facts = MessageText.Format(mark.FactsMet ? JudgedUserText.EveryFactMet : JudgedUserText.AFactMissed);
+        var answer = VisibleText.Escape(mark.Answer);
         if (mark.Given.Met is not { } met)
         {
-            var none = new PlayNotMarkedHoles(mark.Play, KeptPlays.Wanted, facts, mark.Given.Criterion, mark.Answer);
+            var none = new PlayNotMarkedHoles(mark.Play, KeptPlays.Wanted, facts, mark.Given.Criterion, answer);
             screen.WriteLine(MessageText.Format(JudgedUserText.PlayNotMarked, none));
             return;
         }
 
         var marked = new PlayMarkedHoles(mark.Play, KeptPlays.Wanted, JudgeReport.InWords(met), facts,
-            mark.Given.Criterion, mark.Answer, mark.Given.Reason);
+            mark.Given.Criterion, answer, VisibleText.Escape(mark.Given.Reason ?? ""));
         screen.WriteLine(MessageText.Format(JudgedUserText.PlayMarked, marked));
     }
 

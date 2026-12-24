@@ -52,13 +52,14 @@ public sealed class EvalReport(TextWriter screen)
         screen.WriteLine(MessageText.Format(ChecksUserText.PlayMissed, missed));
         foreach (var mark in play.Missed)
         {
-            var fact = new FactMissedHoles(mark.Text, mark.Reason);
+            // What was seen can hold words of the model's own, as what it said does.
+            var fact = new FactMissedHoles(mark.Text, VisibleText.Escape(mark.Reason));
             screen.WriteLine(MessageText.Format(ChecksUserText.FactMissed, fact));
         }
 
         foreach (var turn in play.Turns)
         {
-            var said = new SaidHoles(turn.Says, string.Join(" ... ", turn.Played.Said));
+            var said = new SaidHoles(turn.Says, VisibleText.Escape(string.Join(" ... ", turn.Played.Said)));
             screen.WriteLine(MessageText.Format(ChecksUserText.Said, said));
         }
     }

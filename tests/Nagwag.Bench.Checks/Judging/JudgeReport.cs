@@ -37,7 +37,7 @@ public sealed class JudgeReport(TextWriter screen)
         screen.WriteLine(Describe(run, mark));
         if (mark.Given.Met is null) return;
 
-        var says = new JudgeSaysHoles(mark.Given.Reason);
+        var says = new JudgeSaysHoles(VisibleText.Escape(mark.Given.Reason ?? ""));
         screen.WriteLine(MessageText.Format(JudgeUserText.JudgeSays, says));
         if (!mark.IsWrong()) return;
 
