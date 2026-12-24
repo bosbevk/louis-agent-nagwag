@@ -39,6 +39,8 @@ Then hold the cases to the rules below, group by group.
    To prove that something is nowhere, such as an open picture in any file, log or reply, put a marker in the input and
    search for every form it can take: as it is, as base64, as hex. Show that the same search finds the marker once,
    where it should be. A step that loses the marker, such as a picture made smaller, needs a check of its own.
+   A test that searches for something that must be absent first asserts that what it searches exists, and that the case
+   ended the way its name says.
 9. When a test tells a right value from a wrong one, check that the two differ in its own numbers, at the moment they
    are read. A rule that picks between two readings is tried with the wrong one first, and then second.
 10. A part that is stuck fails under any limit. To hold a limit, use a part just inside it and one just past it, and
@@ -82,6 +84,7 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     since a command line and a JSON file don't hand over the same text. When a run proves a setting, show that the
     program under test and the one that ships have the same one. A check of a library's setting makes the library use it
     first, such as one read, since a library may take the setting up only then.
+    When a helper makes a safe default, test it through the constructor a program uses, not through the helper alone.
 22. When a script reads a sensor the driver also reads, give it every bad reading the driver's own reader refuses.
 23. When the twin and the driver share a conversion, write the expected raw value out in the test.
 24. A test that moves a fake clock waits until the code's whole round has ended, not only until it has read. Before a

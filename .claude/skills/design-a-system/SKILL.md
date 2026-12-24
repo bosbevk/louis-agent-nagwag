@@ -53,7 +53,8 @@ Map an agreed goal to the parts responsible for delivering it.
    path against the sister plans.
    For anything private, held in memory only too, say whether the system can write that memory to a disk, by swap or a
    crash copy. For a secret, list each library error that could quote it, also when it is pasted into the wrong setting
-   or its file is damaged.
+   or its file is damaged. When the secret goes into a header, an address or a process argument, name the check it gets
+   where it enters, and the test that tries it with a letter outside ASCII and with a line break.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
    side of the call it is taken, and which way it can be wrong.

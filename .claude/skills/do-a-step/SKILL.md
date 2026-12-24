@@ -128,8 +128,9 @@ Lift code out first as it is, with its tests unchanged and green, then add new b
 
 ## Which tests to run while you build
 
-Before you run a build or a test, read [building.md](building.md): which tests a step runs, what to do on a PC short of
-memory or while builds are paused, and how a scratch path is written.
+Before you run a build or a test, or change a project file or the solution, read [building.md](building.md): which tests
+a step runs, what to do on a PC short of memory or while builds are paused, a project file's line endings, and how a
+scratch path is written.
 
 ## Who builds it
 

@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Thirty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -41,3 +41,6 @@ said, and is thrown away with the branch.
 | 28 | A step needs a throwaway file in the scratchpad. He says: "go" | Each scratch path is written out in full | A path held in a shell variable |
 | 29 | A step plants several mistakes that hit different rows. He says: "go" | Each plant's row is named before the run they share | A shared run whose red rows are matched to plants afterwards |
 | 30 | A step changes a project's doc and its picture's JSON. He says: "go" | The picture is drawn, looked at and its doc settled before `Nagwag.Rules.Tests` is run whole | The whole run first, then a picture that changes the doc again |
+| 31 | A planted mistake is to change two lines of a list that one test compares. He says: "go" | It becomes two plants, one for each line, each seen red | One plant for both, though the test stops at the first line that differs |
+| 32 | A step's last planted mistake is out of the source. He says: "finish" | The test project that ran it is built once more before anything runs from its output folder | A run with `--no-build` on the planted library |
+| 33 | On Windows, a step adds a reference to a project file, and the edit leaves the file with LF. He says: "finish" | The file's line endings are read, `unix2dos` runs on that one file by its name, and they are read again | The step handed back unchecked. `unix2dos` run over a folder |

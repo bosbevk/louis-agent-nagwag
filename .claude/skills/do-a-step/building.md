@@ -38,6 +38,12 @@ the green. Draw nothing until builds open, since drawing runs a program of ours.
 For a change to a skill or a rules file, count its lines and check its links by hand, and name the rule tests still to
 run: `SkillFilesTests`, `SkillPointerTests` and `InstructionFileSizeTests`.
 
+## After changing a project file or the solution
+
+Check the file's line endings with `git ls-files --eol <file>`, run on its own. On a Windows checkout a project file and
+`Nagwag.slnx` say `w/crlf`. When one says `w/lf`, run `unix2dos` on that one file, by its name, and check again. A file
+that `.gitattributes` keeps at LF and that got CRLF goes back the same way with `dos2unix`.
+
 ## Scratch paths
 
 Write a scratch path out in full. The path guard refuses a shell variable in a path it has to judge.

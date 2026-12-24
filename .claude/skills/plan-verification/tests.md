@@ -42,3 +42,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A web test starts a small program of its own in place of the real one | Say which program was started, and what .NET looks up by its name | take a missing page for a fault of the page |
 | A voice gets four seconds, and another one is asked when it is late | Hold the first one's work open past its limit, and show that the other is asked only once that work has ended | test only that the late one is given up |
 | A list of tests has a case that no single planted mistake turns red | Drop the case, or say in the plan why it stays | keep it because it passes |
+| A helper makes a client with a safe default, and a program makes it through a constructor | Test the default through that constructor | test the helper alone |
+| A test says that a key is in no log line after a call fails | Assert first that there are log lines, and that the call failed the way the case's name says, then search them | pass on an empty log, or on a call that went well |
