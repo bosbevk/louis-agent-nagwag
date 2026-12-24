@@ -255,7 +255,7 @@ public sealed class RadarReaderLoopTests
         private static readonly PresenceLimits Limits = new(TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(10),
             TimeSpan.FromSeconds(30), 3, TimeSpan.FromHours(24), TimeSpan.FromSeconds(2), 5, 3,
             TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5), FirstDelay, LongestDelay, TimeSpan.FromSeconds(2),
-            SilenceBound);
+            SilenceBound, TimeSpan.FromSeconds(2));
 
         private Task _running = Task.CompletedTask;
         private int _waitsPassed;

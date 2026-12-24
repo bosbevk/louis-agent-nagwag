@@ -74,7 +74,7 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
         if (TakeOnset(now) is { } onset) return Task.FromException<PresenceReading>(onset);
 
         // Both halves answer, a faulted one too: the service leaves out whichever its health says not to trust.
-        var reading = new PresenceReading(_radar.Reading(now), _heat.Reading);
+        var reading = new PresenceReading(_radar.Reading(now), _heat.Reading(now));
         return Task.FromResult(reading);
     }
 

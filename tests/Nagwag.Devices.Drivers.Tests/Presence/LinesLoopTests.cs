@@ -23,7 +23,8 @@ public sealed class LinesLoopTests
 
     private static readonly PresenceLimits Limits = new(Period, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), 3,
         TimeSpan.FromHours(24), TimeSpan.FromSeconds(2), 5, 3, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5),
-        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(6));
+        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(6),
+        TimeSpan.FromSeconds(2));
 
     private CancellationTokenSource _stopping = null!;
     private BenchClock _clock = null!;

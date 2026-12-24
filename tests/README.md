@@ -171,6 +171,10 @@ leaves the heat sensor's half; a sensor marked down during the read is named bot
 another order still holds each half to its own sensor, by name; and a down
 sensor whose reason changes, or presence sampling failing, changes no trust.
 
+`ShortHighSampleTests`, beside it, runs the controller's sampler over the real presence driver, on pretend lines. A heat
+sensor's line that is high for only 150 ms, between two samples, is still said as someone sensed, at the default period
+and at 950 ms, and one that fails before the next sample leaves nobody sensed.
+
 Beside them, `PresenceWaitsTests` holds that the service, by default, waits at least as long for a presence read and for
 a health check as the presence contract lets a sensor take. It takes both waits from `Nagwag.Devices.Contract.Testing`,
 so the service can never wait less than the contract allows.
@@ -327,16 +331,17 @@ taken under.
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass, that
 each of the five waits outside the clock's range is refused naming it and the range, that a negative wait is refused as
 written and waits at the clock's ends pass, that each of the two plain numbers at zero is refused, that a sample period
-of half the window or more is refused beside one just under half that passes, that an observe time as long as the clear
-period is refused, that a sweep step wider than the range is refused beside one as wide that passes, held to the pan's
-range alone, so a tilt range narrower than the step passes, that an interaction distance past the radar's reach is
-refused beside one at it that passes, and that `"30"` is read as thirty days. `PresenceEdgesTests`, in
-`Control/Presence/`, holds the four changes: each said once in a state and again in a new one, the zone at three metres,
-warmth alone never in the zone, and gone and left only once the window has passed, counted from the last sighting or the
-state's start. It holds a half left out as no evidence too: with no half that counts nothing is said, and such a stretch
-starts the window again, while the heat sensor alone, the radar left out, says someone, never in the zone, and its quiet
-never says gone or left. A reading of nobody after a gap longer than two sample periods, as a read that hung gives, is
-no evidence either, so its readings come at the sampler's half-second pace, while a sighting after a gap still counts.
+of half the window or more, or of half the motion sensor's hold or more, is refused beside one just under half that
+passes, that an observe time as long as the clear period is refused, that a sweep step wider than the range is refused
+beside one as wide that passes, held to the pan's range alone, so a tilt range narrower than the step passes, that an
+interaction distance past the radar's reach is refused beside one at it that passes, and that `"30"` is read as
+thirty days. `PresenceEdgesTests`, in `Control/Presence/`, holds the four changes: each said once in a state and again
+in a new one, the zone at three metres, warmth alone never in the zone, and gone and left only once the window has
+passed, counted from the last sighting or the state's start. It holds a half left out as no evidence too:
+with no half that counts nothing is said, and such a stretch starts the window again, while the heat sensor alone, the
+radar left out, says someone, never in the zone, and its quiet never says gone or left. A reading of nobody after a gap
+longer than two sample periods, as a read that hung gives, is no evidence either, so its readings come at the sampler's
+half-second pace, while a sighting after a gap still counts.
 `PresenceSamplerTests` holds the same through the whole controller, with the radar marked down while the pretend radar
 still reads someone: its word wakes nothing, a warm body felt wakes the camera and keeps Detection and Interaction, the
 heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction, a radar back ok counts again,
@@ -461,9 +466,10 @@ is refused naming the pan's range, with neither axis moving. A key under `Camera
 a key can set. The device's id is read as an option too: the default starts the service, and an id that isn't a plain
 name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the camera watches: a
 camera with none stops the start naming the setting, and one that isn't a plain name, such as `front yard`, stops it
-naming the area. A camera given no event flow is refused, and an interaction distance past the radar's reach stops the
-start, naming both. Every test's camera watches `front-yard`, which `CompleteCamera` puts first among the program's
-arguments, so a test that sets its own area wins, and `CompleteCamera` gives it the pretend event flow. In `Settings/`,
+naming the area. A camera given no event flow is refused, an interaction distance past the radar's reach stops the
+start, naming both, and so does a sample period too slow for the motion sensor's hold. Every test's camera watches
+`front-yard`, which `CompleteCamera` puts first among the program's arguments, so a test that sets its own area wins,
+and `CompleteCamera` gives it the pretend event flow. In `Settings/`,
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
 axis, even when another part that turns is registered after it with a wider reach: each
 axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's
@@ -719,6 +725,8 @@ go at once.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.
+A movement the heat sensor's line shows for only a moment is still said for 2 seconds, and only the answer is held so,
+never what the line's health is judged by.
 Under them they hold what the driver is made of: when a heat sensor's line that sticks high is a fault, when the radar's
 frames say it isn't well, how a lost link is opened again, and which broken frames are refused. The board's real pins are
 tested in `Gpio/`, on the GPIO library's own controller over `FakeGpioDriver`, a fake of the pins, so nothing there needs a

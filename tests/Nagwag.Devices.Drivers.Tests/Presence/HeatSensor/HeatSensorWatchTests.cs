@@ -298,19 +298,22 @@ public sealed class HeatSensorWatchTests
         Assert.That(line.ReportAt(S(20) + StaleAge * 10), Is.EqualTo(Lockout));
     }
 
-    /// <summary>The reading is the last level read, kept through a failed read, and nobody before any read.</summary>
+    /// <summary>
+    /// The reading is nobody before any read, then someone while the line was last read high, kept through a failed
+    /// read however long ago that high was, and nobody once it reads low.
+    /// </summary>
     [Test]
-    public void TheReading_IsTheLastLevelRead()
+    public void TheReading_FollowsTheLastLevelRead()
     {
         var line = new Line(Limits());
-        var levels = new List<bool> { line.Watch.Reading.Detected };
+        var levels = new List<bool> { line.SeesSomeone };
 
         line.High(S(0));
-        levels.Add(line.Watch.Reading.Detected);
-        line.Unreadable(S(1));
-        levels.Add(line.Watch.Reading.Detected);
-        line.Low(S(2));
-        levels.Add(line.Watch.Reading.Detected);
+        levels.Add(line.SeesSomeone);
+        line.Unreadable(S(5));
+        levels.Add(line.SeesSomeone);
+        line.Low(S(6));
+        levels.Add(line.SeesSomeone);
 
         Assert.That(levels, Is.EqualTo(new[] { false, true, true, false }));
     }
@@ -405,7 +408,7 @@ public sealed class HeatSensorWatchTests
     private static PresenceLimits Limits(TimeSpan? stuckHighBound = null, TimeSpan? clearingHold = null,
         int faultsToLatch = 3, TimeSpan? faultWindow = null) =>
         new(TimeSpan.FromMilliseconds(500), stuckHighBound ?? S(10), clearingHold ?? S(30), faultsToLatch,
-            faultWindow ?? Window, S(2), 5, 3, S(8), S(5), S(0.5), S(10), StaleAge, S(6));
+            faultWindow ?? Window, S(2), 5, 3, S(8), S(5), S(0.5), S(10), StaleAge, S(6), S(2));
 
     /// <summary>The heat sensor unavailable for that reason.</summary>
     private static PartHealth Unavailable(PartReason reason) =>
@@ -423,6 +426,7 @@ public sealed class HeatSensorWatchTests
         private readonly FakeTimeProvider _time = new();
         private readonly long _start;
         private readonly PresenceLimits _limits;
+        private readonly HeatSensorWatch _watch;
         private readonly List<PresenceCause> _noted = [];
 
         /// <summary>A line watched under these limits, its clock at the start.</summary>
@@ -430,11 +434,11 @@ public sealed class HeatSensorWatchTests
         {
             _start = _time.GetTimestamp();
             _limits = limits;
-            Watch = new HeatSensorWatch(limits, _time);
+            _watch = new HeatSensorWatch(limits, _time);
         }
 
-        /// <summary>The watch under test.</summary>
-        public HeatSensorWatch Watch { get; }
+        /// <summary>Whether the watch says someone is there now.</summary>
+        public bool SeesSomeone => _watch.Reading(_time.GetTimestamp()).Detected;
 
         /// <summary>Every change the watch gave so far.</summary>
         public IReadOnlyList<PresenceCause> Noted => _noted;
@@ -449,11 +453,11 @@ public sealed class HeatSensorWatchTests
         public void Unreadable(TimeSpan at)
         {
             MoveTo(at);
-            _noted.AddRange(Watch.ObserveUnreadable());
+            _noted.AddRange(_watch.ObserveUnreadable());
         }
 
         /// <summary>The health a check answers now.</summary>
-        public PartHealth Report() => Watch.Report(_time.GetTimestamp());
+        public PartHealth Report() => _watch.Report(_time.GetTimestamp());
 
         /// <summary>The health a check answers at that time, with no read since the last.</summary>
         public PartHealth ReportAt(TimeSpan at)
@@ -482,7 +486,7 @@ public sealed class HeatSensorWatchTests
         private void Read(bool high, TimeSpan at)
         {
             MoveTo(at);
-            _noted.AddRange(Watch.Observe(high, _time.GetTimestamp()));
+            _noted.AddRange(_watch.Observe(high, _time.GetTimestamp()));
         }
 
         /// <summary>Moves the clock to that time from the start.</summary>

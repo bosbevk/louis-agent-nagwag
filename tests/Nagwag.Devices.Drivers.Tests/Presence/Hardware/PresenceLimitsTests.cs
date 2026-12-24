@@ -52,6 +52,19 @@ public sealed class PresenceLimitsTests
         });
 
     /// <summary>
+    /// A sighting held no longer than one read of the lines would end by the next one, so such a hold is refused, while
+    /// one just over it is kept.
+    /// </summary>
+    [Test]
+    public void ASightingHoldOfOnePeriodOrLess_IsRefused() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => Limits(sightingHold: Period),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("sightingHold"));
+            Assert.That(Limits(sightingHold: Period + Tick).SightingHold, Is.EqualTo(Period + Tick));
+        });
+
+    /// <summary>
     /// A silent link is dropped only after its silence has made the radar unheard, so a silence bound no longer than
     /// the stale age is refused, while one just over it is kept.
     /// </summary>
@@ -137,7 +150,8 @@ public sealed class PresenceLimitsTests
                 provisional.ReopenFirstDelay > TimeSpan.Zero,
                 provisional.ReopenMaxDelay >= provisional.ReopenFirstDelay,
                 provisional.HeatLineStaleAge > provisional.LinesPeriod * 2,
-                provisional.LinkSilenceBound > provisional.StaleAge
+                provisional.LinkSilenceBound > provisional.StaleAge,
+                provisional.SightingHold > provisional.LinesPeriod
             },
             Is.All.True);
     }
@@ -147,11 +161,12 @@ public sealed class PresenceLimitsTests
         TimeSpan? clearingHold = null, int faultsToLatch = 3, TimeSpan? faultWindow = null, TimeSpan? staleAge = null,
         int refusedRunToFault = 5, int goodFramesToRecover = 3, TimeSpan? crossCheckBound = null,
         TimeSpan? noOneDuration = null, TimeSpan? reopenFirstDelay = null, TimeSpan? reopenMaxDelay = null,
-        TimeSpan? heatLineStaleAge = null, TimeSpan? linkSilenceBound = null) =>
+        TimeSpan? heatLineStaleAge = null, TimeSpan? linkSilenceBound = null, TimeSpan? sightingHold = null) =>
         new(linesPeriod ?? Period, stuckHighBound ?? TimeSpan.FromSeconds(10),
             clearingHold ?? TimeSpan.FromSeconds(30), faultsToLatch, faultWindow ?? TimeSpan.FromHours(24),
             staleAge ?? TimeSpan.FromSeconds(2), refusedRunToFault, goodFramesToRecover,
             crossCheckBound ?? TimeSpan.FromSeconds(8), noOneDuration ?? TimeSpan.Zero,
             reopenFirstDelay ?? Period, reopenMaxDelay ?? TimeSpan.FromSeconds(10),
-            heatLineStaleAge ?? TimeSpan.FromSeconds(2), linkSilenceBound ?? TimeSpan.FromSeconds(6));
+            heatLineStaleAge ?? TimeSpan.FromSeconds(2), linkSilenceBound ?? TimeSpan.FromSeconds(6),
+            sightingHold ?? TimeSpan.FromSeconds(2));
 }

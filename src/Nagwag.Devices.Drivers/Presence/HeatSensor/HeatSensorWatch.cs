@@ -7,34 +7,38 @@ using Nagwag.Devices.Drivers.Presence.Notes;
 namespace Nagwag.Devices.Drivers.Presence.HeatSensor;
 
 /// <summary>
-/// Watches the heat sensor's line read by read: a line stuck high past its bound is a fault, which clears once a
-/// check has shown it and the line has read low for the clearing hold, enough faults inside the window lock the
-/// sensor out until the service restarts, and a line not read for its stale age gives no response.
+/// Watches the heat sensor's line read by read, and holds a sighting for a while after the line falls, in the reading
+/// alone. A line stuck high past its bound is a fault, which clears once a check has shown it and the line has read low
+/// for the clearing hold, enough faults inside the window lock the sensor out until the service restarts, and a line
+/// not read for its stale age gives no response.
 /// </summary>
 internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
 {
     private readonly Lock _gate = new();
     private readonly FaultWindow _faults = new(limits.FaultWindow, limits.FaultsToLatch, time);
-    private HeatReading _reading = new(false);
+
+    // The line's own last level, never the held sighting: every fault, its clearing and the lockout are judged by it.
+    private bool _high;
     private bool _readable;
 
     // Whether the last read failed, so the next failure belongs to the same spell; the start is not one.
     private bool _failing;
     private long _lastReadAt;
+    private long? _lastHigh;
     private long _lastLow;
     private long _lowSince;
     private bool _faulted;
     private bool _shown;
     private bool _latched;
 
-    /// <summary>The last level the line was read at; nobody before its first read.</summary>
-    public HeatReading Reading
+    /// <summary>
+    /// Whether the heat sensor says someone is there at that time: the line was last read high, or was read high within
+    /// the sighting hold. It says nobody before the first read, and nothing of whether the sensor is healthy.
+    /// </summary>
+    public HeatReading Reading(long now)
     {
-        get
-        {
-            lock (_gate)
-                return _reading;
-        }
+        lock (_gate)
+            return new HeatReading(_high || IsHeld(now));
     }
 
     /// <summary>Takes one read of the line, and gives back what changed, for the driver to note after.</summary>
@@ -45,11 +49,12 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
             // A read right after a good one carries on what the watch knew of the line; the first read, or one after
             // a read that failed, starts it again, since the line may have done anything in the gap.
             var afterAGap = !_readable;
-            var wasLow = _readable && !_reading.Detected;
+            var wasLow = _readable && !_high;
             _readable = true;
             _failing = false;
             _lastReadAt = at;
-            _reading = new HeatReading(high);
+            _high = high;
+            if (high) _lastHigh = at;
 
             if (_latched) return [];
             return high ? TakeHigh(at, afterAGap) : TakeLow(at, wasLow);
@@ -90,6 +95,10 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
             return health;
         }
     }
+
+    /// <summary>Whether the last high read is younger than the sighting hold at that time.</summary>
+    private bool IsHeld(long now) =>
+        _lastHigh is { } seen && time.GetElapsedTime(seen, now) < limits.SightingHold;
 
     /// <summary>The health at that time.</summary>
     private PartHealth Current(long now)

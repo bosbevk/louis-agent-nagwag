@@ -367,7 +367,8 @@ public sealed class PresenceSensorDriverTests
     {
         private static readonly PresenceLimits Limits = new(LinesPeriod, StuckHighBound, TimeSpan.FromSeconds(30), 3,
             TimeSpan.FromHours(24), StaleAge, 5, 3, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5),
-            TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), HeatLineStaleAge, TimeSpan.FromSeconds(6));
+            TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), HeatLineStaleAge, TimeSpan.FromSeconds(6),
+            TimeSpan.FromSeconds(2));
 
         private readonly IRadarSerialPort _port;
 
