@@ -127,7 +127,7 @@ public sealed class BenchGateTests
         Assert.That(_rigsBuilt, Is.EqualTo(2));
     }
 
-    /// <summary>The gate the runner builds knows no board, so even the right word and a mark leave it shut.</summary>
+    /// <summary>The gate the runner builds asks the board it runs on, and a made-up mark names no board.</summary>
     [Test]
     public void TheRunnersGate_IsShut_ForTheRightWordAndAMadeUpMark()
     {

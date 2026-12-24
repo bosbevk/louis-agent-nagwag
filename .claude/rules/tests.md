@@ -184,7 +184,8 @@ No test can hold every rule. The rules left to judgement, which every review che
   own part.
 - **What the bench cases share is walled in.** `RunnerReachTests` keeps the drivers' integration tests' `Bench/` from
   naming a driver, the service, a hardware library, a process, a native call or reflection, and that project from
-  any `global using`.
+  any `global using`. It has one door: a file straight in `Bench/BoardMark/` may name the board's reader, by its three
+  `using` lines. The same test holds that the runner's gate asks `MarkedBoard`.
 - **The bench's command line reaches the device service only through the contract.** Of our projects it references
   that one alone, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
   inside its project, and only `Nagwag.Bench.Cli` names a user secrets store (`BuildFileAllowListTests`).

@@ -1,3 +1,5 @@
+using Nagwag.Devices.Drivers.IntegrationTests.Bench.BoardMark;
+
 namespace Nagwag.Devices.Drivers.IntegrationTests.Bench;
 
 /// <summary>
@@ -26,8 +28,8 @@ public sealed class BenchGate
     private readonly Func<string, string?> _readVariable;
     private readonly Func<string?, bool> _namesThisBoard;
 
-    /// <summary>A gate that asks the board in its own way. It knows no board, so it never opens.</summary>
-    public BenchGate(Func<string, string?> readVariable) : this(readVariable, _ => false)
+    /// <summary>A gate that asks the very board it runs on whether the mark names it.</summary>
+    public BenchGate(Func<string, string?> readVariable) : this(readVariable, new MarkedBoard().IsNamedBy)
     {
     }
 

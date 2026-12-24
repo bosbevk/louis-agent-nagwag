@@ -1,9 +1,9 @@
 # Run the bench runner on the Pi
 
-> **How-to.** How to run the drivers' tests on the Eye's real parts, for someone alone beside the Pi. **Today every case
-> is Ignored**, because the gate has no way yet to know which board it runs on. **Elsewhere:** what the tests are is in
-> [the tests' page](../../../tests/README.md), and the sitting's ten starts are in
-> [the plan's page for them][starts].
+> **How-to.** How to run the drivers' tests on the Eye's real parts, for someone alone beside the Pi. **The gate opens
+> only when `NAGWAG_BENCH_RUN` is exactly `eye` and the mark names this board.** It hasn't been tried on a Pi yet.
+> **Elsewhere:** what the tests are is in [the tests' page](../../../tests/README.md), and the sitting's ten starts are
+> in [the plan's page for them][starts].
 
 ![Run the bench runner at a glance: what must be ready, one start, its end and teardown, and what you keep](diagrams/run-the-bench-runner-overview.svg)
 

@@ -46,8 +46,10 @@ that brings a test for one takes it off the list in the same commit.
   list of parts that need one proof, and that the gate opens by its table alone.
 - What `RunnerReachTests` can't see in the bench runner's `Bench/`: a type reached through `var`, or by its simple name
   from a namespace around `Bench/`, as `BenchRun` can be; a pin or port opened as a plain file; a name in code from a
-  root outside the six it reads (`System`, `Microsoft`, `Nagwag`, `LouisAgent`, `ModelContextProtocol`, `NUnit`); and a
-  type loaded by its name in a string, such as `Type.GetType` or `Activator`.
+  root outside the six it reads (`System`, `Microsoft`, `Nagwag`, `LouisAgent`, `ModelContextProtocol`, `NUnit`); a
+  type loaded by its name in a string, such as `Type.GetType` or `Activator`; another type named `MarkedBoard` in a
+  nearer namespace, which the gate would ask instead; and, since the door opens whole namespaces, anything else in
+  them, such as `SpiChipSelects`, reached from `BoardMark/`.
 - A repeat `BenchRepeatTests` can't see: an attribute of our own that repeats a test (`IRepeatTest`), or `[Retry]` or
   `[Repeat]` under a `using` alias.
 - A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still

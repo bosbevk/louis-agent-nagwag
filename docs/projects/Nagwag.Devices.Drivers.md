@@ -1684,8 +1684,9 @@ mark, a number that isn't there or is empty, and a read that fails are all a no,
 private**, so no message, log or exception here holds it, and the record's own text leaves it out.
 
 The heartbeat's line asks `LeavesFree` before every tap. The answer is as old as the reading it was given when it was made,
-so SPI that is turned on later goes unseen. And a refusal stops only our own taps, never SPI's. Nothing uses `BenchBoard`
-yet, and nothing in the program reads either of them from the board.
+so SPI that is turned on later goes unseen. And a refusal stops only our own taps, never SPI's. Only the bench runner's
+gate uses `BenchBoard`, and it reads the board afresh each time it asks. Nothing in `src/` reads either of them from the
+board yet.
 
 ## Structure
 
@@ -2426,9 +2427,9 @@ it. That program is the bench runner, and
 The presence driver also has tests for the real PIR and radar, in the integration tests' `Presence/Bench/` folder. They
 run the contract the pretend sensors keep on the board's own pins and serial port. The camera's driver has them for the
 real camera in `Camera/Bench/`, where they run the contract the pretend camera keeps on the board's own still utility.
-None of them has ever run on the Pi: the gate that lets them through, `BenchGate`, has no way yet to know which board it
-runs on, so it says no to every one and they are Ignored. The tests' page says what the gate asks, which scene each of
-the sensors' tests needs, and which of the camera's contracts can't run on the bench.
+None of them has ever run on the Pi. The gate in front of them, `BenchGate`, lets them through only on a bench run, on
+the board the mark names, and everywhere else they are Ignored. The tests' page says what the gate asks, which scene
+each of the sensors' tests needs, and which of the camera's contracts can't run on the bench.
 
 ## Limits and plans
 
@@ -2459,8 +2460,8 @@ letting go. No edge comes after it, so the switch opens in its own time, and our
 driver looks at the power once a pass, so a loss that begins and ends between two looks goes unseen, and a motor keeps
 its pulse through it.
 
-**Nothing in the program asks yet which pins SPI holds, or whether this is the bench's board**, and `ProcDeviceTree` has
-never run on a Pi.
+**Nothing in `src/` asks yet which pins SPI holds, or whether this is the bench's board.** Only the bench runner's gate
+asks the second, and `ProcDeviceTree` has never run on a Pi.
 Where the bus sits in the list and how its pins are written come from the kernel's own source. That this Pi gives its serial
 number at the top of the list is assumed.
 

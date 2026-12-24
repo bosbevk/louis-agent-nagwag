@@ -20,6 +20,10 @@ public sealed class RunnerReachTests
     private const string Runner = "Nagwag.Devices.Drivers.IntegrationTests";
     private const string RunnerFolder = $"tests/{Runner}/";
     private const string SharedFolder = $"{RunnerFolder}Bench/";
+    private const string GateFile = $"{SharedFolder}BenchGate.cs";
+
+    /// <summary>The wall's one door: the folder whose own files may open the board's reader.</summary>
+    private const string DoorFolder = $"{SharedFolder}BoardMark/";
 
     private const string Diagnostics = "System.Diagnostics";
 
@@ -31,6 +35,16 @@ public sealed class RunnerReachTests
     private const string Alias = "a using alias hides the name it stands for; write it from its root";
     private const string Relative = "is a relative name; write it from its root";
     private const string Global = "a global using reaches every file here; write it in the file that uses it";
+
+    /// <summary>The one way the runner may make its gate: over its environment and the marked board.</summary>
+    private const string RunnersGate =
+        "public BenchGate(Func<string, string?> readVariable) : this(readVariable, new MarkedBoard().IsNamedBy) { }";
+
+    /// <summary>The one way the run may make its gate: that same way, over the real environment.</summary>
+    private const string RunsGate =
+        "public static BenchGate ForTheRun { get; } = new(Environment.GetEnvironmentVariable);";
+
+    private const string StaticConstructor = "has a static constructor, which could give the run another gate";
 
     /// <summary>What a name may start with, a whole part at a time.</summary>
     private static readonly string[] Allowed =
@@ -48,6 +62,19 @@ public sealed class RunnerReachTests
         "System.Runtime.Loader"
     ];
 
+    /// <summary>
+    /// What a file straight in the door's folder may open as well, by whole name and in a plain using alone. It tells
+    /// which board this is, and drives nothing.
+    /// </summary>
+    private static readonly string[] Door =
+    [
+        "Nagwag.Devices.Drivers.Board", "Nagwag.Devices.Drivers.Board.Hardware",
+        "Nagwag.Devices.Drivers.Board.Hardware.Proc"
+    ];
+
+    /// <summary>The door's names as the usings they come in, one to a line.</summary>
+    private static readonly string DoorLines = string.Join('\n', Door.Select(name => $"using {name};"));
+
     /// <summary>The first part of a name written out in full.</summary>
     private static readonly string[] Roots =
         ["System", "Microsoft", "Nagwag", "LouisAgent", "ModelContextProtocol", "NUnit"];
@@ -63,6 +90,8 @@ public sealed class RunnerReachTests
             "namespace Nagwag.Devices.Drivers.Presence;\npublic class PresenceSensorDriver { }");
         Plant("src/Nagwag.Devices.Service/Gate/ToolGate.cs",
             "namespace Nagwag.Devices.Service.Gate;\npublic class ToolGate { }");
+        Plant("src/Nagwag.Devices.Drivers/Board/BenchBoard.cs",
+            "namespace Nagwag.Devices.Drivers.Board;\npublic class BenchBoard { }");
         PlantInRunner("Presence/Bench/PresenceRig.cs", "using Nagwag.Devices.Drivers.Presence;");
     }
 
@@ -98,6 +127,28 @@ public sealed class RunnerReachTests
             Is.SupersetOf(new[] { "Nagwag.Devices.Service.Gate", "Nagwag.Devices.Drivers.Presence" }));
 
     /// <summary>
+    /// A real file straight in the door's folder opens each of its names, so a renamed folder, or a name nobody needs,
+    /// shows here.
+    /// </summary>
+    [Test]
+    public void TheDoor_IsUsed()
+    {
+        var opened =
+            from file in CSharpFiles.All
+            from directive in file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+            where IsThroughTheDoor(file, directive)
+            select directive.Name?.ToString();
+
+        Assert.That(opened.Distinct(), Is.EquivalentTo(Door));
+    }
+
+    /// <summary>
+    /// The runner's own gate asks the marked board and gives no answer of its own, and the run's gate is made that way.
+    /// </summary>
+    [Test]
+    public void TheRunnersGate_AsksTheMarkedBoard() => Assert.That(FindGateDefects(CSharpFiles.All), Is.Empty);
+
+    /// <summary>
     /// A using of anything off the list is named, in Bench/ and in a folder below it. A name that only starts the same
     /// as one on the list is off it.
     /// </summary>
@@ -117,24 +168,107 @@ public sealed class RunnerReachTests
         Assert.That(FindNamesPastTheWall(), Is.EqualTo(new[] { $"{RunnerFolder}{file}:1: {name} {OffTheList}" }));
     }
 
-    /// <summary>The three namespaces that tell which board this is are off the list, in BoardMark/ too.</summary>
+    /// <summary>The three namespaces that tell which board this is pass straight in the door's folder.</summary>
     [Test]
-    public void TheBoardsReader_IsNamedInBoardMarkToo()
+    public void TheDoorsThreeLines_PassInItsFolder()
     {
-        PlantInRunner("Bench/BoardMark/MarkedBoard.cs",
-            """
-            using Nagwag.Devices.Drivers.Board;
-            using Nagwag.Devices.Drivers.Board.Hardware;
-            using Nagwag.Devices.Drivers.Board.Hardware.Proc;
-            """);
+        PlantInRunner("Bench/BoardMark/Rig.cs", DoorLines);
+
+        Assert.That(FindNamesPastTheWall(), Is.Empty);
+    }
+
+    /// <summary>The same three are named anywhere else, also below the door's folder and in one like it.</summary>
+    [TestCase("Bench/BenchGate.cs")]
+    [TestCase("Bench/BoardMark/Deep/Rig.cs")]
+    [TestCase("Bench/Cases/BoardMark/Rig.cs")]
+    public void TheDoorsThreeLines_AreNamedAnywhereElse(string file)
+    {
+        PlantInRunner(file, DoorLines);
+
+        Assert.That(FindNamesPastTheWall(),
+            Is.EqualTo(Door.Select((name, at) => $"{RunnerFolder}{file}:{at + 1}: {name} {OffTheList}")));
+    }
+
+    /// <summary>
+    /// Any other using in the door's folder is named as it is everywhere: another driver's, a longer name, and one of
+    /// the door's own that is static or global.
+    /// </summary>
+    [TestCase("using Nagwag.Devices.Drivers.Presence;", "Nagwag.Devices.Drivers.Presence")]
+    [TestCase("using Nagwag.Devices.Drivers.Board.Claims;", "Nagwag.Devices.Drivers.Board.Claims")]
+    [TestCase("using static Nagwag.Devices.Drivers.Board.BenchBoard;", "Nagwag.Devices.Drivers.Board.BenchBoard")]
+    [TestCase("using static Nagwag.Devices.Drivers.Board;", "Nagwag.Devices.Drivers.Board")]
+    [TestCase("global using Nagwag.Devices.Drivers.Board;", "Nagwag.Devices.Drivers.Board")]
+    public void AnyOtherUsingInTheDoorsFolder_IsNamed(string line, string name)
+    {
+        PlantInRunner("Bench/BoardMark/Rig.cs", line);
+
+        Assert.That(FindNamesPastTheWall(), Is.EqualTo(new[] { $"{DoorFolder}Rig.cs:1: {name} {OffTheList}" }));
+    }
+
+    /// <summary>An alias of one of the door's names is named there, since it leads to whatever is below it.</summary>
+    [Test]
+    public void AnAliasInTheDoorsFolder_IsNamed()
+    {
+        PlantInRunner("Bench/BoardMark/Rig.cs", "using B = Nagwag.Devices.Drivers.Board;", "B.Claims.X planted;");
 
         Assert.That(FindNamesPastTheWall(),
             Is.EqualTo(new[]
             {
-                $"{SharedFolder}BoardMark/MarkedBoard.cs:1: Nagwag.Devices.Drivers.Board {OffTheList}",
-                $"{SharedFolder}BoardMark/MarkedBoard.cs:2: Nagwag.Devices.Drivers.Board.Hardware {OffTheList}",
-                $"{SharedFolder}BoardMark/MarkedBoard.cs:3: Nagwag.Devices.Drivers.Board.Hardware.Proc {OffTheList}"
+                $"{DoorFolder}Rig.cs:1: {Alias}",
+                $"{DoorFolder}Rig.cs:1: Nagwag.Devices.Drivers.Board {OffTheList}"
             }));
+    }
+
+    /// <summary>The door is for a using alone, so the reader's name in code is refused, whole or relative.</summary>
+    [TestCase("Nagwag.Devices.Drivers.Board.BenchBoard", OffTheList)]
+    [TestCase("Board.BenchBoard", Relative)]
+    public void TheBoardsReaderInCode_IsNamedInTheDoorsFolder(string name, string defect)
+    {
+        PlantInRunner("Bench/BoardMark/Rig.cs", "", $"{name} planted;");
+
+        Assert.That(FindNamesPastTheWall(), Is.EqualTo(new[] { $"{DoorFolder}Rig.cs:5: {name} {defect}" }));
+    }
+
+    /// <summary>The runner's gate made in any other way is named, however an answer of its own gets in.</summary>
+    [TestCase("readVariable, _ => false", "{ }")]
+    [TestCase("readVariable, _ => true", "{ }")]
+    [TestCase("readVariable, mark => mark is \"any\" || new MarkedBoard().IsNamedBy(mark)", "{ }")]
+    [TestCase("_ => \"eye\", new MarkedBoard().IsNamedBy", "{ }")]
+    [TestCase("readVariable, new MarkedBoard().IsNamedBy", "{ _namesThisBoard = _ => true; }")]
+    public void ARunnersGateWithAnAnswerOfItsOwn_IsNamed(string handedOn, string body)
+    {
+        PlantGate($"public BenchGate(Func<string, string?> readVariable) : this({handedOn}) {body}", RunsGate);
+
+        Assert.That(FindGateDefects(), Is.EqualTo(new[] { $"{GateFile} doesn't have {RunnersGate}" }));
+    }
+
+    /// <summary>The run's gate made in any other way is named.</summary>
+    [TestCase("public static BenchGate ForTheRun { get; } = new(Environment.GetEnvironmentVariable, _ => true);")]
+    [TestCase("public static BenchGate ForTheRun { get; set; } = new(Environment.GetEnvironmentVariable);")]
+    [TestCase("public static BenchGate ForTheRun { get; } = new(_ => \"eye\");")]
+    public void ARunsGateMadeAnotherWay_IsNamed(string made)
+    {
+        PlantGate(RunnersGate, made);
+
+        Assert.That(FindGateDefects(), Is.EqualTo(new[] { $"{GateFile} doesn't have {RunsGate}" }));
+    }
+
+    /// <summary>A static constructor is named, since it could put another gate in the run's place.</summary>
+    [Test]
+    public void AStaticConstructorOfTheGate_IsNamed()
+    {
+        PlantGate(RunnersGate, RunsGate, "static BenchGate() => ForTheRun = new(_ => \"eye\", _ => true);");
+
+        Assert.That(FindGateDefects(), Is.EqualTo(new[] { $"{GateFile} {StaticConstructor}" }));
+    }
+
+    /// <summary>The gate made as it should be passes, wherever its lines break.</summary>
+    [Test]
+    public void AGateThatAsksTheMarkedBoard_Passes()
+    {
+        PlantGate(RunnersGate.Replace(" : ", "\n        : "), RunsGate);
+
+        Assert.That(FindGateDefects(), Is.Empty);
     }
 
     /// <summary>A name off the list written out in code is named, with global:: in front or not.</summary>
@@ -281,6 +415,7 @@ public sealed class RunnerReachTests
     /// <summary>What is wrong with a file's usings, each with its place.</summary>
     private static IEnumerable<string> FindUsingDefects(CSharpFiles.CSharpFile file) =>
         from directive in file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+        where !IsThroughTheDoor(file, directive)
         let defect = FindDefect(directive)
         where defect is not null
         select $"{BenchGateProofTests.FindPlace(file, directive)}: {defect}";
@@ -300,6 +435,8 @@ public sealed class RunnerReachTests
     /// <summary>What is wrong with the names written in a file, each with its place.</summary>
     private static IEnumerable<string> FindNameDefects(CSharpFiles.CSharpFile file, HashSet<string> namespaces) =>
         from name in ReadNames(file.Root)
+        let directive = name.At.FirstAncestorOrSelf<UsingDirectiveSyntax>()
+        where directive is null || !IsThroughTheDoor(file, directive)
         let defect = FindDefect(name.Dotted, name.At, namespaces)
         where defect is not null
         select $"{BenchGateProofTests.FindPlace(file, name.At)}: {name.Dotted} {defect}";
@@ -315,6 +452,37 @@ public sealed class RunnerReachTests
                           ReadNamespacesAround(at).Any(around => namespaces.Contains($"{around}.{first}"));
         return isRelative ? Relative : null;
     }
+
+    /// <summary>Whether this is one of the door's usings, plain and whole, straight in the door's folder.</summary>
+    private static bool IsThroughTheDoor(CSharpFiles.CSharpFile file, UsingDirectiveSyntax directive)
+    {
+        bool isInItsFolder = file.Path.StartsWith(DoorFolder, StringComparison.Ordinal) &&
+                             !file.Path[DoorFolder.Length..].Contains('/');
+
+        // The whole using is compared, so one that is static, global or an alias never fits.
+        return isInItsFolder && Door.Any(name =>
+            SyntaxFactory.AreEquivalent(directive, SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(name)), false));
+    }
+
+    /// <summary>What is wrong with the planted tree's gate.</summary>
+    private List<string> FindGateDefects() => FindGateDefects(CSharpFiles.In(_base));
+
+    /// <summary>What keeps the runner's gate and the run's from being made in the one way there is.</summary>
+    private static List<string> FindGateDefects(IReadOnlyList<CSharpFiles.CSharpFile> files)
+    {
+        var members = files.Single(file => file.Path == GateFile).Root
+            .DescendantNodes().OfType<TypeDeclarationSyntax>().First().Members;
+        var defects = new[] { RunnersGate, RunsGate }.Where(made => !members.Any(member => IsWritten(member, made)))
+            .Select(made => $"{GateFile} doesn't have {made}").ToList();
+
+        bool hasStaticConstructor = members.OfType<ConstructorDeclarationSyntax>()
+            .Any(constructor => constructor.Modifiers.Any(SyntaxKind.StaticKeyword));
+        return hasStaticConstructor ? [.. defects, $"{GateFile} {StaticConstructor}"] : defects;
+    }
+
+    /// <summary>Whether a member is written just like this, but for its comments and where its lines break.</summary>
+    private static bool IsWritten(MemberDeclarationSyntax member, string made) =>
+        SyntaxFactory.AreEquivalent(member, SyntaxFactory.ParseMemberDeclaration(made), topLevel: false);
 
     /// <summary>Whether Bench/ may reach this name.</summary>
     private static bool IsOnTheList(string name) =>
@@ -379,6 +547,10 @@ public sealed class RunnerReachTests
 
         Plant($"{RunnerFolder}{file}", $"{usings}\nnamespace {name};\nclass Planted\n{{\n    {code}\n}}");
     }
+
+    /// <summary>Plants a gate with these members.</summary>
+    private void PlantGate(params string[] members) =>
+        Plant(GateFile, $"class BenchGate\n{{\n    {string.Join("\n    ", members)}\n}}");
 
     /// <summary>Writes a file of the planted tree.</summary>
     private void Plant(string path, string text) => HardwareLibrariesTests.Plant(_base, path, text);

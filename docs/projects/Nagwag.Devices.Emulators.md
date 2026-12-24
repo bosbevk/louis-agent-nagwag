@@ -424,7 +424,8 @@ half off and both lines are high. Those last two send their frame ten times a se
 test only once the radar answers ok.
 
 The same list runs on the real PIR and radar, and `CameraContract` on the real camera, from the bench cases in
-`Nagwag.Devices.Drivers.IntegrationTests`. None has run on the Pi, since the gate lets none through yet.
+`Nagwag.Devices.Drivers.IntegrationTests`. None has run on the Pi yet, and off the bench's own board their gate keeps them
+Ignored.
 
 Whatever is in front of the sensor, the contract holds that a read answers within a second, its `ReadDeadline`, with
 both the radar's and the heat sensor's reading. It holds that a radar's distance is only what its frames measured:

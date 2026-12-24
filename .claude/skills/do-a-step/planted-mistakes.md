@@ -12,6 +12,7 @@ A test that is green before the code, such as a check of a guarantee that alread
 the plant that proves it. So is one that passes on the stubs. Seed the mistake in the tree with Edit, see the test fail,
 name its red output, and take it out. Or prove it on a changed copy in your own scratchpad folder, then remove the copy.
 Where a case has two checks, put the count at the part first, or the other check hides it.
+Before the step is handed back, each case that was green from the start has gone red under some plant.
 
 A test of code that may call `Assert.Ignore` catches it, or its red run reads Skipped and CI stays green.
 

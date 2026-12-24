@@ -443,10 +443,12 @@ public sealed class BenchCaseTests
         Assert.That((_scene.Rig.Steps.Count, callers.Posts), Is.EqualTo((WholeCase.Length, 0)));
     }
 
-    /// <summary>The run's own case is behind the run's own gate, which is shut.</summary>
+    /// <summary>The run's own case is behind the run's own gate, which is shut when no bench run was started.</summary>
     [Test]
     public void TheRunsOwnCase_IsBehindTheRunsGate()
     {
+        if (BenchGate.ForTheRun.IsOpenFor(PinsRig.Part, out _)) Assert.Ignore("This is a bench run.");
+
         Assert.ThrowsAsync<IgnoreException>(() => BenchCase.ForTheRun.RunAsync<PinsRig>((_, _) => Task.CompletedTask));
         Assert.That(_scene.Rig.Steps, Is.Empty);
     }

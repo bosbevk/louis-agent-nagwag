@@ -12,7 +12,7 @@ the housing doc is where its holders, screws and way apart are.
 | Guide | What it helps you do |
 |---|---|
 | [Connect the bench camera](connect-the-bench-camera.md) | Plug the Camera Module 3 and the supply into the Pi Zero 2 WH and take a first picture, before any housing is printed |
-| [Run the bench runner](run-the-bench-runner.md) | Run the drivers' tests on the Pi's real parts, tear each start down and keep the record. Every case is Ignored today |
+| [Run the bench runner](run-the-bench-runner.md) | Run the drivers' tests on the Pi's real parts, tear each start down and keep the record |
 
 The guide for the first, infrared casing is kept as a record in
 [the infrared prototype's folder](../archive/infrared-prototype/assemble-the-eye.md).

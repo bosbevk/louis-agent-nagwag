@@ -705,7 +705,7 @@ plays the utility's scenarios: a still, one with its metadata after it, a failin
 no output, junk, too much, a hang and a flood of errors. They hold what a double can't show: that a still bigger than a
 pipe comes back whole, that a flood of errors never stalls it, and that a child past its time or its cap, or called off,
 is killed and really gone. Only the camera's bench cases, told further down, would run the real utility, and they are
-Ignored everywhere today. Run them all with `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
+Ignored everywhere but on a bench run. Run them all with `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
 This project is also a program of its own, with NUnit's runner inside it, so its built tests can run without
 `dotnet test`. Build it, then start `Nagwag.Devices.Drivers.IntegrationTests` from its `bin/Debug/net11.0` folder:
@@ -719,12 +719,19 @@ Started like that, the test platform inside it would tell Microsoft how it is us
 the program loads, so nobody has to remember it. `UsageReportsTests` starts the built program with the switch unset and
 reads in the platform's own log that the program set it.
 
-`Bench/` holds the gate for tests that drive a real part on the Pi. **It can't open yet, so every such test is Ignored
-wherever you run it.** `BenchGate` asks three things before it lets one through: `NAGWAG_BENCH_RUN` is exactly `eye`,
-the mark in `Composition__BenchBoard` names the board it runs on, and the part is one that an exception of
+`Bench/` holds the gate for tests that drive a real part on the Pi. **It opens only on the bench's own marked board, so on
+your laptop and in CI every such test is Ignored.** It hasn't been tried on the Pi yet. `BenchGate` asks three things
+before it lets one through: `NAGWAG_BENCH_RUN` is exactly `eye`, the mark in `Composition__BenchBoard` names the board it
+runs on, and the part is one that an exception of
 [decision record 0004](../docs/adr/0004-a-devices-limits-live-in-the-device.md) covers, which today are the camera and
-the two presence sensors. The gate has no way to know a board yet, so its answer to any mark is no, and nothing you set
-opens it. A shut gate gives its reason by the variable's name, never the mark itself. `BenchGateTests` tries it over a
+the two presence sensors. It asks all of that again each time and keeps no answer.
+
+The mark is the board's own serial number, and it is private. `MarkedBoard`, in `Bench/BoardMark/`, hands it to the
+drivers' `BenchBoard`, which reads the number the board gives and compares the two. The gate gets a yes or a no back and
+never a number. A blank mark, a number that can't be read and a machine that gives none are all a no.
+`MarkedBoardTests` holds that over a pretend board with made-up numbers.
+
+A shut gate gives its reason by the variable's name, never the mark itself. `BenchGateTests` tries it over a
 pretend environment and a pretend board that says yes, and holds that a test it shuts out is Ignored before anything of
 the part is built. The gate also answers a smaller question, `IsBenchRun`: did a person start a bench run, on the marked
 board? That asks the first two things and says nothing of any part, so it is only for what drives none.
@@ -757,9 +764,9 @@ header has to be the very line the rules on a run's evidence ask for, which `Ben
 
 On a bench run the Pi's own heat and memory go into that file too, from before the first test until after the last, all
 under the case id `pi-vitals`. `BenchRun`, at the root of the integration tests, starts that and stops it. It asks the
-gate's `IsBenchRun` first, so on any other machine, and on every machine for as long as the gate can't know a board, it
-reads nothing and writes nothing. The first reading is taken before any test runs. If its rows can't be written, the
-start throws, NUnit fails every test of the run, and the program exits with 2.
+gate's `IsBenchRun` first, so on any other machine it reads nothing and writes nothing. The first reading is taken before
+any test runs. If its rows can't be written, the start throws, NUnit fails every test of the run, and the program exits
+with 2.
 
 `PiVitalsSampler`, in `Bench/Vitals/`, reads the processor's temperature every five seconds, on a clock that a change of
 the time of day can't move. Its minutes count from 0 at the first reading, and the row's `repeat` cell holds that
@@ -957,8 +964,8 @@ No test can see whether the scene is really there, so run one scene at a time, w
 `--filter "Category=Bench&FullyQualifiedName~BenchEmptyRoomRig"`. The built program takes no notice of `--filter` when it
 only lists its tests, so `--list-tests` always shows them all. To see what a filter picks, start the program with it while
 the gate is shut and read the `total:` and `skipped:` at its end: both are the number of tests it picked. The exit code
-can't tell you. It is 8 when every picked test is Ignored, as all 34 bench cases are today, and also 8 when a misspelt
-filter picks none.
+can't tell you. It is 8 when every picked test is Ignored, as all 34 bench cases are behind a shut gate, and also 8 when a
+misspelt filter picks none.
 
 All three are a `BenchPresenceRig`: the real driver on the board's pins and serial port. It takes the two pins, the
 port's name and its deadlines from the device service's own settings, so a bench run can't quietly use others. Making
@@ -1085,8 +1092,17 @@ alias is refused whatever it stands for, and so is a relative name such as `Serv
 the namespaces around the file. A `global using` reaches every file of its project, so no file in the whole integration
 project may have one.
 
-Some ways round it are left to a review: a type reached through `var`, one declared in a namespace around the folder and
-written by its short name, a type loaded by its name in a string, as `Type.GetType` does, a pin or a port opened as a
+There is one door in the wall. A file straight in `Bench/BoardMark/` may have three plain `using` lines, for the drivers'
+`Board` folder and the two below it, since that is how the gate asks which board this is. A folder below it may not, and
+neither may the same names in the code itself. The door goes if nobody uses it: the test fails when one of the three
+lines is in no file.
+
+The test reads the gate too. The runner's gate must hand its question to `MarkedBoard`, and the run's must be made from
+the process's own environment, both written just one way. A fixed "no" left in there would keep every bench case Ignored,
+and off the Pi no other test would show it.
+
+Some ways round the wall are left to a review: a type reached through `var`, one declared in a namespace around the folder
+and written by its short name, a type loaded by its name in a string, as `Type.GetType` does, a pin or a port opened as a
 plain file, and a name written out from a root the test doesn't know.
 
 Code inside an `#if` would be a way round every test that reads C# as text, since they read a file with no symbols set
