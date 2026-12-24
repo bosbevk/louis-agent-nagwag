@@ -2,12 +2,17 @@
 
   <!-- The drivers' tests that start a real child process: the camera's adapter over the stand-in for its still
        utility. They carry the Integration category, so the unit run leaves them out, the check on GitHub runs them in a
-       step of their own on Linux, and they run offline. -->
+       step of their own on Linux, and they run offline. They are also a program with NUnit's own runner, so the built
+       tests can run by themselves; dotnet test still runs them as it runs every other test project. Beside them, in
+       Bench/, is what a run on the bench shares, tested on fakes and a fake clock. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Drivers.IntegrationTests</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <EnableNUnitRunner>true</EnableNUnitRunner>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit.Analyzers" />
@@ -15,9 +20,13 @@
   </ItemGroup>
 
   <!-- The drivers under test, and the stand-in the adapter starts, built beside the tests, so its path is known from
-       the type it holds. -->
+       the type it holds. The bench rigs take their pins, their port and their deadlines from the device service's own
+       options, so none of them is written down twice, and the pretend devices come with it. The checks a real part must
+       pass are the shared contract's. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Devices.Drivers\Nagwag.Devices.Drivers.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Service\Nagwag.Devices.Service.csproj" />
+    <ProjectReference Include="..\Nagwag.Devices.Contract.Testing\Nagwag.Devices.Contract.Testing.csproj" />
     <ProjectReference Include="..\Nagwag.Devices.Drivers.ScriptedRpicamStill\Nagwag.Devices.Drivers.ScriptedRpicamStill.csproj" />
   </ItemGroup>
 

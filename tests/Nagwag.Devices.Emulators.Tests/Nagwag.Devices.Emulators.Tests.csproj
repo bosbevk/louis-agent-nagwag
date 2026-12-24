@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The pretend devices' tests: that each turns, lights or reports as its real twin would, through the contract
-       both keep, and the presence contract run on the real presence driver too, which the pretend devices' project
-       brings with it. They run offline, the pretend motor on a fake clock, and reference only the pretend devices. -->
+       both keep. The camera's, the mount's and the presence contracts run on the real drivers too, which the pretend
+       devices' project brings with it. They run offline, the pretend motor on a fake clock, and reference only the
+       pretend devices and the contract's shared checks. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Emulators.Tests</RootNamespace>
   </PropertyGroup>
@@ -17,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Devices.Emulators\Nagwag.Devices.Emulators.csproj" />
+    <ProjectReference Include="..\Nagwag.Devices.Contract.Testing\Nagwag.Devices.Contract.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

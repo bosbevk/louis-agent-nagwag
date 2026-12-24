@@ -6,11 +6,12 @@ paths: ["tests/**"]
 
 Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
 `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real
-socket. Beside them are seven more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, three
-shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing` and `Nagwag.Bench.Testing`, and three programs of the
-tests' own, `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the
-camera's still utility, and `Nagwag.Bench.Checks`, which a person starts to play one eval or all of them with the real
-model, or to type 25 lines into the real command line. The C# rules in `csharp.md` apply to a test too.
+socket. Beside them are eight more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, four
+shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing`, `Nagwag.Bench.Testing` and
+`Nagwag.Devices.Contract.Testing`, and three programs of the tests' own, `Nagwag.Devices.Service.FailingHost`,
+`Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the camera's still utility, and `Nagwag.Bench.Checks`,
+which a person starts to play one eval or all of them with the real model, or to type 25 lines into the real command
+line. The C# rules in `csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -26,7 +27,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   settled in its part, on Louis's word.
 - **Platform-neutral.** Tests run on Linux too, in a cloud thread. Build a path with `Path.Combine` or forward
   slashes, never a drive letter or a backslash. A test that needs a tool the machine may lack skips itself and says
-  why (*Keep tests platform-neutral*).
+  why (*Keep tests platform-neutral*). A test that stages a failed read also asserts that the read was refused, since
+  .NET names the same fault differently on each system.
 - **In the folder that mirrors the source**, with that folder as its namespace. A test file holds at most 400
   lines (*Where a test goes*).
 - **In an integration project when it reaches past its process.** A test that starts a process, binds a real socket,
@@ -38,7 +40,20 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   not it holds a test, a method, a nested class or the assembly, and any `SetCategory` call, since NUnit carries a
   class's category to the tests nested in it and derived from it and CI's unit run leaves Integration out. In an
   integration project each test class carries the mark, and so does a class that starts a process (`Process.Start`,
-  `ProcessStartInfo`, `new Process`). No key sees a socket, Mongo or a tool, so those are checked in review.
+  `ProcessStartInfo`, `new Process`). No key sees a socket, Mongo or a tool, so those are checked in review. `Bench`,
+  the category of a case that may drive a real part, stands only in an integration project, on a class that is
+  `Integration` too, never on a whole assembly. The same test holds it.
+- **The drivers' integration tests are also a program**, with NUnit's own runner: the bench runner, which
+  [this how-to](../../hardware/eye/guides/run-the-bench-runner.md) starts on the Pi. `UsageReports` switches Microsoft's
+  usage reports off in it, which `TheBuiltRunner_SendsNoUsageReports` holds. The built runner's `--list-tests` takes no
+  notice of `--filter`, and a run whose every picked test is Ignored exits 8, "zero tests ran".
+  A filter that finds nothing exits 8 too, so read `total:`.
+- **No test in an integration project has `[Retry]`, and a `[Repeat]` there gives only its count.** `[Retry]` drops a
+  failed assert once a later try passes, and a `[Repeat]` told not to stop drops a thrown failure. A plain `[Repeat(n)]`
+  stops at the first round that isn't a pass. `BenchRepeatTests`, in `tests/Nagwag.Rules.Tests`, holds it.
+- **A test that jumps the time of day uses its clock's `Jump`, never `AdjustTime`,** which moves the steady time too.
+- **A set-up fixture's failed teardown fails nothing.** A `[OneTimeTearDown]` that throws in NUnit's `[SetUpFixture]` is
+  printed, and the run still says `Passed` and exits 0. A `[OneTimeSetUp]` that throws there fails every test under it.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
@@ -100,8 +115,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   restore it fails when git tracks a file under a folder named `bin` or `obj`, in any case. Then it
   runs, as a step of its own, each integration project that needs nothing the runner lacks, named one by one: today
   the device service's, which starts a program built beside it and reads its exit code, and binds real loopback
-  sockets, and the drivers', which start the still utility's stand-in as a real child and see it killed and gone. It
-  doesn't replace the full suite run by hand before a pull request.
+  sockets, and the drivers', which start the still utility's stand-in as a real child and see it killed and gone, and
+  their own built program, leaving out `Bench`. It doesn't replace the full suite run by hand before a pull request.
 
 ## What is still checked by hand
 
@@ -130,7 +145,8 @@ No test can hold every rule. The rules left to judgement, which every review che
   `src/` or `tests/`, and `SolutionListsEveryProjectTests` holds every project `Nagwag.slnx` lists to the same, since a
   restore of the solution reads each one. Every project is a C# one, never a `.vbproj`, `.fsproj` or `.sqlproj`, and
   none has a `.csproj.user` file. A project under `hardware/`, a tool for a printed part, may also set
-  `ServerGarbageCollection`, `Optimize` and `UseWPF`, since none of them steers a restore. No binary is committed, and
+  `ServerGarbageCollection`, `Optimize` and `UseWPF`, since none of them steers a restore. Only an integration test
+  project under `tests/` may set `EnableNUnitRunner`, which `BuildFileAllowListTests` holds. No binary is committed, and
   no `global.json` exists until a plan brings one. The walk skips `bin` and `obj` as build output, so a file tracked
   there, which MSBuild imports from `obj`, is refused by CI's own step before the restore. Some ways stay outside the
   repository, and so outside the test: the machine's and the user's own NuGet settings, whose sources and mappings the
@@ -164,6 +180,17 @@ No test can hold every rule. The rules left to judgement, which every review che
   or the heartbeat's, so it alone keeps pulses and edges. Beneath the port, only `GpioHeartbeatLine` takes an output
   pin and only `GpioLines` names a `GpioController`; a new output adds its file to that test. `PulseWritersTests`
   holds it.
+- **The bench gate's list is held to decision record 0004** by `BenchGateProofTests`: a part joining by the fifth
+  exception, the ReSpeaker HAT, names two Passed bench runs, the speaker one, and every other exception covers only its
+  own part.
+- **What the bench cases share is walled in.** `RunnerReachTests` keeps the drivers' integration tests' `Bench/` from
+  naming a driver, the service, a hardware library, a process, a native call or reflection, and that project from
+  any `global using`. It has one door: a file straight in `Bench/BoardMark/` may name the board's reader, by its three
+  `using` lines. The same test holds that the runner's gate asks `MarkedBoard`.
+- **A real bench rig runs only through `BenchCase.ForTheRun`,** which asks the gate and always stops it. `RealRigTests`
+  finds the drivers' integration tests' real rigs by their bases, never a list, and names any other way to build, keep
+  or run one. A pretend rig outside `Bench/` has a name that starts `Staged`. Past a rig's own file, only the test
+  `ARealRigThatWasOnlyBuilt_CanBeStopped` may build a real one, calling no `…Async` but `StopAsync` and `AssertItEndsAsync`.
 - **The bench's command line reaches the device service only through the contract.** Of our projects it references
   that one alone, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
   inside its project, and only `Nagwag.Bench.Cli` names a user secrets store (`BuildFileAllowListTests`).

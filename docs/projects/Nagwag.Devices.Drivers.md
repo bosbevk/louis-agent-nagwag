@@ -1684,8 +1684,9 @@ mark, a number that isn't there or is empty, and a read that fails are all a no,
 private**, so no message, log or exception here holds it, and the record's own text leaves it out.
 
 The heartbeat's line asks `LeavesFree` before every tap. The answer is as old as the reading it was given when it was made,
-so SPI that is turned on later goes unseen. And a refusal stops only our own taps, never SPI's. Nothing uses `BenchBoard`
-yet, and nothing in the program reads either of them from the board.
+so SPI that is turned on later goes unseen. And a refusal stops only our own taps, never SPI's. Only the bench runner's
+gate uses `BenchBoard`, and it reads the board afresh each time it asks. Nothing in `src/` reads either of them from the
+board yet.
 
 ## Structure
 
@@ -2079,9 +2080,9 @@ refused; that an open already given up ends as a cancellation for a port that is
 that a port that isn't there fails to open with one of the failures the library's open documents. No test opens a
 real port, so the radar's speed on the board's kernel and the UART's name are proved only on the bench.
 
-The presence sensor's driver also keeps the same contract the pretend presence sensor keeps. `PresenceSensorContract`,
-in the pretend devices' tests, runs every one of its cases on this driver in three scenes, an unheard radar, an empty
-room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
+The presence sensor's driver also keeps the same contract the pretend presence sensor keeps. The pretend devices' tests
+run every check of `PresenceSensorContract`, from `Nagwag.Devices.Contract.Testing`, on this driver in three scenes, an
+unheard radar, an empty room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
 The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera/Hardware/Rpicam/`, runs every rule
 of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments and the
@@ -2104,9 +2105,9 @@ a failing exit, a camera another process holds, no output, junk, too much, a han
 a still followed by its metadata, with a good time, a junk one, a thumbnail's end marker inside the JPEG, and more
 metadata than a pipe holds, which is read whole under a roomy cap and killed as oversized under a tight one. Those
 tests see the child killed and gone, which a double can't show, and each fails naming its scenario if a child it
-started is still running after it. No test runs the real utility, so its words for a held camera, its timings, the
-order of the still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in which
-unit, are proved only on the bench.
+started is still running after it. No test has run the real utility yet, so its words for a held camera, its timings,
+the order of the still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in
+which unit, are proved only on the bench.
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
 `CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw.
@@ -2124,8 +2125,8 @@ a still in flight reaped within the deadline, a child that won't end held until 
 a port that says a child couldn't be reaped, a stop after a capture left its child unreaped failing at once and noted,
 a stop once that child has gone, or after a later still came back, ending well, a second stop, the refusals after a
 stop, and the stop outranking the hold-off's end.
-The driver also keeps the same contract the pretend camera keeps: `CameraContract` and `CameraFaultContract`, in the
-pretend devices' tests, run every one of their cases on it through `CameraDriverRig`, as
+The driver also keeps the same contract the pretend camera keeps. The pretend devices' tests run every case of
+`CameraContract` and `CameraFaultContract`, from `Nagwag.Devices.Contract.Testing`, on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
 The head's tests start with what its driver stands on, the voltage input, the angle chip, the pulse, the calibration and
@@ -2424,12 +2425,22 @@ holds the loop each time, and shows that the rig's first real wait for a start a
 thread. After that wait the rig is on another thread, where the test sees nothing more, so the rig's other awaits are
 checked by a search, by hand, for one without `ConfigureAwait`.
 
-The aim mount's shared tests run on the driver too, the very ones the pretend camera keeps. They live with the pretend
-devices' tests, in `AimMountContract`, over a `HeadDriverRig`, and
-[the pretend devices' doc](Nagwag.Devices.Emulators.md) tells how that rig moves the test's clock.
+The aim mount's shared checks run on the driver too, the very ones the pretend camera keeps. They are
+`AimMountContract`, in `Nagwag.Devices.Contract.Testing`, and the pretend devices' tests run them over a
+`HeadDriverRig`. [The pretend devices' doc](Nagwag.Devices.Emulators.md) tells how that rig moves the test's clock.
 
 Run them with `dotnet test tests/Nagwag.Devices.Drivers.Tests`, `dotnet test tests/Nagwag.Devices.Emulators.Tests`
-and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
+and `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`. The integration tests are also a program of their own,
+which runs without `dotnet test` and sends no usage reports. [The tests' page](../../tests/README.md) says how to start
+it. That program is the bench runner, and
+[Run the bench runner on the Pi](../../hardware/eye/guides/run-the-bench-runner.md) says how to start it there.
+
+The presence driver also has tests for the real PIR and radar, in the integration tests' `Presence/Bench/` folder. They
+run the contract the pretend sensors keep on the board's own pins and serial port. The camera's driver has them for the
+real camera in `Camera/Bench/`, where they run the contract the pretend camera keeps on the board's own still utility.
+None of them has ever run on the Pi. The gate in front of them, `BenchGate`, lets them through only on a bench run, on
+the board the mark names, and everywhere else they are Ignored. The tests' page says what the gate asks, which scene
+each of the sensors' tests needs, and which of the camera's contracts can't run on the bench.
 
 ## Limits and plans
 
@@ -2460,8 +2471,8 @@ letting go. No edge comes after it, so the switch opens in its own time, and our
 driver looks at the power once a pass, so a loss that begins and ends between two looks goes unseen, and a motor keeps
 its pulse through it.
 
-**Nothing in the program asks yet which pins SPI holds, or whether this is the bench's board**, and `ProcDeviceTree` has
-never run on a Pi.
+**Nothing in `src/` asks yet which pins SPI holds, or whether this is the bench's board.** Only the bench runner's gate
+asks the second, and `ProcDeviceTree` has never run on a Pi.
 Where the bus sits in the list and how its pins are written come from the kernel's own source. That this Pi gives its serial
 number at the top of the list is assumed.
 

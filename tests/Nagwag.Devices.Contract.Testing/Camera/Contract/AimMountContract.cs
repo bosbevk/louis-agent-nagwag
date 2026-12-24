@@ -1,17 +1,15 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Emulators.Tests.Camera.Rigs;
+using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 
-namespace Nagwag.Devices.Emulators.Tests.Camera.Contract;
+namespace Nagwag.Devices.Contract.Testing.Camera.Contract;
 
 /// <summary>
 /// What every mount with a head that turns keeps: it starts where its head rests, faces each aim inside its reach
 /// exactly, refuses past it on its own, and stays where it was when an aim is cancelled or its head fails or loses
-/// where it is. Every angle comes from the mount's own reach or its rig, so it runs only on a head that turns.
+/// where it is. Every angle comes from the mount's own reach or its rig, which whoever runs a check makes and lets go.
 /// </summary>
-[TestFixture(typeof(PretendCameraRig))]
-[TestFixture(typeof(HeadDriverRig))]
-public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
+public static class AimMountContract
 {
     /// <summary>How long a health check may take: the device service's check deadline, as it is by default.</summary>
     private static readonly TimeSpan CheckWait = TimeSpan.FromSeconds(5);
@@ -19,20 +17,32 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     /// <summary>How long an aim may take, in real time: more than any head needs, or any rig waits for one.</summary>
     private static readonly TimeSpan AimWait = TimeSpan.FromSeconds(15);
 
-    /// <summary>How long making a rig may take, in real time: more than any rig itself waits for its head.</summary>
-    private static readonly TimeSpan RigWait = TimeSpan.FromSeconds(15);
-
     /// <summary>How far past an end the far aim asks, well beyond any reach a head could have.</summary>
     private const int FarPast = 400;
+
+    /// <summary>Every check a mount with a head that turns must pass, each a case under its own name.</summary>
+    public static IEnumerable<TestCaseData> Cases =>
+    [
+        new TestCaseData<Func<IAimMountRig, Task>>(ANewMount_FacesWhereItsHeadRests_WithTravelOnBothAxes_AndItsHeadOk)
+            .SetName(nameof(ANewMount_FacesWhereItsHeadRests_WithTravelOnBothAxes_AndItsHeadOk)),
+        new TestCaseData<Func<IAimMountRig, Task>>(AimedAtEachCornerOfItsReach_ItFacesIt)
+            .SetName(nameof(AimedAtEachCornerOfItsReach_ItFacesIt)),
+        new TestCaseData<Func<IAimMountRig, Task>>(AnAimPastAnyEnd_IsRefusedNamingTheAim_AndNeitherAxisMoves)
+            .SetName(nameof(AnAimPastAnyEnd_IsRefusedNamingTheAim_AndNeitherAxisMoves)),
+        new TestCaseData<Func<IAimMountRig, Task>>(AnAimAlreadyCancelled_Throws_AndNeitherAxisMoves)
+            .SetName(nameof(AnAimAlreadyCancelled_Throws_AndNeitherAxisMoves)),
+        new TestCaseData<Func<IAimMountRig, Task>>(WithItsHeadFailed_AnAimFailsNamingTheHead_AndNeitherAxisMoves)
+            .SetName(nameof(WithItsHeadFailed_AnAimFailsNamingTheHead_AndNeitherAxisMoves)),
+        new TestCaseData<Func<IAimMountRig, Task>>(
+                WithItsPositionLost_EveryAimFailsAsPositionLost_AndItsHealthStaysLost)
+            .SetName(nameof(WithItsPositionLost_EveryAimFailsAsPositionLost_AndItsHealthStaysLost))
+    ];
 
     /// <summary>
     /// A mount just set up faces where its head rests, can move on both axes, and answers its head ok.
     /// </summary>
-    [Test]
-    public async Task ANewMount_FacesWhereItsHeadRests_WithTravelOnBothAxes_AndItsHeadOk()
+    public static async Task ANewMount_FacesWhereItsHeadRests_WithTravelOnBothAxes_AndItsHeadOk(IAimMountRig rig)
     {
-        await using var rig = await NewRigAsync();
-
         var reach = rig.Mount.Reach;
         var health = await rig.Mount.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckWait);
 
@@ -47,10 +57,8 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     }
 
     /// <summary>Aimed at each corner of its reach and at a point inside it, the mount faces each exactly.</summary>
-    [Test]
-    public async Task AimedAtEachCornerOfItsReach_ItFacesIt()
+    public static async Task AimedAtEachCornerOfItsReach_ItFacesIt(IAimMountRig rig)
     {
-        await using var rig = await NewRigAsync();
         AimAngles[] asked = [.. Corners(rig.Mount.Reach), Inside(rig.Mount.Reach)];
 
         var faced = new List<AimAngles>();
@@ -67,10 +75,8 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     /// Asked one degree past any of its four ends, or far past one, the mount refuses on its own, naming the aim, and
     /// neither axis moves.
     /// </summary>
-    [Test]
-    public async Task AnAimPastAnyEnd_IsRefusedNamingTheAim_AndNeitherAxisMoves()
+    public static async Task AnAimPastAnyEnd_IsRefusedNamingTheAim_AndNeitherAxisMoves(IAimMountRig rig)
     {
-        await using var rig = await NewRigAsync();
         var start = await AimedInside(rig);
 
         var refusals = new List<Exception>();
@@ -86,10 +92,8 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     }
 
     /// <summary>An aim whose caller has already given up is not started, and the mount stays where it was.</summary>
-    [Test]
-    public async Task AnAimAlreadyCancelled_Throws_AndNeitherAxisMoves()
+    public static async Task AnAimAlreadyCancelled_Throws_AndNeitherAxisMoves(IAimMountRig rig)
     {
-        await using var rig = await NewRigAsync();
         var start = await AimedInside(rig);
         var givenUp = new CancellationToken(canceled: true);
 
@@ -103,10 +107,8 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     /// With its head failed, an aim inside the reach and one past it each fail naming the head, for the reason its
     /// health says, and neither axis moves.
     /// </summary>
-    [Test]
-    public async Task WithItsHeadFailed_AnAimFailsNamingTheHead_AndNeitherAxisMoves()
+    public static async Task WithItsHeadFailed_AnAimFailsNamingTheHead_AndNeitherAxisMoves(IAimMountRig rig)
     {
-        await using var rig = await NewRigAsync();
         var start = await AimedInside(rig);
         rig.FailHead();
 
@@ -126,10 +128,8 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     /// A head that lost where it is fails every aim as PositionLost, at home, inside its reach and past it, moves
     /// neither axis, and goes on answering PositionLost after the aims.
     /// </summary>
-    [Test]
-    public async Task WithItsPositionLost_EveryAimFailsAsPositionLost_AndItsHealthStaysLost()
+    public static async Task WithItsPositionLost_EveryAimFailsAsPositionLost_AndItsHealthStaysLost(IAimMountRig rig)
     {
-        await using var rig = await NewRigAsync();
         var start = await AimedInside(rig);
         rig.LoseHeadPosition();
 
@@ -146,9 +146,6 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
                 Is.EqualTo((PartCondition.Unavailable, PartReason.PositionLost)));
         });
     }
-
-    /// <summary>A new rig, or a failed test when it is never ready, so no test hangs without a name.</summary>
-    private static Task<TRig> NewRigAsync() => Task.Run(() => new TRig()).WaitAsync(RigWait);
 
     /// <summary>The four corners of a reach, each end of the pan with each end of the tilt.</summary>
     private static AimAngles[] Corners(AimReach reach) =>
@@ -178,7 +175,7 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     ];
 
     /// <summary>The mount aimed at a point inside its reach, so a test can see that neither axis moved after.</summary>
-    private static async Task<AimAngles> AimedInside(TRig rig)
+    private static async Task<AimAngles> AimedInside(IAimMountRig rig)
     {
         var inside = Inside(rig.Mount.Reach);
         await AimAsync(rig, inside, CancellationToken.None);
@@ -188,7 +185,7 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     /// <summary>
     /// The head's failure each of these aims ends in, in turn; an aim that ends any other way fails the test.
     /// </summary>
-    private static IReadOnlyList<PartFailedException?> FailuresOf(TRig rig, params AimAngles[] aims)
+    private static IReadOnlyList<PartFailedException?> FailuresOf(IAimMountRig rig, params AimAngles[] aims)
     {
         var failures = new List<PartFailedException?>();
         foreach (var aim in aims)
@@ -197,11 +194,11 @@ public sealed class AimMountContract<TRig> where TRig : IAimMountRig, new()
     }
 
     /// <summary>One aim, which fails the test when it never ends, so no test hangs without a name.</summary>
-    private static Task AimAsync(TRig rig, AimAngles aim, CancellationToken cancellationToken) =>
+    private static Task AimAsync(IAimMountRig rig, AimAngles aim, CancellationToken cancellationToken) =>
         rig.Mount.AimAtAsync(aim, cancellationToken).WaitAsync(AimWait, CancellationToken.None);
 
     /// <summary>What the mount's health says of its head now.</summary>
-    private static async Task<PartHealth> HeadHealthOf(TRig rig)
+    private static async Task<PartHealth> HeadHealthOf(IAimMountRig rig)
     {
         var health = await rig.Mount.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckWait);
         return health.Single(part => part.Part == DevicePart.HeadPosition);
