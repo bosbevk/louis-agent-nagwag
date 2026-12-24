@@ -114,6 +114,57 @@ public class PretendSpeakerSoundTests
         Assert.That(speaker.Played, Is.Empty);
     }
 
+    /// <summary>A volume is a percentage: one below 0 or above 100 is refused, and the sound isn't kept.</summary>
+    [TestCase(-1)]
+    [TestCase(101)]
+    public void AVolumeThatIsNoPercentage_IsRefused_AndNothingIsKept(int volumePercent)
+    {
+        var speaker = new PretendSpeaker { Clock = new FakeTimeProvider() };
+        using var cutOff = new CancellationTokenSource();
+
+        // A sound that was let through is cut off, so the call ends whatever the speaker did.
+        var playing = speaker.PlayAsync(TwoSeconds, volumePercent, cutOff.Token);
+        var isPlaying = speaker.IsPlaying;
+        cutOff.Cancel();
+
+        Assert.That(async () => await playing.WaitAsync(Patience), Throws.InstanceOf<ArgumentOutOfRangeException>()
+            .With.Property(nameof(ArgumentException.ParamName)).EqualTo("volumePercent"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(isPlaying, Is.False);
+            Assert.That(speaker.Played, Is.Empty);
+        });
+    }
+
+    /// <summary>The softest and the loudest volume there are both play, and are kept as they were asked.</summary>
+    [TestCase(0)]
+    [TestCase(100)]
+    public void TheSoftestAndTheLoudestVolume_BothPlay(int volumePercent)
+    {
+        var clock = new FakeTimeProvider();
+        var speaker = new PretendSpeaker { Clock = clock };
+
+        var playing = speaker.PlayAsync(TwoSeconds, volumePercent, CancellationToken.None);
+        clock.Advance(TimeSpan.FromSeconds(2));
+
+        Assert.That(async () => await playing.WaitAsync(Patience), Throws.Nothing);
+        Assert.That(speaker.Played, Is.EqualTo(new[] { new PlayedSound(TwoSeconds, volumePercent, WasWhole: true) }));
+    }
+
+    /// <summary>
+    /// A caller that has already given up hears that, also when its volume is wrong, so a stop never looks like a
+    /// mistake.
+    /// </summary>
+    [Test]
+    public void ACallAlreadyCancelled_IsCancelled_WhateverItsVolume()
+    {
+        var speaker = new PretendSpeaker { Clock = new FakeTimeProvider() };
+
+        var playing = speaker.PlayAsync(TwoSeconds, 101, new CancellationToken(canceled: true));
+
+        Assert.That(async () => await playing.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
+    }
+
     /// <summary>
     /// With the speaker failed, a sound fails as a real driver's would, naming the speaker and why, and isn't kept.
     /// </summary>

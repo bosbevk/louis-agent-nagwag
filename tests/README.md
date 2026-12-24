@@ -33,19 +33,19 @@ takes the picture a test shows from its folder. The pretend presence sensor, the
 nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still read. A
 part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head an aim, the
 camera module a picture, the thermal sensor a search and the speaker an utterance or a sound. A finished sound takes the
-speaker as long as it lasts, one at a time, and a sound cut off is silent before its caller hears back. The pretend
-event flow hands the camera what a test sends, in its order, once it is open: a read before that is refused, a drop or a
-hold-down is lost as the contract says, and what is sent meanwhile is read once the flow opens again. It also
-holds that every one of the camera's night pictures has its entry in `pictures.json`, with a licence Nagwag may
-redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry its picture. And it
-runs the lights' hardware port's contract, `LightsHardwareContract`, one generic fixture over a rig, today the
-pretend lights: dark when made, dark again after off, readings finite or not measured, the limits stated, and an inhibit
-that keeps on dark and completes while a read or a switch is held. Its `PretendLightsTests` add that a switch whose
-token is already cancelled switches nothing, that a second hold of a kind before the first is reached is refused, while
-one already reached may be followed by another, that a stopped current or a stopped temperature is read by no read while
-the other still is, that a current measured again is read again, and that a leak keeps its current past the inhibit. The
-camera's and the presence sensor's contracts run here too, on the pretend parts and on the real drivers over pretend
-hardware, so a twin and its real driver
+speaker as long as it lasts, one at a time and at a volume of 0 to 100, and a sound cut off is silent before its caller
+hears back. The pretend event flow hands the camera what a test sends, in its order, once it is open: a read before that
+is refused, a drop or a hold-down is lost as the contract says, and what is sent meanwhile is read once the flow opens
+again. It also holds that every one of the camera's night pictures has its entry in `pictures.json`, with a licence
+Nagwag may redistribute (public domain, CC0, CC BY or CC BY-SA, named with its own terms' link), and every entry its
+picture. And it runs the lights' hardware port's contract, `LightsHardwareContract`, one generic fixture over a rig,
+today the pretend lights: dark when made, dark again after off, readings finite or not measured, the limits stated, and
+an inhibit that keeps on dark and completes while a read or a switch is held. Its `PretendLightsTests` add that a switch
+whose token is already cancelled switches nothing, that a second hold of a kind before the first is reached is refused,
+while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no read
+while the other still is, that a current measured again is read again, and that a leak keeps its current past the
+inhibit. The camera's and the presence sensor's contracts run here too, on the pretend parts and on the real drivers over
+pretend hardware, so a twin and its real driver
 can't drift apart. The camera's contract has three parts. The two about pictures and a failing module run on the real
 camera's driver, and the one about aiming on the head's, `HeadDriver`, over two pretend motors. The presence contract
 meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a frame.

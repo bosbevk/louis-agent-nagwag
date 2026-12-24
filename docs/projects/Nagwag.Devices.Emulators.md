@@ -114,6 +114,8 @@ has it as a `PlayedSound`, with its volume and whether it was heard to its end. 
 away. The speaker falls silent and keeps the sound as not whole, and only then does the caller get its
 `OperationCanceledException`, so whoever hears back knows it's quiet. A second sound while one plays is refused with an
 `InvalidOperationException`, and the first plays on. A sound whose caller has already given up isn't played or kept.
+Nor is one at a volume below 0 or above 100: a volume is a percentage, so that is refused with an
+`ArgumentOutOfRangeException`. Words aren't checked that way, and `SpeakAsync` still takes any volume.
 
 A real speaker may need a moment to fall silent, and a test can stage that. `Hold` hands it a `HeldSound` for the next
 sound. That sound is done when the test calls `Release` and not before, whatever the clock says and also when it was
@@ -341,7 +343,7 @@ This is the place to look things up.
 | `Presence/PretendSensorLine.cs` | One output line with no sensor, filling the drivers' `ISensorLine`: low at first; `Set(high)`, `FailReads()`, `HoldReads()`, `LetGo()`, `HeldReads` and `Reads` |
 | `Presence/PretendSensorLines.cs` | The set of lines with no board, filling the drivers' `ISensorLines`: one `PretendSensorLine` a pin through `Line(pin)`; refuses a negative pin and a pin already taken; a read after `Dispose` throws; `Taken`, `Disposals` and `ReadsAfterDisposal` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
-| `Speech/PretendSpeaker.cs` | Words are done at once, a sound takes as long as it lasts on `Clock`; `Said`, a copy of every utterance with its volume, in order; `PlayAsync(sound, volumePercent, cancellationToken)`, one sound at a time, `IsPlaying`, `Played`, a copy of every sound that is over, and `Hold()`, which holds the next one; ok until `Answer(health)`, and failed, an utterance or a sound fails naming the speaker and isn't kept |
+| `Speech/PretendSpeaker.cs` | Words are done at once, a sound takes as long as it lasts on `Clock`; `Said`, a copy of every utterance with its volume, in order; `PlayAsync(sound, volumePercent, cancellationToken)`, one sound at a time and at a volume of 0 to 100, `IsPlaying`, `Played`, a copy of every sound that is over, and `Hold()`, which holds the next one; ok until `Answer(health)`, and failed, an utterance or a sound fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
 | `Speech/PlayedSound.cs` | One sound played: `Sound`, `VolumePercent`, and `WasWhole`, whether it was heard to its end |
 | `Speech/HeldSound.cs` | One held sound: `Reached`, once it is being held, and `Release()`, which lets the speaker fall silent |
@@ -401,8 +403,9 @@ kept.
 on playing until the test lets it go, and only then does the call end, with the speaker silent and the sound kept as not
 whole. With no hold, one cut off after a second ends right then, with the clock standing still. The sound still plays at
 1,999 ms, and at 2,000 it's over and kept whole, with its volume. A sound already cancelled and one on a failed speaker
-aren't kept, the second failing with the speaker's name and the reason. And a second sound while one plays is refused,
-while the first plays on and ends whole.
+aren't kept, the second failing with the speaker's name and the reason. A volume of -1 or 101 is refused and nothing is
+kept, while 0 and 100 both play, and a call already cancelled is cancelled whatever its volume. And a second sound while
+one plays is refused, while the first plays on and ends whole.
 
 For health, `PretendCameraTests` holds that a failure set for the head is answered while the camera module stays ok,
 and that the radar's health given to the camera is refused naming `health`. A head set lost beside a lockout refuses an

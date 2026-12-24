@@ -15,6 +15,9 @@ namespace Nagwag.Devices.Emulators.Speech;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0001-three-standing-rules.md">decision record 0001: every device tool has a pretend twin, built first</seealso>
 public sealed class PretendSpeaker : ISpeaker
 {
+    /// <summary>The loudest a sound can be played, since a volume is a percentage.</summary>
+    private const int LoudestPercent = 100;
+
     private readonly Lock _gate = new();
     private readonly PretendHealth _health = new(DevicePart.Speaker);
     private readonly List<Utterance> _said = [];
@@ -74,6 +77,10 @@ public sealed class PretendSpeaker : ISpeaker
     {
         // A caller that has already given up gets no sound, and nothing is kept.
         cancellationToken.ThrowIfCancellationRequested();
+
+        // A volume that is no percentage is the caller's mistake, so it is refused before the speaker is looked at.
+        ArgumentOutOfRangeException.ThrowIfNegative(volumePercent);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(volumePercent, LoudestPercent);
 
         // A speaker a test failed plays nothing: the sound fails as a real driver's does, naming the speaker.
         if (_health.FaultOf(DevicePart.Speaker) is { } fault)
