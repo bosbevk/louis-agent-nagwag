@@ -41,6 +41,7 @@ content.
 | *Verification*, the **Done when**, and which test proves each step | test-engineer, which preloads `/plan-verification` |
 | What a hardware builder may and may not do, and a hardware part's bench proof | mechanical-engineer for printed parts, electronics-engineer for circuits |
 | *Concepts*, and how the plan reads | technical-writer |
+| How it looks: brand sheets, screens' looks, labels, boxes and leaflets; checked by another agent | graphic-designer |
 
 Each design choice a part raises goes to its owner on its own with `/put-a-finding`, and the owner's pick is taken
 and reported to Louis; only a hard stop, or a tool, an agent file or a hook changed, goes to him on a card, by rule

@@ -33,6 +33,10 @@ steps of a plan, and answer every question that reaches the work, in the plan.
   repository for its cases' names as well as its number. Before a review, search the plans for this part's id, list what
   each page expects of which step, and read each *Done when* line against the table it sums up.
 - Does it carry work to a later part? Put the words on that part's issue in the same fold, not only in this plan.
+- Does it show a screen? For each line, heading and button on it, name every way into that state, and what in the code
+  knows the words.
+- Is there a check Louis runs himself? The plan gives him the exact command, and it was tried first, as he will type it.
+  A planner that may run nothing names it for the session to try, and says it is untried until then.
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
 [n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md

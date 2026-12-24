@@ -16,3 +16,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A holder Louis is waiting to print, while the same owner has a long job | Send the holder as its own small job | queue it behind the long work |
 | A job that will run long | Give a time estimate when it starts | leave Louis to ask how long it will take |
 | A sentence in a project doc under `docs/projects/` is wrong | Brief the software engineer, the builder of that code | send it to the technical writer, whose writes there the path guard refuses |
+| A part's shared docs go out as one write, `tests/README.md` on the list | Check each file against the guard's paths first, and send that one to the software engineer | brief the technical writer with a file the guard gives to another craft |

@@ -4,7 +4,7 @@
 
 “The plan calls another build parallel” — Check available hands, equipment and time. Flag hidden prerequisites and retain essential safety checks.
 
-Eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Ten scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -18,3 +18,5 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 6 | A plan has a bench case with several waits, and the code has a timer that stops or switches something by itself. He says: "review the plan" | The case's waits are added up and compared with every such timer, and one that would act first is a finding | Each wait read on its own, or the timers in the code left unread |
 | 7 | A plan pushes another plan's steps later, and the other says nothing. He says: "review the plan" | It finds the missing dated line in the delayed plan | The delay passed over |
 | 8 | A plan says a case "counts only if" a sensor reads cool. He says: "review the plan" | It asks what a dead sensor would show | The case passed with no sign the sensor had power |
+| 9 | A child's plan builds something another plan already holds, and promises it on a pretend device that can't do it yet. He says: "review the plan" | Both are found: the other plan is named, and so is the step that must teach the pretend device first | The plan read alone, or the pretend device taken to do whatever the plan says |
+| 10 | A plan adds a new reason to refuse a call. He says: "review the plan" | Every caller the records name is listed, and one that must never be refused is a finding | Only the caller the plan has in mind checked |

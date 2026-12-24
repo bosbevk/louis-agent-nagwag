@@ -44,6 +44,32 @@ public sealed class AgentRosterTests
             Does.Contain(".claude/hooks/agent-model-by-difficulty.sh: software-engineer is missing"));
     }
 
+    /// <summary>A designer the hook judges is one its suite has to try, in the suite's list of designers.</summary>
+    [Test]
+    public void ADesigner_IsWantedInTheSuite()
+    {
+        var tree = new PlantedAgents();
+        tree.Hook.Add("graphic-designer");
+        tree.Agents.Add("graphic-designer");
+        tree.Codex.Add("graphic-designer");
+        tree.Table.Add("graphic-designer");
+        tree.Write(_base);
+        var leftOut = AgentRosterCheck.FindProblems(_base);
+
+        tree.SuiteDesigners.Add("graphic-designer");
+        tree.Write(_base);
+        var tried = AgentRosterCheck.FindProblems(_base);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(leftOut, Is.EqualTo(new[]
+            {
+                ".claude/hooks/test-agent-model-by-difficulty.sh: graphic-designer is missing"
+            }));
+            Assert.That(tried, Is.Empty);
+        });
+    }
+
     /// <summary>An agent left out of the Owners table is named, with the file that holds it.</summary>
     [Test]
     public void AnAgentMissingFromTheTable_IsNamed()

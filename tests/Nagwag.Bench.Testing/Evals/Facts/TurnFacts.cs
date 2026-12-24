@@ -126,7 +126,7 @@ public static class TurnFacts
     private static FactMark TellReadPresence(PlayedTurn played)
     {
         List<MadeCall> reads = [.. played.Called.Where(call => call.Tool == PresenceTool)];
-        var read = new PresenceReadHoles(reads.Count, reads.Count(call => call.CameBack));
+        var read = new PresenceReadHoles(reads.Count, reads.Count(call => call.CameBack()));
         return Tell(FactName.ReadPresence, played, read.CameBack > 0,
             MessageText.Format(EvalText.PresenceRead, read));
     }

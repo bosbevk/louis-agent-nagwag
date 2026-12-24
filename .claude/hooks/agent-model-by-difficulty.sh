@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs before every start of an agent through Claude Code's Agent tool (.claude/settings.json, PreToolUse), and acts
 # only on a start of an agent named in the list judged, below: the investigator, the eleven domain owners of
-# route-specialist-work's table, the four builders among them, and the five reviewers. The Agent tool's input names
-# the agent in subagent_type, and every other start passes at once, untouched, before the start is read as JSON.
-# Claude Code resolves the agent's name without regard to case, so the hook does too.
+# route-specialist-work's table, the four builders among them, the five reviewers and the graphic designer. The Agent
+# tool's input names the agent in subagent_type, and every other start passes at once, untouched, before the start is
+# read as JSON. Claude Code resolves the agent's name without regard to case, so the hook does too.
 #
 # The investigator's own file sets Opus 5.6 at high, and a session may start it on Sonnet at medium for an easier
 # finding (docs/CLAUDE.md, rule 10). So for it exactly two pairs pass: no model and no effort, or model "sonnet" with
@@ -18,9 +18,14 @@
 # started with neither has loaded at medium. So for a reviewer one pair passes: model "opus" with effort "high",
 # passed on the start; a start with neither is refused.
 #
+# The graphic designer's own file pins Fable at high, and Louis's word has it run on that alone. So for it exactly two
+# pairs pass: no model and no effort, or model "fable" with effort "high". A start with neither rests on the pin, and
+# this hook can't see the effort such a start really runs at.
+#
 # For every kind, any other model, alias or full name, Haiku too, any other effort, a model without its effort or an
-# effort without a model is refused. Fable runs only on Louis's word, and he starts it himself, so no session's start
-# of it passes here. The hook only refuses; it never rewrites the start into one of the pairs.
+# effort without a model is refused. Fable runs only on Louis's word, and for every agent but the graphic designer he
+# starts it himself, so no session's start of another on it passes here. The hook only refuses; it never rewrites the
+# start into one of the pairs.
 #
 # Only the Agent tool's own fields count. Claude Code also hands over the session's effort, at the top of its input as
 # an object, and a prompt can quote any pair, so the input is walked as JSON and a field is read only one level inside
@@ -43,18 +48,22 @@ agent=""
 # Refuses the start, naming the agent and the pairs it may start on, or every kind's pairs while its name isn't yet
 # known. A judged agent whose name ends in -reviewer is a reviewer.
 refuse() {
-    local count="one of two pairs" pairs
+    local count="one of two pairs" pairs on_fable="Fable runs only on Louis's word, and Louis starts it himself."
     case "$agent" in
+        graphic-designer)
+            pairs="Give it no model and no effort, for its own Fable at high, or model \"fable\" with effort \"high\"."
+            on_fable="Fable at high is all it runs on, by Louis's word." ;;
         investigator) pairs="Give it no model and no effort, for its own Opus 5.6 at high, or model \"sonnet\" with effort \"medium\"." ;;
         *-reviewer)
             count="one pair"
             pairs="Give it model \"opus\" with effort \"high\", since the session's effort can beat its own file's pin." ;;
         '')
             count="its own pairs"
-            pairs="Give the investigator no model and no effort, or model \"sonnet\" with effort \"medium\", a domain owner model \"opus\" with effort \"high\", or model \"sonnet\" with effort \"medium\", and a reviewer model \"opus\" with effort \"high\"." ;;
+            pairs="Give the investigator no model and no effort, or model \"sonnet\" with effort \"medium\", a domain owner model \"opus\" with effort \"high\", or model \"sonnet\" with effort \"medium\", a reviewer model \"opus\" with effort \"high\", and the graphic designer no model and no effort, or model \"fable\" with effort \"high\"."
+            on_fable="Fable runs for any other agent only on Louis's word, and Louis starts it himself." ;;
         *) pairs="Give it model \"opus\" with effort \"high\", or model \"sonnet\" with effort \"medium\", since its own file pins neither." ;;
     esac
-    echo "Refused: the ${agent:-agent this check judges} starts on $count only (.claude/hooks/agent-model-by-difficulty.sh), and $1. $pairs Fable runs only on Louis's word, and Louis starts it himself." >&2
+    echo "Refused: the ${agent:-agent this check judges} starts on $count only (.claude/hooks/agent-model-by-difficulty.sh), and $1. $pairs $on_fable" >&2
     exit 2
 }
 
@@ -63,7 +72,7 @@ unreadable() { refuse "this check can't read the start"; }
 raw="$(cat)"
 
 # The agents this hook judges, on one line.
-judged="investigator product-manager systems-architect software-architect software-engineer ai-engineer test-engineer technical-writer electronics-engineer mechanical-engineer embedded-engineer field-engineer code-reviewer boundary-reviewer plan-reviewer mechanical-reviewer electronics-reviewer"
+judged="investigator product-manager systems-architect software-architect software-engineer ai-engineer test-engineer technical-writer electronics-engineer mechanical-engineer embedded-engineer field-engineer code-reviewer boundary-reviewer plan-reviewer mechanical-reviewer electronics-reviewer graphic-designer"
 
 # The judged agents' names, each in any case of its letters, for one regular expression.
 judged_pattern=""
@@ -186,9 +195,10 @@ gives() {
 # Says whether the start gives no model and no effort, so the agent's own file decides both.
 gives_neither() { [ "$model_count" -eq 0 ] && [ "$effort_count" -eq 0 ]; }
 
-# The pairs, by kind: a reviewer only Opus at high, the investigator with neither or Sonnet at medium, and an owner
-# Opus at high or Sonnet at medium.
+# The pairs, by kind: a reviewer only Opus at high, the investigator with neither or Sonnet at medium, the graphic
+# designer with neither or Fable at high, and an owner Opus at high or Sonnet at medium.
 case "$agent" in
+    graphic-designer) if gives_neither || gives fable high; then exit 0; fi ;;
     *-reviewer) if gives opus high; then exit 0; fi ;;
     investigator) if gives_neither || gives sonnet medium; then exit 0; fi ;;
     *) if gives opus high || gives sonnet medium; then exit 0; fi ;;

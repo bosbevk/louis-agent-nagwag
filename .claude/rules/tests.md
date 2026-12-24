@@ -10,8 +10,8 @@ socket. Beside them are eight more: `Nagwag.Rules.Tests`, which holds the rules 
 shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing`, `Nagwag.Bench.Testing` and
 `Nagwag.Devices.Contract.Testing`, and three programs of the tests' own, `Nagwag.Devices.Service.FailingHost`,
 `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the camera's still utility, and `Nagwag.Bench.Checks`,
-which a person starts to play one eval or all of them with the real model, or to type 25 lines into the real command
-line. The C# rules in `csharp.md` apply to a test too.
+which a person starts to play one eval or all with the real model, have a judge mark what was said, type 25 lines into
+the real command line, or play a kept run back for nothing. The C# rules in `csharp.md` apply to a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -22,6 +22,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **Written first, and seen failing** ([the framework's ADR 0014][f0014]). The how is in
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step).
 - **A constraint is built fresh for each assert**, never one local shared by two.
+- **A character that doesn't show is looked for with an ordinal search**, such as `IndexOfAny`. NUnit's `Does.Contain` on
+  text compares by culture, so it "finds" one, such as a right-to-left mark, in any text.
 - **Offline.** No network, no model and no Docker. `FakeChatClient` plays the model and `StubHandler` answers HTTP.
   They are the framework's shared fakes (*Use the shared fakes*); which framework package a test project takes is
   settled in its part, on Louis's word.
@@ -46,8 +48,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **The drivers' integration tests are also a program**, with NUnit's own runner: the bench runner, which
   [this how-to](../../hardware/eye/guides/run-the-bench-runner.md) starts on the Pi. `UsageReports` switches Microsoft's
   usage reports off in it, which `TheBuiltRunner_SendsNoUsageReports` holds. The built runner's `--list-tests` takes no
-  notice of `--filter`, and a run whose every picked test is Ignored exits 8, "zero tests ran".
-  A filter that finds nothing exits 8 too, so read `total:`.
+  notice of `--filter`. A run exits 8, "zero tests ran", both when every picked test is Ignored and when the filter
+  finds nothing, so read `total:`.
 - **No test in an integration project has `[Retry]`, and a `[Repeat]` there gives only its count.** `[Retry]` drops a
   failed assert once a later try passes, and a `[Repeat]` told not to stop drops a thrown failure. A plain `[Repeat(n)]`
   stops at the first round that isn't a pass. `BenchRepeatTests`, in `tests/Nagwag.Rules.Tests`, holds it.
@@ -97,8 +99,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   which message came and with what holes.
 - **A test of a program that reads user secrets points `APPDATA` at a temporary folder**, as `PersonsSettings` does,
   so a person's own are never read.
-- **A setting's variable has two forms**, `A__B` and `A:B`. A test or program that forces one on a child removes both.
-  It matches them in any case.
+- **A setting's variable has two forms**, `A__B` and `A:B`, in any case. Whoever forces one on a child removes both.
 - **Setting `LOCALAPPDATA` on a child moves nothing on Windows**, since .NET's local-data folder ignores it. User
   secrets do read `APPDATA`.
 - **A test that kills a process it didn't start** waits with `WaitForExit(timeout)` before it deletes that process's

@@ -90,7 +90,7 @@ the `read:packages` scope, made under GitHub's *Settings*, *Developer settings*,
 framework's packages. On Windows, `setx` sets each one for every new terminal and for Rider after a restart.
 GitHub's own page is [Working with the NuGet registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry).
 
-The project takes `LouisAgent.Abstractions`, for `MessageText`, and the two drawing packages, all three at `0.2.0`.
+The project takes `LouisAgent.Abstractions` at `0.4.0`, for `MessageText`, and the two drawing packages at `0.2.0`.
 Its project file names them with no version: each version sits on its line of the repository's one package list,
 `Directory.Packages.props`, and changes only there (decision record 0019).
 

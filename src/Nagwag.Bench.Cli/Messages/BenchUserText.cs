@@ -11,6 +11,17 @@ namespace Nagwag.Bench.Cli.Messages;
 /// </summary>
 public enum BenchUserText
 {
+    [Description("louis-agent Eye")] ChatName,
+
+    [Description("A security camera you can talk to. Still being built.")]
+    ChatPurpose,
+
+    [Description("Camera")] CameraRow,
+
+    [Description("real")] RealPart,
+
+    [Description("pretend")] PretendPart,
+
     [Description("""
         Put your whole question inside quotes. Without them only its first word would be asked, so nothing was:
           dotnet run -- "Do you notice anything?"
@@ -19,6 +30,36 @@ public enum BenchUserText
           dotnet run
         """)]
     QuestionNotQuoted,
+
+    [Description("""
+        {Failure}
+        {Reason}
+
+        What stands in that file isn't shown here, since it may hold your keys.
+        Open it and mend it: look for a value that lost a quote, or a setting that stands there twice.
+        If it is secrets.json you may delete it instead. That takes the hash of the Eye's tools away too.
+
+        Mend or delete it before you run dotnet user-secrets, which shows what stands in a file it can't read.
+        From then on set a key with that command and never by hand. From src/Nagwag.Bench.Cli, in PowerShell 7.1
+        or newer:
+          dotnet user-secrets set "<the setting>" (Read-Host "Paste your key" -MaskInput)
+        """)]
+    [Holes(typeof(DamagedSettingsHoles))]
+    DamagedSettings,
+
+    [Description("""
+        A setting holds something it doesn't take. Look at:
+          {Settings}
+
+        What it holds isn't shown here, since it may be a key that was kept under the wrong name.
+        Take it away, wherever you set it. If that is your user secrets, from src/Nagwag.Bench.Cli:
+          dotnet user-secrets remove "<the setting>"
+        """)]
+    [Holes(typeof(WrongSettingHoles))]
+    WrongSetting,
+
+    [Description("one under Agent, Llm or Limits, I can't tell which")]
+    UnknownSetting,
 
     [Description("""
         No model is chosen: the setting Llm:Profile is blank.

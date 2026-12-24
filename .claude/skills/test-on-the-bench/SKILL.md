@@ -83,6 +83,8 @@ In the order you meet the questions, from what the case does to how it is judged
   so that the guard's death stops the run. Give the person at the plug no other job.
 - Try a guard on what the last case left behind, such as a pulse left on by a kill, or a failed unit still in memory.
 - The first start of a new part is watched by the instrument that shows its fault fastest.
+- A line that may ask for a password, such as `sudo` or `ssh`, is pasted alone, or the next pasted line lands in the
+  password's place. No command a person pastes holds a placeholder. A step that can fail says what must stay as it is.
 
 ## Guards, stand-ins and scripts
 
@@ -128,14 +130,13 @@ A run folder holds:
   `Failed`, `Inconclusive` or `Not run`. A row says `Passed` only with an observation and an evidence file, and a
   case that was only simulated says `Not run` and names the twin test. *Not measured* says what was not measured and
   which revision must be retested. The *Case* cell holds only the case's id, once in the table, since the bench gate's
-  proof is matched on it letter for letter. Runs already committed stay as they are.
-  Under *Unit*, every run has the row `Real radar our driver ran over`, once, the label in the first cell: `none`,
-  `LD2410C` or `LD2450`, the radar's name if it ran in any case; a print's fit test and a run by hand say `none`. With
-  `LD2410C`, five more rows follow, as record 0004 asks: `LD2410C's own settings` (`not read by our driver`),
-  `LD2410C's Bluetooth` (`on`), `Commands our driver sent the LD2410C` (`none`),
-  `Hi-Link's app during the run` (`not opened`, or `opened: ` and what was changed) and
-  `Event flow` (`pretend: ` or `none: `, then how it is met). If one of these wasn't so, write what happened and stop:
-  it goes to Louis.
+  proof is matched on it letter for letter. Runs already committed stay as they are. Under *Unit*, every run has the row
+  `Real radar our driver ran over`, once, the label in the first cell: `none`, `LD2410C` or `LD2450`, the radar's name
+  if it ran in any case; a print's fit test and a run by hand say `none`. With `LD2410C`, five more rows follow, as
+  record 0004 asks: `LD2410C's own settings` (`not read by our driver`), `LD2410C's Bluetooth` (`on`),
+  `Commands our driver sent the LD2410C` (`none`), `Hi-Link's app during the run` (`not opened`, or `opened: ` and what
+  was changed) and `Event flow` (`pretend: ` or `none: `, then how it is met). If one of these wasn't so, write what
+  happened and stop: it goes to Louis.
 - `measurements.csv` (optional), one row per reading: `case_id,repeat,utc,instrument,unit,expected,observed,deviation,verdict`.
   Times are UTC with `Z`, and an unknown reading is left empty, never 0. Every row has the header's nine cells and the
   file ends in a whole line, or the rule test names the run; after a failed write, the run starts again in a new folder.
@@ -173,9 +174,8 @@ differences from the twin move into the part's project doc and write-up (rule 8)
 folder stays as the evidence. A step with a bench case commits its run folder on the same push as the step.
 A bench run also updates the part's row in [the Eye's parts and their drivers](../../../docs/projects/the-eyes-parts.md).
 
-The repository is public, and photos are committed to it. Louis, 2026-12-21, asked whether that suits: "who cares".
-So a still is published, which is why a stranger's face stays out. The visibility is still checked by hand
-([tests-by-hand.md](../../rules/tests-by-hand.md)).
+Louis, 2026-12-21, asked whether photos in a public repository suit: "who cares". So a still is published, which is why a
+stranger's face stays out. The visibility is still checked by hand ([tests-by-hand.md](../../rules/tests-by-hand.md)).
 
 ## Checks
 

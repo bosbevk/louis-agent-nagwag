@@ -1,33 +1,22 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Verdicts;
 
-namespace Nagwag.Bench.Checks.Evals.Records;
+namespace Nagwag.Bench.Checks.Kept;
 
-/// <summary>The file one run is kept in, named for when it started and what was played.</summary>
-public sealed class EvalRunFile
+/// <summary>The file one run is kept in, named for when it started and what it was of.</summary>
+public sealed class RunFile<TRun> where TRun : class, IKeptRun<TRun>
 {
-    /// <summary>
-    /// How a run is written: names in camel case, a choice by its name, and laid out for a person to read.
-    /// </summary>
-    private static readonly JsonSerializerOptions Written = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-        WriteIndented = true
-    };
-
     private readonly string _folder;
 
     /// <summary>The run as the file holds it.</summary>
-    private EvalRunRecord? _saved;
+    private TRun? _saved;
 
     /// <summary>The file of this run, in this folder. Nothing is written yet.</summary>
-    public EvalRunFile(string folder, EvalRunRecord run)
+    public RunFile(string folder, TRun run)
     {
         _folder = folder;
-        FullPath = Path.Combine(folder, $"{run.StartedAt:yyyyMMdd-HHmmss}-{run.Name}.json");
+        FullPath = Path.Combine(folder, KeptRuns.NameOf(run));
     }
 
     /// <summary>Where it is.</summary>
@@ -37,7 +26,7 @@ public sealed class EvalRunFile
     /// Saves the run as it now stands, and gives it back. When it can't be saved the run is stopped, with the reason,
     /// and the file stays as it last was.
     /// </summary>
-    public EvalRunRecord Save(EvalRunRecord run)
+    public TRun Save(TRun run)
     {
         try
         {
@@ -48,21 +37,20 @@ public sealed class EvalRunFile
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
             var notSaved = new NotSavedHoles(refused.Message, FullPath);
-            var why = MessageText.Format(ChecksUserText.NotSaved, notSaved);
-            return run with { Stopped = run.Stopped is null ? why : $"{run.Stopped}\n{why}" };
+            return run.Stop(MessageText.Format(ChecksUserText.NotSaved, notSaved));
         }
     }
 
     /// <summary>Whether it holds the run just as it stands here.</summary>
-    public bool Holds(EvalRunRecord run) => ReferenceEquals(_saved, run);
+    public bool Holds(TRun run) => ReferenceEquals(_saved, run);
 
     /// <summary>Writes the run in the place of what was written of it before.</summary>
-    private void Write(EvalRunRecord run)
+    private void Write(TRun run)
     {
         Directory.CreateDirectory(_folder);
         // Written whole beside it first, so a disk that fills up halfway spoils only this one.
         var saving = $"{FullPath}.saving";
-        File.WriteAllText(saving, JsonSerializer.Serialize(run, Written));
+        File.WriteAllText(saving, KeptRuns.Write(run));
         File.Move(saving, FullPath, overwrite: true);
     }
 }

@@ -9,9 +9,6 @@ held in `csharp-locks.md`, and how a thing is named in `csharp-names.md`; all th
 ADR below is the framework's, linked. A type named as the framework's is in one of its packages, and which one a
 project takes is settled in its part. Which code these rules cover is in [csharp-scope.md](csharp-scope.md).
 
-The rules come in this order: what "fix as you touch" covers, a choice between outcomes, regular expressions, values
-and what is stored or sent, choices and texts, asking the type, size and shape, layout, and how a file changes.
-
 ## What "fix as you touch" covers
 
 Several rules below say that existing code changes as it is touched. That means only the files in the step's own
@@ -25,8 +22,7 @@ helper's name used all over, is a planned sweep of its own, and the step says so
 - **Use a switch expression on the shape**, one arm per case, read like a table:
   `c switch { { Total: 1, Agreed: 1 } => …, { Agreed: 0 } => …, _ => … }`.
 - **Or use guard clauses**, one `if (…) return …;` per case from the top.
-- One plain `a ? x : y` stays.
-- Neither form is named in a `<remarks>`: it is how all code is written, not a design pattern.
+- One plain `a ? x : y` stays. Neither form is named in a `<remarks>`: it is how all code is written, no pattern.
 
 *Decided in:* [the framework's ADR 0051][f0051].
 
@@ -54,6 +50,14 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
   `Utf8JsonWriter` only when the bytes are the contract. Never an anonymous object for anything serialized, such as
   `Results.Json(new { … })`: a reply, a body, a stored document or a message's holes is a named record.
+- **A record a strict reader fills has no public property it works out itself.** The serializer knows such a name and
+  skips its value, so even a reader that refuses unknown names says nothing when a person writes or edits it. Make it a
+  method, as the framework's `Mark.CountsAsMet()` is. A property the constructor fills isn't one of these. The one
+  exception is a record our own program writes for a person to read, such as an eval run's verdict and counts: they may
+  stand in the file, they are worked out again on reading, and a test changes one and sees that nothing follows.
+- **Nor has it a constructor default**, and an init property its file must hold carries `[JsonRequired]`; an eval file,
+  which a person writes, keeps defaults for its optional names. A strict reader checks its lists for nulls itself, since
+  `RespectNullableAnnotations` lets one in, and a test puts one there.
 - **A record built from another type has a static `Of`** (`ToolsetRow.Of(toolset, context)`), never inline in a lambda.
 - **Dates are UTC**, stored, logged and sent as ISO 8601 (`2026-10-28T13:02:21Z`); "now" is `GetUtcNow()`, never
   `DateTime.Now`; a screen converts for the reader; a golden holds UTC; a future event keeps local time and zone.
@@ -166,16 +170,12 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
 - **After Rider's reformat, check raw-string literals** (a tool's `[Description]`, say): Rider re-indents them to
   their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it. Undo each one you didn't
   change. Rider can also join attributes onto one line, or split one from its member. Check every `///` and `//` line
-  over 120 too, and run `LineLengthTests` alone as the quick check.
-- **A `//` or `///` line over 120 is wrapped by hand**, since Rider never wraps a comment, and where no Rider runs
-  every long line is. Run `LineLengthTests` before the full check too, as one character too long costs a whole run.
-  Counting a line in Git Bash, strip its `\r` first.
-- **A rename goes through Rider's rename refactoring**, never search and replace.
-- **In Rider, Rider's tools come first** for any job they cover, as
-  [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) in `docs/CLAUDE.md` says.
-- **Test first.** A step that changes behaviour starts with its test, run and seen failing for the expected
-  reason, then the code, in one commit with both. Tests run on Linux too. The how is in
-  [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step).
+  too, and run `LineLengthTests` alone before the full check: one character over 120 costs a whole run.
+- **A `//` or `///` line over 120 is wrapped by hand**, since Rider never wraps a comment, and so is every long line
+  where no Rider runs. Counting a line in Git Bash, strip its `\r` first.
+- **In Rider, Rider's tools come first** for any job they cover, a rename by its refactoring, never search and replace.
+- **Test first.** A step that changes behaviour starts with its test, run and seen failing for the expected reason, then
+  the code, both in one commit. Tests run on Linux too. The how: [the loop](../../docs/CLAUDE.md#the-loop-of-a-step).
 
 *Decided in:* [the framework's ADR 0052][f0052], [0054][f0054], [0014][f0014].
 
