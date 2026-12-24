@@ -9,7 +9,7 @@ using Nagwag.Devices.Service.Presence.Wiring;
 namespace Nagwag.Devices.Service.Tests.Presence.Wiring;
 
 /// <summary>
-/// The presence wiring passes only with pins that exist, two different ones, and a named radar port, and a refusal
+/// The presence wiring passes only with two different pins, both usable ones, and a named radar port, and a refusal
 /// names the setting and its value.
 /// </summary>
 public class PresenceWiringOptionsValidatorTests
@@ -29,46 +29,17 @@ public class PresenceWiringOptionsValidatorTests
         });
     }
 
-    /// <summary>Pin zero, the lowest there is, passes on either line.</summary>
+    /// <summary>
+    /// A pin no part of ours may use is refused once on either line, naming the setting and the pin, and says why.
+    /// </summary>
     [Test]
-    public void PinZero_Passes() =>
-        Assert.Multiple(() =>
-        {
-            Assert.That(Validate(new PresenceWiringOptions { HeatSensorPin = 0 }).Succeeded, Is.True);
-            Assert.That(Validate(new PresenceWiringOptions { RadarOutPin = 0 }).Succeeded, Is.True);
-        });
+    public void APinThatIsntUsable_IsRefused_NamingIt([Values] bool isRadar, [Values(-1, 0, 1, 28, 40)] int pin) =>
+        Assert.That(RefusalsOf(WiredTo(isRadar, pin)), Is.EqualTo(new[] { UnusableRefusal(isRadar, pin) }));
 
-    /// <summary>A heat sensor pin below zero is refused, naming the setting and the pin.</summary>
+    /// <summary>The first and the last usable pin pass on either line.</summary>
     [Test]
-    public void ANegativeHeatSensorPin_IsRefused_NamingIt()
-    {
-        var negative = new HeatSensorPinNegativeHoles(-1);
-        var refusal = MessageText.Format(PresenceWiringMessage.HeatSensorPinNegative, negative);
-
-        var result = Validate(new PresenceWiringOptions { HeatSensorPin = -1 });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.Failures, Is.EqualTo(new[] { refusal }));
-            Assert.That(refusal, Does.Contain("PresenceWiring:HeatSensorPin").And.Contain("-1"));
-        });
-    }
-
-    /// <summary>A radar output pin below zero is refused, naming the setting and the pin.</summary>
-    [Test]
-    public void ANegativeRadarOutPin_IsRefused_NamingIt()
-    {
-        var negative = new RadarOutPinNegativeHoles(-7);
-        var refusal = MessageText.Format(PresenceWiringMessage.RadarOutPinNegative, negative);
-
-        var result = Validate(new PresenceWiringOptions { RadarOutPin = -7 });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.Failures, Is.EqualTo(new[] { refusal }));
-            Assert.That(refusal, Does.Contain("PresenceWiring:RadarOutPin").And.Contain("-7"));
-        });
-    }
+    public void TheFirstAndLastUsablePins_Pass([Values] bool isRadar, [Values(2, 27)] int pin) =>
+        Assert.That(RefusalsOf(WiredTo(isRadar, pin)), Is.Empty);
 
     /// <summary>Two lines set to one pin are refused, naming both settings and the pin.</summary>
     [Test]
@@ -91,20 +62,18 @@ public class PresenceWiringOptionsValidatorTests
         });
     }
 
-    /// <summary>Two equal pins below zero are each refused as negative, and not also as equal.</summary>
+    /// <summary>Two equal pins that aren't usable are each refused for that, and not also as equal.</summary>
     [Test]
-    public void TwoEqualNegativePins_AreRefusedAsNegative_OnlyOnce()
+    public void TwoEqualUnusablePins_AreRefusedOnceEach_AndNotAsEqual([Values(-2, 0, 40)] int pin)
     {
-        var first = MessageText.Format(PresenceWiringMessage.HeatSensorPinNegative, new HeatSensorPinNegativeHoles(-2));
-        var second = MessageText.Format(PresenceWiringMessage.RadarOutPinNegative, new RadarOutPinNegativeHoles(-2));
-
-        var result = Validate(new PresenceWiringOptions
+        var refusals = RefusalsOf(new PresenceWiringOptions
         {
-            HeatSensorPin = -2,
-            RadarOutPin = -2
+            HeatSensorPin = pin,
+            RadarOutPin = pin
         });
 
-        Assert.That(result.Failures, Is.EqualTo(new[] { first, second }));
+        Assert.That(refusals,
+            Is.EqualTo(new[] { UnusableRefusal(isRadar: false, pin), UnusableRefusal(isRadar: true, pin) }));
     }
 
     /// <summary>A radar port that is empty, or only spaces, is refused, naming the setting.</summary>
@@ -168,6 +137,30 @@ public class PresenceWiringOptionsValidatorTests
                 .Where(property => property.SetMethod is null)
                 .Select(property => property.Name),
             Is.Empty);
+
+    /// <summary>The default wiring, but for the radar's output line, or the heat sensor's, on this pin.</summary>
+    private static PresenceWiringOptions WiredTo(bool isRadar, int pin) =>
+        isRadar ? new PresenceWiringOptions { RadarOutPin = pin } : new PresenceWiringOptions { HeatSensorPin = pin };
+
+    /// <summary>
+    /// How the radar's pin, or the heat sensor's, is refused, on one line and written out here so the words can't
+    /// change unseen.
+    /// </summary>
+    private static string UnusableRefusal(bool isRadar, int pin)
+    {
+        var line = isRadar
+            ? "radar's output pin PresenceWiring:RadarOutPin"
+            : "heat sensor's pin PresenceWiring:HeatSensorPin";
+
+        return $"""
+                The {line} is {pin}, and only the board's GPIO pins 2 to 27 can be used: 0 and 1 are kept for a HAT's
+                memory chip, and the others aren't on the header. So the device service did not start.
+                """.ReplaceLineEndings(" ");
+    }
+
+    /// <summary>Every refusal of these options, each on one line, or none.</summary>
+    private static string[] RefusalsOf(PresenceWiringOptions options) =>
+        [.. (Validate(options).Failures ?? []).Select(refusal => refusal.ReplaceLineEndings(" "))];
 
     /// <summary>Checks the options as the service would.</summary>
     private static ValidateOptionsResult Validate(PresenceWiringOptions options) =>

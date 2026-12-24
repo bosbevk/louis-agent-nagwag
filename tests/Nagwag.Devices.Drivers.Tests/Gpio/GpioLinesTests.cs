@@ -170,12 +170,9 @@ public sealed class GpioLinesTests
         });
     }
 
-    /// <summary>
-    /// A pin already given is refused as an argument, and a negative one as out of range, while a new pin and pin
-    /// zero are given.
-    /// </summary>
+    /// <summary>A pin already given is refused as an argument, while a new pin is given.</summary>
     [Test]
-    public void APinAlreadyGivenOrNegative_IsRefused()
+    public void APinAlreadyGiven_IsRefused()
     {
         using var lines = LinesOn(new FakeGpioDriver());
         lines.TakeLine(HeatSensorPin);
@@ -184,10 +181,26 @@ public sealed class GpioLinesTests
         {
             Assert.That(() => lines.TakeLine(HeatSensorPin),
                 Throws.TypeOf<ArgumentException>().With.Property("ParamName").EqualTo("pin"));
-            Assert.That(() => lines.TakeLine(-1),
-                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("pin"));
             Assert.That(lines.TakeLine(RadarPin), Is.InstanceOf<ISensorLine>());
-            Assert.That(lines.TakeLine(0), Is.InstanceOf<ISensorLine>());
+        });
+    }
+
+    /// <summary>
+    /// A pin no part of ours may use is refused as out of range, by its number. The first and the last usable one are
+    /// given.
+    /// </summary>
+    [Test]
+    public void APinThatIsntUsable_IsRefused([Values(-1, 0, 1, 28, 40)] int pin)
+    {
+        using var lines = LinesOn(new FakeGpioDriver());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => lines.TakeLine(pin),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("pin")
+                    .And.Property("ActualValue").EqualTo(pin));
+            Assert.That(lines.TakeLine(2), Is.InstanceOf<ISensorLine>());
+            Assert.That(lines.TakeLine(27), Is.InstanceOf<ISensorLine>());
         });
     }
 
