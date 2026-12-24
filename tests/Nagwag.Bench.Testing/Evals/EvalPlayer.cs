@@ -155,20 +155,26 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
         return (waiting, end);
     }
 
-    /// <summary>Keeps the tool this is a call to, or that the answer to a call came back.</summary>
+    /// <summary>Keeps the call this is, or the answer that came back to one.</summary>
     private static void Follow(AIContent content, List<MadeCall> called)
     {
         if (content is FunctionResultContent result)
         {
             var at = called.FindIndex(call => call.Id == result.CallId);
-            // A tool that failed threw, and its result still carries what it threw.
-            if (at >= 0) called[at] = called[at] with { CameBack = result.Exception is null };
+            if (at < 0) return;
+
+            called[at] = called[at] with
+            {
+                Result = result.Result?.ToString() ?? "",
+                // A tool that failed threw. What it threw is never kept, only that it did and the words the model got.
+                Failed = result.Exception is not null
+            };
             return;
         }
 
         // A call he is asked about comes as a question, and again once he said yes. Its id says it is the same one.
         var made = content is ToolApprovalRequestContent asked ? asked.ToolCall : content;
         if (made is FunctionCallContent call && called.TrueForAll(known => known.Id != call.CallId))
-            called.Add(new MadeCall(call.CallId, call.Name, false));
+            called.Add(new MadeCall(call.CallId, call.Name, AskedCall.InputOf(call), null, false));
     }
 }

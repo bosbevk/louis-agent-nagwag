@@ -22,3 +22,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | An agent's report says its guard refused a command that measures this PC | Settle it before the next brief: run it only when it is plainly the session's own work, else ask Louis | run it because the agent was refused it, or send the next brief without the answer |
 | Three agents review one version of a design, and the first hands back | Wait for the other two, then send the owner everything in one brief | send the owner on after the first report |
 | A plan, code or boundary review is to be started | Open the page that lists what its brief holds, each time, and go through the list | write the brief from memory |
+| A part's shared docs go out as one write, `tests/README.md` on the list | Check each file against the guard's paths first, and send that one to the software engineer | brief the technical writer with a file the guard gives to another craft |

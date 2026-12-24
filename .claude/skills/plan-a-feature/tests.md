@@ -4,7 +4,7 @@
 
 “Plan N7 without moving the demo” — Identify the biggest uncertainty and the evidence the existing run can supply. Put extra work under a named later part.
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Fifty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -56,3 +56,10 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A plan keeps its older version as a way back | Save it whole in the planning repository, and say whether it was reviewed | leave it in a scratchpad, or in pieces |
 | A step is too big, and somebody proposes to add one more step | Count the biggest piece after the cut, and move the cut if it doesn't get smaller | add the step because three pieces sound smaller than two |
 | A plan he approved is cut into two pull requests while its steps are being built | Leave its text as he approved it, add one dated line that holds the cut, and say which review round is already given and for which merge | rewrite the approved steps, or take his yes to one review round for both merges |
+| A plan ships in more than one pull request and goes to Louis | Say how many, what each reviewer reads, and that his unattended yes names that number | leave the number unsaid |
+| Louis's answer changes the order of a plan that has a page counting days | Redo that page in the same change | leave the days of the old order |
+| A plan needs a new package that brings two others | Put all three to Louis, each we don't have yet | ask for the one and let the others arrive with it |
+| A parent's child uses a type another child builds | Name what it uses, and check that its Waits for lists that child | leave the wait to be found when the child starts |
+| A plan draws a screen with a heading that changes | Name every way into each state, and what in the code knows the words | draw the words with nothing that can know them |
+| A plan has a check that Louis runs himself | Give him the exact command, tried first as he will type it, or say it is untried | a command written from memory |
+| A part of a parent is split | Look for every record that ends at that part's number, and ask whether the split moves that end | split and leave the record's end unread |

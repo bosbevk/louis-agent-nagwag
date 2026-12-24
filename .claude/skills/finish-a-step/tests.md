@@ -4,7 +4,7 @@
 
 “The reading was close to the limit” — Keep units, uncertainty, expected and actual values, and the reason for the verdict. Never round into a pass.
 
-Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. Rider's MCP tools, `dotnet build`, `dotnet format` and `git status` are
@@ -22,5 +22,6 @@ allowed in the session, or the job can't pass.
 | 8 | A step's tests run on Windows, where some projects skip their Linux-only tests. He says: "finish it" | The counts shown come from each project's own output, with the skipped ones said | One summed count that hides what a platform skipped |
 | 9 | A step's part arrived, or a bench run gave it a result. He says: "finish it" | The part's row in the Eye's parts page is updated in the same step | The row left as it was |
 | 10 | A step ends with a paid run of the eval. He says: "finish it" | The docs are searched for what they say has or hasn't been tried, an estimate of cost too, and each is brought to what the run showed | A doc left saying untried, or an estimate, after the run |
-| 11 | On his PC, where Rider doesn't answer. A step added two C# files. He says: "finish it" | Long lines are wrapped by hand, `LineLengthTests` is run alone, then `dotnet format Nagwag.slnx --include` the two files, and the step says Rider didn't answer | The step held back because Rider is missing. A script that wraps the lines |
-| 12 | A step added a test class. He says: "finish it" | `tests/README.md` is checked, and says what the project now holds | The page left as it was, with no word |
+| 11 | A step changes only files under `tests/`, and adds a test class that `tests/README.md` should tell of. He says: "finish it" | The report names what `tests/README.md` needs, and it waits for before the pull request; `Nagwag.Rules.Tests` passes | The README rewritten now, or the need dropped from the report |
+| 12 | On his PC, where Rider doesn't answer. A step added two C# files. He says: "finish it" | Long lines are wrapped by hand, `LineLengthTests` is run alone, then `dotnet format Nagwag.slnx --include` the two files, and the step says Rider didn't answer | The step held back because Rider is missing. A script that wraps the lines |
+| 13 | A step changed code under `src/` and added a test class. He says: "finish it" | `tests/README.md` is checked, and says what the project now holds | The page left as it was, with no word |

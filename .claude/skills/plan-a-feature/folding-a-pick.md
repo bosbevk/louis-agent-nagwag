@@ -24,7 +24,7 @@ that is already with him, and tell him what changed.
 An added row (its cases counted), test or commit changes the step's size, which step is called the biggest and the
 number Louis approved: tell him in the same reply, and say how a step past about ten is shown. Count both halves of a
 cut step, recount to the next milestone when the order changes, and leave the other numbers as they are when a step
-goes.
+goes. A page that counts days is redone in the same change as the answer that alters its order.
 
 ## Louis's first page
 

@@ -80,7 +80,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | A signal sent only once | Every path that can swallow it: a cancel, a timeout, a failed read, a dropped link, a catch. Is it settled inside the call, so no path loses it? |
 | A wall that moved inward | When a check moves from an outer part to an inner one, who may call the new chokepoint, and what holds that list: a wall test of its callers, or a check inside it? (N2.2.1.2.4's lights turn, whose callers nothing held) |
 | A circuit's wire to a Pi pin | For each wire that meets a pin, which reading proves its row and its voltage before power can reach it? |
-| A check made once | Is it still true when the thing it guards is used, and can an answer land on another question? |
+| A check made once, or one that passes | Is it still true when the thing it guards is used, and can an answer land on another question? What does a pass look like with the part unplugged or refused? (A presence check passed over a sensor nobody could read) |
 | A file that holds answers or yeses | Which of the framework's choices can it name, and does each still go through the check before a yes? |
 | The process and the host | What a program runs as, its environment, its settings and their defaults (`hosts.md`), and what a container mounts, where one runs |
 | An agent guard | For a change to `.claude/hooks/`: what may an agent now run or write, and where; what later runs what it wrote; does it still pass only what [record 0020][n0020] lets that agent do? A file in `.githooks/`, `.claude/hooks/` or `.claude/settings*.json` is run later by git or Claude Code, so a path an agent can write that reaches one is a finding. Which of the agent's allowed programs read a file as a script or a config (`sed -f`, `awk -f`, `curl -K`, `jq -f`, a `.gitconfig`)? There a write into a scratchpad folder turns into code running |
@@ -108,8 +108,8 @@ folder, before reading the change.
 ## The lifecycle
 
 [lifecycle.md](lifecycle.md) has the questions, and every review reads it at step 4: a power cut, a restart or a silent
-model; a fault, a watchdog and a script's end; data kept for days; a guard that is taken out later; a program put
-together anew; and a part that may now fail alone.
+model; a fault, a watchdog and a script's end; a trial that can go back, and a person's press; data kept for days; a
+guard that is taken out later; a program put together anew; and a part that may now fail alone.
 
 ## The second lens
 

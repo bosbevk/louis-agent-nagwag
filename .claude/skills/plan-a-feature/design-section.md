@@ -37,7 +37,7 @@ Detail for [`/plan-a-feature`](SKILL.md), *What it holds*, item 2. Read it befor
   earlier draft too, and names those that came out different.
 - **What is reused.** For each piece, the existing component or the package it uses. Look up each package, each planned
   test's too, in `Directory.Packages.props`. One that isn't there is new, and is put to Louis first, with
-  [`/put-a-finding`](../put-a-finding/SKILL.md).
+  [`/put-a-finding`](../put-a-finding/SKILL.md), and asked for with every package it brings that we don't have yet.
 
 ---
 [The skill](SKILL.md)

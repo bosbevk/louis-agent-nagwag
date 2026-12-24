@@ -44,6 +44,9 @@ header and words follow `write-a-skill`.
   golden files, by running their tests with `LOUIS_UPDATE_GOLDEN=1`, and review their diff before the step is shown.
   In PowerShell, clear the variable after the run. The commands are in
   [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
+- **A changed prompt closes the talks that began with the old one.** A saved talk keeps the words it began with, so a
+  mended sentence never reaches it: it can still be read, but not continued. *Not built yet:* no program of Nagwag's
+  saves a talk today, and N16.3, in the web app's plan, builds both.
 - **A built-in prompt is read only from the assembly** ([the framework's ADR 0018][f0018]). A host or a container
   that is running shows a changed prompt only after a build.
 

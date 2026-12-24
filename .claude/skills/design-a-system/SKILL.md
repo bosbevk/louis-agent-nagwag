@@ -51,8 +51,10 @@ Map an agreed goal to the parts responsible for delivering it.
    filter.
    When a setting that decides how long something is kept changes, say what happens to what is already there. For every
    delete of more than one thing, give the order, and say what a power cut leaves after each step.
-   For each folder, say who makes it, with which owner and rights, and who can already read the folder above it. Check its
-   path against the sister plans.
+   When a rule waits for a state such as "kept", say how the very first one gets it.
+   For each folder, say who makes it, with which owner and rights, and who can already read the folder above it. When it
+   holds something about a person, say who can read it, and what a file moved into it brings along. Check its path
+   against the sister plans.
    For anything private, held in memory only too, say whether the system can write that memory to a disk, by swap or a
    crash copy. For a secret, list each library error that could quote it, also when it is pasted into the wrong setting
    or its file is damaged. When the secret goes into a header, an address or a process argument, name the check it gets
@@ -93,12 +95,13 @@ Map an agreed goal to the parts responsible for delivering it.
 13. For every angle, speed or distance, say which thing it's measured on, and what sits between that and the motor or
     sensor: gears, a lever, a direction. For a rule that sets a motor's pulse, say where the nearest physical stop is.
 14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too. For each
+    gate, say how its own cure gets through, such as the update that mends what the gate stops on. For each
     thing that waits for another part's word or signal, a hold too, say who gives it in every composition, the pretend
     one too, and what happens when that one is stuck or already gone, or the wait never ends. An optional argument that guards something fails shut when it is left out. When something may pass a
     limit, ask whether its failures pass too.
 15. For every wait that grows, say what is lost at its longest during an armed event, and what may cut it short.
     Weigh it against a wait that doesn't grow at all. When two limits can refuse one act, say which wait the caller
-    hears.
+    hears. The first minute after every start, when nothing is known yet, counts as the worst case.
 16. For each self-test, say what one false failure switches off, for how long, and what still watches meanwhile.
     A check that passes on one look can be passed by one wrong look, so say how many looks prove it, and what a too
     good answer means. When a safety check turns bad, say what happens to the work already in hand.
@@ -112,7 +115,7 @@ Map an agreed goal to the parts responsible for delivering it.
 19. For each yes a person gives that is remembered, say what it is bound to: the call, its values, and the device it was
     given for. Ask whether the thing behind an address can change while the address stays the same, and if so, what
     notices it and ends the yes. When two devices can answer at the same address, say what tells the reader which one
-    it is.
+    it is. For each yes that waits, say what makes it out of date, and who checks.
 20. For every call out of a driver, its journal, its stop and letting go of a part included, say what happens if it never
     comes back: what ends the wait and when that clock starts, what was written down before, what still runs or stays on,
     what the caller hears, and who above then counts the part as down. Compare that with the other parts that share the

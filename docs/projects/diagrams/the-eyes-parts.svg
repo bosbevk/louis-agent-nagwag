@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 535" width="944" height="535" role="img" aria-label="The Eye's parts at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 571" width="944" height="571" role="img" aria-label="The Eye's parts at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>The Eye's parts at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,7 +198,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="535" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="571" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">The Eye's parts at a glance</text>
@@ -229,7 +229,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">The Eye's parts</text>
       <text class="crd-summary" x="448" y="124" text-anchor="middle">Each part as bought, and the driver, pretend twin and setting that go with it.</text>
-      <rect class="mrq-glass" x="0" y="186" width="207.5" height="150" rx="14" />
+      <rect class="mrq-glass" x="0" y="186" width="207.5" height="186" rx="14" />
       <rect class="mrq-edge" x="28" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(26 212) scale(0.75)">
@@ -239,7 +239,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="crd-name" x="64" y="227" text-anchor="start">Proved</text>
       <text class="pic-text" x="18" y="262" text-anchor="start">None yet: no bench run has</text>
       <text class="pic-text" x="18" y="280" text-anchor="start">used a driver of ours.</text>
-      <rect class="mrq-glass" x="229.5" y="186" width="207.5" height="150" rx="14" />
+      <rect class="mrq-glass" x="229.5" y="186" width="207.5" height="186" rx="14" />
       <rect class="mrq-edge" x="257.5" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="247.5" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(255.5 212) scale(0.75)">
@@ -255,21 +255,23 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M10 21v-2" />
       </g>
       <text class="crd-name" x="293.5" y="227" text-anchor="start">Not proved</text>
-      <text class="pic-text" x="247.5" y="262" text-anchor="start">Real code, no bench run: the</text>
-      <text class="pic-text" x="247.5" y="280" text-anchor="start">camera, the PIR, the LD2410C</text>
-      <text class="pic-text" x="247.5" y="298" text-anchor="start">radar and the angle reader.</text>
-      <rect class="mrq-glass" x="459" y="186" width="207.5" height="150" rx="14" />
+      <text class="pic-text" x="247.5" y="262" text-anchor="start">Real adapters, no bench run:</text>
+      <text class="pic-text" x="247.5" y="280" text-anchor="start">the camera, the PIR, the</text>
+      <text class="pic-text" x="247.5" y="298" text-anchor="start">LD2410C radar, and the</text>
+      <text class="pic-text" x="247.5" y="316" text-anchor="start">head's motors with their</text>
+      <text class="pic-text" x="247.5" y="334" text-anchor="start">switch, angle reader and</text>
+      <text class="pic-text" x="247.5" y="352" text-anchor="start">probes.</text>
+      <rect class="mrq-glass" x="459" y="186" width="207.5" height="186" rx="14" />
       <rect class="mrq-edge" x="487" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(485 212) scale(0.75)">
         <path d="M7 4v16l13 -8l-13 -8" />
       </g>
       <text class="crd-name" x="523" y="227" text-anchor="start">Pretend only</text>
-      <text class="pic-text" x="477" y="262" text-anchor="start">The head's motors, their</text>
-      <text class="pic-text" x="477" y="280" text-anchor="start">switch and probes, the</text>
-      <text class="pic-text" x="477" y="298" text-anchor="start">speaker, the thermal sensor,</text>
-      <text class="pic-text" x="477" y="316" text-anchor="start">and the white light.</text>
-      <rect class="mrq-glass" x="688.5" y="186" width="207.5" height="150" rx="14" />
+      <text class="pic-text" x="477" y="262" text-anchor="start">The speaker, the thermal</text>
+      <text class="pic-text" x="477" y="280" text-anchor="start">sensor, and the white light</text>
+      <text class="pic-text" x="477" y="298" text-anchor="start">with its current sensor.</text>
+      <rect class="mrq-glass" x="688.5" y="186" width="207.5" height="186" rx="14" />
       <rect class="mrq-edge" x="716.5" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="706.5" y="204" width="34" height="34" rx="10" />
       <g class="crd-icon" transform="translate(714.5 212) scale(0.75)">
@@ -283,18 +285,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="706.5" y="280" text-anchor="start">ReSpeaker, the mute switch,</text>
       <text class="pic-text" x="706.5" y="298" text-anchor="start">the top light and the rest.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="400" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="436" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="422" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="458" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="450" width="896" height="37" rx="8" />
-  <g class="note-icon" transform="translate(12 460) scale(0.6667)">
+  <rect class="notebar" x="0" y="486" width="896" height="37" rx="8" />
+  <g class="note-icon" transform="translate(12 496) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="472">
+  <text class="notes" x="38" y="508">
     <tspan class="note-rest">How far each part is, from proved on the bench to no driver at all. Nothing is proved yet.</tspan>
   </text>
 </svg>

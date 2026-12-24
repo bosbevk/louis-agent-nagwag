@@ -23,8 +23,8 @@ a kind you have not written in this session.
 
 1. **Write the JSON** in the `diagrams/` folder beside the doc, named for what it shows. First look in that folder
    and the doc for a picture of the same thing: one that is there is changed, never drawn a second time. When a rule's
-   wording changes, search every picture's JSON for the old words too. Every file
-   has a `kind`, a `title`, a `caption` and the kind's own part. Nagwag draws four kinds:
+   wording changes, search every picture's JSON for the old words too. Every file has a `kind`, a `title`, a `caption`
+   and the kind's own part. Nagwag draws four kinds:
    - `cards`: the overview every doc opens with, and a decision record's or a write-up's.
    - `flow`: boxes and arrows. It also says its `type`, straight after its `kind`: `component` for parts,
      `activity` for the steps of a procedure, `object` for things in memory, `package` for sets of projects,
@@ -38,9 +38,12 @@ a kind you have not written in this session.
    `nagwag/docs/diagrams/`, and are drawn there from Nagwag's checkout with `-- --docs ../louis-planning/nagwag/docs`,
    which draws the folder it is given and finds only folders named `diagrams`; `--check` works after it the same way. Never link a live plan's picture at a fixed old commit: it lives beside the plan.
    An agent that may not run the tool hands its JSON to the session, which draws it, checks it and looks at it.
-   Windows' Smart App Control can block the tool in its own build folder (Code Integrity events 3033 and 3077). Run
-   the copy built into `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/Nagwag.DocDiagrams.exe` instead, with the same
-   arguments. If a rebuild is blocked there too, put it to Louis.
+   A brief that forbids a build, or another session that has the build slot, still lets you draw. Build nothing: run the
+   copy already built, `src/Nagwag.DocDiagrams/bin/Debug/net11.0/Nagwag.DocDiagrams.exe`, or a copy of it from your own
+   folder, started in the repository with the same arguments. Where `dotnet` is allowed,
+   `dotnet run --no-build --project src/Nagwag.DocDiagrams` does it too. Windows' Smart App Control can block the tool in
+   its own build folder (Code Integrity events 3033 and 3077). Then run the copy in
+   `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/`. If a rebuild is blocked there too, put it to Louis.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Whoever draws it opens the render and reads every name before handing back; an agent that can't render
    it says it has not been looked at. To render one on Louis's Windows machine, give Edge a headless screenshot with
@@ -48,11 +51,14 @@ a kind you have not written in this session.
    picture off. An agent writes the PNG in its own scratchpad folder, never beside the SVG, with that path written out
    in full and never in a variable, since the path guard refuses one it can't place:
    `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=<width>,<height> --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
-   The check only says that a picture matches its JSON, never that it can be read.
+   To see it as a phone does, 390 px wide, write a small page in your own folder that holds
+   `<img src="file:///C:/…/picture.svg" width="390">`, and take that page's screenshot the same way with
+   `--window-size=600,900 --force-device-scale-factor=3`. At 390 px the layout must hold and nothing may be cut off;
+   small text may need zooming in.
    An arrow's word on a trunk that several arrows share reads as every one's, so look where each word sits.
    Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which writes nothing and exits 1 naming any SVG
-   that isn't what its JSON draws. It runs before every commit that
-   touches a picture, and in every review of one. No test runs it, so this run by hand is the check.
+   that isn't what its JSON draws. It never says that a picture can be read. It runs before every commit that touches a
+   picture, and in every review of one. No test runs it, so this run by hand is the check.
 
 ## A picture in `hardware/`
 
@@ -60,17 +66,16 @@ A doc in `hardware/**` follows [the docs rules](../../rules/docs.md), so its pic
 doc picture, such as a guide's overview or its steps, is our JSON in a `diagrams/` folder beside the doc, drawn from
 the repository with `dotnet run --project src/Nagwag.DocDiagrams -- --docs hardware`, which draws every `diagrams/`
 folder under `hardware/`, and checked with the same arguments and `--check`. A circuit's picture is its KiCad
-schematic, checked by `kicad-cli sch erc`, never a hand-drawn image. A photo or a measured drawing stays what it
-is. The pictures that have no source today are redrawn from one only when their doc is next touched, never in a
-sweep.
+schematic, checked by `kicad-cli sch erc`, never a hand-drawn image. A photo or a measured drawing stays what it is.
+The pictures that have no source today are redrawn from one only when their doc is next touched, never in a sweep.
 
 A `cards` row holds at most four cards, since the picture's width is fixed. A name wraps at its spaces, and a single
 word never does, so count the letters of the longest word in any name of the row. Five cards are fine when none passes
-15 letters, and three are the most when one passes about 22. Never start a row of six, whose text is down to about 15
-letters a line: give the rest a row of their own. An older picture with five or six that reads well stays as it is until
-its doc is next touched. In a row of four, a title longer than about 18 letters has been seen running out of its card,
-which `--check` doesn't see, so look at the render. Keep a card's text to file names, not paths, since a long path is one unbroken word and spills
-past its card.
+15 letters. Three are the most when a word passes about 22 letters, or a whole title about 20 characters. Never start a
+row of six, whose text is down to about 15 letters a line: give the rest a row of their own. An older picture with five
+or six that reads well stays as it is until its doc is next touched. `--check` passes a title that runs off its card, as
+one of more than about 18 letters has in a row of four, so look at the drawn picture as an image. Keep a card's text to
+file names, not paths, since a long path is one unbroken word and spills past its card.
 
 ## The names an icon and a tone take
 
@@ -91,7 +96,8 @@ When a new version of the package changes them, the package is right and this ta
 A box of a `flow` names a `shape` only where the shape means something, and most name none.
 
 - `data`, a slanted box: a file, a folder, a log, a record or a store.
-- `decision`, a box with pointed ends: a box that asks a question, each arrow out an outcome.
+- `decision`, a box with pointed ends: a box that asks a question, each arrow out an outcome. List its "yes" box before
+  its "no" box, since boxes that tie in a row keep their order in the JSON.
 - `terminal`, a pill: a person. In a picture that tells steps in order, also what sets it off and what it ends in.
 
 ## The overview's shape
@@ -100,15 +106,17 @@ The overview is a `cards` picture in one shape. What the doc is about is the `hi
 row. Its main parts are in the row under it, each linked from it, so they hang from its rail. What else it has goes
 in a further row with no links, and is drawn quiet. A link runs only from a card to one in the row just above or just
 under it. The tool refuses any other ("doesn't join two neighbouring rows"), so when a row is split in two, a card in
-the lower one is linked from a card in the row above it, or from none.
+the lower one is linked from a card in the row above it, or from none. An overview whose parts are an ordered list over
+several rows takes no links at all. In every kind of picture, a caption is bold up to its first colon, so put one there
+only when the words before it are a heading.
 
 ## A sequence's tones
 
-A `sequence` shows a tone on a participant's badge and nowhere else: every call is the look's violet running to
-blue, and every answer is grey. So give each participant the tone that says what it is, and don't count on a call's colour to say who
-sent it. The picture writes its own title and its own key, and the key gives each tone used these words: `blue` starts
-it, `green` this project, `violet` the framework, `teal` contracts and state, `red` outside the process, `amber` files
-and data. So read the key in the render, and ask whether each participant really is what it says.
+A `sequence` shows a tone on a participant's badge and nowhere else: every call is the look's violet running to blue, and
+every answer is grey. So give each participant the tone that says what it is, and don't count on a call's colour to say
+who sent it. The picture writes its own title and its own key, and the key gives each tone used these words: `blue`
+starts it, `green` this project, `violet` the framework, `teal` contracts and state, `red` outside the process, `amber`
+files and data. So read the key in the render, and ask whether each participant really is what it says.
 
 ## A class chart's kinds
 

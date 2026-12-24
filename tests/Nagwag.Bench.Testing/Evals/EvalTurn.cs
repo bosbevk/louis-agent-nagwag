@@ -22,6 +22,11 @@ public sealed record EvalTurn(
     public IReadOnlyList<FactName> Facts { get; init; } = [];
 
     /// <summary>
+    /// What must be true of the model's words in this turn, which no code can tell: one plain sentence for each thing.
+    /// </summary>
+    public IReadOnlyList<string> Criteria { get; init; } = [];
+
+    /// <summary>
     /// Where the camera turned to by itself just before he types this; none, and it stands where it was.
     /// </summary>
     public AimAngles? FacesFirst { get; init; }

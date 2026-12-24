@@ -32,4 +32,13 @@ public sealed record PlayedTurn(
 
     /// <summary>Whether the model still had something to say once its last call was done.</summary>
     public bool EndsWithWords => !string.IsNullOrWhiteSpace(Said.LastOrDefault());
+
+    /// <summary>
+    /// Whether the chat went the same way in both turns: the calls with their answers, the words and the end. What the
+    /// Eye did isn't compared, since it does nothing when a turn is played back.
+    /// </summary>
+    public bool WentAs(PlayedTurn other) =>
+        Error == other.Error && Said.SequenceEqual(other.Said) && Called.SequenceEqual(other.Called) &&
+        Asked.Select(asked => (asked.Call, asked.Answer))
+            .SequenceEqual(other.Asked.Select(asked => (asked.Call, asked.Answer)));
 }

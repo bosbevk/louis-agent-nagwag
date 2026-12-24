@@ -69,8 +69,8 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    [GOAL.md](../../../docs/GOAL.md): the framework's map by number, and Nagwag's own three by name. Claude writes
    it, for Louis to read afterwards. It opens with its overview picture, drawn from its JSON with
    [`/draw-a-diagram`](../draw-a-diagram/SKILL.md) loaded, so its icons come from that skill's table, and its
-   files go into `Nagwag.slnx`; if the framework's checkout can't be reached to draw it, say so and wait. No test holds that
-   a finished part has its write-up, since the finished work is in GitHub Issues, which an offline test can't read;
+   `.md` goes into `Nagwag.slnx`, never its picture; if the framework's checkout can't be reached to draw it, say so
+   and wait. No test holds that a finished part has its write-up, since the finished work is in GitHub Issues, which an offline test can't read;
    it is checked by hand when the part is closed. A parent with no code of its own is closed by its children's
    write-ups: its row in the list names them, and a lesson across them goes in the last child's (Louis, 2026-12-19).
 9. **Keep the plan.** Move lasting details to the project doc, write-up or a decision record Louis approves.
@@ -79,7 +79,8 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
 10. **Out to the framework** (Louis's pick, 6 December 2026, "List at each part, move at the end"): look at what
     the part wrote, its code and its test helpers, for anything any product on the framework could use, such as
     N2.1's in-memory MCP test helper. The write-up names each under *For the framework*, with its path and why it
-    is general, or says "nothing to move". Nothing moves now: NCL2, last of all, reads every write-up's list and
+    is general, or says "nothing to move". Where it has been written more than once, name the fullest copy and which part
+    wrote it. Nothing moves now: NCL2, last of all, reads every write-up's list and
     moves the lot as released packages ([decision record 0015][n0015]).
 
 ## Checks before the pull request

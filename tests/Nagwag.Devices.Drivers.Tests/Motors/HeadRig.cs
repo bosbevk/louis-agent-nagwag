@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Motors.Hardware;
+using Nagwag.Devices.Drivers.Motors.Hardware.Supply;
 using Nagwag.Devices.Drivers.Tests.Motors.Notes;
 using Nagwag.Devices.Emulators.Head;
 
@@ -125,16 +126,16 @@ internal sealed class HeadRig : IAsyncDisposable
     public PretendTemperatureProbe ProbeOf(AimAxis axis) => axis is AimAxis.Pan ? PanProbe : TiltProbe;
 
     /// <summary>
-    /// Another driver on the same two motors, on this clock. From here on the passes and the rounds counted are its
-    /// own.
+    /// Another driver on the same two motors, on this clock, with its edges on this line or straight on the switch.
+    /// From here on the passes and the rounds counted are its own.
     /// </summary>
     [MemberNotNull(nameof(_latest))]
-    public HeadDriver DriverOn(TimeProvider clock)
+    public HeadDriver DriverOn(TimeProvider clock, IHeartbeatLine? heartbeat = null)
     {
         _latestSince = null;
         var pan = new MotorPorts(Pan, Pan, PanProbe);
         var tilt = new MotorPorts(Tilt, Tilt, TiltProbe);
-        return _latest = new HeadDriver(pan: pan, tilt: tilt, Switch, Switch, _limits, Journal, clock);
+        return _latest = new HeadDriver(pan: pan, tilt: tilt, heartbeat ?? Switch, Switch, _limits, Journal, clock);
     }
 
     /// <summary>Starts the head, and gives why it failed, or none when it came up.</summary>

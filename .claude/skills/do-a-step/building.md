@@ -21,22 +21,46 @@ suite".
 - **The full suite of unit tests runs before the pull request**, after `main` is merged into the branch, and it
   must pass ([the framework's ADR 0075][f0075]). It is not run while a step is built.
 
+A step that moves tests lists their cases before and after, with `--list-tests -- NUnit.DisplayName=FullName` on
+`dotnet test`. The plain list hides which rig a case ran on.
+
+A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
+
 ## On a PC short of memory
 
-Build and test with `-m:2 -nodeReuse:false`, one run at a time, then `--no-build`. `dotnet run` doesn't pass that
-setting on and leaves MSBuild processes behind, so build first and start it with `dotnet run --no-build`
+Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have used without running short, or with
+`-m:1` while another session runs too. Start one build at a time, the other sessions' counted, then use `--no-build`.
+`dotnet run` doesn't pass those switches on and leaves MSBuild processes behind, so build first and start it with
+`dotnet run --no-build`
 ([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
 
 ## While builds are paused
 
-Write the shapes, the stubs and the tests first, and leave the red run for later. No body is filled in until its test
-has been seen red.
+Write the rows, the shapes, the stubs, the tests and the docs' drafts first, and leave the red run for later. No body is
+filled in until its test has been seen red, and code already drafted waits in the scratchpad. When the stubs and tests
+are written and the build slot hasn't come, hand back saying that nothing ran, that the docs are ahead of the code, and
+which page runs ahead.
 
-Write the docs and the pictures' JSON too, and say in the hand-back that they describe the code as it will be after
-the green. Draw nothing until builds open, since drawing runs a program of ours.
+A fault in code that is already built can still be proved: run that built program on made-up input, and keep what it
+says. It proves the code as it was built, not what you changed since.
+
+Write the pictures' JSON too. A picture is still drawn while builds are paused, with the copy of the tool already built,
+as [`/draw-a-diagram`](../draw-a-diagram/SKILL.md) says in step 2.
 
 For a change to a skill or a rules file, count its lines and check its links by hand, and name the rule tests still to
 run: `SkillFilesTests`, `SkillPointerTests` and `InstructionFileSizeTests`.
+
+## Before a version change
+
+When a step takes a new version of a package that shapes what the model is sent, write the golden files of that on the old
+versions first, then change the versions. The diff then shows what the new version changed.
+
+## Seeing a coloured screen
+
+A test redirects the console, so it gets the plain screen and never the coloured one. In Git Bash,
+`winpty -Xallow-non-tty <the built program>` gives the program a console of its own, with its keys piped in and what it
+writes read from the output. Run it on a scripted model, so it costs nothing. In a shell that says nothing of its size,
+winpty can stop at once with "Assertion failed" about `cols` and `rows`.
 
 ## After changing a project file or the solution
 

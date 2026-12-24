@@ -66,3 +66,8 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design plays a sound, and works out its reply after that | List what can throw in working out the reply, and do that work before the sound is played | let an error after the act read as if nothing was said |
 | A tool takes at most 160 letters, each counted as a person counts it | Give the words a second limit on their raw size | hold the count of letters alone |
 | A guard was there for an error that turns out not to come | Weigh it again, and look for a real input it would refuse before it stays or goes | keep it on its old reason, or drop it with that reason |
+| A design saves a person's pictures in a folder | Say who can read the folder, and what a file moved into it brings along | take a private folder as making every file in it private |
+| A design goes back to the last version marked "kept" | Say how the very first version gets that mark | leave the first start with nothing to go back to |
+| A gate refuses every version that fails a check | Say how the version that mends the check gets through | build a gate that stops its own cure |
+| A card waits for a yes to turn the camera, and the camera is turned meanwhile | Say what makes the yes out of date, and who checks | run the turn on the old yes |
+| A design is judged with every part's state known | Take the first minute after a start as the worst case, and say what holds then | judge it only once everything has reported |

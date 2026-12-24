@@ -16,7 +16,7 @@ public class TypedAnswerTests
     private const string Question = "Run eye_camera_set_pan degrees=10?";
 
     /// <summary>What the screen says of a turn he said no to.</summary>
-    private const string SaidNo = "The person said no to this call, so it was not run.";
+    private const string SaidNo = "    refused: you said no";
 
     /// <summary>The letter y or the word yes, in any case, turns the head once.</summary>
     [TestCase("y")]

@@ -13,6 +13,12 @@ A test that is green before the code, such as a check of a guarantee that alread
 the plant that proves it. So is one that passes on the stubs. Seed the mistake in the tree with Edit, see the test fail,
 name its red output, and take it out. Or prove it on a changed copy in your own scratchpad folder, then remove the copy.
 Where a case has two checks, put the count at the part first, or the other check hides it.
+Before the step is handed back, each case that was green from the start has gone red under some plant.
+
+A test of code that may call `Assert.Ignore` catches it, or its red run reads Skipped and CI stays green.
+
+A test that counts a tool's answers also shows a failed one. A call that threw still comes back as an answer, with its
+fault in `FunctionResultContent.Exception`, so a bare count takes it for a good one.
 
 ## Planting and taking out
 
@@ -22,16 +28,19 @@ in the same line need two rounds; others may share one. Then follow each test th
 together, since two of them can open a path that neither opens alone. The test then fails for a reason that is no
 plant's. Count the builds after that.
 
-A plant counts only when the run's output names the test that failed. Plant and revert whole lines, change only lines
-that carry your mark (one word), and search for the mark after each revert, before the next plant. A search misses a
-lost or unmarked line, so after the last revert read `git diff` of every file you planted in, and the whole `src/` diff
-once more. A file you touched only to plant in shows no line in `git status`.
+A plant counts only when the run's output names the test that failed. Plant and revert whole lines, never a split one,
+each carrying your mark (one word). Change only marked lines, and search for the mark after each revert, before the next
+plant. A search misses a lost or unmarked line, so after the last revert read `git diff` of every file you planted in,
+and the whole `src/` diff once more. A file you touched only to plant in shows no line in `git status`.
+Never plant a type's default value (0, false, null, an enum's first member): the test may pass for the wrong reason.
 One plant changes one thing, since a test that compares a list stops at the first line that differs.
 A plant that lets another program's own error escape needs a test that asserts what was thrown. A helper that catches
 only our own exception lets that error through, and it breaks the test off before any assertion.
 
-Between rounds, put the clean file back in a call of its own, with full paths, and read its hash as the clean one before
-the next plant goes in. After a round, compare the names of the red tests with your list, not only their number.
+A new file shows nothing in `git diff`, so keep a copy of it before the first plant. After every round, not only at the
+end, put the clean file back in a call of its own, with full paths, and compare the source with its kept copy byte for
+byte, or by its hash, before the next plant goes in (a failed undo was caught that way in N7.7.2 step 2a). Then compare
+the names of the red tests with your list, not only their number.
 
 After the last plant is out, build the test project that ran it once more, because its output folder keeps the planted
 library.
@@ -61,6 +70,9 @@ that fails only by chance gets the delay that makes the race certain: the old te
 the new one still fails when what it waits for never comes. `FakeTimeProvider`'s local time is UTC by default, so set its
 local zone away from UTC before a test that says a time is UTC.
 
+When a step moves work to another thread, run the tests once with every such call made late, longer than the tests' own
+short waits. One such run finds what twenty plain runs find by luck.
+
 A git read is the only command in its Bash call, since the git guard refuses a chain after it.
 
 ## Tests that start a real program
@@ -71,14 +83,20 @@ close too, not only on the write: on Windows .NET keeps a short text back until 
 
 ## Walls, rule tests, deletions
 
+When a plan relies on a build check, plant the mismatch first, before anything is built on it.
+
 A wall test, one that reads compiled code for who may call a method, proves each kind of catch with a caught case: a type
 of its own that holds only that offence, in a `CaughtCases/` folder beside the wall, asserted by its name. Nested in the
 wall's class it is charged to the class, which already calls the target (N2.2.1.2.4's L1).
+
+A rule over committed files is first tried on the files already there.
 
 A rules test the repository already passes is proved red by stubbing its readers to find nothing, so its planted cases
 and self-check fail. With no code to stub, prove each planted case by an exact expected list, a passing case beside each
 failing one (`AgentPointerTests`). When a stand-in already meets a rule test, misname its row once to see it red, and say
 so.
+
+For a rule with several exceptions, list its branches and name the row each would turn red. A branch with none gets a row.
 
 A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A removed
 test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown. A test that

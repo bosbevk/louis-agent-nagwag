@@ -14,6 +14,10 @@ stop arrives in the middle of it. For a watchdog ask three things: what shows it
 watches when the watchdog is gone, and how long that takes when the thing is slow to stop. For every way a script can
 end, name what runs its clean-up.
 
+**A trial that can go back, and a person's press.** For each trial, can a second one start before the first ends, and
+what is left to go back to? When a rule names a crash, does it also name a hang? Follow a person's press through every
+state in between, and a step back to an older version. Can a program answer a yes by itself, with nobody there?
+
 **Data kept for days.** Ask what deletes it, and whether a setting back at its default or a wrong clock does. Ask too
 whether an open copy reaches the disk through swap, a log or a crash copy.
 

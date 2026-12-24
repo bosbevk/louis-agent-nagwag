@@ -31,7 +31,9 @@ says why it doesn't apply.
 | A way back | Is each way back the plan keeps whole, saved in the repository, and reviewed? |
 | A part before its time | Does a step or its test use a type or a part that only a later step, a later step's package or another repository brings? What stands in until then, and what does Louis read meanwhile? |
 | Conditions | On which conditions did an earlier review close a finding, and which step holds each? |
-| Reuse | Does the repo or a maintained package already hold a part it builds ([the framework's ADR 0030][f0030])? |
+| Reuse | Does the repo or a maintained package already hold a part it builds ([the framework's ADR 0030][f0030])? Does another plan already hold this work? |
+| The pretend device | Can it do what each child promises, or does a step first have to teach it? |
+| New refusals | For each one, list every caller the records name. Does it stop one that must get through? |
 | Too much | Does a part solve a problem no one has now? Google's reviewers watch for over-engineering ([the framework's ADR 0055][f0055]) |
 | Tests | Would each step's test actually fail if the step were broken? |
 | Timers | Add up each bench case's waits. Can any timer in the code act by itself before the case ends? For a bound over a repeating read, is the worst case written as the gap plus the read? |

@@ -1,0 +1,79 @@
+using LouisAgent.Core.Config.Settings;
+using LouisAgent.Core.Hosting.Builder.ProgramFiles;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+
+namespace Nagwag.Bench.Cli.Starting;
+
+/// <summary>
+/// Makes the host builder this command line starts on, and the evals' program with it. Settings that can't be read end
+/// in words that say how to mend them and never in what stands in them.
+/// </summary>
+/// <remarks>
+/// Exception shielding. The error for a damaged settings file quotes the rest of that file, and the one for a value its
+/// setting doesn't take quotes the value. Either can be a key, and a crash prints all of an error. So both stop here,
+/// and one that is safe to show whole goes on in their place.
+/// </remarks>
+public static class BenchHost
+{
+    /// <summary>
+    /// .NET's usual builder with these settings of its own, or with none. Its files are read as it is made.
+    /// </summary>
+    /// <exception cref="DamagedSettingsException">
+    /// One of those files can't be read as settings, the program's own isn't there, or a setting of the model, the
+    /// agent or its limits holds something it doesn't take.
+    /// </exception>
+    public static HostApplicationBuilder CreateBuilder(HostApplicationBuilderSettings? settings = null)
+    {
+        HostApplicationBuilder builder;
+        try
+        {
+            builder = Host.CreateApplicationBuilder(settings);
+        }
+        catch (InvalidDataException damaged)
+        {
+            throw new DamagedSettingsException(damaged);
+        }
+
+        // The file comes first: without it other settings look wrong that aren't.
+        RequireFile(builder.Environment);
+        RequireReadable(builder.Configuration);
+        return builder;
+    }
+
+    /// <summary>Checks that the program's own settings file was there to read.</summary>
+    private static void RequireFile(IHostEnvironment environment)
+    {
+        try
+        {
+            AppSettingsFile.Require(environment);
+        }
+        catch (InvalidOperationException noFile)
+        {
+            throw new DamagedSettingsException(noFile);
+        }
+    }
+
+    /// <summary>Reads the framework's settings as it will itself, so a wrong one is found here.</summary>
+    private static void RequireReadable(IConfiguration settings)
+    {
+        try
+        {
+            CoreSettingsBinding.From(settings);
+        }
+        // Any failure at all: whichever it is, its words may hold a key.
+        catch (Exception refused)
+        {
+            throw new DamagedSettingsException(FindQuoted(settings, refused.Message));
+        }
+    }
+
+    /// <summary>The names of the settings whose value these words quote.</summary>
+    private static List<string> FindQuoted(IConfiguration settings, string words) =>
+    [
+        // A section has no value of its own. The framework writes some values in small letters.
+        .. settings.AsEnumerable().Where(setting => setting.Value is { } value &&
+                                                    words.Contains($"'{value}'", StringComparison.OrdinalIgnoreCase))
+            .Select(setting => setting.Key)
+    ];
+}

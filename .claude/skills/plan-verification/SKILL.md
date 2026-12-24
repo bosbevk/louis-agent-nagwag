@@ -20,6 +20,8 @@ Choose evidence that could disprove each requirement.
    independent judgement or a real environment. Keep optional new trials outside the current milestone.
 4. For an AI task separate selection from outcome, exclude controls from enabled rates and reserve unseen
    inputs. A replay checks the grader. A changed agent needs fresh evidence before its rating is current.
+   Write an eval only where what the model reads is new. The rest is an ordinary test. When the harm is a sentence,
+   somebody reads every play.
 
 Then hold the cases to the rules below, group by group.
 
@@ -64,7 +66,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 14. Say green or red before the code for each case and each assertion, not only each row. One that is green is marked
     "proved by its plant", so nobody expects it red.
 15. When two guards hold one thing, say so in the row, and plant both together and each alone. When a time limit hides
-    a guard, give one case limits of its own where that limit comes later.
+    a guard, give one case limits of its own where that limit comes later. Where either of two parts is enough, test each
+    one with the other silent.
 16. A new protection, a new cause of an old state or a new check at the start changes older rows. Go through each for a
     planted mistake it now hides, a long test that now reaches the cause, and a stop that now has two reasons.
 17. When an enum's order or a default changes, walk every planted mistake again, since the first member hides whatever
@@ -86,10 +89,14 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     first, such as one read, since a library may take the setting up only then.
     When a helper makes a safe default, test it through the constructor a program uses, not through the helper alone.
 22. When a script reads a sensor the driver also reads, give it every bad reading the driver's own reader refuses.
+    Before the rows are written for a file the kernel writes, read in the driver's source what it gives on each
+    failure, and for a format the kernel or a tool defines, read its binding page for every shape it allows. When a
+    reading is said to prove nothing, say which of its answers prove nothing and which still stop the run.
 23. When the twin and the driver share a conversion, write the expected raw value out in the test.
 24. A test that moves a fake clock waits until the code's whole round has ended, not only until it has read. Before a
     test acts on a saved change, wait for a sign that the change is in use. When health gains a field, look for each test
-    that compares a whole health, and ask whether both sides have settled.
+    that compares a whole health, and ask whether both sides have settled. A test recipe that lets a held call go says
+    what to wait for before the clock moves on.
 
 ### Marks, counts and clocks
 
@@ -106,7 +113,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     stays when the difference is only luck.
 28. A mark a person reads from a log is tested where the log line is written, not only where the number is made. A
     done-when that rests on a CI log first asks what that log prints: `dotnet test` prints how many passed, not which.
-29. For each part that reads ok, say what last proved it, and how long ago that may be.
+29. For each part that reads ok, say what last proved it, and how long ago that may be. Of every hardware case, ask what
+    it reads when the part is unplugged or its wire is loose.
 
 ### Every path, and the cases around it
 
@@ -125,7 +133,7 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     come back.
 36. A trial that moves or changes something real names who puts it back if the script under test ends early, and ends
     by checking that it is back. A try by hand never touches what the person owns, such as the recycle bin: it works on
-    what it made itself, and clears away only that.
+    what it made itself, and clears away only that. Anything broken on purpose is signed or enrolled with test keys only.
 37. Say what happens after a fail, so nobody repeats a test until it passes. A test meant to go red later names the
     step that turns it red, and that step may do what the test asks. A bench that comes before the reviews ends with a
     table: what changed since, and which run is done again.

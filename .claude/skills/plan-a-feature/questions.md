@@ -32,8 +32,9 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - Does a sentence say that something is let go? Look up who holds it, and give the step that makes the holder the test.
 - Does a case end "like another"? Read that other ending in full, and check that the step has all it needs.
 - Does it add a lock or a switch? Search the later plans for "anything else" rules that would fall under it.
-- Does Louis run a check by hand? Give him its exact command, already tried in a plain window: a new one, with nothing
-  set up in it by the session.
+- Does Louis run a check by hand? Give him its exact command, already tried as he will type it, in a plain window: a new
+  one, with nothing set up in it by the session. A planner that may run nothing names it for the session to try, and
+  says it is untried until then.
 - Does it buy something? Each buy says what the part is for, whether it is bought, and which order already holds it, so
   nothing is paid for twice. Prices and totals stay on the order list alone.
 - Does it change what a number in a log means? Then say whether earlier measurements that use it come first, or the log
@@ -62,6 +63,8 @@ steps of a plan, and answer every question that reaches the work, in the plan.
   say on the page whether these steps are in it.
 - Does a page need another owner's words, such as a record's new text? Link the one source, never a copy, and say in the
   page's own words what it needs from them.
+- Does it show a screen? For each line, heading and button on it, name every way into that state, and what in the code
+  knows the words.
 
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md
 [n0004]: ../../../docs/adr/0004-a-devices-limits-live-in-the-device.md

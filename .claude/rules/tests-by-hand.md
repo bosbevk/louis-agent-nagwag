@@ -12,8 +12,11 @@ What is left needs judgement, so no test can hold it, and every review checks it
 that brings a test for one takes it off the list in the same commit.
 
 - No message text inline, and the ask-the-type shapes (`csharp.md`).
+- A record a strict reader fills has no public property it works out itself (`csharp.md`).
 - The message texts of `Nagwag.Bench.Checks` and `Nagwag.Bench.Testing`, and that each one's holes fit its template:
   `MessageEnumsTests` reads only `src/`.
+- The own message of the framework's `JudgeFailedException` is never shown or kept, since it repeats what the model's
+  side wrote (`LiveJudge`).
 - Summaries a person could have written (`csharp-summaries.md`).
 - A doc's facts (`/check-a-doc`), and a finished part's write-up.
 - Each row of [the Eye's parts page](../../docs/projects/the-eyes-parts.md) is right for its part:
@@ -42,6 +45,21 @@ that brings a test for one takes it off the list in the same commit.
   file by the software engineer, any other doc, a skill, a rule or an agent file by the technical writer.
 - A change under `.claude/hooks/` or `.claude/agents/`, or to a `.claude/settings*.json`, carries Louis's own word,
   never an owner's pick, since each changes what the guards enforce (rule 10 of `docs/CLAUDE.md`).
+- The bench gate, past what `BenchGateProofTests` reads: whether each proof names the right case, any name added to its
+  list of parts that need one proof, and that the gate opens by its table alone.
+- What `RunnerReachTests` can't see in the bench runner's `Bench/`: a type reached through `var`, or by its simple name
+  from a namespace around `Bench/`, as `BenchRun` can be; a pin or port opened as a plain file; a name in code from a
+  root outside the six it reads (`System`, `Microsoft`, `Nagwag`, `LouisAgent`, `ModelContextProtocol`, `NUnit`); a
+  type loaded by its name in a string, such as `Type.GetType` or `Activator`; another type named `MarkedBoard` in a
+  nearer namespace, which the gate would ask instead; and, since the door opens whole namespaces, anything else in
+  them, such as `SpiChipSelects`, reached from `BoardMark/`.
+- What `RealRigTests` can't see of a real bench rig: one made by reflection (`Activator`, `MakeGenericType`); a `typeof`
+  that reaches NUnit through a list or a `TestFixtureData`; a real rig whose name starts with `Staged`; a check that
+  keeps its rig after the case; a build-only test that hands its rig to a helper; a test written in the rig's own file;
+  a static member there that builds the rig, called as `BenchCameraRig.Build()`, since a name before a dot is allowed;
+  and a real driver built with no rig.
+- A repeat `BenchRepeatTests` can't see: an attribute of our own that repeats a test (`IRepeatTest`), or `[Retry]` or
+  `[Repeat]` under a `using` alias.
 - A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still
   carries no stranger's face; the repository's visibility suits what is committed (Louis, 2026-12-21: public is
   fine); and each verdict follows from its numbers. No file holds a key, an address or a serial number, each `.gz`
@@ -50,4 +68,5 @@ that brings a test for one takes it off the list in the same commit.
   colon or only a space; the later words of a secret without quotes; a secret in escaped JSON, or one of under eight
   characters; another part's serial number, unless it is 8 to 16 hex digits straight after `serial` or `serial number`;
   an address with its pairs joined by anything but `:` or `-`, or by nothing; a home network address; a Wi-Fi name; or
-  the name of any device but a Hi-Link radar.
+  the name of any device but a Hi-Link radar. No test sees a false answer about the radar either: that `none` is true,
+  and that the rows match the log and the commit.

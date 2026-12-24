@@ -24,14 +24,17 @@ the work means before it says how. Four stops come first.
 ## Before it opens
 
 1. `git fetch origin main`, then `git merge origin/main`, the merge authored as Louis like every commit.
-2. `dotnet build Nagwag.slnx`, which must end with no error.
-3. When the branch touched a picture, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
+2. What the steps held back under the lighter rule ([`/finish-a-step`](../finish-a-step/SKILL.md), step 3) is written
+   and committed now, so the tests below and the review read it.
+3. `dotnet build Nagwag.slnx`, which must end with no error.
+4. When the branch touched a picture, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
-4. The full suite of unit tests, and it must pass; and the checks by hand of each step, as
+5. The full suite of unit tests, and it must pass; and the checks by hand of each step, as
    [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand) lists them.
 
 Before the body is sent, grep the tree for every name it puts in code marks: a class, file or test it names must
 exist.
+Before the first review, check that the write-up has [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s items 3 and 10.
 
 ## The title
 

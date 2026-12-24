@@ -1672,7 +1672,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
-`LouisAgent.Abstractions` 0.3.0 for `MessageText`. It references `Nagwag.Devices.Drivers`, since it builds the lights'
+`LouisAgent.Abstractions` 0.4.0 for `MessageText`. It references `Nagwag.Devices.Drivers`, since it builds the lights'
 driver and the real camera's and presence drivers, and checks the still's settings by the camera's own limits,
 `Nagwag.Storage`, since it makes the history's durable writer, and `Nagwag.Devices.Emulators` for the pretend
 devices; the contract comes with them.
@@ -2070,6 +2070,12 @@ sampling failure counted or logged, and no later sample reaching the sensors unt
 still stops while a read hangs deaf to its token or blocks its thread. `PresenceOptionsValidatorTests` and
 `HealthOptionsValidatorTests` hold each deadline's range, its ends passing and a wait just outside refused, naming the
 setting.
+
+`PresenceWaitsTests`, in `Presence/`, holds the two defaults to the presence sensor's own contract. That contract,
+`PresenceSensorContract` in `tests/Nagwag.Devices.Contract.Testing`, gives any presence sensor one second to answer a
+read and five to answer a health check. By default the service waits exactly that long, and the test fails if either
+default ever becomes shorter, since a good sensor would then be marked down only for being slow. It reads the defaults
+alone, so a wait someone sets shorter in the settings isn't caught.
 
 In `OngoingWorkTests`, a head whose turns throw a fault for the radar fails the
 sweep four times and has it held, as the head's turn failing, with no part marked down. In `SamplingFailureTests`, a

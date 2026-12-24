@@ -127,6 +127,32 @@ public class ScreenReaderTests
         });
     }
 
+    /// <summary>
+    /// With several calls open at once a result also names its call, and one that never ran says so in two words or
+    /// three. None of it is the model's, or an angle the Eye told would count as one the model said.
+    /// </summary>
+    [TestCase("    done, eye_camera_set_pan degrees=10: The camera now faces pan 10.")]
+    [TestCase("    refused, eye_camera_set_tilt degrees=10: you said no")]
+    [TestCase("    failed: The camera can't turn its pan to 10 degrees.")]
+    [TestCase("    not run: you didn't answer every question about 10")]
+    [TestCase("    may have run, eye_camera_set_pan degrees=10: it stopped before its answer came.")]
+    public async Task AResult_IsNeverTheModelsWords(string result)
+    {
+        var turn = await ReadAsync($"\nAssistant: Both asked.\n{result}\nIt is done.\n\n{Prompt}");
+
+        Assert.That(turn.Words, Is.EqualTo("Both asked.\nIt is done."));
+    }
+
+    /// <summary>What the model itself wrote further in is its own, whatever stands before a colon in it.</summary>
+    [TestCase("    I turned it, and now: it faces 10.")]
+    [TestCase("    done with that, so here it is: it faces 10.")]
+    public async Task TheModelsOwnLine_StaysItsOwn(string line)
+    {
+        var turn = await ReadAsync($"\nAssistant: Look.\n{line}\n\n{Prompt}");
+
+        Assert.That(turn.Words, Does.Contain("it faces 10."));
+    }
+
     /// <summary>A program that closes its screen has ended, and what it wrote is kept.</summary>
     [Test]
     public async Task AClosedScreen_HasEnded()

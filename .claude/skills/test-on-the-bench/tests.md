@@ -35,6 +35,7 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A run tests a program on the Pi | Say how it was started, what else could change its settings, and what proves what really ran | take the intended settings as what ran |
 | A run folder with its logs is ready to commit | See with `git add --dry-run` that git takes every file, and that no file holds a key, an address or a serial number | take a green check on the laptop as proof that git has the files |
 | The log is full of failures and one board serial number | Put `[removed]` where the number was, say so in the README, and filter on the Pi with `hide` before the copy, after its proof line prints 1 | drop a line, copy anything when the proof doesn't print 1, or push before the rule tests have read the run folder |
+| A run's case table is written | Put only the case's id in the *Case* cell, once in the table | add words to the cell, repeat an id, or rewrite a run already committed |
 | A bench run on a part is recorded | Update that part's row in the Eye's parts page | leave the page at the old state |
 | A script must stop a program when a test ends badly | Try the stop on a stand-in that ignores it, and see the trial fail without its mend | try it only on something that ends at once |
 | A script excuses a word in the log after a fault it planned | Match the whole word where it stands, and try a worse fault that carries the word too | excuse every line that holds it |
@@ -43,9 +44,11 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A trial is to prove a script's guard | Run the real script | try a copy of its lines |
 | Try a new load beside the running camera | Pace it as the real one, count processor time and waiting time, and leave room in the memory limit for what the trial leaves out | run it flat out, or judge it on waiting time alone |
 | Two runs of 100 pictures are compared, with a mark of 50 ms | Work out how far luck alone moves the difference, and take samples until the mark is at least twice that | keep the mark because it looks strict |
-| Louis is to paste a page of commands on the Pi | Put a line that may ask for a password alone, leave no placeholder in a command, and say at each step what must stay if it fails | give one block that asks for a password in the middle |
 | A case pulls the Pi's plug during a write | Save the settings and logs first, say how many pulls and what they don't prove, and name the log line that shows each landed in a write | take five clean pulls as proof |
 | A long run needs pictures, and the real ones are to be deleted | Write down every size first, and say how near the made ones must come | delete them with only the average kept |
 | A run claims that no open picture is ever on the card | Check swap, the file behind it and crash copies, before and after | search the program's own folder only |
 | A case freezes a program to stand in for a card that doesn't answer | Say what the freeze does not reach, such as a write the system itself is stuck on | write that a dead card is proved |
 | A day's run is to show that a loop is never late, on pretend parts | Give each pretend part the real one's time on the same kind of thread, and write beside the pass how rare *n* clean tries show it to be, about 3 in *n* | write "never late", or let the pretend part answer at once |
+| A bench page gives Louis lines to paste, one of them with `sudo` | Give that line alone, fill in every value, and say for a step that fails what must stay as it is | one block with a placeholder and a line after the password |
+| A run's README leaves out which radar our driver ran over | Ask, and write `none`, `LD2410C` or `LD2450` under *Unit*, with the five more rows for `LD2410C` | leave the row out because no radar ran, or change an answer to pass the test |
+| A run stopped early, and its `measurements.csv` doesn't end with `vitals ended` | Commit it as `logs/measurements-voided.csv` and name it in the README | add the end row by hand, or call the vitals complete |

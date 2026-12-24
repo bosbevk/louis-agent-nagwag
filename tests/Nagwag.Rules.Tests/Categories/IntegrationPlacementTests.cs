@@ -6,8 +6,8 @@ namespace Nagwag.Rules.Tests.Categories;
 
 /// <summary>
 /// Keeps unit and integration tests apart, since CI's unit run leaves out the Integration category. In a unit project
-/// it names any Integration category and any SetCategory call; in an integration project, and wherever a test class
-/// starts a process, the class itself must carry the mark.
+/// it names any Integration or Bench category and any SetCategory call; in an integration project, and wherever a test
+/// class starts a process or carries Bench, the class itself must carry the mark.
 /// </summary>
 public sealed class IntegrationPlacementTests
 {
@@ -324,11 +324,65 @@ public sealed class IntegrationPlacementTests
             }));
     }
 
-    /// <summary>A category other than Integration, in another case too, is no mark and isn't named.</summary>
+    /// <summary>
+    /// In an integration project a Bench mark needs Integration on the same class, or CI's unit run would take the
+    /// class; one with both isn't named, its method's own Bench mark neither.
+    /// </summary>
+    [Test]
+    public void ABenchMarkWithoutIntegration_IsNamed()
+    {
+        Plant("A.IntegrationTests/Alone.cs", TestClass("[Category(\"Bench\")]", "Alone"));
+        Plant("A.IntegrationTests/Base.cs", "[Category(\"Bench\")]\npublic abstract class Base { }");
+        Plant("A.IntegrationTests/Whole.cs",
+            "using NUnit.Framework;\n[assembly: Category(\"Integration\"), Category(\"Bench\")]");
+        Plant("A.IntegrationTests/Both.cs", TestClass("[Category(\"Integration\"), Category(\"Bench\")]", "Both"));
+        Plant("A.IntegrationTests/Joined.cs", TestClass("[TestFixture(Category = \"Bench, Integration\")]", "Joined"));
+        Plant("A.IntegrationTests/OnMethod.cs", """
+                                                [Category("Integration")]
+                                                class OnMethod
+                                                {
+                                                    [Test, Category("Bench")]
+                                                    void Runs() { }
+                                                }
+                                                """);
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[]
+            {
+                "tests/A.IntegrationTests/Alone.cs: Alone is in an integration project, unmarked",
+                "tests/A.IntegrationTests/Alone.cs: Alone is marked Bench, without Integration",
+                "tests/A.IntegrationTests/Base.cs: Base is marked Bench, without Integration",
+                "tests/A.IntegrationTests/Whole.cs: assembly is marked Bench, without Integration"
+            }));
+    }
+
+    /// <summary>In a unit project a Bench mark is named however it is written, and Integration beside it too.</summary>
+    [Test]
+    public void ABenchMarkInAUnitProject_IsNamed()
+    {
+        Plant("A.Tests/Alone.cs", TestClass("[Category(\"Bench\")]", "Alone"));
+        Plant("A.Tests/Both.cs", TestClass("[TestFixture(Category = \"Integration,Bench\")]", "Both"));
+        Plant("A.Tests/Own.cs", TestClass("[Bench]", "Own"));
+
+        var misplaced = FindMisplaced(_base);
+
+        Assert.That(misplaced,
+            Is.EqualTo(new[]
+            {
+                "tests/A.Tests/Alone.cs: Alone is marked Bench, in a unit project",
+                "tests/A.Tests/Both.cs: Both is marked Bench, in a unit project",
+                "tests/A.Tests/Both.cs: Both is marked Integration, in a unit project",
+                "tests/A.Tests/Own.cs: Own is marked Bench, in a unit project"
+            }));
+    }
+
+    /// <summary>A category other than Integration or Bench, in another case too, is no mark and isn't named.</summary>
     [Test]
     public void AnotherCategory_IsNotNamed()
     {
-        Plant("A.Tests/Lower.cs", TestClass("[Category(\"integration\")]", "Lower"));
+        Plant("A.Tests/Lower.cs", TestClass("[Category(\"integration\"), Category(\"bench\")]", "Lower"));
         Plant("A.Tests/Unit.cs", TestClass("[Category(\"Unit\")]", "Unit"));
 
         var misplaced = FindMisplaced(_base);
@@ -396,7 +450,7 @@ public sealed class IntegrationPlacementTests
     /// <summary>What one file's categories get wrong for its project, each with the class it belongs to.</summary>
     private static IEnumerable<string> FindMisplaced(CSharpFiles.CSharpFile file)
     {
-        bool inIntegrationProject = InIntegrationProject(file);
+        bool inIntegrationProject = file.IsInIntegrationProject;
         foreach (var list in file.Root.DescendantNodes().OfType<AttributeListSyntax>())
         {
             var readings = CategoryMarks.ReadList(list).ToList();
@@ -405,6 +459,11 @@ public sealed class IntegrationPlacementTests
                 yield return $"{file.Path}: {owner} has an unreadable category";
             if (readings.Contains(CategoryMarks.CategoryReading.Integration) && !inIntegrationProject)
                 yield return $"{file.Path}: {owner} is marked Integration, in a unit project";
+            if (!readings.Contains(CategoryMarks.CategoryReading.Bench)) continue;
+            if (!inIntegrationProject)
+                yield return $"{file.Path}: {owner} is marked Bench, in a unit project";
+            else if (NearestType(list) is not { } type || !IsMarked(type))
+                yield return $"{file.Path}: {owner} is marked Bench, without Integration";
         }
 
         var unmarked = ReadTestClasses(file).Where(found => !found.Marked)
@@ -453,10 +512,6 @@ public sealed class IntegrationPlacementTests
             .Where(call => call.Expression is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax &&
                            AttributeSections.SimpleNameOf(call.Expression) == nameof(TestCaseData.SetCategory))
             .Select(OwnerOf);
-
-    /// <summary>Whether the file sits in an .IntegrationTests project, the first folder under tests/.</summary>
-    private static bool InIntegrationProject(CSharpFiles.CSharpFile file) =>
-        file.Path.Split('/')[1].EndsWith(".IntegrationTests", StringComparison.Ordinal);
 
     /// <summary>The type a node stands on or in, the innermost one, or none at the file's top.</summary>
     private static TypeDeclarationSyntax? NearestType(SyntaxNode node) =>

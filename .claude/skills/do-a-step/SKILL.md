@@ -41,7 +41,8 @@ Capture this in the step's existing record without adding a reporting task.
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
   When the step adds a value to an enum, search the tests and docs for "each way", "every" and counts beside it too,
   since they go untrue with nothing turning red. When the step splits one outcome in two, read every text the old one
-  gave again. Ask which of the two it still fits.
+  gave again. Ask which of the two it still fits. When the step adds a test case, check the page's sentence that lists
+  the cases.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
   `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six.
   `FileSizeTests` and `FolderSizeTests` hold both once the step is built. A file or a folder the step would push
@@ -86,8 +87,12 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    runs on its own thread, starts a real program or walls off a method, read [planted-mistakes.md](planted-mistakes.md).
    Words settled before the code go into the golden file by hand first. That is the red run, and no update variable is
    needed after it. When a value type gains a field, write that type's code first, then show its users' tests red, since
-   a stub that drops the argument lets a comparison of records pass without testing.
-3. **Write the code until it passes.** Right after the first green, before any planted mistake or doc, run the whole
+   a stub that drops the argument lets a comparison of records pass without testing. An expected value made by the code
+   under test hides what that code drops, so assert the field itself. A pick's pasted code is checked for 120 characters
+   at its real indent.
+3. **Write the code until it passes.** When a step has several parts, fill the first part, see the rest red on their own
+   assertions, then fill the second. Right after writing C#, run `LineLengthTests`, in `tests/Nagwag.Rules.Tests`, which
+   fails on a line over 120 characters. Right after the first green, before any planted mistake or doc, run the whole
    test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that
@@ -129,8 +134,9 @@ too, stays held by them. A refactor that adds logic the old code didn't have, or
 pure: that part gets its test first. If no test holds the behaviour that moves, say so before moving it, and send it
 to its owner with `/put-a-finding`. A pure move of a nested class to its own file is proved by a
 diff after dedenting, where only access modifiers and the type's own name differ; after Rider's safe delete, check
-the file is gone. Rider's move-to-namespace leaves the file, so a move to a new folder adds a byte-identical file move.
-Check the moved test's `using` lines too, since an unused one can stay behind.
+the file is gone. Rider's move-to-namespace leaves the file, so for a move to a new folder, move the type with Rider,
+then the file with one plain `mv`, then compare it with its committed version (`git diff HEAD:<old> <new>`). Never
+`git add -N`: a builder doesn't stage. Check the moved test's `using` lines too, since an unused one can stay behind.
 
 Lift code out first as it is, with its tests unchanged and green, then add new behaviour with its own failing test.
 

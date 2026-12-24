@@ -9,9 +9,16 @@ the bench, how it goes on, how to print it, and what to measure before trusting 
 drawing and photos, and the pictures are renders of the model. A render can't prove a fit. Draft 0.1 must not be
 printed: its two ties ran straight through the probe.
 
+**The motors' probe changed on 24 December 2026, and this clip doesn't fit it yet.** The driver will take only a genuine
+chip, so the probe is now a DS18B20+ by Analog Devices or Maxim, the bare three-legged part in a TO-92 case, not a steel
+probe on a cable. The rest of this page, its pictures and `cut/motor_probe_clip.stl` are still the steel probe's. The
+source has a bare version, but it was never exported or drawn. In it the whole clip rests on a chip only 4.8 mm long,
+with nothing else to hold it level, so it could tip, and it needs a change first. **Don't print a clip for the motors until that change is
+exported and reviewed.**
+
 | Piece | Print now? | On a motor with power? |
 |---|---|---|
-| **The clip** | **Yes, one piece, in PETG, as a fit test on a cold motor.** If the motor is already here, take measures 1 to 9 first | **Not yet.** It waits for a printed clip that passes measures 11 to 14, [the bench holder](../motor-bench-holder/README.md), and the warm-water test passed on that motor in its holder. The motors' switch and its checks come first too |
+| **The clip** | **Not yet.** It waits for the version for the bare chip | **Not yet.** It waits for a printed clip that passes its measures, [the bench holder](../motor-bench-holder/README.md), and the warm-water test passed on that motor in its holder. The motors' switch and its checks come first too |
 | **The second clip** | **Not yet.** It waits until the first one fits | the same |
 
 The probe is there to tell the software how warm the motor is, so that it can hold the motor still when it gets too
@@ -93,7 +100,7 @@ and the horn aren't touched. One tie runs above the probe and the other below it
 | For each motor | Size | Note |
 |---|---|---|
 | Printed clip | 45.3 x 19.4 x 13.2 mm, about 5 g | `cut/motor_probe_clip.stl` |
-| DS18B20 probe with a steel tip | 6 across, 30 long, on a 91 cm lead 4 thick | PiShop, the electronics engineer's pick. The two are bought, by Louis's word on 23 December 2026; not confirmed as arrived |
+| DS18B20 probe with a steel tip | 6 across, 30 long, on a 91 cm lead 4 thick | No longer the motors' probe: that is a genuine DS18B20+ in TO-92 (24 December 2026). The two steel ones on the PiShop list were not ordered, 24 December 2026 |
 | Thermal pad | a strip 20 x 6 mm, 1 mm thick | Takealot, the electronics engineer's pick. Not bought: Louis still has to order it (23 December 2026) |
 | Cable ties round the case | 2, **2.5 mm wide and 150 to 200 mm long** | 14 for both motors, with the spares; see below |
 | Cable tie on the lead | 1, 100 x 2.5 | |

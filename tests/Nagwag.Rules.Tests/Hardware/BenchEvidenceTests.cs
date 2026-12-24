@@ -1,3 +1,8 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Nagwag.Rules.Tests.Layout;
+
 namespace Nagwag.Rules.Tests.Hardware;
 
 /// <summary>
@@ -10,10 +15,36 @@ public sealed class BenchEvidenceTests
     private const string Good = "2026-12-21-pir-radar-live";
     private const string Photo = "photos/c1_20261221T103005Z.jpg";
 
+    private const string WriterFile =
+        "tests/Nagwag.Devices.Drivers.IntegrationTests/Bench/Measurements/BenchMeasurements.cs";
+
+    private const string UnreadableHeader = "a header in a shape this test can't read";
+    private const string VitalsFolder = "tests/Nagwag.Devices.Drivers.IntegrationTests/Bench/Vitals/";
+
+    private const string CaseRow = "c1,1,2026-12-21T10:30:05Z,pir,s,3,4,1,Passed\n";
+    private const string VitalsRow = "pi-vitals,0,2026-12-21T10:31:00Z,cpu-thermal readings,count,12,12,0,\n";
+    private const string EndRow = "pi-vitals,1,2026-12-21T10:31:02Z,vitals ended,count,12,12,0,\n";
+    private const string NoHeatRead = "has pi-vitals rows, and 'vitals ended' says no heat was read";
+
+    private const string Bad = "2026-12-22-bad";
+    private const string RadarLabel = "Real radar our driver ran over";
+    private const string NoRadar = $"| {RadarLabel} | none |";
+
+    private const string LiveRadar = """
+                                     | Real radar our driver ran over | LD2410C |
+                                     | LD2410C's own settings | not read by our driver |
+                                     | LD2410C's Bluetooth | on |
+                                     | Commands our driver sent the LD2410C | none |
+                                     | Hi-Link's app during the run | not opened |
+                                     | Event flow | none: the runner builds no flow |
+                                     """;
+
     private const string GoodReadme = """
                                       # Bench run
                                       ## Unit
-                                      The unit.
+                                      | Field | Value |
+                                      | --- | --- |
+                                      | Real radar our driver ran over | none |
                                       ## Instruments
                                       None.
                                       ## Cases
@@ -52,13 +83,17 @@ public sealed class BenchEvidenceTests
             Directory.EnumerateDirectories(Path.Combine(RepositoryFiles.FindRoot(), "hardware/eye/bench")),
             Is.Not.Empty);
 
-    /// <summary>A good run, with its index beside it and a measurements file, passes.</summary>
-    [Test]
-    public void AGoodRunWithAnIndexAndMeasurements_Passes()
+    /// <summary>
+    /// A good run, with its index beside it and a measurements file, passes, whether or not it kept the Pi's vitals. It
+    /// may have missed some of the heat's readings.
+    /// </summary>
+    [TestCase(CaseRow)]
+    [TestCase($"{VitalsRow}{CaseRow}{EndRow}")]
+    [TestCase($"{CaseRow}pi-vitals,2,2026-12-21T10:32:02Z,vitals ended,count,30,24,-6,\n")]
+    public void AGoodRunWithAnIndexAndMeasurements_Passes(string rows)
     {
         File.WriteAllText(Path.Combine(_base, Bench, "README.md"), "index");
-        WriteTo(Good, "measurements.csv",
-            $"{BenchEvidenceRules.MeasurementsHeader}\nc1,1,2026-12-21T10:30:05Z,pir,s,3,4,1,Passed\n");
+        WriteTo(Good, "measurements.csv", $"{BenchEvidenceRules.MeasurementsHeader}\n{rows}");
         WriteTo(Good, "logs/service.log.gz", "x");
         File.AppendAllText(Path.Combine(_base, Bench, Good, "README.md"), "\n`logs/service.log.gz`");
 
@@ -105,6 +140,121 @@ public sealed class BenchEvidenceTests
             Is.EqualTo(new[] { $"{Bench}2026-12-22-bad/README.md: missing heading {heading}" }));
     }
 
+    /// <summary>A README that doesn't say which radar ran is named, whether or not it speaks of a radar.</summary>
+    [TestCase("| Board | the Pi |")]
+    [TestCase("The LD2410C hung on the bench, and our driver ran over it.")]
+    [TestCase("| real radar our driver ran over | none |")]
+    public void AReadmeWithoutTheRadarRow_IsNamed(string instead)
+    {
+        PlantRun(Bad, GoodReadme.Replace(NoRadar, instead));
+
+        AssertOnlyBadIsNamed($"row '{RadarLabel}' stands 0 times under Unit, not once");
+    }
+
+    /// <summary>The radar row counts only under Unit, and only once.</summary>
+    [Test]
+    public void ARadarRowTwiceOrElsewhere_IsNamed()
+    {
+        PlantRun("2026-12-22-elsewhere", GoodReadme.Replace(NoRadar, "The unit.").Replace("None.", NoRadar));
+        PlantRun("2026-12-22-twice", GoodReadme.Replace(NoRadar, $"{NoRadar}\n{NoRadar}"));
+
+        Assert.That(
+            BenchEvidenceRules.Find(_base),
+            Is.EqualTo(new[]
+            {
+                $"{Bench}2026-12-22-elsewhere/README.md: row '{RadarLabel}' stands 0 times under Unit, not once",
+                $"{Bench}2026-12-22-twice/README.md: row '{RadarLabel}' stands 2 times under Unit, not once"
+            }));
+    }
+
+    /// <summary>The radar row says one of its three words letter for letter, with nothing in a cell after it.</summary>
+    [TestCase("None")]
+    [TestCase("radar")]
+    [TestCase("yes")]
+    [TestCase("")]
+    [TestCase("LD2410c")]
+    [TestCase("none | LD2410C")]
+    public void ARadarRowWithAnotherWord_IsNamed(string said)
+    {
+        PlantRun(Bad, GoodReadme.Replace(NoRadar, $"| {RadarLabel} | {said} |"));
+
+        AssertOnlyBadIsNamed($"row '{RadarLabel}' says '{said}', not 'none' or 'LD2410C' or 'LD2450'");
+    }
+
+    /// <summary>A run our driver ran over the LD2410C is named for each of the five rows it leaves out.</summary>
+    [TestCase("LD2410C's own settings")]
+    [TestCase("LD2410C's Bluetooth")]
+    [TestCase("Commands our driver sent the LD2410C")]
+    [TestCase("Hi-Link's app during the run")]
+    [TestCase("Event flow")]
+    public void ALiveRadarRunWithoutOneOfItsRows_IsNamed(string label)
+    {
+        var kept = LiveRadar.Split('\n').Where(row => !row.StartsWith($"| {label} |"));
+        PlantRun(Bad, GoodReadme.Replace(NoRadar, string.Join('\n', kept)));
+
+        AssertOnlyBadIsNamed($"row '{label}' stands 0 times under Unit, not once");
+    }
+
+    /// <summary>A run whose row says a condition wasn't kept, or doesn't say how it was, stays named.</summary>
+    [TestCase("LD2410C's own settings", "read", "'not read by our driver'")]
+    [TestCase("LD2410C's Bluetooth", "off", "'on'")]
+    [TestCase("Commands our driver sent the LD2410C", "one", "'none'")]
+    [TestCase("Hi-Link's app during the run", "opened", "'not opened' or 'opened: …'")]
+    [TestCase("Hi-Link's app during the run", "opened:", "'not opened' or 'opened: …'")]
+    [TestCase("Event flow", "pretend", "'pretend: …' or 'none: …'")]
+    [TestCase("Event flow", "none:", "'pretend: …' or 'none: …'")]
+    [TestCase("Event flow", "real: the board", "'pretend: …' or 'none: …'")]
+    public void ALiveRadarRunWithABrokenCondition_IsNamed(string label, string said, string valid)
+    {
+        PlantRun(Bad, GoodReadme.Replace(NoRadar, SayInLiveRadar(label, said)));
+
+        AssertOnlyBadIsNamed($"row '{label}' says '{said}', not {valid}");
+    }
+
+    /// <summary>A run over the LD2410C with all its rows passes, in both forms of the app's and the flow's.</summary>
+    [Test]
+    public void ALiveRadarRunWithAllItsRows_Passes(
+        [Values("not opened", "opened: the gates were set again")]
+        string app,
+        [Values("pretend: the test sends the board's word", "none: the runner builds no flow")]
+        string flow)
+    {
+        string rows = SayInLiveRadar("Hi-Link's app during the run", app)
+            .Replace("none: the runner builds no flow", flow);
+        PlantRun("2026-12-22-live", GoodReadme.Replace(NoRadar, rows));
+
+        Assert.That(BenchEvidenceRules.Find(_base), Is.Empty);
+    }
+
+    /// <summary>A run by hand, or over the other radar, owes none of the LD2410C's rows.</summary>
+    [TestCase($"{NoRadar}\n| Sensors | the LD2410C, read by hand |")]
+    [TestCase($"| {RadarLabel} | LD2450 |")]
+    public void ARunOurDriverDidntRunOverTheLd2410C_OwesNoMoreRows(string rows)
+    {
+        PlantRun("2026-12-22-other", GoodReadme.Replace(NoRadar, rows));
+
+        Assert.That(BenchEvidenceRules.Find(_base), Is.Empty);
+    }
+
+    /// <summary>A run older than the radar row needs none, but only where it lies, never by its name alone.</summary>
+    [TestCase("2026-12-20-camera-ir-and-colour")]
+    [TestCase("2026-12-20-pir-radar-baseline")]
+    [TestCase("2026-12-22-pi-bracket-and-stand-pla")]
+    [TestCase("2026-12-22-pir-holder-pla")]
+    public void AnOlderRunsName_IsLetOffOnlyInItsOwnFolder(string name)
+    {
+        string silent = GoodReadme.Replace(NoRadar, "The unit.");
+        PlantRun(name, silent);
+        PlantRun($"../../wall-disc/bench/{name}", silent);
+
+        Assert.That(
+            BenchEvidenceRules.Find(_base),
+            Is.EqualTo(new[]
+            {
+                $"hardware/wall-disc/bench/{name}/README.md: row '{RadarLabel}' stands 0 times under Unit, not once"
+            }));
+    }
+
     /// <summary>A verdict that is not exactly one of the four words is named.</summary>
     [TestCase("passed")]
     [TestCase("Pass")]
@@ -113,16 +263,11 @@ public sealed class BenchEvidenceTests
     [TestCase("")]
     public void AVerdictThatIsNotOneOfTheFour_IsNamed(string verdict)
     {
-        PlantRun("2026-12-22-bad",
+        PlantRun(Bad,
             GoodReadme.Replace("| C3 | soak | a day | not done | none | Not run |",
                 $"| C3 | soak | a day | not done | none | {verdict} |"));
 
-        Assert.That(
-            BenchEvidenceRules.Find(_base),
-            Is.EqualTo(new[]
-            {
-                $"{Bench}2026-12-22-bad/README.md: case C3 verdict '{verdict}' is not one of the four"
-            }));
+        AssertOnlyBadIsNamed($"case C3 verdict '{verdict}' is not one of the four");
     }
 
     /// <summary>A Passed row with no evidence file, or one that is not there, is named.</summary>
@@ -250,6 +395,117 @@ public sealed class BenchEvidenceTests
                 $"{Bench}2026-12-22-header/measurements.csv: header is not {BenchEvidenceRules.MeasurementsHeader}",
                 $"{Bench}2026-12-22-zone/measurements.csv: row 3 utc does not end in Z"
             }));
+    }
+
+    /// <summary>
+    /// A row a failed write cut short is named, whether another row was glued onto it, it lost a cell, or it is the
+    /// last one and only its line end shows that something is gone. So is a last row that says no heat was ever read.
+    /// </summary>
+    [TestCase("c1,2,2026-12-21T10:30:06Z,pir,sc1,3,2026-12-21T10:30:07Z,pir,s,3,4,1,Passed\n",
+        "row 3 has 13 cells, not 9")]
+    [TestCase("c1,2,2026-12-21T10:30:06Z,pir,s,3,4,1\n", "row 3 has 8 cells, not 9")]
+    [TestCase("c1,2,2026-12-21T10:30:06Z,pir,s,3,4,1,", "its last row is cut short")]
+    [TestCase("pi-vitals,5,2026-12-21T10:35:02Z,vitals ended,count,60\n", "row 3 has 6 cells, not 9")]
+    [TestCase("pi-vitals,5,2026-12-21T10:35:02Z,vitals ended,count,60,0,-60,\n", NoHeatRead)]
+    [TestCase("pi-vitals,5,2026-12-21T10:35:02Z,vitals ended,count,60,,,\n", NoHeatRead)]
+    public void AMeasurementsFileWithABadRow_IsNamed(string bad, string defect)
+    {
+        PlantRun(Bad);
+        WriteTo(Bad, "measurements.csv", $"{BenchEvidenceRules.MeasurementsHeader}\n{CaseRow}{bad}");
+
+        AssertOnlyBadIsNamed(defect, "measurements.csv");
+    }
+
+    /// <summary>
+    /// A run that began to follow the Pi's vitals and doesn't end by saying they ended is named, whether they stopped
+    /// before it or a case's row came after.
+    /// </summary>
+    [TestCase($"{CaseRow}{VitalsRow}")]
+    [TestCase($"{VitalsRow}{EndRow}{CaseRow}")]
+    public void ARunWhoseVitalsStoppedEarly_IsNamed(string rows)
+    {
+        PlantRun(Bad);
+        WriteTo(Bad, "measurements.csv", $"{BenchEvidenceRules.MeasurementsHeader}\n{rows}");
+
+        AssertOnlyBadIsNamed("has pi-vitals rows, and its last row isn't 'vitals ended'", "measurements.csv");
+    }
+
+    /// <summary>
+    /// The sampler files its rows, and names its last one, in the very words this rule looks for. A new name on one
+    /// side alone would switch the rule off, or name every good run.
+    /// </summary>
+    [Test]
+    public void TheVitalsSampler_WritesTheNamesTheRuleLooksFor()
+    {
+        string root = RepositoryFiles.FindRoot();
+
+        Assert.That(
+            (ReadConstant(root, $"{VitalsFolder}PiVitalsSampler.cs", "CaseId"),
+                ReadWireName(root, $"{VitalsFolder}VitalsInstrument.cs", "Ended")),
+            Is.EqualTo((BenchEvidenceRules.VitalsCaseId, BenchEvidenceRules.VitalsEnded)));
+    }
+
+    /// <summary>The bench's own writer starts its file with the very line this rule asks for.</summary>
+    [Test]
+    public void TheBenchWriter_WritesTheEvidenceHeader() =>
+        Assert.That(ReadWriterHeader(RepositoryFiles.FindRoot()), Is.EqualTo(BenchEvidenceRules.MeasurementsHeader));
+
+    /// <summary>A writer's header is read only where it is one plain string, and is never guessed.</summary>
+    [TestCase("const string Header = \"case,utc\";", "case,utc")]
+    [TestCase("const string Header = $\"case,{Time}\";", UnreadableHeader)]
+    [TestCase("const string Header = \"case,\" + \"utc\";", UnreadableHeader)]
+    [TestCase("const string Header = Columns;", UnreadableHeader)]
+    [TestCase("static string Header = \"case,utc\";", UnreadableHeader)]
+    [TestCase("static string Header => \"case,utc\";", UnreadableHeader)]
+    [TestCase("const string FirstLine = \"case,utc\";", UnreadableHeader)]
+    public void AWritersHeader_IsReadOnlyFromOnePlainString(string member, string read)
+    {
+        string file = Path.Combine(_base, WriterFile);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, $"class BenchMeasurements\n{{\n    {member}\n}}");
+
+        Assert.That(ReadWriterHeader(_base), Is.EqualTo(read));
+    }
+
+    /// <summary>The writer's header under this root, or that it can't be read.</summary>
+    private static string ReadWriterHeader(string root) => ReadConstant(root, WriterFile, "Header") ?? UnreadableHeader;
+
+    /// <summary>The text of the constant of this name in a file, or none where it isn't one plain string.</summary>
+    private static string? ReadConstant(string root, string path, string name)
+    {
+        var constants = ReadTree(root, path).OfType<FieldDeclarationSyntax>()
+            .Where(field => field.Modifiers.Any(SyntaxKind.ConstKeyword))
+            .SelectMany(field => field.Declaration.Variables);
+        var constant = constants.SingleOrDefault(constant => constant.Identifier.ValueText == name);
+
+        return constant?.Initializer is { } written ? BenchGateProofTests.ReadText(written.Value) : null;
+    }
+
+    /// <summary>The wire name of this member of the enum in a file, or none where it isn't one plain string.</summary>
+    private static string? ReadWireName(string root, string path, string member)
+    {
+        var wireName = ReadTree(root, path).OfType<EnumMemberDeclarationSyntax>()
+            .Where(candidate => candidate.Identifier.ValueText == member)
+            .SelectMany(found => found.DescendantNodes().OfType<AttributeSyntax>())
+            .SingleOrDefault(attribute => attribute.Name.ToString() == "WireName");
+
+        return wireName?.ArgumentList?.Arguments is [var only] ? BenchGateProofTests.ReadText(only.Expression) : null;
+    }
+
+    /// <summary>All that stands in one C# file of the tree under this root.</summary>
+    private static IEnumerable<SyntaxNode> ReadTree(string root, string path) =>
+        CSharpFiles.In(root).Single(file => file.Path == path).Root.DescendantNodes();
+
+    /// <summary>This file of the bad run has this one defect, and nothing else in the tree has any.</summary>
+    private void AssertOnlyBadIsNamed(string defect, string file = "README.md") =>
+        Assert.That(BenchEvidenceRules.Find(_base), Is.EqualTo(new[] { $"{Bench}{Bad}/{file}: {defect}" }));
+
+    /// <summary>The rows of a run over the LD2410C, with this one saying something else.</summary>
+    private static string SayInLiveRadar(string label, string said)
+    {
+        string start = $"| {label} |";
+        var rows = LiveRadar.Split('\n').Select(row => row.StartsWith(start) ? $"{start} {said} |" : row);
+        return string.Join('\n', rows);
     }
 
     /// <summary>Plants a run that keeps every rule, with this README unless another is given.</summary>

@@ -4,9 +4,9 @@ namespace Nagwag.Rules.Tests.Projects.Packages;
 
 /// <summary>
 /// Holds an MSBuild file the build allows to what Nagwag's own build files use: a Project of property groups and item
-/// groups, a few properties (a hardware tool's few more), a few items each with its own attributes, and nothing inside
-/// a property or an item. A condition, the list's two switches and the namespace a using brings in are the content
-/// check's, which reads their values; names ignore case.
+/// groups, a few properties (a hardware tool's few more, and an integration test project's one), a few items each with
+/// its own attributes, and nothing inside a property or an item. A condition, the list's two switches and the
+/// namespace a using brings in are the content check's, which reads their values; names ignore case.
 /// </summary>
 public static class BuildFileAllowList
 {
@@ -58,6 +58,15 @@ public static class BuildFileAllowList
         UserSecretsId, "GenerateEmbeddedFilesManifest"
     ];
 
+    /// <summary>
+    /// What an integration test project may also set: NUnit's own runner, which lets the built program run its tests
+    /// itself.
+    /// </summary>
+    private const string NUnitRunner = "EnableNUnitRunner";
+
+    /// <summary>How the file of an integration test project ends.</summary>
+    private const string IntegrationTestsEnding = ".IntegrationTests.csproj";
+
     /// <summary>The devices' hardware folder, where a tool that checks or draws a printed part is kept.</summary>
     private const string HardwareFolder = "hardware/";
 
@@ -105,7 +114,7 @@ public static class BuildFileAllowList
     {
         null => IsNamed(element.Name.LocalName, ProjectElement),
         { Parent: null } => IsOneOf(element.Name.LocalName, Groups),
-        { Parent.Parent: null } group when HoldsProperties(group) => IsAllowedProperty(path, element.Name.LocalName),
+        { Parent.Parent: null } group when HoldsProperties(group) => IsAllowedProperty(path, element),
         { Parent.Parent: null } => ItemAttributesOf(path, element.Name.LocalName) is not null,
         _ => false
     };
@@ -138,12 +147,23 @@ public static class BuildFileAllowList
     };
 
     /// <summary>
-    /// A property any file may set, one of the list's switches, which the content check reads, or in a hardware tool
-    /// one of its own.
+    /// A property any file may set, one of the list's switches, which the content check reads, or one that only a
+    /// hardware tool or an integration test project may set.
     /// </summary>
-    private static bool IsAllowedProperty(string path, string name) =>
-        IsOneOf(name, Properties) || BuildFileContentCheck.Switches.ContainsKey(name) ||
-        (IsHardwareTool(path) && IsOneOf(name, HardwareToolProperties));
+    private static bool IsAllowedProperty(string path, XElement property)
+    {
+        string name = property.Name.LocalName;
+        var project = property.AncestorsAndSelf().Last();
+
+        return IsOneOf(name, Properties) || BuildFileContentCheck.Switches.ContainsKey(name) ||
+               (IsHardwareTool(path) && IsOneOf(name, HardwareToolProperties)) ||
+               (IsNamed(name, NUnitRunner) && IsIntegrationTestProject(path, project));
+    }
+
+    /// <summary>A project in tests/ that is named as an integration test project and takes the test SDK.</summary>
+    private static bool IsIntegrationTestProject(string path, XElement project) =>
+        path.StartsWith($"{RepositoryFiles.TestsFolder}/", StringComparison.Ordinal) &&
+        path.EndsWith(IntegrationTestsEnding, StringComparison.Ordinal) && ProjectFile.IsTestProject(project);
 
     /// <summary>A project kept under hardware/: a tool for a printed part, never part of what ships.</summary>
     private static bool IsHardwareTool(string path) =>

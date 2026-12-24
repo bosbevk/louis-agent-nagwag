@@ -43,6 +43,7 @@ content.
 | *Verification*, the **Done when**, and which test proves each step | test-engineer, which preloads `/plan-verification` |
 | What a hardware builder may and may not do, and a hardware part's bench proof | mechanical-engineer for printed parts, electronics-engineer for circuits |
 | *Concepts*, and how the plan reads | technical-writer |
+| How it looks: brand sheets, screens' looks, labels, boxes and leaflets; checked by another agent | graphic-designer |
 
 Each design choice a part raises goes to its owner on its own with `/put-a-finding`, and the owner's pick is taken
 and reported to Louis; only a hard stop, or a tool, an agent file or a hook changed, goes to him on a card, by rule
@@ -59,7 +60,10 @@ part's long runs and adapter stub, where a decision's work goes, an architect's 
 Louis's machine, a cut plan's page and step numbers, and a long plan or Verification are in [parents.md](parents.md).
 Each draft's header carries a one-line review ledger. A step's tests are listed in the plan or a committed picks file,
 never only in a scratchpad. When a child's plan is saved, search its unapproved sister plans for the numbers and states
-it changed, and fix them in the same go. Before a fold starts, name the owners' files and commits it takes.
+it changed, and fix them in the same go. Before a fold starts, name the owners' files and commits it takes. What to ask
+when a plan removes or postpones a part, that a step letting a caller change a setting is Opus high, how a list of text
+changes is checked, and what a plan's steps must hold when it moves code or has a check a later part takes out, are in
+[parents.md](parents.md) too.
 
 ## When a pick lands, and before you hand a plan back
 
@@ -130,7 +134,8 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
    past about ten, the step's owner says again why it isn't split. A review stop after each. Each step has a *Docs*
    line, even one that says none, and names members and sentences, never line numbers or "seven become eight". A count
    is said once, beside its list. Under them, *Which model does which work*: each kind of work, its model and effort, and
-   why.
+   why. Say how many pull requests the plan ships in and what each reviewer reads. When it reaches Louis, his
+   unattended yes names that number.
 4. **Verification.** The tests, the free checks by hand, any paid run, which needs his approval first, and the
    **Done when**: what must be true before the work is closed. A hardware part's done-when holds its bench proof.
 5. **Concepts.** What each step teaches, and its skill in [GOAL.md](../../../docs/GOAL.md): about 250 words for a child,
@@ -157,12 +162,6 @@ person, Louis's page says every case where it stays.
 
 Mark the plan Done and keep its history. First move what lasts: a decision later work must follow into a decision
 record, which needs Louis's approval before it is written, the rest into the project's design doc or the write-up.
-
-## Removing or postponing a part, a setting step, and a list of text changes
-
-What to ask when a plan removes or postpones a part, that a step letting a caller change a setting is Opus high, how a
-list of text changes is checked, and, for any plan that moves code or has a check a later part takes out, what its steps
-must hold, are in [parents.md](parents.md).
 
 ## An example
 
