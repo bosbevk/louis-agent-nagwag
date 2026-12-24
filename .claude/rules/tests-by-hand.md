@@ -13,8 +13,8 @@ that brings a test for one takes it off the list in the same commit.
 
 - No message text inline, and the ask-the-type shapes (`csharp.md`).
 - A record a strict reader fills has no public property it works out itself (`csharp.md`).
-- The message texts of `Nagwag.Bench.Checks` and `Nagwag.Bench.Testing`, and that each one's holes fit its template:
-  `MessageEnumsTests` reads only `src/`.
+- The message texts of `Nagwag.Bench.Checks`, `Nagwag.Bench.Testing` and `Nagwag.Bench.AlertEye`, and that each one's
+  holes fit its template: `MessageEnumsTests` reads only `src/`.
 - The own message of the framework's `JudgeFailedException` is never shown or kept, since it repeats what the model's
   side wrote (`LiveJudge`).
 - Summaries a person could have written (`csharp-summaries.md`).
@@ -33,7 +33,8 @@ that brings a test for one takes it off the list in the same commit.
   `$"{"rpicam"}-still"`, a sysfs path built from pieces (`Path.Combine`, `+`), or a name joined at run time.
 - A motor's pulse or a heartbeat's edge made by reflection, which `PulseWritersTests` can't see, since it reads names.
 - A child process started outside an adapter's folder: no test finds a `Process` or `ProcessStartInfo` in the drivers
-  outside `Camera/Hardware/Rpicam/`, or in the watch pack outside `ProcessPiperChild`, which alone starts one there.
+  outside `Camera/Hardware/Rpicam/`, in the watch pack outside `ProcessPiperChild`, or in the bench's command line outside
+  `WindowsPhotoViewer`. Those three are the only places in them that start one.
 - A real driver, or real lights hardware, written inside `Nagwag.Devices.Emulators`, which `DriverPlacementTests`
   takes for a pretend one.
 - An agent's tools and its preloaded skills match the work its file names, and its Bash runs under the guard for its

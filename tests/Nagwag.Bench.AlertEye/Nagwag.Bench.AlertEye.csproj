@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A program you start by hand: a pretend Eye in an alert, the one state that takes a picture, turns and speaks. It
+       stays until you press Ctrl+C, for you to order from the bench's command line in another terminal. All of it is
+       pretend, no siren exists, it asks no model and costs nothing. It ships nowhere, and it is no friend of the
+       service's or of the command line's. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Nagwag.Bench.AlertEye</RootNamespace>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nagwag.Bench.Testing\Nagwag.Bench.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

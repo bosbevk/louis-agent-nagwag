@@ -8,7 +8,6 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Events;
-using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
@@ -47,26 +46,27 @@ public sealed class PretendEye : IAsyncDisposable
     private static readonly PartHealth BrokenRadar =
         new(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
 
-    private readonly PretendPresenceSensor _presence = new();
     private readonly PretendEventFlow _flow = new();
     private readonly bool _keepsItsOwnLights;
     private readonly DeviceHost _service;
     private readonly CameraStates _states;
+    private AlertRequestId _alert;
 
     /// <summary>An Eye put together and not started yet.</summary>
-    private PretendEye(EyeScene? scene, bool keepsItsOwnLights)
+    private PretendEye(EyeScene? scene, bool keepsItsOwnLights, TimeProvider clock)
     {
         Scene = scene;
         _keepsItsOwnLights = keepsItsOwnLights;
 
         // Broken before the start: the Eye checks its parts then, and not again for half a minute.
-        if (scene == EyeScene.RadarDown) _presence.Answer(BrokenRadar);
+        if (scene == EyeScene.RadarDown) Presence.Answer(BrokenRadar);
         Camera.KeepsTurnsUnanswered = scene == EyeScene.AnswerLost;
 
-        // The part fitted last wins, so these take the place of the composition's own.
+        // The part fitted last wins, so these take the place of the composition's own. The clock given first stays.
         var fitted = CameraComposition.Compose(Settings, _flow)
+            .WithWebHost(web => web.ConfigureServices(services => services.AddSingleton(clock)))
             .WithCamera(Camera)
-            .WithPresenceSensor(_presence)
+            .WithPresenceSensor(Presence)
             .WithSpeaker(Speaker);
         _service = (keepsItsOwnLights ? fitted : fitted.WithInfraredLights(_ => Lights)).Build();
         _states = _service.Services.GetRequiredService<CameraStates>();
@@ -77,6 +77,9 @@ public sealed class PretendEye : IAsyncDisposable
 
     /// <summary>Its camera.</summary>
     public CountedCamera Camera { get; } = new();
+
+    /// <summary>Its radar and heat sensor.</summary>
+    public CountedPresence Presence { get; } = new();
 
     /// <summary>Its speaker, which keeps all it was asked to say.</summary>
     public PretendSpeaker Speaker { get; } = new();
@@ -101,9 +104,11 @@ public sealed class PretendEye : IAsyncDisposable
     /// <param name="keepsItsOwnLights">
     /// Whether it keeps the lights the service fits, as the plain pretend Eye does, in place of the counted ones.
     /// </param>
-    public static async Task<PretendEye> StartAsync(EyeScene? scene = null, bool keepsItsOwnLights = false)
+    /// <param name="clock">The clock it runs on. With none it is the computer's own.</param>
+    public static async Task<PretendEye> StartAsync(EyeScene? scene = null, bool keepsItsOwnLights = false,
+        TimeProvider? clock = null)
     {
-        var eye = new PretendEye(scene, keepsItsOwnLights);
+        var eye = new PretendEye(scene, keepsItsOwnLights, clock ?? TimeProvider.System);
         try
         {
             await eye.StartServiceAsync();
@@ -132,7 +137,7 @@ public sealed class PretendEye : IAsyncDisposable
     public async Task NoticeSomeoneAsync()
     {
         // The radar alone, so the camera stays in Detection, where it holds its head still.
-        _presence.Sense(new PresenceReading(new RadarReading(true, 4), new HeatReading(false)));
+        Presence.Sense(new PresenceReading(new RadarReading(true, 4), new HeatReading(false)));
 
         await UntilAsync(() => State == OperatingState.Detection, "The camera's notice of someone");
     }
@@ -140,10 +145,20 @@ public sealed class PretendEye : IAsyncDisposable
     /// <summary>Has the event flow ask for an alert, a state the Eye may speak in, and waits until it is on.</summary>
     public async Task RaiseAlertAsync()
     {
-        var alert = new FlowInput.AlertControl(AlertRequestId.New(), AlertControlKind.Request);
+        _alert = AlertRequestId.New();
+        var alert = new FlowInput.AlertControl(_alert, AlertControlKind.Request);
         _flow.Send(alert);
 
         await UntilAsync(() => State == OperatingState.Alert, "The alert");
+    }
+
+    /// <summary>Has the event flow clear the alert it raised last, and waits until it is over.</summary>
+    public async Task ClearAlertAsync()
+    {
+        var cleared = new FlowInput.AlertControl(_alert, AlertControlKind.Clear);
+        _flow.Send(cleared);
+
+        await UntilAsync(() => State != OperatingState.Alert, "The alert's end");
     }
 
     /// <summary>Stops the Eye and lets its port go, as a pulled plug would.</summary>

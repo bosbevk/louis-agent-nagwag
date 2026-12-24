@@ -7,7 +7,9 @@
     <RootNamespace>Nagwag.Devices.Service.IntegrationTests</RootNamespace>
   </PropertyGroup>
 
+  <!-- The testing clock lets an hour pass at once for the alert Eye. -->
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit.Analyzers" />
@@ -23,6 +25,7 @@
     <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Devices.Service\Nagwag.Devices.Service.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
+    <ProjectReference Include="..\Nagwag.Bench.AlertEye\Nagwag.Bench.AlertEye.csproj" />
     <ProjectReference Include="..\Nagwag.Bench.Checks\Nagwag.Bench.Checks.csproj" />
     <ProjectReference Include="..\Nagwag.Bench.Testing\Nagwag.Bench.Testing.csproj" />
     <ProjectReference Include="..\Nagwag.Devices.Drivers.ScriptedRpicamStill\Nagwag.Devices.Drivers.ScriptedRpicamStill.csproj" />

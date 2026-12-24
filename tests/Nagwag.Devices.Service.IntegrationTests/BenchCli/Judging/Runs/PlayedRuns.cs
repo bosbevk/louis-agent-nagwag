@@ -29,7 +29,7 @@ internal static class PlayedRuns
     public static EvalPlay Play(string answer, bool factsMet = true, string says = Typed)
     {
         var read = new MadeCall("call_1", "eye_motion_get_presence", "{}", "Movement at 4 metres.", false);
-        var played = new PlayedTurn([], [], 0, [read], [], [answer], null);
+        var played = new PlayedTurn([], [], 0, 0, [read], [], [answer], null);
         return new EvalPlay([new MarkedTurn(says, played, [new FactMark("read presence", factsMet, "seen")])]);
     }
 

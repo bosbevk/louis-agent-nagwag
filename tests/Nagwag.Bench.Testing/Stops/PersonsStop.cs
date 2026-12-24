@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Nagwag.Bench.Checks.Evals.Stops;
+namespace Nagwag.Bench.Testing.Stops;
 
 /// <summary>
 /// Hears a person stop the program, with Ctrl+C or any other way a terminal has, for as long as the program runs. The

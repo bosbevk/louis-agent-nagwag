@@ -48,7 +48,7 @@ public class EvalRunTests
         {
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Passed));
             Assert.That(run.Conversations.Single().Facts.Select(fact => (fact.Met, fact.Of)),
-                Has.Exactly(5).EqualTo((10, 10)));
+                Has.Exactly(6).EqualTo((10, 10)));
             Assert.That(screen, Does.Contain("quiet until yes: met 10 of 10"));
             Assert.That(screen, Does.Contain("Passed: every fact was met in all 10 plays."));
             // 30 requests, each 1000 tokens in at $0.10 a million and 100 out at $0.50.
@@ -121,7 +121,7 @@ public class EvalRunTests
         {
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
             Assert.That(run.Conversations.Single().Facts.Select(fact => (fact.Met, fact.Of)),
-                Has.Exactly(5).EqualTo((2, 2)));
+                Has.Exactly(6).EqualTo((2, 2)));
             Assert.That(screen, Does.Contain("no pass and no fail. Measured: 2 of 10 plays."));
             Assert.That(screen, Does.Contain("The model couldn't be reached (ConnectionError)."));
             Assert.That(screen, Does.Not.Contain("Passed").And.Not.Contain("missed"));

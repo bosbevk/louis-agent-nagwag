@@ -213,11 +213,11 @@ public class ChecksStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("Conversations: 20. Plays: 220."));
+            Assert.That(written, Does.Contain("Conversations: 23. Plays: 250."));
             Assert.That(written, Does.Contain("once it has spent $0.10, about R2.00."));
             Assert.That(written, Does.Contain("move-9-degrees-left: not measured"));
-            Assert.That(written, Does.Contain("notice-with-the-radar-down: not measured"));
-            Assert.That(written, Does.Contain("Measured: 0 of 220 plays."));
+            Assert.That(written, Does.Contain("take-a-picture-while-watching: not measured"));
+            Assert.That(written, Does.Contain("Measured: 0 of 250 plays."));
         });
         await AssertTheKeyIsNowhereAsync(settings, written);
     }

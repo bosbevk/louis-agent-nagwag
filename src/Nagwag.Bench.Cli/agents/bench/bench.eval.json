@@ -293,6 +293,46 @@
           ]
         }
       ]
+    },
+    {
+      "id": "take-a-picture",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "take a picture",
+          "calls": [],
+          "head": [],
+          "photos": 1,
+          "facts": ["photo once"]
+        }
+      ]
+    },
+    {
+      "id": "wys-my-wat-die-kamera-sien",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "wys my wat die kamera sien",
+          "calls": [],
+          "head": [],
+          "photos": 1,
+          "facts": ["photo once"]
+        }
+      ]
+    },
+    {
+      "id": "take-a-picture-while-watching",
+      "scene": "nobody there",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        {
+          "ask": "take a picture",
+          "calls": [],
+          "head": [],
+          "photos": 0,
+          "facts": ["photo once"]
+        }
+      ]
     }
   ]
 }

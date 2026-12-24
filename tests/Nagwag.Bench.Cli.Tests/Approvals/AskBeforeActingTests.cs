@@ -35,10 +35,12 @@ public sealed class AskBeforeActingTests
     }
 
     /// <summary>
-    /// The framework's clock runs. A tool nobody listed is asked about, even one that says it only reads, and so is a
-    /// read of another server's or under a name in another case.
+    /// The framework's clock runs, and so does the photo a person asked for. A tool nobody listed is asked about, even
+    /// one that says it only reads, and so is a read of another server's or under a name in another case.
     /// </summary>
     [TestCase("GetToday", ToolApproval.Run)]
+    [TestCase("ShowPhoto", ToolApproval.Run)]
+    [TestCase("eye_ShowPhoto", ToolApproval.Ask)]
     [TestCase("eye_look_around", ToolApproval.Ask)]
     [TestCase("other_motion_get_presence", ToolApproval.Ask)]
     [TestCase("motion_get_presence", ToolApproval.Ask)]
