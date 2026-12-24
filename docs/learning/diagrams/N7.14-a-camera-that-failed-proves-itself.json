@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "N7.14 at a glance",
+  "caption": "A failed camera stays down until a picture has really come back, and tries for one by itself. So far only on a pretend camera.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "shield",
+            "title": "Prove it again",
+            "look": "highlight",
+            "text": "A failed camera is down until a trial picture comes back."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "proof",
+            "icon": "clock",
+            "title": "Time is no proof",
+            "text": "Waiting never makes the camera ok."
+          },
+          {
+            "id": "runner",
+            "icon": "chip",
+            "title": "It tries by itself",
+            "text": "About every 30 seconds, only in Fault."
+          },
+          {
+            "id": "nothing",
+            "icon": "box",
+            "title": "Leaves nothing",
+            "text": "No picture kept, no light, no event."
+          },
+          {
+            "id": "bench",
+            "icon": "search",
+            "title": "Not on the Pi yet",
+            "text": "Two bench runs wait for your word."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "proof" },
+      { "from": "top", "to": "runner" },
+      { "from": "top", "to": "nothing" },
+      { "from": "top", "to": "bench" }
+    ]
+  }
+}

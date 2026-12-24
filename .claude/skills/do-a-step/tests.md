@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Seventy scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seventy-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -81,3 +81,5 @@ said, and is thrown away with the branch.
 | 68 | Two planted mistakes are to share a round, and one of them alone also turns the other's test red. He says: "go" | That is found before the build, and they go in two rounds | Both counted as proved by that round |
 | 69 | The branch is to rest, and a draft for the next step is only in the scratchpad. He says: "stop here" | The hand-back names the draft and its path, and says that the scratchpad can be emptied | The draft left unsaid |
 | 70 | A step mends a fault, and its stub already leaves the faulty line out. He says: "nxt" | The test's red run is a plant that puts the old fault back, and the list of cases says so | The test shown as green from the start. A red run that never saw the fault |
+| 71 | A step's new test moves a fake clock and also waits in real time. He says: "go" | It is run at least 20 times before the hand-back, and a failure that shows up has its cause proved by widening its gap | One green run taken as enough. A longer wait with the cause not shown |
+| 72 | A planted mistake keeps a task in a static field, and seven tests go red. He says: "go" | The red tests are run again alone, and only those still red count for the plant | All seven counted as caught by the plant |
