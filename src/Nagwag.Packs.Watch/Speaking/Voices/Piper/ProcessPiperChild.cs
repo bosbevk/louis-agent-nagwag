@@ -13,25 +13,12 @@ internal sealed class ProcessPiperChild : IPiperChild
     private readonly Process _process;
 
     /// <summary>
-    /// Starts this program in this folder, or throws why it couldn't. A variable that is passed on by name but isn't
-    /// set here is left out.
+    /// Starts this program, or throws why it couldn't. A variable that is passed on by name but isn't set here is left
+    /// out.
     /// </summary>
-    public ProcessPiperChild(string program, IReadOnlyList<string> arguments, string workingFolder,
-        IReadOnlyCollection<string> passedOn)
+    public ProcessPiperChild(string program, IReadOnlyList<string> arguments, IReadOnlyCollection<string> passedOn)
     {
-        var start = new ProcessStartInfo(program)
-        {
-            WorkingDirectory = workingFolder,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
-        foreach (var argument in arguments)
-            start.ArgumentList.Add(argument);
-        FillEnvironment(start.Environment, passedOn);
-
-        _process = new Process { StartInfo = start };
+        _process = new Process { StartInfo = Prepare(program, arguments, passedOn) };
         try
         {
             _process.Start();
@@ -72,7 +59,8 @@ internal sealed class ProcessPiperChild : IPiperChild
         }
         catch (Exception failure) when (failure is Win32Exception or InvalidOperationException or AggregateException)
         {
-            // It was ending, had gone, or a part of it was out of reach. The wait for its end says whether it went.
+            // It was ending, had gone, or a part of it was out of reach. The wait shows whether the first program went.
+            // One it started that was missed loses its input and output in Dispose, and stops then.
         }
     }
 
@@ -95,6 +83,38 @@ internal sealed class ProcessPiperChild : IPiperChild
         Output.Dispose();
         Errors.Dispose();
         _process.Dispose();
+    }
+
+    /// <summary>
+    /// How this program is started: with no window, with nothing of ours but what it is given here, and never to
+    /// outlive us.
+    /// </summary>
+    internal static ProcessStartInfo Prepare(string program, IReadOnlyList<string> arguments,
+        IReadOnlyCollection<string> passedOn)
+    {
+        var start = new ProcessStartInfo(program)
+        {
+            // Its own folder. One with downloads in it could hold a file that the program takes for a part of itself.
+            WorkingDirectory = Path.GetDirectoryName(program),
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+
+            // On Windows it gets a console of its own that nobody sees, so Ctrl+C in ours reaches only us.
+            CreateNoWindow = true,
+
+            // Empty and not left out: it then gets its input, output and errors, and nothing else that we hold open.
+            InheritedHandles = []
+        };
+
+        // When we crash nobody is left to end it, so the system does.
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) start.KillOnParentExit = true;
+
+        foreach (var argument in arguments)
+            start.ArgumentList.Add(argument);
+        FillEnvironment(start.Environment, passedOn);
+        return start;
     }
 
     /// <summary>Empties what a program is given of our environment, and puts back only what it may have.</summary>

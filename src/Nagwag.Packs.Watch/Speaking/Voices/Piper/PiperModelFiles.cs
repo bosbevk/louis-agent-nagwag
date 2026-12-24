@@ -23,7 +23,7 @@ public static class PiperModelFiles
         // The name is looked at before any path is made of it.
         if (!VoiceProfile.IsNamePlain(voice) || string.IsNullOrWhiteSpace(options.VoicesFolder)) return null;
 
-        var model = Path.Combine(options.VoicesFolder, $"{voice}.onnx");
+        var model = PathOf(options, voice);
         if (!File.Exists(model)) return null;
 
         var says = ReadWhatItSays($"{model}.json");
@@ -31,6 +31,12 @@ public static class PiperModelFiles
             ? new InstalledVoice(sampleRate, speakers)
             : null;
     }
+
+    /// <summary>
+    /// Where this voice's file belongs, whether it is there or not. Only for a name that is plain.
+    /// </summary>
+    internal static string PathOf(PiperVoiceOptions options, string voice) =>
+        Path.Combine(options.VoicesFolder, $"{voice}.onnx");
 
     /// <summary>The voice's second file, or none when it isn't there, is held elsewhere or is damaged.</summary>
     private static VoiceFile? ReadWhatItSays(string path)

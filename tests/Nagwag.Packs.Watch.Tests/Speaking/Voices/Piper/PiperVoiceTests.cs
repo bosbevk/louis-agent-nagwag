@@ -452,7 +452,7 @@ public class PiperVoiceTests
 
     /// <summary>All that Piper is started with, up to its last parts.</summary>
     private string[] ArgumentsEndingIn(params string[] last) =>
-        ["-m", "piper_tts", "-m", _folder.PathOf($"{Model}.onnx"), "--output-raw", .. last];
+        ["-P", "-m", "piper_tts", "-m", _folder.PathOf($"{Model}.onnx"), "--output-raw", .. last];
 
     /// <summary>The voice under test, which starts these one after the other. A start too many fails.</summary>
     private PiperVoice VoiceOver(params FakePiper[] pipers)

@@ -62,7 +62,7 @@ internal sealed class ScriptedPiper : IDisposable
     /// <summary>Piper's voice, which starts this program for each sentence.</summary>
     public PiperVoice MakeVoice() => new(Options, VoiceLimits.Default, TimeProvider.System,
         NullLogger<PiperVoice>.Instance,
-        arguments => new ProcessPiperChild(Options.Program, arguments, Options.VoicesFolder, PassedOn));
+        arguments => new ProcessPiperChild(Options.Program, arguments, PassedOn));
 
     /// <summary>Waits until the program runs for this sentence, and fails when the sentence is over first.</summary>
     public async Task WaitUntilItRunsAsync(Task making)
@@ -85,7 +85,7 @@ internal sealed class ScriptedPiper : IDisposable
 
         using (var program = FindRunning())
         {
-            // The folder can't go while a program still works in it, so its end is waited for.
+            // Its end is waited for, so nothing of it runs on into the next test.
             program?.Kill(entireProcessTree: true);
             program?.WaitForExit(Patience);
         }

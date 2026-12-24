@@ -87,6 +87,27 @@ public class PiperInstalledTests
     }
 
     /// <summary>
+    /// Somebody can put a voice there while we run. One that sounds at another rate than the speaker plays gives no
+    /// sound we can use, so no Piper is started for it.
+    /// </summary>
+    [Test]
+    public void AVoiceAtAnotherRate_IsABadSound_AndStartsNoPiper()
+    {
+        _folder.AddVoice(Model, says: """{ "audio": { "sample_rate": 16000 }, "num_speakers": 9 }""");
+        var piper = FakePiper.Ended(exitCode: 0, samples: [0, 0]);
+        using var voice = VoiceOver(_folder.Options, piper);
+
+        var failure = Assert.CatchAsync(() => voice.MakeAsync(Piper4, "a sentence", CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(voice.FindWhyOut(Piper4), Is.EqualTo(VoiceFailure.BadSound));
+            Assert.That((failure as VoiceFailedException)?.Why, Is.EqualTo(VoiceFailure.BadSound));
+            Assert.That(piper.Arguments, Is.Null, "a Piper was started");
+        });
+    }
+
+    /// <summary>
     /// A program or a folder on another computer makes no voice at all, and the error doesn't repeat the path.
     /// </summary>
     [Test]

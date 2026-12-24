@@ -28,6 +28,9 @@ internal interface IPiperChild : IDisposable
     /// <summary>Waits until it has ended, or the wait is called off.</summary>
     Task WaitForExitAsync(CancellationToken cancellationToken);
 
-    /// <summary>Ends it and all it started, at once. One that won't go shows only in the wait for its end.</summary>
+    /// <summary>
+    /// Ends it and all it started, at once. The wait for its end shows whether the program we started went, and not one
+    /// that program started.
+    /// </summary>
     void Kill();
 }

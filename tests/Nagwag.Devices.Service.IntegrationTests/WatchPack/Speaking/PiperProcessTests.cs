@@ -1,3 +1,4 @@
+using System.IO.Pipes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Drivers.ScriptedRpicamStill;
@@ -93,7 +94,7 @@ public class PiperProcessTests
         // Its part here is to end well and say nothing, so a part that did arrive shows at once.
         using var piper = new ScriptedPiper(RpicamScenario.NoOutput);
         string[] withoutItsPart = [.. ScriptedPiper.PassedOn.Except([StillScript.ScenarioVariable])];
-        using var child = new ProcessPiperChild(piper.Options.Program, [], piper.Options.VoicesFolder, withoutItsPart);
+        using var child = new ProcessPiperChild(piper.Options.Program, [], withoutItsPart);
 
         var said = await ReadToEndAsync(child.Errors);
         await child.WaitForExitAsync(CancellationToken.None).WaitAsync(Patience);
@@ -106,8 +107,56 @@ public class PiperProcessTests
     }
 
     /// <summary>
-    /// A program gets what is on the list, UTF-8 for Python, no usage reports and the folder it works in, and neither
-    /// of two keys that are set here. The system's own shell tells what it was given.
+    /// The system ends the program when we are gone, and shows no window for it. That the system does so is .NET's to
+    /// prove, so only what we ask for is looked at.
+    /// </summary>
+    [Test]
+    public void ItIsStarted_ToEndWithUs_AndWithNoWindow()
+    {
+        // Never started, so no program needs that name.
+        var start = ProcessPiperChild.Prepare("piper", [], []);
+
+        Assert.Multiple(() =>
+        {
+            // By its name, since the build warns of a setting that not every system has.
+            Assert.That(start, Has.Property("KillOnParentExit").EqualTo(true));
+            Assert.That(start.CreateNoWindow, Is.True, "a window for each sentence");
+        });
+    }
+
+    /// <summary>
+    /// A pipe of ours that any program we start could take over isn't handed to this one. Its end is only read once
+    /// nobody holds the other side any more.
+    /// </summary>
+    [Test]
+    public async Task WhatWeHoldOpen_IsNotPassedOn()
+    {
+        using var piper = new ScriptedPiper(RpicamScenario.Hang);
+        using var ours = new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.Inheritable);
+        using var child = new ProcessPiperChild(piper.Options.Program, [], ScriptedPiper.PassedOn);
+        try
+        {
+            await piper.WaitUntilItRunsAsync(child.WaitForExitAsync(CancellationToken.None));
+            ours.DisposeLocalCopyOfClientHandle();
+
+            var read = await ours.ReadAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(read, Is.Zero);
+                Assert.That(child.HasExited, Is.False, "the program had ended, so this proves nothing");
+            });
+        }
+        finally
+        {
+            // Before the pipe goes: a read that is still waiting ends with the program.
+            child.Kill();
+        }
+    }
+
+    /// <summary>
+    /// A program gets what is on the list, UTF-8 for Python and no usage reports, neither of two keys that are set
+    /// here, and works in its own folder. The system's own shell tells what it was given.
     /// </summary>
     [Test]
     public async Task WhatAProgramIsGiven_HoldsNoKey()
@@ -115,7 +164,6 @@ public class PiperProcessTests
         const string passed = "NAGWAG_TEST_PASSED_ON";
         const string speechKey = "NAGWAG_TEST_SPEECH_KEY";
         const string modelKey = "NAGWAG_TEST_MODEL_KEY";
-        using var piper = new ScriptedPiper(RpicamScenario.NoOutput);
         var (shell, tellAll) = OperatingSystem.IsWindows()
             ? (Path.Combine(Environment.SystemDirectory, "cmd.exe"), new[] { "/d", "/c", "set & cd" })
             : ("/bin/sh", ["-c", "env; pwd"]);
@@ -124,8 +172,7 @@ public class PiperProcessTests
         using (new PlantedVariables((passed, "a-passed-value"), (speechKey, "a-made-up-speech-key"),
                    (modelKey, "a-made-up-model-key")))
         {
-            using var child = new ProcessPiperChild(shell, tellAll, piper.Options.VoicesFolder,
-                [.. PiperVoice.PassedOn, passed]);
+            using var child = new ProcessPiperChild(shell, tellAll, [.. PiperVoice.PassedOn, passed]);
             try
             {
                 given = await ReadToEndAsync(child.Output);
@@ -137,12 +184,17 @@ public class PiperProcessTests
             }
         }
 
-        // The folder by its last name only: Windows' shell writes in an old encoding, and a person's name can have an
-        // accent. Only what is looked for is ever named, so a failure doesn't write out anybody's environment.
-        var folder = Path.GetFileName(piper.Options.VoicesFolder);
-        string[] wanted = ["PYTHONUTF8=1", "ORT_DISABLE_TELEMETRY=1", "a-passed-value", folder];
+        // Only what is looked for is ever named, so a failure doesn't write out anybody's environment.
+        string[] wanted = ["PYTHONUTF8=1", "ORT_DISABLE_TELEMETRY=1", "a-passed-value"];
         string[] lookedFor = [.. wanted, "a-made-up-speech-key", "a-made-up-model-key"];
-        Assert.That(lookedFor.Where(given.Contains), Is.EqualTo(wanted));
+
+        // The folder is what the shell says last. Only its last name counts, since /bin can be a link to /usr/bin.
+        var worksIn = Path.GetFileName(given.TrimEnd().Split('\n')[^1].Trim());
+        Assert.Multiple(() =>
+        {
+            Assert.That(lookedFor.Where(given.Contains), Is.EqualTo(wanted));
+            Assert.That(worksIn, Is.EqualTo(Path.GetFileName(Path.GetDirectoryName(shell))).IgnoreCase);
+        });
     }
 
     /// <summary>

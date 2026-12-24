@@ -59,9 +59,15 @@ public sealed class PiperVoice : IVoiceProvider, IDisposable
     public VoiceFailure? FindWhyOut(VoiceProfile profile)
     {
         if (_reaper.HoldsAChild) return VoiceFailure.StillRunning;
+        if (!File.Exists(_options.Program)) return VoiceFailure.NotInstalled;
 
-        var isInstalled = File.Exists(_options.Program) && PiperModelFiles.Find(_options, profile.Voice) is not null;
-        return isInstalled ? null : VoiceFailure.NotInstalled;
+        // Looked at for every sentence, since a person can put another voice there while we run.
+        return PiperModelFiles.Find(_options, profile.Voice) switch
+        {
+            null => VoiceFailure.NotInstalled,
+            { IsAtOurRate: false } => VoiceFailure.BadSound,
+            _ => null
+        };
     }
 
     /// <inheritdoc />
@@ -100,7 +106,7 @@ public sealed class PiperVoice : IVoiceProvider, IDisposable
         if (PiperVoiceOptions.IsPathRefused(options.Program) || PiperVoiceOptions.IsPathRefused(options.VoicesFolder))
             throw new ArgumentException(null, nameof(options));
 
-        return arguments => new ProcessPiperChild(options.Program, arguments, options.VoicesFolder, PassedOn);
+        return arguments => new ProcessPiperChild(options.Program, arguments, PassedOn);
     }
 
     /// <summary>One sentence and its Piper, from its start until it has gone.</summary>
@@ -137,9 +143,10 @@ public sealed class PiperVoice : IVoiceProvider, IDisposable
     /// <summary>What Piper is started with: the voice, bare samples, and the speaker when there is one.</summary>
     private IReadOnlyList<string> ArgumentsFor(VoiceProfile profile)
     {
-        // Piper speaks every option it doesn't know, so nothing else may be here.
-        var model = Path.Combine(_options.VoicesFolder, $"{profile.Voice}.onnx");
-        List<string> arguments = ["-m", "piper_tts", "-m", model, "--output-raw"];
+        // -P: Python never looks for its parts in the folder it works in. Behind these Piper speaks every option it
+        // doesn't know, so nothing else may be here.
+        List<string> arguments =
+            ["-P", "-m", "piper_tts", "-m", PiperModelFiles.PathOf(_options, profile.Voice), "--output-raw"];
         if (profile.Speaker is { } speaker)
             arguments.AddRange(["-s", speaker.ToString(CultureInfo.InvariantCulture)]);
 

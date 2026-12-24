@@ -610,8 +610,8 @@ takes one request, answers it and hangs up. It listens on a port the computer pi
 doesn't bother it.
 
 Piper's voice goes over a real program. `PiperProcessTests` starts the camera's stand-in in Piper's place, and holds that
-it goes when it is called off and that only a short list of our environment reaches it. `RealPiperTests` starts the real
-Piper, and only when you ask for it by its name.
+it goes when it is called off, that only a short list of our environment and no open pipe of ours reaches it, and that it
+works in its own folder. `RealPiperTests` starts the real Piper, and only when you ask for it by its name.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's

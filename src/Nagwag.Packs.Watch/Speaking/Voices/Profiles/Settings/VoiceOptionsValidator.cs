@@ -1,7 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Options;
-using Nagwag.Devices.Contract.Speech;
 using Nagwag.Packs.Watch.Messages.VoiceSettings;
 using Nagwag.Packs.Watch.Messages.VoiceSettings.Holes;
 
@@ -69,7 +68,7 @@ public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, Instal
         var installed = voiceRefusal is null && provider is VoiceProviderName.Piper && language is not null
             ? FindInstalled(options.Piper, profile.Voice)
             : null;
-        if (installed is not null && installed.SampleRate != SpeechSound.SampleRate)
+        if (installed is { IsAtOurRate: false })
             voiceRefusal = VoiceSettingsMessage.RateNotOurs;
 
         if (voiceRefusal is { } wrongVoice)

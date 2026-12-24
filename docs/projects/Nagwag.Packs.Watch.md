@@ -222,7 +222,9 @@ starts one for each sentence and lets it go after. `ProcessPiperChild` is that r
 Piper's voices are files a person downloads, two for each: the voice itself, `<voice>.onnx`, and what it says of itself,
 `<voice>.onnx.json`. `PiperModelFiles.Find` looks for both, and reads from the second at what rate the voice sounds and how
 many speakers it has. A file that is missing, damaged or held by another program makes it no voice at all, never an error.
-Then the reason is `NotInstalled`, as it is when Piper's program isn't there.
+Then the reason is `NotInstalled`, as it is when Piper's program isn't there. A voice that sounds at another rate than the
+Eye plays is `BadSound`, and Piper isn't started for it. That is looked at before every sentence, since somebody can put
+another file there while the program runs.
 
 Settings that skipped their check get no further here. A program or a folder that isn't on this computer makes no voice:
 the constructor throws, and doesn't repeat the path. And a voice whose name isn't plain, such as `../x`, is
@@ -236,14 +238,22 @@ option it doesn't know.
 A program normally gets every variable of the one that starts it, and one of ours could hold a key. So Piper starts with
 none of them, and gets three back by name, `PassedOn`: `SystemRoot` and `SystemDrive`, Windows' own folder and drive, and
 `TEMP`, the folder for temporary files. `PYTHONUTF8` is always set beside them, so that Python reads the words as UTF-8.
-Piper works in the voices' folder, which holds nothing but voices, since Python started this way looks for its parts in
-the folder it works in first.
 
 One more is always set, `ORT_DISABLE_TELEMETRY`. Piper runs on a library of Microsoft's, `onnxruntime`, that reports on
 its own use. Some builds of it do that over the internet, unless this variable tells them not to. The Windows build tried
 here, 1.32.0, doesn't read the variable. It tells Windows' own event tracing things like the voice file's name, the
 processor and the time the work took, but not the words. Whether Windows sends that on is up to this computer's privacy
 setting.
+
+All this keeps a key from being handed over. It is no wall. Piper runs as the person who started our program, so it can
+read that person's files and use the network.
+
+Python started this way looks for its parts first in the folder it works in. So a file with the right name among the
+downloaded voices would run as a part of Piper. Two things keep that from happening. `-P` tells Python not to look there,
+and Piper works in its program's own folder, where nothing is downloaded.
+
+Of what our program holds open, Piper gets its own input, output and errors, and nothing else. On Windows it also has a
+console of its own that nobody sees, so Ctrl+C in the chat reaches only our program.
 
 The samples come back while Piper runs. The voice takes at most as many as the longest sentence has, and more is
 `TooLong`. When Piper ends well, whole samples are the sound, and none or half a sample is `BadSound`. When it says it
@@ -258,8 +268,11 @@ No Piper is left behind. When a sentence is called off, is too long or breaks of
 does the caller hear of it. That is `PiperReaper`'s work, shaped after the one that ends the camera's still program. A
 Piper that hasn't gone within `ReapBound` is kept. The reason is then always `StillRunning`, whether the sound was too
 long, broke off or was called off, since that is also why the next sentence can't be made. While it runs no other is
-started, and the log says so once. When it has gone, the voice speaks again. On Windows Piper is two programs, since the
-Python in its folder starts the computer's own, and both are ended.
+started, and the log says so once. When it has gone, the voice speaks again.
+
+On Windows Piper is two programs, since the Python in its folder starts the computer's own. Both are told to end, but only
+the first one's end can be waited for. Should the second be missed, its input and output are closed, and it stops by
+itself. And when our own program crashes, the system ends Piper.
 
 When the voice itself is let go of, so is a Piper it kept. Every sentence after that is refused, and so is one still
 waiting its turn. It ends no sentence that is being made, so that one is called off first.
@@ -287,7 +300,7 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/Voices/Profiles/Settings/AzureVoiceOptions.cs` | Azure's region and key, a class so the key is never in its text, and `IsRegionPlain` and `IsKeyPlain`, whether each can be used as it is |
 | `Speaking/Voices/Profiles/Settings/PiperVoiceOptions.cs` | The full paths of Piper's program and of the voices' folder, and `IsOnThisComputer`, whether a path is a full one on this computer, with `IsPathRefused`, whether one is given and isn't |
 | `Speaking/Voices/Profiles/Settings/VoiceOptionsValidator.cs` | The check of all of them, .NET's `IValidateOptions` |
-| `Speaking/Voices/Profiles/Settings/InstalledVoice.cs` | What a voice's own file says: its rate and how many speakers |
+| `Speaking/Voices/Profiles/Settings/InstalledVoice.cs` | What a voice's own file says: its rate and how many speakers, and `IsAtOurRate`, whether the Eye plays that rate |
 | `Speaking/Voices/Failures/VoiceFailure.cs` | Why a voice made no sound, eleven codes, each with its name for the log |
 | `Speaking/Voices/Failures/VoiceFailedException.cs` | A sound that couldn't be made: `Why`, `StatusCode`, and the failure underneath |
 | `Speaking/Voices/Failures/FailedVoice.cs` | One voice that failed for a sentence: its profile, `Why` and `StatusCode` |
@@ -295,8 +308,8 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/Voices/Azure/SpeechMarkup.cs` | One sentence in the markup Azure reads: `For(profile, words)` |
 | `Speaking/Voices/Piper/PiperVoice.cs` | Piper's voice: one Piper for each sentence, one at a time, none left behind |
 | `Speaking/Voices/Piper/IPiperChild.cs` | One running Piper: its words, sound and errors, how it ended, and `Kill` |
-| `Speaking/Voices/Piper/ProcessPiperChild.cs` | Piper as a real program, with almost none of our environment |
-| `Speaking/Voices/Piper/PiperModelFiles.cs` | What a voice's own file says: `Find(options, voice)` |
+| `Speaking/Voices/Piper/ProcessPiperChild.cs` | Piper as a real program: `Prepare`, how it is started, with almost nothing of ours and never to outlive us |
+| `Speaking/Voices/Piper/PiperModelFiles.cs` | Where a voice's file belongs, `PathOf(options, voice)`, and what the file beside it says, `Find(options, voice)` |
 | `Speaking/Voices/Piper/PiperReaper.cs` | Ends a Piper and sees it gone, or keeps it: `EndAsync(child)` and `HoldsAChild` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
@@ -405,7 +418,8 @@ whose ending fails is kept until it has gone, and that a reaper already let go o
 `PiperModelFilesTests` holds that a voice needs both its files, and that the second must say both its rate and its
 speakers. `PiperInstalledTests` holds that nothing is started where Piper or the voice isn't installed, and that the
 chosen voice still speaks when only its stand-in is missing. A name that leads out of the voices' folder starts nothing,
-even with the files there, and a path to another computer makes no voice.
+even with the files there, and a path to another computer makes no voice. A voice at another rate is a bad sound, and
+starts nothing either.
 
 Three kinds of test are elsewhere. One needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
@@ -419,9 +433,14 @@ the trace.
 
 The last needs a real program. `PiperProcessTests`, beside the socket's, holds Piper's voice over the stand-in for the
 camera's still program. One that hangs is gone from the computer once it is called off, a flood of errors doesn't hold the
-sound up, and neither of two made-up keys set in our environment reaches a program. `RealPiperTests` says a sentence with
-the real Piper, and ends it while it runs. Those two run only when you ask for them by name, and skip themselves where
-Piper isn't installed, so GitHub's check never proves that part. Run them after each update of Piper, with
+sound up, and neither of two made-up keys set in our environment reaches a program. A program works in its own folder,
+isn't handed a pipe that we hold open, and is started to end with us and to show no window. That the system then does end
+it is .NET's own to test, so ours only hold that we ask for it.
+
+`RealPiperTests` says a sentence with the real Piper, and ends it while it runs. Its third test puts an empty file named
+like Piper beside a copy of the voice, and Piper still speaks. Those three run only when you ask for them by name, and
+skip themselves where Piper isn't installed, so GitHub's check never proves that part. Run them after each update of
+Piper, with
 `dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter "FullyQualifiedName~RealPiper"`.
 
 ## Limits and plans
@@ -436,7 +455,8 @@ whoever calls `StandInVoice` has to.
 The pretend voice makes a tone, so it can't show how a real voice sounds. Azure's voice has only been asked over a fake
 and over a socket on this computer. Only a run by hand asks the real Piper, so GitHub's check never hears a real voice,
 and `StandInVoice` has had no real sound to give yet. The check of the settings isn't given `PiperModelFiles` yet, so a
-voice's speakers and rate are only checked in tests. What comes next is in [the work log](../work-log.md).
+wrong speaker or rate doesn't stop the start yet. The rate is looked at before each sentence. What comes next is in
+[the work log](../work-log.md).
 
 ## Related docs
 

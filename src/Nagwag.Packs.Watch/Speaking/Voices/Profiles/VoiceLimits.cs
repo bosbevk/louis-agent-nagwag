@@ -9,10 +9,11 @@ namespace Nagwag.Packs.Watch.Speaking.Voices.Profiles;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0021-speech-is-made-on-the-main-computer.md">decision record 0021: speech is made on the main computer and sent as finished sound</seealso>
 public sealed record VoiceLimits(TimeSpan Azure, TimeSpan Piper, TimeSpan LongestSound, TimeSpan ReapBound)
 {
+    // Where the default times come from: for about 200 letters Azure took 2.34 s and Piper at most 1.48 s, measured by
+    // hand, and the Eye plays 15 s. The 2 s for a Piper to go is picked, not measured.
+
     /// <summary>The limits a program runs with.</summary>
     public static VoiceLimits Default { get; } = new(
-        // For about 200 letters Azure took 2.34 s and Piper at most 1.48 s, measured by hand, and the Eye plays 15 s.
-        // The 2 s for a Piper to go is picked, not measured.
         Azure: TimeSpan.FromSeconds(4), Piper: TimeSpan.FromSeconds(5), LongestSound: TimeSpan.FromSeconds(15),
         ReapBound: TimeSpan.FromSeconds(2));
 
