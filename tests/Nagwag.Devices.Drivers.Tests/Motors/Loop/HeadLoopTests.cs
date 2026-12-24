@@ -88,8 +88,8 @@ public sealed class HeadLoopTests
     }
 
     /// <summary>
-    /// The rig's waits for a start and for a turn never need their caller's thread to go on. So a test that blocks
-    /// that thread until one of them ends isn't stuck for good.
+    /// With the loop held, the rig's first real wait for a start and for a turn goes on without its caller's thread. A
+    /// test that blocks that thread isn't stuck on such a wait of the rig's own, though a call of the driver's may be.
     /// </summary>
     [Test]
     public async Task TheRigsWaits_NeverGoBackToTheirCallersThread()
@@ -115,6 +115,9 @@ public sealed class HeadLoopTests
 
         Assert.That(await turning, Is.Null, "the turn");
         Assert.That(await hearing, Is.Null, "the same turn, only waited for");
+
+        // After its first real wait the rig is on another thread, and nothing more is counted. So the rig's other
+        // awaits are checked by a search, by hand, for one without ConfigureAwait.
         Assert.That(caller.Posts, Is.Zero);
     }
 
