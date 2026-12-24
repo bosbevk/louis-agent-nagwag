@@ -86,6 +86,25 @@ public sealed record SpeechSound
         return true;
     }
 
+    /// <summary>
+    /// Whether this is the start of a WAV whose end is missing. Something that is no WAV at all isn't cut short.
+    /// </summary>
+    public static bool IsCutShort(ReadOnlySpan<byte> wav)
+    {
+        // A WAV starts with these four letters, and of a very short one only the first few may be there.
+        var mark = "RIFF"u8;
+        var seen = Math.Min(wav.Length, mark.Length);
+        if (!wav[..seen].SequenceEqual(mark[..seen]))
+            return false;
+
+        if (wav.Length < HeaderBytes)
+            return true;
+
+        // Any number can stand here, so it is read without a sign and added up where it can't run over.
+        long promised = BinaryPrimitives.ReadUInt32LittleEndian(wav[4..]);
+        return wav.Length < promised + UncountedBytes;
+    }
+
     /// <summary>Writes the one header that is right for this many bytes of samples.</summary>
     private static void WriteHeader(Span<byte> header, int sampleBytes)
     {

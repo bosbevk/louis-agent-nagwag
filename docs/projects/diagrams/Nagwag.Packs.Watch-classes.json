@@ -64,6 +64,7 @@
         "kind": "record",
         "members": [
           "+Azure, Piper, LongestSound",
+          "+MostWavBytes",
           "+For(provider): TimeSpan"
         ]
       },

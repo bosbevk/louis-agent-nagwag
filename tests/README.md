@@ -24,7 +24,8 @@ an aim answers and moves each axis on its own. And it holds that the camera's st
 each with its own wire name. It holds the event flow's two ids, an event's and an alert request's, which are never
 default, never equal another new one and never stand in for each other or for a Guid, and its two inputs, which refuse a
 default id or a blank area. And it holds that a finished sound is a whole WAV in the one format a speaker plays, its
-header right to the byte, and that a WAV with anything else about it isn't read. Its tests run offline, on NUnit, with
+header right to the byte, that a WAV with anything else about it isn't read, and that a sound whose end is missing is
+told from an answer that is no sound. Its tests run offline, on NUnit, with
 `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
@@ -714,8 +715,9 @@ voice's profile works out from the voice's name, its `VoiceProfileOptionsTests` 
 `ChosenVoicesTests` that the settings' choice becomes one whole voice for each language. Its `VoiceOptionsValidatorTests`
 hold that settings that can't work are refused, each by its name and never with what it held. Its `StandInVoiceTests` hold
 who speaks when: the chosen voice, then its stand-in, each once and within its time, and nobody after the caller stops.
-They read the log through `KeptLog`, which keeps each line with its level. Its `VoiceLimitsTests` hold the times. Run them
-with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
+They read the log through `KeptLog`, which keeps each line with its level. Its `VoiceLimitsTests` hold the times and the
+longest sound, and its `SpeechMarkupTests` what Azure will be asked to say: the voice, its language and exactly the words.
+Run them with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

@@ -72,6 +72,11 @@ public enum VoiceSettingsMessage
     [Description("Write Azure's own name for the region, with only letters and digits, such as southafricanorth.")]
     RegionNotPlain,
 
+    [Description("""
+        This holds a space, a line break or a letter that can't be in a key. Copy the key from Azure again.
+        """)]
+    KeyNotPlain,
+
     [Description("Write the full path, from the drive or the root of this computer.")]
     PathNotFull
 }

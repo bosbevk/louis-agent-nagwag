@@ -92,6 +92,13 @@ public class VoiceOptionsValidatorTests
         Assert.That(FindRefusals(InRegion(region)), Is.Empty);
 
     /// <summary>
+    /// A key may hold any letter, digit or mark that can travel as it is, and one left blank is only a missing one.
+    /// </summary>
+    [TestCase("!a-made-up-key~")]
+    [TestCase(" ")]
+    public void AKeyThatCouldBeAzures_Passes(string key) => Assert.That(FindRefusals(WithKey(key)), Is.Empty);
+
+    /// <summary>
     /// A Piper voice is looked for only when its name can't lead out of the voices' folder and is of its language.
     /// </summary>
     [TestCase(@"..\x")]
@@ -213,6 +220,15 @@ public class VoiceOptionsValidatorTests
         yield return Mistake(InRegion("abcdefghijklmnopqrstuvwxy"), "Voice:Azure:Region",
             VoiceSettingsMessage.RegionNotPlain, "25 letters");
 
+        yield return Mistake(WithKey("a-made-up-kéy"), "Voice:Azure:SpeechKey", VoiceSettingsMessage.KeyNotPlain,
+            "a letter past z");
+        yield return Mistake(WithKey("“a-made-up-key”"), "Voice:Azure:SpeechKey", VoiceSettingsMessage.KeyNotPlain,
+            "curly quotes");
+        yield return Mistake(WithKey("a-made-up-key "), "Voice:Azure:SpeechKey", VoiceSettingsMessage.KeyNotPlain,
+            "a space at the end");
+        yield return Mistake(WithKey("a-made-up\nkey"), "Voice:Azure:SpeechKey", VoiceSettingsMessage.KeyNotPlain,
+            "a line break");
+
         yield return Mistake(GoodList() with { Piper = new PiperVoiceOptions { Program = "python" } },
             "Voice:Piper:Program", VoiceSettingsMessage.PathNotFull);
         yield return Mistake(GoodList() with { Piper = new PiperVoiceOptions { VoicesFolder = "voices" } },
@@ -321,6 +337,10 @@ public class VoiceOptionsValidatorTests
     /// <summary>The good list with this region.</summary>
     private static VoiceOptions InRegion(string region) =>
         GoodList() with { Azure = new AzureVoiceOptions { Region = region } };
+
+    /// <summary>The good list with this key.</summary>
+    private static VoiceOptions WithKey(string key) =>
+        GoodList() with { Azure = new AzureVoiceOptions { SpeechKey = key } };
 
     /// <summary>The good list with one voice on it changed.</summary>
     private static VoiceOptions WithProfile(string name, Func<VoiceProfileOptions, VoiceProfileOptions> change)

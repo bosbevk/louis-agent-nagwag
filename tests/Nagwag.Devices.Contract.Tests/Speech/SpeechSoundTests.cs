@@ -1,3 +1,4 @@
+using System.Text;
 using Nagwag.Devices.Contract.Speech;
 
 namespace Nagwag.Devices.Contract.Tests.Speech;
@@ -69,6 +70,43 @@ public class SpeechSoundTests
 
         Assert.That(refusal?.ParamName, Is.EqualTo("samples"));
     }
+
+    /// <summary>
+    /// A sound whose end is missing is told from one that is all there, and from something that is no sound at all.
+    /// </summary>
+    [TestCaseSource(nameof(EndsOfSounds))]
+    public void ASoundCutShort_IsToldFromAnyOther(byte[] wav, bool isCutShort) =>
+        Assert.That(SpeechSound.IsCutShort(wav), Is.EqualTo(isCutShort));
+
+    /// <summary>Seven sounds whose end is missing, and six answers that are all there, good or not.</summary>
+    private static IEnumerable<TestCaseData> EndsOfSounds()
+    {
+        yield return CutShort("nothing at all", []);
+        yield return CutShort("RI", Encoding.ASCII.GetBytes("RI"));
+        yield return CutShort("RIFF and no more", Encoding.ASCII.GetBytes("RIFF"));
+
+        // Its size promises nothing here, so only the missing byte of its header can tell.
+        yield return CutShort("a header without its last byte", GoodWavBut(4, 0x00, 0x00, 0x00, 0x00)[..43]);
+        yield return CutShort("a header that promises samples", Header());
+        yield return CutShort("the last byte missing", GoodWav()[..^1]);
+        yield return CutShort("the largest size there is", GoodWavBut(4, 0xFF, 0xFF, 0xFF, 0xFF));
+
+        yield return AllThere("a good sound", GoodWav());
+        yield return AllThere("a header that promises no sample",
+            [.. Header().Take(4), 0x24, 0x00, 0x00, 0x00, .. Header()[8..40], 0x00, 0x00, 0x00, 0x00]);
+        yield return AllThere("two bytes too many", [.. GoodWav(), 0x00, 0x00]);
+        yield return AllThere("24,000 Hz", GoodWavBut(24, 0xC0, 0x5D, 0x00, 0x00, 0x80, 0xBB, 0x00, 0x00));
+        yield return AllThere("a short web page", Encoding.ASCII.GetBytes("<html>"));
+        yield return AllThere("a longer web page", Encoding.ASCII.GetBytes($"<!DOCTYPE html>{new string(' ', 44)}"));
+    }
+
+    /// <summary>A sound whose end is missing, shown by these words.</summary>
+    private static TestCaseData CutShort(string what, byte[] wav) =>
+        new TestCaseData(wav, true).SetArgDisplayNames(what, "cut short");
+
+    /// <summary>An answer that is all there, shown by these words.</summary>
+    private static TestCaseData AllThere(string what, byte[] wav) =>
+        new TestCaseData(wav, false).SetArgDisplayNames(what, "all there");
 
     /// <summary>
     /// The good WAV with one thing changed each time, so nothing but that one thing can be why it is refused.

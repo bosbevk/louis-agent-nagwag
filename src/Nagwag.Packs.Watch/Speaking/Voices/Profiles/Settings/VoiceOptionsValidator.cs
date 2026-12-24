@@ -16,9 +16,6 @@ namespace Nagwag.Packs.Watch.Speaking.Voices.Profiles.Settings;
 public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, InstalledVoice?> findInstalled)
     : IValidateOptions<VoiceOptions>
 {
-    // Azure's own longest name for a region has 18, so this leaves room for a longer one and stops a longer text.
-    private const int MostRegionLetters = 24;
-
     /// <summary>Passes settings that name only voices that can speak, and says why each wrong one is refused.</summary>
     public ValidateOptionsResult Validate(string? name, VoiceOptions options)
     {
@@ -131,9 +128,12 @@ public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, Instal
     /// <summary>What is wrong with where the providers are.</summary>
     private static IEnumerable<string> CheckPlaces(VoiceOptions options)
     {
-        if (!IsRegion(options.Azure.Region))
+        if (!options.Azure.IsRegionPlain)
             yield return Refuse($"{nameof(options.Azure)}:{nameof(options.Azure.Region)}",
                 VoiceSettingsMessage.RegionNotPlain);
+        if (!options.Azure.IsKeyPlain)
+            yield return Refuse($"{nameof(options.Azure)}:{nameof(options.Azure.SpeechKey)}",
+                VoiceSettingsMessage.KeyNotPlain);
         if (IsPartOfAPath(options.Piper.Program))
             yield return Refuse($"{nameof(options.Piper)}:{nameof(options.Piper.Program)}",
                 VoiceSettingsMessage.PathNotFull);
@@ -150,12 +150,6 @@ public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, Instal
     private static bool IsPlain(string? voice) =>
         !string.IsNullOrWhiteSpace(voice) &&
         voice.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '-' or '_');
-
-    // The region becomes part of a web address, so a dot, a slash or an accented letter could lead to another host.
-    /// <summary>Whether this could be one of Azure's names for a region.</summary>
-    private static bool IsRegion(string? region) =>
-        !string.IsNullOrWhiteSpace(region) && region.Length <= MostRegionLetters &&
-        region.All(char.IsAsciiLetterOrDigit);
 
     /// <summary>Whether a path is given and it isn't a full one. One left blank only means Piper isn't used.</summary>
     private static bool IsPartOfAPath(string? path) =>

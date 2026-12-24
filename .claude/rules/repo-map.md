@@ -83,8 +83,9 @@ src/Nagwag.Packs.Watch         # the agent's own tools (part 2); now Speaking/, 
                                # and in Voices/ IVoiceProvider, which makes a sentence a SpeechSound, VoiceProviderName,
                                # StandInVoice, which asks the chosen voice and then its stand-in and gives a MadeSpeech,
                                # Profiles/ (VoiceProfile, VoiceLimits, ChosenVoices, Settings/ with VoiceOptionsValidator,
-                               # the check), Failures/ (VoiceFailure, its exception, FailedVoice), Pretend/PretendVoice,
-                               # a tone as long as the words; Messages/, a setting's refusals and the voices' log lines
+                               # the check), Failures/ (VoiceFailure, its exception, FailedVoice), Azure/SpeechMarkup,
+                               # what Azure will be asked to say, Pretend/PretendVoice, a tone as long as the words; and
+                               # Messages/, a setting's refusals and the voices' log lines
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)

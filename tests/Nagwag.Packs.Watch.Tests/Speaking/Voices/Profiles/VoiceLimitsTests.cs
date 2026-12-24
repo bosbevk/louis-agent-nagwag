@@ -17,4 +17,14 @@ public class VoiceLimitsTests
     [Test]
     public void ASentence_MaySoundForFifteenSeconds() =>
         Assert.That(VoiceLimits.Default.LongestSound, Is.EqualTo(TimeSpan.FromSeconds(15)));
+
+    /// <summary>The longest sound, header and all, as the most bytes a voice is read for.</summary>
+    [TestCase(15, 661_544)]
+    [TestCase(1, 44_144)]
+    public void TheMostBytes_AreThoseOfTheLongestSound(int seconds, int bytes)
+    {
+        var limits = VoiceLimits.Default with { LongestSound = TimeSpan.FromSeconds(seconds) };
+
+        Assert.That(limits.MostWavBytes, Is.EqualTo(bytes));
+    }
 }

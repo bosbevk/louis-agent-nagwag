@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Speech;
+
 namespace Nagwag.Packs.Watch.Speaking.Voices.Profiles;
 
 /// <summary>How long each provider may take to make a sentence's sound, and how long that sound may last.</summary>
@@ -8,6 +10,10 @@ public sealed record VoiceLimits(TimeSpan Azure, TimeSpan Piper, TimeSpan Longes
     /// <summary>The limits a program runs with.</summary>
     public static VoiceLimits Default { get; } = new(
         Azure: TimeSpan.FromSeconds(4), Piper: TimeSpan.FromSeconds(5), LongestSound: TimeSpan.FromSeconds(15));
+
+    /// <summary>The most bytes a sound of the longest length has, its header with them.</summary>
+    public int MostWavBytes =>
+        SpeechSound.HeaderBytes + (int)(LongestSound.TotalSeconds * SpeechSound.BytesPerSecond);
 
     /// <summary>How long this provider may take. The pretend one gets Piper's time.</summary>
     public TimeSpan For(VoiceProviderName provider) => provider switch

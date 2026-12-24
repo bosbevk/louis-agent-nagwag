@@ -18,8 +18,8 @@ happens.
 Only the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, how a person
 chooses one, and who speaks when that one can't. There is no real voice, no tool the agent can call, and nothing uses the
 pack yet but its tests. The story below tells how a sentence is asked for, how a voice says it can't, what the pretend one
-does, how a voice is chosen, how the settings that choose it are checked, and who speaks when. The table after it is the
-place to look things up.
+does, how a voice is chosen, how the settings that choose it are checked, who speaks when, and what Azure will be sent.
+The table after it is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
@@ -112,6 +112,11 @@ Azure's region is at most 24 letters and digits, capitals allowed. It becomes pa
 an `é` is refused, since it could lead somewhere else. A path for Piper is a full one. It may be blank, but a blank region
 is refused, since the setting has a default and somebody took it out.
 
+Azure's key may be blank, and then Azure is simply out. A key with a space, a line break or a letter such as `é` in it was
+pasted wrong, so it is refused, by the setting's name like the rest. A letter such as `é` can't travel in the request, a
+line break would start a line of its own there, and a space was most likely copied along by mistake. The two rules sit
+with the values they are about, as `IsRegionPlain` and `IsKeyPlain` on `AzureVoiceOptions`.
+
 A Piper voice also has a file of its own, and that says how many speakers it has and at what rate it sounds. The check is
 handed a way to look a voice up, and gets back an `InstalledVoice` or nothing. With one, a speaker the voice doesn't have
 is refused, and so is a voice at another rate than the Eye plays. With nothing, both are left alone, so a voice that isn't
@@ -150,7 +155,8 @@ only once the first voice has really ended, so two voices are never busy at once
 to end is waited for.
 
 A sentence may sound for 15 seconds, the longest the Eye plays. A longer one ends right there, with `TooLong` and no sound.
-The stand-in isn't asked, because nothing is broken, and another voice would need as long for the same words.
+The stand-in isn't asked, because nothing is broken, and another voice would need as long for the same words. In bytes
+that is `MostWavBytes`, 661,544 with the sound's header. Nothing reads by it yet.
 
 The caller can call a sentence off. He gets an `OperationCanceledException`, and nobody else is asked, whatever the busy
 voice says as it ends. A mistake in a voice's own code isn't a failure either. It comes out as it is, and isn't hidden
@@ -159,6 +165,18 @@ behind the stand-in.
 The log gets one line for each voice. A sentence that was made is there as information: the voice's short name, how many
 characters it said, how long the sound is and how long it took to make. A voice that failed is a warning, with its reason
 and its status. The words are never in it, nor anything another program said.
+
+### 7. What Azure will be sent
+
+Nothing calls Azure yet, but what it will be told to say is here. `SpeechMarkup.For` takes a voice and the words and
+writes them in SSML, the markup Azure reads. It says three things: which voice, which language, and the words.
+
+The language comes from the voice's own name, `en-GB` from `en-GB-SoniaNeural`. A multilingual voice speaks many, so its
+name can't tell. It is told South Africa's, `af-ZA` or `en-ZA`, by the language it was chosen for, and its words are
+marked with that language too.
+
+The words arrive as they were written. The markup is built by .NET's own XML classes and never by joining text, so an `&`,
+or words that look like markup themselves, are only words.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
@@ -173,20 +191,21 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/Voices/VoiceProviderName.cs` | Who makes a voice's sound: `azure`, `piper` or `pretend` |
 | `Speaking/Voices/StandInVoice.cs` | Who speaks when: `MakeAsync(words, language, cancellationToken)`, the chosen voice and then its stand-in |
 | `Speaking/Voices/MadeSpeech.cs` | What came of a sentence: `Sound`, `SpokenBy` and `Failed` |
-| `Speaking/Voices/Profiles/VoiceLimits.cs` | How long each provider may take and how long a sentence may sound: 4, 5 and 15 seconds |
+| `Speaking/Voices/Profiles/VoiceLimits.cs` | How long each provider may take and how long a sentence may sound: 4, 5 and 15 seconds, and `MostWavBytes`, the longest sound in bytes |
 | `Speaking/Voices/Profiles/VoiceProfile.cs` | One voice: its name, provider, the provider's name for it, language, speaker and stand-in |
 | `Speaking/Voices/Profiles/ChosenVoices.cs` | The voice chosen for each language: `From(options)` and `Of(language)` |
 | `Speaking/Voices/Profiles/Settings/VoiceOptions.cs` | The `Voice` settings: the list, the two choices, Azure and Piper, and `TryFind`, a voice on the list by its name |
 | `Speaking/Voices/Profiles/Settings/VoiceProfileOptions.cs` | One voice on the list, as the settings write it, and `FindProvider`, `FindLanguage` and `TryReadSpeaker`, which read it |
-| `Speaking/Voices/Profiles/Settings/AzureVoiceOptions.cs` | Azure's region and key, a class so the key is never in its text |
+| `Speaking/Voices/Profiles/Settings/AzureVoiceOptions.cs` | Azure's region and key, a class so the key is never in its text, and `IsRegionPlain` and `IsKeyPlain`, whether each can be used as it is |
 | `Speaking/Voices/Profiles/Settings/PiperVoiceOptions.cs` | The full paths of Piper's program and of the voices' folder |
 | `Speaking/Voices/Profiles/Settings/VoiceOptionsValidator.cs` | The check of all of them, .NET's `IValidateOptions` |
 | `Speaking/Voices/Profiles/Settings/InstalledVoice.cs` | What a voice's own file says: its rate and how many speakers |
 | `Speaking/Voices/Failures/VoiceFailure.cs` | Why a voice made no sound, eleven codes, each with its name for the log |
 | `Speaking/Voices/Failures/VoiceFailedException.cs` | A sound that couldn't be made: `Why`, `StatusCode`, and the failure underneath |
 | `Speaking/Voices/Failures/FailedVoice.cs` | One voice that failed for a sentence: its profile, `Why` and `StatusCode` |
+| `Speaking/Voices/Azure/SpeechMarkup.cs` | One sentence in the markup Azure reads: `For(profile, words)` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, each an `AskedVoice` |
-| `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its seventeen reasons, with their holes in `Holes/` |
+| `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The three lines in the log: made, failed, and failed with a status, with their holes in `Holes/` |
 
 ## Configuration
@@ -243,7 +262,8 @@ repeated, a blank choice doesn't find a voice listed under no name, and the key 
 `VoiceOptionsValidatorTests` holds the check. A good list passes and can be chosen from. Each mistake is refused once, for
 its own reason and by the setting's whole name, and several are all named together. A null counts as a blank. A Piper voice
 with a wrong name is never looked for, nor is any without a full folder. A speaker one past the last is refused, and a
-voice at another rate too. A key pasted into any setting is in none of the words.
+voice at another rate too. A key with a letter past `z`, a curly quote, a space or a line break in it is refused, and a
+blank one isn't. A key pasted into any setting is in none of the words.
 
 `StandInVoiceTests` holds who speaks when, over two pretend voices, one in Azure's place and one in Piper's. The chosen
 voice speaks alone when it can, and each way to fail hands the same sentence to its stand-in, with the reason and the
@@ -252,7 +272,10 @@ keeps the stand-in waiting. A failing voice is asked once, and again for the nex
 asked. When both fail there is no sound and both reasons. A sound of 15 seconds is given back, and one sample more isn't,
 with no stand-in asked. Called off before it began, while a voice is busy or while one is still ending, nobody else is
 asked. The log's lines are written out whole, each with its level, and the words aren't in them. `VoiceLimitsTests` holds
-the four numbers.
+the times, the longest sound, and that sound in bytes.
+
+`SpeechMarkupTests` holds what Azure will be asked to say. The markup is written out whole once. Each kind of voice is told
+its language, one with only `en_GB` for a name too, and the words arrive as they were, an `&` and markup among them.
 
 One test is elsewhere, because it needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
