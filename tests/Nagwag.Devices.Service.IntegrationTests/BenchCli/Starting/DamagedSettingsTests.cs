@@ -46,6 +46,7 @@ public class DamagedSettingsTests
     [TestCase("typed")]
     [TestCase("judge trial")]
     [TestCase("judge move-too-far-left")]
+    [TestCase("replay move-9-degrees-left")]
     public async Task TheEvals_NameTheFile_AndPrintNoKey(string asked)
     {
         var written = await RunToItsEndAsync(typeof(LiveBench).Assembly.Location, asked, exitCode: 2);

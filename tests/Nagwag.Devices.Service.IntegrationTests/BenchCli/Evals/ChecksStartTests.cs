@@ -46,6 +46,7 @@ public class ChecksStartTests
     [TestCase("")]
     [TestCase("evals")]
     [TestCase("judge")]
+    [TestCase("replay")]
     public async Task WithTooLittleAsked_ItSaysHowToRunIt(string asked)
     {
         using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
@@ -60,6 +61,7 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge trial\n"));
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge trial <id>"));
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge <id>"));
+            Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>"));
             Assert.That(written, Does.Contain("spent $0.02").And.Contain("spent $0.10"));
             Assert.That(written, Does.Contain("spent $0.15").And.Contain("spent $0.03").And.Contain("spent $0.05"));
             Assert.That(written, Does.Contain("costs a little"));
@@ -123,6 +125,32 @@ public class ChecksStartTests
 
         Assert.That(written, Does.Contain($"the setting {PersonsSettings.KeySetting} is missing or blank."));
         Assert.That(written, Does.Not.Contain("About to"));
+    }
+
+    /// <summary>
+    /// A replay asks no model, so it needs no key. This run has no recording, which ends it, and the model that is
+    /// there to be asked hears nothing.
+    /// </summary>
+    [Test]
+    public async Task AReplay_NeedsNoKey_AndAsksNoModel()
+    {
+        var keys = new ConcurrentQueue<string>();
+        await using var model = await StartRefusingModelAsync(StatusCodes.Status401Unauthorized, keys);
+        using var settings = Kept((PersonsSettings.KeySetting, " "),
+            (PersonsSettings.HashSetting, await AcceptedHashAsync()),
+            ("Llm:Profiles:anthropic:Endpoint", model.Urls.Single()));
+        var played = PlayedRuns.Keep("all", PlayedRuns.Three);
+
+        var written = await RunToItsEndAsync(settings, $"replay {PlayedRuns.SomeoneThere}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain($"About to play back {PlayedRuns.SomeoneThere}, 3 times"));
+            Assert.That(written, Does.Contain(played));
+            Assert.That(written, Does.Contain("The recording doesn't fit the agent any more."));
+            Assert.That(written, Does.Contain("Measured: 0 of 3 plays."));
+            Assert.That(keys, Is.Empty);
+        });
     }
 
     /// <summary>

@@ -1,4 +1,6 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Core.Config;
+using LouisAgent.Core.Config.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Checks.Messages;
@@ -24,6 +26,12 @@ public static class EvalsSettings
 
     /// <summary>The setting that says where the prices are.</summary>
     private const string PricesFile = "Agent:PricesFile";
+
+    /// <summary>The setting that says where the framework keeps its recordings.</summary>
+    private const string ReplayDirectory = "Agent:ReplayDirectory";
+
+    /// <summary>What stands where a key would, for an agent that asks no model.</summary>
+    private const string? NoKey = "no key: this is a replay";
 
     /// <summary>
     /// The folder a run is kept in, with its logs: the evals' own, in the command line's logs folder.
@@ -59,11 +67,24 @@ public static class EvalsSettings
         {
             [LogDirectory] = PathFrom(builder.Configuration, LogDirectory, Name),
             [PricesFile] = PathFrom(builder.Configuration, PricesFile),
+            // Always set: with nowhere to look for a recording, a replay would ask the real model.
+            [ReplayDirectory] = PathFrom(builder.Configuration, LogDirectory, Path.Combine(Name, "recordings")),
             ["Agent:UsageLedger"] = "true",
             ["Agent:DisplayCurrency"] = "ZAR"
         };
         builder.Configuration.AddInMemoryCollection(forARun);
         return builder;
+    }
+
+    /// <summary>
+    /// What to lay over these settings so that no model in them has a person's key. Each gets words in its place, since
+    /// a provider that is given no key at all may look for one elsewhere on the machine.
+    /// </summary>
+    public static Dictionary<string, string?> WithoutKeys(IConfiguration settings)
+    {
+        var models = ConfigurationPath.Combine(CoreSettingsBinding.LlmSection, nameof(LlmSettings.Profiles));
+        return settings.GetSection(models).GetChildren()
+            .ToDictionary(model => ConfigurationPath.Combine(model.Path, nameof(LlmOptions.ApiKey)), _ => NoKey);
     }
 
     /// <summary>

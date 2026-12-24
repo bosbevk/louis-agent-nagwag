@@ -590,21 +590,27 @@ given and what came back. Your no is kept as the answer the agent got, and so is
 only the words the agent read are kept, never what the program threw. A turn that was cut off while the agent still
 asked ends in a call with no answer, and the file says that too.
 
-`KeptRuns` finds the newest of these files and reads it back, for the judge to look at later. It is as strict as
-the eval file's reader: a name it doesn't know, one that stands twice, one it needs that is missing, or a null in a
-place that needs a value, and the whole file is refused. A run from before the tools' input was kept is refused for that
-reason. The verdict, the counts and whether a play passed stand in the file for you to read, and are worked out again
+Beside the runs, under `logs/evals/recordings/`, every play is also recorded: each answer the model gave and each answer
+a tool gave. That is what lets you play it back later for nothing, which is told further down. A recording holds the
+answers in full and never the key. Nothing deletes a run or a recording by itself.
+
+`KeptRuns` finds the newest of these files and reads it back, for the judge or a replay to look at later. It is as
+strict as the eval file's reader: a name it doesn't know, one that stands twice, one it needs that is missing, or a null
+in a place that needs a value, and the whole file is refused. A run from before the tools' input was kept is refused for
+that reason. The verdict, the counts and whether a play passed stand in the file for you to read, and are worked out again
 from the marks each time it is read. So changing "missed" to "passed" by hand changes nothing.
 
 `LiveBench` makes the agent as `Program.cs` does: the same composition, the settings in `src/Nagwag.Bench.Cli`, your key
 from that program's user secrets, and the hash of the tools you accepted. It never accepts tools for you. When one of
 those settings files can't be read, every job of this program ends with exit code 2 and the same words as the command
-line's, with nothing of the file in them. A few things
-are set for it. `EvalsSettings` has the logs go to the evals' own folder, keeps the usage ledger on and shows a cost in
-rand, for the judge's model as well as the agent's. `LiveBench` itself has the agent work in an empty folder, and the
-Eye's address is always that of the pretend Eye it just started, so a tunnel to the bench in your settings is never
-used. Only in the lost-answer scene, it waits 2 seconds for an answer, not 30. The Eye gives up on a turn after 5
-seconds and says so, and with the longer wait the agent would read that, and no answer would be lost.
+line's, with nothing of the file in them.
+
+A few things are set for it. `EvalsSettings` has the logs go to the evals' own folder and the recordings beneath it,
+keeps the usage ledger on and shows a cost in rand, for the judge's model as well as the agent's. `LiveBench` itself has
+the agent work in an empty folder, and the Eye's address is always that of the pretend Eye it just started, so a tunnel
+to the bench in your settings is never used. Only in the lost-answer scene, it waits 2 seconds for an answer, not 30.
+The Eye gives up on a turn after 5 seconds and says so, and with the longer wait the agent would read that, and no
+answer would be lost.
 
 Before there is an agent at all `LiveBench` asks that Eye how it is, and stops unless nothing real is behind it. Every
 part must be among those the Eye calls pretend, with two exceptions. The store of pictures is the service's own memory,
@@ -732,6 +738,49 @@ mark, so when the limit is reached, the connection goes or you stop it, what was
 `JudgeRunTests`, `KeptPlaysTests` and `JudgedRunTests`, in `BenchCli/Judging/Runs/`, hold this for nothing with a
 scripted judge. One of them first has a scripted agent really play the conversation on a pretend Eye, and then judges
 that run.
+
+### Playing a kept run back
+
+A run costs money, so you don't want to pay again just to see whether a change broke something else. Every play is
+recorded, and one conversation's plays can be played back:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- replay move-9-degrees-left
+```
+
+It takes the newest run of that conversation or of them all, as the judge does, and plays back every play the run holds.
+The same words are typed to the agent as it is now, and each answer of the model and of a tool comes from the recording.
+So no model is asked, it costs nothing and it needs no key. A pretend Eye is still started, because the agent reads its
+tools from it, so port 5100 has to be free. That Eye gets no order. Your yes is given again as well, and its answer comes
+from the recording like the rest.
+
+The framework finds a recorded answer by what was asked: the model, the voice, the tools with their words, the settings
+and every message up to there. Change one typed word, the voice or a tool's words, and the recording has no answer. The
+replay then stops, says that the recording doesn't fit the agent any more, and names the part that changed. That is no
+pass and no fail. It is never asked of the model in its place.
+
+When the recording does fit, the chat is held against the run's file: the same calls with the same answers, and the same
+words. If they differ the replay stops, since nobody knows which of the two is true. If they agree, the play is marked by
+the facts as they are in the eval file now. So after a change to a fact, you see at once how the old answers do on it.
+What the head, the camera and the speaker did comes from the run's file, as they do nothing in a replay.
+
+So a replay shows two things: whether the recording still fits today's voice, tools and settings, and whether what was
+answered then meets today's facts. It never shows what the model would say today. Only a new run does.
+
+You read each play as you would in a run, then each fact's count and the verdict. The exit code is 0, 1 or 2 as for the
+eval. A replay keeps no run of its own, so the judge can't take it for one. When there is no kept run, when the newest
+can't be read or when it holds no play of that conversation, it says so and what to do.
+
+`Recordings` records a play and plays it back, `AskedReplay` finds the run, and `ReplayRun` does the rest. Two things keep
+a replay from ever asking the real model. `EvalsSettings` always names the recordings' folder, since without one the
+framework would ask. And the agent is made with a few words in place of your key, so a request that slipped out all the
+same would be refused and cost nothing.
+
+The tests are in `BenchCli/Evals/Replay/`. `RecordingsTests` records a chat with a yes, a no and an order the Eye refuses,
+and plays it back on another Eye: the same chat, with nothing asked, no picture, no turn and no word spoken.
+`ReplayRunTests` holds what stops a replay and what is marked. In one of its tests the real provider talks to a server
+of the test's own, the key is then taken out of the settings, and the replay still passes. The same test searches every
+file for that key. `AskedReplayTests` holds which run is found, and `ChecksStartTests` starts the real program with no key.
 
 ### The lines typed into the real program
 

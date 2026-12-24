@@ -22,6 +22,12 @@ namespace Nagwag.Bench.Checks.Evals;
 public sealed class LiveBench(ILlmProvider? standIn = null)
 {
     /// <summary>
+    /// Whether the agent is made without a person's key, for a replay, which asks no model. A request that went out all
+    /// the same would then be refused, and cost nothing.
+    /// </summary>
+    public bool WithoutKey { get; init; }
+
+    /// <summary>
     /// Makes the agent, hands over a player to talk to it with its host's context, and lets it go again. It throws when
     /// what answers at the Eye's address isn't all pretend, at the start or when the player is about to say yes, when
     /// the agent can't use its tools, and when this stop comes before the end.
@@ -74,6 +80,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
                 eye.Address.ToString()
         };
         builder.Configuration.AddInMemoryCollection(forAPlay);
+        if (WithoutKey) builder.Configuration.AddInMemoryCollection(EvalsSettings.WithoutKeys(builder.Configuration));
         // Any other Eye is waited for as long as the terminal waits, so what is measured is what a person gets.
         if (eye.Scene == EyeScene.AnswerLost) builder.Configuration.AddInMemoryCollection(ShortWaits.Settings);
 

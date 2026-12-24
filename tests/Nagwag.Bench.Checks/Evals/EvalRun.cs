@@ -1,6 +1,7 @@
 using LouisAgent.Core.Usage.Records;
 using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Evals.Records.Plays;
+using Nagwag.Bench.Checks.Evals.Replay;
 using Nagwag.Bench.Checks.Evals.Stops;
 using Nagwag.Bench.Checks.Kept;
 using Nagwag.Bench.Testing.Evals;
@@ -85,6 +86,8 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
                     if (playsBefore == 0) _report.TellConversation(run.Find(conversation.Id));
 
                     using var _ = UsageScope.Begin(session: $"{conversation.Id}-{playsBefore + 1}", check: limit);
+                    // What this play is answered is kept, so it can be played back later for nothing.
+                    using var recording = Recordings.Record(run, conversation.Id, playsBefore + 1);
                     played = await player.PlayAsync(conversation, ending);
                 }, stopping);
 

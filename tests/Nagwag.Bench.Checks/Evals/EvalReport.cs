@@ -2,11 +2,13 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using LouisAgent.Core.Usage.Records;
 using Nagwag.Bench.Checks.Evals.Records;
+using Nagwag.Bench.Checks.Evals.Replay;
 using Nagwag.Bench.Checks.Evals.Stops;
 using Nagwag.Bench.Checks.Kept;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Checks.Messages.Holes.Plays;
+using Nagwag.Bench.Checks.Messages.Holes.Replays;
 using Nagwag.Bench.Checks.Messages.Holes.Sets;
 using Nagwag.Bench.Checks.Messages.Holes.Verdicts;
 
@@ -67,13 +69,26 @@ public sealed class EvalReport(TextWriter screen)
     /// </summary>
     public void TellEnd(EvalRunRecord run, IReadOnlyList<UsageRecord> requests, RunFile<EvalRunRecord> file)
     {
+        TellOutcomes(run);
+        _ending.Tell(run, requests, file);
+    }
+
+    /// <summary>Says each conversation with how often each of its facts was met, and the verdict.</summary>
+    public void TellOutcomes(EvalRunRecord run)
+    {
         screen.WriteLine();
         foreach (var conversation in run.Conversations)
             TellOutcome(conversation);
 
         screen.WriteLine();
         screen.WriteLine(DescribeVerdict(run));
-        _ending.Tell(run, requests, file);
+    }
+
+    /// <summary>Says which recording is about to be played back, and what that shows and doesn't.</summary>
+    public void TellReplay(RecordedPlays recorded)
+    {
+        var starting = new ReplayStartsHoles(recorded.Conversation.Id, recorded.Plays.Count, recorded.File);
+        screen.WriteLine(MessageText.Format(ChecksUserText.ReplayStarts, starting));
     }
 
     /// <summary>What one conversation came to, or that nothing is known of it.</summary>

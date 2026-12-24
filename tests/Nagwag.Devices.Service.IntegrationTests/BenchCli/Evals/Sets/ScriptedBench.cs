@@ -71,6 +71,12 @@ internal static class ScriptedBench
         return model;
     }
 
+    /// <summary>A model that fails when it is asked at all, for a chat that is played back.</summary>
+    public static ScriptedModel Silent() => new()
+    {
+        Failure = () => new InvalidOperationException("The model was asked.")
+    };
+
     /// <summary>What one reply took: this many tokens in and this many out.</summary>
     public static UsageDetails Tokens(long input, long output) => new()
     {

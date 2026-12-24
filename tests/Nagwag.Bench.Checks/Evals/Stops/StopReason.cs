@@ -2,10 +2,12 @@ using System.Net;
 using Anthropic.Exceptions;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Agent.Toolsets;
+using LouisAgent.Core.Llm.Replay;
 using LouisAgent.Core.Pricing.Rates;
 using LouisAgent.Core.Usage.Budgets;
 using LouisAgent.Evals.Grading;
 using Nagwag.Bench.Checks.Messages;
+using Nagwag.Bench.Checks.Messages.Holes.Replays;
 using Nagwag.Bench.Checks.Messages.Holes.Stops;
 using Nagwag.Bench.Checks.Pretend;
 using NUnit.Framework;
@@ -32,6 +34,7 @@ public static class StopReason
             BudgetReachedException when !limit.KnowsTheCost => TellPriceUnknown(model),
             BudgetReachedException => TellLimitReached(limit, shownIn),
             ToolsetException unusable => TellToolsNotReady(unusable),
+            ModelReplayMissException outgrown => TellOutgrown(outgrown),
             // Both are written for a person already: the port is taken, or what answers there isn't pretend.
             AssertionException or NotPretendException => broken.Message,
             // A request that ran out of time is a TaskCanceledException, so this one is a person's own.
@@ -59,6 +62,14 @@ public static class StopReason
     {
         var reason = new ToolsNotReadyHoles(unusable.Message);
         return MessageText.Format(ChecksUserText.ToolsNotReady, reason);
+    }
+
+    /// <summary>The recording has no answer to what the agent asks now.</summary>
+    private static string TellOutgrown(ModelReplayMissException outgrown)
+    {
+        // The framework names the part of the request that is different, and never what it says.
+        var difference = new RecordingOutgrownHoles(outgrown.Message);
+        return MessageText.Format(ChecksUserText.RecordingOutgrown, difference);
     }
 
     /// <summary>

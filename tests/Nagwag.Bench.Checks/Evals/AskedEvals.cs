@@ -53,7 +53,7 @@ public sealed record AskedEvals(IReadOnlyList<EvalConversation> Conversations, s
     }
 
     /// <summary>No conversation goes by this id, and these do.</summary>
-    private static string TellUnknown(string id, EvalFile file)
+    public static string TellUnknown(string id, EvalFile file)
     {
         var unknown = new NoSuchConversationHoles(id, Listed(file));
         return MessageText.Format(ChecksUserText.NoSuchConversation, unknown);

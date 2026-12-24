@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Checks.Messages.Holes.Plays;
+using Nagwag.Bench.Checks.Messages.Holes.Replays;
 using Nagwag.Bench.Checks.Messages.Holes.Sets;
 using Nagwag.Bench.Checks.Messages.Holes.Stops;
 using Nagwag.Bench.Checks.Messages.Holes.Verdicts;
@@ -30,8 +31,11 @@ public enum ChecksUserText
           dotnet run --project tests/Nagwag.Bench.Checks -- judge <id>
             has the judge mark that conversation's first plays in its newest kept run, and plays nothing itself
             it stops by itself once it has spent {ForJudgingOne}
+          dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>
+            plays the recording of that conversation's newest kept run back to the agent as it is now
+            no model is asked, so it costs nothing and needs no key
 
-        Each asks the real model, so each run costs a little. The conversations are:
+        All but replay ask the real model, so each run of those costs a little. The conversations are:
           {Conversations}
         """)]
     [Holes(typeof(HowToRunHoles))]
@@ -166,6 +170,51 @@ public enum ChecksUserText
     ToolsNotReady,
 
     [Description("You stopped it.")] StoppedByHand,
+
+    [Description("""
+        There is no kept run of "{Conversation}", so there is nothing to play back.
+        Play it first, which asks the real model and costs a little: evals {Conversation}
+        The runs are kept in {Folder}
+        """)]
+    [Holes(typeof(NothingToReplayHoles))]
+    NothingToReplay,
+
+    [Description("""
+        The newest run of "{Conversation}" can't be read, so nothing was played back. It is {File}
+        {Reason}
+        To have one that can be, play it again with the real model: evals {Conversation}
+        """)]
+    [Holes(typeof(ReplayedRunNotReadHoles))]
+    ReplayedRunNotRead,
+
+    [Description("""
+        The newest run of "{Conversation}" holds no play of it, so nothing was played back. It is {File}
+        To have one that does, play it again with the real model: evals {Conversation}
+        """)]
+    [Holes(typeof(NoPlayToReplayHoles))]
+    NoPlayToReplay,
+
+    [Description("""
+        About to play back {Conversation}, {Plays} times, from the recording of
+        {File}
+        No model is asked and no tool is run, so it costs nothing. It shows whether that recording still fits the agent,
+        and whether what it answered then meets the facts as they are now. It never shows what the model would say now.
+        """)]
+    [Holes(typeof(ReplayStartsHoles))]
+    ReplayStarts,
+
+    [Description("""
+        The recording doesn't fit the agent any more. {Difference}
+        Only a new run with the real model shows what it does now.
+        """)]
+    [Holes(typeof(RecordingOutgrownHoles))]
+    RecordingOutgrown,
+
+    [Description("""
+        Played back, the chat went another way than the run's file says, so what the file holds can't be marked.
+        Only a new run with the real model shows what it does now.
+        """)]
+    WentAnotherWay,
 
     [Description("What answers at {Address} doesn't say that all its parts are pretend, so it gets no order.")]
     [Holes(typeof(NotPretendHoles))]
