@@ -93,6 +93,7 @@
   </Folder>
   <Folder Name="/.claude/skills/investigate-a-finding/">
     <File Path=".claude/skills/investigate-a-finding/answering.md" />
+    <File Path=".claude/skills/investigate-a-finding/as-a-subagent.md" />
     <File Path=".claude/skills/investigate-a-finding/SKILL.md" />
     <File Path=".claude/skills/investigate-a-finding/as-the-investigator.md" />
     <File Path=".claude/skills/investigate-a-finding/tests.md" />

@@ -79,7 +79,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 21. When a test hands a guard its parts, one case uses the guard as the program builds it, and is refused. Where two
     parts of one type are wired from two settings, one case crosses them. Set a setting the way its owner writes it,
     since a command line and a JSON file don't hand over the same text. When a run proves a setting, show that the
-    program under test and the one that ships have the same one.
+    program under test and the one that ships have the same one. A check of a library's setting makes the library use it
+    first, such as one read, since a library may take the setting up only then.
 22. When a script reads a sensor the driver also reads, give it every bad reading the driver's own reader refuses.
 23. When the twin and the driver share a conversion, write the expected raw value out in the test.
 24. A test that moves a fake clock waits until the code's whole round has ended, not only until it has read. Before a
@@ -116,7 +117,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 35. In a table of faults, check that each fault can do every step of the test. One that lasts until a new start can't
     come back.
 36. A trial that moves or changes something real names who puts it back if the script under test ends early, and ends
-    by checking that it is back.
+    by checking that it is back. A try by hand never touches what the person owns, such as the recycle bin: it works on
+    what it made itself, and clears away only that.
 37. Say what happens after a fail, so nobody repeats a test until it passes. A test meant to go red later names the
     step that turns it red, and that step may do what the test asks. A bench that comes before the reviews ends with a
     table: what changed since, and which run is done again.
@@ -127,6 +129,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 39. For a web program, ask the program itself for its addresses, and try those its list doesn't show too, such as a
     library's own. Compare a shut address with one that doesn't exist, letter for letter, headers too. Try it all in
     `Development` as well, where .NET does more by itself.
+40. A row whose result depends on another repository's release has both results written down: the one with the release,
+    and the one without it.
 
 ## Checks
 

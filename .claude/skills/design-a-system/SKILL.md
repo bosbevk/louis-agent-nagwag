@@ -24,6 +24,7 @@ Map an agreed goal to the parts responsible for delivering it.
    When a question leaves a case out, write down what each asker does with that case.
 3. Record constraints, competing options and consequences. Identify where two owners can disagree, a
    dependency can fail, or a retry can repeat an effect. Prefer an existing component when it fits.
+   For each pick, search the approved plans for one that already names what replaces it, and say so in the pick.
    When something may run only in one place (one board, one machine), say what in the code checks the place, and
    whether the check still holds when the settings or the whole card are copied. Before adding a computed property to a
    record, look for what writes or lists its fields. Name every reply that holds a changed record, found by a search,
@@ -40,7 +41,9 @@ Map an agreed goal to the parts responsible for delivering it.
    list and a number too, and put the safest member first. When saved values are refused, say how a person gets out, and
    check that the natural way out doesn't raise the same fault. When a file is trusted or refused as a whole, check
    every later plan that adds a value to it. When a package keeps the state, say what the package does when its store is
-   gone: fail, or make an empty one without a word.
+   gone: fail, or make an empty one without a word. Name the package's own setting that decides what a power cut does to
+   a save, and the test that goes red when a new version changes that setting's default. For every option handed to a
+   package, say whether it is filled from settings, and whether a setting may switch it on.
    When a setting that decides how long something is kept changes, say what happens to what is already there. For every
    delete of more than one thing, give the order, and say what a power cut leaves after each step.
    For each folder, say who makes it, with which owner and rights, and who can already read the folder above it. Check its

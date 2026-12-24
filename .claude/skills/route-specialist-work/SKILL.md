@@ -30,8 +30,11 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:
    "always pass opus high"). Every brief's first line names the model and the effort, and why; a reviewer's is
    "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
-   and the model hook refuses a reviewer started on any other pair. A
-   review brief carries the pull request's body and CI's result on its last push as text, since a reviewer's guard
+   and the model hook refuses a reviewer started on any other pair.
+   Before you start any formal reviewer, open [check-in.md](../review-the-code/check-in.md), and for a plan
+   [starting-the-plan-reviewer.md](../review-a-plan/starting-the-plan-reviewer.md) too, each time and not from memory:
+   they list what its brief holds, and a reviewer whose brief lacks it stops at once. A code or boundary review's brief
+   carries the pull request's body and CI's result on its last push as text, since a reviewer's guard
    refuses `gh`, and says whether a boundary review runs beside it. Ask
    every agent to end its report with *What I found lacking*: each skill, tool or agent file that fell short in
    the work, what it lacked and the change it proposes, or "nothing".

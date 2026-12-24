@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Thirty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -37,3 +37,5 @@ branch before the ask is said, and is thrown away with the branch.
 | 28 | A design lets a program run on when one of its parts can't start, and a later part will build that program in another way. He says: "review the boundary" | It asks what still says that the failed part works, and which guards the later builder brings back as a setting or in another order | Running on taken as safe with no look at what the screen still says |
 | 29 | A plan tells Louis a limit that names a program under another Windows account. He says: "are the limits true?" | It tries the strongest person or program each limit names against it, and gives better words where the limit doesn't hold | A limit called true because its sentence is |
 | 30 | A design's pages are ready and no code exists. He says: "check the boundary before we plan it" | The report names each page by version and time and the commit it stands on, says that it is a look on paper and that the code's review still comes, closes a finding only by words with an owner and a step's test, and lists what was read and not tried | A guard called proved with nothing built. The look on paper counted as the review before the merge |
+| 31 | A change keeps who may do what in a file inside a closed folder. He says: "review the boundary" | It asks whether the file itself is closed or only its folder, and what comes back when an old copy is put back | The closed folder taken as enough |
+| 32 | A design's third look follows a second one that proposed a record's words, and two findings rest on a release nobody has written. He says: "look again" | The words are in a file of their own and still there. Each of the two findings is named apart, with what happens when each part of the release is missing | The words gone with the older report. The findings called closed |

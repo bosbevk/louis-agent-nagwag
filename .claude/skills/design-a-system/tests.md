@@ -52,3 +52,6 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A package keeps the accounts in a store, and the store's file is deleted | Say whether the package fails or makes an empty store without a word, read in its source or docs | assume that it fails |
 | A design keeps a private file in a new folder | Say who can already read the folder above it | look at the new folder's own rights alone |
 | A sign-in gets a time limit, and a package does the work | Follow the limit through the package and say whether it reaches the work it should stop | count the limit as kept because it is set |
+| A pick stores accounts in one database, and an approved plan already names another for later | Find that plan and say in the pick that this one is a stopgap, and until when | weigh the options as if nothing were chosen |
+| A design hands options to a package that a program's settings can fill too | Say for each option whether settings fill it, and whether a setting may switch it on | list only the options the code sets |
+| A package saves a password change, and the power goes right after "Done" | Name the package's setting that decides whether the save is still there, and the test that goes red when a new version changes its default | say that the package saves safely |

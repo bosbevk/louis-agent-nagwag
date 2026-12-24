@@ -36,3 +36,6 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A web program shows a few addresses and shuts the rest | Ask the program for its addresses, try some its list doesn't show, compare a shut one letter for letter with one that doesn't exist, and try it in `Development` too | test a list of addresses written by hand, in one environment |
 | A step moves code that other tests find by its file or its name | Check that each of those tests still reads the right thing | trust them because they still pass |
 | A small listener on a port stands in for a taken port | Show that the system gives the very fault the row names for that listener | take the stand-in's fault for the real one unseen |
+| A row's result depends on a release another repository hasn't made | Write down both results, with the release and without it | write only the result hoped for |
+| A test asks a database library for the value of one of its settings | Make the library use the setting first, such as by reading a row, then ask | ask on a connection that has done nothing yet |
+| A try by hand ends with "delete it all and empty the recycle bin" | Let the try clear away only what it made itself, and leave the bin alone | empty a bin that holds the person's own things |

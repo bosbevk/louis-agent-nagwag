@@ -11,7 +11,10 @@ rule's words, and mend or report each place. A changed rule's paste list names e
 the old one; a record's sentence beside it is read again word for word, and you say whether the new rule still does it.
 A pick that changes how a call ends reaches every sum that uses the call's time.
 
-For each question that moves off Louis's page, say which of its facts stay there.
+Save a copy of a page before a pick replaces what the page stands on, so the way back is still there.
+
+For each question that moves off Louis's page, say which of its facts stay there. When a question falls away, search
+every page for the old question numbers, since the ones after it move up.
 
 ## Count again
 
@@ -19,6 +22,17 @@ An added row (its cases counted), test or commit changes the step's size, which 
 number Louis approved: tell him in the same reply, and say how a step past about ten is shown. Count both halves of a
 cut step, recount to the next milestone when the order changes, and leave the other numbers as they are when a step
 goes.
+
+## Louis's first page
+
+A limit shortened for his page keeps each of its conditions. "Open it only while the program runs and its last line says
+open" is not the same limit without "while the program runs".
+
+Count the page without link addresses and list marks, up to its first `---`:
+
+```bash
+awk '/^---/{p=0} /^## /{p=0} /^## For Louis/{p=1;next} p{gsub(/\]\([^)]*\)/," "); sub(/^ *[-*] /,""); sub(/^ *[0-9]+\. /,""); n+=NF} END{print n}' <the plan's file>
+```
 
 ## Before you hand back
 

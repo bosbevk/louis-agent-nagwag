@@ -72,6 +72,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | The siren's board and the armed state | Is every change one at a time, by a proven caller with the right, and saved whole (0010)? Do the keypad and the app still arm and disarm with the main board down, with nothing on their path through it (0011)? |
 | The siren and the relays | Does anything but the board's own checked code switch them (0014)? Is each output's limit held there (0004)? |
 | A device's key | Is a key or its check value anywhere in the repository, a log or a message (0008)? |
+| A file that holds a secret or a right | Is the file itself closed to others, or only its folder? What comes back when an old copy is put back, such as an old password or a right taken away? |
 | A secret shown once on a screen | Who else reads that screen? A shell that an AI runs is one |
 | The relay to the app | Does it only pass messages on, and does a farm open no port ([record 0013][n0013])? |
 | A web door a person signs in at | What answers before the check, such as an address with .NET's [short-circuit mark][short]? What answers without being on the program's list? Who on the same machine can make himself that person? |

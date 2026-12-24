@@ -138,26 +138,10 @@ the embedded engineer for a driver, which preloads this skill; the `investigator
 (Louis, 2026-12-19: "make sure investigations go to the appropriate agent", and "go with the specialist fully
 equipped").
 
-**Run as a subagent**, by a domain owner or the `investigator`, started by a session building the work, it has no
-card to post and no Louis to tap one, so its final report is the whole answer, in the same order: the pick, why, the
-claims checked, the three options each with its pro and its con, the paste block, the sources. Its model and effort
-are picked by the finding's difficulty and passed as rule 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md) says, and
-`.claude/hooks/agent-model-by-difficulty.sh` refuses any other start; its first line names the model it runs
-on. A domain owner's Bash runs under guards that let no agent of its kind fetch: every subagent's under
-`.claude/hooks/agent-git-read-only.sh`, which lets git run only as one plain call, and a read-only owner's under
-`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. A planner (the product manager, both architects, the AI and test engineers)
-saves a draft into its own folder with Write or Edit. An owner without them saves it as one command,
-`cat > <own folder>/name.md <<'EOF'`, with the delimiter quoted whole; its body is data the guards never judge. Any
-other heredoc is refused, and a read-only owner writes nothing outside its own folder. What its guard refuses
-(step 2's fetch) or a probe, it names in its report with the command and what it would settle. The session runs it only
-when it is plainly its own work, else Louis is asked, and the result goes back. The investigator's own mechanics,
-its read-only hook and how it counts, are in [as-the-investigator.md](as-the-investigator.md), which its agent file
-loads. A point this agent already answered is named, saying only what the new text changes. Evidence that
-reaches it after its report, such as a run's result, goes back as a short addendum that names the report it extends and
-says what it settles and what it doesn't. The session that asked takes the owner's pick under his rule of 2026-12-21
-([`/put-a-finding`](../put-a-finding/SKILL.md)), and sends a point left open "for Louis" back to the owner for its
-pick. Only a hard stop, or a tool, an agent file or a hook changed, goes to him on a card, and it is still his pick
-even in work he left to finish unattended ([docs/CLAUDE.md](../../../docs/CLAUDE.md#hard-stops)).
+**Run as a subagent**, by a domain owner or the `investigator`: read [as-a-subagent.md](as-a-subagent.md) before the
+first step. It posts no card, and its final report is the whole answer, its first line naming the model it runs on. The page
+holds what its guards let it do, where it saves a draft, who runs what a guard refused, and what the session does with
+the answer: it takes the pick, and only a hard stop, or a tool, an agent file or a hook changed, goes to Louis on a card.
 
 **How an answer is made up** is in [answering.md](answering.md): several findings at once, a finding that waits for
 another's pick, a pick that changes another owner's, a second gap, the three options an owner gives or why it can't,

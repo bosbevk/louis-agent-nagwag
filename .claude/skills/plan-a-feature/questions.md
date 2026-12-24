@@ -41,6 +41,11 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - Does it split a part? Search for every plan that waits for one of its steps, every test that assumed the order, and the
   repository for its cases' names as well as its number. Before a review, search the plans for this part's id, list what
   each page expects of which step, and read each *Done when* line against the table it sums up.
+- Does it wait for another plan? Read that plan's own answers that day, for each wait: a yes may have been given, or the
+  plan may have found something new since.
+- Does it wait for a release in another repository? Name the release, say whether anybody has approved it, and say what
+  happens if it never comes, or comes without a part this plan needs.
+- Does it add a machine or a job to GitHub's checks? Name the step that adds it.
 - Does it carry work to a later part? Put the words on that part's issue in the same fold, not only in this plan. A
   question that outlives the plan goes in the row of the later part that must answer it.
 - Does it ask Louis something? Each question names what rests on it and when it is needed. One that nothing rests on yet
