@@ -302,7 +302,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="322" text-anchor="start">Reach = -35 to 35 on each axis</text>
       <text class="cls-member" x="14" y="336" text-anchor="start">Show(fileName)</text>
       <text class="cls-member" x="14" y="350" text-anchor="start">AimAtAsync(aim, token)</text>
-      <text class="cls-member" x="14" y="364" text-anchor="start">CaptureAsync(token)</text>
+      <text class="cls-member" x="14" y="364" text-anchor="start">CaptureAsync(request, token)</text>
       <text class="cls-member" x="14" y="378" text-anchor="start">Scene, SceneReads</text>
       <text class="cls-member" x="14" y="392" text-anchor="start">ReadSceneLightAsync(token)</text>
       <rect class="cls-cover" x="0" y="459" width="413" height="124" rx="14" />
@@ -364,16 +364,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="2449" text-anchor="start">Line(pin): the pretend line a test sets</text>
       <text class="cls-member" x="14" y="2463" text-anchor="start">TakeLine(pin): a pin once, never negative</text>
       <text class="cls-member" x="14" y="2477" text-anchor="start">Taken, Disposals, ReadsAfterDisposal</text>
-      <rect class="cls-cover" x="0" y="2791" width="413" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="2791" width="413" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="2809" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="2827.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="2819" text-anchor="start">PretendCameraHardware</text>
-      <text class="pic-note" x="52" y="2835" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 2855H399" />
-      <text class="cls-member" x="14" y="2873" text-anchor="start">Fail(cause), Mend(), StillsStarted</text>
-      <text class="cls-member" x="14" y="2887" text-anchor="start">Hold(), HoldPastItsCallOff()</text>
-      <text class="cls-member" x="14" y="2901" text-anchor="start">SetSensorTime(at)</text>
+      <rect class="cls-cover" x="0" y="2784" width="413" height="138" rx="14" />
+      <rect class="mrq-glass" x="0" y="2784" width="413" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="2802" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2820.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="2812" text-anchor="start">PretendCameraHardware</text>
+      <text class="pic-note" x="52" y="2828" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 2848H399" />
+      <text class="cls-member" x="14" y="2866" text-anchor="start">Fail(cause), Mend()</text>
+      <text class="cls-member" x="14" y="2880" text-anchor="start">StillsStarted, Requests</text>
+      <text class="cls-member" x="14" y="2894" text-anchor="start">Hold(), HoldPastItsCallOff()</text>
+      <text class="cls-member" x="14" y="2908" text-anchor="start">SetSensorTime(at)</text>
       <rect class="cls-cover" x="0" y="3392" width="413" height="194" rx="14" />
       <rect class="mrq-glass" x="0" y="3392" width="413" height="194" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="3410" width="28" height="28" rx="9" />
@@ -428,7 +429,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="675" y="79" text-anchor="start">interface</text>
       <path class="cls-divide" d="M637 99H1001" />
       <text class="cls-member" x="637" y="117" text-anchor="start">extends IAimMount</text>
-      <text class="cls-member" x="637" y="131" text-anchor="start">CaptureAsync(token)</text>
+      <text class="cls-member" x="637" y="131" text-anchor="start">CaptureAsync(request, token)</text>
       <text class="cls-member" x="637" y="145" text-anchor="start">ReadSceneLightAsync(token)</text>
       <rect class="cls-cover" x="623" y="261" width="392" height="96" rx="14" />
       <rect class="mrq-glass" x="623" y="261" width="392" height="96" rx="14" />
@@ -551,7 +552,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="675" y="2826" text-anchor="start">ICameraHardware</text>
       <text class="pic-note" x="675" y="2842" text-anchor="start">interface</text>
       <path class="cls-divide" d="M637 2862H1001" />
-      <text class="cls-member" x="637" y="2880" text-anchor="start">CaptureStillAsync(token): CameraStill</text>
+      <text class="cls-member" x="637" y="2880" text-anchor="start">CaptureStillAsync(request, token): CameraStill</text>
       <text class="cls-member" x="637" y="2894" text-anchor="start">HoldsAChild</text>
       <rect class="cls-cover" x="623" y="3017" width="392" height="96" rx="14" />
       <rect class="mrq-glass" x="623" y="3017" width="392" height="96" rx="14" />

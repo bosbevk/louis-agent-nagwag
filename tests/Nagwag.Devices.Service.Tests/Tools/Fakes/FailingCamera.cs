@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -49,7 +50,7 @@ internal sealed class FailingCamera(bool failsAsStopped = false, Func<Exception>
     }
 
     /// <summary>It takes no pictures: only its aims are under test.</summary>
-    public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>
+    public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
         Task.FromException<CameraFrame>(new NotSupportedException());
 
     /// <summary>It judges no scene: only its aims are under test.</summary>

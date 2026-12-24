@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.IO.Pipelines;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
@@ -169,7 +170,7 @@ public sealed class StagedCameraRig : BenchCameraRig
         public Task QualifyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
         /// <inheritdoc />
-        public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>
+        public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
             AnswerAsync(new CameraFrame([0xFF], DateTimeOffset.UnixEpoch));
 
         /// <inheritdoc />

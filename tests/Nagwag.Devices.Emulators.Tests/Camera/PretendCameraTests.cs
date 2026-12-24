@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -85,7 +86,7 @@ public class PretendCameraTests
     {
         var camera = new PretendCamera { PicturesFolder = _folder };
 
-        var frame = await camera.CaptureAsync(CancellationToken.None);
+        var frame = await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.ToArray(), Is.EqualTo(PictureA));
     }
@@ -97,7 +98,7 @@ public class PretendCameraTests
         var camera = new PretendCamera { PicturesFolder = _folder };
 
         camera.Show("b.jpg");
-        var frame = await camera.CaptureAsync(CancellationToken.None);
+        var frame = await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.ToArray(), Is.EqualTo(PictureB));
     }
@@ -114,7 +115,7 @@ public class PretendCameraTests
         var camera = new PretendCamera { PicturesFolder = _folder };
 
         Assert.Throws<ArgumentException>(() => camera.Show(fileName));
-        var frame = await camera.CaptureAsync(CancellationToken.None);
+        var frame = await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.ToArray(), Is.EqualTo(PictureA));
     }
@@ -128,7 +129,7 @@ public class PretendCameraTests
 
         try
         {
-            Assert.That(async () => await camera.CaptureAsync(CancellationToken.None),
+            Assert.That(async () => await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
                 Throws.InstanceOf<InvalidOperationException>());
         }
         finally
@@ -143,7 +144,7 @@ public class PretendCameraTests
     {
         var own = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures", "night-001.jpg");
 
-        var frame = await new PretendCamera().CaptureAsync(CancellationToken.None);
+        var frame = await new PretendCamera().CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.ToArray(), Is.EqualTo(File.ReadAllBytes(own)));
     }
@@ -197,7 +198,7 @@ public class PretendCameraTests
         var stuck = new PretendCamera();
         stuck.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault));
 
-        var frame = await stuck.CaptureAsync(CancellationToken.None);
+        var frame = await stuck.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.IsEmpty, Is.False);
     }

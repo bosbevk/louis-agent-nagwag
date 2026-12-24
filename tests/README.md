@@ -56,8 +56,9 @@ stay here. `ContractCasesTests` holds that each of those contracts lists every o
 own name.
 `HeadDriverRigTests` holds that the rig behind the head's driver is ready as soon as it is made, though that driver
 needs time to go by first. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is
-held, and every still refused for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to
-its pulse as the test's clock moves, never at once, and each way a test can make it go wrong.
+held, and every still refused for it, until the test mends it. It holds too that what each still was asked for with is
+kept, for the ones that started alone. `PretendServoTests` holds that the pretend motor turns to its pulse as the test's
+clock moves, never at once, and each way a test can make it go wrong.
 `PretendTemperatureProbeTests` holds that the pretend probe on a motor's case is cool until a test says otherwise, and
 each way a test can make that one go wrong. `PretendSupplySwitchTests` holds that the pretend switch in the motors' supply
 closes at an edge and opens by itself once they stop, that it can be slow, stuck or misread, and that a pretend motor behind
@@ -698,7 +699,8 @@ Its `Camera/` tests hold the camera's driver over the pretend camera hardware, o
 module at the start, the time a picture is stamped with, how a failed still holds the module down until a trial still
 has come back, and a stop that calls off a still and waits for its child to be gone. They hold when a trial is due too:
 30 seconds after the camera was last in use, and never while a child that couldn't be ended is still held. A missed
-deadline is held as a failure too, unless one is held already. Under
+deadline is held as a failure too, unless one is held already. A picture reaches the port with the very request its
+caller gave, while the start's check, a trial and a scene read always ask for the usual one. Under
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
 child at a time, bounded in time and size, and a picture judged whole or not. `ChildReaperTests` there holds that a
 child whose kill or whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let

@@ -1,0 +1,16 @@
+namespace Nagwag.Devices.Contract.Camera.Pictures;
+
+/// <summary>
+/// What one picture is asked for with: settings of its own, which hold for that picture alone. A request that asks
+/// for nothing special is the camera's usual picture.
+/// </summary>
+/// <remarks>
+/// Parameter Object: a picture's settings travel as one value from whoever asks to the camera's port, so a new group
+/// of them is a new property here and no call changes.
+/// </remarks>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+public sealed record PictureRequest
+{
+    /// <summary>The camera's own usual picture, with nothing asked of it.</summary>
+    public static PictureRequest Usual { get; } = new();
+}

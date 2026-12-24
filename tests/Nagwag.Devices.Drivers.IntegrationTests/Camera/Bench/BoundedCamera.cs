@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
 
@@ -20,8 +21,9 @@ internal sealed class BoundedCamera(
     public AimReach Reach => AskOnThisThread(() => driver.Reach, nameof(Reach));
 
     /// <inheritdoc />
-    public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>
-        bound.RunAsync(driver.CaptureAsync, captureDeadline, cancellationToken, nameof(CaptureAsync));
+    public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
+        bound.RunAsync(token => driver.CaptureAsync(request, token), captureDeadline, cancellationToken,
+            nameof(CaptureAsync));
 
     /// <inheritdoc />
     public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken) =>

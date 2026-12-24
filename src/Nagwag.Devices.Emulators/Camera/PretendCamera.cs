@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Health;
 
@@ -84,7 +85,7 @@ public sealed class PretendCamera : ICamera
     }
 
     /// <inheritdoc />
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 

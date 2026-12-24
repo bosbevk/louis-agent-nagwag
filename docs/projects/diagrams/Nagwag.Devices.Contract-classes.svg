@@ -211,20 +211,21 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <text class="pic-group" x="1348" y="14" text-anchor="end">Class diagram</text>
     <rect class="mrq-rule" x="0" y="26" width="1364" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line uses" d="M420 1234L504 1234Q528 1234 528 1258L528 2114Q528 2138 552 2138L636 2138" marker-end="url(#open)" />
       <path class="cls-line uses" d="M420 1234L504 1234Q528 1234 528 1258L528 2331Q528 2355 552 2355L636 2355" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M965 1686L1063 1686" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M420 2590L486 2590Q510 2590 510 2566L510 1945Q510 1921 534 1921L636 1921" marker-end="url(#open)" />
-      <path class="cls-line creates" d="M420 556L636 556" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M420 556L636 556" />
+      <path class="cls-line uses" d="M420 1234L504 1234Q528 1234 528 1258L528 2557Q528 2581 552 2581L636 2581" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M420 556L636 556" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M965 1912L1063 1912" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M420 2590L486 2590Q510 2590 510 2566L510 2171Q510 2147 534 2147L636 2147" marker-end="url(#open)" />
       <path class="cls-line creates" d="M420 556L522 556Q546 556 546 580L546 1201Q546 1225 570 1225L636 1225" marker-end="url(#arrow-blue)" />
       <path class="pic-march" d="M420 556L522 556Q546 556 546 580L546 1201Q546 1225 570 1225L636 1225" />
+      <path class="cls-line creates" d="M420 556L522 556Q546 556 546 580L546 1653Q546 1677 570 1677L636 1677" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M420 556L522 556Q546 556 546 580L546 1653Q546 1677 570 1677L636 1677" />
       <path class="cls-line creates" d="M420 782L540 782Q564 782 564 806L564 975Q564 999 588 999L636 999" marker-end="url(#arrow-blue)" />
       <path class="pic-march" d="M420 782L540 782Q564 782 564 806L564 975Q564 999 588 999L636 999" />
-      <path class="cls-line creates" d="M420 1460L468 1460Q492 1460 492 1484L492 1644Q492 1668 516 1668L636 1668" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M420 1460L468 1460Q492 1460 492 1484L492 1644Q492 1668 516 1668L636 1668" />
-      <path class="cls-line creates" d="M420 2364L468 2364Q492 2364 492 2340L492 1927Q492 1903 516 1903L636 1903" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M420 2364L468 2364Q492 2364 492 2340L492 1927Q492 1903 516 1903L636 1903" />
+      <path class="cls-line creates" d="M420 1460L486 1460Q510 1460 510 1484L510 1879Q510 1903 534 1903L636 1903" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M420 1460L486 1460Q510 1460 510 1484L510 1879Q510 1903 534 1903L636 1903" />
+      <path class="cls-line creates" d="M420 2364L468 2364Q492 2364 492 2340L492 2153Q492 2129 516 2129L636 2129" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M420 2364L468 2364Q492 2364 492 2340L492 2153Q492 2129 516 2129L636 2129" />
       <path class="cls-line inherits" d="M420 556L522 556Q546 556 546 532L546 128Q546 104 570 104L636 104" marker-end="url(#triangle-violet)" />
       <path class="pic-march" d="M420 556L522 556Q546 556 546 532L546 128Q546 104 570 104L636 104" />
       <path class="cls-line holds" d="M965 104L997 104Q1021 104 1021 128L1021 300Q1021 321 1042 321L1063 321" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
@@ -237,34 +238,36 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-march" d="M965 1008L1015 1008Q1039 1008 1039 1032L1039 1213Q1039 1225 1051 1225L1063 1225" />
       <path class="cls-line holds" d="M420 1008L540 1008Q564 1008 564 1032L564 1057Q564 1081 588 1081L636 1081L965 1081L997 1081Q1021 1081 1021 1057L1021 1047Q1021 1026 1042 1026L1063 1026" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M420 1008L540 1008Q564 1008 564 1032L564 1057Q564 1081 588 1081L636 1081L965 1081L997 1081Q1021 1081 1021 1057L1021 1047Q1021 1026 1042 1026L1063 1026" />
-      <path class="cls-line holds" d="M420 1008L540 1008Q564 1008 564 1032L564 1093.5Q564 1117.5 588 1117.5L636 1117.5L965 1117.5L997 1117.5Q1021 1117.5 1021 1141.5L1021 1222Q1021 1243 1042 1243L1063 1243" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M420 1008L540 1008Q564 1008 564 1032L564 1093.5Q564 1117.5 588 1117.5L636 1117.5L965 1117.5L997 1117.5Q1021 1117.5 1021 1141.5L1021 1222Q1021 1243 1042 1243L1063 1243" />
-      <path class="cls-line holds" d="M420 1686L636 1686" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M420 1686L636 1686" />
-      <path class="cls-line holds" d="M965 1912L1063 1912" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M965 1912L1063 1912" />
+      <path class="cls-line holds" d="M420 1008L540 1008Q564 1008 564 1032L564 1097Q564 1121 588 1121L636 1121L965 1121L997 1121Q1021 1121 1021 1145L1021 1222Q1021 1243 1042 1243L1063 1243" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M420 1008L540 1008Q564 1008 564 1032L564 1097Q564 1121 588 1121L636 1121L965 1121L997 1121Q1021 1121 1021 1145L1021 1222Q1021 1243 1042 1243L1063 1243" />
+      <path class="cls-line holds" d="M420 1686L468 1686Q492 1686 492 1710L492 1897Q492 1921 516 1921L636 1921" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M420 1686L468 1686Q492 1686 492 1710L492 1897Q492 1921 516 1921L636 1921" />
+      <path class="cls-line holds" d="M965 2138L1063 2138" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M965 2138L1063 2138" />
       <rect class="pic-pill cls-chip inherits" x="582" y="95" width="36" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="600" y="107" text-anchor="middle">is a</text>
       <rect class="pic-pill cls-chip holds" x="983" y="95" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="1004.5" y="107" text-anchor="middle">holds</text>
       <rect class="pic-pill cls-chip uses" x="456" y="1225" width="36" height="18" rx="9" />
       <text class="pic-pill-word cls-word quiet" x="474" y="1237" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="571.5" y="547" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="600" y="559" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip uses" x="582" y="547" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="600" y="559" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip creates" x="571.5" y="1216" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="600" y="1228" text-anchor="middle">creates</text>
       <rect class="pic-pill cls-chip creates" x="463.5" y="773" width="57" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="492" y="785" text-anchor="middle">creates</text>
       <rect class="pic-pill cls-chip holds" x="983" y="999" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="1004.5" y="1011" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip creates" x="427.5" y="1451" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="456" y="1463" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip uses" x="975" y="1677" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="993" y="1689" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip creates" x="436.5" y="1451" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="465" y="1463" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip uses" x="975" y="1903" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="993" y="1915" text-anchor="middle">uses</text>
       <rect class="pic-pill cls-chip holds" x="438" y="1677" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="459.5" y="1689" text-anchor="middle">holds</text>
       <rect class="pic-pill cls-chip creates" x="427.5" y="2355" width="57" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="456" y="2367" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip holds" x="983" y="1903" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1004.5" y="1915" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip holds" x="983" y="2129" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1004.5" y="2141" text-anchor="middle">holds</text>
       <rect class="pic-pill cls-chip uses" x="447" y="2581" width="36" height="18" rx="9" />
       <text class="pic-pill-word cls-word quiet" x="465" y="2593" text-anchor="middle">uses</text>
       <rect class="cls-cover" x="0" y="14" width="420" height="180" rx="14" />
@@ -301,7 +304,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="52" y="522" text-anchor="start">ICamera</text>
       <text class="pic-note" x="52" y="538" text-anchor="start">interface</text>
       <path class="cls-divide" d="M14 558H406" />
-      <text class="cls-member" x="14" y="576" text-anchor="start">CaptureAsync(token): CameraFrame</text>
+      <text class="cls-member" x="14" y="576" text-anchor="start">CaptureAsync(request, token): CameraFrame</text>
       <text class="cls-member" x="14" y="590" text-anchor="start">completes once the picture is taken</text>
       <text class="cls-member" x="14" y="604" text-anchor="start">ReadSceneLightAsync(token): SceneLight</text>
       <rect class="cls-cover" x="0" y="720" width="420" height="124" rx="14" />
@@ -434,16 +437,15 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="650" y="124" text-anchor="start">Aim: the last stop, kept in memory</text>
       <text class="cls-member" x="650" y="138" text-anchor="start">Reach: AimReach</text>
       <text class="cls-member" x="650" y="152" text-anchor="start">AimAtAsync(aim, token)</text>
-      <rect class="cls-cover" x="636" y="501" width="329" height="110" rx="14" />
-      <rect class="mrq-glass" x="636" y="501" width="329" height="110" rx="14" />
-      <rect class="mrq-edge" x="660" y="500.5" width="281" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="650" y="519" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="664" y="537.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="688" y="529" text-anchor="start">CameraFrame</text>
-      <text class="pic-note" x="688" y="545" text-anchor="start">record</text>
-      <path class="cls-divide" d="M650 565H951" />
-      <text class="cls-member" x="650" y="583" text-anchor="start">Jpeg: read-only, its own copy, never empty</text>
-      <text class="cls-member" x="650" y="597" text-anchor="start">TakenAtUtc</text>
+      <rect class="cls-cover" x="636" y="508" width="329" height="96" rx="14" />
+      <rect class="mrq-glass" x="636" y="508" width="329" height="96" rx="14" />
+      <rect class="mrq-edge" x="660" y="507.5" width="281" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="650" y="526" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="664" y="544.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="688" y="536" text-anchor="start">PictureRequest</text>
+      <text class="pic-note" x="688" y="552" text-anchor="start">record</text>
+      <path class="cls-divide" d="M650 572H951" />
+      <text class="cls-member" x="650" y="590" text-anchor="start">Usual: the camera's own usual picture</text>
       <rect class="cls-cover" x="636" y="953" width="329" height="110" rx="14" />
       <rect class="mrq-glass" x="636" y="953" width="329" height="110" rx="14" />
       <rect class="mrq-edge" x="660" y="952.5" width="281" height="1.6" rx="0" />
@@ -454,59 +456,69 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M650 1017H951" />
       <text class="cls-member" x="650" y="1035" text-anchor="start">Radar</text>
       <text class="cls-member" x="650" y="1049" text-anchor="start">Heat</text>
-      <rect class="cls-cover" x="636" y="1172" width="329" height="124" rx="14" />
-      <rect class="mrq-glass" x="636" y="1172" width="329" height="124" rx="14" />
-      <rect class="mrq-edge" x="660" y="1171.5" width="281" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="650" y="1190" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="664" y="1208.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="688" y="1200" text-anchor="start">SceneLight</text>
-      <text class="pic-note" x="688" y="1216" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M650 1236H951" />
-      <text class="cls-member" x="650" y="1254" text-anchor="start">Dark</text>
-      <text class="cls-member" x="650" y="1268" text-anchor="start">Light</text>
-      <text class="cls-member" x="650" y="1282" text-anchor="start">Unknown</text>
+      <rect class="cls-cover" x="636" y="1179" width="329" height="110" rx="14" />
+      <rect class="mrq-glass" x="636" y="1179" width="329" height="110" rx="14" />
+      <rect class="mrq-edge" x="660" y="1178.5" width="281" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="650" y="1197" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="664" y="1215.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="688" y="1207" text-anchor="start">CameraFrame</text>
+      <text class="pic-note" x="688" y="1223" text-anchor="start">record</text>
+      <path class="cls-divide" d="M650 1243H951" />
+      <text class="cls-member" x="650" y="1261" text-anchor="start">Jpeg: read-only, its own copy, never empty</text>
+      <text class="cls-member" x="650" y="1275" text-anchor="start">TakenAtUtc</text>
       <rect class="cls-cover" x="636" y="1624" width="329" height="124" rx="14" />
       <rect class="mrq-glass" x="636" y="1624" width="329" height="124" rx="14" />
       <rect class="mrq-edge" x="660" y="1623.5" width="281" height="1.6" rx="0" />
       <rect class="cls-badge tone-teal" x="650" y="1642" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="664" y="1660.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="688" y="1652" text-anchor="start">Hotspot</text>
-      <text class="pic-note" x="688" y="1668" text-anchor="start">record</text>
+      <text class="cls-mark" x="664" y="1660.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="688" y="1652" text-anchor="start">SceneLight</text>
+      <text class="pic-note" x="688" y="1668" text-anchor="start">enum</text>
       <path class="cls-divide" d="M650 1688H951" />
-      <text class="cls-member" x="650" y="1706" text-anchor="start">Column, Row, Width, Height</text>
-      <text class="cls-member" x="650" y="1720" text-anchor="start">wholly on the grid</text>
-      <text class="cls-member" x="650" y="1734" text-anchor="start">PeakCelsius, finite</text>
-      <rect class="cls-cover" x="636" y="1857" width="329" height="110" rx="14" />
-      <rect class="mrq-glass" x="636" y="1857" width="329" height="110" rx="14" />
-      <rect class="mrq-edge" x="660" y="1856.5" width="281" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="650" y="1875" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="664" y="1893.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="688" y="1885" text-anchor="start">LightsSample</text>
-      <text class="pic-note" x="688" y="1901" text-anchor="start">record</text>
-      <path class="cls-divide" d="M650 1921H951" />
-      <text class="cls-member" x="650" y="1939" text-anchor="start">Reading: LightsReading</text>
-      <text class="cls-member" x="650" y="1953" text-anchor="start">ReadAtUtc, written with a Z</text>
-      <rect class="cls-cover" x="636" y="2076" width="329" height="124" rx="14" />
-      <rect class="mrq-glass" x="636" y="2076" width="329" height="124" rx="14" />
-      <rect class="mrq-edge" x="660" y="2075.5" width="281" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="650" y="2094" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="664" y="2112.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="688" y="2104" text-anchor="start">AimAngles</text>
-      <text class="pic-note" x="688" y="2120" text-anchor="start">record</text>
-      <path class="cls-divide" d="M650 2140H951" />
-      <text class="cls-member" x="650" y="2158" text-anchor="start">PanDegrees</text>
-      <text class="cls-member" x="650" y="2172" text-anchor="start">TiltDegrees</text>
-      <text class="cls-member" x="650" y="2186" text-anchor="start">Home = (0, 0)</text>
-      <rect class="cls-cover" x="636" y="2309" width="329" height="110" rx="14" />
-      <rect class="mrq-glass" x="636" y="2309" width="329" height="110" rx="14" />
-      <rect class="mrq-edge" x="660" y="2308.5" width="281" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="650" y="2327" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="664" y="2345.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="688" y="2337" text-anchor="start">AimAxis</text>
-      <text class="pic-note" x="688" y="2353" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M650 2373H951" />
-      <text class="cls-member" x="650" y="2391" text-anchor="start">Pan = pan</text>
-      <text class="cls-member" x="650" y="2405" text-anchor="start">Tilt = tilt</text>
+      <text class="cls-member" x="650" y="1706" text-anchor="start">Dark</text>
+      <text class="cls-member" x="650" y="1720" text-anchor="start">Light</text>
+      <text class="cls-member" x="650" y="1734" text-anchor="start">Unknown</text>
+      <rect class="cls-cover" x="636" y="1850" width="329" height="124" rx="14" />
+      <rect class="mrq-glass" x="636" y="1850" width="329" height="124" rx="14" />
+      <rect class="mrq-edge" x="660" y="1849.5" width="281" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="650" y="1868" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="664" y="1886.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="688" y="1878" text-anchor="start">Hotspot</text>
+      <text class="pic-note" x="688" y="1894" text-anchor="start">record</text>
+      <path class="cls-divide" d="M650 1914H951" />
+      <text class="cls-member" x="650" y="1932" text-anchor="start">Column, Row, Width, Height</text>
+      <text class="cls-member" x="650" y="1946" text-anchor="start">wholly on the grid</text>
+      <text class="cls-member" x="650" y="1960" text-anchor="start">PeakCelsius, finite</text>
+      <rect class="cls-cover" x="636" y="2083" width="329" height="110" rx="14" />
+      <rect class="mrq-glass" x="636" y="2083" width="329" height="110" rx="14" />
+      <rect class="mrq-edge" x="660" y="2082.5" width="281" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="650" y="2101" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="664" y="2119.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="688" y="2111" text-anchor="start">LightsSample</text>
+      <text class="pic-note" x="688" y="2127" text-anchor="start">record</text>
+      <path class="cls-divide" d="M650 2147H951" />
+      <text class="cls-member" x="650" y="2165" text-anchor="start">Reading: LightsReading</text>
+      <text class="cls-member" x="650" y="2179" text-anchor="start">ReadAtUtc, written with a Z</text>
+      <rect class="cls-cover" x="636" y="2302" width="329" height="124" rx="14" />
+      <rect class="mrq-glass" x="636" y="2302" width="329" height="124" rx="14" />
+      <rect class="mrq-edge" x="660" y="2301.5" width="281" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="650" y="2320" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="664" y="2338.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="688" y="2330" text-anchor="start">AimAngles</text>
+      <text class="pic-note" x="688" y="2346" text-anchor="start">record</text>
+      <path class="cls-divide" d="M650 2366H951" />
+      <text class="cls-member" x="650" y="2384" text-anchor="start">PanDegrees</text>
+      <text class="cls-member" x="650" y="2398" text-anchor="start">TiltDegrees</text>
+      <text class="cls-member" x="650" y="2412" text-anchor="start">Home = (0, 0)</text>
+      <rect class="cls-cover" x="636" y="2535" width="329" height="110" rx="14" />
+      <rect class="mrq-glass" x="636" y="2535" width="329" height="110" rx="14" />
+      <rect class="mrq-edge" x="660" y="2534.5" width="281" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="650" y="2553" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="664" y="2571.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="688" y="2563" text-anchor="start">AimAxis</text>
+      <text class="pic-note" x="688" y="2579" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M650 2599H951" />
+      <text class="cls-member" x="650" y="2617" text-anchor="start">Pan = pan</text>
+      <text class="cls-member" x="650" y="2631" text-anchor="start">Tilt = tilt</text>
       <rect class="cls-cover" x="1063" y="254" width="301" height="152" rx="14" />
       <rect class="mrq-glass" x="1063" y="254" width="301" height="152" rx="14" />
       <rect class="mrq-edge" x="1087" y="253.5" width="253" height="1.6" rx="0" />
@@ -539,25 +551,25 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="1115" y="1230" text-anchor="start">record</text>
       <path class="cls-divide" d="M1077 1250H1350" />
       <text class="cls-member" x="1077" y="1268" text-anchor="start">Detected</text>
-      <rect class="cls-cover" x="1063" y="1631" width="301" height="110" rx="14" />
-      <rect class="mrq-glass" x="1063" y="1631" width="301" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="1077" y="1649" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1091" y="1667.5" text-anchor="middle">S</text>
-      <text class="pic-name" x="1115" y="1659" text-anchor="start">ThermalGrid</text>
-      <text class="pic-note" x="1115" y="1675" text-anchor="start">static</text>
-      <path class="cls-divide" d="M1077 1695H1350" />
-      <text class="cls-member" x="1077" y="1713" text-anchor="start">Columns = 32</text>
-      <text class="cls-member" x="1077" y="1727" text-anchor="start">Rows = 24</text>
       <rect class="cls-cover" x="1063" y="1857" width="301" height="110" rx="14" />
       <rect class="mrq-glass" x="1063" y="1857" width="301" height="110" rx="14" />
-      <rect class="mrq-edge" x="1087" y="1856.5" width="253" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1077" y="1875" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1091" y="1893.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1115" y="1885" text-anchor="start">LightsReading</text>
-      <text class="pic-note" x="1115" y="1901" text-anchor="start">record</text>
+      <rect class="cls-badge tone-green" x="1077" y="1875" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1091" y="1893.5" text-anchor="middle">S</text>
+      <text class="pic-name" x="1115" y="1885" text-anchor="start">ThermalGrid</text>
+      <text class="pic-note" x="1115" y="1901" text-anchor="start">static</text>
       <path class="cls-divide" d="M1077 1921H1350" />
-      <text class="cls-member" x="1077" y="1939" text-anchor="start">CurrentAmps: a number or not measured</text>
-      <text class="cls-member" x="1077" y="1953" text-anchor="start">BoardCelsius: a number or not measured</text>
+      <text class="cls-member" x="1077" y="1939" text-anchor="start">Columns = 32</text>
+      <text class="cls-member" x="1077" y="1953" text-anchor="start">Rows = 24</text>
+      <rect class="cls-cover" x="1063" y="2083" width="301" height="110" rx="14" />
+      <rect class="mrq-glass" x="1063" y="2083" width="301" height="110" rx="14" />
+      <rect class="mrq-edge" x="1087" y="2082.5" width="253" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1077" y="2101" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1091" y="2119.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1115" y="2111" text-anchor="start">LightsReading</text>
+      <text class="pic-note" x="1115" y="2127" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1077 2147H1350" />
+      <text class="cls-member" x="1077" y="2165" text-anchor="start">CurrentAmps: a number or not measured</text>
+      <text class="cls-member" x="1077" y="2179" text-anchor="start">BoardCelsius: a number or not measured</text>
     </g>
     <g class="cls-legend" transform="translate(0 2990)">
       <rect class="mrq-rule" x="0" y="0" width="1364" height="1" rx="0" />
@@ -601,24 +613,24 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IAimMount within the mount's AngleRange, both</tspan>
   </text>
   <text class="notes" x="38" y="3107">
-    <tspan class="note-rest">in Aim/, aimed at both axes at once with AimAngles within its AimReach, beside AimAxis, and takes a CameraFrame that owns its bytes, and judges the scene's light as a SceneLight; the</tspan>
+    <tspan class="note-rest">in Aim/, aimed at both axes at once with AimAngles within its AimReach, beside AimAxis, and takes a CameraFrame that owns its bytes, as a PictureRequest asks for it, and judges the</tspan>
   </text>
   <text class="notes" x="38" y="3124">
-    <tspan class="note-rest">presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its</tspan>
+    <tspan class="note-rest">scene's light as a SceneLight; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half</tspan>
   </text>
   <text class="notes" x="38" y="3141">
-    <tspan class="note-rest">health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the checks before and after the read left empty and named</tspan>
+    <tspan class="note-rest">that isn't ok left empty and its health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the checks before and</tspan>
   </text>
   <text class="notes" x="38" y="3158">
-    <tspan class="note-rest">in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; a SpeechSound is</tspan>
+    <tspan class="note-rest">after the read left empty and named in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers</tspan>
   </text>
   <text class="notes" x="38" y="3175">
-    <tspan class="note-rest">one finished sound, a whole WAV in the only format there is; the infrared lights, behind IInfraredLights, answer their latest trusted reading as a LightsSample, a LightsReading of</tspan>
+    <tspan class="note-rest">once it is silent; a SpeechSound is one finished sound, a whole WAV in the only format there is; the infrared lights, behind IInfraredLights, answer their latest trusted reading as a</tspan>
   </text>
   <text class="notes" x="38" y="3192">
-    <tspan class="note-rest">two measurements, each a number or not measured, which a LightsReply carries on the wire with the time ending in Z; and the camera's nine operating states are an enum, each with its</tspan>
+    <tspan class="note-rest">LightsSample, a LightsReading of two measurements, each a number or not measured, which a LightsReply carries on the wire with the time ending in Z; and the camera's nine operating</tspan>
   </text>
   <text class="notes" x="38" y="3209">
-    <tspan class="note-rest">wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.</tspan>
+    <tspan class="note-rest">states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.</tspan>
   </text>
 </svg>

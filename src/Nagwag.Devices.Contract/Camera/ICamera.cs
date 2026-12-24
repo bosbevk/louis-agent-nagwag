@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Contract.Camera;
@@ -14,10 +15,10 @@ public interface ICamera : IAimMount
     static IReadOnlyList<DevicePart> Parts { get; } = [DevicePart.CameraModule, DevicePart.HeadPosition];
 
     /// <summary>
-    /// Takes one picture, while the caller waits. It completes only once the picture is taken, as an aim completes
-    /// only once the motor has stopped.
+    /// Takes one picture as it is asked for, while the caller waits. It completes only once the picture is taken, as an
+    /// aim completes only once the motor has stopped.
     /// </summary>
-    Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken);
+    Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken);
 
     /// <summary>
     /// Judges how lit the scene is from one frame, while the caller waits. A frame it can't judge answers

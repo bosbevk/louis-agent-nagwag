@@ -527,9 +527,9 @@ receiver should stop processing a cancelled request and send no response.
 
 ### 8. A picture, kept and answered as a link
 
-The client calls `camera_capture_frame`. `CameraTools` takes the camera for a picture, asks it for one with the
-call's token, and reads the angle it faces while the camera is still held, so no pan can move it in between. Then it
-frees the camera, however the picture ended.
+The client calls `camera_capture_frame`. `CameraTools` takes the camera for a picture and asks it for a usual one, the
+contract's `PictureRequest.Usual`, with the call's token. It reads the angle the camera faces while the camera is still
+held, so no pan can move it in between. Then it frees the camera, however the picture ended.
 
 The picture goes into `FrameStore`, the one place the service keeps pictures, in memory. It holds at most 20
 pictures and 16 MiB in all, for ten minutes each. When a new one doesn't fit, the oldest go first, and a timer lets

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam;
@@ -77,7 +78,7 @@ public sealed class StillArgumentsTests
         using var camera = new RpicamCameraHardware(settings, RpicamLimits.Provisional, new FakeTimeProvider(),
             FakeStillChild.StartingInto(started));
 
-        _ = camera.CaptureStillAsync(CancellationToken.None);
+        _ = camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None);
         return started.Single().Arguments;
     }
 }

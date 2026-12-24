@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
@@ -45,6 +46,10 @@ internal sealed class CameraBench
         var health = await Driver.CheckHealthAsync(CancellationToken.None);
         return health.SingleOrDefault(answer => answer.Part == part);
     }
+
+    /// <summary>What asking for a usual picture threw, or none when one came back.</summary>
+    public Task<Exception?> OutcomeOfAPictureAsync() =>
+        OutcomeOfAsync(Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None));
 
     /// <summary>
     /// Waits for a call the test has already decided, failing if it doesn't finish in real time, and gives what it

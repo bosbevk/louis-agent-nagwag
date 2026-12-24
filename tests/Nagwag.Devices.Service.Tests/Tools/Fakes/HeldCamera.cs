@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -140,7 +141,7 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
         Task.FromException<SceneLight>(new NotSupportedException());
 
     /// <inheritdoc />
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _capturesAsked);
         _capturing.TrySetResult();

@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
@@ -40,7 +41,7 @@ internal sealed class HangingCamera : ICamera, IQualifies, IStops
     }
 
     /// <summary>Takes a small picture once the gate lets it through.</summary>
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         await PassAsync(cancellationToken);
         return new CameraFrame([0xFF, 0xD8], DateTimeOffset.UnixEpoch);

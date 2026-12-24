@@ -300,7 +300,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-march" d="M568.1 1130H979.1" />
       <path class="seq-tip" d="M979.1 1130H987.1" marker-end="url(#arrow-blue)" />
       <circle class="mrq-node" cx="568.1" cy="1130" r="4.5" />
-      <text class="seq-call-words" x="777.6" y="1121" text-anchor="middle">CaptureAsync(token), then Aim</text>
+      <text class="seq-call-words" x="777.6" y="1121" text-anchor="middle">CaptureAsync(Usual, token), then Aim</text>
       <rect class="seq-beam seq-beam-glow" x="568.1" y="1177" width="285" height="8" rx="0" />
       <rect class="seq-beam" x="568.1" y="1180" width="277" height="2" rx="0" />
       <path class="pic-march" d="M568.1 1181H845.1" />

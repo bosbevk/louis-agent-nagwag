@@ -8,6 +8,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
@@ -222,8 +223,8 @@ public sealed class RealCameraCompositionTests
 
         var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
         {
-            await camera.CaptureAsync(CancellationToken.None).WaitAsync(Patience);
-            await camera.CaptureAsync(CancellationToken.None).WaitAsync(Patience);
+            await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(Patience);
+            await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(Patience);
         });
 
         var said = logs.Entries.Where(entry => entry.Category == typeof(CameraLog).FullName)

@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -76,9 +77,9 @@ public sealed class CountedCamera : ICamera
     }
 
     /// <inheritdoc />
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
-        var frame = InPlaceOf(await _pretend.CaptureAsync(cancellationToken));
+        var frame = InPlaceOf(await _pretend.CaptureAsync(request, cancellationToken));
         Keep(_taken, frame);
         return frame;
     }

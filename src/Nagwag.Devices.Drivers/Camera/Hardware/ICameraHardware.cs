@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
+
 namespace Nagwag.Devices.Drivers.Camera.Hardware;
 
 /// <summary>
@@ -13,6 +15,6 @@ public interface ICameraHardware
     /// </summary>
     bool HoldsAChild { get; }
 
-    /// <summary>Takes one still; a missing or unreadable sensor time never fails it.</summary>
-    Task<CameraStill> CaptureStillAsync(CancellationToken cancellationToken);
+    /// <summary>Takes one still as it is asked for; a missing or unreadable sensor time never fails it.</summary>
+    Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken);
 }

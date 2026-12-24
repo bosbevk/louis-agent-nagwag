@@ -72,7 +72,9 @@ The camera lists the folder's `.jpg` files once, the first time it's asked, sort
 until a test calls `Show` with another. `Show` takes only the exact name of a picture on that list, so a name that
 isn't there, or one with a folder in it such as `../a.jpg`, is refused with an `ArgumentException`, and the picture
 shown stays as it was. A folder with no picture in it is refused at its first capture, with an
-`InvalidOperationException`. A capture whose caller has already given up takes no picture.
+`InvalidOperationException`. A capture whose caller has already given up takes no picture. A capture is asked for with
+the contract's `PictureRequest`, and this camera reads nothing from it yet, so it answers the picture shown whatever it
+was handed.
 
 ### 5. Ten night pictures, each with its licence
 
@@ -243,8 +245,8 @@ sensor time, unless a test sets one with `SetSensorTime` for the stills after it
 the call, outside it or missing. The real driver holds a failed still's module down until a trial still has come back.
 The pretend camera of part 1 owes no trial, which is one of the differences between the two. A still asked with a
 token already cancelled starts nothing, as the real port's doesn't, and `StillsStarted` counts the ones that
-started. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work
-again.
+started. `Requests` keeps the request each of those was started with, in order, so a test can see what the driver asked
+for. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work again.
 
 A still that fails because its child couldn't be reaped leaves that child held, as the real port keeps one, and
 `HoldsAChild` says so from that moment. Until then a cause that was only set holds nothing. While the child is held
@@ -363,7 +365,7 @@ This is the place to look things up.
 | `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `Limits`, the drivers' `LightsLimits.Provisional` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
-| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted` |
+| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted`, and `Requests`, what each of them was asked for with |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `TakePowerFrom(supply, wireWakesAfter)`, from when on it turns only with that switch's power and its wire reads 0.02 V without it; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
 | `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock and its power allow, `TakeAPulse(isNew)`, `TakePowerFrom(supply)`, `Degrees`, `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)` and `Mend()`; reached only through its motor, which holds the lock |
@@ -397,7 +399,8 @@ and that a camera given no settings takes its own `night-001.jpg`.
 
 `PretendCameraHardwareTests` holds that a still that fails as unreapable, by the cause set or at a hold, leaves a
 child held, that every still is refused for it with none started until the test mends it, and that a still that fails
-for another cause holds none.
+for another cause holds none. It holds too that the request of each still that started is kept, in order, and none for a
+still that was refused or already called off.
 
 `PicturesManifestTests` reads `pictures.json` through records of its own, from the copy beside the tests. It holds
 that every picture has exactly one entry and every entry its picture, that each entry names its scene, author,

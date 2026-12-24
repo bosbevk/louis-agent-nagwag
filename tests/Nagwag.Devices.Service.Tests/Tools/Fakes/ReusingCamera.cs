@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -35,7 +36,7 @@ internal sealed class ReusingCamera(int size) : ICamera
     }
 
     /// <inheritdoc />
-    public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         // The same array every time, written over with the next picture.
         _taken++;

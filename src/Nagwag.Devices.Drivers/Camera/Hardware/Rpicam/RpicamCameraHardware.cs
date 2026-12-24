@@ -1,4 +1,5 @@
 using System.Globalization;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
@@ -57,7 +58,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     public bool HoldsAChild => _reaper.HoldsAChild;
 
     /// <inheritdoc />
-    public async Task<CameraStill> CaptureStillAsync(CancellationToken cancellationToken)
+    public async Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var timeout = Take();

@@ -14,7 +14,7 @@
           "+Reach = -35 to 35 on each axis",
           "+Show(fileName)",
           "+AimAtAsync(aim, token)",
-          "+CaptureAsync(token)",
+          "+CaptureAsync(request, token)",
           "+Scene, SceneReads",
           "+ReadSceneLightAsync(token)"
         ]
@@ -25,7 +25,7 @@
         "kind": "interface",
         "members": [
           "extends IAimMount",
-          "+CaptureAsync(token)",
+          "+CaptureAsync(request, token)",
           "+ReadSceneLightAsync(token)"
         ]
       },
@@ -205,7 +205,8 @@
         "name": "PretendCameraHardware",
         "kind": "class",
         "members": [
-          "+Fail(cause), Mend(), StillsStarted",
+          "+Fail(cause), Mend()",
+          "+StillsStarted, Requests",
           "+Hold(), HoldPastItsCallOff()",
           "+SetSensorTime(at)"
         ]
@@ -215,7 +216,7 @@
         "name": "ICameraHardware",
         "kind": "interface",
         "members": [
-          "+CaptureStillAsync(token): CameraStill",
+          "+CaptureStillAsync(request, token): CameraStill",
           "+HoldsAChild"
         ]
       },

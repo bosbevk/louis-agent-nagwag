@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
@@ -49,8 +50,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     public AimReach Reach => HomeAlone;
 
     /// <summary>
-    /// Takes one still and lets it go, proving the module; a still that fails leaves the module down for its reason
-    /// until the device starts again.
+    /// Takes one usual still and lets it go, proving the module; a still that fails leaves the module down for its
+    /// reason until the device starts again.
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
@@ -58,7 +59,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
         // Said once a start, before the still, so the log tells why the head refuses whether or not the still works.
         Note(new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor));
-        await TakeStillAsync(cancellationToken);
+        await TakeStillAsync(PictureRequest.Usual, cancellationToken);
 
         // A still that came back after the caller gave up counts for nothing, so no capture is let in on it.
         cancellationToken.ThrowIfCancellationRequested();
@@ -72,8 +73,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     public bool IsTrialDue => _state.IsTrialDue(_hardware.HoldsAChild);
 
     /// <summary>
-    /// Takes one still and lets it go, when a trial is due. One that comes back makes the module ok again, one that
-    /// fails holds it down for its own reason, and one called off changes nothing but when the next may come.
+    /// Takes one usual still and lets it go, when a trial is due. One that comes back makes the module ok again, one
+    /// that fails holds it down for its own reason, and one called off changes nothing but when the next may come.
     /// </summary>
     public async Task TakeTrialAsync(CancellationToken cancellationToken)
     {
@@ -82,7 +83,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             return;
 
         // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
-        await TakeStillAsync(cancellationToken);
+        await TakeStillAsync(PictureRequest.Usual, cancellationToken);
     }
 
     /// <summary>
@@ -96,12 +97,12 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <inheritdoc />
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         _state.ThrowUnlessOk(_hardware.HoldsAChild);
         var before = _clock.GetUtcNow();
-        var still = await TakeStillAsync(cancellationToken);
+        var still = await TakeStillAsync(request, cancellationToken);
 
         // A caller who gave up while the still was taken gets no picture, and nothing is noted of its time.
         cancellationToken.ThrowIfCancellationRequested();
@@ -110,14 +111,14 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Takes one still, as a capture does, and answers that it can't judge it: no way of judging this camera's frames
-    /// has been measured, so a level is never guessed.
+    /// Takes one usual still, as a capture does, and answers that it can't judge it: no way of judging this camera's
+    /// frames has been measured, so a level is never guessed.
     /// </summary>
     public async Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         _state.ThrowUnlessOk(_hardware.HoldsAChild);
-        await TakeStillAsync(cancellationToken);
+        await TakeStillAsync(PictureRequest.Usual, cancellationToken);
         return SceneLight.Unknown;
     }
 
@@ -164,17 +165,17 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Takes one still through the port, called off by the caller or the stop, and keeps what it shows of the module;
-    /// a failure the port names reaches the caller as the module's fault.
+    /// Takes one still through the port as it is asked for, called off by the caller or the stop, and keeps what it
+    /// shows of the module; a failure the port names reaches the caller as the module's fault.
     /// </summary>
-    private async Task<CameraStill> TakeStillAsync(CancellationToken cancellationToken)
+    private async Task<CameraStill> TakeStillAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _state.Enter(ended.Task);
         try
         {
             using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
-            var still = await _hardware.CaptureStillAsync(bounded.Token);
+            var still = await _hardware.CaptureStillAsync(request, bounded.Token);
             if (_state.KeepStill())
                 Note(new CameraNote(DevicePart.CameraModule, CameraFinding.ModuleProvedAgain));
             return still;

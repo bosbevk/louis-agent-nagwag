@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -46,8 +47,8 @@ internal sealed class HeldSceneCamera : ICamera
         _camera.AimAtAsync(aim, cancellationToken);
 
     /// <inheritdoc />
-    public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>
-        _camera.CaptureAsync(cancellationToken);
+    public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
+        _camera.CaptureAsync(request, cancellationToken);
 
     /// <summary>Waits for the test's answer, whatever its token says.</summary>
     public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
