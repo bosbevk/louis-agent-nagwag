@@ -187,7 +187,7 @@ public sealed class HeadDriverTests
         var stood = (_rig.Pan.Degrees, _rig.Tilt.Degrees);
 
         await StopWithinItsBoundAsync();
-        _rig.Clock.Advance(Limits.LoopPeriod * 10);
+        _rig.MoveTheClock(Limits.LoopPeriod * 10);
 
         Assert.Multiple(() =>
         {
@@ -264,10 +264,9 @@ public sealed class HeadDriverTests
 
         var stop = Task.Run(() => _rig.Driver.StopAsync(givingUp.Token));
         await ReachAsync(_hung);
-        bool endedEarly = stop.IsCompleted;
+        await HeadRig.StaysOpenAsync(stop, "with a motor's stop hung");
         await givingUp.CancelAsync();
 
-        Assert.That(endedEarly, Is.False);
         Assert.That(() => stop.WaitAsync(HeadRig.Patience), Throws.InstanceOf<OperationCanceledException>());
         Assert.That(() => Task.Run(() => _rig.Driver.DisposeAsync().AsTask()).WaitAsync(HeadRig.Patience),
             Throws.Nothing);

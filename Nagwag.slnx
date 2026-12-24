@@ -275,6 +275,7 @@
     <File Path="docs/learning/NCL3.2.2-the-syntax-checks.md" />
     <File Path="docs/learning/NCL6-each-craft-builds-its-own.md" />
     <File Path="docs/learning/NCL8-the-records-follow.md" />
+    <File Path="docs/learning/NCL9-the-motors-tests-wait-on-the-loop.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
     <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />
   </Folder>

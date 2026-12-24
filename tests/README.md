@@ -712,8 +712,11 @@ stopped, and `HeadHoldTests` that one given up on, or out of time, is held only 
 `HeadFalseStallTests` what only looks like that and is never counted, `HeadCancelledPushTests` that a caller who gives up
 doesn't wipe out how long a motor has pushed, `HeadLockoutTests` that three such stalls lock the head out until a new
 driver starts, and in which cases no motor is held. `HeadTurnLookTests` holds that a turn hears its caller once in a pass
-and never ends by the reading of a head just lost, and `HeadLoopTests` that the rig all of these share moves its clock only
-between two passes.
+and never ends by the reading of a head just lost, and `HeadLoopTests` that the rig all of these share lets passes go by one
+at a time, each only once the one before has ended and no probe's late read is on its way back, with one move of its clock
+after another, and lets none go by once a turn has ended and before its caller has heard, even with the next turn in hand.
+Two moves of that clock don't wait for rest: `MoveTheClock`, for a test that holds the loop itself, and
+`PassWithAReadHungAsync`, which moves on in 10 ms steps, since only the deadline of the read that hangs can end that pass.
 
 The notes have tests of their own. `HeadNotesTests` holds that every turn leaves one note of how it ended, whatever the
 journal does with it, and `HeadStartNotesTests` the same of the head's start, with a code of its own for each way the
