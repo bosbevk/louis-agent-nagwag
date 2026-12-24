@@ -23,15 +23,31 @@ suite".
 ## On a PC short of memory
 
 Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have used without running short, or with
-`-m:2` beside another session's run. Start one run at a time, then use `--no-build`. `dotnet run` doesn't pass those
-switches on and leaves MSBuild processes behind, so build first and start it with `dotnet run --no-build`
+`-m:1` while another session runs too. Start one build at a time, the other sessions' counted, then use `--no-build`.
+`dotnet run` doesn't pass those switches on and leaves MSBuild processes behind, so build first and start it with
+`dotnet run --no-build`
 ([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
 
 ## While builds are paused
 
 Write the rows, the shapes, the stubs, the tests and the docs' drafts first, and leave the red run for later. No body is
-filled in until its test has been seen red. Then hand back saying that nothing ran and that the docs are ahead of the
-code.
+filled in until its test has been seen red. When the stubs and tests are written and the build slot hasn't come, hand
+back and say so: nothing ran, and the docs are ahead of the code.
+
+A fault in code that is already built can still be proved: run that built program on made-up input, and keep what it
+says. It proves the code as it was built, not what you changed since.
+
+## Before a version change
+
+When a step takes a new version of a package that shapes what the model is sent, write the golden files of that on the old
+versions first, then change the versions. The diff then shows what the new version changed.
+
+## Seeing a coloured screen
+
+A test redirects the console, so it gets the plain screen and never the coloured one. In Git Bash,
+`winpty -Xallow-non-tty <the built program>` gives the program a console of its own, with its keys piped in and what it
+writes read from the output. Run it on a scripted model, so it costs nothing. In a shell that says nothing of its size,
+winpty can stop at once with "Assertion failed" about `cols` and `rows`.
 
 ## Scratch paths
 

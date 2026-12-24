@@ -17,7 +17,9 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 
 1. Record the requested outcome, constraints, acceptance checks and what must remain unchanged.
 2. Select the narrowest owner below. Split mixed work by deliverable, and a brief by the owner of each file: a brief
-   that names files of two crafts becomes one brief for each owner. Parallelise only independent reads.
+   that names files of two crafts becomes one brief for each owner. When a list of docs or files goes out as one write,
+   check each file on it against the guard's paths, in `.claude/hooks/agent-write-paths.sh`, before the brief goes out:
+   `tests/README.md` is the software engineer's. Parallelise only independent reads.
 3. Verify the role, required tools, model, effort and isolation are available. If missing, state which
    assignment is blocked. Continue independent work. Never describe an ordinary response as a specialist run.
    A part Louis is waiting to print goes out as its own small job, never queued behind long work. Long work gets a
@@ -58,7 +60,7 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 | Models, agent instructions, tool behaviour and evaluations | ai-engineer |
 | Test strategy, evidence gaps and regressions | test-engineer |
 | Guides, explanations and learning material, outside `docs/projects/` | technical-writer |
-| A change to a project doc in `docs/projects/` | software-engineer, the builder of that code, since the path guard gives it the folder |
+| A change to a project doc in `docs/projects/`, or to `tests/README.md` | software-engineer, the builder of that code, since the path guard gives it the folder |
 | Skills, rules and agent files | technical-writer |
 | How a product looks: brand sheets, screens' looks, labels, boxes and leaflets, checked by another agent | graphic-designer |
 | Writing a plan: scope, steps and priorities | product-manager, each part drafted by the owner of its craft |

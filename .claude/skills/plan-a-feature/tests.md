@@ -4,7 +4,7 @@
 
 “Plan N7 without moving the demo” — Identify the biggest uncertainty and the evidence the existing run can supply. Put extra work under a named later part.
 
-Twenty-six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -35,4 +35,8 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A plan adds a file to a test folder that holds one not committed yet | Count the test folder with that file | count only what is committed |
 | A plan ships in more than one pull request and goes to Louis | Say how many, what each reviewer reads, and that his unattended yes names that number | leave the number unsaid |
 | Louis's answer changes the order of a plan that has a page counting days | Redo that page in the same change | leave the days of the old order |
+| A plan needs a new package that brings two others | Put all three to Louis, each we don't have yet | ask for the one and let the others arrive with it |
+| A parent's child uses a type another child builds | Name what it uses, and check that its Waits for lists that child | leave the wait to be found when the child starts |
+| A plan draws a screen with a heading that changes | Name every way into each state, and what in the code knows the words | draw the words with nothing that can know them |
+| A plan has a check that Louis runs himself | Give him the exact command, tried first as he will type it, or say it is untried | a command written from memory |
 | A part of a parent is split | Look for every record that ends at that part's number, and ask whether the split moves that end | split and leave the record's end unread |

@@ -40,7 +40,7 @@ dates and its order cut-off too, and put them on the list beside it, since they 
 
 | Shop | How it can be read |
 |---|---|
-| Communica (communica.co.za) | Its search endpoint works, and its search prices leave out VAT. Its product pages rate-limit (429 every time on 2026-12-21), so read stock and price from search results. A data sheet opens at `archive.communica.co.za` when the product page won't. On 2026-12-23 its site could answer with a verification page: stop there and say what was not read |
+| Communica (communica.co.za) | Read stock and price from its own search feed, `/search/suggest.json?q=<word>&resources[type]=product`, since its product pages rate-limit (429 every time on 2026-12-21). The feed says "available" and gives no count. Its prices carry no VAT words and can be without VAT, so say which you took it for. The "Resistance Value" line on a resistor's page can be wrong (a 750 kΩ part listed as 750 Ω), so order by the code. Its closing dates are pictures, so open and look at them. A data sheet opens at `archive.communica.co.za` when the product page won't. On 2026-12-23 its site could answer with a verification page: stop there and say what was not read |
 | PiShop (pishop.co.za) | Its product pages work, and an "Availability:" line gives the stock count. Its search works at `/store/index.php?rt=product/search&keyword=` (the earlier 404 was a wrong URL). Its Laser page has camera stands. Searching "zip tie" found ties that "cable tie" missed on its first page (2026-12-22) |
 | Mantech (mantech.co.za) | Its `Stock.aspx?Query=` returns the same page for any word, so it doesn't filter and can't be searched |
 | Botshop, Bobshop | Their searches return the same page for any word, so a result there proves nothing. Take their domains only if confirmed |
@@ -58,7 +58,7 @@ dates and its order cut-off too, and put them on the list beside it, since they 
 | RoboFactory | Its search opened. The evidence names no domain for it, so check the domain against the rule before its stock counts |
 | Leobot (leobot.net) | Not on `.co.za`, `.net.za` or `.org.za`, so out, however good the stock |
 | Takealot (takealot.com) | Allowed by name, though its domain is neither (Louis, 2026-12-21: "takealot is also fine I see they have"). A plain page fetch can come back empty. Read the price, the stock and the warehouse where they can be read. If a read is refused, stop there and leave them marked for Louis to read, never another way round. One page can mix a local and an overseas offer, and each offer's delivery estimate tells them apart, so take the offer that says "In stock" with a local centre (CPT, JHB or DBN). "Ships in 14 - 16 work days from global seller" is from overseas and out. "Ships in 4 - 6 work days" names no warehouse, so it is not proof of local stock |
-| RS South Africa (za.rs-online.com) | Allowed by name (Louis, 2026-12-21: "we can also look for parts at za.rs"), only for a part that ships from stock in South Africa, read on the listing. It shows a price without VAT and one with it, so take the one with VAT, and add VAT only where just the price without it can be read (Communica's search prices leave it out). A listing on back order is not stock. Its delivery page, read on 2026-12-21: delivery is R130 without VAT on online orders under R1,500 without VAT, "next working day" means stock here, and "4 to 6 working days" means an item not held locally, so no pick. Guest checkout by card is from a search engine's copy, so "confirm live". It refused our reading of a product page with 403 that day. On 2026-12-22 its home page opened and showed closing dates, while product pages still answered 403 |
+| RS South Africa (za.rs-online.com) | Allowed by name (Louis, 2026-12-21: "we can also look for parts at za.rs"), only for a part that ships from stock in South Africa, read on the listing. It shows a price without VAT and one with it, so take the one with VAT, and add VAT only where just the price without it can be read. A listing on back order is not stock. Its delivery page, read on 2026-12-21: delivery is R130 without VAT on online orders under R1,500 without VAT, "next working day" means stock here, and "4 to 6 working days" means an item not held locally, so no pick. Guest checkout by card is from a search engine's copy, so "confirm live". It refused our reading of a product page with 403 that day. On 2026-12-22 its home page opened and showed closing dates, while product pages still answered 403 |
 | Social Media Guru (www.socialmediaguru.co.za) | A product page opened on 2026-12-22 with price, "In stock" and delivery, but no stock count and no shipping origin. Its stock comes from suppliers, so ask whether the item ships from inside South Africa before it counts |
 | Automarine (www.automarine.co.za) | A product page opened on 2026-12-22 with price and a stock count. The price sits deep in the page |
 | A. Bassa (abassa.co.za) | A product page opened on 2026-12-22 with a stock count and a closing notice |
@@ -91,6 +91,9 @@ A full order list names every cable, plug, pin and tool, each with both links or
 For each exact maker code subtract verified stock and bundled items from the build quantity. Round the remaining quantity up to whole supplier packs. Show unused spares separately and price the actual pack count.
 Before a part goes on a breadboard list, check that its code's suffix is not a surface-mount package.
 
+Some chips sold are copies that behave differently. For a part that protects something, name the maker and an authorised
+distributor, else write "unproven".
+
 ## Checks
 
 Compare like quantities in rand including VAT and delivery. Show a subtotal plus unknowns if any cost is unresolved.
@@ -99,8 +102,9 @@ plan links to it. A list that counts parts from another engineer's page changes 
 
 A list kept for Louis is called a list until his order page shows it as ordered. It names every line, and the page or
 wire that needs it, not only its sum. Each row is in one of three states: ordered (an order page shows it), bought by
-Louis's word, or not known to be bought. The page says which of the three its totals count. When Louis gets a list to
-order from, save its rows word for word on the order page the same day.
+Louis's word, written "said bought, not confirmed", or not known to be bought. The page says which of the three its
+totals count. When Louis gets a list to order from, save its rows word for word on the order page the same day. A list
+for one shop also names every part and tool the same job needs from elsewhere, so nobody finds out at the bench.
 
 ## Handing it over
 

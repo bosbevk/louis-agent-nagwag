@@ -40,7 +40,9 @@ a kind you have not written in this session.
    An agent that may not run the tool hands its JSON to the session, which draws it, checks it and looks at it.
    Windows' Smart App Control can block the tool in its own build folder (Code Integrity events 3033 and 3077). Run
    the copy built into `tests/Nagwag.Rules.Tests/bin/<configuration>/<framework>/Nagwag.DocDiagrams.exe` instead, with the same
-   arguments. If a rebuild is blocked there too, put it to Louis.
+   arguments. If a rebuild is blocked there too, put it to Louis. While another session has the build slot, build nothing:
+   use `dotnet run --no-build --project src/Nagwag.DocDiagrams`, or run a copy of the built tool from your own folder,
+   started in the repository.
 3. **Link it** in the doc as a markdown image whose alt text says what the picture shows, not what it is.
 4. **Check it.** Whoever draws it opens the render and reads every name before handing back; an agent that can't render
    it says it has not been looked at. To render one on Louis's Windows machine, give Edge a headless screenshot with
@@ -48,6 +50,10 @@ a kind you have not written in this session.
    picture off. An agent writes the PNG in its own scratchpad folder, never beside the SVG, with that path written out
    in full and never in a variable, since the path guard refuses one it can't place:
    `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=<width>,<height> --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
+   To see it as a phone does, 390 px wide, write a small page in your own folder that holds
+   `<img src="file:///C:/…/picture.svg" width="390">`, and take that page's screenshot the same way with
+   `--window-size=600,900 --force-device-scale-factor=3`. At 390 px the layout must hold and nothing may be cut off;
+   small text may need zooming in.
    The check only says that a picture matches its JSON, never that it can be read.
    An arrow's word on a trunk that several arrows share reads as every one's, so look where each word sits.
    Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which writes nothing and exits 1 naming any SVG
@@ -92,7 +98,8 @@ When a new version of the package changes them, the package is right and this ta
 A box of a `flow` names a `shape` only where the shape means something, and most name none.
 
 - `data`, a slanted box: a file, a folder, a log, a record or a store.
-- `decision`, a box with pointed ends: a box that asks a question, each arrow out an outcome.
+- `decision`, a box with pointed ends: a box that asks a question, each arrow out an outcome. List its "yes" box before
+  its "no" box, since boxes that tie in a row keep their order in the JSON.
 - `terminal`, a pill: a person. In a picture that tells steps in order, also what sets it off and what it ends in.
 
 ## The overview's shape
@@ -101,7 +108,9 @@ The overview is a `cards` picture in one shape. What the doc is about is the `hi
 row. Its main parts are in the row under it, each linked from it, so they hang from its rail. What else it has goes
 in a further row with no links, and is drawn quiet. A link runs only from a card to one in the row just above or just
 under it. The tool refuses any other ("doesn't join two neighbouring rows"), so when a row is split in two, a card in
-the lower one is linked from a card in the row above it, or from none.
+the lower one is linked from a card in the row above it, or from none. An overview whose parts are an ordered list over
+several rows takes no links at all. In every kind of picture, a caption is bold up to its first colon, so put one there
+only when the words before it are a heading.
 
 ## A sequence's tones
 

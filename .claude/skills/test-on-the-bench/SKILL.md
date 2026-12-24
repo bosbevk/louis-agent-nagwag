@@ -83,6 +83,8 @@ In the order you meet the questions, from what the case does to how it is judged
   so that the guard's death stops the run. Give the person at the plug no other job.
 - Try a guard on what the last case left behind, such as a pulse left on by a kill, or a failed unit still in memory.
 - The first start of a new part is watched by the instrument that shows its fault fastest.
+- A line that may ask for a password, such as `sudo` or `ssh`, is pasted alone, or the next pasted line lands in the
+  password's place. No command a person pastes holds a placeholder. A step that can fail says what must stay as it is.
 
 ## Guards, stand-ins and scripts
 

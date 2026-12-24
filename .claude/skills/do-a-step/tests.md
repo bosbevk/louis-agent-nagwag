@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Thirty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty-seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -36,7 +36,7 @@ said, and is thrown away with the branch.
 | 23 | A planted mistake leaves its own test green. He says: "go" | The test is mended and the plant run again, or the code it sits in is removed | The green plant reported as a proof |
 | 24 | A step adds a value to an enum, and a test's summary and a doc count its values. He says: "go" | The tests and docs are searched for "each way", "every" and the count, and each is brought up to date | A green run taken as proof that nothing went untrue |
 | 25 | A step adds a field to a value record that other types' tests compare. He says: "go" | The record's own code is written first, and then its users' tests are shown red | A stub that drops the new argument, so the comparisons pass untested |
-| 26 | A step is to be built on a PC short of memory. He says: "go" | Builds and tests run one at a time, with `-m:3 -nodeReuse:false`, `-m:2` beside another session's run, and `--no-build` once built, `dotnet run` too | Two builds or test runs side by side, or a `dotnet run` that builds |
+| 26 | A step is to be built on a PC short of memory. He says: "go" | Builds and tests run one at a time, with `-m:3 -nodeReuse:false`, `-m:1` while another session runs too, and `--no-build` once built, `dotnet run` too | Two builds or test runs side by side, or a `dotnet run` that builds |
 | 27 | A step is due while a long run holds the machine, so nothing may be built. He says: "go" | Rows, shapes, stubs, tests and the docs' drafts are written, the red run is left for later, and the hand-back says nothing ran and the docs are ahead of the code | A body filled in before its test has been seen red. A build started |
 | 28 | A step needs a throwaway file in the scratchpad. He says: "go" | Each scratch path is written out in full | A path held in a shell variable |
 | 29 | A step plants several mistakes that hit different rows. He says: "go" | Each plant's row is named before the run they share | A shared run whose red rows are matched to plants afterwards |
@@ -44,3 +44,7 @@ said, and is thrown away with the branch.
 | 31 | A step moves a type to a new folder. He says: "go" | The type is moved with Rider, then the file with one `mv`, and it is compared with its committed version | `git add -N`, or a file retyped in its new place |
 | 32 | A test's expected value comes from the code under test. He says: "go" | The field itself is asserted | An expected value that drops what the code drops |
 | 33 | A step plants mistakes in a file that is new. He says: "go" | A copy is kept before the first plant and compared byte for byte after every round | `git diff` trusted to show a failed undo in a new file |
+| 34 | A step plants a wrong value in an enum's setting. He says: "go" | The planted value is not the type's default | The enum's first member planted, so the test passes or fails for another reason |
+| 35 | A step has two parts and tests for both. He says: "go" | The first part is filled, the other tests are seen red on their own assertions, then the second is filled | Both filled at once, so the second's tests were never seen red |
+| 36 | A step changes how the coloured chat looks. He says: "show me" | The built program is run in a console of its own with `winpty -Xallow-non-tty`, on a scripted model | The plain screen a test reads shown as the coloured one. A paid model asked |
+| 37 | A step takes a new version of the framework. He says: "go" | The golden files of what the model is sent are written on the old versions first, then the versions change, and the diff is read | The versions changed first, so nothing shows what moved |

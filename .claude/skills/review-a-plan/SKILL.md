@@ -102,7 +102,9 @@ For each row, the plan either answers it or says why it doesn't apply.
 | Measurement | What proves it is better, before and after ([docs/CLAUDE.md](../../../docs/CLAUDE.md), rule 7)? |
 | What Louis does by hand | Accounts, approvals, parts bought, documents and keys outside the code, and how long they take |
 | The alternatives | Did the plan say why not the obvious other way, with sources? |
-| Reuse | Does the repo or a maintained package already hold a part it builds ([the framework's ADR 0030][f0030])? |
+| Reuse | Does the repo or a maintained package already hold a part it builds ([the framework's ADR 0030][f0030])? Does another plan already hold this work? |
+| The pretend device | Can it do what each child promises, or does a step first have to teach it? |
+| New refusals | For each one, list every caller the records name. Does it stop one that must get through? |
 | Too much | Does a part solve a problem no one has now? Google's reviewers watch for over-engineering ([the framework's ADR 0055][f0055]) |
 | Tests | Would each step's test actually fail if the step were broken? |
 | Timers | Add up each bench case's waits. Can any timer in the code act by itself before the case ends? For a bound over a repeating read, is the worst case written as the gap plus the read? |

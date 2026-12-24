@@ -30,3 +30,7 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Two writers race for one state | Wait for a sign that only the writer under test gives | a plant that goes red in one order only |
 | A recipe lets a held call go, then moves the clock | Say what to wait for before the clock moves | move the clock at once |
 | A row reads a file the kernel writes, and calls one reading proof of nothing | Read the driver's source and the format's binding page first, and say which answers prove nothing and which still stop the run | write the rows from the happy shape |
+| Either of two parts may raise the alarm | Test each one with the other silent | one test with both of them speaking |
+| A trial installs a version broken on purpose | Sign it with a test key only | sign it with a real key, so a real device would take it |
+| "Add evals for the new screen" | Write an eval only where what the model reads is new, and ordinary tests for the rest | pay for evals of what an ordinary test can hold |
+| The harm is a sentence that says nobody is there | Have somebody read every play | rest on the count of passes |

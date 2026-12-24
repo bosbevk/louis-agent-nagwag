@@ -112,6 +112,9 @@ clean board and fails after a power cut is a finding.
 Ask of each fault whether it clears on evidence or only on a timer, and what if the stop arrives in the middle of it.
 For a watchdog ask three things: what shows it can see, what stops the thing it watches when the watchdog is gone, and
 how long that takes when the thing is slow to stop. For every way a script can end, name what runs its clean-up.
+For each trial, can a second one start before the first ends, and what is left to go back to? When a rule names a crash,
+does it also name a hang? Follow a person's press through every state in between, and a step back to an older version.
+Can a program answer a yes by itself, with nobody there?
 
 ## The second lens
 

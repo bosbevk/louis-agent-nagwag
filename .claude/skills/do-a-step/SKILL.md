@@ -80,7 +80,9 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    a field, write that type's code first, then show its users' tests red, since a stub that drops the argument lets a
    comparison of records pass without testing. An expected value made by the code under test hides what that code
    drops, so assert the field itself. A pick's pasted code is checked for 120 characters at its real indent.
-3. **Write the code until it passes.** Right after the first green, before any planted mistake or doc, run the whole
+3. **Write the code until it passes.** When a step has several parts, fill the first part, see the rest red on their own
+   assertions, then fill the second. Right after writing C#, run `LineLengthTests`, in `tests/Nagwag.Rules.Tests`, which
+   fails on a line over 120 characters. Right after the first green, before any planted mistake or doc, run the whole
    test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
    why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that
