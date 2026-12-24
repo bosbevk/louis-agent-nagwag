@@ -127,7 +127,7 @@ public class BenchCameraRig : IBenchRig, ICameraRig
 
     /// <summary>The driver as the device service makes it, but its notes go in the case's own output.</summary>
     internal static DriverRoles WireUp(ICameraHardware hardware, TimeProvider time) =>
-        DriverRoles.Of(new CameraDriver(hardware, new OutputJournal(TestContext.Out), time));
+        DriverRoles.Of(new CameraDriver(hardware, new OutputJournal(TestContext.Out, time), time));
 
     /// <summary>One driver in each of the three roles a rig has for it. The rig stops it.</summary>
     internal sealed record DriverRoles(ICamera Camera, IQualifies Start, IStops End)
@@ -141,15 +141,16 @@ public class BenchCameraRig : IBenchRig, ICameraRig
     /// Puts what the driver notes in the case's own output, for whoever reads the run. That is what went wrong and what
     /// the still's program said about it, never a picture.
     /// </summary>
-    private sealed class OutputJournal(TextWriter output) : ICameraJournal
+    private sealed class OutputJournal(TextWriter output, TimeProvider time) : ICameraJournal
     {
         /// <inheritdoc />
         public void Write(CameraNote note)
         {
+            var now = time.GetUtcNow().UtcDateTime;
+            var sensorTime = note.SensorTimeUtc?.UtcDateTime;
             string? cause = note.Failure?.Cause.Wire();
             string? said = note.Failure?.Detail ?? note.Failure?.InnerException?.Message;
-            output.WriteLine(
-                $"{DateTime.UtcNow:O} {note.Part.Wire()} {note.Finding.Wire()} {cause} {note.SensorTimeUtc:O} {said}");
+            output.WriteLine($"{now:O} {note.Part.Wire()} {note.Finding.Wire()} {cause} {sensorTime:O} {said}");
         }
     }
 }

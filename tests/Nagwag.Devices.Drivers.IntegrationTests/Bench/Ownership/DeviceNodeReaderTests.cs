@@ -264,11 +264,15 @@ public sealed class DeviceNodeReaderTests
     public void AHoldSeenOfADeadProcess_StillCounts()
     {
         _planted.WriteProcess(Other, "still", mapped: [PathOf(Pins)], state: "Z (zombie)");
-        // A file where the folder belongs can't be listed, on any system.
-        Directory.Delete(PathOf($"proc/{Other}/fd"));
-        _planted.Write($"proc/{Other}/fd", "");
+        _planted.RefuseListing($"proc/{Other}/fd");
 
-        Assert.That(NamesOf(Read(Pins).Held), Is.EqualTo(new[] { (Other, "still", PathOf(Pins)) }));
+        var found = Read(Pins);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(NamesOf(found.Held), Is.EqualTo(new[] { (Other, "still", PathOf(Pins)) }));
+            AssertUnreadable(found, Other, "still");
+        });
     }
 
     /// <summary>A hold that was seen counts, also when another file of the same process couldn't be read.</summary>

@@ -49,9 +49,9 @@ framework holds its own rule for its core alone.
 
 `OneTypePerFileTests` holds one top-level type to a file; a nested type is part of its outer one. It found one file,
 the pictures' manifest in the pretend camera's tests, with five records, used only by their own test, so they nest
-there now. `PartialAndRegionTests` allows `partial` only where a source generator needs it, a `[LibraryImport]` or a
-`[GeneratedRegex]` member, or a page's code-behind, and no `#region`; the storage's calls into Linux are the only
-`partial` today.
+there now. `HiddenCodeTests` allows `partial` only where a source generator needs it, a `[LibraryImport]` or a
+`[GeneratedRegex]` member, or a page's code-behind, and no `#region` or `#if`; the storage's calls into Linux are the
+only `partial` today.
 
 `TypeNameTests` holds the framework's seven empty words, `Manager`, `Helper`, `Utils`, `Data`, `Info`, `Service` and
 `Base`, never a type's name or its last word, since such a word says nothing of what the type is. It named three types:

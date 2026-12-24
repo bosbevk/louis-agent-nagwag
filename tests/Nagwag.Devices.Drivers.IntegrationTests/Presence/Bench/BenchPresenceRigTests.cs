@@ -104,7 +104,7 @@ public sealed class BenchPresenceRigTests
         {
             ports.Add(name);
             return _port;
-        });
+        }, TimeProvider.System);
         await driver.QualifyAsync(CancellationToken.None);
         var reading = await driver.ReadAsync(CancellationToken.None);
         await AssertItEndsAsync(driver.StopAsync(CancellationToken.None), "the driver stops");
@@ -180,7 +180,7 @@ public sealed class BenchPresenceRigTests
     public void ARigThatBreaksWhileBuilt_LetsTheLinesGo()
     {
         var failure = new IOException("no driver");
-        StagedPresenceRig.Current = new StagedPresenceRig.Stage { MakeDriver = _ => throw failure };
+        StagedPresenceRig.Current = new StagedPresenceRig.Stage { MakeDriver = (_, _) => throw failure };
 
         Assert.That(() => new StagedPresenceRig(), Throws.Exception.SameAs(failure));
 
@@ -416,6 +416,24 @@ public sealed class BenchPresenceRigTests
         Assert.That((await _port.OpenedAsync(1)).IsDisposed, "the port is closed");
     }
 
+    /// <summary>What the driver notes carries the time on the rig's own clock, in UTC.</summary>
+    [Test]
+    public async Task WhatTheDriverNotes_CarriesTheRigsTime()
+    {
+        _clock.SetUtcNow(new DateTimeOffset(2026, 12, 22, 18, 30, 0, TimeSpan.Zero));
+        StagedPresenceRig.Current = new StagedPresenceRig.Stage
+        {
+            Time = _clock,
+            MakeDriver = (lines, time) => DriverRoles.Of(WireUp(lines, _ => _port, time))
+        };
+        Stage.Lines.Line(new PresenceWiringOptions().HeatSensorPin).FailReads();
+
+        var result = await _scene.RunAsync<StagedPresenceRig>();
+
+        Assert.That(result.Output,
+            Does.Contain("2026-12-22T18:30:00.0000000Z heat_sensor heat_sensor_line_unreadable"));
+    }
+
     /// <summary>
     /// With no bench run started, a case of the bench's own fixture is Ignored before anything is built or a line is
     /// taken.
@@ -487,7 +505,7 @@ public sealed class BenchPresenceRigTests
         {
             RadarIsHeard = true,
             Time = TimeProvider.System,
-            MakeDriver = lines => DriverRoles.Of(WireUp(lines, _ => _port))
+            MakeDriver = (lines, time) => DriverRoles.Of(WireUp(lines, _ => _port, time))
         };
         stage.Lines.Line(new PresenceWiringOptions().RadarOutPin).Set(high: true);
         return stage;

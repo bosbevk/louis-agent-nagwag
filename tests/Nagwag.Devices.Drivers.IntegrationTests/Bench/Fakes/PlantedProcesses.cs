@@ -110,6 +110,16 @@ public sealed class PlantedProcesses : IDisposable
         Directory.CreateDirectory(file);
     }
 
+    /// <summary>Makes a folder of the copy one that is there and can't be listed.</summary>
+    public void RefuseListing(string folder)
+    {
+        Directory.Delete(PathOf(folder), recursive: true);
+
+        // Linux takes a plain file here for a folder that isn't there, but it can't follow a link that leads to itself.
+        if (OperatingSystem.IsWindows()) Write(folder, "");
+        else Link(folder, PathOf(folder));
+    }
+
     /// <summary>Gives a process an open file, as the link the kernel shows for it.</summary>
     public void Open(int pid, int number, string target) => Link($"proc/{pid}/fd/{number}", target);
 

@@ -33,23 +33,23 @@ public sealed class StagedPresenceRig : BenchPresenceRig
         /// <summary>The rig's lines, which count who takes one and who lets them go.</summary>
         public PretendSensorLines Lines { get; } = new();
 
-        /// <summary>The clock the rig's waits are on.</summary>
+        /// <summary>The clock the rig and its driver are on.</summary>
         public TimeProvider Time { get; init; } = new WaitedClock();
 
         /// <summary>The driver a rig gets.</summary>
         public ScriptedDriver Driver { get; } = new();
 
         /// <summary>How the driver is made over the rig's lines, when it isn't the scripted one.</summary>
-        public Func<ISensorLines, DriverRoles>? MakeDriver { get; init; }
+        public Func<ISensorLines, TimeProvider, DriverRoles>? MakeDriver { get; init; }
 
         /// <summary>How many drivers somebody began to build.</summary>
         public int DriversBuilt => Volatile.Read(ref _driversBuilt);
 
         /// <summary>Builds the driver, and remembers that somebody tried.</summary>
-        internal DriverRoles BuildDriver(ISensorLines lines)
+        internal DriverRoles BuildDriver(ISensorLines lines, TimeProvider time)
         {
             Interlocked.Increment(ref _driversBuilt);
-            return MakeDriver?.Invoke(lines) ?? DriverRoles.Of(Driver);
+            return MakeDriver?.Invoke(lines, time) ?? DriverRoles.Of(Driver);
         }
     }
 

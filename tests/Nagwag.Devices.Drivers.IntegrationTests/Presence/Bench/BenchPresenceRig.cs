@@ -39,13 +39,13 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
 
     /// <summary>The real driver over the board's own pins and port, none of which it opens yet.</summary>
     private protected BenchPresenceRig(bool radarIsHeard) : this(radarIsHeard, GpioLines.Create(),
-        lines => DriverRoles.Of(WireUp(lines, name => new SerialRadarPort(name))), TimeProvider.System)
+        (lines, time) => DriverRoles.Of(WireUp(lines, name => new SerialRadarPort(name), time)), TimeProvider.System)
     {
     }
 
     /// <summary>The driver this makes over these lines, which are the rig's to let go.</summary>
     private protected BenchPresenceRig(bool radarIsHeard, ISensorLines lines,
-        Func<ISensorLines, DriverRoles> makeDriver, TimeProvider time)
+        Func<ISensorLines, TimeProvider, DriverRoles> makeDriver, TimeProvider time)
     {
         RadarIsHeard = radarIsHeard;
         _lines = lines;
@@ -54,7 +54,7 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
 
         try
         {
-            _driver = makeDriver(lines);
+            _driver = makeDriver(lines, time);
         }
         catch
         {
@@ -138,12 +138,13 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     }
 
     /// <summary>The driver on the pins and the port the device service has it on, all of them handed in.</summary>
-    internal static PresenceSensorDriver WireUp(ISensorLines lines, Func<string, IRadarSerialPort> makePort)
+    internal static PresenceSensorDriver WireUp(ISensorLines lines, Func<string, IRadarSerialPort> makePort,
+        TimeProvider time)
     {
         var wiring = new PresenceWiringOptions();
-        var journal = new OutputJournal(TestContext.Out);
+        var journal = new OutputJournal(TestContext.Out, time);
         return new PresenceSensorDriver(lines.TakeLine(wiring.HeatSensorPin), lines.TakeLine(wiring.RadarOutPin),
-            makePort(wiring.RadarPortName), PresenceLimits.Provisional, journal, TimeProvider.System);
+            makePort(wiring.RadarPortName), PresenceLimits.Provisional, journal, time);
     }
 
     /// <summary>Looks at the radar's health until it is ok, or fails with its last reason when time is up.</summary>
@@ -182,10 +183,13 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     }
 
     /// <summary>Puts what the driver notes in the case's own output, for whoever reads the run.</summary>
-    private sealed class OutputJournal(TextWriter output) : IPresenceJournal
+    private sealed class OutputJournal(TextWriter output, TimeProvider time) : IPresenceJournal
     {
         /// <inheritdoc />
-        public void Write(PresenceNote note) =>
-            output.WriteLine($"{DateTime.UtcNow:O} {note.Part.Wire()} {note.Cause.Wire()} {note.Failure?.Message}");
+        public void Write(PresenceNote note)
+        {
+            var now = time.GetUtcNow().UtcDateTime;
+            output.WriteLine($"{now:O} {note.Part.Wire()} {note.Cause.Wire()} {note.Failure?.Message}");
+        }
     }
 }

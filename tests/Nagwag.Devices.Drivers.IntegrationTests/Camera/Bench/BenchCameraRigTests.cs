@@ -10,6 +10,7 @@ using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Measurements;
+using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
@@ -359,6 +360,36 @@ public sealed class BenchCameraRigTests
         Assert.That(_scene.Spent.ReasonFor(BenchPart.Camera), Is.Null);
         await _scene.AssertTheNextCasePassesAsync<StagedCameraRig>();
         Assert.That(Around.DriversBuilt, Is.EqualTo(2));
+    }
+
+    /// <summary>What the driver notes carries the time on the rig's own clock, in UTC.</summary>
+    [Test]
+    public async Task WhatTheDriverNotes_CarriesTheRigsTime()
+    {
+        _scene.Clock.SetUtcNow(new DateTimeOffset(2026, 12, 22, 18, 30, 0, TimeSpan.Zero));
+
+        var result = await _scene.RunAsync<StagedCameraRig>();
+
+        Assert.That(result.Output, Does.Contain("2026-12-22T18:30:00.0000000Z head_position head_has_no_motor"));
+    }
+
+    /// <summary>A sensor's time that the driver notes is written as the note's own is, in UTC with a Z.</summary>
+    [Test]
+    public async Task ANotedSensorTime_IsWrittenInUtc()
+    {
+        // The rig's clock starts in 2000, so this time is outside every call.
+        var camera = new PretendCameraHardware();
+        camera.SetSensorTime(new DateTimeOffset(2026, 12, 22, 18, 29, 59, TimeSpan.Zero));
+        StagedCameraRig.Current = new Stage
+        {
+            Time = _scene.Clock,
+            MakeDriver = (_, time) => WireUp(camera, time)
+        };
+
+        var result = await _scene.RunAsync<StagedCameraRig>(token => Around.Rig!.Camera.CaptureAsync(token));
+
+        Assert.That(result.Output,
+            Does.Contain("sensor_time_outside_call").And.Contain("2026-12-22T18:29:59.0000000Z"));
     }
 
     /// <summary>
