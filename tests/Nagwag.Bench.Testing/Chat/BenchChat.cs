@@ -16,6 +16,7 @@ using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Testing.Chat;
 
@@ -25,9 +26,6 @@ namespace Nagwag.Bench.Testing.Chat;
 /// </summary>
 public sealed class BenchChat
 {
-    /// <summary>The one toolset the bench names, which its tools' names start with.</summary>
-    private static readonly string Toolset = BenchComposition.Toolsets.Single();
-
     private readonly ScriptedModel _model;
     private readonly AgentEngine _engine;
     private readonly Conversation _conversation;
@@ -41,7 +39,7 @@ public sealed class BenchChat
     }
 
     /// <summary>The bench's own rule for what waits for a yes.</summary>
-    public static IApprovalPolicy Rule { get; } = new AskBeforeActing(Toolset);
+    public static IApprovalPolicy Rule { get; } = new AskBeforeActing(BenchComposition.Eye);
 
     /// <summary>The names of the tools the model was last offered.</summary>
     public IReadOnlyList<string> Offered => _model.Offered;
@@ -106,7 +104,7 @@ public sealed class BenchChat
         var (input, output) = (Console.In, Console.Out);
         var shown = new StringWriter();
         // What he types passes the program's own look at each line first. The Eye never changes here.
-        var eye = new HealthRead(null, "A pretend Eye.");
+        var eye = HealthRead.Unread(new TimeoutException());
         using var lines = new TypedLines(new StringReader($"{string.Join('\n', typed)}\nexit\n"), eye,
             () => Task.FromResult(eye), shown);
         try
@@ -114,7 +112,7 @@ public sealed class BenchChat
             Console.SetIn(lines);
             Console.SetOut(shown);
             await RunHostAsync(model, [],
-                host => host.RunCliAsync([], BenchComposition.Toolsets, eye.Line, ChatLook.Of(eye)));
+                host => host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye)));
         }
         finally
         {
@@ -230,7 +228,8 @@ public sealed class BenchChat
             // Blank, so no exchange rates are fetched from the network.
             ["Agent:RatesUrl"] = "",
             ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
-            [McpServersOptions.KeyOf(Toolset, nameof(McpServerOptions.Hash))] = await AcceptAsync(builder.Configuration)
+            [McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Hash))] =
+                await AcceptAsync(builder.Configuration)
         };
         builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
@@ -247,9 +246,10 @@ public sealed class BenchChat
     /// <summary>Accepts the tools the settings name as the running Eye words them now, as a person would.</summary>
     private static Task<string> AcceptAsync(IConfiguration settings)
     {
-        var eye = settings.GetSection(McpServersOptions.KeyOf(Toolset)).Get<McpServerOptions>();
+        var eye = settings.GetSection(McpServersOptions.KeyOf(BenchComposition.Eye)).Get<McpServerOptions>();
 
-        Assert.That(eye?.Address, Is.Not.Null, $"The committed settings give no address for the server {Toolset}.");
+        Assert.That(eye?.Address, Is.Not.Null,
+            $"The committed settings give no address for the server {BenchComposition.Eye}.");
         return PretendEye.HashOfAsync(new Uri(eye!.Address!), eye.Tools);
     }
 }

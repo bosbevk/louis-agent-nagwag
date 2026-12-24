@@ -4,6 +4,7 @@ using LouisAgent.Cli.Looks;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Opening;
 

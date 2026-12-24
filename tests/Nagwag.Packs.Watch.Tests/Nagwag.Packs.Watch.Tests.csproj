@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The pack's tests: what is made of an Eye's answer about its health, and whether two reads may be of the same Eye.
+       They run offline, and reference only the pack, which brings the contract with it. What needs a real connection
+       is in the device service's integration tests, which already bind that service's port. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Packs.Watch.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

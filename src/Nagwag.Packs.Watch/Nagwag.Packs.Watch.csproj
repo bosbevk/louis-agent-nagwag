@@ -1,9 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The tools the agent gets that are Nagwag's own, such as the one that reads a camera's picture into a typed
-       record. Empty until its part of the plan is built, whose own plan settles its name and what kind of program it is. -->
+  <!-- The tools the agent gets that are Nagwag's own. Today it holds no tool yet, only what they need of the Eye: one
+       connection to it, and the read of its health, which the bench's command line uses already. The one that reads a
+       camera's picture into a typed record comes with its own part of the plan. Of our projects it takes the contract
+       alone, for the health's own words, and never the device service, the drivers or the pretend devices. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Packs.Watch</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Packs.Watch.Tests" />
+  </ItemGroup>
 
 </Project>

@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Packs.Watch at a glance",
+  "caption": "A library for the agent's own tools. Today it holds one connection to the Eye and the read of the Eye's health over it, which the bench's command line uses. It has no tool yet.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "box",
+            "title": "Nagwag.Packs.Watch",
+            "look": "highlight",
+            "text": "A library. The agent's own tools, today only what they need of the Eye."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "connection",
+            "icon": "exchange",
+            "title": "EyeConnection",
+            "text": "One connection to the Eye, to its address and no other. A reply has a size and a time it must keep to."
+          },
+          {
+            "id": "reader",
+            "icon": "info",
+            "title": "EyeHealthReader",
+            "text": "Asks the Eye how it is. The answer is read whole, in the contract's own words, or not at all."
+          },
+          {
+            "id": "read",
+            "icon": "checks",
+            "title": "HealthRead",
+            "text": "The health or the kind of failure, and whether it may still be the same Eye."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "connection" },
+      { "from": "top", "to": "reader" },
+      { "from": "top", "to": "read" }
+    ]
+  }
+}

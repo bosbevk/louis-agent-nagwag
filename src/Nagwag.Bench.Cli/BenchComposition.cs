@@ -17,7 +17,7 @@ namespace Nagwag.Bench.Cli;
 public static class BenchComposition
 {
     /// <summary>What the settings call the Eye's server, and so what its toolset is called too.</summary>
-    private const string Eye = "eye";
+    public const string Eye = "eye";
 
     /// <summary>
     /// The toolsets the agent is given, by name: the Eye's alone. A program that names none gives its agent every

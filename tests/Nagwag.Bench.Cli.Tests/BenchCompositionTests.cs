@@ -78,6 +78,6 @@ public sealed class BenchCompositionTests
     private static Uri FrameworksAddress(IConfiguration settings)
     {
         var servers = settings.GetSection(McpServersOptions.Section).Get<McpServersOptions>()!;
-        return new Uri(servers.Servers[BenchComposition.Toolsets.Single()].Address!);
+        return new Uri(servers.Servers[BenchComposition.Eye].Address!);
     }
 }

@@ -1072,6 +1072,11 @@ The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTes
 repository's own `docs/` or the one given with `--docs`, and that one that isn't there is refused. Run them with
 `dotnet test tests/Nagwag.DocDiagrams.Tests`.
 
+The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
+is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
+message. Its `HealthReadTests` hold when two reads may be of the same Eye. Run them with
+`dotnet test tests/Nagwag.Packs.Watch.Tests`.
+
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that
 holds a `.git`, since that is another checkout. Which test holds which rule is said beside each rule in `.claude/rules/`.

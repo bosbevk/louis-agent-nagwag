@@ -6,6 +6,7 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 
@@ -154,5 +155,6 @@ public class EyeHealthReaderTests
         new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build());
 
     /// <summary>What the person is told of the Eye at this address.</summary>
-    private static async Task<string> ReadLineAsync(Uri? address) => (await EyeHealthReader.ReadAsync(address)).Line;
+    private static async Task<string> ReadLineAsync(Uri? address) =>
+        OpeningLine.Of(await EyeHealthReader.ReadAsync(address));
 }

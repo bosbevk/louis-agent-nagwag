@@ -18,7 +18,7 @@ public sealed class AskBeforeActingTests
     ];
 
     /// <summary>The bench's rule, for the server its settings name.</summary>
-    private static readonly AskBeforeActing Rule = new(BenchComposition.Toolsets.Single());
+    private static readonly AskBeforeActing Rule = new(BenchComposition.Eye);
 
     /// <summary>The three reads run and every other tool a device has is asked about, whatever the Eye says.</summary>
     [Test]
@@ -48,5 +48,5 @@ public sealed class AskBeforeActingTests
 
     /// <summary>The name the model calls one of the Eye's tools by.</summary>
     private static string NameOf(DeviceTool tool) =>
-        ServerToolName.Of(BenchComposition.Toolsets.Single(), tool.Wire());
+        ServerToolName.Of(BenchComposition.Eye, tool.Wire());
 }

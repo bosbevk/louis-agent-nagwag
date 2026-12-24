@@ -286,6 +286,7 @@
     <File Path="docs/projects/Nagwag.Devices.Emulators.md" />
     <File Path="docs/projects/Nagwag.Devices.Service.md" />
     <File Path="docs/projects/Nagwag.DocDiagrams.md" />
+    <File Path="docs/projects/Nagwag.Packs.Watch.md" />
     <File Path="docs/projects/Nagwag.Storage.md" />
     <File Path="docs/projects/README.md" />
     <File Path="docs/projects/the-eyes-parts.md" />
@@ -322,6 +323,7 @@
     <Project Path="tests/Nagwag.Devices.Service.IntegrationTests/Nagwag.Devices.Service.IntegrationTests.csproj" />
     <Project Path="tests/Nagwag.Devices.Service.Tests/Nagwag.Devices.Service.Tests.csproj" />
     <Project Path="tests/Nagwag.DocDiagrams.Tests/Nagwag.DocDiagrams.Tests.csproj" />
+    <Project Path="tests/Nagwag.Packs.Watch.Tests/Nagwag.Packs.Watch.Tests.csproj" />
     <Project Path="tests/Nagwag.Rules.Tests/Nagwag.Rules.Tests.csproj" />
     <Project Path="tests/Nagwag.Storage.Testing/Nagwag.Storage.Testing.csproj" />
     <Project Path="tests/Nagwag.Storage.Tests/Nagwag.Storage.Tests.csproj" />

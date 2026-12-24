@@ -5,7 +5,7 @@
 > orders is in [Nagwag.Devices.Service](Nagwag.Devices.Service.md). How to use it is in
 > [Ask the Eye from a terminal](../guides/ask-the-eye-from-a-terminal.md).
 
-![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what waits for a yes, AskBeforeActing, which Eye it talks to, EyeHealthReader, and the look at each typed line, TypedLines](diagrams/Nagwag.Bench.Cli.svg)
+![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what waits for a yes, AskBeforeActing, which Eye it talks to, OpeningLine, and the look at each typed line, TypedLines](diagrams/Nagwag.Bench.Cli.svg)
 
 It's a console tool for a developer's machine, never for one of Nagwag's boards. You type a question or an order in
 plain words, and a small agent carries it to the Eye, Nagwag's camera device. This page starts with how you start it,
@@ -93,7 +93,8 @@ identity, a small class every agent brings along. Ours is `BenchIdentity`. It an
 `bench`, and that a chat which names no voice opens in `bench/voice`.
 
 It names no packs. A pack is the framework's word for a set of tools an agent is built with. The Eye serves its own
-tools over MCP, so no pack holds them.
+tools over MCP, so no pack holds them. The program does use Nagwag's own pack, `Nagwag.Packs.Watch`, but only to read
+how the Eye is, which section 6 tells. The agent gets no tool from it.
 
 *Decided in:* [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
 
@@ -142,7 +143,8 @@ framework's own, a clock called `GetToday`. The seventh, which switches the infr
 asking for it by name anyway comes back as a tool that isn't found.
 
 The program also has to say that it wants the `eye` tools and no others. The framework gives a program that names
-nothing every set of tools it has, one that runs scripts among them. `BenchComposition.Toolsets` holds that one name.
+nothing every set of tools it has, one that runs scripts among them. `BenchComposition.Toolsets` is the list it hands
+over, with that one name in it, and `BenchComposition.Eye` is the name itself, for whoever needs the Eye's own.
 
 Then there is you. The model reads every word a server says about its tools, so the framework won't hand them over
 until a person has read those words. The first time you start the program with an Eye running, it stops. The log lines
@@ -189,10 +191,10 @@ apart either, so the program tells you itself, before your first question:
 Pretend on this Eye: head_position, speaker. An order to one of those does nothing real. The Eye is in watching.
 ```
 
-It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader` reads it over a
-connection of its own. The line is for you alone and never becomes part of the conversation, so the
-agent doesn't see it. Ask one question with no chat and you get the same line, on the error stream, so an answer you
-send to a file stays clean.
+It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader`, in
+[the watch pack](Nagwag.Packs.Watch.md), reads it over a connection of its own, and `OpeningLine` makes the line from
+what came back. The line is for you alone and never becomes part of the conversation, so the agent doesn't see it. Ask one
+question with no chat and you get the same line, on the error stream, so an answer you send to a file stays clean.
 
 An Eye with nothing pretend says "This Eye says none of its parts is pretend. It is in watching." When a part is
 degraded or unavailable, its name and the reason come after that: "Not ok: radar (no_response)." A part that is ok, not
@@ -374,10 +376,8 @@ tokens arrive, in part N2.4.
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings, for this program and for the evals' one |
 | `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads and the clock |
-| `Opening/EyeHealthReader.cs` | Reads the Eye's health and makes the line that says which Eye this is |
-| `Opening/HealthRead.cs` | What one read brought, the health if there is one and its line, and whether two reads may be of the same Eye |
-| `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that read |
-| `Opening/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one read |
+| `Opening/OpeningLine.cs` | Makes the line that says which Eye this is, from the read of the Eye's health |
+| `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: turns an `a` into a no, and ends the chat when the Eye changed |
 | `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, or why something you typed didn't count |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
@@ -390,8 +390,9 @@ tokens arrive, in part N2.4.
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What `dotnet run` sets: the Development environment, and nothing else |
 
-Of Nagwag's projects it references `Nagwag.Devices.Contract` alone, and never the device service, the drivers or the
-pretend devices. `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`, holds that.
+Of Nagwag's projects it references two, `Nagwag.Devices.Contract` and `Nagwag.Packs.Watch`, and never the device
+service, the drivers or the pretend devices, straight or through the pack. `BenchCliReferencesTests`, in
+`tests/Nagwag.Rules.Tests`, holds that.
 
 ## Configuration
 
@@ -424,11 +425,11 @@ answer holds such a link, and the agent can't open it.
 At every start the framework also asks a public service for the day's exchange rates, to show a cost in your own
 currency. Nothing of yours is in that question, and with no answer the costs are shown in US dollars.
 
-Its project file names five packages, each at the version on its line of `Directory.Packages.props`. Three are the
-framework's: `LouisAgent.Cli`, `LouisAgent.Core.Anthropic` and `LouisAgent.Core.Mcp`. The other two are
-`Microsoft.Extensions.FileProviders.Embedded`, which builds the voice in, and `ModelContextProtocol`, whose client reads
-the Eye's health. `LouisAgent.Cli` brings `Spectre.Console` along, an open package that draws the coloured screen, and
-none of our own code uses it.
+Its project file names four packages, each at the version on its line of `Directory.Packages.props`. Three are the
+framework's: `LouisAgent.Cli`, `LouisAgent.Core.Anthropic` and `LouisAgent.Core.Mcp`. The fourth is
+`Microsoft.Extensions.FileProviders.Embedded`, which builds the voice in. The client that reads the Eye's health,
+`ModelContextProtocol`, is the watch pack's. `LouisAgent.Cli` brings `Spectre.Console` along, an open package that draws
+the coloured screen, and none of our own code uses it.
 
 ## Extending it
 
@@ -454,11 +455,11 @@ profile the settings choose, and that the health is read from the address the fr
 no key in it, not even when all of the error is printed. It holds the same of a made-up key kept under four settings that
 aren't a key's, where the error names the setting. And it holds that a missing file is told before any setting is.
 
-`EyeHealthReaderTests` holds the opening line for each kind of answer: what is pretend, what isn't ok, what the Eye can't
-see, an answer that isn't a whole health, and one that carries free text with control characters. It also holds that a
-second reason beside the first is read, and that one it doesn't know makes the answer unread. `ChatLookTests` holds the
-card's words and the camera's row: one for each health it can have, a pretend camera called pretend, one that isn't
-fitted or watched never called real, and no row for a camera nobody knows about.
+`OpeningLineTests` holds the opening line for each kind of read: what is pretend, what isn't ok, what the Eye can't see,
+and a read that failed. What an answer of the Eye's is read as is held in
+[the watch pack's own tests](Nagwag.Packs.Watch.md#tests). `ChatLookTests` holds the card's words and the camera's row:
+one for each health it can have, a pretend camera called pretend, one that isn't fitted or watched never called real,
+and no row for a camera nobody knows about.
 
 `AskBeforeActingTests` holds that the three reads and the clock run and that anything else asks, whatever the Eye says of
 it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another state, an
@@ -494,7 +495,7 @@ before it asks for a question is which Eye this is. One waits for that question,
 port and types an order, and then does it all again with `/tools`: each time the program ends, no model is asked and no
 tool is listed. The last types an `a`, and holds that the program refuses it and asks again.
 
-A second `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
+`EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds
 free text, from one that never answers, and from an address where nothing is. It also holds that the tests' own Eye is
 pretend even in a terminal that still chooses the real drivers.
@@ -934,6 +935,7 @@ it out. What comes next is in [the work log](../work-log.md).
 ## Related docs
 
 [Nagwag.Devices.Service](Nagwag.Devices.Service.md), whose tools the agent calls;
+[Nagwag.Packs.Watch](Nagwag.Packs.Watch.md), which reads how the Eye is;
 [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the names of those tools;
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) and
 [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), the limits and the tokens a call to
