@@ -127,7 +127,11 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             unforeseen = failure;
         }
 
-        if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors, cancellationToken);
+        // A still that ran out of its own time, passed its cap or whose read failed keeps that reason even if its
+        // caller leaves while the child is being ended, so a program that hung is never taken for a caller who gave up.
+        bool failedFirst = timer.IsCancellationRequested || cause != CameraCause.TimedOut;
+        var callOff = failedFirst ? CancellationToken.None : cancellationToken;
+        if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors, callOff);
 
         child.Dispose();
         return Judge(whole.Written, whole.ExitCode, whole.Said);
@@ -135,7 +139,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
     /// <summary>
     /// Ends a child that didn't finish on its own, then throws why: this cause, with the failure underneath if there
-    /// was one, unless the child wouldn't go or the caller had given up.
+    /// was one, unless the child wouldn't go or this token was called off.
     /// </summary>
     private async Task<CameraStill> EndEarlyAsync(IStillChild child, CameraCause cause, Exception? unforeseen,
         Task<StderrTail>? errors, CancellationToken cancellationToken)

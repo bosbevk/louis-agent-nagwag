@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Health;
+
 namespace Nagwag.Devices.Contract.Qualification;
 
 /// <summary>
@@ -10,7 +12,10 @@ namespace Nagwag.Devices.Contract.Qualification;
 /// </remarks>
 public interface IProvesAgain
 {
-    /// <summary>Whether a trial may be taken now. It answers at once and starts nothing.</summary>
+    /// <summary>
+    /// Whether a trial may be taken now, answered at once with nothing started. Ask it regularly, whatever the device's
+    /// state: a part still held counts as in use only when this is asked, and its rest then starts again.
+    /// </summary>
     bool IsTrialDue { get; }
 
     /// <summary>
@@ -18,4 +23,10 @@ public interface IProvesAgain
     /// as the part's fault. It does nothing when no trial is due.
     /// </summary>
     Task TakeTrialAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Tells the driver that a call for these parts missed its deadline, which it can't tell from a caller who gave up.
+    /// It answers at once, starts nothing and never throws.
+    /// </summary>
+    void KeepTimeout(IReadOnlyList<DevicePart> parts);
 }

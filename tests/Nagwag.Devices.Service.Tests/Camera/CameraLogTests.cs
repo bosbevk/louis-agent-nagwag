@@ -150,17 +150,17 @@ public sealed class CameraLogTests
     }
 
     /// <summary>
-    /// A still whose program couldn't be ended says when stills are taken again: once it is gone and a trial has come
-    /// back.
+    /// A still whose program couldn't be ended says how long stills are surely refused, and promises no trial, since
+    /// one that fails at the start is owed none.
     /// </summary>
     [Test]
-    public void AProgramThatCouldntBeEnded_IsToldWithWhatLetsStillsInAgain()
+    public void AProgramThatCouldntBeEnded_IsToldWithHowLongStillsAreRefused()
     {
         var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.Unreapable)));
 
         const string words = """
             A still failed: the program that takes it couldn't be ended, so it may still hold the camera. Every still is
-            refused until it is gone and a trial has come back.
+            refused at least until it is gone.
             """;
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Error, words) }));
     }

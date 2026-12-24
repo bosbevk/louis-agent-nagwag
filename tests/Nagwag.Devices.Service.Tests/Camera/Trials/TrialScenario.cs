@@ -69,15 +69,21 @@ internal sealed class TrialScenario : IAsyncDisposable
     /// <summary>The pretend radar and heat sensor, sensing nobody, which count their readings.</summary>
     private FailingPresence Presence { get; } = new();
 
+    /// <summary>Starts the service, and waits for Fault with the module ok, no picture asked for yet.</summary>
+    public static async Task<TrialScenario> WithAWorkingCameraAsync()
+    {
+        var scenario = new TrialScenario();
+        await scenario.StartAsync();
+        return scenario;
+    }
+
     /// <summary>
     /// Starts the service, waits for Fault with the module ok, then asks for a picture that fails, so the module is
     /// down. The camera works again from then on, unless a test fails or holds it.
     /// </summary>
     public static async Task<TrialScenario> WithAFailedPictureAsync()
     {
-        var scenario = new TrialScenario();
-        await scenario.StartAsync();
-
+        var scenario = await WithAWorkingCameraAsync();
         scenario.Hardware.Fail(CameraCause.HeldElsewhere);
         await scenario.AskForAPictureAsync();
         Assert.That(scenario.Module, Is.EqualTo(TrialRig.Down(PartReason.HardwareFault)), "the picture failed first");

@@ -104,6 +104,13 @@ internal static class FittedCamera
             services.GetRequiredService<TimeProvider>());
 
     /// <summary>
+    /// The camera when a failed still of its own holds it down until a trial, and nothing when it owes none, as the
+    /// pretend one, or when the device has no camera.
+    /// </summary>
+    internal static IProvesAgain? ProvingIn(IServiceProvider services) =>
+        services.GetService<ICamera>() as IProvesAgain;
+
+    /// <summary>
     /// Holds what a driver the container makes is made with, so a device given a camera as it is never has the board's.
     /// </summary>
     private static void AddDriversInputs(IServiceCollection services)
@@ -142,7 +149,7 @@ internal static class FittedCamera
 
     /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>
     private static CameraTrials CreateCameraTrials(IServiceProvider services) =>
-        new(services.GetRequiredService<ICamera>() as IProvesAgain, services.GetRequiredService<CameraWork>(),
+        new(ProvingIn(services), services.GetRequiredService<CameraWork>(),
             services.GetRequiredService<CameraStates>(), services.GetRequiredService<PartCalls>(),
             services.GetRequiredService<HealthRegister>(), services.GetRequiredService<IOptions<CameraOptions>>(),
             services.GetRequiredService<TimeProvider>(), services.GetRequiredService<StartupSignal>(),

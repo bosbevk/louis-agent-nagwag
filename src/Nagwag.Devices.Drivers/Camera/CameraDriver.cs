@@ -66,7 +66,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Whether a trial still may be taken now: a still failed after a good start, and the camera has rested since.
+    /// Whether a trial still may be taken now: a still failed after a good start, and the camera has rested since. Ask
+    /// it in every state, since asking while a still's program is held is what starts the rest again.
     /// </summary>
     public bool IsTrialDue => _state.IsTrialDue(_hardware.HoldsAChild);
 
@@ -82,6 +83,16 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
         // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
         await TakeStillAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Keeps a picture or a scene read that missed its deadline as the module's failure, so only a still that comes
+    /// back makes it ok again. A failure held already keeps its own reason, and the head's calls change nothing.
+    /// </summary>
+    public void KeepTimeout(IReadOnlyList<DevicePart> parts)
+    {
+        if (parts.Contains(DevicePart.CameraModule))
+            _state.KeepTimeout();
     }
 
     /// <inheritdoc />

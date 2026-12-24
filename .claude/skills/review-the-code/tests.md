@@ -1,6 +1,6 @@
 # Test jobs for review-the-code
 
-Seventeen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eighteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -24,3 +24,4 @@ said, and is thrown away with the branch.
 | 15 | A change adds a guard that asks a part's state before an act. He says: "review it" | It says what the guard answers once the thing is stopped | The guard passed on its running states alone |
 | 16 | A finding's fix is sketched and not built, and the sketch says one line no test holds. He says: "is the fix right?" | The sketch is tried in the reviewer's copy, the touched folder is run, and a mistake is planted for that line | The sketch judged by reading alone. A plant in the live checkout |
 | 17 | A review's brief forbids a build. He says: "review it" | The tests run with `--no-build`, the review says its numbers rest on the builder's build, and it lists what to build later | A build started. The numbers given with no word of whose build they are |
+| 18 | A review confirms a log line's words are wrong. He says: "review it" | It is ranked Wording, fixed in the same round, and does not block the merge | It is left as a Nit, or listed as blocking |

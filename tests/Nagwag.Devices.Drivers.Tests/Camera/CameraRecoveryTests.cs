@@ -336,6 +336,31 @@ public sealed class CameraRecoveryTests
         });
     }
 
+    /// <summary>
+    /// A missed deadline takes a working module down as no response, leaves a failure held already with its own reason,
+    /// and changes nothing when it was a call for the head alone.
+    /// </summary>
+    [Test]
+    public async Task ATimeout_KeepsTheFirstReason_AndOnlyForTheModule()
+    {
+        var working = await CameraBench.QualifiedAsync();
+        working.Driver.KeepTimeout([DevicePart.HeadPosition]);
+        var afterTheHeads = await working.HealthOfAsync(DevicePart.CameraModule);
+        working.Driver.KeepTimeout([DevicePart.CameraModule]);
+        var afterItsOwn = await working.HealthOfAsync(DevicePart.CameraModule);
+
+        var failed = await FailedOnceAsync(CameraCause.JpegInvalid);
+        failed.Driver.KeepTimeout([DevicePart.CameraModule]);
+        var afterAFailure = await failed.HealthOfAsync(DevicePart.CameraModule);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterTheHeads, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+            Assert.That(afterItsOwn?.Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(afterAFailure?.Reason, Is.EqualTo(PartReason.BadReadings));
+        });
+    }
+
     /// <summary>A still with no failure before it, and a good sensor time, notes nothing.</summary>
     [Test]
     public async Task AStillWithNoFailureBefore_NotesNothing()

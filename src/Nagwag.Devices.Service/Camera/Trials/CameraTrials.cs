@@ -43,6 +43,9 @@ internal sealed class CameraTrials(
     /// <summary>The part a trial asks.</summary>
     private static readonly IReadOnlyList<DevicePart> Module = [DevicePart.CameraModule];
 
+    // Whether the last look broke, so a streak of them is told once.
+    private bool _looksBreak;
+
     /// <summary>
     /// Waits for the start signal, then looks every second until the service stops. A camera that owes no trials ends
     /// it at once.
@@ -57,13 +60,39 @@ internal sealed class CameraTrials(
 
             using var timer = new PeriodicTimer(LookPeriod, clock);
             while (await timer.WaitForNextTickAsync(stoppingToken))
-                await LookAsync(camera, stoppingToken);
+                await TryLookAsync(camera, stoppingToken);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             // The service's stop ends the wait, the timer and a trial under way, and that is no failure.
         }
     }
+
+    /// <summary>
+    /// Looks once, and lets nothing but the stop end the looking: a look that breaks is told once, and again only after
+    /// one has ended well.
+    /// </summary>
+    private async Task TryLookAsync(IProvesAgain owing, CancellationToken stoppingToken)
+    {
+        try
+        {
+            await LookAsync(owing, stoppingToken);
+            _looksBreak = false;
+        }
+        catch (Exception failure) when (!IsTheStop(failure, stoppingToken))
+        {
+            if (_looksBreak)
+                return;
+
+            _looksBreak = true;
+            var broke = new LookBrokeHoles(DiagnosticText.From(failure));
+            logger.LogWarning("{Broke}", MessageText.Format(CameraMessage.LookBroke, broke));
+        }
+    }
+
+    /// <summary>Whether this is the service's stop calling a look off, which is no failure.</summary>
+    private static bool IsTheStop(Exception failure, CancellationToken stoppingToken) =>
+        failure is OperationCanceledException && stoppingToken.IsCancellationRequested;
 
     /// <summary>Takes a trial if one is due and the device is in Fault, and lets callers in if it came back.</summary>
     private async Task LookAsync(IProvesAgain owing, CancellationToken stoppingToken)

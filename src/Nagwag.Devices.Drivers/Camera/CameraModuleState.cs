@@ -96,6 +96,17 @@ internal sealed class CameraModuleState(TimeProvider clock)
             _failure = reason;
     }
 
+    /// <summary>
+    /// Keeps a missed deadline as a failure until a still comes back, unless one is held already, whose reason says
+    /// more.
+    /// </summary>
+    public void KeepTimeout()
+    {
+        // No rest starts here: the still's own end starts it, whenever that comes.
+        lock (_gate)
+            _failure ??= PartReason.NoResponse;
+    }
+
     /// <summary>Keeps a still that came back, and answers whether it cleared a failure.</summary>
     public bool KeepStill()
     {

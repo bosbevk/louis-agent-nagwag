@@ -37,7 +37,7 @@ public enum CameraMessage
 
     [Description("""
         A still failed: the program that takes it couldn't be ended, so it may still hold the camera. Every still is
-        refused until it is gone and a trial has come back.
+        refused at least until it is gone.
         """)]
     StillUnreapable,
 
@@ -77,5 +77,12 @@ public enum CameraMessage
         stays down until a trial comes back.
         """)]
     [Holes(typeof(TrialBrokeHoles))]
-    TrialBroke
+    TrialBroke,
+
+    [Description("""
+        The look at whether a failed camera is due a trial picture broke: {Error}. The camera stays as it was, and is
+        looked at again every second. This is said once, until a look has ended well.
+        """)]
+    [Holes(typeof(LookBrokeHoles))]
+    LookBroke
 }

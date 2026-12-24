@@ -74,6 +74,7 @@ Map an agreed goal to the parts responsible for delivering it.
    For every time limit, say in which phases it runs, what runs in its place in the others, and what may start it again.
    Follow it to the work it should stop, through each package on the way, and say whether it really gets there.
    When a state hands out a copy, say how long a caller may keep it, and which test goes red when it is kept longer.
+   For each limit that calls work off, say how the part that remembers failures tells it from a caller who left.
 8. For two sensors on one body, ask whether they disturb each other (the same band, the same power rail, the same
    view), and ask what each sees that the part it helps doesn't, since a sensor that points a part where to look must
    see more than that part already sees before it turns, and needs to reach no further than what wakes the device.

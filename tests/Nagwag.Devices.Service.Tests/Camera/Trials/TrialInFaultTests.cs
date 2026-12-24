@@ -89,6 +89,37 @@ public sealed class TrialInFaultTests
     }
 
     /// <summary>
+    /// A picture that hangs past its deadline takes the camera's module down on the whole service, health checks and
+    /// all, until a trial comes back.
+    /// </summary>
+    [Test]
+    public async Task APicturePastItsDeadline_StaysDown_InTheWholeService()
+    {
+        await using var scenario = await TrialScenario.WithAWorkingCameraAsync();
+        var held = scenario.Hardware.Hold();
+        var asked = scenario.AskForAPictureAsync();
+        await TrialRig.UntilAsync(() => held.Reached.IsCompleted, "The picture's still");
+        await scenario.PassTimeAsync(TrialRig.Deadline);
+        await asked;
+        var before = scenario.Hardware.StillsStarted;
+
+        await scenario.Register.RefreshAsync(CancellationToken.None);
+        Assert.That(scenario.Module, Is.EqualTo(TrialRig.Down(PartReason.NoResponse)), "after a health check");
+
+        await scenario.PassTimeAsync(TrialRig.Rest - TimeSpan.FromSeconds(1));
+        await scenario.Register.RefreshAsync(CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(scenario.Module, Is.EqualTo(TrialRig.Down(PartReason.NoResponse)), "a second before its rest");
+            Assert.That(scenario.Hardware.StillsStarted, Is.EqualTo(before));
+        });
+
+        await scenario.PassTimeAsync(TimeSpan.FromSeconds(2));
+        await TrialRig.UntilAsync(() => scenario.Module.Condition == PartCondition.Ok, "The module let in again");
+        Assert.That(scenario.Hardware.StillsStarted, Is.EqualTo(before + 1), "the trial's still alone");
+    }
+
+    /// <summary>
     /// A trial that came back leaves no picture, no event, no cause for an alert and no light asked on, and its runner
     /// is given nothing it could leave one with.
     /// </summary>

@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 
 namespace Nagwag.Devices.Service.Tests.Camera.Trials;
@@ -39,4 +40,7 @@ internal sealed class CountedTrials(IProvesAgain camera) : IProvesAgain
             Interlocked.Increment(ref _ended);
         }
     }
+
+    /// <summary>Tells the camera itself.</summary>
+    public void KeepTimeout(IReadOnlyList<DevicePart> parts) => camera.KeepTimeout(parts);
 }

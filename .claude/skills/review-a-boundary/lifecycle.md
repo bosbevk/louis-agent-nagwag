@@ -12,7 +12,8 @@ that holds on a clean board and fails after a power cut is a finding.
 **A fault, a watchdog, a script.** Ask of each fault whether it clears on evidence or only on a timer, and what if the
 stop arrives in the middle of it. For a watchdog ask three things: what shows it can see, what stops the thing it
 watches when the watchdog is gone, and how long that takes when the thing is slow to stop. For every way a script can
-end, name what runs its clean-up.
+end, name what runs its clean-up. For each way a call can fail, name who remembers it. A failure only the register
+heard is undone by the next health check.
 
 **A trial that can go back, and a person's press.** For each trial, can a second one start before the first ends, and
 what is left to go back to? When a rule names a crash, does it also name a hang? Follow a person's press through every

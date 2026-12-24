@@ -849,8 +849,11 @@ refused while it runs.
 Whatever else goes wrong while a still is read, a failure nobody foresaw too, ends the same way: the child is killed
 first, and only then does the capture fail. It fails as `ReadFailed`, with the real failure underneath, so a child is
 never left running with nobody to end it. If that child won't go, the cause is unreapable instead, with the same
-failure underneath, and a caller who had given up by then gets a cancellation. A start that throws anything at all is
-a start failure.
+failure underneath. A start that throws anything at all is a start failure.
+
+A caller can also leave while a child is being ended, which takes up to 2 seconds. If the still had already run out of
+its own time, passed its cap or failed to be read, it stays that failure. So a program that hung is never taken for a
+caller who gave up. A caller who left first gets a cancellation.
 
 A child stopped at its time or its cap may have explained itself first, so what it had said by then goes with the
 failure. Its errors end a moment after it does, so they are waited for, but only within what the ending left of the
@@ -920,6 +923,11 @@ gives, with what the utility said as the detail for the device's own log. Then t
 breaker opens. Its health says that reason, and a capture or a scene read is refused at once for it, starting no still.
 That lasts until a still has come back, however long it takes. Time alone never makes the module ok, since a camera
 that rested is not a camera that works.
+
+A picture or a scene read that misses the device's deadline is a failure too. The driver can't see that by itself, since
+its token ends just as it does for a caller who left. So the device tells it, through `KeepTimeout`, and the module is
+held down as no response. A failure held already keeps its own reason, which says more. A late still that comes back
+whole after all proves the camera, and clears it. Told of a call for the head alone, the driver changes nothing.
 
 The way back is a trial: one still, taken only to see whether the camera works, whose picture nobody is given. The
 driver offers it through the contract's `IProvesAgain`. `IsTrialDue` says whether one may be taken now, and
@@ -1768,7 +1776,7 @@ board yet.
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, and `SensorTimeUtc`, when its sensor says the first row was exposed, if it said |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
-| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged; `HoldsAChild`, as its reaper says; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged, and a still that failed first kept as that failure when its caller leaves during the reap; `HoldsAChild`, as its reaper says; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
@@ -1776,8 +1784,8 @@ board yet.
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
-| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `IsTrialDue` and `TakeTrialAsync`, the contract's `IProvesAgain`, one still to see whether a module that failed works again; `CheckHealthAsync`, the module, down after a failed still until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and, once it has ended, fails as the module's fault for a child the port still holds; `Reach`, home alone, and `Aim`, home |
-| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld)` and `ThrowUnlessOk(childHeld)`, one rule, told each time whether the port holds a child; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, when the camera was last in use, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(childHeld)`, a failure after a good start with the camera rested for `FailureHoldOff`, 30 s |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and, once it has ended, fails as the module's fault for a child the port still holds; `Reach`, home alone, and `Aim`, home |
+| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld)` and `ThrowUnlessOk(childHeld)`, one rule, told each time whether the port holds a child; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout` sets only when none is held, when the camera was last in use, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(childHeld)`, a failure after a good start with the camera rested for `FailureHoldOff`, 30 s |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
@@ -2106,11 +2114,12 @@ cold first capture each in their own file, and the stderr tail and the output's 
 line can be missing or bad. The adapter's own file holds that a whole still with a header and a thumbnail comes back
 whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
 refused as invalid, with and without metadata after it. It also holds that a failure nobody foresaw while a still is
-read has its child killed and reaped before the camera is freed, is unreapable when the child won't go, and is a
-cancellation once the caller gave up; and that a child stopped at its time or its cap carries what it had said, its
-errors waited for no longer than the reap bound. And it holds that the port says it holds a child from the reap bound
-until that child is seen gone, with no capture asked in between. `ChildReaperTests` holds that a child whose kill or
-whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let go at once; a
+read has its child killed and reaped before the camera is freed, and is unreapable when the child won't go. That
+failure, and a still past its own time or its cap, stay what they are when the caller leaves while the child is being
+ended. A child stopped at its time or its cap carries what it had said, its errors waited for no longer than the reap
+bound. And it holds that the port says it holds a child from the reap bound until that child is seen gone, with no
+capture asked in between. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen
+gone, and that one left after the reaper was let go is let go at once; a
 child reaped in time and one that isn't are held by the adapter's own file. The cold first capture's file also holds
 that a still that fails after a good one leaves the camera warm, its next capture still on the warm timeout.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
@@ -2137,7 +2146,8 @@ outlasts the sensor's 5 s. A trial that comes back makes the module ok, is noted
 Five that fail in a row each wait the same 30 s, and so does one called off. A trial nobody owes takes no still. While
 a still is in flight or a child is held none is owed, and the rest counts from when the driver last heard of the child.
 A capture its caller called off starts no hold-off, a failed still is noted with the port's failure, and a journal that
-throws changes nothing. `CameraQualificationTests` holds what a qualification lets in: one
+throws changes nothing. A missed deadline takes the module down as no response, keeps a failure held already, and does
+nothing for a call of the head's. `CameraQualificationTests` holds what a qualification lets in: one
 finished in time, and none that failed, was called off before or during its still, or whose still came back after its
 call-off; a failed one stays down past the hold-off, and each notes the head first. `CameraStopTests` holds the stop:
 a still in flight reaped within the deadline, a child that won't end held until the deadline and no longer and noted,

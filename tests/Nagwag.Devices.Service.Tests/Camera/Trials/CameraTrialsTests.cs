@@ -14,6 +14,16 @@ namespace Nagwag.Devices.Service.Tests.Camera.Trials;
 /// </summary>
 public sealed class CameraTrialsTests
 {
+    /// <summary>What a caller asks of the camera's module, each taking one still.</summary>
+    public enum ModuleCall
+    {
+        /// <summary>A picture.</summary>
+        Picture,
+
+        /// <summary>A read of how lit the scene is.</summary>
+        SceneRead
+    }
+
     /// <summary>
     /// A camera that works again is let in again with nobody asking, after five trials that failed, each no later than
     /// the one before.
@@ -271,6 +281,96 @@ public sealed class CameraTrialsTests
     }
 
     /// <summary>
+    /// A picture or a scene read that missed its deadline keeps the module down past the next health check, and only
+    /// the trial after the camera's rest lets it in again.
+    /// </summary>
+    [Test]
+    public async Task APictureThatMissedItsDeadline_KeepsTheModuleDown_UntilATrialComesBack(
+        [Values] ModuleCall asked)
+    {
+        using var rig = await TrialRig.WorkingAsync();
+        rig.Enter(OperatingState.Fault);
+        var running = await rig.MissTheDeadlineAsync(rig.Hardware.Hold(), CallOf(rig, asked));
+        await Task.WhenAny(running).WaitAsync(TrialRig.Patience);
+        var before = rig.Hardware.StillsStarted;
+
+        // The driver's own answer, though all it saw of the still was a call-off.
+        await rig.Register.RefreshAsync(CancellationToken.None);
+        Assert.That(rig.Module, Is.EqualTo(TrialRig.Down(PartReason.NoResponse)));
+
+        await rig.StartAsync();
+        var tick = TimeSpan.FromTicks(1);
+        rig.Clock.Advance(TrialRig.Rest - tick);
+        Assert.That(rig.Driver.IsTrialDue, Is.False, "a tick before the rest ends");
+        await rig.Register.RefreshAsync(CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Module, Is.EqualTo(TrialRig.Down(PartReason.NoResponse)));
+            Assert.That(rig.Hardware.StillsStarted, Is.EqualTo(before));
+        });
+
+        rig.Clock.Advance(tick + TimeSpan.FromSeconds(1));
+        await TrialRig.UntilAsync(() => rig.Module.Condition == PartCondition.Ok, "The module let in again");
+        Assert.That(rig.Hardware.StillsStarted, Is.EqualTo(before + 1), "the trial's still alone");
+    }
+
+    /// <summary>A still that comes back whole after its deadline proves the camera, so no trial is owed.</summary>
+    [Test]
+    public async Task AStillThatComesBackAfterItsDeadline_ProvesTheCamera()
+    {
+        using var rig = await TrialRig.WorkingAsync();
+        var held = rig.Hardware.HoldPastItsCallOff();
+        var running = await rig.MissTheDeadlineAsync(held, CallOf(rig, ModuleCall.SceneRead));
+        await rig.Register.RefreshAsync(CancellationToken.None);
+        Assert.That(rig.Module, Is.EqualTo(TrialRig.Down(PartReason.NoResponse)), "while the late still runs");
+
+        held.Release();
+        await running.WaitAsync(TrialRig.Patience);
+        await rig.Register.RefreshAsync(CancellationToken.None);
+        rig.Clock.Advance(TrialRig.Rest);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+            Assert.That(rig.Driver.IsTrialDue, Is.False);
+        });
+    }
+
+    /// <summary>
+    /// A question that keeps breaking is told once, and once more only after a look has ended well; the runner goes on
+    /// looking all along, and takes the trial that comes due in between.
+    /// </summary>
+    [Test]
+    public async Task AQuestionThatBreaks_IsToldOnce_AndTheRunnerLooksOn()
+    {
+        using var rig = await TrialRig.BrokenAsync();
+        var breaking = new QuestionThatBreaks();
+        rig.Enter(OperatingState.Fault);
+        await rig.StartAsync(breaking);
+
+        // Each look proves the one before it ended, so the seventh shows that the sixth wrote nothing either.
+        for (var look = 1; look <= 7; look++)
+        {
+            rig.Clock.Advance(TimeSpan.FromSeconds(1));
+            await TrialRig.UntilAsync(() => breaking.Looks == look, $"The runner's look {look}");
+            if (look == QuestionThatBreaks.TrialAt)
+                await TrialRig.UntilAsync(() => breaking.Taken == 1 && rig.CameraIsFree(), "The end of the trial");
+        }
+
+        const string why = "InvalidOperationException: nobody foresaw this";
+        const string words = $"""
+            The look at whether a failed camera is due a trial picture broke: {why}. The camera stays as it was, and is
+            looked at again every second. This is said once, until a look has ended well.
+            """;
+        await TrialRig.UntilAsync(() => rig.Logger.Lines.Count >= 2, "The second streak's line");
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Logger.Lines, Is.EqualTo(new[] { (LogLevel.Warning, words), (LogLevel.Warning, words) }));
+            Assert.That(rig.Runner.ExecuteTask?.IsCompleted, Is.False, "the runner is alive");
+        });
+    }
+
+    /// <summary>
     /// A trial that breaks with no part at fault is told once in the log, frees the camera, and doesn't end the
     /// runner, which takes the next one.
     /// </summary>
@@ -333,4 +433,51 @@ public sealed class CameraTrialsTests
         Assert.That(rig.Logger.Lines, Is.Empty);
         Assert.That(rig.CameraIsFree(), Is.True);
     });
+
+    /// <summary>The driver's own call behind what was asked.</summary>
+    private static Func<CancellationToken, Task> CallOf(TrialRig rig, ModuleCall asked) => asked switch
+    {
+        ModuleCall.Picture => rig.Driver.CaptureAsync,
+        ModuleCall.SceneRead => rig.Driver.ReadSceneLightAsync,
+        _ => throw new ArgumentOutOfRangeException(nameof(asked), asked, null)
+    };
+
+    /// <summary>
+    /// A camera whose question breaks for three looks, owes a trial at the fourth, breaks once more at the fifth and
+    /// owes none after that.
+    /// </summary>
+    private sealed class QuestionThatBreaks : IProvesAgain
+    {
+        /// <summary>The look that finds a trial due.</summary>
+        public const int TrialAt = 4;
+
+        private int _looks;
+        private int _taken;
+
+        /// <summary>How often it was asked whether a trial is due.</summary>
+        public int Looks => Volatile.Read(ref _looks);
+
+        /// <summary>How many trials were taken.</summary>
+        public int Taken => Volatile.Read(ref _taken);
+
+        /// <summary>Breaks, or answers, by how often it was asked.</summary>
+        public bool IsTrialDue => Interlocked.Increment(ref _looks) switch
+        {
+            < TrialAt or TrialAt + 1 => throw new InvalidOperationException("nobody foresaw this"),
+            TrialAt => true,
+            _ => false
+        };
+
+        /// <summary>A trial that comes back.</summary>
+        public Task TakeTrialAsync(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _taken);
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Keeps nothing, since no call here misses its deadline.</summary>
+        public void KeepTimeout(IReadOnlyList<DevicePart> parts)
+        {
+        }
+    }
 }

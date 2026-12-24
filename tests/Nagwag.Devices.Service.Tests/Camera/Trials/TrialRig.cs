@@ -18,6 +18,7 @@ using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
@@ -72,7 +73,7 @@ internal sealed class TrialRig : IDisposable
             new(new PretendSpeaker(), [DevicePart.Speaker])
         ];
         Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        _calls = new PartCalls(Register, new OverdueCalls(Clock, NullLogger<OverdueCalls>.Instance));
+        _calls = new PartCalls(Register, new OverdueCalls(Clock, NullLogger<OverdueCalls>.Instance), Driver);
     }
 
     /// <summary>The time a trial has before its caller is let go.</summary>
@@ -109,10 +110,10 @@ internal sealed class TrialRig : IDisposable
     public PartHealth Module => Register.Parts.Single(health => health.Part == DevicePart.CameraModule);
 
     /// <summary>
-    /// A camera that qualified and then failed a picture, so the register has its module down and a trial is owed once
-    /// it has rested. The device is still in Boot and the runner not started.
+    /// A camera that qualified, so the register has its module ok and no trial is owed. The device is still in Boot and
+    /// the runner not started.
     /// </summary>
-    public static async Task<TrialRig> BrokenAsync()
+    public static async Task<TrialRig> WorkingAsync()
     {
         var rig = new TrialRig();
 
@@ -121,7 +122,16 @@ internal sealed class TrialRig : IDisposable
         await rig.Driver.QualifyAsync(CancellationToken.None);
         await rig.Register.RefreshAsync(CancellationToken.None);
         Assert.That(rig.Module.Condition, Is.EqualTo(PartCondition.Ok), "the module proved itself first");
+        return rig;
+    }
 
+    /// <summary>
+    /// A camera that qualified and then failed a picture, so the register has its module down and a trial is owed once
+    /// it has rested. The device is still in Boot and the runner not started.
+    /// </summary>
+    public static async Task<TrialRig> BrokenAsync()
+    {
+        var rig = await WorkingAsync();
         rig.Hardware.Fail(CameraCause.HeldElsewhere);
         await Assert.ThatAsync(() => rig.Driver.CaptureAsync(CancellationToken.None),
             Throws.TypeOf<PartFailedException>());
@@ -236,6 +246,26 @@ internal sealed class TrialRig : IDisposable
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
         var answer = await mcp.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
         return string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));
+    }
+
+    /// <summary>
+    /// Makes this call of the driver's miss its deadline while its still is held, as a tool's or the controller's call
+    /// would, and hands back the call itself, which a still that won't be called off keeps running.
+    /// </summary>
+    public async Task<Task> MissTheDeadlineAsync(HeldCapture held, Func<CancellationToken, Task> call)
+    {
+        Task running = Task.CompletedTask;
+        var asked = _calls.RunAsync([DevicePart.CameraModule], token => running = call(token), Deadline,
+            CallerRelease.WhenTheCallEnds, CancellationToken.None);
+        await UntilAsync(() => held.Reached.IsCompleted, "The still");
+
+        // The call's two timers, counted here so neither is taken for the runner's.
+        Assert.That(await Clock.NextTimerMadeAsync(Patience), Is.True, "the call has a deadline");
+        Assert.That(await Clock.NextTimerMadeAsync(Patience), Is.True, "the call's deadline is watched");
+        Clock.Advance(Deadline);
+        await Assert.ThatAsync(() => asked.WaitAsync(Patience), Throws.TypeOf<DriverTimedOutException>());
+        Assert.That(Module, Is.EqualTo(Down(PartReason.DriverTimedOut)), "at the deadline");
+        return running;
     }
 
     /// <summary>Ends the runner, and lets go of the store and the state.</summary>

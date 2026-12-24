@@ -137,7 +137,9 @@ refused.
 
 ## If a still fails
 
-`camera_module` then reads `unavailable`, and the log has a line that starts `A still failed:`.
+`camera_module` then reads `unavailable`, and the log has a line that starts `A still failed:`. A picture that misses
+`Camera:CaptureDeadline` has a line that starts `The call to camera_module missed its deadline` instead. Its reason is
+`driver_timed_out`. Once the late still has ended, it is `no_response` from the next health check on.
 
 | The log says | The module's reason | Where to look |
 |---|---|---|
@@ -145,15 +147,15 @@ refused.
 | `ended with a failure` | `hardware_fault` | What the program said, at the end of the same line |
 | `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program was stopped, so the next trial may work |
 | `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera |
-| `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused until it's gone and a trial has come back. If reading the still failed first, that failure is at the end of the same line |
+| `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused at least until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
 | `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout` or `WarmTimeout`, and the deadline above it |
 
 If the first still at the start fails, the module stays down until you start the service again. After a good start, a
-failed still holds the camera down until it proves itself: about every 30 seconds it tries a picture by itself, and
-throws it away. The service tries only while it is in Fault. With a real camera it always is today, since the camera's
-head has no motor yet.
+failed still, or one past its deadline, holds the camera down until it proves itself. About every 30 seconds it tries a
+picture by itself, and throws it away. The service tries only while it is in Fault. With a real camera it always is
+today, since the camera's head has no motor yet.
 
 **Pull the motors' 24 V plug before you touch the camera or its cable.** The Eye tries the camera by itself, and the
 head may turn when it works again. Before the cable goes in or out, stop the service, shut the Pi down and take its

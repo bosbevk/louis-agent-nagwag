@@ -53,3 +53,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | "Add evals for the new screen" | Write an eval only where what the model reads is new, and ordinary tests for the rest | pay for evals of what an ordinary test can hold |
 | The harm is a sentence that says nobody is there | Have somebody read every play | rest on the count of passes |
 | A check says that a request carries no tracing header | Name what would make it be sent, a program that is tracing, and set that up in the check | pass it in a program that never traces |
+| A runner's loop makes three calls and needs a test for one that breaks | Break each of the three | break one and call the loop covered |

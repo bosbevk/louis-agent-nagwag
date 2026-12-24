@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 
 namespace Nagwag.Devices.Service.Tests.Camera.Trials;
@@ -15,4 +16,9 @@ internal sealed class TrialThatBreaksOnce : IProvesAgain
         Interlocked.Increment(ref _taken) == 1
             ? Task.FromException(new InvalidOperationException("nobody foresaw this"))
             : Task.CompletedTask;
+
+    /// <summary>Keeps nothing, since every look finds a trial due already.</summary>
+    public void KeepTimeout(IReadOnlyList<DevicePart> parts)
+    {
+    }
 }

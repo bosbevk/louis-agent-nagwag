@@ -41,6 +41,7 @@ Then hold the cases to the rules below, group by group.
    To prove that something is nowhere, such as an open picture in any file, log or reply, put a marker in the input and
    search for every form it can take: as it is, as base64, as hex. Show that the same search finds the marker once,
    where it should be. A step that loses the marker, such as a picture made smaller, needs a check of its own.
+   A runner's "one that breaks" test breaks each call its loop makes.
    A test that searches for something that must be absent first asserts that what it searches exists, and that the case
    ended the way its name says. A check that something is not sent first names what would make it be sent, and sets that
    up: a tracing header, for one, travels only while the program is tracing.
