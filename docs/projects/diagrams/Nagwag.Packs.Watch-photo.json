@@ -1,0 +1,72 @@
+{
+  "kind": "sequence",
+  "title": "Nagwag.Packs.Watch: one photo, taken and fetched",
+  "caption": "The Eye never sends a picture along with its answer. It gives a link, and the picture is fetched there, over the same connection. Both requests, the opening and the check together have 30 seconds. Each thing is asked for once, and when one of them fails the caller gets the reason as a code.",
+  "sequence": {
+    "participants": [
+      {
+        "id": "C",
+        "icon": "code",
+        "tone": "blue",
+        "label": "The caller"
+      },
+      {
+        "id": "P",
+        "icon": "box",
+        "tone": "green",
+        "label": "EyePhotographer"
+      },
+      {
+        "id": "E",
+        "icon": "server",
+        "tone": "red",
+        "label": "The Eye"
+      }
+    ],
+    "steps": [
+      {
+        "step": "message",
+        "from": "C",
+        "to": "P",
+        "text": "TakeAsync"
+      },
+      {
+        "step": "message",
+        "from": "P",
+        "to": "E",
+        "text": "camera_capture_frame, over MCP"
+      },
+      {
+        "step": "reply",
+        "from": "E",
+        "to": "P",
+        "text": "a link, the size, and a sentence about the picture"
+      },
+      {
+        "step": "message",
+        "from": "P",
+        "to": "E",
+        "text": "read what is at that link"
+      },
+      {
+        "step": "reply",
+        "from": "E",
+        "to": "P",
+        "text": "the picture"
+      },
+      {
+        "step": "note",
+        "over": [
+          "P"
+        ],
+        "text": "the same address and size, and a whole JPEG?"
+      },
+      {
+        "step": "reply",
+        "from": "P",
+        "to": "C",
+        "text": "the photo, and the Eye's sentence"
+      }
+    ]
+  }
+}

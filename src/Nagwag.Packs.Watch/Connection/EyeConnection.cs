@@ -23,7 +23,8 @@ public sealed class EyeConnection : IAsyncDisposable
     /// <summary>
     /// Opens a connection to the Eye at this address. No reply on it may hold more bytes than this, or take longer.
     /// </summary>
-    public static async Task<EyeConnection> OpenAsync(Uri address, int replyBytes, TimeSpan patience)
+    public static async Task<EyeConnection> OpenAsync(Uri address, int replyBytes, TimeSpan patience,
+        CancellationToken cancellationToken)
     {
         // An Eye that sends the caller on to another address is not followed there, and no proxy hears what is asked.
         var sockets = new SocketsHttpHandler
@@ -41,7 +42,9 @@ public sealed class EyeConnection : IAsyncDisposable
                 TransportMode = HttpTransportMode.StreamableHttp,
                 EnableStandaloneGetStream = false
             };
-            return new EyeConnection(http, await McpClient.CreateAsync(new HttpClientTransport(eye, http)));
+            var transport = new HttpClientTransport(eye, http);
+            var client = await McpClient.CreateAsync(transport, cancellationToken: cancellationToken);
+            return new EyeConnection(http, client);
         }
         catch
         {

@@ -69,7 +69,7 @@ public static class EyeHealthReader
         ArgumentNullException.ThrowIfNull(address);
 
         // The connection has the same limit in time, so a read nobody waits for any more still ends.
-        await using var eye = await EyeConnection.OpenAsync(address, ReplyBytes, Patience);
+        await using var eye = await EyeConnection.OpenAsync(address, ReplyBytes, Patience, CancellationToken.None);
         var health = await eye.Client.ReadResourceAsync(HealthReply.Address);
         return health.Contents.OfType<TextResourceContents>().Single().Text;
     }

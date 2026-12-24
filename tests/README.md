@@ -602,10 +602,17 @@ there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes 
 real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and runs only when a filter picks it.
 A pretend Eye takes port 5100 too.
 
-Its `WatchPack/` tests are the watch pack's Azure voice over a real loopback socket, with a made-up key and never a word
-to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody listening is not reached, and that
-a redirect is refused before the key goes any further. `OneAnswerServer` stands in for Azure there: it takes one request,
-answers it and hangs up. It listens on a port the computer picks, so a running copy of the service doesn't bother it.
+Its `WatchPack/` tests are the watch pack's, of two kinds. One is Azure's voice over a real loopback socket, with a
+made-up key and never a word to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody
+listening is not reached, and that a redirect is refused before the key goes any further. `OneAnswerServer` stands in for
+Azure there: it takes one request, answers it and hangs up. It listens on a port the computer picks, so a running copy of
+the service doesn't bother it.
+
+The other, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhotographerTests` holds that each photo is
+the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to. The true
+answers come from the pretend Eye, on port 5100. The others come from `StagedEye`, a small server that speaks the same
+protocol, on a port the computer picks. A test can put anything in the place of its answers, and it counts what it was
+asked.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
@@ -1085,7 +1092,9 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
-message. Its `HealthReadTests` hold when two reads may be of the same Eye.
+message. Its `HealthReadTests` hold when two reads may be of the same Eye. In `Photos/`, its `TakenPictureTests` hold that
+only the one picture that was taken, whole, is a photo, its `PhotoLimitsTests` how large and how slow one may be, and its
+`EyePhotographerTests` that with no address the Eye is lost.
 
 The rest of them are the voices', on a clock the test moves where time counts. The pack's `PretendVoiceTests` hold that
 the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a test says
