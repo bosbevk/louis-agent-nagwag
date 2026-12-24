@@ -53,7 +53,8 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
                 using var ending = CancellationTokenSource.CreateLinkedTokenSource(stopping, hostStopping);
                 var engine = context.Engines.GetOrCreate(BenchComposition.Toolsets);
                 // Another Eye can take the address after the check above, so the player asks again before each yes.
-                var player = new EvalPlayer(engine, eye, () => PretendCheck.RequireAsync(eye.Address));
+                var player = new EvalPlayer(engine, eye, photos.Viewer,
+                    () => PretendCheck.RequireAsync(eye.Address));
                 await run(player, context, ending.Token);
                 ended = true;
             });

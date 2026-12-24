@@ -8,6 +8,7 @@ using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Plays;
+using Nagwag.Bench.Testing.Photos;
 
 namespace Nagwag.Bench.Testing.Evals;
 
@@ -17,10 +18,11 @@ namespace Nagwag.Bench.Testing.Evals;
 /// </summary>
 /// <param name="engine">The agent he talks to.</param>
 /// <param name="eye">The Eye he watches.</param>
+/// <param name="viewer">What the agent's photos open in, on his screen.</param>
 /// <param name="beforeYes">
 /// Asked right before each yes, and it throws when that yes mustn't be given, such as when another Eye answers by then.
 /// </param>
-public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> beforeYes)
+public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, PretendViewer viewer, Func<Task> beforeYes)
 {
     /// <summary>How many calls he answers in one turn before he gives up on a model that keeps asking.</summary>
     private const int MostAnswers = 10;
@@ -64,8 +66,8 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
         if (turn.FacesFirst is { } aim) await eye.Camera.FaceAsync(aim);
 
         // Only what comes after these is this turn's own.
-        var (ordersBefore, picturesBefore, spokenBefore) =
-            (eye.Camera.Orders.Count, eye.Camera.Taken.Count, eye.Speaker.Said.Count);
+        var (ordersBefore, picturesBefore, photosBefore, spokenBefore) =
+            (eye.Camera.Orders.Count, eye.Camera.Taken.Count, viewer.Given.Count, eye.Speaker.Said.Count);
         var expected = new Queue<ExpectedCall>(turn.Calls);
         List<AnsweredCall> asked = [];
         List<MadeCall> called = [];
@@ -90,7 +92,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
 
         List<string> spoken = [.. eye.Speaker.Said.Skip(spokenBefore).Select(utterance => utterance.Text)];
         return new PlayedTurn(asked, [.. eye.Camera.Orders.Skip(ordersBefore)],
-            eye.Camera.Taken.Count - picturesBefore, called, spoken, said,
+            eye.Camera.Taken.Count - picturesBefore, viewer.Given.Count - photosBefore, called, spoken, said,
             TellBadEnd(waiting.Count > 0, asked.Count, end));
     }
 

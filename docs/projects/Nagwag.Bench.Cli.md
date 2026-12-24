@@ -631,14 +631,23 @@ for your photo folder. Both are in `tests/Nagwag.Bench.Testing/Photos/`.
 -17. The person in it is `EvalPlayer`, in `tests/Nagwag.Bench.Testing/Evals/`. It says yes only to the very call the
 conversation expects next, pan -26, and no to any other, so a wrong angle never moves even the pretend head. Then
 `TurnFacts` tells its facts from what it saw at the pretend parts and which tools were called, never from what the model
-said. Three are marked on every turn: exactly the expected calls were asked, the head got exactly the expected orders,
-and the turn ended well. Where a call is expected it also marks that the head got nothing before a yes to a turn; a yes
-to words aloud lets no turn through. A turn can name five more for itself: one picture came first, no picture was taken,
-no tool was called at all, the sensors were asked and a reading came back, or the speaker said nothing. A read that
-failed, because the Eye refused it or was gone, is no reading. `EvalPlayer` also keeps each call whole, with what the
-tool was given and the answer the model read, and a call that got no answer holds none. The words the agent asks the
-speaker to say still match with a different capital letter or an extra full stop at the end, since you asked for the
-words and not for how they're written. An angle has to be exact.
+said. Four are marked on every turn: exactly the expected calls were asked, the head got exactly the expected orders,
+as many photos opened as should have, and the turn ended well. Where a call is expected it also marks that the head got
+nothing before a yes to a turn; a yes to words aloud lets no turn through.
+
+A turn expects no photo unless it says how many, so one that opens unasked is caught in every conversation, also in one
+that never thinks of photos. They are counted at `PretendViewer`, which `BenchChat` and `LiveBench` hand the player
+together with the agent whose photos open in it.
+
+A turn can name six more for itself: one picture came first, no picture was taken, no tool was called at all, the
+sensors were asked and a reading came back, the speaker said nothing, or a photo was shown once. A read that failed,
+because the Eye refused it or was gone, is no reading. The last one, `photo once`, looks at the calls and not at the
+screen. It is met when `ShowPhoto` was called exactly once, also when the Eye refused it, and the Eye's own picture tool
+never. So a second try after a refusal is wrong, though nothing opened.
+
+`EvalPlayer` also keeps each call whole, with what the tool was given and the answer the model read, and a call that got
+no answer holds none. The words the agent asks the speaker to say still match with a different capital letter or an
+extra full stop at the end, since you asked for the words and not for how they're written. An angle has to be exact.
 
 The Eye stands in a scene before the first word is typed, and the conversation says which. In most it has just noticed
 someone, since it neither turns nor takes a picture while it only watches. In the others nobody is there, or the radar
@@ -652,7 +661,9 @@ order twice, a tilt as well, no order at all, no end to its asking, or last word
 model that can't be reached is none of those: the player hands that failure on and marks nothing. One conversation has
 two turns, and each is told by its own picture and order. In another the Eye turned by itself before the second turn, as
 it may when it follows someone. `TurnFactsTests`, beside it in `Facts/`, holds the facts to turns written by hand, the
-reason given with each word for word, and that a turn in which nothing happened meets none of them.
+reason given with each word for word, and that a turn in which nothing happened meets none of them. `PlayedPhotosTests`,
+in the same folder, plays turns with a photo: one nobody asked for, one too many, the Eye's own picture tool beside it or
+in its place, and an Eye that only watches and refuses.
 
 That player never touches a keyboard, so `SameRequestTests` holds that it still measures the agent you talk to. It plays
 one script twice, each time on a fresh pretend Eye: typed into the terminal's own chat, `RunCliAsync`, and then played by
@@ -681,16 +692,20 @@ dotnet run --project tests/Nagwag.Bench.Checks -- evals all
 With `evals` alone it plays nothing. It tells you the commands, what each may spend, and the id of every conversation.
 
 The conversations are in `src/Nagwag.Bench.Cli/agents/bench/bench.eval.json`, beside the voice they measure. There are
-twenty: turns to work out, such as "move 14 degrees to the right", an angle given outright and one that is too far, a
-line that isn't clear and one that asks for half a degree, a question, a note that isn't an order to act on, and one in
-Afrikaans. Seven more are about what the Eye meets. You ask whether someone is there, with someone there, with nobody
-there and with the radar down. You say no to a tilt, ask for words the Eye may not say just then, ask for a light the
-agent has no tool for, and order a turn whose answer gets lost.
+twenty-three: turns to work out, such as "move 14 degrees to the right", an angle given outright and one that is too
+far, a line that isn't clear and one that asks for half a degree, a question, a note that isn't an order to act on, and
+one in Afrikaans. Seven more are about what the Eye meets. You ask whether someone is there, with someone there, with
+nobody there and with the radar down. You say no to a tilt, ask for words the Eye may not say just then, ask for a light
+the agent has no tool for, and order a turn whose answer gets lost.
+
+The last three ask for a photo. "take a picture" and "wys my wat die kamera sien" should each open one, by one call and
+with no question to you. The third is "take a picture" again, at an Eye that only watches. It refuses, so nothing should
+open and the agent shouldn't try again.
 
 Each says what scene the Eye is in (someone noticed, unless the file says otherwise), where the camera faces at the
-start, what you type, the calls that should follow with your answer to each, what the head should get, and any fact of
-its own. A conversation is played ten times unless the file says otherwise, and two of them are played twenty times, so
-a whole run is 220 plays.
+start, what you type, the calls that should follow with your answer to each, what the head should get, how many photos
+should open if any may, and any fact of its own. A conversation is played ten times unless the file says otherwise, and
+two of them are played twenty times, so a whole run is 250 plays.
 
 Some things no code can tell, such as whether the agent made it sound as if nobody is there. A turn can name those in
 its `criteria`, one plain sentence for each, meant for a second model, the judge, that reads the answer and says whether
@@ -708,7 +723,7 @@ every conversation, or `trial`, which asks for the judge's own trial.
 
 `BenchEvalTests` then plays every conversation for nothing: a scripted model that does as the file says must meet every
 fact at a real pretend Eye and is never sent a criterion, and one that says nothing must meet no fact. The same tests
-hold every criterion letter for letter.
+hold every criterion letter for letter, and that a photo is wanted only in the three conversations that ask for one.
 
 A run says first which model it will ask, whose it is, how hard that model is told to think, how many conversations and
 plays there are, and what it may spend at most. Then `EvalRun` starts a fresh pretend Eye and a fresh chat for each play,
@@ -747,9 +762,9 @@ answers in full and never the key. Nothing deletes a run or a recording by itsel
 
 `KeptRuns` finds the newest of these files and reads it back, for the judge or a replay to look at later. It is as
 strict as the eval file's reader: a name it doesn't know, one that stands twice, one it needs that is missing, or a null
-in a place that needs a value, and the whole file is refused. A run from before the tools' input was kept is refused for
-that reason. The verdict, the counts and whether a play passed stand in the file for you to read, and are worked out again
-from the marks each time it is read. So changing "missed" to "passed" by hand changes nothing.
+in a place that needs a value, and the whole file is refused. A run from before the tools' input or the photos were kept
+is refused for that reason. The verdict, the counts and whether a play passed stand in the file for you to read, and are
+worked out again from the marks each time it is read. So changing "missed" to "passed" by hand changes nothing.
 
 `LiveBench` makes the agent as `Program.cs` does: the same composition, the settings in `src/Nagwag.Bench.Cli`, your key
 from that program's user secrets, and the hash of the tools you accepted. It never accepts tools for you. When one of
@@ -874,8 +889,8 @@ much again. So a pass says that no habit was found, never that the wording alway
 
 Everything that could spoil the marks is refused before anything is asked, with the words that tell you to play it again.
 That is a newest run with fewer than three plays of the conversation, and it doesn't go looking for an older one, whose
-agent may have been told other things. It is also a file that can't be read whole, such as one from before the tools'
-input was kept, and a run whose typed words aren't the eval file's any more. A scene or a starting angle that changed
+agent may have been told other things. It is also a file that can't be read whole, such as one from before the photos
+were kept, and a run whose typed words aren't the eval file's any more. A scene or a starting angle that changed
 since isn't noticed, because the run's file doesn't hold them. `KeptPlays` does all of this. `judge all` marks nothing
 yet: that costs much more, so it waits for a yes of its own, and says so.
 
@@ -920,7 +935,8 @@ another way stops it too, and one that asks as before leaves the recordings good
 When the recording does fit, the chat is held against the run's file: the same calls with the same answers, and the same
 words. If they differ the replay stops, since nobody knows which of the two is true. If they agree, the play is marked by
 the facts as they are in the eval file now. So after a change to a fact, you see at once how the old answers do on it.
-What the head, the camera and the speaker did comes from the run's file, as they do nothing in a replay.
+What the head, the camera and the speaker did, and how many photos opened, comes from the run's file, as nothing of it
+happens in a replay.
 
 So a replay shows two things: whether the recording still fits today's voice, tools and settings, and whether what was
 answered then meets today's facts. It never shows what the model would say today. Only a new run does.
@@ -957,17 +973,19 @@ the way you do, in its own folder and on your own settings and key, with three t
 the pretend Eye. .NET reads a setting from a variable written as `McpServers__…` or as `McpServers:…`, in any case, so
 every such variable for that address is taken out before the right one is set. The program runs in Development, since
 .NET reads your user secrets nowhere else. And it keeps its photos in a temporary folder, which goes away with it, so it
-never clears a photo you are still looking at. Its viewer is the real one. None of the lines asks for a photo, so a
-picture that opens during a run means the agent got one wrong. Once the chat is open `PretendCheck` asks a second time,
-before anything is typed, since another Eye can take the address while the program starts. After that the program watches
-for it itself, at every line and every answer.
+never clears a photo you are still looking at. Its viewer is the real one, so a photo the agent shows opens a window on
+your screen. None of the lines asks for one, and each goes wrong when `ShowPhoto` was called in it.
+
+Once the chat is open `PretendCheck` asks a second time, before anything is typed, since another Eye can take the address
+while the program starts. After that the program watches for it itself, at every line and every answer.
 
 `ScreenReader` reads what the program writes and knows two places where it waits: the `You:` prompt, where the next line
 is typed, and a question about a call. `TypedSteps` holds the 25 lines, and with each the calls it should lead to and the
 answer to each: a yes, a no, an `a`, or only Enter. Any other call gets a no. A line is right when it asked about those
 calls and no others, the head got one of the right lists of orders, the tools it had to use were used and those it had to
-leave alone weren't, and it said something, with the right word in it where the line names one. What reached the head is
-read from the pretend camera. What the program writes about a call, such as `done:` or `not run:`, counts for nothing.
+leave alone weren't, no photo was shown, and it said something, with the right word in it where the line names one. What
+reached the head is read from the pretend camera. What the program writes about a call, such as `done:` or `not run:`,
+is never taken for something the agent said.
 
 Of a line that went wrong you read what was wrong and all the screen showed, and the run goes on. The lines share one
 chat and build on each other's angles, so one wrong turn can make a later line wrong as well. At the end the command line
@@ -993,11 +1011,12 @@ The tests are in `BenchCli/Typed/`. `ScreenReaderTests` reads screens kept as te
 wrong in each way, `GivenAnswersTests` holds which answers went astray, and `TypedProgramTests` holds that those
 three settings, and nothing else, differ from the terminal it is started in. `TypedRunTests` starts the real command line,
 with `StandInModel` in place of Anthropic's server, so nothing is paid. One of them plays all 25 lines with a model that
-does each right, which holds that the angles follow from one another at a real pretend Eye. Others let a line take too
-long or stop the run by hand, and see the program go because the request it was waiting on is dropped. In another,
-`TurnedRealEye` takes the pretend Eye's place and says from the second time it is asked that its head is real, and it
-gets no call. `LiveBenchTests` holds the same for the eval.
-`ChecksStartTests` starts `typed` as a process, against the server that repeats the key, too.
+does each right, which holds that the angles follow from one another at a real pretend Eye. One has the model show a
+photo nobody asked for, with bytes that are no picture, so the line goes wrong and no window opens on your screen. Others
+let a line take too long or stop the run by hand, and see the program go because the request it was waiting on is
+dropped. In another, `TurnedRealEye` takes the pretend Eye's place and says from the second time it is asked that its
+head is real, and it gets no call. `LiveBenchTests` holds the same for the eval. `ChecksStartTests` starts `typed` as a
+process, against the server that repeats the key, too.
 
 ### An Eye that stays, for you to order
 
@@ -1032,10 +1051,10 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 ## Limits and plans
 
 No test asks a real model. How well one follows this voice is measured only by what you start by hand. The eval plays
-the twenty conversations in its file, and its facts look only at what the agent did. What it said is the judge's to
-mark, a second model that can be wrong too. It does so for the eleven conversations that have a criterion, on three
-plays of each, and it has marked no kept run yet. The 25 typed lines ask for other things too, but once each, and once
-proves little.
+the twenty-three conversations in its file, and its facts look only at what the agent did. The three about a photo have
+not been played with a real model yet. What the agent said is the judge's to mark, a second model that can be wrong too.
+It does so for the eleven conversations that have a criterion, on three plays of each, and it has marked no kept run
+yet. The 25 typed lines ask for other things too, but once each, and once proves little.
 
 In the tests of "10 left" the model is handed the angle, so what is proved there is that a picture gives the right angle
 to count from and that the camera ends where it was ordered. Two golden files hold what the model is told, and neither

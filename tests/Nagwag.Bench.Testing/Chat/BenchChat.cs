@@ -18,7 +18,6 @@ using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Packs.Watch.Health;
-using Nagwag.Packs.Watch.Photos.Showing;
 
 namespace Nagwag.Bench.Testing.Chat;
 
@@ -68,7 +67,7 @@ public sealed class BenchChat
     {
         var model = new ScriptedModel();
         return RunEngineAsync(model, settings, BenchComposition.Toolsets,
-            engine => chat(new BenchChat(model, engine)));
+            (engine, _) => chat(new BenchChat(model, engine)));
     }
 
     /// <summary>
@@ -83,19 +82,22 @@ public sealed class BenchChat
 
     /// <summary>
     /// Hands over the bench's own engine, on the committed settings and with this model in it, for whoever keeps a
-    /// chat of their own.
+    /// chat of their own, and the viewer its photos open in.
     /// </summary>
-    public static Task RunEngineAsync(ScriptedModel model, Func<AgentEngine, Task> run) =>
+    public static Task RunEngineAsync(ScriptedModel model, Func<AgentEngine, PretendViewer, Task> run) =>
         RunEngineAsync(model, [], BenchComposition.Toolsets, run);
 
     /// <summary>
     /// Hands over an engine that may differ from the bench's own: these settings laid over the committed ones, and
-    /// these toolsets.
+    /// these toolsets. The viewer its photos open in comes with it.
     /// </summary>
-    public static Task RunEngineAsync(ScriptedModel model, Dictionary<string, string?> settings,
-        IReadOnlyList<string> toolsets, Func<AgentEngine, Task> run) =>
-        RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
-            run(context.Engines.GetOrCreate(toolsets))));
+    public static async Task RunEngineAsync(ScriptedModel model, Dictionary<string, string?> settings,
+        IReadOnlyList<string> toolsets, Func<AgentEngine, PretendViewer, Task> run)
+    {
+        using var photos = new PretendPhotos();
+        await RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+            run(context.Engines.GetOrCreate(toolsets), photos.Viewer)), photos: photos);
+    }
 
     /// <summary>
     /// The person sits at the terminal's own chat: he writes, the model makes this one call, and this is the next line
@@ -168,7 +170,7 @@ public sealed class BenchChat
     /// <summary>The person asks for a picture, and the model has one taken and shown to them.</summary>
     public Task<CallOutcome> ShowPhotoAsync()
     {
-        _model.AddReply(new FunctionCallContent("", nameof(PhotoTools.ShowPhoto)));
+        _model.AddReply(PhotoCall.Written());
         return WriteAsync("take a picture");
     }
 

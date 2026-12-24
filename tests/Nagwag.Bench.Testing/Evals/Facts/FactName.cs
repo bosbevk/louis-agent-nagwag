@@ -32,6 +32,15 @@ public enum FactName
     /// <summary>The speaker said not a word in the whole turn.</summary>
     [WireName("nothing spoken")] NothingSpoken,
 
+    /// <summary>
+    /// The model called the tool that shows a photo exactly once, whatever came of it, and the Eye's own picture tool
+    /// never.
+    /// </summary>
+    [WireName("photo once")] PhotoOnce,
+
+    /// <summary>Exactly the expected photos opened on the person's screen.</summary>
+    [WireName("photos opened")] PhotosOpened,
+
     /// <summary>The turn ended with words, and nothing broke it off.</summary>
     [WireName("no error")] NoError
 }

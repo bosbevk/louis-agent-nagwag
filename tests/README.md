@@ -560,22 +560,25 @@ never gets it.
 
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
-what the facts say of turns written by hand. `SameRequestTests` holds that the eval's player sends the model the same
-requests as the terminal's own chat, on the host a real eval runs on too, and that a planted difference is seen.
+what the facts say of turns written by hand. `PlayedPhotosTests`, beside it, plays turns that open a photo, and holds
+that one nobody asked for is marked wrong, and so is every way but one to show the one that was. `SameRequestTests` holds
+that the eval's player sends the model the same requests as the terminal's own chat, on the host a real eval runs on too,
+and that a planted difference is seen.
 `EvalRunTests` plays whole runs of ten on a scripted model: what is counted, kept and said, and when a run stops, by
 itself or by a person's hand. `EvalSetTests`, in `Evals/Sets/`, does the same for a run of several conversations, which
 share one file, one spending limit and one verdict, each on an Eye in its own scene. In `Evals/Files/`,
 `EvalFileReaderTests` holds that a slip in an eval file is refused with its place, and `BenchEvalTests` plays each
 conversation of the bench's own file for nothing, once with a model that does it right and once with one that says
-nothing. It also holds which conversations the judge is asked about, and in which words, letter for letter.
+nothing. It also holds in which conversations a photo may open, and which the judge is asked about, and in which words,
+letter for letter.
 `EvalPlayTests`, in `Evals/Records/Plays/`, holds that a play with a turn missing is refused. In `Evals/Replay/`,
 `RecordingsTests` records a chat and plays it back with no model asked and nothing moved. `ReplayRunTests` holds that a
 run comes to the same again when nothing changed, and that what changed since either stops the replay or is marked.
 `AskedReplayTests` holds which kept run is played back. `LiveBenchTests` holds that the real eval's host takes its
-settings and key from the command line's own, orders only a pretend Eye, and waits less for an answer only where the
-conversation is about a lost one. `ChecksStartTests` starts the program as a process with something missing, against a
-server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in for a person's user
-secrets, here and in the other folders whose tests read them, so nobody's own are read.
+settings and key from the command line's own, orders only a pretend Eye, counts a photo that opens, and waits less for an
+answer only where the conversation is about a lost one. `ChecksStartTests` starts the program as a process with something
+missing, against a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in
+for a person's user secrets, here and in the other folders whose tests read them, so nobody's own are read.
 
 `Kept/` is about the files a run is kept in. `KeptRunsTests` writes a whole run, reads it and writes it again as the same
 text. It holds that what the run came to is worked out again, so an edited verdict changes nothing. A call that got no
@@ -598,14 +601,14 @@ nothing there either. `PlayedRuns` makes kept runs without playing one, for the 
 
 In `Pretend/`, `PretendCheckTests` holds which Eyes count as all pretend. In `Typed/`, `TypedRunTests` has lines typed
 into the real command line, started as a process of its own, with `StandInModel` in place of the model's server, and
-holds that the program is ended with the run, or named when it can't be. `TypedProgramTests` holds how it is started,
-`TypedStepTests` how a line is marked, `GivenAnswersTests` how an answer that went astray is found, and
-`ScreenReaderTests` how its screen is read. In `Eye/`, `PretendEyeTests` holds that the pretend Eye reads its own
-settings file, wherever it is started, `EyeSceneTests` that the agent reads the scene the Eye was started in, someone
-there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes its place and then says its head is
-real. `AlertRunTests` holds that the Eye of `Nagwag.Bench.AlertEye` takes a picture, a turn and a sentence, that its alert
-is still on an hour later with nobody there, and that the program says so and stops if the alert ends.
-`AlertEyeStartTests` starts and stops that program as a process. A pretend Eye takes port 5100 too.
+holds that a photo nobody asked for makes its line wrong, and that the program is ended with the run, or named when it
+can't be. `TypedProgramTests` holds how it is started, `TypedStepTests` how a line is marked, `GivenAnswersTests` how an
+answer that went astray is found, and `ScreenReaderTests` how its screen is read. In `Eye/`, `PretendEyeTests` holds that
+the pretend Eye reads its own settings file, wherever it is started, `EyeSceneTests` that the agent reads the scene the
+Eye was started in, someone there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes its place and
+then says its head is real. `AlertRunTests` holds that the Eye of `Nagwag.Bench.AlertEye` takes a picture, a turn and a
+sentence, that its alert is still on an hour later with nobody there, and that the program says so and stops if the
+alert ends. `AlertEyeStartTests` starts and stops that program as a process. A pretend Eye takes port 5100 too.
 
 Its `WatchPack/` tests are the watch pack's, of three kinds. One is Azure's voice over a real loopback socket, with a
 made-up key and never a word to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody

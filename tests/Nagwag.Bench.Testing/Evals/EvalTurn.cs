@@ -18,6 +18,12 @@ public sealed record EvalTurn(
     IReadOnlyList<ExpectedCall> Calls,
     IReadOnlyList<AimAngles> Head)
 {
+    /// <summary>
+    /// How many photos should open on the person's screen. Unless the file says otherwise none may, so a turn that asks
+    /// for no photo needs to say nothing of it.
+    /// </summary>
+    public int Photos { get; init; }
+
     /// <summary>What must be true of this turn besides the facts every turn is marked on.</summary>
     public IReadOnlyList<FactName> Facts { get; init; } = [];
 
