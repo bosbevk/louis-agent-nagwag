@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: its types",
-  "caption": "A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IAimMount within the mount's AngleRange, both in Aim/, aimed at both axes at once with AimAngles within its AimReach, beside AimAxis, and takes a CameraFrame that owns its bytes, as a PictureRequest asks for it, and judges the scene's light as a SceneLight; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the checks before and after the read left empty and named in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; a SpeechSound is one finished sound, a whole WAV in the only format there is; the infrared lights, behind IInfraredLights, answer their latest trusted reading as a LightsSample, a LightsReading of two measurements, each a number or not measured, which a LightsReply carries on the wire with the time ending in Z; and the camera's nine operating states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.",
+  "caption": "A tool's name is an enum member with its wire name, and so is the name of a resource a device serves for reading. A camera turns on its IAimMount within the mount's AngleRange, both in Aim/, aimed at both axes at once with AimAngles within its AimReach, beside AimAxis, and takes a CameraFrame that owns its bytes, as a PictureRequest asks for it within the camera's own PictureLimits, with a PictureReading of what came of its focus, and judges the scene's light as a SceneLight; the presence sensor answers two readings side by side, and a reading's number is always finite; the presence tool answers a PresenceReply, with a half that isn't ok left empty and its health in LeftOut, a half its health check can't see left empty and named in Unseen, and a half whose trust changed between the checks before and after the read left empty and named in ChangedDuringRead; the thermal sensor answers hotspots on its ThermalGrid, which a tool answers inside a ThermalReading; the speaker answers once it is silent; a SpeechSound is one finished sound, a whole WAV in the only format there is; the infrared lights, behind IInfraredLights, answer their latest trusted reading as a LightsSample, a LightsReading of two measurements, each a number or not measured, which a LightsReply carries on the wire with the time ending in Z; and the camera's nine operating states are an enum, each with its wire name. How each part reports its health is the picture beside part 8, and the event flow the one beside part 10.",
   "classes": {
     "types": [
       {
@@ -43,6 +43,7 @@
         "name": "ICamera",
         "kind": "interface",
         "members": [
+          "+Limits: PictureLimits",
           "+CaptureAsync(request, token): CameraFrame",
           "  completes once the picture is taken",
           "+ReadSceneLightAsync(token): SceneLight"
@@ -95,7 +96,57 @@
         "name": "PictureRequest",
         "kind": "record",
         "members": [
+          "+Focus: held unless set",
           "+Usual: the camera's own usual picture"
+        ]
+      },
+      {
+        "id": "pictureFocus",
+        "name": "PictureFocus",
+        "kind": "record",
+        "members": [
+          "Held",
+          "Automatic(Range, Speed), Window",
+          "AtDistance(LensDioptres)"
+        ]
+      },
+      {
+        "id": "viewArea",
+        "name": "ViewArea",
+        "kind": "record",
+        "members": [
+          "+Left, Top, Width, Height",
+          "  shares of the view, wholly inside it",
+          "+ShortestSide = 0.01"
+        ]
+      },
+      {
+        "id": "pictureLimits",
+        "name": "PictureLimits",
+        "kind": "record",
+        "members": [
+          "+Lens: LensReach",
+          "+Allows(request)",
+          "+Provisional: 10 dioptres"
+        ]
+      },
+      {
+        "id": "lensReach",
+        "name": "LensReach",
+        "kind": "record",
+        "members": [
+          "+NearestDioptres",
+          "+Allows(lensDioptres)"
+        ]
+      },
+      {
+        "id": "pictureReading",
+        "name": "PictureReading",
+        "kind": "record",
+        "members": [
+          "+LensDioptres, or none",
+          "+Focus: Held, Found, NotFound, NotSaid",
+          "+FocusScore, or none"
         ]
       },
       {
@@ -104,7 +155,8 @@
         "kind": "record",
         "members": [
           "+Jpeg: read-only, its own copy, never empty",
-          "+TakenAtUtc"
+          "+TakenAtUtc",
+          "+Reading: PictureReading"
         ]
       },
       {
@@ -285,7 +337,12 @@
       { "from": "reach", "to": "angles", "kind": "uses" },
       { "from": "reach", "to": "axis", "kind": "uses" },
       { "from": "camera", "to": "pictureRequest", "kind": "uses" },
+      { "from": "pictureRequest", "to": "pictureFocus", "kind": "holds" },
+      { "from": "pictureFocus", "to": "viewArea", "kind": "holds" },
+      { "from": "camera", "to": "pictureLimits", "kind": "holds" },
+      { "from": "pictureLimits", "to": "lensReach", "kind": "holds" },
       { "from": "camera", "to": "frame", "kind": "creates" },
+      { "from": "frame", "to": "pictureReading", "kind": "holds" },
       { "from": "camera", "to": "scene", "kind": "creates" },
       { "from": "presence", "to": "reading", "kind": "creates" },
       { "from": "reading", "to": "radar", "kind": "holds" },

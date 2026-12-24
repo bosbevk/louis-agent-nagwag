@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -27,6 +28,9 @@ internal sealed class CameraWithReach(AimReach reach) : ICamera
 
     /// <inheritdoc />
     public AimReach Reach => reach;
+
+    /// <inheritdoc />
+    public PictureLimits Limits => _camera.Limits;
 
     /// <summary>Aims at once within the reach given, and refuses past it as a driver does.</summary>
     public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)

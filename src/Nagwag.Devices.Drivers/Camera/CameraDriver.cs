@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
@@ -48,6 +49,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>Home alone, on both axes.</summary>
     public AimReach Reach => HomeAlone;
+
+    /// <inheritdoc />
+    public PictureLimits Limits => PictureLimits.Provisional;
 
     /// <summary>
     /// Takes one usual still and lets it go, proving the module; a still that fails leaves the module down for its
@@ -101,13 +105,18 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     {
         cancellationToken.ThrowIfCancellationRequested();
         _state.ThrowUnlessOk(_hardware.HoldsAChild);
+
+        // Past its limits the driver refuses on its own: the still utility sends the lens anywhere without a word.
+        if (!Limits.Allows(request))
+            throw new ArgumentOutOfRangeException(nameof(request), request, null);
+
         var before = _clock.GetUtcNow();
         var still = await TakeStillAsync(request, cancellationToken);
 
         // A caller who gave up while the still was taken gets no picture, and nothing is noted of its time.
         cancellationToken.ThrowIfCancellationRequested();
         var after = _clock.GetUtcNow();
-        return new CameraFrame(still.Jpeg, StampOf(still.SensorTimeUtc, before, after));
+        return new CameraFrame(still.Jpeg, StampOf(still.SensorTimeUtc, before, after), still.Reading);
     }
 
     /// <summary>

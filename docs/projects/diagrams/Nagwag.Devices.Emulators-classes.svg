@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 1561 4981" width="1561" height="4981" role="img" aria-label="Nagwag.Devices.Emulators: its types" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 1579 5532" width="1579" height="5532" role="img" aria-label="Nagwag.Devices.Emulators: its types" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Emulators: its types</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,479 +198,495 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="1561" height="4981" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="1579" height="5532" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a780.5 190 0 1 0 1561 0a780.5 190 0 1 0 -1561 0Z" />
+    <path class="mrq-light" d="M-24 74a789.5 190 0 1 0 1579 0a789.5 190 0 1 0 -1579 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Emulators: its types</text>
-    <text class="pic-group" x="1497" y="14" text-anchor="end">Class diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="1513" height="1" rx="0" />
+    <text class="pic-group" x="1515" y="14" text-anchor="end">Class diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="1531" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line implements" d="M413 309L503 309Q527 309 527 285L527 121Q527 97 551 97L623 97" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 521L485 521Q509 521 509 497L509 342Q509 318 533 318L623 318" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 733L623 733" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 1157L503 1157Q527 1157 527 1133L527 969Q527 945 551 945L623 945" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 4549L623 4549" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 1793L623 1793" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 2217L485 2217Q509 2217 509 2193L509 2029Q509 2005 533 2005L623 2005" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M1015 2217L1135 2217" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M1015 2429L1135 2429" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 2429L485 2429Q509 2429 509 2453L509 2617Q509 2641 533 2641L623 2641" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 2853L623 2853" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 3489L485 3489Q509 3489 509 3465L509 3301Q509 3277 533 3277L623 3277" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 3489L623 3489" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 3913L485 3913Q509 3913 509 3937L509 4101Q509 4125 533 4125L623 4125" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M1015 3701L1135 3701" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M1015 3701L1087 3701Q1111 3701 1111 3677L1111 3501Q1111 3489 1123 3489L1135 3489" marker-end="url(#triangle-violet)" />
-      <path class="cls-line implements" d="M413 4337L623 4337" marker-end="url(#triangle-violet)" />
-      <path class="cls-line holds" d="M413 1157L623 1157" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 1157L623 1157" />
-      <path class="cls-line holds" d="M413 1157L503 1157Q527 1157 527 1181L527 1345Q527 1369 551 1369L623 1369" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 1157L503 1157Q527 1157 527 1181L527 1345Q527 1369 551 1369L623 1369" />
-      <path class="cls-line holds" d="M413 1157L503 1157Q527 1157 527 1181L527 1557Q527 1581 551 1581L623 1581" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 1157L503 1157Q527 1157 527 1181L527 1557Q527 1581 551 1581L623 1581" />
-      <path class="cls-line holds" d="M413 309L503 309Q527 309 527 333L527 479Q527 503 551 503L623 503" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 309L503 309Q527 309 527 333L527 479Q527 503 551 503L623 503" />
-      <path class="cls-line holds" d="M413 521L623 521" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 521L623 521" />
-      <path class="cls-line holds" d="M413 733L485 733Q509 733 509 709L509 563Q509 539 533 539L623 539" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 733L485 733Q509 733 509 709L509 563Q509 539 533 539L623 539" />
-      <path class="cls-line holds" d="M413 1157L503 1157Q527 1157 527 1133L527 581Q527 557 551 557L623 557" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 1157L503 1157Q527 1157 527 1133L527 581Q527 557 551 557L623 557" />
-      <path class="cls-line holds" d="M413 2217L623 2217" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 2217L623 2217" />
-      <path class="cls-line holds" d="M413 2429L623 2429" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 2429L623 2429" />
-      <path class="cls-line holds" d="M413 2853L485 2853Q509 2853 509 2877L509 3041Q509 3065 533 3065L623 3065" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 2853L485 2853Q509 2853 509 2877L509 3041Q509 3065 533 3065L623 3065" />
-      <path class="cls-line holds" d="M413 3489L485 3489Q509 3489 509 3513L509 3871Q509 3895 533 3895L623 3895" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 3489L485 3489Q509 3489 509 3513L509 3871Q509 3895 533 3895L623 3895" />
-      <path class="cls-line holds" d="M413 3913L623 3913" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 3913L623 3913" />
-      <path class="cls-line holds" d="M413 3489L485 3489Q509 3489 509 3513L509 3677Q509 3701 533 3701L623 3701" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M413 3489L485 3489Q509 3489 509 3513L509 3677Q509 3701 533 3701L623 3701" />
-      <rect class="pic-pill cls-chip implements" x="536" y="88" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="100" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="422" y="512" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="461" y="524" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="422" y="724" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="461" y="736" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="536" y="936" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="948" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip holds" x="553.5" y="1148" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="1160" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip holds" x="553.5" y="494" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="506" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip implements" x="422" y="4540" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="461" y="4552" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="422" y="1784" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="461" y="1796" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="536" y="1996" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="2008" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="1024" y="2208" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1063" y="2220" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip holds" x="553.5" y="2208" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="2220" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip implements" x="1024" y="2420" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1063" y="2432" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="536" y="2632" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="2644" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip holds" x="553.5" y="2420" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="2432" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip implements" x="536" y="2844" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="2856" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip holds" x="553.5" y="3056" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="3068" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip implements" x="536" y="3268" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="3280" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip holds" x="553.5" y="3886" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="575" y="3898" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip implements" x="422" y="3904" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="461" y="3916" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="1024" y="3692" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1063" y="3704" text-anchor="middle">implements</text>
-      <rect class="pic-pill cls-chip implements" x="422" y="4328" width="78" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="461" y="4340" text-anchor="middle">implements</text>
-      <rect class="cls-cover" x="0" y="212" width="413" height="194" rx="14" />
-      <rect class="mrq-glass" x="0" y="212" width="413" height="194" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="230" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="248.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="240" text-anchor="start">PretendCamera</text>
-      <text class="pic-note" x="52" y="256" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 276H399" />
-      <text class="cls-member" x="14" y="294" text-anchor="start">PicturesFolder, its own by default</text>
-      <text class="cls-member" x="14" y="308" text-anchor="start">Clock</text>
-      <text class="cls-member" x="14" y="322" text-anchor="start">Reach = -35 to 35 on each axis</text>
-      <text class="cls-member" x="14" y="336" text-anchor="start">Show(fileName)</text>
-      <text class="cls-member" x="14" y="350" text-anchor="start">AimAtAsync(aim, token)</text>
-      <text class="cls-member" x="14" y="364" text-anchor="start">CaptureAsync(request, token)</text>
-      <text class="cls-member" x="14" y="378" text-anchor="start">Scene, SceneReads</text>
-      <text class="cls-member" x="14" y="392" text-anchor="start">ReadSceneLightAsync(token)</text>
-      <rect class="cls-cover" x="0" y="459" width="413" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="459" width="413" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="477" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="495.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="487" text-anchor="start">PretendPresenceSensor</text>
-      <text class="pic-note" x="52" y="503" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 523H399" />
-      <text class="cls-member" x="14" y="541" text-anchor="start">RadarReachMetres: 5</text>
-      <text class="cls-member" x="14" y="555" text-anchor="start">Sense(reading)</text>
-      <text class="cls-member" x="14" y="569" text-anchor="start">ReadAsync(token)</text>
-      <rect class="cls-cover" x="0" y="678" width="413" height="110" rx="14" />
-      <rect class="mrq-glass" x="0" y="678" width="413" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="696" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="714.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="706" text-anchor="start">PretendThermalSensor</text>
-      <text class="pic-note" x="52" y="722" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 742H399" />
-      <text class="cls-member" x="14" y="760" text-anchor="start">Sense(hotspots), kept as a copy</text>
-      <text class="cls-member" x="14" y="774" text-anchor="start">FindHotspotsAsync(token)</text>
-      <rect class="cls-cover" x="0" y="1088" width="413" height="138" rx="14" />
-      <rect class="mrq-glass" x="0" y="1088" width="413" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="1106" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="1124.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="1116" text-anchor="start">PretendSpeaker</text>
-      <text class="pic-note" x="52" y="1132" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 1152H399" />
-      <text class="cls-member" x="14" y="1170" text-anchor="start">Said, Played, each a copy</text>
-      <text class="cls-member" x="14" y="1184" text-anchor="start">SpeakAsync(text, volumePercent, token)</text>
-      <text class="cls-member" x="14" y="1198" text-anchor="start">PlayAsync(sound, volumePercent, token)</text>
-      <text class="cls-member" x="14" y="1212" text-anchor="start">IsPlaying, Hold(), Clock</text>
-      <rect class="cls-cover" x="0" y="1731" width="413" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="1731" width="413" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="1749" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="1767.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="1759" text-anchor="start">PretendLightsHardware</text>
-      <text class="pic-note" x="52" y="1775" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 1795H399" />
-      <text class="cls-member" x="14" y="1813" text-anchor="start">Warm(celsius), Draw(amps), Leak(amps), StickOn()</text>
-      <text class="cls-member" x="14" y="1827" text-anchor="start">Hold(call), Fail(call)</text>
-      <text class="cls-member" x="14" y="1841" text-anchor="start">IsLit, IsInhibited</text>
-      <rect class="cls-cover" x="0" y="2162" width="413" height="110" rx="14" />
-      <rect class="mrq-glass" x="0" y="2162" width="413" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="2180" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="2198.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="2190" text-anchor="start">PretendRadarPort</text>
-      <text class="pic-note" x="52" y="2206" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 2226H399" />
-      <text class="cls-member" x="14" y="2244" text-anchor="start">OpenedAsync(number), FailNextOpen(), Tries</text>
-      <text class="cls-member" x="14" y="2258" text-anchor="start">OpenAsync(token): a fresh link</text>
-      <rect class="cls-cover" x="0" y="2367" width="413" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="2367" width="413" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="2385" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="2403.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="2395" text-anchor="start">PretendSensorLines</text>
-      <text class="pic-note" x="52" y="2411" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 2431H399" />
-      <text class="cls-member" x="14" y="2449" text-anchor="start">Line(pin): the pretend line a test sets</text>
-      <text class="cls-member" x="14" y="2463" text-anchor="start">TakeLine(pin): a pin once, never negative</text>
-      <text class="cls-member" x="14" y="2477" text-anchor="start">Taken, Disposals, ReadsAfterDisposal</text>
-      <rect class="cls-cover" x="0" y="2784" width="413" height="138" rx="14" />
-      <rect class="mrq-glass" x="0" y="2784" width="413" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="2802" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="2820.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="2812" text-anchor="start">PretendCameraHardware</text>
-      <text class="pic-note" x="52" y="2828" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 2848H399" />
-      <text class="cls-member" x="14" y="2866" text-anchor="start">Fail(cause), Mend()</text>
-      <text class="cls-member" x="14" y="2880" text-anchor="start">StillsStarted, Requests</text>
-      <text class="cls-member" x="14" y="2894" text-anchor="start">Hold(), HoldPastItsCallOff()</text>
-      <text class="cls-member" x="14" y="2908" text-anchor="start">SetSensorTime(at)</text>
-      <rect class="cls-cover" x="0" y="3392" width="413" height="194" rx="14" />
-      <rect class="mrq-glass" x="0" y="3392" width="413" height="194" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="3410" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="3428.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="3420" text-anchor="start">PretendServo</text>
-      <text class="pic-note" x="52" y="3436" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 3456H399" />
-      <text class="cls-member" x="14" y="3474" text-anchor="start">TakePowerFrom(supply, wireWakesAfter)</text>
-      <text class="cls-member" x="14" y="3488" text-anchor="start">Freeze(), JamAt(degrees), StartLateBy(delay)</text>
-      <text class="cls-member" x="14" y="3502" text-anchor="start">LandOffBy(degrees), DriftBy(degrees), Wander(degrees)</text>
-      <text class="cls-member" x="14" y="3516" text-anchor="start">TurnByHandTo(degrees), SagWhenLimpBy(degreesPerSecond)</text>
-      <text class="cls-member" x="14" y="3530" text-anchor="start">StickWireAt(volts), MisreadOnceAs(degrees)</text>
-      <text class="cls-member" x="14" y="3544" text-anchor="start">FailReads(), FailWrites(), FailPulses(), Mend()</text>
-      <text class="cls-member" x="14" y="3558" text-anchor="start">HangRead(), HangWrite(): HungCall</text>
-      <text class="cls-member" x="14" y="3572" text-anchor="start">Degrees, Pulse, Writes, Stops, AnsweredReads</text>
-      <rect class="cls-cover" x="0" y="3844" width="413" height="138" rx="14" />
-      <rect class="mrq-glass" x="0" y="3844" width="413" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="3862" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="3880.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="3872" text-anchor="start">PretendTemperatureProbe</text>
-      <text class="pic-note" x="52" y="3888" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 3908H399" />
-      <text class="cls-member" x="14" y="3926" text-anchor="start">Show(celsius), Refuse(fault), FailReads()</text>
-      <text class="cls-member" x="14" y="3940" text-anchor="start">HangRead(): HungCall</text>
-      <text class="cls-member" x="14" y="3954" text-anchor="start">RunBeforeEachAnswer(act)</text>
-      <text class="cls-member" x="14" y="3968" text-anchor="start">IsHanging, StartedReads, AnsweredReads</text>
-      <rect class="cls-cover" x="0" y="4275" width="413" height="124" rx="14" />
-      <rect class="mrq-glass" x="0" y="4275" width="413" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="4293" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="4311.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="4303" text-anchor="start">PretendDeviceTree</text>
-      <text class="pic-note" x="52" y="4319" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 4339H399" />
-      <text class="cls-member" x="14" y="4357" text-anchor="start">Put(node, property, value)</text>
-      <text class="cls-member" x="14" y="4371" text-anchor="start">PutText(node, property, text)</text>
-      <text class="cls-member" x="14" y="4385" text-anchor="start">FailReads()</text>
-      <rect class="cls-cover" x="0" y="4494" width="413" height="110" rx="14" />
-      <rect class="mrq-glass" x="0" y="4494" width="413" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="4512" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="4530.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="4522" text-anchor="start">PretendEventFlow</text>
-      <text class="pic-note" x="52" y="4538" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 4558H399" />
-      <text class="cls-member" x="14" y="4576" text-anchor="start">Send(input): only a test calls it</text>
-      <text class="cls-member" x="14" y="4590" text-anchor="start">read in the order sent, none dropped</text>
-      <rect class="cls-cover" x="623" y="35" width="392" height="124" rx="14" />
-      <rect class="mrq-glass" x="623" y="35" width="392" height="124" rx="14" />
-      <rect class="mrq-edge" x="647" y="34.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="53" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="71.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="63" text-anchor="start">ICamera</text>
-      <text class="pic-note" x="675" y="79" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 99H1001" />
-      <text class="cls-member" x="637" y="117" text-anchor="start">extends IAimMount</text>
-      <text class="cls-member" x="637" y="131" text-anchor="start">CaptureAsync(request, token)</text>
-      <text class="cls-member" x="637" y="145" text-anchor="start">ReadSceneLightAsync(token)</text>
-      <rect class="cls-cover" x="623" y="261" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="261" width="392" height="96" rx="14" />
-      <rect class="mrq-edge" x="647" y="260.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="279" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="297.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="289" text-anchor="start">IPresenceSensor</text>
-      <text class="pic-note" x="675" y="305" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 325H1001" />
-      <text class="cls-member" x="637" y="343" text-anchor="start">ReadAsync(token)</text>
-      <rect class="cls-cover" x="623" y="459" width="392" height="124" rx="14" />
-      <rect class="mrq-glass" x="623" y="459" width="392" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="637" y="477" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="495.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="675" y="487" text-anchor="start">PretendHealth</text>
-      <text class="pic-note" x="675" y="503" text-anchor="start">class</text>
-      <path class="cls-divide" d="M637 523H1001" />
-      <text class="cls-member" x="637" y="541" text-anchor="start">Answer(health), refused for a part not held</text>
-      <text class="cls-member" x="637" y="555" text-anchor="start">CheckAsync(token), in the order given</text>
-      <text class="cls-member" x="637" y="569" text-anchor="start">FaultOf(part), the driver's fault for a part not ok</text>
-      <rect class="cls-cover" x="623" y="685" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="685" width="392" height="96" rx="14" />
-      <rect class="mrq-edge" x="647" y="684.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="703" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="721.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="713" text-anchor="start">IThermalSensor</text>
-      <text class="pic-note" x="675" y="729" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 749H1001" />
-      <text class="cls-member" x="637" y="767" text-anchor="start">FindHotspotsAsync(token)</text>
-      <rect class="cls-cover" x="623" y="897" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="897" width="392" height="96" rx="14" />
-      <rect class="mrq-edge" x="647" y="896.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="915" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="933.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="925" text-anchor="start">ISpeaker</text>
-      <text class="pic-note" x="675" y="941" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 961H1001" />
-      <text class="cls-member" x="637" y="979" text-anchor="start">SpeakAsync(text, volumePercent, token)</text>
-      <rect class="cls-cover" x="623" y="1102" width="392" height="110" rx="14" />
-      <rect class="mrq-glass" x="623" y="1102" width="392" height="110" rx="14" />
-      <rect class="mrq-edge" x="647" y="1101.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="1120" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="1138.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="675" y="1130" text-anchor="start">Utterance</text>
-      <text class="pic-note" x="675" y="1146" text-anchor="start">record</text>
-      <path class="cls-divide" d="M637 1166H1001" />
-      <text class="cls-member" x="637" y="1184" text-anchor="start">Text</text>
-      <text class="cls-member" x="637" y="1198" text-anchor="start">VolumePercent</text>
-      <rect class="cls-cover" x="623" y="1314" width="392" height="110" rx="14" />
-      <rect class="mrq-glass" x="623" y="1314" width="392" height="110" rx="14" />
-      <rect class="mrq-edge" x="647" y="1313.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="1332" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="1350.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="675" y="1342" text-anchor="start">PlayedSound</text>
-      <text class="pic-note" x="675" y="1358" text-anchor="start">record</text>
-      <path class="cls-divide" d="M637 1378H1001" />
-      <text class="cls-member" x="637" y="1396" text-anchor="start">Sound, VolumePercent</text>
-      <text class="cls-member" x="637" y="1410" text-anchor="start">WasWhole</text>
-      <rect class="cls-cover" x="623" y="1533" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="1533" width="392" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="637" y="1551" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="1569.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="675" y="1561" text-anchor="start">HeldSound</text>
-      <text class="pic-note" x="675" y="1577" text-anchor="start">class</text>
-      <path class="cls-divide" d="M637 1597H1001" />
-      <text class="cls-member" x="637" y="1615" text-anchor="start">Reached, Release()</text>
-      <rect class="cls-cover" x="623" y="1731" width="392" height="124" rx="14" />
-      <rect class="mrq-glass" x="623" y="1731" width="392" height="124" rx="14" />
-      <rect class="mrq-edge" x="647" y="1730.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="1749" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="1767.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="1759" text-anchor="start">ILightsHardware</text>
-      <text class="pic-note" x="675" y="1775" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 1795H1001" />
-      <text class="cls-member" x="637" y="1813" text-anchor="start">SwitchAsync(output, token), ReadOutputAsync(token)</text>
-      <text class="cls-member" x="637" y="1827" text-anchor="start">ReadAsync(token): LightsReading</text>
-      <text class="cls-member" x="637" y="1841" text-anchor="start">AssertInhibit(), Limits</text>
-      <rect class="cls-cover" x="623" y="1957" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="1957" width="392" height="96" rx="14" />
-      <rect class="mrq-edge" x="647" y="1956.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="1975" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="1993.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="1985" text-anchor="start">IRadarSerialPort</text>
-      <text class="pic-note" x="675" y="2001" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 2021H1001" />
-      <text class="cls-member" x="637" y="2039" text-anchor="start">OpenAsync(token): IRadarConnection</text>
-      <rect class="cls-cover" x="623" y="2162" width="392" height="110" rx="14" />
-      <rect class="mrq-glass" x="623" y="2162" width="392" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="637" y="2180" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="2198.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="675" y="2190" text-anchor="start">PretendRadarConnection</text>
-      <text class="pic-note" x="675" y="2206" text-anchor="start">class</text>
-      <path class="cls-divide" d="M637 2226H1001" />
-      <text class="cls-member" x="637" y="2244" text-anchor="start">Send(bytes), FailRead(), Close()</text>
-      <text class="cls-member" x="637" y="2258" text-anchor="start">IgnoreCancellation(), Waiting, IsDisposed</text>
-      <rect class="cls-cover" x="623" y="2374" width="392" height="110" rx="14" />
-      <rect class="mrq-glass" x="623" y="2374" width="392" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="637" y="2392" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="2410.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="675" y="2402" text-anchor="start">PretendSensorLine</text>
-      <text class="pic-note" x="675" y="2418" text-anchor="start">class</text>
-      <path class="cls-divide" d="M637 2438H1001" />
-      <text class="cls-member" x="637" y="2456" text-anchor="start">Set(high), FailReads(), Reads</text>
-      <text class="cls-member" x="637" y="2470" text-anchor="start">HoldReads(), LetGo(), HeldReads</text>
-      <rect class="cls-cover" x="623" y="2586" width="392" height="110" rx="14" />
-      <rect class="mrq-glass" x="623" y="2586" width="392" height="110" rx="14" />
-      <rect class="mrq-edge" x="647" y="2585.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="2604" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="2622.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="2614" text-anchor="start">ISensorLines</text>
-      <text class="pic-note" x="675" y="2630" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 2650H1001" />
-      <text class="cls-member" x="637" y="2668" text-anchor="start">TakeLine(pin): ISensorLine</text>
-      <text class="cls-member" x="637" y="2682" text-anchor="start">Dispose(): the lines are let go</text>
-      <rect class="cls-cover" x="623" y="2798" width="392" height="110" rx="14" />
-      <rect class="mrq-glass" x="623" y="2798" width="392" height="110" rx="14" />
-      <rect class="mrq-edge" x="647" y="2797.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="2816" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="2834.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="2826" text-anchor="start">ICameraHardware</text>
-      <text class="pic-note" x="675" y="2842" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 2862H1001" />
-      <text class="cls-member" x="637" y="2880" text-anchor="start">CaptureStillAsync(request, token): CameraStill</text>
-      <text class="cls-member" x="637" y="2894" text-anchor="start">HoldsAChild</text>
-      <rect class="cls-cover" x="623" y="3017" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="3017" width="392" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="637" y="3035" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="3053.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="675" y="3045" text-anchor="start">HeldCapture</text>
-      <text class="pic-note" x="675" y="3061" text-anchor="start">class</text>
-      <path class="cls-divide" d="M637 3081H1001" />
-      <text class="cls-member" x="637" y="3099" text-anchor="start">Reached, Release(), Fail(cause)</text>
-      <rect class="cls-cover" x="623" y="3222" width="392" height="110" rx="14" />
-      <rect class="mrq-glass" x="623" y="3222" width="392" height="110" rx="14" />
-      <rect class="mrq-edge" x="647" y="3221.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="3240" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="3258.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="3250" text-anchor="start">IPulseOutput</text>
-      <text class="pic-note" x="675" y="3266" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 3286H1001" />
-      <text class="cls-member" x="637" y="3304" text-anchor="start">SendPulse(width)</text>
-      <text class="cls-member" x="637" y="3318" text-anchor="start">StopPulse()</text>
-      <rect class="cls-cover" x="623" y="3441" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="3441" width="392" height="96" rx="14" />
-      <rect class="mrq-edge" x="647" y="3440.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="3459" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="3477.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="3469" text-anchor="start">IVoltageInput</text>
-      <text class="pic-note" x="675" y="3485" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 3505H1001" />
-      <text class="cls-member" x="637" y="3523" text-anchor="start">ReadVoltsAsync(token): volts</text>
-      <rect class="cls-cover" x="623" y="3618" width="392" height="166" rx="14" />
-      <rect class="mrq-glass" x="623" y="3618" width="392" height="166" rx="14" />
-      <rect class="cls-badge tone-green" x="637" y="3636" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="3654.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="675" y="3646" text-anchor="start">PretendSupplySwitch</text>
-      <text class="pic-note" x="675" y="3662" text-anchor="start">class</text>
-      <path class="cls-divide" d="M637 3682H1001" />
-      <text class="cls-member" x="637" y="3700" text-anchor="start">IsClosed, Edges, LongestGap</text>
-      <text class="cls-member" x="637" y="3714" text-anchor="start">StickOpen(), StickClosed(), Mend()</text>
-      <text class="cls-member" x="637" y="3728" text-anchor="start">FailTheNextEdge(), FailTheNextLook()</text>
-      <text class="cls-member" x="637" y="3742" text-anchor="start">MisreadTheNextLook()</text>
-      <text class="cls-member" x="637" y="3756" text-anchor="start">HangLook(): HungCall</text>
-      <text class="cls-member" x="637" y="3770" text-anchor="start">RunBeforeEachEdge(act), RunAfterEachEdge(act)</text>
-      <rect class="cls-cover" x="623" y="3865" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="3865" width="392" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="637" y="3883" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="3901.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="675" y="3893" text-anchor="start">HungCall</text>
-      <text class="pic-note" x="675" y="3909" text-anchor="start">class</text>
-      <path class="cls-divide" d="M637 3929H1001" />
-      <text class="cls-member" x="637" y="3947" text-anchor="start">Reached, LetGo()</text>
-      <rect class="cls-cover" x="623" y="4077" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="4077" width="392" height="96" rx="14" />
-      <rect class="mrq-edge" x="647" y="4076.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="4095" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="4113.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="4105" text-anchor="start">ITemperatureProbe</text>
-      <text class="pic-note" x="675" y="4121" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 4141H1001" />
-      <text class="cls-member" x="637" y="4159" text-anchor="start">ReadAsync(token): TemperatureReading</text>
-      <rect class="cls-cover" x="623" y="4275" width="392" height="124" rx="14" />
-      <rect class="mrq-glass" x="623" y="4275" width="392" height="124" rx="14" />
-      <rect class="mrq-edge" x="647" y="4274.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="4293" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="4311.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="4303" text-anchor="start">IDeviceTree</text>
-      <text class="pic-note" x="675" y="4319" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 4339H1001" />
-      <text class="cls-member" x="637" y="4357" text-anchor="start">HasNode(node)</text>
-      <text class="cls-member" x="637" y="4371" text-anchor="start">Read(node, property): bytes, none when missing</text>
-      <text class="cls-member" x="637" y="4385" text-anchor="start">ReadText(node, property)</text>
-      <rect class="cls-cover" x="623" y="4501" width="392" height="96" rx="14" />
-      <rect class="mrq-glass" x="623" y="4501" width="392" height="96" rx="14" />
-      <rect class="mrq-edge" x="647" y="4500.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="637" y="4519" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="651" y="4537.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="675" y="4529" text-anchor="start">IEventFlow</text>
-      <text class="pic-note" x="675" y="4545" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M637 4565H1001" />
-      <text class="cls-member" x="637" y="4583" text-anchor="start">ReadAllAsync(token)</text>
-      <rect class="cls-cover" x="1135" y="2162" width="378" height="110" rx="14" />
-      <rect class="mrq-glass" x="1135" y="2162" width="378" height="110" rx="14" />
-      <rect class="mrq-edge" x="1159" y="2161.5" width="330" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1149" y="2180" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1163" y="2198.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="1187" y="2190" text-anchor="start">IRadarConnection</text>
-      <text class="pic-note" x="1187" y="2206" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M1149 2226H1499" />
-      <text class="cls-member" x="1149" y="2244" text-anchor="start">ReadAsync(buffer, token): count, none when closed</text>
-      <text class="cls-member" x="1149" y="2258" text-anchor="start">DisposeAsync()</text>
-      <rect class="cls-cover" x="1135" y="2381" width="378" height="96" rx="14" />
-      <rect class="mrq-glass" x="1135" y="2381" width="378" height="96" rx="14" />
-      <rect class="mrq-edge" x="1159" y="2380.5" width="330" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1149" y="2399" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1163" y="2417.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="1187" y="2409" text-anchor="start">ISensorLine</text>
-      <text class="pic-note" x="1187" y="2425" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M1149 2445H1499" />
-      <text class="cls-member" x="1149" y="2463" text-anchor="start">Read(): high now, throws when unreadable</text>
-      <rect class="cls-cover" x="1135" y="3441" width="378" height="96" rx="14" />
-      <rect class="mrq-glass" x="1135" y="3441" width="378" height="96" rx="14" />
-      <rect class="mrq-edge" x="1159" y="3440.5" width="330" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1149" y="3459" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1163" y="3477.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="1187" y="3469" text-anchor="start">ISupplySense</text>
-      <text class="pic-note" x="1187" y="3485" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M1149 3505H1499" />
-      <text class="cls-member" x="1149" y="3523" text-anchor="start">IsPowerOn()</text>
-      <rect class="cls-cover" x="1135" y="3653" width="378" height="96" rx="14" />
-      <rect class="mrq-glass" x="1135" y="3653" width="378" height="96" rx="14" />
-      <rect class="mrq-edge" x="1159" y="3652.5" width="330" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1149" y="3671" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1163" y="3689.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="1187" y="3681" text-anchor="start">IHeartbeatLine</text>
-      <text class="pic-note" x="1187" y="3697" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M1149 3717H1499" />
-      <text class="cls-member" x="1149" y="3735" text-anchor="start">MakeEdge()</text>
+      <path class="cls-line implements" d="M413 330L485 330Q509 330 509 306L509 128Q509 104 533 104L641 104" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 556L503 556Q527 556 527 532L527 363Q527 339 551 339L641 339" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 782L641 782" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 1234L521 1234Q545 1234 545 1210L545 1032Q545 1008 569 1008L641 1008" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 5076L641 5076" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 2138L641 2138" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 2364L641 2364" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M1033 2590L1153 2590" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M1033 2816L1153 2816" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 2816L503 2816Q527 2816 527 2840L527 3018Q527 3042 551 3042L641 3042" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 3268L641 3268" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 3946L485 3946Q509 3946 509 3922L509 3744Q509 3720 533 3720L641 3720" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 3946L641 3946" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 4398L485 4398Q509 4398 509 4422L509 4600Q509 4624 533 4624L641 4624" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M1033 4172L1153 4172" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M1033 4172L1105 4172Q1129 4172 1129 4148L1129 3958Q1129 3946 1141 3946L1153 3946" marker-end="url(#triangle-violet)" />
+      <path class="cls-line implements" d="M413 4850L641 4850" marker-end="url(#triangle-violet)" />
+      <path class="cls-line holds" d="M413 1234L641 1234" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 1234L641 1234" />
+      <path class="cls-line holds" d="M413 1234L521 1234Q545 1234 545 1258L545 1436Q545 1460 569 1460L641 1460" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 1234L521 1234Q545 1234 545 1258L545 1436Q545 1460 569 1460L641 1460" />
+      <path class="cls-line holds" d="M413 1234L521 1234Q545 1234 545 1258L545 1662Q545 1686 569 1686L641 1686" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 1234L521 1234Q545 1234 545 1258L545 1662Q545 1686 569 1686L641 1686" />
+      <path class="cls-line holds" d="M413 330L485 330Q509 330 509 354L509 514Q509 538 533 538L641 538" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 330L485 330Q509 330 509 354L509 514Q509 538 533 538L641 538" />
+      <path class="cls-line holds" d="M413 556L641 556" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 556L641 556" />
+      <path class="cls-line holds" d="M413 782L503 782Q527 782 527 758L527 598Q527 574 551 574L641 574" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 782L503 782Q527 782 527 758L527 598Q527 574 551 574L641 574" />
+      <path class="cls-line holds" d="M413 1234L521 1234Q545 1234 545 1210L545 616Q545 592 569 592L641 592" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 1234L521 1234Q545 1234 545 1210L545 616Q545 592 569 592L641 592" />
+      <path class="cls-line holds" d="M413 2364L503 2364Q527 2364 527 2388L527 2566Q527 2590 551 2590L641 2590" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 2364L503 2364Q527 2364 527 2388L527 2566Q527 2590 551 2590L641 2590" />
+      <path class="cls-line holds" d="M413 2816L641 2816" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 2816L641 2816" />
+      <path class="cls-line holds" d="M413 3268L485 3268Q509 3268 509 3292L509 3470Q509 3494 533 3494L641 3494" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 3268L485 3268Q509 3268 509 3292L509 3470Q509 3494 533 3494L641 3494" />
+      <path class="cls-line holds" d="M413 3268L485 3268Q509 3268 509 3244L509 1945Q509 1921 533 1921L641 1921" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 3268L485 3268Q509 3268 509 3244L509 1945Q509 1921 533 1921L641 1921" />
+      <path class="cls-line holds" d="M413 330L485 330Q509 330 509 354L509 1879Q509 1903 533 1903L641 1903" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 330L485 330Q509 330 509 354L509 1879Q509 1903 533 1903L641 1903" />
+      <path class="cls-line holds" d="M413 3946L485 3946Q509 3946 509 3970L509 4356Q509 4380 533 4380L641 4380" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 3946L485 3946Q509 3946 509 3970L509 4356Q509 4380 533 4380L641 4380" />
+      <path class="cls-line holds" d="M413 4398L641 4398" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 4398L641 4398" />
+      <path class="cls-line holds" d="M413 3946L485 3946Q509 3946 509 3970L509 4148Q509 4172 533 4172L641 4172" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M413 3946L485 3946Q509 3946 509 3970L509 4148Q509 4172 533 4172L641 4172" />
+      <rect class="pic-pill cls-chip implements" x="554" y="95" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="107" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="431" y="547" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="470" y="559" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="431" y="773" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="470" y="785" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="554" y="999" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="1011" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip holds" x="571.5" y="1225" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="1237" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip holds" x="571.5" y="529" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="541" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip implements" x="422" y="5067" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="461" y="5079" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="422" y="2129" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="461" y="2141" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="554" y="2355" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="2367" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="1042" y="2581" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1081" y="2593" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip holds" x="571.5" y="2581" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="2593" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip implements" x="1042" y="2807" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1081" y="2819" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="554" y="3033" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="3045" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip holds" x="571.5" y="2807" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="2819" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip implements" x="554" y="3259" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="3271" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip holds" x="571.5" y="3485" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="3497" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip implements" x="554" y="3711" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="3723" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip holds" x="571.5" y="4371" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="593" y="4383" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip implements" x="422" y="4389" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="461" y="4401" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="1042" y="4163" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1081" y="4175" text-anchor="middle">implements</text>
+      <rect class="pic-pill cls-chip implements" x="422" y="4841" width="78" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="461" y="4853" text-anchor="middle">implements</text>
+      <rect class="cls-cover" x="0" y="226" width="413" height="208" rx="14" />
+      <rect class="mrq-glass" x="0" y="226" width="413" height="208" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="244" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="262.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="254" text-anchor="start">PretendCamera</text>
+      <text class="pic-note" x="52" y="270" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 290H399" />
+      <text class="cls-member" x="14" y="308" text-anchor="start">PicturesFolder, its own by default</text>
+      <text class="cls-member" x="14" y="322" text-anchor="start">Clock</text>
+      <text class="cls-member" x="14" y="336" text-anchor="start">Reach = -35 to 35 on each axis</text>
+      <text class="cls-member" x="14" y="350" text-anchor="start">Show(fileName)</text>
+      <text class="cls-member" x="14" y="364" text-anchor="start">AimAtAsync(aim, token)</text>
+      <text class="cls-member" x="14" y="378" text-anchor="start">Limits: a lens to 10 dioptres</text>
+      <text class="cls-member" x="14" y="392" text-anchor="start">CaptureAsync(request, token), Requests</text>
+      <text class="cls-member" x="14" y="406" text-anchor="start">Scene, SceneReads</text>
+      <text class="cls-member" x="14" y="420" text-anchor="start">ReadSceneLightAsync(token)</text>
+      <rect class="cls-cover" x="0" y="494" width="413" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="494" width="413" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="512" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="530.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="522" text-anchor="start">PretendPresenceSensor</text>
+      <text class="pic-note" x="52" y="538" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 558H399" />
+      <text class="cls-member" x="14" y="576" text-anchor="start">RadarReachMetres: 5</text>
+      <text class="cls-member" x="14" y="590" text-anchor="start">Sense(reading)</text>
+      <text class="cls-member" x="14" y="604" text-anchor="start">ReadAsync(token)</text>
+      <rect class="cls-cover" x="0" y="727" width="413" height="110" rx="14" />
+      <rect class="mrq-glass" x="0" y="727" width="413" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="745" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="763.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="755" text-anchor="start">PretendThermalSensor</text>
+      <text class="pic-note" x="52" y="771" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 791H399" />
+      <text class="cls-member" x="14" y="809" text-anchor="start">Sense(hotspots), kept as a copy</text>
+      <text class="cls-member" x="14" y="823" text-anchor="start">FindHotspotsAsync(token)</text>
+      <rect class="cls-cover" x="0" y="1165" width="413" height="138" rx="14" />
+      <rect class="mrq-glass" x="0" y="1165" width="413" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="1183" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="1201.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="1193" text-anchor="start">PretendSpeaker</text>
+      <text class="pic-note" x="52" y="1209" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 1229H399" />
+      <text class="cls-member" x="14" y="1247" text-anchor="start">Said, Played, each a copy</text>
+      <text class="cls-member" x="14" y="1261" text-anchor="start">SpeakAsync(text, volumePercent, token)</text>
+      <text class="cls-member" x="14" y="1275" text-anchor="start">PlayAsync(sound, volumePercent, token)</text>
+      <text class="cls-member" x="14" y="1289" text-anchor="start">IsPlaying, Hold(), Clock</text>
+      <rect class="cls-cover" x="0" y="2076" width="413" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="2076" width="413" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="2094" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2112.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="2104" text-anchor="start">PretendLightsHardware</text>
+      <text class="pic-note" x="52" y="2120" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 2140H399" />
+      <text class="cls-member" x="14" y="2158" text-anchor="start">Warm(celsius), Draw(amps), Leak(amps), StickOn()</text>
+      <text class="cls-member" x="14" y="2172" text-anchor="start">Hold(call), Fail(call)</text>
+      <text class="cls-member" x="14" y="2186" text-anchor="start">IsLit, IsInhibited</text>
+      <rect class="cls-cover" x="0" y="2309" width="413" height="110" rx="14" />
+      <rect class="mrq-glass" x="0" y="2309" width="413" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="2327" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2345.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="2337" text-anchor="start">PretendRadarPort</text>
+      <text class="pic-note" x="52" y="2353" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 2373H399" />
+      <text class="cls-member" x="14" y="2391" text-anchor="start">OpenedAsync(number), FailNextOpen(), Tries</text>
+      <text class="cls-member" x="14" y="2405" text-anchor="start">OpenAsync(token): a fresh link</text>
+      <rect class="cls-cover" x="0" y="2754" width="413" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="2754" width="413" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="2772" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2790.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="2782" text-anchor="start">PretendSensorLines</text>
+      <text class="pic-note" x="52" y="2798" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 2818H399" />
+      <text class="cls-member" x="14" y="2836" text-anchor="start">Line(pin): the pretend line a test sets</text>
+      <text class="cls-member" x="14" y="2850" text-anchor="start">TakeLine(pin): a pin once, never negative</text>
+      <text class="cls-member" x="14" y="2864" text-anchor="start">Taken, Disposals, ReadsAfterDisposal</text>
+      <rect class="cls-cover" x="0" y="3199" width="413" height="138" rx="14" />
+      <rect class="mrq-glass" x="0" y="3199" width="413" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="3217" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="3235.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="3227" text-anchor="start">PretendCameraHardware</text>
+      <text class="pic-note" x="52" y="3243" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 3263H399" />
+      <text class="cls-member" x="14" y="3281" text-anchor="start">Fail(cause), Mend()</text>
+      <text class="cls-member" x="14" y="3295" text-anchor="start">StillsStarted, Requests</text>
+      <text class="cls-member" x="14" y="3309" text-anchor="start">Hold(), HoldPastItsCallOff()</text>
+      <text class="cls-member" x="14" y="3323" text-anchor="start">SetSensorTime(at)</text>
+      <rect class="cls-cover" x="0" y="3849" width="413" height="194" rx="14" />
+      <rect class="mrq-glass" x="0" y="3849" width="413" height="194" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="3867" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="3885.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="3877" text-anchor="start">PretendServo</text>
+      <text class="pic-note" x="52" y="3893" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 3913H399" />
+      <text class="cls-member" x="14" y="3931" text-anchor="start">TakePowerFrom(supply, wireWakesAfter)</text>
+      <text class="cls-member" x="14" y="3945" text-anchor="start">Freeze(), JamAt(degrees), StartLateBy(delay)</text>
+      <text class="cls-member" x="14" y="3959" text-anchor="start">LandOffBy(degrees), DriftBy(degrees), Wander(degrees)</text>
+      <text class="cls-member" x="14" y="3973" text-anchor="start">TurnByHandTo(degrees), SagWhenLimpBy(degreesPerSecond)</text>
+      <text class="cls-member" x="14" y="3987" text-anchor="start">StickWireAt(volts), MisreadOnceAs(degrees)</text>
+      <text class="cls-member" x="14" y="4001" text-anchor="start">FailReads(), FailWrites(), FailPulses(), Mend()</text>
+      <text class="cls-member" x="14" y="4015" text-anchor="start">HangRead(), HangWrite(): HungCall</text>
+      <text class="cls-member" x="14" y="4029" text-anchor="start">Degrees, Pulse, Writes, Stops, AnsweredReads</text>
+      <rect class="cls-cover" x="0" y="4329" width="413" height="138" rx="14" />
+      <rect class="mrq-glass" x="0" y="4329" width="413" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="4347" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="4365.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="4357" text-anchor="start">PretendTemperatureProbe</text>
+      <text class="pic-note" x="52" y="4373" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 4393H399" />
+      <text class="cls-member" x="14" y="4411" text-anchor="start">Show(celsius), Refuse(fault), FailReads()</text>
+      <text class="cls-member" x="14" y="4425" text-anchor="start">HangRead(): HungCall</text>
+      <text class="cls-member" x="14" y="4439" text-anchor="start">RunBeforeEachAnswer(act)</text>
+      <text class="cls-member" x="14" y="4453" text-anchor="start">IsHanging, StartedReads, AnsweredReads</text>
+      <rect class="cls-cover" x="0" y="4788" width="413" height="124" rx="14" />
+      <rect class="mrq-glass" x="0" y="4788" width="413" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="4806" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="4824.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="4816" text-anchor="start">PretendDeviceTree</text>
+      <text class="pic-note" x="52" y="4832" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 4852H399" />
+      <text class="cls-member" x="14" y="4870" text-anchor="start">Put(node, property, value)</text>
+      <text class="cls-member" x="14" y="4884" text-anchor="start">PutText(node, property, text)</text>
+      <text class="cls-member" x="14" y="4898" text-anchor="start">FailReads()</text>
+      <rect class="cls-cover" x="0" y="5021" width="413" height="110" rx="14" />
+      <rect class="mrq-glass" x="0" y="5021" width="413" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="5039" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="5057.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="5049" text-anchor="start">PretendEventFlow</text>
+      <text class="pic-note" x="52" y="5065" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 5085H399" />
+      <text class="cls-member" x="14" y="5103" text-anchor="start">Send(input): only a test calls it</text>
+      <text class="cls-member" x="14" y="5117" text-anchor="start">read in the order sent, none dropped</text>
+      <rect class="cls-cover" x="641" y="35" width="392" height="138" rx="14" />
+      <rect class="mrq-glass" x="641" y="35" width="392" height="138" rx="14" />
+      <rect class="mrq-edge" x="665" y="34.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="53" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="71.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="63" text-anchor="start">ICamera</text>
+      <text class="pic-note" x="693" y="79" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 99H1019" />
+      <text class="cls-member" x="655" y="117" text-anchor="start">extends IAimMount</text>
+      <text class="cls-member" x="655" y="131" text-anchor="start">Limits</text>
+      <text class="cls-member" x="655" y="145" text-anchor="start">CaptureAsync(request, token)</text>
+      <text class="cls-member" x="655" y="159" text-anchor="start">ReadSceneLightAsync(token)</text>
+      <rect class="cls-cover" x="641" y="282" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="282" width="392" height="96" rx="14" />
+      <rect class="mrq-edge" x="665" y="281.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="300" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="318.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="310" text-anchor="start">IPresenceSensor</text>
+      <text class="pic-note" x="693" y="326" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 346H1019" />
+      <text class="cls-member" x="655" y="364" text-anchor="start">ReadAsync(token)</text>
+      <rect class="cls-cover" x="641" y="494" width="392" height="124" rx="14" />
+      <rect class="mrq-glass" x="641" y="494" width="392" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="655" y="512" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="530.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="693" y="522" text-anchor="start">PretendHealth</text>
+      <text class="pic-note" x="693" y="538" text-anchor="start">class</text>
+      <path class="cls-divide" d="M655 558H1019" />
+      <text class="cls-member" x="655" y="576" text-anchor="start">Answer(health), refused for a part not held</text>
+      <text class="cls-member" x="655" y="590" text-anchor="start">CheckAsync(token), in the order given</text>
+      <text class="cls-member" x="655" y="604" text-anchor="start">FaultOf(part), the driver's fault for a part not ok</text>
+      <rect class="cls-cover" x="641" y="734" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="734" width="392" height="96" rx="14" />
+      <rect class="mrq-edge" x="665" y="733.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="752" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="770.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="762" text-anchor="start">IThermalSensor</text>
+      <text class="pic-note" x="693" y="778" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 798H1019" />
+      <text class="cls-member" x="655" y="816" text-anchor="start">FindHotspotsAsync(token)</text>
+      <rect class="cls-cover" x="641" y="960" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="960" width="392" height="96" rx="14" />
+      <rect class="mrq-edge" x="665" y="959.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="978" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="996.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="988" text-anchor="start">ISpeaker</text>
+      <text class="pic-note" x="693" y="1004" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 1024H1019" />
+      <text class="cls-member" x="655" y="1042" text-anchor="start">SpeakAsync(text, volumePercent, token)</text>
+      <rect class="cls-cover" x="641" y="1179" width="392" height="110" rx="14" />
+      <rect class="mrq-glass" x="641" y="1179" width="392" height="110" rx="14" />
+      <rect class="mrq-edge" x="665" y="1178.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="1197" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="1215.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="693" y="1207" text-anchor="start">Utterance</text>
+      <text class="pic-note" x="693" y="1223" text-anchor="start">record</text>
+      <path class="cls-divide" d="M655 1243H1019" />
+      <text class="cls-member" x="655" y="1261" text-anchor="start">Text</text>
+      <text class="cls-member" x="655" y="1275" text-anchor="start">VolumePercent</text>
+      <rect class="cls-cover" x="641" y="1405" width="392" height="110" rx="14" />
+      <rect class="mrq-glass" x="641" y="1405" width="392" height="110" rx="14" />
+      <rect class="mrq-edge" x="665" y="1404.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="1423" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="1441.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="693" y="1433" text-anchor="start">PlayedSound</text>
+      <text class="pic-note" x="693" y="1449" text-anchor="start">record</text>
+      <path class="cls-divide" d="M655 1469H1019" />
+      <text class="cls-member" x="655" y="1487" text-anchor="start">Sound, VolumePercent</text>
+      <text class="cls-member" x="655" y="1501" text-anchor="start">WasWhole</text>
+      <rect class="cls-cover" x="641" y="1638" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="1638" width="392" height="96" rx="14" />
+      <rect class="cls-badge tone-green" x="655" y="1656" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="1674.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="693" y="1666" text-anchor="start">HeldSound</text>
+      <text class="pic-note" x="693" y="1682" text-anchor="start">class</text>
+      <path class="cls-divide" d="M655 1702H1019" />
+      <text class="cls-member" x="655" y="1720" text-anchor="start">Reached, Release()</text>
+      <rect class="cls-cover" x="641" y="1850" width="392" height="124" rx="14" />
+      <rect class="mrq-glass" x="641" y="1850" width="392" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="655" y="1868" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="1886.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="693" y="1878" text-anchor="start">PretendLens</text>
+      <text class="pic-note" x="693" y="1894" text-anchor="start">class</text>
+      <path class="cls-divide" d="M655 1914H1019" />
+      <text class="cls-member" x="655" y="1932" text-anchor="start">EndSearches(result, lensDioptres)</text>
+      <text class="cls-member" x="655" y="1946" text-anchor="start">SetFocusScore(score)</text>
+      <text class="cls-member" x="655" y="1960" text-anchor="start">HeldAtDioptres = 1</text>
+      <rect class="cls-cover" x="641" y="2076" width="392" height="124" rx="14" />
+      <rect class="mrq-glass" x="641" y="2076" width="392" height="124" rx="14" />
+      <rect class="mrq-edge" x="665" y="2075.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="2094" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="2112.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="2104" text-anchor="start">ILightsHardware</text>
+      <text class="pic-note" x="693" y="2120" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 2140H1019" />
+      <text class="cls-member" x="655" y="2158" text-anchor="start">SwitchAsync(output, token), ReadOutputAsync(token)</text>
+      <text class="cls-member" x="655" y="2172" text-anchor="start">ReadAsync(token): LightsReading</text>
+      <text class="cls-member" x="655" y="2186" text-anchor="start">AssertInhibit(), Limits</text>
+      <rect class="cls-cover" x="641" y="2316" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="2316" width="392" height="96" rx="14" />
+      <rect class="mrq-edge" x="665" y="2315.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="2334" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="2352.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="2344" text-anchor="start">IRadarSerialPort</text>
+      <text class="pic-note" x="693" y="2360" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 2380H1019" />
+      <text class="cls-member" x="655" y="2398" text-anchor="start">OpenAsync(token): IRadarConnection</text>
+      <rect class="cls-cover" x="641" y="2535" width="392" height="110" rx="14" />
+      <rect class="mrq-glass" x="641" y="2535" width="392" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="655" y="2553" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="2571.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="693" y="2563" text-anchor="start">PretendRadarConnection</text>
+      <text class="pic-note" x="693" y="2579" text-anchor="start">class</text>
+      <path class="cls-divide" d="M655 2599H1019" />
+      <text class="cls-member" x="655" y="2617" text-anchor="start">Send(bytes), FailRead(), Close()</text>
+      <text class="cls-member" x="655" y="2631" text-anchor="start">IgnoreCancellation(), Waiting, IsDisposed</text>
+      <rect class="cls-cover" x="641" y="2761" width="392" height="110" rx="14" />
+      <rect class="mrq-glass" x="641" y="2761" width="392" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="655" y="2779" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="2797.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="693" y="2789" text-anchor="start">PretendSensorLine</text>
+      <text class="pic-note" x="693" y="2805" text-anchor="start">class</text>
+      <path class="cls-divide" d="M655 2825H1019" />
+      <text class="cls-member" x="655" y="2843" text-anchor="start">Set(high), FailReads(), Reads</text>
+      <text class="cls-member" x="655" y="2857" text-anchor="start">HoldReads(), LetGo(), HeldReads</text>
+      <rect class="cls-cover" x="641" y="2987" width="392" height="110" rx="14" />
+      <rect class="mrq-glass" x="641" y="2987" width="392" height="110" rx="14" />
+      <rect class="mrq-edge" x="665" y="2986.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="3005" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="3023.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="3015" text-anchor="start">ISensorLines</text>
+      <text class="pic-note" x="693" y="3031" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 3051H1019" />
+      <text class="cls-member" x="655" y="3069" text-anchor="start">TakeLine(pin): ISensorLine</text>
+      <text class="cls-member" x="655" y="3083" text-anchor="start">Dispose(): the lines are let go</text>
+      <rect class="cls-cover" x="641" y="3213" width="392" height="110" rx="14" />
+      <rect class="mrq-glass" x="641" y="3213" width="392" height="110" rx="14" />
+      <rect class="mrq-edge" x="665" y="3212.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="3231" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="3249.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="3241" text-anchor="start">ICameraHardware</text>
+      <text class="pic-note" x="693" y="3257" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 3277H1019" />
+      <text class="cls-member" x="655" y="3295" text-anchor="start">CaptureStillAsync(request, token): CameraStill</text>
+      <text class="cls-member" x="655" y="3309" text-anchor="start">HoldsAChild</text>
+      <rect class="cls-cover" x="641" y="3446" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="3446" width="392" height="96" rx="14" />
+      <rect class="cls-badge tone-green" x="655" y="3464" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="3482.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="693" y="3474" text-anchor="start">HeldCapture</text>
+      <text class="pic-note" x="693" y="3490" text-anchor="start">class</text>
+      <path class="cls-divide" d="M655 3510H1019" />
+      <text class="cls-member" x="655" y="3528" text-anchor="start">Reached, Release(), Fail(cause)</text>
+      <rect class="cls-cover" x="641" y="3665" width="392" height="110" rx="14" />
+      <rect class="mrq-glass" x="641" y="3665" width="392" height="110" rx="14" />
+      <rect class="mrq-edge" x="665" y="3664.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="3683" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="3701.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="3693" text-anchor="start">IPulseOutput</text>
+      <text class="pic-note" x="693" y="3709" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 3729H1019" />
+      <text class="cls-member" x="655" y="3747" text-anchor="start">SendPulse(width)</text>
+      <text class="cls-member" x="655" y="3761" text-anchor="start">StopPulse()</text>
+      <rect class="cls-cover" x="641" y="3898" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="3898" width="392" height="96" rx="14" />
+      <rect class="mrq-edge" x="665" y="3897.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="3916" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="3934.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="3926" text-anchor="start">IVoltageInput</text>
+      <text class="pic-note" x="693" y="3942" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 3962H1019" />
+      <text class="cls-member" x="655" y="3980" text-anchor="start">ReadVoltsAsync(token): volts</text>
+      <rect class="cls-cover" x="641" y="4089" width="392" height="166" rx="14" />
+      <rect class="mrq-glass" x="641" y="4089" width="392" height="166" rx="14" />
+      <rect class="cls-badge tone-green" x="655" y="4107" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="4125.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="693" y="4117" text-anchor="start">PretendSupplySwitch</text>
+      <text class="pic-note" x="693" y="4133" text-anchor="start">class</text>
+      <path class="cls-divide" d="M655 4153H1019" />
+      <text class="cls-member" x="655" y="4171" text-anchor="start">IsClosed, Edges, LongestGap</text>
+      <text class="cls-member" x="655" y="4185" text-anchor="start">StickOpen(), StickClosed(), Mend()</text>
+      <text class="cls-member" x="655" y="4199" text-anchor="start">FailTheNextEdge(), FailTheNextLook()</text>
+      <text class="cls-member" x="655" y="4213" text-anchor="start">MisreadTheNextLook()</text>
+      <text class="cls-member" x="655" y="4227" text-anchor="start">HangLook(): HungCall</text>
+      <text class="cls-member" x="655" y="4241" text-anchor="start">RunBeforeEachEdge(act), RunAfterEachEdge(act)</text>
+      <rect class="cls-cover" x="641" y="4350" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="4350" width="392" height="96" rx="14" />
+      <rect class="cls-badge tone-green" x="655" y="4368" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="4386.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="693" y="4378" text-anchor="start">HungCall</text>
+      <text class="pic-note" x="693" y="4394" text-anchor="start">class</text>
+      <path class="cls-divide" d="M655 4414H1019" />
+      <text class="cls-member" x="655" y="4432" text-anchor="start">Reached, LetGo()</text>
+      <rect class="cls-cover" x="641" y="4576" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="4576" width="392" height="96" rx="14" />
+      <rect class="mrq-edge" x="665" y="4575.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="4594" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="4612.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="4604" text-anchor="start">ITemperatureProbe</text>
+      <text class="pic-note" x="693" y="4620" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 4640H1019" />
+      <text class="cls-member" x="655" y="4658" text-anchor="start">ReadAsync(token): TemperatureReading</text>
+      <rect class="cls-cover" x="641" y="4788" width="392" height="124" rx="14" />
+      <rect class="mrq-glass" x="641" y="4788" width="392" height="124" rx="14" />
+      <rect class="mrq-edge" x="665" y="4787.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="4806" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="4824.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="4816" text-anchor="start">IDeviceTree</text>
+      <text class="pic-note" x="693" y="4832" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 4852H1019" />
+      <text class="cls-member" x="655" y="4870" text-anchor="start">HasNode(node)</text>
+      <text class="cls-member" x="655" y="4884" text-anchor="start">Read(node, property): bytes, none when missing</text>
+      <text class="cls-member" x="655" y="4898" text-anchor="start">ReadText(node, property)</text>
+      <rect class="cls-cover" x="641" y="5028" width="392" height="96" rx="14" />
+      <rect class="mrq-glass" x="641" y="5028" width="392" height="96" rx="14" />
+      <rect class="mrq-edge" x="665" y="5027.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="5046" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="5064.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="5056" text-anchor="start">IEventFlow</text>
+      <text class="pic-note" x="693" y="5072" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 5092H1019" />
+      <text class="cls-member" x="655" y="5110" text-anchor="start">ReadAllAsync(token)</text>
+      <rect class="cls-cover" x="1153" y="2535" width="378" height="110" rx="14" />
+      <rect class="mrq-glass" x="1153" y="2535" width="378" height="110" rx="14" />
+      <rect class="mrq-edge" x="1177" y="2534.5" width="330" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1167" y="2553" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1181" y="2571.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="1205" y="2563" text-anchor="start">IRadarConnection</text>
+      <text class="pic-note" x="1205" y="2579" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M1167 2599H1517" />
+      <text class="cls-member" x="1167" y="2617" text-anchor="start">ReadAsync(buffer, token): count, none when closed</text>
+      <text class="cls-member" x="1167" y="2631" text-anchor="start">DisposeAsync()</text>
+      <rect class="cls-cover" x="1153" y="2768" width="378" height="96" rx="14" />
+      <rect class="mrq-glass" x="1153" y="2768" width="378" height="96" rx="14" />
+      <rect class="mrq-edge" x="1177" y="2767.5" width="330" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1167" y="2786" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1181" y="2804.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="1205" y="2796" text-anchor="start">ISensorLine</text>
+      <text class="pic-note" x="1205" y="2812" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M1167 2832H1517" />
+      <text class="cls-member" x="1167" y="2850" text-anchor="start">Read(): high now, throws when unreadable</text>
+      <rect class="cls-cover" x="1153" y="3898" width="378" height="96" rx="14" />
+      <rect class="mrq-glass" x="1153" y="3898" width="378" height="96" rx="14" />
+      <rect class="mrq-edge" x="1177" y="3897.5" width="330" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1167" y="3916" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1181" y="3934.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="1205" y="3926" text-anchor="start">ISupplySense</text>
+      <text class="pic-note" x="1205" y="3942" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M1167 3962H1517" />
+      <text class="cls-member" x="1167" y="3980" text-anchor="start">IsPowerOn()</text>
+      <rect class="cls-cover" x="1153" y="4124" width="378" height="96" rx="14" />
+      <rect class="mrq-glass" x="1153" y="4124" width="378" height="96" rx="14" />
+      <rect class="mrq-edge" x="1177" y="4123.5" width="330" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1167" y="4142" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1181" y="4160.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="1205" y="4152" text-anchor="start">IHeartbeatLine</text>
+      <text class="pic-note" x="1205" y="4168" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M1167 4188H1517" />
+      <text class="cls-member" x="1167" y="4206" text-anchor="start">MakeEdge()</text>
     </g>
-    <g class="cls-legend" transform="translate(0 4716)">
-      <rect class="mrq-rule" x="0" y="0" width="1513" height="1" rx="0" />
+    <g class="cls-legend" transform="translate(0 5250)">
+      <rect class="mrq-rule" x="0" y="0" width="1531" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
       <text class="pic-means" x="28" y="52.5" text-anchor="start">this project</text>
@@ -691,35 +707,38 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="861.8" y="52.5" text-anchor="start">implements</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="1497" y="4738" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1515" y="5272" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="4794" width="1513" height="139" rx="8" />
-  <g class="note-icon" transform="translate(12 4804) scale(0.6667)">
+  <rect class="notebar" x="0" y="5328" width="1531" height="156" rx="8" />
+  <g class="note-icon" transform="translate(12 5338) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="4816">
+  <text class="notes" x="38" y="5350">
     <tspan class="note-head">Each pretend device keeps one of the contract's interfaces, and answers its parts' health through a PretendHealth of its own, each part ok until a test answers otherwise; a part a test failed then fails</tspan>
   </text>
-  <text class="notes" x="38" y="4833">
+  <text class="notes" x="38" y="5367">
     <tspan class="note-head">its call with the fault a real driver throws, all but presence, which still reads. What a test sets or reads, Show, Sense, Answer, Said, Played and Hold, belongs to the pretend class alone, so the device</tspan>
   </text>
-  <text class="notes" x="38" y="4850">
+  <text class="notes" x="38" y="5384">
     <tspan class="note-head">service can't reach it. The pretend speaker says words at once and plays a finished sound for as long as it lasts, one at a time, keeping each as a PlayedSound, unless a test holds it as a HeldSound. The</tspan>
   </text>
-  <text class="notes" x="38" y="4867">
+  <text class="notes" x="38" y="5401">
     <tspan class="note-head">pretend event flow hands the camera what a test sends with Send, in its order. The pretend lights' hardware fills the drivers' port, ILightsHardware, and a test warms it, draws current through it, sticks</tspan>
   </text>
-  <text class="notes" x="38" y="4884">
+  <text class="notes" x="38" y="5418">
     <tspan class="note-head">it on or holds or fails a call. The pretend radar port fills the drivers' IRadarSerialPort:</tspan>
     <tspan class="note-rest">each open is a fresh pretend link that reads the bytes a test sends, then fails or closes as the test asks.</tspan>
   </text>
-  <text class="notes" x="38" y="4901">
+  <text class="notes" x="38" y="5435">
     <tspan class="note-rest">PretendSensorLines fills the drivers' ISensorLines, the board's presence lines: it gives each pin once, refuses a negative pin, hands out the pretend line a test sets, and counts the lines' disposal and</tspan>
   </text>
-  <text class="notes" x="38" y="4918">
-    <tspan class="note-rest">any read after it. The pretend camera hardware fills the drivers' ICameraHardware: each still is a night picture, unless a test fails it or holds it as a HeldCapture.</tspan>
+  <text class="notes" x="38" y="5452">
+    <tspan class="note-rest">any read after it. The pretend camera hardware fills the drivers' ICameraHardware: each still is a night picture, unless a test fails it or holds it as a HeldCapture. Both pretend cameras say what came of</tspan>
+  </text>
+  <text class="notes" x="38" y="5469">
+    <tspan class="note-rest">a picture's focus through a PretendLens, which a test sets.</tspan>
   </text>
 </svg>

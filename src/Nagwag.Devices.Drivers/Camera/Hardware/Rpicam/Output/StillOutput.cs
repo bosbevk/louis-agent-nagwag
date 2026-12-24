@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
@@ -40,8 +41,10 @@ internal static class StillOutput
         int end = written.AsSpan(headerEnd).LastIndexOf(JpegEnd);
         if (end < 0) return null;
 
+        // The text names the lens too, and none of that is read here, so the still says nothing of it.
         int metadataStart = headerEnd + end + JpegEnd.Length;
-        return new CameraStill(written[..metadataStart], SensorTimeIn(written.AsSpan(metadataStart)));
+        var sensorTime = SensorTimeIn(written.AsSpan(metadataStart));
+        return new CameraStill(written[..metadataStart], sensorTime, PictureReading.NotSaid);
     }
 
     /// <summary>

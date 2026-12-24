@@ -13,4 +13,7 @@ public sealed record PictureRequest
 {
     /// <summary>The camera's own usual picture, with nothing asked of it.</summary>
     public static PictureRequest Usual { get; } = new();
+
+    /// <summary>Where it is to be sharp; the lens held as always, unless it is asked otherwise.</summary>
+    public PictureFocus Focus { get; init; } = new PictureFocus.Held();
 }

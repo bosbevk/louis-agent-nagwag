@@ -3,6 +3,8 @@ using System.IO.Pipelines;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
@@ -167,11 +169,14 @@ public sealed class StagedCameraRig : BenchCameraRig
         public AimReach Reach => AnswerOnThisThread(new AimReach(new AngleRange(0, 0), new AngleRange(0, 0)));
 
         /// <inheritdoc />
+        public PictureLimits Limits => AnswerOnThisThread(PictureLimits.Provisional);
+
+        /// <inheritdoc />
         public Task QualifyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
         /// <inheritdoc />
         public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
-            AnswerAsync(new CameraFrame([0xFF], DateTimeOffset.UnixEpoch));
+            AnswerAsync(new CameraFrame([0xFF], DateTimeOffset.UnixEpoch, PictureReading.NotSaid));
 
         /// <inheritdoc />
         public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken) =>

@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
 
@@ -68,6 +69,31 @@ public sealed class CameraDriverTests
         await bench.Driver.ReadSceneLightAsync(CancellationToken.None);
 
         Assert.That(bench.Hardware.Requests.LastOrDefault(), Is.SameAs(PictureRequest.Usual));
+    }
+
+    /// <summary>
+    /// The driver lets a lens be sent exactly as near as the adapter's own limits do, so neither takes what the other
+    /// refuses.
+    /// </summary>
+    [Test]
+    public void TheLimits_ReachAsNearAsTheAdaptersOwn() =>
+        Assert.That(new CameraBench().Driver.Limits.Lens.NearestDioptres,
+            Is.EqualTo(RpicamLimits.Provisional.NearestLensDioptres));
+
+    /// <summary>
+    /// A module that is down is what a picture fails with, even one past the limits: the fault is asked first.
+    /// </summary>
+    [Test]
+    public async Task APicturePastTheLimits_WhileTheModuleIsDown_FailsAsTheModule()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        bench.Hardware.Fail(CameraCause.TimedOut);
+        await bench.OutcomeOfAPictureAsync();
+        var tooNear = new PictureRequest { Focus = new PictureFocus.AtDistance(11) };
+
+        var outcome = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(tooNear, CancellationToken.None));
+
+        Assert.That(outcome, CameraBench.FailedAsTheModule(new CaptureFailedException(CameraCause.TimedOut).Reason));
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -22,6 +23,9 @@ internal sealed class UncheckableCamera : ICamera
 
     /// <inheritdoc />
     public AimReach Reach => _camera.Reach;
+
+    /// <inheritdoc />
+    public PictureLimits Limits => _camera.Limits;
 
     /// <summary>Answers as the test's driver does.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>

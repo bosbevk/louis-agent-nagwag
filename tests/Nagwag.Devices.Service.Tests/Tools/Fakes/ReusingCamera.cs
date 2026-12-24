@@ -1,6 +1,8 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -19,6 +21,9 @@ internal sealed class ReusingCamera(int size) : ICamera
 
     /// <inheritdoc />
     public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
+
+    /// <inheritdoc />
+    public PictureLimits Limits => PictureLimits.Provisional;
 
     /// <summary>Both its parts are ok; only its buffer is shared.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
@@ -41,7 +46,7 @@ internal sealed class ReusingCamera(int size) : ICamera
         // The same array every time, written over with the next picture.
         _taken++;
         Array.Fill(_buffer, _taken);
-        return Task.FromResult(new CameraFrame(_buffer, DateTimeOffset.UnixEpoch));
+        return Task.FromResult(new CameraFrame(_buffer, DateTimeOffset.UnixEpoch, PictureReading.NotSaid));
     }
 
     /// <inheritdoc />

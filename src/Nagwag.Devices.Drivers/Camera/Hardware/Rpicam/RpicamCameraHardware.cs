@@ -61,6 +61,11 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     public async Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        // Every still is asked for with the lens held, so a picture asked for any other way is refused, never quietly
+        // taken as a usual one. It is no failure of the module.
+        if (request.Focus is not PictureFocus.Held) throw new NotSupportedException();
+
         var timeout = Take();
         bool captured = false;
         try

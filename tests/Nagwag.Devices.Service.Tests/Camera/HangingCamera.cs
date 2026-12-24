@@ -1,6 +1,8 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
@@ -33,6 +35,9 @@ internal sealed class HangingCamera : ICamera, IQualifies, IStops
     /// <inheritdoc />
     public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
 
+    /// <inheritdoc />
+    public PictureLimits Limits => PictureLimits.Provisional;
+
     /// <summary>Turns the head once the gate lets the aim through.</summary>
     public async Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
@@ -44,7 +49,7 @@ internal sealed class HangingCamera : ICamera, IQualifies, IStops
     public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         await PassAsync(cancellationToken);
-        return new CameraFrame([0xFF, 0xD8], DateTimeOffset.UnixEpoch);
+        return new CameraFrame([0xFF, 0xD8], DateTimeOffset.UnixEpoch, PictureReading.NotSaid);
     }
 
     /// <summary>Can't judge the scene, once the gate lets the read through.</summary>

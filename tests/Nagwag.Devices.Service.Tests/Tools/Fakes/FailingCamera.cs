@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -23,6 +24,9 @@ internal sealed class FailingCamera(bool failsAsStopped = false, Func<Exception>
 
     /// <summary>The pretend camera's reach.</summary>
     public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
+
+    /// <summary>The pretend camera's limits.</summary>
+    public PictureLimits Limits => PictureLimits.Provisional;
 
     /// <summary>How many aims it was asked for.</summary>
     public int Asked => Volatile.Read(ref _asked);

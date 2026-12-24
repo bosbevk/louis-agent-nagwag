@@ -20,7 +20,8 @@ driver's fault refuses a reason that isn't its own, or a part that isn't one. A 
 reason beside the first, and refuse one that can't stand there. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
-endless. An aim's reach brings an aim outside it to the nearest one it allows, each axis to its own range's end, and
+endless. The part of the view a picture is to focus on lies wholly inside it, no side under a hundredth, and a lens is
+sent nowhere past its reach. An aim's reach brings an aim outside it to the nearest one it allows, each axis to its own range's end, and
 an aim answers and moves each axis on its own. And it holds that the camera's states are Rev L's nine, in its order,
 each with its own wire name. It holds the event flow's two ids, an event's and an alert request's, which are never
 default, never equal another new one and never stand in for each other or for a Guid, and its two inputs, which refuse a
@@ -47,13 +48,12 @@ whose token is already cancelled switches nothing, that a second hold of a kind 
 while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no read
 while the other still is, that a current measured again is read again, and that a leak keeps its current past the
 inhibit. The camera's and the presence sensor's contracts run here too, on the pretend parts and on the real drivers over
-pretend hardware, so a twin and its real driver
-can't drift apart. The camera's contract has three parts. The two about pictures and a failing module run on the real
-camera's driver, and the one about aiming on the head's, `HeadDriver`, over two pretend motors. The presence contract
-meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a frame. The checks of
-both live in `Nagwag.Devices.Contract.Testing`, a library that holds no tests, and the fixtures and rigs that run them
-stay here. `ContractCasesTests` holds that each of those contracts lists every one of its checks once, under the check's
-own name.
+pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has four parts. The three about
+pictures, a picture's focus and a failing module run on the real camera's driver, and the one about aiming on the head's,
+`HeadDriver`, over two pretend motors. The presence contract meets the real driver in three scenes: an empty room, someone
+there, and a radar that never sends a frame. The checks of both live in `Nagwag.Devices.Contract.Testing`, a library that
+holds no tests, and the fixtures and rigs that run them stay here. `ContractCasesTests` holds that each of those contracts
+lists every one of its checks once, under the check's own name.
 `HeadDriverRigTests` holds that the rig behind the head's driver is ready as soon as it is made, though that driver
 needs time to go by first. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is
 held, and every still refused for it, until the test mends it. It holds too that what each still was asked for with is
@@ -702,9 +702,9 @@ has come back, and a stop that calls off a still and waits for its child to be g
 deadline is held as a failure too, unless one is held already. A picture reaches the port with the very request its
 caller gave, while the start's check, a trial and a scene read always ask for the usual one. Under
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
-child at a time, bounded in time and size, and a picture judged whole or not. `ChildReaperTests` there holds that a
-child whose kill or whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let
-go at once.
+child at a time, bounded in time and size, and a picture judged whole or not. A picture with a focus of its own is refused
+there, starting nothing and leaving the module well. `ChildReaperTests` holds that a child whose kill or whose wait throws
+is kept until it is seen gone, and that one left after the reaper was let go is let go at once.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.

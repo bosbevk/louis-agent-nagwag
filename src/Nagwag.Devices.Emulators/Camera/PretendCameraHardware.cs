@@ -47,6 +47,9 @@ public sealed class PretendCameraHardware : ICameraHardware
         }
     }
 
+    /// <summary>The lens, which a test tells what comes of each still's focus.</summary>
+    public PretendLens Lens { get; } = new();
+
     /// <summary>What each still that was started was asked for with, in the order they started.</summary>
     public IReadOnlyList<PictureRequest> Requests
     {
@@ -110,7 +113,8 @@ public sealed class PretendCameraHardware : ICameraHardware
             throw;
         }
 
-        return new CameraStill([.. _still.Value], sensorTime);
+        // Any distance is taken: the limits are the driver's to keep, and a check here would hide a driver without one.
+        return new CameraStill([.. _still.Value], sensorTime, Lens.Read(request.Focus));
     }
 
     /// <summary>Keeps that a still's child couldn't be ended, until the stills are mended.</summary>
