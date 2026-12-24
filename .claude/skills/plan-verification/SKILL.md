@@ -57,7 +57,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     places, follow it in each, since one red test rarely holds them all.
 13. Each row, each new case in an old row, each "nothing is sent" and each control that stays green names the mistake
     that turns it red, in its own row, and the assertion that fails. A row that holds an order names a plant that swaps
-    it, and one that needs two conditions at once names them as one case.
+    it, and one that needs two conditions at once names them as one case. A case that no single planted mistake turns red
+    is dropped, or the plan says why it stays.
 14. Say green or red before the code for each case and each assertion, not only each row. One that is green is marked
     "proved by its plant", so nobody expects it red.
 15. When two guards hold one thing, say so in the row, and plant both together and each alone. When a time limit hides
@@ -91,6 +92,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 
 25. Make each limit on time say what it counts: moving, holding, or power on. For each protection that counts time or
     faults, list everything that sets the count back to zero, and try each one just before it trips.
+    A test of a time limit also holds the work open past the limit, and shows that nothing new starts until that work has
+    ended.
 26. Set each mark well under the largest effect the fault could have. A mark that rests on a sum says which case it was
     worked out for, and is checked against the others.
 27. Two readings compared across a change need a sign that nothing else changed. Comparing two readings of one part
