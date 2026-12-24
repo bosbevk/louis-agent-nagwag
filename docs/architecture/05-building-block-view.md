@@ -19,7 +19,7 @@ names are a proposal, settled when each part is planned.
 | `Nagwag.Devices.Contract` | The tools and the events every device agrees on, as C# records and names | Shared by all | 2 |
 | `Nagwag.Devices.Emulators` | What stands in for the hardware, so the same tools run with none | A laptop, the checks | 2 |
 | `Nagwag.Devices.Drivers` | The drivers that protect a device's hardware, each written once over a small port the pretend and the real hardware fill | A camera, the checks | 2, 7 |
-| `Nagwag.Packs.Watch` | The agent's own tools. Today it holds only the start of its voices: what makes a sentence into one finished sound, a pretend voice, the voice chosen for each language, with a check of the settings that choose it, and the stand-in that speaks when that voice can't. No tool is built yet. One of them is the reading tool: a model of its own reads a picture into a typed record | The main board | 1.6, 2 |
+| `Nagwag.Packs.Watch` | The agent's own tools. Today it holds only the start of its voices: what makes a sentence into one finished sound, a pretend voice and Azure's, the voice chosen for each language, with a check of the settings that choose it, and the stand-in that speaks when that voice can't. No tool is built yet. One of them is the reading tool: a model of its own reads a picture into a typed record | The main board | 1.6, 2 |
 | `Nagwag.Identities.Watcher` | Who the watcher is, how it speaks, and the rules for each level | The main board | 3, 5 |
 | `Nagwag.Evals` | The nights that are replayed, and what each must show | A laptop, the checks | 3 |
 | `Nagwag.SirenBoard` | The broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4, 6, 13, 15 |

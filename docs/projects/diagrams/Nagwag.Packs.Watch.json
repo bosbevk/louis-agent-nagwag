@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Packs.Watch at a glance",
-  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the pretend voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't: no real voice and no tool yet.",
+  "caption": "A library for the agent's own tools. Today it holds what a voice provider is, the pretend voice, Azure's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't: no tool yet.",
   "cards": {
     "rows": [
       {
@@ -40,6 +40,12 @@
             "icon": "play",
             "title": "PretendVoice",
             "text": "A quiet tone as long as the words. A test makes it slow, out or failing."
+          },
+          {
+            "id": "azure",
+            "icon": "cloud",
+            "title": "AzureVoice",
+            "text": "Asks Azure for one sentence. It gives the whole sound, or why there is none."
           }
         ]
       },
@@ -88,6 +94,10 @@
       {
         "from": "top",
         "to": "pretend"
+      },
+      {
+        "from": "top",
+        "to": "azure"
       },
       {
         "from": "profile",

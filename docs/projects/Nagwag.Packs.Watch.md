@@ -4,7 +4,7 @@
 > the Eye is in [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with no tool yet, holding what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with no tool yet, holding what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. It takes the devices' contract and two of the framework's packages, and nothing else of Nagwag's.
@@ -15,11 +15,11 @@ Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has
 it can be stolen, and a good voice may need a key. So the sound is made on the main computer, and this pack is where that
 happens.
 
-Only the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, how a person
-chooses one, and who speaks when that one can't. There is no real voice, no tool the agent can call, and nothing uses the
-pack yet but its tests. The story below tells how a sentence is asked for, how a voice says it can't, what the pretend one
-does, how a voice is chosen, how the settings that choose it are checked, who speaks when, and what Azure will be sent.
-The table after it is the place to look things up.
+Only the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, Azure's, how a
+person chooses one, and who speaks when that one can't. There is no tool the agent can call, and nothing uses the pack yet
+but its tests, so no sentence has gone to Azure through it. The story below tells how a sentence is asked for, how a voice
+says it can't, what the pretend one does, how a voice is chosen, how the settings that choose it are checked, who speaks
+when, and how Azure's voice is asked. The table after it is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
@@ -27,7 +27,7 @@ The table after it is the place to look things up.
 
 ### 1. Asking for a sentence
 
-![Nagwag.Packs.Watch's types: PretendVoice implements IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions; VoiceOptionsValidator checks those options; StandInVoice holds the ChosenVoices, asks an IVoiceProvider within the VoiceLimits, and gives a MadeSpeech](diagrams/Nagwag.Packs.Watch-classes.svg)
+![Nagwag.Packs.Watch's types: PretendVoice and AzureVoice implement IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions; VoiceOptionsValidator checks those options; AzureVoice is made from Azure's part of VoiceOptions, keeps within the VoiceLimits, and writes its request with SpeechMarkup; StandInVoice holds the ChosenVoices, asks an IVoiceProvider within the VoiceLimits, and gives a MadeSpeech](diagrams/Nagwag.Packs.Watch-classes.svg)
 
 Whoever makes a voice's sound is a voice provider, `IVoiceProvider`. You hand its `MakeAsync` a voice and the words, and
 you get one finished sound back, the contract's `SpeechSound`. It's whole or it isn't there at all, so half a sentence
@@ -43,7 +43,8 @@ voice can speak the language it is listed for. It can when its name starts with 
 `af-ZA-WillemNeural` and `en_GB-cori-medium` do. It also can when `IsMultilingual` says yes, for a name with
 `Multilingual` in it, since such a voice speaks many languages.
 
-The providers' names are `VoiceProviderName`: Azure, Piper and the pretend one. Only the pretend one exists.
+The providers' names are `VoiceProviderName`: Azure, Piper and the pretend one. The pretend one and Azure's exist. Piper's
+doesn't yet.
 
 ### 2. When there is no sound
 
@@ -156,7 +157,7 @@ to end is waited for.
 
 A sentence may sound for 15 seconds, the longest the Eye plays. A longer one ends right there, with `TooLong` and no sound.
 The stand-in isn't asked, because nothing is broken, and another voice would need as long for the same words. In bytes
-that is `MostWavBytes`, 661,544 with the sound's header. Nothing reads by it yet.
+that is `MostWavBytes`, 661,544 with the sound's header. Azure's voice stops reading there.
 
 The caller can call a sentence off. He gets an `OperationCanceledException`, and nobody else is asked, whatever the busy
 voice says as it ends. A mistake in a voice's own code isn't a failure either. It comes out as it is, and isn't hidden
@@ -166,10 +167,12 @@ The log gets one line for each voice. A sentence that was made is there as infor
 characters it said, how long the sound is and how long it took to make. A voice that failed is a warning, with its reason
 and its status. The words are never in it, nor anything another program said.
 
-### 7. What Azure will be sent
+### 7. Azure's voice
 
-Nothing calls Azure yet, but what it will be told to say is here. `SpeechMarkup.For` takes a voice and the words and
-writes them in SSML, the markup Azure reads. It says three things: which voice, which language, and the words.
+`AzureVoice` sends one sentence to Azure and gives back the whole sound, or says why there is none.
+
+What it sends is written by `SpeechMarkup.For`, in SSML, the markup Azure reads. It says three things: which voice, which
+language, and the words.
 
 The language comes from the voice's own name, `en-GB` from `en-GB-SoniaNeural`. A multilingual voice speaks many, so its
 name can't tell. It is told South Africa's, `af-ZA` or `en-ZA`, by the language it was chosen for, and its words are
@@ -177,6 +180,23 @@ marked with that language too.
 
 The words arrive as they were written. The markup is built by .NET's own XML classes and never by joining text, so an `&`,
 or words that look like markup themselves, are only words.
+
+With it goes the key, and the one kind of sound the speaker plays is asked for, so nothing has to be changed afterwards.
+The key goes to one address, made from the region in the settings. The connection follows no redirect, asks no proxy and
+keeps no cookie, so nothing can carry the key on to somewhere else. It also trusts only a certificate this computer trusts
+for that address, so nobody can pose as Azure and be given the key. A certificate it doesn't trust counts as `NotReached`
+too. Settings that skipped their check make no voice at all: the constructor throws, and doesn't repeat what they held.
+
+Azure can say no in several ways, and each has its own reason. When it can't be reached, that is `NotReached`. Any status
+but 200 is `Refused`, with the status, a redirect among them, and what came with it isn't read. When the sound stops
+halfway, or nothing comes at all, it is `BrokenOff`. One longer than a sentence may last is `TooLong`, and it stops reading
+right there. And an answer that is all there but is no sound the speaker can play, such as a web page, is `BadSound`. With
+no key it is `NoKey`, known without asking.
+
+Every one of these carries only the reason and the status. The error .NET gave isn't inside, since it can hold another
+program's words.
+
+It holds no time limit of its own. `StandInVoice` calls it off when its time is up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
@@ -203,6 +223,7 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/Voices/Failures/VoiceFailure.cs` | Why a voice made no sound, eleven codes, each with its name for the log |
 | `Speaking/Voices/Failures/VoiceFailedException.cs` | A sound that couldn't be made: `Why`, `StatusCode`, and the failure underneath |
 | `Speaking/Voices/Failures/FailedVoice.cs` | One voice that failed for a sentence: its profile, `Why` and `StatusCode` |
+| `Speaking/Voices/Azure/AzureVoice.cs` | Azure's voice, over one connection it lets go in `Dispose` |
 | `Speaking/Voices/Azure/SpeechMarkup.cs` | One sentence in the markup Azure reads: `For(profile, words)` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, each an `AskedVoice` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
@@ -274,8 +295,19 @@ with no stand-in asked. Called off before it began, while a voice is busy or whi
 asked. The log's lines are written out whole, each with its level, and the words aren't in them. `VoiceLimitsTests` holds
 the times, the longest sound, and that sound in bytes.
 
-`SpeechMarkupTests` holds what Azure will be asked to say. The markup is written out whole once. Each kind of voice is told
+`SpeechMarkupTests` holds what Azure is asked to say. The markup is written out whole once. Each kind of voice is told
 its language, one with only `en_GB` for a name too, and the words arrive as they were, an `&` and markup among them.
+
+`AzureVoiceTests` holds Azure's voice over a fake that stands where the internet would be. Half an answer is broken off,
+whichever way it stops. A refusal keeps its status and isn't read. The request is held whole: the address, the key, the
+kind of sound and the markup, byte for byte. A sound of 15 seconds comes back as it was sent, and with one byte more it
+stops reading. A web page, another rate and two bytes too many are bad sounds. Called off before the answer or halfway, it
+ends and lets go. The address and the connection are read from the voice a program would get.
+
+`AzureKeyTests` holds that the key and the words go to Azure and nowhere else. It says a marked sentence with a made-up
+key, and Azure ends it in six ways, four of which repeat both the key and the words. Then it looks for both in the log, the
+answer and every error. It first finds them in what Azure was sent, and one test puts them in an error on purpose, so the
+search is known to work.
 
 One test is elsewhere, because it needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
@@ -283,9 +315,10 @@ refused and the voice named, and that one with two different names loads.
 
 ## Limits and plans
 
-The pretend voice makes a tone, so it can't show how a real voice sounds. The Azure and Piper voices and the tool aren't
-built, so `StandInVoice` has only had pretend voices to ask. Nothing looks up a Piper voice's own file yet, so its speakers
-and its rate are only checked in tests. What comes next is in [the work log](../work-log.md).
+The pretend voice makes a tone, so it can't show how a real voice sounds. The Piper voice and the tool aren't built.
+Azure's voice has only been asked over a fake, and no test asks Azure itself, so `StandInVoice` has had no real sound to
+give yet. Nothing looks up a Piper voice's own file yet, so its speakers and its rate are only checked in tests. What comes
+next is in [the work log](../work-log.md).
 
 ## Related docs
 

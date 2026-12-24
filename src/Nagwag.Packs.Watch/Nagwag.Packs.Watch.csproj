@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The tools the agent gets that are Nagwag's own. Today it holds what a voice provider is, the pretend voice,
-       the voice chosen for each language, what Azure will be asked to say, and the stand-in that speaks when a chosen
-       voice can't, for the tool that will say a sentence aloud. The one that reads a camera's picture into a typed
+       Azure's voice, the voice chosen for each language, and the stand-in that speaks when a chosen voice can't, for
+       the tool that will say a sentence aloud. The one that reads a camera's picture into a typed
        record comes with its own part of the plan. It takes the contract, for the finished sound a speaker plays, and
        the framework only as released packages from its feed (decision record 0015). -->
   <PropertyGroup>

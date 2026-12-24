@@ -15,7 +15,9 @@ internal static class SpeechMarkup
 
     private static readonly XNamespace Speech = "http://www.w3.org/2001/10/synthesis";
 
-    /// <summary>These words, to be said by this voice. They arrive as they were written, whatever is in them.</summary>
+    /// <summary>
+    /// These words, to be said by this voice. They arrive as they were written, also when they look like markup.
+    /// </summary>
     public static string For(VoiceProfile profile, string words)
     {
         var language = new XAttribute(XNamespace.Xml + "lang", LanguageOf(profile));

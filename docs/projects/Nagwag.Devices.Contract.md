@@ -186,11 +186,12 @@ copy of its own, and `Duration` says how long it plays, worked out from its samp
 
 `IsCutShort` answers something else: whether these bytes are the start of a WAV whose end is missing. They are when there
 are fewer of them than a header has, or fewer than the header's own size promises. Bytes that don't start as a WAV does,
-such as a web page, aren't cut short: they were never a sound. Nothing asks it yet.
+such as a web page, aren't cut short: they were never a sound. Azure's voice in the watch pack asks it, to tell a sound
+that broke off from a bad one.
 
-How long a sound may be isn't the type's to say. That's a limit, and it belongs to the device that plays it. Only
-pretend parts use a `SpeechSound` so far. The pretend voice in [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md) makes one, and
-the pretend speaker plays one: `ISpeaker` still takes text.
+How long a sound may be isn't the type's to say. That's a limit, and it belongs to the device that plays it. In
+[Nagwag.Packs.Watch](Nagwag.Packs.Watch.md) the pretend voice and Azure's each make one. Only the pretend speaker plays
+one: `ISpeaker` still takes text.
 
 The camera's 940 nm lights are different: they can overheat or draw too much current and hurt themselves, so their
 limits live in the driver that switches them, by the same record. `IInfraredLights`, in `Lights/`, switches them on with

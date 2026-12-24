@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Packs.Watch's types",
-  "caption": "IVoiceProvider is what every voice keeps: MakeAsync gives one finished SpeechSound, from the devices' contract, or throws a VoiceFailedException naming its VoiceFailure, and FindWhyOut gives a reason known without trying. A VoiceProfile says who makes the voice, in which language, and which voice stands in for it. ChosenVoices holds the one chosen for each language, made from the settings in VoiceOptions, which VoiceOptionsValidator checks. StandInVoice asks the chosen voice and then its stand-in, each within VoiceLimits, and gives a MadeSpeech. PretendVoice is the only provider so far.",
+  "caption": "IVoiceProvider is what every voice keeps: MakeAsync gives one finished SpeechSound, from the devices' contract, or throws a VoiceFailedException naming its VoiceFailure, and FindWhyOut gives a reason known without trying. A VoiceProfile says who makes the voice, in which language, and which voice stands in for it. ChosenVoices holds the one chosen for each language, made from the settings in VoiceOptions, which VoiceOptionsValidator checks. StandInVoice asks the chosen voice and then its stand-in, each within VoiceLimits, and gives a MadeSpeech. PretendVoice and AzureVoice are the providers.",
   "classes": {
     "types": [
       {
@@ -12,6 +12,22 @@
           "+TakesToMake, SoundLasts",
           "+Out, Failure",
           "+Asked: each AskedVoice, in order"
+        ]
+      },
+      {
+        "id": "azure",
+        "name": "AzureVoice",
+        "members": [
+          "+FindWhyOut, MakeAsync",
+          "+Dispose()",
+          "  its own connection"
+        ]
+      },
+      {
+        "id": "markup",
+        "name": "SpeechMarkup",
+        "members": [
+          "+For(profile, words): string"
         ]
       },
       {
@@ -152,6 +168,26 @@
         "from": "pretend",
         "to": "provider",
         "kind": "implements"
+      },
+      {
+        "from": "azure",
+        "to": "provider",
+        "kind": "implements"
+      },
+      {
+        "from": "azure",
+        "to": "markup",
+        "kind": "uses"
+      },
+      {
+        "from": "azure",
+        "to": "limits",
+        "kind": "uses"
+      },
+      {
+        "from": "azure",
+        "to": "options",
+        "kind": "uses"
       },
       {
         "from": "provider",
