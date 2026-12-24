@@ -276,7 +276,7 @@ public class JudgeRunTests
     {
         screen ??= new StringWriter();
         screen.NewLine = "\n";
-        var asked = AskedJudging.From(["judge", SomeoneThere]);
+        var asked = AskedJudging.From([SomeoneThere]);
         Assert.That(asked.Plays, Is.Not.Null, asked.WhyNone);
         using var judge = With(model);
 

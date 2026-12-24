@@ -11,7 +11,7 @@ using Nagwag.Bench.Testing.Evals.Files;
 
 namespace Nagwag.Bench.Checks.Judging;
 
-/// <summary>What a person asked to have judged, by the words they typed after the program's name.</summary>
+/// <summary>What a person asked to have judged, by the words they typed after the command.</summary>
 /// <param name="Name">What the run's file is named for.</param>
 /// <param name="Examples">The answers to try the judge on; none when it is to mark the agent.</param>
 /// <param name="MostUsd">The most that may cost, in US dollars.</param>
@@ -22,9 +22,6 @@ public sealed record AskedJudging(
     decimal MostUsd,
     string? WhyNone = null)
 {
-    /// <summary>The command that has the judge asked.</summary>
-    public const string Judge = "judge";
-
     /// <summary>The agent's own plays to mark; none when it is the judge that is tried.</summary>
     public KeptPlays? Plays { get; init; }
 
@@ -32,7 +29,7 @@ public sealed record AskedJudging(
     /// What these words ask for: the answers of the bench's own trial, all of them or those that are asked what one
     /// conversation is, or that conversation's plays in its newest kept run.
     /// </summary>
-    public static AskedJudging From(IReadOnlyList<string> args)
+    public static AskedJudging From(IReadOnlyList<string> words)
     {
         EvalFile eval;
         TrialFile trial;
@@ -46,13 +43,12 @@ public sealed record AskedJudging(
             return None(wrong.Message);
         }
 
-        return args switch
+        return words switch
         {
-            [Judge, EvalFile.Trial] =>
-                new AskedJudging(EvalFile.Trial, trial.Examples, JudgeTrial.MostUsdForAll),
-            [Judge, EvalFile.Trial, var id] => ForOne(id, eval, trial),
-            [Judge, EvalFile.All] => None(MessageText.Format(JudgedUserText.AllWaits)),
-            [Judge, var id] => ForPlays(id, eval),
+            [EvalFile.Trial] => new AskedJudging(EvalFile.Trial, trial.Examples, JudgeTrial.MostUsdForAll),
+            [EvalFile.Trial, var id] => ForOne(id, eval, trial),
+            [EvalFile.All] => None(MessageText.Format(JudgedUserText.AllWaits)),
+            [var id] => ForPlays(id, eval),
             _ => None(AskedEvals.TellHowToRun(eval))
         };
     }

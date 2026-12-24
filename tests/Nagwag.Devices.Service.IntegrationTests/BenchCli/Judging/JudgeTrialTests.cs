@@ -25,8 +25,8 @@ public class JudgeTrialTests
     /// <summary>Stands in for a key that a refusal repeats.</summary>
     private const string Secret = "a-made-up-secret";
 
-    /// <summary>What a person types for the whole trial.</summary>
-    private static readonly string[] All = ["judge", "trial"];
+    /// <summary>What a person types after "judge" for the whole trial.</summary>
+    private static readonly string[] All = ["trial"];
 
     /// <summary>The answers of the whole trial, as its file has them.</summary>
     private static IReadOnlyList<TrialExample> Examples =>
@@ -169,7 +169,7 @@ public class JudgeTrialTests
         using var settings = new PersonsSettings([]);
         var model = Answering([NotMet, Met], Usual);
 
-        var (run, screen) = await TryAsync(model, "judge", "trial", "is-someone-there");
+        var (run, screen) = await TryAsync(model, "trial", "is-someone-there");
 
         Assert.That(model.Requests.All, Has.Count.EqualTo(2));
         var words = model.Requests.All[1].Parts["message 1 (user)"];
@@ -279,7 +279,7 @@ public class JudgeTrialTests
     [TestCase("all")]
     public void ForAConversationWithNoCriterion_ThereIsNothingToTry(string id)
     {
-        var asked = AskedJudging.From(["judge", "trial", id]);
+        var asked = AskedJudging.From(["trial", id]);
 
         Assert.Multiple(() =>
         {

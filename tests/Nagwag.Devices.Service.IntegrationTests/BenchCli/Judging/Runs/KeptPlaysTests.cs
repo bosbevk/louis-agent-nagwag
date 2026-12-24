@@ -182,7 +182,7 @@ public class KeptPlaysTests
     }
 
     /// <summary>What a person gets for having this judged.</summary>
-    private static AskedJudging Asked(string id) => AskedJudging.From(["judge", id]);
+    private static AskedJudging Asked(string id) => AskedJudging.From([id]);
 
     /// <summary>There is nothing to judge of the one conversation, and the reason holds each of these words.</summary>
     private static void AssertRefused(params string[] words)

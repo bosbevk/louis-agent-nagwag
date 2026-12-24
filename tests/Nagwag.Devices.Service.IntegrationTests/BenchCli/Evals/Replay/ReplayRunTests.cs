@@ -277,7 +277,7 @@ public class ReplayRunTests
     /// <summary>What "replay move-9-degrees-left" finds.</summary>
     private static RecordedPlays FindRecorded()
     {
-        var asked = AskedReplay.From([AskedReplay.Replay, MoveNineLeft.Id]);
+        var asked = AskedReplay.From([MoveNineLeft.Id]);
 
         Assert.That(asked.Plays, Is.Not.Null, asked.WhyNone);
         return asked.Plays!;

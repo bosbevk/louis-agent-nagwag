@@ -9,18 +9,15 @@ using Nagwag.Bench.Testing.Evals.Files;
 
 namespace Nagwag.Bench.Checks.Evals.Replay;
 
-/// <summary>What a person asked to have played back, by the words they typed after the program's name.</summary>
+/// <summary>What a person asked to have played back, by the words they typed after the command.</summary>
 /// <param name="Plays">The recorded plays; none when there is nothing to play back.</param>
 /// <param name="WhyNone">Why there is nothing, in words for the person.</param>
 public sealed record AskedReplay(RecordedPlays? Plays, string? WhyNone = null)
 {
-    /// <summary>The command that plays a kept run back.</summary>
-    public const string Replay = "replay";
-
     /// <summary>
     /// What these words ask for: the plays of one conversation, in the newest kept run that was of it or of them all.
     /// </summary>
-    public static AskedReplay From(IReadOnlyList<string> args)
+    public static AskedReplay From(IReadOnlyList<string> words)
     {
         EvalFile eval;
         try
@@ -32,10 +29,10 @@ public sealed record AskedReplay(RecordedPlays? Plays, string? WhyNone = null)
             return new AskedReplay(null, wrong.Message);
         }
 
-        return args switch
+        return words switch
         {
-            [Replay, var id] when eval.Find(id) is { } conversation => Find(EvalsSettings.Folder, conversation),
-            [Replay, var id] => new AskedReplay(null, AskedEvals.TellUnknown(id, eval)),
+            [var id] when eval.Find(id) is { } conversation => Find(EvalsSettings.Folder, conversation),
+            [var id] => new AskedReplay(null, AskedEvals.TellUnknown(id, eval)),
             _ => new AskedReplay(null, AskedEvals.TellHowToRun(eval))
         };
     }

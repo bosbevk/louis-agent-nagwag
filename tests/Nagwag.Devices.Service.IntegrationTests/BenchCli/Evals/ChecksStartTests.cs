@@ -40,14 +40,16 @@ public class ChecksStartTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
 
     /// <summary>
-    /// Started with nothing after its name, or without saying which conversation, it asks no model: it says what to
-    /// type, what each may cost, and which conversations there are.
+    /// Started with nothing after its name, without saying which conversation, or with words it doesn't know, it asks
+    /// no model: it says what to type, what each may cost, and which conversations there are.
     /// </summary>
     [TestCase("")]
     [TestCase("evals")]
     [TestCase("judge")]
     [TestCase("replay")]
-    public async Task WithTooLittleAsked_ItSaysHowToRunIt(string asked)
+    [TestCase("typed twice")]
+    [TestCase("play move-9-degrees-left")]
+    public async Task WithoutAWholeCommand_ItSaysHowToRunIt(string asked)
     {
         using var settings = Kept((PersonsSettings.KeySetting, PersonsSettings.StandInKey));
 

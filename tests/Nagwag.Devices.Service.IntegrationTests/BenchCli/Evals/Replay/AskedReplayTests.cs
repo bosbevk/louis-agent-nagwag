@@ -19,7 +19,7 @@ public class AskedReplayTests
         Keep(SomeoneThere, Three);
         var newest = Keep("all", [Play("One."), Play("Two.")], Noon.AddHours(1));
 
-        var asked = AskedReplay.From([AskedReplay.Replay, SomeoneThere]);
+        var asked = AskedReplay.From([SomeoneThere]);
 
         Assert.That(asked.Plays, Is.Not.Null, asked.WhyNone);
         Assert.Multiple(() =>
@@ -82,13 +82,13 @@ public class AskedReplayTests
 
         Assert.That(WhyNone("move-9-degrees-right"),
             Does.Contain("There is no conversation \"move-9-degrees-right\"."));
-        Assert.That(AskedReplay.From([AskedReplay.Replay]).WhyNone, Does.Contain("Bench.Checks -- replay <id>"));
+        Assert.That(AskedReplay.From([]).WhyNone, Does.Contain("Bench.Checks -- replay <id>"));
     }
 
     /// <summary>Why there is nothing to play back of this conversation; it fails when there is something.</summary>
     private static string WhyNone(string id)
     {
-        var asked = AskedReplay.From([AskedReplay.Replay, id]);
+        var asked = AskedReplay.From([id]);
 
         Assert.That(asked.Plays, Is.Null);
         return asked.WhyNone!;
