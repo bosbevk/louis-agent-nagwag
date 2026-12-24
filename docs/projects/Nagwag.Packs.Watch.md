@@ -186,6 +186,8 @@ The key goes to one address, made from the region in the settings. The connectio
 keeps no cookie, so nothing can carry the key on to somewhere else. It also trusts only a certificate this computer trusts
 for that address, so nobody can pose as Azure and be given the key. A certificate it doesn't trust counts as `NotReached`
 too. Settings that skipped their check make no voice at all: the constructor throws, and doesn't repeat what they held.
+Should a key with a line break in it still get that far, .NET refuses to put it in the request. Nothing is sent then, and
+that refusal doesn't repeat the key either.
 
 Azure can say no in several ways, and each has its own reason. When it can't be reached, that is `NotReached`. Any status
 but 200 is `Refused`, with the status, a redirect among them, and what came with it isn't read. When the sound stops
@@ -307,18 +309,23 @@ ends and lets go. The address and the connection are read from the voice a progr
 `AzureKeyTests` holds that the key and the words go to Azure and nowhere else. It says a marked sentence with a made-up
 key, and Azure ends it in six ways, four of which repeat both the key and the words. Then it looks for both in the log, the
 answer and every error. It first finds them in what Azure was sent, and one test puts them in an error on purpose, so the
-search is known to work.
+search is known to work. A key with a line break in it is never sent at all, and the error doesn't hold it.
 
-One test is elsewhere, because it needs .NET's reader of settings files, which this test project doesn't take.
+Two kinds of test are elsewhere. One needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
 refused and the voice named, and that one with two different names loads.
+
+The other needs a real socket. `AzureVoiceSocketTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, asks Azure's
+voice over a real connection, to a server on this computer in Azure's place. A server that hangs up halfway is broken
+off, and where nobody listens it is not reached. One that sends the caller on to another address is refused, and the
+other address never hears the key.
 
 ## Limits and plans
 
 The pretend voice makes a tone, so it can't show how a real voice sounds. The Piper voice and the tool aren't built.
-Azure's voice has only been asked over a fake, and no test asks Azure itself, so `StandInVoice` has had no real sound to
-give yet. Nothing looks up a Piper voice's own file yet, so its speakers and its rate are only checked in tests. What comes
-next is in [the work log](../work-log.md).
+Azure's voice has only been asked over a fake and over a socket on this computer. No test asks Azure itself, so
+`StandInVoice` has had no real sound to give yet. Nothing looks up a Piper voice's own file yet, so its speakers and its
+rate are only checked in tests. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

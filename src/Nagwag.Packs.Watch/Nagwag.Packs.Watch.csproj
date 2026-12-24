@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Devices.Service.IntegrationTests" />
     <InternalsVisibleTo Include="Nagwag.Packs.Watch.Tests" />
   </ItemGroup>
 

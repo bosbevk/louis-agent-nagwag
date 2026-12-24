@@ -66,6 +66,28 @@ public class AzureKeyTests
     }
 
     /// <summary>
+    /// A key with a line break in it would write a header of its own, so it never leaves, and the error that says so
+    /// doesn't repeat it.
+    /// </summary>
+    [Test]
+    public void AKeyWithALineBreak_IsNeverSent()
+    {
+        var azure = new FakeAzure();
+        using var voice = VoiceOver(azure, $"{MadeUpKey}\r\nX-More: 1");
+        var leah = Choosing("leah").Of(SpokenLanguage.English);
+
+        var thrown = Assert.CatchAsync(() => voice.MakeAsync(leah, Words, CancellationToken.None).WaitAsync(Patience));
+
+        // Its type and not the error itself, so a failure here doesn't print what the error says.
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown?.GetType(), Is.EqualTo(typeof(FormatException)));
+            Assert.That(Search($"{thrown}"), Is.Empty);
+            Assert.That(azure.Asked, Is.Null, "Azure was asked");
+        });
+    }
+
+    /// <summary>
     /// The search finds what is there: a key and the words put into an error on purpose, and a key in the voice's own
     /// name, which the log and the answer both hold.
     /// </summary>
@@ -112,11 +134,11 @@ public class AzureKeyTests
     private static TestCaseData Ending(string what, FakeAzure azure, VoiceFailure? why) =>
         new TestCaseData(azure, why).SetArgDisplayNames(what);
 
-    /// <summary>The voice under test, over a fake Azure and with the made-up key.</summary>
-    private static AzureVoice VoiceOver(FakeAzure azure)
+    /// <summary>The voice under test, over a fake Azure, with the made-up key or another one.</summary>
+    private static AzureVoice VoiceOver(FakeAzure azure, string key = MadeUpKey)
     {
         var somewhere = new Uri("https://speech.invalid/v1");
-        return new AzureVoice(azure, somewhere, MadeUpKey, VoiceLimits.Default);
+        return new AzureVoice(azure, somewhere, key, VoiceLimits.Default);
     }
 
     /// <summary>Both are found in what Azure was sent, and neither in anything that was left behind.</summary>

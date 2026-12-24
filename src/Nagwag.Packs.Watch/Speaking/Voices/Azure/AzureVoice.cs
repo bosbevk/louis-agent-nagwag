@@ -98,10 +98,11 @@ public sealed class AzureVoice : IVoiceProvider, IDisposable
         var markup = new StringContent(SpeechMarkup.For(profile, words), Encoding.UTF8, MarkupType);
         var request = new HttpRequestMessage(HttpMethod.Post, Endpoint) { Content = markup };
 
-        // The key was checked before the voice was made, so .NET's own check isn't needed here.
-        request.Headers.TryAddWithoutValidation("Ocp-Apim-Subscription-Key", _speechKey);
-        request.Headers.TryAddWithoutValidation("X-Microsoft-OutputFormat", SoundKind);
-        request.Headers.TryAddWithoutValidation("User-Agent", "Nagwag");
+        // Checked by .NET too: a line break in the key would start a header of its own, and its refusal doesn't repeat
+        // the key.
+        request.Headers.Add("Ocp-Apim-Subscription-Key", _speechKey);
+        request.Headers.Add("X-Microsoft-OutputFormat", SoundKind);
+        request.Headers.Add("User-Agent", "Nagwag");
         return request;
     }
 

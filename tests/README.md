@@ -562,6 +562,11 @@ the Eye was started in, someone there, nobody there or a broken radar, and `Turn
 place and then says its head is real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and
 runs only when a filter picks it. A pretend Eye takes port 5100 too.
 
+Its `WatchPack/` tests are the watch pack's Azure voice over a real loopback socket, with a made-up key and never a word
+to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody listening is not reached, and that
+a redirect is refused before the key goes any further. `OneAnswerServer` stands in for Azure there: it takes one request,
+answers it and hangs up. It listens on a port the computer picks, so a running copy of the service doesn't bother it.
+
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
 own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Evals/` has an eval's file,
@@ -718,7 +723,8 @@ who speaks when: the chosen voice, then its stand-in, each once and within its t
 They read the log through `KeptLog`, which keeps each line with its level. Its `VoiceLimitsTests` hold the times and the
 longest sound, and its `SpeechMarkupTests` what Azure is asked to say: the voice, its language and exactly the words.
 Its `AzureVoiceTests` hold what Azure is asked and what each of its answers comes to, over a fake, and its `AzureKeyTests`
-that the key and the words go to Azure and nowhere else. Run them with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
+that the key and the words go to Azure and nowhere else, and that a key with a line break in it is never sent. Run them
+with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that
