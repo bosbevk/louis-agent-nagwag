@@ -85,8 +85,8 @@ that too.
 
 The pretend Eye's sensors notice nothing, so it stays in Watching, the state it rests in. There it answers for its
 sensors and its warm places, and refuses a picture, a turn and a sentence, whatever you say yes to. That is the Eye
-working as it should, and section 8 tells more. To see it take a picture or turn, start the held Eye instead, which
-*Tests* below explains.
+working as it should, and section 8 tells more. To see one take a picture, turn or speak, start the pretend Eye that has
+an alert on instead, `Nagwag.Bench.AlertEye`, which *Tests* below explains.
 
 `Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
 where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
@@ -999,17 +999,32 @@ long or stop the run by hand, and see the program go because the request it was 
 gets no call. `LiveBenchTests` holds the same for the eval.
 `ChecksStartTests` starts `typed` as a process, against the server that repeats the key, too.
 
-`HeldEyeTests` is there for you, not for a check. It starts a pretend Eye that has noticed someone, facing pan -17, and
-holds it in Detection for ten minutes, so you can ask for a picture or a turn from another terminal. It prints each
-order as the head gets it, so you see what really arrived, whatever the chat says. Close the plain Eye first, since both
-use port 5100, and stop this one early with Ctrl+C. From the repository's root:
+### An Eye that stays, for you to order
+
+The plain pretend Eye refuses a picture, a turn and a sentence, because it only watches. An alert is the one state that
+allows all three. So there is a small program, `tests/Nagwag.Bench.AlertEye`, that starts a pretend Eye, has it notice
+somebody and raises an alert. You then order it from the chat in another terminal. It asks no model and costs nothing.
+
+Start it before the chat, from the repository's root. Close the plain Eye or the tunnel to the real one first, since
+only one can have port 5100. If something still has it, the program says so and ends:
 
 ```
-dotnet test tests/Nagwag.Devices.Service.IntegrationTests --tl:off --filter "FullyQualifiedName~HeldEye"
+dotnet run --project tests/Nagwag.Bench.AlertEye
 ```
 
-Without `--tl:off`, `dotnet test` doesn't show those lines in a terminal. The test is marked `Explicit`, so it runs only
-when a filter picks it. A run of the whole project, which is what CI does, skips it.
+The first thing it says is that all of it is pretend and that no siren exists. Wait for the line that starts with
+`Ready`. The head then faces pan -17, so ten degrees to its left is -27, and a sum that went wrong ends somewhere else.
+From then on it writes each order as the head gets it, so you see what really arrived, whatever the chat says.
+
+It stays until you press Ctrl+C. An alert has no end of its own, so it is still on an hour later, even with nobody there
+any more. It would end if a part the Eye can't do without were lost. If the Eye ever does leave its alert, the program
+says which state it is in and stops, so you never order an Eye that quietly refuses you. The exit code is 0 when you
+stopped it, and 1 when the Eye didn't start or left its alert.
+
+`AlertRun` does all of this, on the same `PretendEye` the tests use. The head is turned only after somebody is noticed.
+Before that the Eye still sweeps, and would turn its head home again. `AlertRunTests`, in `BenchCli/Eye/`, lets that
+hour pass on a clock of the test's own, and has a picture, a turn and a sentence taken over the real connection.
+`AlertEyeStartTests` starts the program as a process, stops it with a key, and starts it with the port taken.
 
 `PromptHeaderTests`, in `tests/Nagwag.Rules.Tests`, reads every prompt in `src/` with the framework's reader. It fails
 on a prompt with no header, one the reader refuses, or one whose level isn't its folder's.
