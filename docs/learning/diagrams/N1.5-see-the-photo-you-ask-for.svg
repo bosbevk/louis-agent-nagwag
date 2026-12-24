@@ -263,7 +263,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 7v5l3 3" />
       </g>
       <text class="crd-name quiet" x="50" y="360" text-anchor="start">Still to come</text>
-      <text class="pic-text" x="20" y="386" text-anchor="start">The paid run with the real model, and the bench's own record.</text>
+      <text class="pic-text" x="20" y="386" text-anchor="start">Your own check on Windows: what a chat leaves on the PC once it has ended.</text>
     </g>
     <rect class="mrq-rule" x="0" y="464" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
@@ -280,6 +280,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">You ask for a photo and it opens on your screen. The AI only reads when it was taken and which way the camera faced.</tspan>
   </text>
   <text class="notes" x="38" y="553">
-    <tspan class="note-rest">The paid run and the bench's own record are still to come.</tspan>
+    <tspan class="note-rest">The real model met every fact in 250 plays. What stays on the PC after a chat is still to be checked by hand.</tspan>
   </text>
 </svg>

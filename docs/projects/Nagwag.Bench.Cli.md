@@ -1062,10 +1062,12 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 ## Limits and plans
 
 No test asks a real model. How well one follows this voice is measured only by what you start by hand. The eval plays
-the twenty-three conversations in its file, and its facts look only at what the agent did. The three about a photo have
-not been played with a real model yet. What the agent said is the judge's to mark, a second model that can be wrong too.
-It does so for the eleven conversations that have a criterion, on three plays of each, and it has marked no kept run
-yet. The 25 typed lines ask for other things too, but once each, and once proves little.
+the twenty-three conversations in its file, and its facts look only at what the agent did. In a whole run with the real
+model all 250 plays were right. The two that should show a photo opened exactly one in each of their ten plays. At the
+Eye that only watches, the agent tried once and nothing opened, and in the other twenty it never tried. What the agent
+said is the judge's to mark, a second model that can be wrong too. It does so for the eleven conversations that have a
+criterion, on three plays of each, and it has marked no kept run yet. The 25 typed lines ask for other things too, but
+once each, and once proves little.
 
 In the tests of "10 left" the model is handed the angle, so what is proved there is that a picture gives the right angle
 to count from and that the camera ends where it was ordered. Two golden files hold what the model is told, and neither

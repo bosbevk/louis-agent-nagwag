@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "N1.5 at a glance",
-  "caption": "You ask for a photo and it opens on your screen. The AI only reads when it was taken and which way the camera faced. The paid run and the bench's own record are still to come.",
+  "caption": "You ask for a photo and it opens on your screen. The AI only reads when it was taken and which way the camera faced. The real model met every fact in 250 plays. What stays on the PC after a chat is still to be checked by hand.",
   "cards": {
     "rows": [
       {
@@ -43,7 +43,7 @@
             "id": "later",
             "icon": "clock",
             "title": "Still to come",
-            "text": "The paid run with the real model, and the bench's own record."
+            "text": "Your own check on Windows: what a chat leaves on the PC once it has ended."
           }
         ]
       }

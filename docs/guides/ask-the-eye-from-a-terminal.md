@@ -369,9 +369,9 @@ many did, and that it cost at least the amount shown.
 The whole run, with the model's own words, is kept as a file in `logs/evals/`, named for when it started, in UTC.
 
 The first run of `move-9-degrees-left`, on 23 December 2026 with Claude Haiku 5.5, met every fact in 10 of 10 plays and
-cost R0.06. The same day `evals all` met every fact in 220 of 220 plays of the twenty conversations, in 480 requests,
-for $0.051, which was R0.92. Every Eye in them was pretend, so neither run says anything about the Eye on the bench, or
-about orders that aren't among those twenty.
+cost R0.06. On 24 December 2026 `evals all` met every fact in 250 of 250 plays of the twenty-three conversations. That
+took 541 requests and cost $0.059, which was R1.04. Every Eye in them was pretend, so neither run says
+anything about the Eye on the bench, or about orders that aren't among those twenty-three.
 
 ## Have a second model judge what it said
 
@@ -450,7 +450,7 @@ dotnet build tests/Nagwag.Bench.Checks -nodeReuse:false
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- typed
 ```
 
-A run costs about R0.12. The run of 23 December 2026, with Claude Haiku 5.5, got all 25 lines right and cost that. Each
+A run costs about R0.13. The run of 24 December 2026, with Claude Haiku 5.5, got all 25 lines right and cost that. Each
 line was typed once, on a pretend Eye. A run has no spending limit of its own. What bounds it is the 25 lines and two
 minutes for each: a line that takes longer ends the run, and so does your Ctrl+C. It only runs on a pretend Eye, which
 it starts itself. It checks the Eye before the command line is started, and a second time once the chat is open, before
@@ -482,9 +482,9 @@ when it can't have the port, [its manual says](https://man.openbsd.org/ssh_confi
 staying open for nothing.
 
 You can ask that Eye for a photo and what its sensors notice. On 24 December 2026 a photo from its real camera opened on
-the PC out of this chat, and the chat read its real motion sensor. That photo shows whoever stands in front of the camera,
-so think of that before you save a copy. Ordering a turn or a sentence there has its own run, still to come, so use the
-pretend Eyes for those until then.
+the PC out of this chat. The Eye's real motion sensor noticed movement that day too, read by a script beside the chat. A
+photo from there shows whoever stands in front of the camera, so think of that before you save a copy. Ordering a turn or
+a sentence there has its own run, still to come, so use the pretend Eyes for those until then.
 
 ## When it stops
 
@@ -520,15 +520,16 @@ the tunnel the same way. The Eye with an alert on doesn't stop by itself either.
 ## Not tried by hand yet
 
 Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
-Claude Haiku 5.5, has also been asked, with the pretend Eyes. Twenty of the eval's twenty-three conversations have each
-been played ten or twenty times, and the 25 typed lines once each. That was before the agent was told about photos, and the
-three conversations that ask for one haven't been played yet. Once says little, so how often a typed line goes wrong isn't
-known. Ctrl+C at a question was seen by hand on a Windows console, since no test here can press that key.
+Claude Haiku 5.5, has also been asked, with the pretend Eyes. All twenty-three of the eval's conversations have each been
+played ten or twenty times, the three that ask for a photo among them. The 25 typed lines went in once each in a run, and
+once says little, so how often a typed line goes wrong isn't known. Ctrl+C at a question was seen by hand on a Windows
+console, since no test here can press that key.
 
 Some things are still untried. The judge has been tried on its twelve answers, but has marked no real run of the agent
 yet. No real run has been played back either. Nobody has typed ahead of a question by hand, or tried on Windows whether
-ssh really stops when port 5100 is taken. It isn't known yet whether a photo is gone after a chat that ended with the
-viewer still open. And the real Eye on the bench has only been asked for a photo and readings, never given an order.
+ssh really stops when port 5100 is taken. Nobody has checked yet whether a photo is gone after a chat that ended with the
+viewer still open. Nor is it known whether Windows keeps a copy of its own. And from this chat the real Eye on the bench
+has never been given an order.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) ·
