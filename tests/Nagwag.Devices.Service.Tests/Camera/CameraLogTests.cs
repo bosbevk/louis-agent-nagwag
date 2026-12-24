@@ -149,6 +149,22 @@ public sealed class CameraLogTests
             Is.EqualTo(new[] { (LogLevel.Warning, $"{words} The failure: NotSupportedException: no such read") }));
     }
 
+    /// <summary>
+    /// A still whose program couldn't be ended says when stills are taken again: once it is gone and a trial has come
+    /// back.
+    /// </summary>
+    [Test]
+    public void AProgramThatCouldntBeEnded_IsToldWithWhatLetsStillsInAgain()
+    {
+        var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.Unreapable)));
+
+        const string words = """
+            A still failed: the program that takes it couldn't be ended, so it may still hold the camera. Every still is
+            refused until it is gone and a trial has come back.
+            """;
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Error, words) }));
+    }
+
     /// <summary>A sensor time outside its call is written in UTC, whatever offset it came with.</summary>
     [Test]
     public void ASensorTimeOutsideItsCall_IsWrittenInUtc()

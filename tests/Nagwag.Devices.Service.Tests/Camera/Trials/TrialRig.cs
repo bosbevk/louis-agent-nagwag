@@ -1,0 +1,248 @@
+using LouisAgent.Choices;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Qualification;
+using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Presence;
+using Nagwag.Devices.Emulators.Speech;
+using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Camera.Trials;
+using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Guards;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.TimedOut;
+using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
+using Nagwag.Devices.Service.Tests.Health.Reporting;
+using Nagwag.Devices.Service.Tests.Tools.Fakes;
+using Nagwag.Devices.Service.Tools;
+
+namespace Nagwag.Devices.Service.Tests.Camera.Trials;
+
+/// <summary>
+/// The trials' runner beside a real camera's driver over the pretend hardware, on a clock that moves only when a test
+/// moves it. Nothing else runs: the test sets the device's state, and only it and the runner ask for a health check.
+/// </summary>
+internal sealed class TrialRig : IDisposable
+{
+    /// <summary>How long the camera rests after a failure before a trial is due.</summary>
+    public static readonly TimeSpan Rest = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long a test waits, in real time, for what must come.</summary>
+    public static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    /// <summary>How long a test waits, in real time, before it says that nothing came.</summary>
+    private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>How often the runner looks.</summary>
+    private static readonly TimeSpan Look = TimeSpan.FromSeconds(1);
+
+    /// <summary>The camera's settings at their defaults, its deadlines among them.</summary>
+    private static readonly CameraOptions DefaultSettings = new();
+
+    private readonly PartCalls _calls;
+    private readonly FrameStore _frames;
+    private readonly StartupSignal _signal = new();
+    private readonly CameraStates _states;
+
+    /// <summary>A camera nobody has qualified yet, in Boot, with the runner not started.</summary>
+    private TrialRig()
+    {
+        Driver = new CameraDriver(Hardware, new CameraLog(NullLogger<CameraLog>.Instance), Clock);
+        Trials = new CountedTrials(Driver);
+        _frames = new FrameStore(FrameLimits.Default, Clock);
+        _states = new CameraStates(Clock);
+        Work = new CameraWork(_states);
+
+        // The driver answers for its own health, with no deadline round it, so a check always reads what it holds.
+        HealthRegister.Source[] sources =
+        [
+            new(Driver, ICamera.Parts),
+            new(_frames, [DevicePart.FrameStore]),
+            new(new PretendPresenceSensor(), IPresenceSensor.Parts),
+            new(new PretendSpeaker(), [DevicePart.Speaker])
+        ];
+        Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
+        _calls = new PartCalls(Register, new OverdueCalls(Clock, NullLogger<OverdueCalls>.Instance));
+    }
+
+    /// <summary>The time a trial has before its caller is let go.</summary>
+    public static TimeSpan Deadline => DefaultSettings.CaptureDeadline;
+
+    /// <summary>The clock everything runs on.</summary>
+    public WatchedClock Clock { get; } = new();
+
+    /// <summary>The pretend camera module, which a test fails, mends and holds.</summary>
+    public PretendCameraHardware Hardware { get; } = new();
+
+    /// <summary>The camera's own driver.</summary>
+    public CameraDriver Driver { get; }
+
+    /// <summary>The driver's trials as the runner asks for them, counted.</summary>
+    public CountedTrials Trials { get; }
+
+    /// <summary>What the camera is busy with.</summary>
+    public CameraWork Work { get; }
+
+    /// <summary>Each part's health.</summary>
+    public HealthRegister Register { get; }
+
+    /// <summary>What the runner wrote to the log.</summary>
+    public RecordingLogger<CameraTrials> Logger { get; } = new();
+
+    /// <summary>The runner, once it is started.</summary>
+    public CameraTrials Runner { get; private set; } = null!;
+
+    /// <summary>The ticket of the device's state now.</summary>
+    public StateTicket Ticket => _states.Ticket;
+
+    /// <summary>What the register says of the camera's module.</summary>
+    public PartHealth Module => Register.Parts.Single(health => health.Part == DevicePart.CameraModule);
+
+    /// <summary>
+    /// A camera that qualified and then failed a picture, so the register has its module down and a trial is owed once
+    /// it has rested. The device is still in Boot and the runner not started.
+    /// </summary>
+    public static async Task<TrialRig> BrokenAsync()
+    {
+        var rig = new TrialRig();
+
+        // The picture store makes a timer of its own, counted here so it is never taken for the runner's.
+        Assert.That(await rig.Clock.NextTimerMadeAsync(Patience), Is.True, "the store's timer");
+        await rig.Driver.QualifyAsync(CancellationToken.None);
+        await rig.Register.RefreshAsync(CancellationToken.None);
+        Assert.That(rig.Module.Condition, Is.EqualTo(PartCondition.Ok), "the module proved itself first");
+
+        rig.Hardware.Fail(CameraCause.HeldElsewhere);
+        await Assert.ThatAsync(() => rig.Driver.CaptureAsync(CancellationToken.None),
+            Throws.TypeOf<PartFailedException>());
+        await rig.Register.RefreshAsync(CancellationToken.None);
+        Assert.That(rig.Module, Is.EqualTo(Down(PartReason.HardwareFault)), "the module is down first");
+        return rig;
+    }
+
+    /// <summary>The camera's module, down for this reason.</summary>
+    public static PartHealth Down(PartReason reason) =>
+        new(DevicePart.CameraModule, PartCondition.Unavailable, reason);
+
+    /// <summary>Starts the runner on the driver's own trials, and opens the start's signal.</summary>
+    public Task StartAsync() => StartAsync(Trials);
+
+    /// <summary>Starts the runner on this camera's trials, or on none, and opens the start's signal.</summary>
+    public async Task StartAsync(IProvesAgain? camera)
+    {
+        Runner = new CameraTrials(camera, Work, _states, _calls, Register, Options.Create(DefaultSettings), Clock,
+            _signal, Logger);
+        await Runner.StartAsync(CancellationToken.None);
+        _signal.Open();
+
+        // The clock is never moved before the runner's own timer is there to be moved.
+        if (camera is not null)
+            Assert.That(await Clock.NextTimerMadeAsync(Patience), Is.True, "the runner began to look");
+    }
+
+    /// <summary>Brings the device from Boot, or from one of these, to this state.</summary>
+    public void Enter(OperatingState state)
+    {
+        StateInput[] inputs = state switch
+        {
+            OperatingState.Boot => [],
+            OperatingState.Watching => [StateInput.PartsReady(afterFirstCheck: true)],
+            OperatingState.Alert =>
+            [
+                StateInput.PartsReady(afterFirstCheck: true), StateInput.AlertRequested(isNewRequest: true)
+            ],
+            OperatingState.Fault => [StateInput.RequiredLost(afterFirstCheck: true)],
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null)
+        };
+        foreach (var input in inputs)
+            _states.TryChange(input, out _);
+
+        Assert.That(_states.Current, Is.EqualTo(state));
+    }
+
+    /// <summary>Ends Fault, as a health check that finds the parts working does.</summary>
+    public void EndFault() => Assert.That(_states.TryChange(StateInput.FaultCleared(), out _), Is.True);
+
+    /// <summary>Waits until this many trials have ended and the runner has freed the camera after the last.</summary>
+    public async Task TrialsEndedAsync(int count)
+    {
+        await UntilAsync(() => Trials.Ended == count, $"The end of trial {count}");
+
+        // The call round the trial ends a moment after it. A clock moved in between would make that call overdue.
+        await UntilAsync(CameraIsFree, $"The camera freed after trial {count}");
+    }
+
+    /// <summary>Moves the clock one look on, and waits until the runner has asked whether a trial is due.</summary>
+    public async Task LookAsync()
+    {
+        var before = Trials.Looks;
+        Clock.Advance(Look);
+        await UntilAsync(() => Trials.Looks > before, "The runner's next look");
+    }
+
+    /// <summary>Moves the clock two looks on, and waits a moment, for a test that says nothing came of them.</summary>
+    public async Task PassTwoLooksAsync()
+    {
+        Clock.Advance(Look);
+        await WaitAMomentAsync();
+        Clock.Advance(Look);
+        await WaitAMomentAsync();
+    }
+
+    /// <summary>A short real wait before a test says that nothing came, never a wait for what must come.</summary>
+    public static Task WaitAMomentAsync() => Task.Delay(Moment);
+
+    /// <summary>Waits, in real time and with the clock still, until this holds, or fails the test.</summary>
+    public static Task UntilAsync(Func<bool> holds, string what) => Control.ControllerRig.UntilAsync(holds, what);
+
+    /// <summary>Takes the camera for a caller's picture under the device's state now, as its tool does.</summary>
+    public bool TryTakeTheCamera()
+    {
+        if (!Work.TryTake(CameraJob.Capture, Ticket, CancellationToken.None, out var joined, out _))
+            return false;
+
+        joined.Dispose();
+        return true;
+    }
+
+    /// <summary>Whether a caller would find the camera free now; one that does frees it again.</summary>
+    public bool CameraIsFree()
+    {
+        if (!TryTakeTheCamera())
+            return false;
+
+        Work.Free();
+        return true;
+    }
+
+    /// <summary>
+    /// Asks the picture tool itself for a picture, past the gate and under the ticket of the state now, and answers
+    /// its words.
+    /// </summary>
+    public async Task<string> AskForAPictureAsync()
+    {
+        var tools = new CameraTools(DefaultSettings.Within(Driver.Reach), Driver, _frames, new FrameAddress("camera"),
+            Work, _calls, captureDeadline: DefaultSettings.CaptureDeadline, aimDeadline: DefaultSettings.AimDeadline);
+        await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
+        var answer = await mcp.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
+        return string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));
+    }
+
+    /// <summary>Ends the runner, and lets go of the store and the state.</summary>
+    public void Dispose()
+    {
+        Runner?.Dispose();
+        _frames.Dispose();
+        _states.Dispose();
+    }
+}

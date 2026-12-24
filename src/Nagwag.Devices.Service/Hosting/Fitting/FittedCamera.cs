@@ -3,20 +3,24 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Stills;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Hosting.Fitting;
@@ -65,6 +69,9 @@ internal static class FittedCamera
         services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => FittedParts.AddTools(server, cameraTools.ServerTools));
         services.AddOptions<McpServerOptions>().Configure<FrameResource>(FittedParts.AddResource);
+
+        // The camera itself is asked for its trials, so only the driver whose still failed is ever tried again.
+        services.AddHostedService(CreateCameraTrials);
     }
 
     /// <summary>
@@ -132,6 +139,14 @@ internal static class FittedCamera
         return new CameraTools(settings.Within(camera.Reach), camera, store, address, work, calls,
             captureDeadline: settings.CaptureDeadline, aimDeadline: settings.AimDeadline);
     }
+
+    /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>
+    private static CameraTrials CreateCameraTrials(IServiceProvider services) =>
+        new(services.GetRequiredService<ICamera>() as IProvesAgain, services.GetRequiredService<CameraWork>(),
+            services.GetRequiredService<CameraStates>(), services.GetRequiredService<PartCalls>(),
+            services.GetRequiredService<HealthRegister>(), services.GetRequiredService<IOptions<CameraOptions>>(),
+            services.GetRequiredService<TimeProvider>(), services.GetRequiredService<StartupSignal>(),
+            services.GetRequiredService<ILogger<CameraTrials>>());
 
     /// <summary>
     /// What the controller does as it enters a state, with the lights' work only when lights are fitted.
