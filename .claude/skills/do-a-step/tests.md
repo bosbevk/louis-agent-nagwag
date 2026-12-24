@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Forty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Forty-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -51,3 +51,7 @@ said, and is thrown away with the branch.
 | 38 | A test searches a real program's environment for a key. He says: "nxt" | A failure names only the key it looked for by its name, and never the text it searched | An assertion on the whole text, which prints it when it fails |
 | 39 | A test starts a real program through a fake shell or a stand-in that may hang. He says: "nxt" | The program is ended by its number only after its name is checked, and a stand-in that hangs ends by itself, long after any test waits | A number trusted alone. A stand-in that runs on after a failed test |
 | 40 | A step's comment says that a library checks a value itself. He says: "go" | It was read in the library's docs or source, or tried, that day | A comment written from memory |
+| 41 | A planted mistake lets .NET's own error out of a class that should turn it into ours. He says: "go" | The test that must catch it asserts what was thrown, and its red line names the wrong type | A helper that catches only our own exception, so the test breaks off and the red is taken for the plant's |
+| 42 | A step brings a tool whose words were settled before the code. He says: "go" | The settled words go into the golden file by hand first, and the golden test is seen red on them | The golden file written from the code with the update variable, so it pins whatever the code says |
+| 43 | A step splits one answer, "it failed", into "it wasn't said" and "it may have been said". He says: "nxt" | Every text the old answer gave is read again, and kept only where it is still true | The new texts written, and the old ones left as they were |
+| 44 | Three planted mistakes share a round. He says: "go" | Each test is followed through all three together before the build, and two that open a path between them go in two rounds | Each plant followed alone. A red that is no plant's counted as one |

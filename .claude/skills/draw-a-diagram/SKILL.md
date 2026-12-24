@@ -106,7 +106,9 @@ the lower one is linked from a card in the row above it, or from none.
 
 A `sequence` shows a tone on a participant's badge and nowhere else: every call is the look's violet running to
 blue, and every answer is grey. So give each participant the tone that says what it is, and don't count on a call's colour to say who
-sent it. The picture writes its own title and its own key.
+sent it. The picture writes its own title and its own key, and the key gives each tone used these words: `blue` starts
+it, `green` this project, `violet` the framework, `teal` contracts and state, `red` outside the process, `amber` files
+and data. So read the key in the render, and ask whether each participant really is what it says.
 
 ## A class chart's kinds
 

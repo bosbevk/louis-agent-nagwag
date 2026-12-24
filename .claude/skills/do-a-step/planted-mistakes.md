@@ -18,13 +18,17 @@ Where a case has two checks, put the count at the part first, or the other check
 
 Before the first round, list every new case with the plant that turns it red, and for each plant the test and the line in
 it that go red. A case with none gets a plant or is dropped, unless the plan says why it stays. Two plants that show only
-in the same line need two rounds; others may share one. Count the builds after that.
+in the same line need two rounds; others may share one. Then follow each test through all the plants of its round
+together, since two of them can open a path that neither opens alone. The test then fails for a reason that is no
+plant's. Count the builds after that.
 
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, change only lines
 that carry your mark (one word), and search for the mark after each revert, before the next plant. A search misses a
 lost or unmarked line, so after the last revert read `git diff` of every file you planted in, and the whole `src/` diff
 once more. A file you touched only to plant in shows no line in `git status`.
 One plant changes one thing, since a test that compares a list stops at the first line that differs.
+A plant that lets another program's own error escape needs a test that asserts what was thrown. A helper that catches
+only our own exception lets that error through, and it breaks the test off before any assertion.
 
 Between rounds, put the clean file back in a call of its own, with full paths, and read its hash as the clean one before
 the next plant goes in. After a round, compare the names of the red tests with your list, not only their number.

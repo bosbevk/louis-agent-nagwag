@@ -41,6 +41,12 @@ done-when.
 When a design turns out to be a parent with children, its overview picture opens the parent, and the product manager
 writes the JSON of a new overview for each child.
 
+## When an approved plan is cut
+
+Its text stays as he approved it, and one dated line under *Approved during the build* holds the cut. The test engineer
+gives every check its one home ([`/plan-verification`](../plan-verification/SKILL.md), step 41). The plan also says
+which review round his yes already covers, and for which of the merges.
+
 ## Exceptions in a record name the hardware
 
 A decision record's exception, such as a bench run that may differ from the pretend twin, names the part or the

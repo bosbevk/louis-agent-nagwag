@@ -13,7 +13,9 @@ come first.
    own earlier answer. Each claim that the pick rests on is checked against the code or a source, and a false one
    is said plainly, with its file and line. In the framework, on 2026-12-01, three of four CL81 findings in one
    thread carried a claim that was not true, and one of the three was this skill's author's. A pasted claim about
-   a tool names its source or is marked unconfirmed.
+   a tool names its source or is marked unconfirmed. Before you raise a finding on a package the program runs, read or
+   run the release it takes, and the very method that is called there. A working copy only hints, and so does another
+   method with a likely name.
 2. **Research before a word of answer** (Louis, 2026-11-13: "do research first"; 2026-11-21: "do research on the
    internet first on the subject where needed"). Nothing comes from memory. A source outside the repo is read that
    day and linked.

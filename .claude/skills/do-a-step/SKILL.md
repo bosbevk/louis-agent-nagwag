@@ -40,7 +40,8 @@ Capture this in the step's existing record without adding a reporting task.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
   When the step adds a value to an enum, search the tests and docs for "each way", "every" and counts beside it too,
-  since they go untrue with nothing turning red.
+  since they go untrue with nothing turning red. When the step splits one outcome in two, read every text the old one
+  gave again. Ask which of the two it still fits.
 - **The room the step needs.** Before a new type or a new member goes in, count the file's code lines against
   `csharp.md`'s 200 (blank and comment lines don't count) and the folder's source files against its six.
   `FileSizeTests` and `FolderSizeTests` hold both once the step is built. A file or a folder the step would push
@@ -83,8 +84,9 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    message: a failure the stub itself threw is no red. A new test that is green before the code, such as a cross-check,
    a contract or a pin, is proved by a mistake planted on purpose. Before you plant one, or write a test that waits,
    runs on its own thread, starts a real program or walls off a method, read [planted-mistakes.md](planted-mistakes.md).
-   When a value type gains a field, write that type's code first, then show its users' tests red, since a stub that drops
-   the argument lets a comparison of records pass without testing.
+   Words settled before the code go into the golden file by hand first. That is the red run, and no update variable is
+   needed after it. When a value type gains a field, write that type's code first, then show its users' tests red, since
+   a stub that drops the argument lets a comparison of records pass without testing.
 3. **Write the code until it passes.** Right after the first green, before any planted mistake or doc, run the whole
    test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and

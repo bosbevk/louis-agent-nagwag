@@ -104,7 +104,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     To choose between two ways, run both equally long, from the same start (heat, room, what is already stored) and
     under the load that matters. Compare a count or a middle value, never the single worst. Say beforehand which way
     stays when the difference is only luck.
-28. A mark a person reads from a log is tested where the log line is written, not only where the number is made.
+28. A mark a person reads from a log is tested where the log line is written, not only where the number is made. A
+    done-when that rests on a CI log first asks what that log prints: `dotnet test` prints how many passed, not which.
 29. For each part that reads ok, say what last proved it, and how long ago that may be.
 
 ### Every path, and the cases around it
@@ -138,6 +139,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     looks up by that program's name, such as its list of page files, since a test's own program has another name.
 40. A row whose result depends on another repository's release has both results written down: the one with the release,
     and the one without it.
+41. When a plan is cut into parts, list every check with its one home. That includes the checks of a part that has no
+    page yet, and those picked since the approval.
 
 ## Checks
 

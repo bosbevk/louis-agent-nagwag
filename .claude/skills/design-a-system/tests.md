@@ -63,3 +63,6 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | One part refuses some letters in a sentence so that the next part can put it in its markup | Say what the next part does when the check was skipped, and name the test that runs both over the same values | test each part on values of its own |
 | A design adds up four waits to give the longest call | Name the one path that runs through all four, or take the longest path there is | add up waits that never come in one call |
 | A design goes round a library's check, since its error might repeat a key | Read the error's text in the library's source first | go round it on a guess |
+| A design plays a sound, and works out its reply after that | List what can throw in working out the reply, and do that work before the sound is played | let an error after the act read as if nothing was said |
+| A tool takes at most 160 letters, each counted as a person counts it | Give the words a second limit on their raw size | hold the count of letters alone |
+| A guard was there for an error that turns out not to come | Weigh it again, and look for a real input it would refuse before it stays or goes | keep it on its old reason, or drop it with that reason |

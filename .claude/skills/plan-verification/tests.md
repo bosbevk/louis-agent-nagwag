@@ -44,3 +44,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A list of tests has a case that no single planted mistake turns red | Drop the case, or say in the plan why it stays | keep it because it passes |
 | A helper makes a client with a safe default, and a program makes it through a constructor | Test the default through that constructor | test the helper alone |
 | A test says that a key is in no log line after a call fails | Assert first that there are log lines, and that the call failed the way the case's name says, then search them | pass on an empty log, or on a call that went well |
+| A done-when says that GitHub ran three named tests, and its log is the proof | Look at what the log prints, and rest the check on that, such as three more passed than on `main` and none failed | ask for names that a passing run never prints |
+| An approved plan is cut in two, and two checks were picked after its approval | List every check with its one home, the two new ones and those of the part with no page yet too | list only the checks of the part being closed |

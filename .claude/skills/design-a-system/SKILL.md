@@ -117,7 +117,7 @@ Map an agreed goal to the parts responsible for delivering it.
     comes back: what ends the wait and when that clock starts, what was written down before, what still runs or stays on,
     what the caller hears, and who above then counts the part as down. Compare that with the other parts that share the
     contract. For every act that can't be undone, such as words said aloud, list each error its caller can get, and say
-    for each whether the act may already have happened.
+    for each whether the act may already have happened. Do all the work that can throw before the act.
 21. For every act that sets an output from a measurement, say how many readings back it, and what one wrong reading
     does. When a rule compares two readings, or holds an output to the nearer end of a range, try it with the earlier
     one as the wrong one. When it measures from the last value, repeat it ten times with the same small error and see
@@ -127,9 +127,11 @@ Map an agreed goal to the parts responsible for delivering it.
     when it drops.
 23. For each call that turns input into a result, say what an empty input gives, and which declared failure carries it.
     For everything a device sends us to keep, say what bounds its size, its count and its time if that device lies, and
-    whether it can push out what we already have. A cap on a reply needs a cap on each list inside it.
+    whether it can push out what we already have. A cap on a reply needs a cap on each list inside it. A limit counted
+    as a person counts, such as letters, needs a second one on the raw size, since one letter can carry many marks.
 24. For each guard, say what goes wrong without it in the part being built now. If nothing does, leave it out, and write
-    down which later part brings it back. For a guard that a later run takes out, answer what the end of
+    down which later part brings it back. When the reason for a guard falls away, weigh the guard again, and look for a
+    real input it would refuse. For a guard that a later run takes out, answer what the end of
     [`/review-a-boundary`'s lifecycle page](../review-a-boundary/lifecycle.md) asks, and for a secret a program shows,
     say who else reads that screen.
 25. For each part added to a program, name every loop with a deadline that already runs there, and say whether the new
