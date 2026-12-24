@@ -257,12 +257,12 @@ It takes two of the framework's released packages: `LouisAgent.Choices`, for the
 
 ## Extending it
 
-A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in `VoiceProviderName`.
-Nothing but a `VoiceFailedException` or an `OperationCanceledException` may leave its `MakeAsync`. It holds no time limit
-of its own, but its time goes into `VoiceLimits`. Once it is called off it has to end, since `StandInVoice` waits for it. A
-folder in `Voices/`
-never uses one that already uses it: each provider's folder uses `Profiles/` and `Failures/`, and `Profiles/` uses
-neither. `SiblingFoldersTests`, in `tests/Nagwag.Rules.Tests`, holds that no two of them form a circle.
+A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in
+`VoiceProviderName`. Nothing but a `VoiceFailedException` or an `OperationCanceledException` may leave its `MakeAsync`.
+It holds no time limit of its own, but its time goes into `VoiceLimits`. Once it is called off it has to end, since
+`StandInVoice` waits for it. A folder in `Voices/` never uses one that already uses it: each provider's folder uses
+`Profiles/` and `Failures/`, and `Profiles/` uses neither. `SiblingFoldersTests`, in `tests/Nagwag.Rules.Tests`, holds
+that no two of them form a circle.
 
 ## Tests
 
@@ -322,10 +322,15 @@ other address never hears the key.
 
 ## Limits and plans
 
-The pretend voice makes a tone, so it can't show how a real voice sounds. The Piper voice and the tool aren't built.
-Azure's voice has only been asked over a fake and over a socket on this computer. No test asks Azure itself, so
-`StandInVoice` has had no real sound to give yet. Nothing looks up a Piper voice's own file yet, so its speakers and its
-rate are only checked in tests. What comes next is in [the work log](../work-log.md).
+This pack isn't ready for a program yet. The settings' check already wants a Piper voice behind each of Azure's, and
+Piper's voice isn't built. `StandInVoice` is handed the providers by name and doesn't check that they are all there. So
+a program with no Piper to hand in would get an exception as soon as Azure failed and the stand-in's turn came, and no
+sound.
+
+The pretend voice makes a tone, so it can't show how a real voice sounds. The tool isn't built either. Azure's voice has
+only been asked over a fake and over a socket on this computer. No test asks Azure itself, so `StandInVoice` has had no
+real sound to give yet. Nothing looks up a Piper voice's own file yet, so its speakers and its rate are only checked in
+tests. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
