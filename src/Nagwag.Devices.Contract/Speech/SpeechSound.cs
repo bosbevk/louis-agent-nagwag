@@ -32,6 +32,9 @@ public sealed record SpeechSound
     /// <summary>How long the header's part about the format is.</summary>
     private const int FormatBytes = 16;
 
+    /// <summary>Where the header says how many bytes of samples follow it.</summary>
+    private const int SampleCountAt = 40;
+
     /// <summary>The number that says the samples are plain ones, not squeezed smaller.</summary>
     private const short PlainSamples = 1;
 
@@ -69,21 +72,28 @@ public sealed record SpeechSound
     /// </summary>
     public static bool TryRead(ReadOnlySpan<byte> wav, [NotNullWhen(true)] out SpeechSound? sound)
     {
-        sound = null;
+        sound = FindPromisedBytes(wav) == wav.Length ? new SpeechSound(wav.ToArray()) : null;
+        return sound is not null;
+    }
 
-        // A header and one whole sample is the least a sound can be.
-        var sampleBytes = wav.Length - HeaderBytes;
+    /// <summary>
+    /// How many bytes a sound that starts like this has in all, its header with them, or none when it is no sound of
+    /// ours.
+    /// </summary>
+    public static long? FindPromisedBytes(ReadOnlySpan<byte> wav)
+    {
+        if (wav.Length < HeaderBytes)
+            return null;
+
+        // Read with its sign, so a number too large for a sound of ours is less than one sample too.
+        var sampleBytes = BinaryPrimitives.ReadInt32LittleEndian(wav[SampleCountAt..]);
         if (sampleBytes < BytesPerSample || sampleBytes % BytesPerSample != 0)
-            return false;
+            return null;
 
         // Only one header is right for this many bytes, so it is written out and the two are compared.
         Span<byte> expected = stackalloc byte[HeaderBytes];
         WriteHeader(expected, sampleBytes);
-        if (!wav[..HeaderBytes].SequenceEqual(expected))
-            return false;
-
-        sound = new SpeechSound(wav.ToArray());
-        return true;
+        return wav[..HeaderBytes].SequenceEqual(expected) ? (long)HeaderBytes + sampleBytes : null;
     }
 
     /// <summary>
@@ -125,6 +135,6 @@ public sealed record SpeechSound
 
         // The samples come next, and this is how many bytes of them.
         "data"u8.CopyTo(header[36..]);
-        BinaryPrimitives.WriteInt32LittleEndian(header[40..], sampleBytes);
+        BinaryPrimitives.WriteInt32LittleEndian(header[SampleCountAt..], sampleBytes);
     }
 }

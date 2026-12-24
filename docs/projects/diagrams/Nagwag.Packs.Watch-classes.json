@@ -11,7 +11,7 @@
           "+MillisecondsPerLetter = 80",
           "+TakesToMake, SoundLasts",
           "+Out, Failure",
-          "+Asked: each AskedVoice, in order"
+          "+Asked: the latest 100, in order"
         ]
       },
       {

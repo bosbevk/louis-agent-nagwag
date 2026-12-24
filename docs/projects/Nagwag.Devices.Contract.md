@@ -189,6 +189,12 @@ are fewer of them than a header has, or fewer than the header's own size promise
 such as a web page, aren't cut short: they were never a sound. Azure's voice in the watch pack asks it, to tell a sound
 that broke off from a bad one.
 
+`FindPromisedBytes` needs only the start of a sound. When the first 44 bytes are the one header that is right for the
+number of samples it gives, it answers how many bytes the whole sound has, the header with them. Otherwise it gives
+none: for fewer bytes than a header has, for no samples or half a one, for another format and for anything that is no
+WAV. `TryRead` asks the same thing, and takes a WAV only when that is exactly how many bytes it was given. Azure's voice
+asks it too, to tell a sound that is too long from an answer that is no sound at all.
+
 How long a sound may be isn't the type's to say. That's a limit, and it belongs to the device that plays it. In
 [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md) the pretend voice and Azure's each make one. Only the pretend speaker plays
 one: `ISpeaker` still takes text.
@@ -385,7 +391,7 @@ This is the place to look things up.
 | `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
 | `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped, and its health through `IReportsHealth` |
-| `Speech/SpeechSound.cs` | One finished sound, a whole WAV of 16-bit mono at 22,050 Hz: `Wav`, its own copy, read-only, `Duration`, `FromSamples(samples)`, which writes the header, `TryRead(wav, out sound)`, which takes only this one format, `IsCutShort(wav)`, whether its end is missing, and the format's numbers, `SampleRate`, `BytesPerSample`, `BytesPerSecond` and `HeaderBytes` |
+| `Speech/SpeechSound.cs` | One finished sound, a whole WAV of 16-bit mono at 22,050 Hz: `Wav`, its own copy, read-only, `Duration`, `FromSamples(samples)`, which writes the header, `TryRead(wav, out sound)`, which takes only this one format, `FindPromisedBytes(wav)`, how many bytes its header says it has in all, `IsCutShort(wav)`, whether its end is missing, and the format's numbers, `SampleRate`, `BytesPerSample`, `BytesPerSecond` and `HeaderBytes` |
 | `Lights/IInfraredLights.cs` | The 940 nm lights behind a driver that protects them: `TurnOnAsync`, which throws with nothing lit when protection refuses, `TurnOffAsync`, `ReadOutputAsync`, the output as read back, `ReadLatest`, the latest trusted reading from memory, `AssertInhibit()`, which holds them dark until the program ends, `StopAsync`, the orderly stop, and their health through `IReportsHealth` |
 | `Lights/LightsOutput.cs` | `Off` or `On`, as switched or read back, travelling as `off` and `on` |
 | `Lights/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
@@ -477,8 +483,9 @@ by hand, and lasts one second. It holds that a good WAV reads as the bytes it wa
 array afterwards, and that nine wrong ones aren't read, each wrong in one thing only: nothing at all, a header with no
 sample, half a sample at the end, a sample more promised than sent, one more sent than promised, 24,000 Hz, stereo,
 8-bit, and one that doesn't start with `RIFF`. It holds that a sound of no samples, or of half a one, can't be made. And
-it holds that seven sounds with their end missing are told from six answers that are all there, a web page and a sound of
-another rate among them.
+it holds that seven sounds with their end missing are told from six answers that are all there, a web page and a sound
+of another rate among them. The start of a sound says how many bytes the whole has, and six starts with one thing wrong
+say nothing.
 
 `PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
 exactly the camera's thirteen, and that the reasons are exactly the twelve codes, each by its wire name, in order. It

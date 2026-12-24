@@ -73,9 +73,10 @@ A sound can also come to nothing, from no words at all or from a `SoundLasts` of
 throws a `VoiceFailedException` with `BadSound`, after the same time, since a sound of nothing would pass for a sentence
 that was said.
 
-It keeps everything it was asked for in `Asked`, in order: the voice and the words. A sound that failed or was called off
-is there too, even one called off before it began. So a test can see that a voice that should have been left alone was
-asked after all. `FindWhyOut` isn't asking for a sound, and isn't in the list.
+It keeps the latest 100 sounds it was asked for in `Asked`, in order: the voice and the words. The oldest goes first, so
+it never fills the memory. A sound that failed or was called off is there too, even one called off before it began. So a
+test can see that a voice that should have been left alone was asked after all. `FindWhyOut` isn't asking for a sound,
+and isn't in the list.
 
 ### 4. Choosing a voice
 
@@ -109,20 +110,23 @@ digits, `-` and `_`, because that name goes into a web address or a file's path,
 for. A pretend voice's own name isn't looked at. An Azure voice has a stand-in, a Piper voice of the same language that is
 on the list too, and no other voice may have one. Only a Piper voice may have a speaker.
 
-Azure's region is at most 24 letters and digits, capitals allowed. It becomes part of a web address, so a dot, a slash or
-an `é` is refused, since it could lead somewhere else. A path for Piper is a full one. It may be blank, but a blank region
-is refused, since the setting has a default and somebody took it out.
+Azure's region is at most 24 letters and digits, capitals allowed. It becomes part of a web address, so a dot, a slash
+or an `é` is refused, since it could lead somewhere else. A blank region is refused too, since the setting has a default
+and somebody took it out.
+
+A path for Piper is a full one, or blank. The folder and the program must be on this computer. A path to another one,
+such as `//another-pc/voices`, is refused. A drive letter that stands for a folder on another computer isn't noticed.
 
 Azure's key may be blank, and then Azure is simply out. A key with a space, a line break or a letter such as `é` in it was
 pasted wrong, so it is refused, by the setting's name like the rest. A letter such as `é` can't travel in the request, a
 line break would start a line of its own there, and a space was most likely copied along by mistake. The two rules sit
 with the values they are about, as `IsRegionPlain` and `IsKeyPlain` on `AzureVoiceOptions`.
 
-A Piper voice also has a file of its own, and that says how many speakers it has and at what rate it sounds. The check is
-handed a way to look a voice up, and gets back an `InstalledVoice` or nothing. With one, a speaker the voice doesn't have
-is refused, and so is a voice at another rate than the Eye plays. With nothing, both are left alone, so a voice that isn't
-downloaded never stops the start. It only looks once the voice's name is right and the voices' folder is a full path, so
-a name can't lead it out of that folder.
+A Piper voice also has a file of its own, and that says how many speakers it has and at what rate it sounds. The check
+is handed a way to look a voice up, and gets back an `InstalledVoice` or nothing. With one, a speaker the voice doesn't
+have is refused, and so is a voice at another rate than the Eye plays. With nothing, both are left alone, so a voice
+that isn't downloaded never stops the start. It only looks once the voice's name is right and the voices' folder is a
+full path on this computer, so a name can't lead it out of that folder.
 
 One mistake is said once. For each setting you hear the first reason only. When a voice's provider can't be read, its
 name, stand-in and speaker are left alone, because the provider decides what they must be. When a stand-in's provider or
@@ -178,22 +182,30 @@ The language comes from the voice's own name, `en-GB` from `en-GB-SoniaNeural`. 
 name can't tell. It is told South Africa's, `af-ZA` or `en-ZA`, by the language it was chosen for, and its words are
 marked with that language too.
 
-The words arrive as they were written. The markup is built by .NET's own XML classes and never by joining text, so an `&`,
-or words that look like markup themselves, are only words.
+The words arrive as they were written. The markup is built by .NET's own XML classes and never by joining text, so an
+`&`, or words that look like markup themselves, are only words. A few characters can't be in XML at all, such as most
+control characters or half of an emoji. With one of those in the words you get an `ArgumentException` before anything is
+sent, and no stand-in is asked. So whoever asks has to refuse such words first.
 
 With it goes the key, and the one kind of sound the speaker plays is asked for, so nothing has to be changed afterwards.
 The key goes to one address, made from the region in the settings. The connection follows no redirect, asks no proxy and
-keeps no cookie, so nothing can carry the key on to somewhere else. It also trusts only a certificate this computer trusts
-for that address, so nobody can pose as Azure and be given the key. A certificate it doesn't trust counts as `NotReached`
-too. Settings that skipped their check make no voice at all: the constructor throws, and doesn't repeat what they held.
-Should a key with a line break in it still get that far, .NET refuses to put it in the request. Nothing is sent then, and
-that refusal doesn't repeat the key either.
+keeps no cookie, so nothing can carry the key on to somewhere else. It sends no trace of ours along either. All it adds
+by itself is Azure's address and how long the markup is. It also takes only a certificate this computer trusts for that
+address, so nobody can pose as Azure unless this computer already trusts them. A certificate it doesn't trust counts as
+`NotReached` too.
 
-Azure can say no in several ways, and each has its own reason. When it can't be reached, that is `NotReached`. Any status
-but 200 is `Refused`, with the status, a redirect among them, and what came with it isn't read. When the sound stops
-halfway, or nothing comes at all, it is `BrokenOff`. One longer than a sentence may last is `TooLong`, and it stops reading
-right there. And an answer that is all there but is no sound the speaker can play, such as a web page, is `BadSound`. With
-no key it is `NoKey`, known without asking.
+Settings that skipped their check make no voice at all: the constructor throws, and doesn't repeat what they held.
+Should a key with a line break in it still get that far, .NET refuses to put it in the request. Nothing is sent then,
+and that refusal doesn't repeat the key either.
+
+Azure can say no in several ways, and each has its own reason. When it can't be reached, that is `NotReached`. Any
+status but 200 is `Refused`, with the status, a redirect among them, and what came with it isn't read. When the sound
+stops halfway, or nothing comes at all, it is `BrokenOff`. With no key it is `NoKey`, known without asking, and nothing
+is sent.
+
+A sound longer than a sentence may last is `TooLong`. It stops reading right there, and goes by the length in the
+sound's own header. Anything else that is too big, or that is all there and still no sound the speaker can play, such as
+a web page, is `BadSound`, and then the stand-in speaks.
 
 Every one of these carries only the reason and the status. The error .NET gave isn't inside, since it can hold another
 program's words.
@@ -219,7 +231,7 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/Voices/Profiles/Settings/VoiceOptions.cs` | The `Voice` settings: the list, the two choices, Azure and Piper, and `TryFind`, a voice on the list by its name |
 | `Speaking/Voices/Profiles/Settings/VoiceProfileOptions.cs` | One voice on the list, as the settings write it, and `FindProvider`, `FindLanguage` and `TryReadSpeaker`, which read it |
 | `Speaking/Voices/Profiles/Settings/AzureVoiceOptions.cs` | Azure's region and key, a class so the key is never in its text, and `IsRegionPlain` and `IsKeyPlain`, whether each can be used as it is |
-| `Speaking/Voices/Profiles/Settings/PiperVoiceOptions.cs` | The full paths of Piper's program and of the voices' folder |
+| `Speaking/Voices/Profiles/Settings/PiperVoiceOptions.cs` | The full paths of Piper's program and of the voices' folder, and `IsOnThisComputer`, whether a path is a full one on this computer |
 | `Speaking/Voices/Profiles/Settings/VoiceOptionsValidator.cs` | The check of all of them, .NET's `IValidateOptions` |
 | `Speaking/Voices/Profiles/Settings/InstalledVoice.cs` | What a voice's own file says: its rate and how many speakers |
 | `Speaking/Voices/Failures/VoiceFailure.cs` | Why a voice made no sound, eleven codes, each with its name for the log |
@@ -227,7 +239,7 @@ Everything here is in `Speaking/`, but for the words a person reads, in `Message
 | `Speaking/Voices/Failures/FailedVoice.cs` | One voice that failed for a sentence: its profile, `Why` and `StatusCode` |
 | `Speaking/Voices/Azure/AzureVoice.cs` | Azure's voice, over one connection it lets go in `Dispose` |
 | `Speaking/Voices/Azure/SpeechMarkup.cs` | One sentence in the markup Azure reads: `For(profile, words)` |
-| `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, each an `AskedVoice` |
+| `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The three lines in the log: made, failed, and failed with a status, with their holes in `Holes/` |
 
@@ -258,11 +270,17 @@ It takes two of the framework's released packages: `LouisAgent.Choices`, for the
 ## Extending it
 
 A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in
-`VoiceProviderName`. Nothing but a `VoiceFailedException` or an `OperationCanceledException` may leave its `MakeAsync`.
+`VoiceProviderName`. When a sound can't be made, only a `VoiceFailedException` may leave its `MakeAsync`, and an
+`OperationCanceledException` when it was called off. Any other error means a mistake of our own: words nobody checked,
+or a key with a line break that skipped its check. `StandInVoice` lets that one out as it is and asks nobody else.
+
 It holds no time limit of its own, but its time goes into `VoiceLimits`. Once it is called off it has to end, since
 `StandInVoice` waits for it. A folder in `Voices/` never uses one that already uses it: each provider's folder uses
 `Profiles/` and `Failures/`, and `Profiles/` uses neither. `SiblingFoldersTests`, in `tests/Nagwag.Rules.Tests`, holds
 that no two of them form a circle.
+
+No device's project may take this pack, straight or through another, since a voice provider's key is never on a camera.
+`DevicesStayOffTheVoicesTests`, in `tests/Nagwag.Rules.Tests`, holds that.
 
 ## Tests
 
@@ -271,7 +289,8 @@ an accented one counted once. A length of the test's own is kept to the sample, 
 voice isn't done at 1,999 ms and is at 2,000, whether it gives a sound or fails. A failing one says why, with the
 service's status. A sound of no samples is a bad sound, said once its time has passed. One called off halfway ends at
 once, with the clock standing still. What it was asked is kept in order, a sound called off before it began too, and a
-list already read doesn't change. A voice that is out says why, and that doesn't count as asking.
+list already read doesn't change. Asked 101 times, it has let the first one go. A voice that is out says why, and that
+doesn't count as asking.
 
 `VoiceFailureTests` holds the name each of the eleven reasons has for the log, written out, and that there are no others.
 
@@ -282,11 +301,12 @@ blank is none, and a setting that can't be read is never guessed. A name that is
 repeated, a blank choice doesn't find a voice listed under no name, and the key isn't in the settings' own text.
 `VoiceProfileOptionsTests` holds which text is a speaker's number, which is none, and which is refused.
 
-`VoiceOptionsValidatorTests` holds the check. A good list passes and can be chosen from. Each mistake is refused once, for
-its own reason and by the setting's whole name, and several are all named together. A null counts as a blank. A Piper voice
-with a wrong name is never looked for, nor is any without a full folder. A speaker one past the last is refused, and a
-voice at another rate too. A key with a letter past `z`, a curly quote, a space or a line break in it is refused, and a
-blank one isn't. A key pasted into any setting is in none of the words.
+`VoiceOptionsValidatorTests` holds the check. A good list passes and can be chosen from. Each mistake is refused once,
+for its own reason and by the setting's whole name, and several are all named together. A null counts as a blank. A
+Piper voice with a wrong name is never looked for, nor is any without a full folder on this computer. A path to another
+computer is refused, in each of four ways to write one. A speaker one past the last is refused, and a voice at another
+rate too. A key with a letter past `z`, a curly quote, a space or a line break in it is refused, and a blank one isn't.
+A key pasted into any setting is in none of the words.
 
 `StandInVoiceTests` holds who speaks when, over two pretend voices, one in Azure's place and one in Piper's. The chosen
 voice speaks alone when it can, and each way to fail hands the same sentence to its stand-in, with the reason and the
@@ -302,9 +322,11 @@ its language, one with only `en_GB` for a name too, and the words arrive as they
 
 `AzureVoiceTests` holds Azure's voice over a fake that stands where the internet would be. Half an answer is broken off,
 whichever way it stops. A refusal keeps its status and isn't read. The request is held whole: the address, the key, the
-kind of sound and the markup, byte for byte. A sound of 15 seconds comes back as it was sent, and with one byte more it
-stops reading. A web page, another rate and two bytes too many are bad sounds. Called off before the answer or halfway, it
-ends and lets go. The address and the connection are read from the voice a program would get.
+kind of sound and the markup, byte for byte. A sound of 15 seconds comes back as it was sent, and of a longer one it
+reads one byte too many and stops. A web page, another rate and two bytes too many are bad sounds, also when that makes
+the answer longer than any sound may be. With no key, or a key of spaces, nothing is sent. Nor are words with a
+character no markup can hold, and that error doesn't repeat them. Called off before the answer or halfway, it ends and
+lets go. The address and the connection are read from the voice a program would get.
 
 `AzureKeyTests` holds that the key and the words go to Azure and nowhere else. It says a marked sentence with a made-up
 key, and Azure ends it in six ways, four of which repeat both the key and the words. Then it looks for both in the log, the
@@ -318,7 +340,8 @@ refused and the voice named, and that one with two different names loads.
 The other needs a real socket. `AzureVoiceSocketTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, asks Azure's
 voice over a real connection, to a server on this computer in Azure's place. A server that hangs up halfway is broken
 off, and where nobody listens it is not reached. One that sends the caller on to another address is refused, and the
-other address never hears the key.
+other address never hears the key. Asked inside a trace of ours, the server hears the voice's own headers and nothing of
+the trace.
 
 ## Limits and plans
 
@@ -327,10 +350,13 @@ Piper's voice isn't built. `StandInVoice` is handed the providers by name and do
 a program with no Piper to hand in would get an exception as soon as Azure failed and the stand-in's turn came, and no
 sound.
 
-The pretend voice makes a tone, so it can't show how a real voice sounds. The tool isn't built either. Azure's voice has
-only been asked over a fake and over a socket on this computer. No test asks Azure itself, so `StandInVoice` has had no
-real sound to give yet. Nothing looks up a Piper voice's own file yet, so its speakers and its rate are only checked in
-tests. What comes next is in [the work log](../work-log.md).
+The tool isn't built either. So nothing yet refuses words with a character that can't be in XML. Until the tool does,
+whoever calls `StandInVoice` has to.
+
+The pretend voice makes a tone, so it can't show how a real voice sounds. Azure's voice has only been asked over a fake
+and over a socket on this computer. No test asks Azure itself, so `StandInVoice` has had no real sound to give yet.
+Nothing looks up a Piper voice's own file yet, so its speakers and its rate are only checked in tests. What comes next
+is in [the work log](../work-log.md).
 
 ## Related docs
 

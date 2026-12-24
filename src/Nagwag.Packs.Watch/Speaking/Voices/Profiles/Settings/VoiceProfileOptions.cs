@@ -16,17 +16,19 @@ public sealed record VoiceProfileOptions
     /// <summary>The language it speaks: afrikaans or english.</summary>
     public string Language { get; init; } = "";
 
-    // Text and not a number: .NET drops the whole voice from the list, without a word, when a number can't be read.
-    /// <summary>Which speaker, in a Piper voice that holds several, counted from 0.</summary>
+    /// <summary>
+    /// Which speaker, in a Piper voice that holds several, counted from 0. It is text, since .NET drops the whole voice
+    /// from the list, without a word, when a number can't be read.
+    /// </summary>
     public string? Speaker { get; init; }
 
     /// <summary>The short name of the Piper voice that speaks when this one can't.</summary>
     public string? StandIn { get; init; }
 
-    // The parser says yes to a blank, with no choice, so both look at the choice and not at its answer.
     /// <summary>Who makes the sound, or none when it is blank or no provider we know.</summary>
     public VoiceProviderName? FindProvider()
     {
+        // The parser says yes to a blank, with no choice, so here and in FindLanguage only the choice counts.
         SettingChoice.TryParse<VoiceProviderName>(Provider, out var provider);
         return provider;
     }

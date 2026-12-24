@@ -270,7 +270,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="253" text-anchor="start">MillisecondsPerLetter = 80</text>
       <text class="cls-member" x="14" y="267" text-anchor="start">TakesToMake, SoundLasts</text>
       <text class="cls-member" x="14" y="281" text-anchor="start">Out, Failure</text>
-      <text class="cls-member" x="14" y="295" text-anchor="start">Asked: each AskedVoice, in order</text>
+      <text class="cls-member" x="14" y="295" text-anchor="start">Asked: the latest 100, in order</text>
       <rect class="cls-cover" x="0" y="360" width="350" height="112" rx="14" />
       <rect class="mrq-glass" x="0" y="360" width="350" height="112" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="372" width="28" height="28" rx="9" />

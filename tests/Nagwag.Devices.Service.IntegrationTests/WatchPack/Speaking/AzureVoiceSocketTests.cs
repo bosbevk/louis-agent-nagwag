@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -80,6 +81,39 @@ public class AzureVoiceSocketTests
             Assert.That(failure?.Why, Is.EqualTo(VoiceFailure.Refused));
             Assert.That(failure?.StatusCode, Is.EqualTo(307));
         });
+    }
+
+    /// <summary>
+    /// A program may keep a trace of its own work, and .NET would send that along, with whatever was hung on it. Azure
+    /// hears nothing of it: only the voice's own headers travel, and the two every request needs.
+    /// </summary>
+    [Test]
+    public async Task InsideATrace_OnlyTheVoicesOwnHeadersTravel()
+    {
+        var sound = OneSecond();
+        await using var azure = new OneAnswerServer(Answer("200 OK", $"Content-Length: {sound.Length}", sound));
+        using var trace = new Activity("a turn").AddBaggage("made-up", "baggage").Start();
+
+        var failure = await FailureOfAsync(azure.Address);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure, Is.Null);
+            Assert.That(HeaderNamesIn(azure.Asked), Is.EquivalentTo(new[]
+            {
+                "Host", "Ocp-Apim-Subscription-Key", "X-Microsoft-OutputFormat", "User-Agent", "Content-Type",
+                "Content-Length"
+            }));
+        });
+    }
+
+    /// <summary>
+    /// The names of the headers in this request, whose first line says what is asked and whose last is its body.
+    /// </summary>
+    private static IEnumerable<string> HeaderNamesIn(string? asked)
+    {
+        var lines = (asked ?? "").Split(Environment.NewLine);
+        return lines.Skip(1).SkipLast(1).Select(line => line.Split(':')[0]);
     }
 
     /// <summary>One second of silence, as a whole WAV.</summary>

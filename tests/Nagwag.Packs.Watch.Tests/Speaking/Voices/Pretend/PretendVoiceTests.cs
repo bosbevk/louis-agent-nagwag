@@ -173,6 +173,19 @@ public class PretendVoiceTests
         });
     }
 
+    /// <summary>Asked for more than 100 sounds it keeps the latest 100, so it never fills the memory.</summary>
+    [Test]
+    public async Task AskedOver100Times_ItKeepsTheLatest100()
+    {
+        var voice = new PretendVoice(new FakeTimeProvider());
+        foreach (var number in Enumerable.Range(1, 101))
+            await voice.MakeAsync(Leah, $"{number}", CancellationToken.None).WaitAsync(Patience);
+
+        var kept = voice.Asked.Select(asked => asked.Words);
+
+        Assert.That(kept, Is.EqualTo(Enumerable.Range(2, 100).Select(number => $"{number}")));
+    }
+
     /// <summary>A voice is there until a test says it is out, and saying why isn't being asked for a sound.</summary>
     [Test]
     public void AVoiceThatIsOut_SaysWhy_WithoutBeingAsked()

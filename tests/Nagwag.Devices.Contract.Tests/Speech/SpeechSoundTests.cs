@@ -78,6 +78,38 @@ public class SpeechSoundTests
     public void ASoundCutShort_IsToldFromAnyOther(byte[] wav, bool isCutShort) =>
         Assert.That(SpeechSound.IsCutShort(wav), Is.EqualTo(isCutShort));
 
+    /// <summary>
+    /// The start of a sound says how many bytes it has in all. Anything that isn't this one kind of sound says nothing.
+    /// </summary>
+    [TestCaseSource(nameof(StartsOfSounds))]
+    public void TheStartOfASound_SaysHowManyBytesItHas(byte[] wav, long? bytes) =>
+        Assert.That(SpeechSound.FindPromisedBytes(wav), Is.EqualTo(bytes));
+
+    /// <summary>
+    /// Two sounds that say how long they are, and six starts that say nothing. Each of those has one thing wrong, so
+    /// nothing but that can be why.
+    /// </summary>
+    private static IEnumerable<TestCaseData> StartsOfSounds()
+    {
+        yield return Promise("a whole sound", GoodWav(), 44_144);
+        yield return Promise("the start of a longer one", GoodWav()[..100], 44_144);
+
+        yield return Promise("a header without its last byte", Header()[..43], bytes: null);
+        yield return Promise("no samples",
+            [.. Header().Take(4), 0x24, 0x00, 0x00, 0x00, .. Header()[8..40], 0x00, 0x00, 0x00, 0x00], bytes: null);
+        yield return Promise("two bytes less than no samples",
+            [.. Header().Take(4), 0x22, 0x00, 0x00, 0x00, .. Header()[8..40], 0xFE, 0xFF, 0xFF, 0xFF], bytes: null);
+        yield return Promise("half a sample at the end",
+            [.. Header().Take(4), 0x69, 0xAC, 0x00, 0x00, .. Header()[8..40], 0x45, 0xAC, 0x00, 0x00], bytes: null);
+        yield return Promise("24,000 Hz", GoodWavBut(24, 0xC0, 0x5D, 0x00, 0x00, 0x80, 0xBB, 0x00, 0x00), bytes: null);
+        yield return Promise("a web page", Encoding.ASCII.GetBytes($"<!DOCTYPE html>{new string(' ', 44)}"),
+            bytes: null);
+    }
+
+    /// <summary>The start of a sound, shown by these words, and how many bytes it says there are, or none.</summary>
+    private static TestCaseData Promise(string what, byte[] wav, long? bytes) =>
+        new TestCaseData(wav, bytes).SetArgDisplayNames(what, bytes is null ? "says nothing" : $"{bytes}");
+
     /// <summary>Seven sounds whose end is missing, and six answers that are all there, good or not.</summary>
     private static IEnumerable<TestCaseData> EndsOfSounds()
     {

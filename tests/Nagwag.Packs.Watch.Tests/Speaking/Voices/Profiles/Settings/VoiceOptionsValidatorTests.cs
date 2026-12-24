@@ -118,9 +118,10 @@ public class VoiceOptionsValidatorTests
         Assert.That(lookedFor, Is.EqualTo(new[] { "af_ZA-google-medium" }));
     }
 
-    /// <summary>A Piper voice is looked for only when the voices' folder is a full path.</summary>
+    /// <summary>A Piper voice is looked for only when the voices' folder is a full path on this computer.</summary>
     [TestCase("")]
     [TestCase("voices")]
+    [TestCase("//another-pc/share/voices")]
     public void WithNoFullFolder_NoVoiceIsLookedFor(string folder)
     {
         var isAsked = false;
@@ -233,6 +234,17 @@ public class VoiceOptionsValidatorTests
             "Voice:Piper:Program", VoiceSettingsMessage.PathNotFull);
         yield return Mistake(GoodList() with { Piper = new PiperVoiceOptions { VoicesFolder = "voices" } },
             "Voice:Piper:VoicesFolder", VoiceSettingsMessage.PathNotFull);
+
+        // Each of these is a full path to Windows, and leads to another computer.
+        string[] elsewhere =
+            ["//another-pc/share/voices", @"\\another-pc\share", @"/\another-pc\share", @"\??\UNC\another-pc\share"];
+        foreach (var path in elsewhere)
+        {
+            yield return Mistake(GoodList() with { Piper = new PiperVoiceOptions { Program = path } },
+                "Voice:Piper:Program", VoiceSettingsMessage.PathNotFull, path);
+            yield return Mistake(GoodList() with { Piper = new PiperVoiceOptions { VoicesFolder = path } },
+                "Voice:Piper:VoicesFolder", VoiceSettingsMessage.PathNotFull, path);
+        }
 
         // One mistake that could show in more than one place is still said once, where it is.
         yield return InProfile("cori", cori => cori with { Provider = "pipe" }, "Provider",

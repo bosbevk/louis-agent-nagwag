@@ -55,22 +55,9 @@ public sealed class BenchCliReferencesTests
     }
 
     /// <summary>Our projects the command line references, straight or through another.</summary>
-    private static HashSet<string> FindReached(string root) =>
-        ReferencesOf(RepositoryFiles.ProjectPath(root, BenchCli)).ToHashSet();
+    private static HashSet<string> FindReached(string root) => ProjectReach.Of(root, BenchCli);
 
-    /// <summary>The names of the projects this one references, and of those they reference in turn.</summary>
-    private static IEnumerable<string> ReferencesOf(string projectPath) =>
-        ProjectFile.Read(projectPath).ReferencedPaths()
-            .SelectMany(path => ReferencesOf(path).Prepend(Path.GetFileNameWithoutExtension(path)));
-
-    /// <summary>Writes a project in src/ that references these others beside it.</summary>
-    private void PlantProject(string name, params string[] references)
-    {
-        string path = RepositoryFiles.ProjectPath(_base, name);
-        var items = references.Select(other => $"<ProjectReference Include=\"..\\{other}\\{other}.csproj\" />");
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path,
-            $"<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup>{string.Concat(items)}</ItemGroup></Project>");
-    }
+    /// <summary>Writes a project in src/ of the planted tree that references these others beside it.</summary>
+    private void PlantProject(string name, params string[] references) =>
+        ProjectReach.Plant(_base, name, references);
 }

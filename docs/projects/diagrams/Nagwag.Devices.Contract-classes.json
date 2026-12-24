@@ -210,6 +210,7 @@
           "+Duration",
           "+FromSamples(samples)",
           "+TryRead(wav, out sound)",
+          "+FindPromisedBytes(wav): long?",
           "+IsCutShort(wav): bool"
         ]
       },

@@ -123,7 +123,7 @@ public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, Instal
 
     /// <summary>What the voice's own file says, or none when it isn't on this computer.</summary>
     private InstalledVoice? FindInstalled(PiperVoiceOptions piper, string voice) =>
-        Path.IsPathFullyQualified(piper.VoicesFolder ?? "") ? findInstalled(piper, voice) : null;
+        PiperVoiceOptions.IsOnThisComputer(piper.VoicesFolder) ? findInstalled(piper, voice) : null;
 
     /// <summary>What is wrong with where the providers are.</summary>
     private static IEnumerable<string> CheckPlaces(VoiceOptions options)
@@ -134,10 +134,10 @@ public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, Instal
         if (!options.Azure.IsKeyPlain)
             yield return Refuse($"{nameof(options.Azure)}:{nameof(options.Azure.SpeechKey)}",
                 VoiceSettingsMessage.KeyNotPlain);
-        if (IsPartOfAPath(options.Piper.Program))
+        if (IsPathRefused(options.Piper.Program))
             yield return Refuse($"{nameof(options.Piper)}:{nameof(options.Piper.Program)}",
                 VoiceSettingsMessage.PathNotFull);
-        if (IsPartOfAPath(options.Piper.VoicesFolder))
+        if (IsPathRefused(options.Piper.VoicesFolder))
             yield return Refuse($"{nameof(options.Piper)}:{nameof(options.Piper.VoicesFolder)}",
                 VoiceSettingsMessage.PathNotFull);
     }
@@ -151,9 +151,11 @@ public sealed class VoiceOptionsValidator(Func<PiperVoiceOptions, string, Instal
         !string.IsNullOrWhiteSpace(voice) &&
         voice.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '-' or '_');
 
-    /// <summary>Whether a path is given and it isn't a full one. One left blank only means Piper isn't used.</summary>
-    private static bool IsPartOfAPath(string? path) =>
-        !string.IsNullOrWhiteSpace(path) && !Path.IsPathFullyQualified(path);
+    /// <summary>
+    /// Whether a path is given and isn't a full one on this computer. One left blank only means Piper isn't used.
+    /// </summary>
+    private static bool IsPathRefused(string? path) =>
+        !string.IsNullOrWhiteSpace(path) && !PiperVoiceOptions.IsOnThisComputer(path);
 
     /// <summary>The words that refuse one setting, by its whole name.</summary>
     private static string Refuse(string setting, VoiceSettingsMessage why, object? holes = null)

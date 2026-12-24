@@ -9,4 +9,16 @@ public sealed record PiperVoiceOptions
 
     /// <summary>The full path of the folder the voices were downloaded to.</summary>
     public string VoicesFolder { get; init; } = "";
+
+    /// <summary>
+    /// Whether this is a full path on this computer. A drive letter that stands for a folder elsewhere isn't noticed.
+    /// </summary>
+    internal static bool IsOnThisComputer(string? path)
+    {
+        if (!Path.IsPathFullyQualified(path ?? ""))
+            return false;
+
+        // To Windows \\ starts a path to another computer, and so can \??\, with either kind of slash.
+        return path is not ['/' or '\\', '/' or '\\' or '?', ..];
+    }
 }

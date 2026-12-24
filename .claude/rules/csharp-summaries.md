@@ -84,7 +84,9 @@ A comment that tells the code again makes a file slower to read, and goes stale 
 
 **Inside a method, explain the steps:** a step a reader can't follow at a glance (building a request, a `try` that
 hides a failure path, a trick such as `using var _`, a rule the code enforces) gets one plain `//` line above it: what
-it does and why, like a person. Obvious lines (`_busy = true;`) stay bare. **Steps that belong together sit together,
+it does and why, like a person. Obvious lines (`_busy = true;`) stay bare. **In a member with no body** the line goes
+inside too, after the `=>` or inside the initializer, and never above the member's `///`. A plain property has no
+inside, so there it becomes part of the summary. **Steps that belong together sit together,
 with one blank line between groups**, like paragraphs: each group does one job and carries its comment line on top
 when it needs one; a test's arrange, act and assert are three groups. From the framework's `NotesPanel.AddAsync`:
 

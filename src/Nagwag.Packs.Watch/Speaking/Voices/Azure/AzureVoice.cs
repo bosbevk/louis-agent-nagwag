@@ -49,13 +49,16 @@ public sealed class AzureVoice : IVoiceProvider, IDisposable
     /// <summary>What carries them there.</summary>
     internal HttpMessageHandler Handler { get; }
 
-    // A redirect or a proxy could carry the key on to somebody else, and nothing here needs a cookie.
-    /// <summary>A connection that goes to Azure's address and nowhere else.</summary>
+    /// <summary>A connection that goes to Azure's address and nowhere else, and sends no trace of ours along.</summary>
     internal static SocketsHttpHandler CreateHandler() => new()
     {
+        // A redirect or a proxy could carry the key on to somebody else, and nothing here needs a cookie.
         AllowAutoRedirect = false,
         UseProxy = false,
-        UseCookies = false
+        UseCookies = false,
+
+        // Inside a trace .NET would add headers of its own, and hand the request, key and all, to any listener here.
+        ActivityHeadersPropagator = null
     };
 
     /// <inheritdoc />
@@ -65,6 +68,8 @@ public sealed class AzureVoice : IVoiceProvider, IDisposable
     /// <inheritdoc />
     public async Task<SpeechSound> MakeAsync(VoiceProfile profile, string words, CancellationToken cancellationToken)
     {
+        if (FindWhyOut(profile) is { } why) throw new VoiceFailedException(why);
+
         using var request = RequestFor(profile, words);
         using var answer = await AskAsync(request, cancellationToken);
         if (answer.StatusCode is not HttpStatusCode.OK)
@@ -106,7 +111,6 @@ public sealed class AzureVoice : IVoiceProvider, IDisposable
         return request;
     }
 
-    // .NET's own error can hold another program's words, so none goes into a failure here or below.
     /// <summary>Azure's answer as soon as its status is known, with the sound still to come.</summary>
     private async Task<HttpResponseMessage> AskAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -116,6 +120,7 @@ public sealed class AzureVoice : IVoiceProvider, IDisposable
         }
         catch (HttpRequestException)
         {
+            // .NET's own error can hold another program's words, so none goes into a failure here or below.
             throw new VoiceFailedException(VoiceFailure.NotReached);
         }
     }
@@ -136,7 +141,10 @@ public sealed class AzureVoice : IVoiceProvider, IDisposable
             throw new VoiceFailedException(VoiceFailure.BrokenOff);
         }
 
-        if (count > _limits.MostWavBytes) throw new VoiceFailedException(VoiceFailure.TooLong);
-        return room.AsMemory(0, count);
+        if (count <= _limits.MostWavBytes) return room.AsMemory(0, count);
+
+        // Too long is only a sound of ours that promises too much. Anything else is no sound, however big it is.
+        var isTooLong = SpeechSound.FindPromisedBytes(room) > _limits.MostWavBytes;
+        throw new VoiceFailedException(isTooLong ? VoiceFailure.TooLong : VoiceFailure.BadSound);
     }
 }

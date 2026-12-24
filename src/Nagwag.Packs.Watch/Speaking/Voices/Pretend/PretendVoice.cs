@@ -20,6 +20,9 @@ public sealed class PretendVoice(TimeProvider clock) : IVoiceProvider
     /// <summary>How long one letter takes: 160 letters last 12.8 seconds, as the slowest real voices take.</summary>
     public const int MillisecondsPerLetter = 80;
 
+    /// <summary>How many of the sounds it was asked for it keeps, the latest ones.</summary>
+    public const int MostKept = 100;
+
     /// <summary>How many waves the tone makes in a second, the A an orchestra tunes to.</summary>
     private const int WavesPerSecond = 440;
 
@@ -42,7 +45,8 @@ public sealed class PretendVoice(TimeProvider clock) : IVoiceProvider
     public VoiceFailedException? Failure { get; set; }
 
     /// <summary>
-    /// Every sound it was asked for, in order, as a copy, also the ones that failed or were called off.
+    /// The latest sounds it was asked for, at most <see cref="MostKept"/>, in order, as a copy, also the ones that
+    /// failed or were called off.
     /// </summary>
     public IReadOnlyList<AskedVoice> Asked
     {
@@ -71,11 +75,16 @@ public sealed class PretendVoice(TimeProvider clock) : IVoiceProvider
         return ToneOf(SoundLasts ?? TimeToSay(words));
     }
 
-    /// <summary>Adds one sound it was asked for to the list.</summary>
+    /// <summary>Adds one sound it was asked for to the list, and lets the oldest go when the list is full.</summary>
     private void Keep(AskedVoice asked)
     {
         lock (_gate)
+        {
+            if (_asked.Count == MostKept)
+                _asked.RemoveAt(0);
+
             _asked.Add(asked);
+        }
     }
 
     /// <summary>How long the words take to say. An accented letter counts once, however it is written.</summary>

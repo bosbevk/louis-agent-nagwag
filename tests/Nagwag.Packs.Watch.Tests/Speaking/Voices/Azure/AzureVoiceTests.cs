@@ -140,7 +140,7 @@ public class AzureVoiceTests
     [Test]
     public async Task ASoundTooLong_IsLeftThere()
     {
-        var body = new AnswerBody(new byte[HeaderBytes + FifteenSeconds + 1]) { StaysOpen = true };
+        var body = new AnswerBody(Wav(FifteenSeconds + 2)) { StaysOpen = true };
 
         var failure = await FailureOfAsync(new FakeAzure { Body = body });
 
@@ -151,7 +151,9 @@ public class AzureVoiceTests
         });
     }
 
-    /// <summary>An answer that is all there, and still no sound the speaker can play, is a bad sound.</summary>
+    /// <summary>
+    /// An answer that is no sound the speaker can play is a bad sound, also when it is longer than any sound may be.
+    /// </summary>
     [TestCaseSource(nameof(NoSounds))]
     public async Task AWholeAnswerThatIsNoSound_IsABadSound(byte[] sent)
     {
@@ -203,6 +205,44 @@ public class AzureVoiceTests
         Assert.That(voice.FindWhyOut(Willem), Is.EqualTo(why));
     }
 
+    /// <summary>With no key nothing is sent, also when nobody asked first whether it can speak.</summary>
+    [TestCase("")]
+    [TestCase("  ")]
+    public async Task WithNoKey_NothingIsSent(string key)
+    {
+        // A good sound waits there, so a voice that did ask would come back with it.
+        var azure = new FakeAzure { Body = new AnswerBody(Wav(OneSecond)) };
+
+        var failure = await FailureOfAsync(azure, key);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Why, Is.EqualTo(VoiceFailure.NoKey));
+            Assert.That(azure.Asked, Is.Null, "Azure was asked");
+        });
+    }
+
+    /// <summary>
+    /// Words with a character that no markup can hold are never sent. That is a mistake of whoever asked, so it comes
+    /// out as one and not as a failure of the voice, and it doesn't repeat the words.
+    /// </summary>
+    [TestCaseSource(nameof(WordsNoMarkupHolds))]
+    public void WordsNoMarkupCanHold_AreNeverSent(string words)
+    {
+        var azure = new FakeAzure { Body = new AnswerBody(Wav(OneSecond)) };
+        using var voice = VoiceOver(azure);
+
+        var thrown = Assert.CatchAsync(() =>
+            voice.MakeAsync(Willem, words, CancellationToken.None).WaitAsync(Patience));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown, Is.InstanceOf<ArgumentException>());
+            Assert.That($"{thrown}", Does.Not.Contain("marked"));
+            Assert.That(azure.Asked, Is.Null, "Azure was asked");
+        });
+    }
+
     /// <summary>The region from the settings is the only part of Azure's address that changes.</summary>
     [TestCase("southafricanorth", "https://southafricanorth.tts.speech.microsoft.com/cognitiveservices/v1")]
     [TestCase("WestEurope", "https://westeurope.tts.speech.microsoft.com/cognitiveservices/v1")]
@@ -240,8 +280,8 @@ public class AzureVoiceTests
     }
 
     /// <summary>
-    /// The connection a program gets follows no redirect, asks no proxy and keeps no cookie. It trusts only a
-    /// certificate this computer trusts.
+    /// The connection a program gets follows no redirect, asks no proxy, keeps no cookie and sends no trace of ours
+    /// along. It trusts only a certificate this computer trusts.
     /// </summary>
     [Test]
     public void TheRealConnection_GoesNowhereElse()
@@ -257,6 +297,7 @@ public class AzureVoiceTests
             Assert.That(handler?.AllowAutoRedirect, Is.False);
             Assert.That(handler?.UseProxy, Is.False);
             Assert.That(handler?.UseCookies, Is.False);
+            Assert.That(handler?.ActivityHeadersPropagator, Is.Null);
 
             // Either of these, once set, can take a stranger's certificate for Azure's.
             Assert.That(handler?.SslOptions.RemoteCertificateValidationCallback, Is.Null);
@@ -290,18 +331,38 @@ public class AzureVoiceTests
         yield return Named("nothing came at all", new AnswerBody([]));
     }
 
-    /// <summary>Answers that are all there and that the speaker can't play.</summary>
+    /// <summary>Answers the speaker can't play, the last three longer than any sound may be.</summary>
     private static IEnumerable<TestCaseData> NoSounds()
     {
-        var otherRate = Wav(OneSecond);
-        BinaryPrimitives.WriteInt32LittleEndian(otherRate.AsSpan(RateAt), 24_000);
-        var webPage = Encoding.UTF8.GetBytes($"<!DOCTYPE html>{new string(' ', HeaderBytes)}");
         byte[] morePastTheEnd = [.. Wav(OneSecond), 0, 0];
+        byte[] longestAndMore = [.. Wav(FifteenSeconds), 0, 0];
 
-        yield return Named("another rate", otherRate);
-        yield return Named("a web page", webPage);
+        yield return Named("another rate", AtAnotherRate(OneSecond));
+        yield return Named("a web page", WebPage(HeaderBytes));
         yield return Named("more than its header promises", morePastTheEnd);
+        yield return Named("too much at another rate", AtAnotherRate(FifteenSeconds + 2));
+        yield return Named("a web page that is too long", WebPage(HeaderBytes + FifteenSeconds));
+        yield return Named("the longest sound with more behind it", longestAndMore);
     }
+
+    /// <summary>A sentence with half an emoji at its end, and one with a control character in it.</summary>
+    private static IEnumerable<TestCaseData> WordsNoMarkupHolds()
+    {
+        // Given here and not in a [TestCase], since an attribute's text is kept as UTF-8, and that can't hold half one.
+        yield return Named("half an emoji", "a marked sentence \uD83D");
+        yield return Named("a control character", "a marked\u0001sentence");
+    }
+
+    /// <summary>A sound of this many bytes of samples whose header says 24,000 Hz.</summary>
+    private static byte[] AtAnotherRate(int sampleBytes)
+    {
+        var sound = Wav(sampleBytes);
+        BinaryPrimitives.WriteInt32LittleEndian(sound.AsSpan(RateAt), 24_000);
+        return sound;
+    }
+
+    /// <summary>A web page with this many spaces in it.</summary>
+    private static byte[] WebPage(int spaces) => Encoding.UTF8.GetBytes($"<!DOCTYPE html>{new string(' ', spaces)}");
 
     /// <summary>One case, shown by these words.</summary>
     private static TestCaseData Named(string what, object given) => new TestCaseData(given).SetArgDisplayNames(what);
@@ -317,9 +378,9 @@ public class AzureVoiceTests
     private static byte[] Half(byte[] sent) => sent[..(sent.Length / 2)];
 
     /// <summary>Why this Azure gave no sound, or none when it gave one.</summary>
-    private static async Task<VoiceFailedException?> FailureOfAsync(FakeAzure azure)
+    private static async Task<VoiceFailedException?> FailureOfAsync(FakeAzure azure, string key = MadeUpKey)
     {
-        using var voice = VoiceOver(azure);
+        using var voice = VoiceOver(azure, key);
         try
         {
             await voice.MakeAsync(Willem, Words, CancellationToken.None).WaitAsync(Patience);
@@ -331,6 +392,7 @@ public class AzureVoiceTests
         }
     }
 
-    /// <summary>The voice under test, over a fake Azure and with a made-up key.</summary>
-    private static AzureVoice VoiceOver(FakeAzure azure) => new(azure, Somewhere, MadeUpKey, VoiceLimits.Default);
+    /// <summary>The voice under test, over a fake Azure, with the made-up key or another one.</summary>
+    private static AzureVoice VoiceOver(FakeAzure azure, string key = MadeUpKey) =>
+        new(azure, Somewhere, key, VoiceLimits.Default);
 }
