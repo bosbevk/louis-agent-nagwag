@@ -727,7 +727,7 @@ join, and no part of the HAT is on the list yet. `BenchGateProofTests`, in `Nagw
 fails on an entry without its proof, or under an exception that isn't its own.
 
 What a bench run reads goes into one file, `measurements.csv`, in the folder that `NAGWAG_BENCH_OUT` names.
-`BenchMeasurements`, in `Bench/Measurements/`, writes it, and nothing hands it a real reading yet. The run has one
+`BenchMeasurements`, in `Bench/Measurements/`, writes it, and no part's own reading goes into it yet. The run has one
 writer, `BenchMeasurements.ForTheRun`, and it writes one row at a time, so two that come at the same moment never mix.
 The first row makes the file, with the header above it. If a `measurements.csv` is already there, every row of the run
 is refused, since one folder holds one run. So give each run a folder of its own, and make it before you start: a folder
@@ -848,37 +848,89 @@ comes through as it said it, a timeout of its own too.
 
 Letting the caller go doesn't end the call. The driver may still be busy with the part, so a bound's `HasCallsRunning`
 says yes until every call made through it has really ended. A rig's own `HasCallsRunning` speaks only of the calls a
-check made, and its qualification and its stop are counted by whoever bounds them.
+check made. Its qualification, its stop and the check itself are counted by the bound they were made through.
 
-Once a part couldn't be left stopped and free, no later test of the run may drive it. `SpentParts` is for remembering
-that, with the first reason and the case it happened in. The four reasons, in `SpentReason`, are a stop that missed its
-deadline, a stop that failed, a call that still ran after the stop, and a node that the runner or a process it started
-still held.
+Once a part couldn't be left stopped and free, no later test of the run may drive it. `SpentParts` remembers that, with
+the first reason and the case it happened in. The four reasons, in `SpentReason`, are a stop that missed its deadline, a
+stop that failed, a call that still ran after the stop, and a node that the runner or a process it started still held, or
+may still hold when that couldn't be read.
 
 What a test drives is an `IBenchRig`: one real part, set up for one case. Its type says which part that is, which nodes it
-will open, and how long proving the hardware and stopping may take, so all of that is known before any rig is built.
-There is no rig yet. `BenchBoundTests` and `SpentPartsTests` hold the rest, with pretend calls and a clock they move
-themselves.
+will open, and how long three things may take: proving the hardware, one whole check, and stopping. So all of that is
+known before any rig is built. The time for a whole check, `WholeCheckDeadline`, is longer than all the waits of the rig's
+longest check together. There is no rig of a real part yet. `BenchBoundTests` and `SpentPartsTests` hold the rest, with pretend calls and a clock
+they move themselves.
 
-Whether a case may start at all is settled by `CaseEntry`, in `Bench/Cases/`, before anything of the part is built. **No
-test that drives a part goes through it yet**, and it can't build a rig itself. It asks four things in this order, and the
-first one that isn't so ends the case, with NUnit's own word for it. A shut gate, or a part that isn't on the gate's list,
-is Ignored. A part spent earlier in the run is Inconclusive, as in `spent by case-1: StopFailed`, with the case that spent
-it and one of the four reasons. A rig whose time for proving its hardware or for stopping is no deadline is Failed, by the
-rig's name. Only then does anybody look at the device, and one that is in use is Inconclusive too, with who has it.
+A test that drives a part hands its check to `BenchCase`, in `Bench/Cases/`, and that is told a little further down.
+Whether a case may start at all is settled first, by `CaseEntry`, in `Bench/Cases/Entry/`, before anything of the part is
+built. It can't build a rig itself. It asks four things in this order, and the first one that isn't so ends the case, with
+NUnit's own word for it. A shut gate, or a part that isn't on the gate's list, is Ignored. A part spent earlier in the run
+is Inconclusive, as in `spent by case-1: StopFailed`, with the case that spent it and one of the four reasons. A rig with
+no real deadline for proving its hardware, for a whole check or for stopping is Failed, by the rig's name. Only then does
+anybody look at the device, and one that is in use is Inconclusive too, with who has it.
 
-`HolderReads`, beside it, does that looking, before the case, while it runs and after it has stopped, each with the
-judge of that moment. A process that is just ending can't be read for an instant. So when something unread is all that
-stands in the way, it waits 200 milliseconds and reads everything once more. That second look counts whatever it finds,
-and there is never a third. When somebody was seen to hold a node, the processes couldn't be listed or a node couldn't be
+`HolderReads`, in `Bench/Cases/`, does that looking, before the case, while it runs and after it has stopped, each with
+the judge of that moment. The rig is asked for its nodes at the first look, once the gate is open, and the same nodes are
+looked for all through the case. A rig that names none fails its case there, since its part would always seem free.
+
+A process that is just ending can't be read for an instant. So when something unread is all that stands in the way, it
+waits 200 milliseconds and reads everything once more. That second look counts whatever it finds, and there is never a
+third. When somebody was seen to hold a node, the processes couldn't be listed or a node couldn't be
 followed, the first look counts at once, since a second one could only lose sight of it. How long a process really needs
 hasn't been measured on the Pi yet.
 
 Each reading is kept: when it was taken, all that was found, what it means, and whether it took a second look. A case that
-was ended by the first reading still has it, so it can be written down. Its words for a person only say `the device was
+was ended by the first reading still has it, so it is written down too. Its words for a person only say `the device was
 held` when somebody was seen to hold it. Otherwise they say `it couldn't be told whether the device was held`, and what
 couldn't be read. `CaseEntryTests` and `HolderReadsTests` hold all this on the pretend `/proc`, with a clock they move
 themselves.
+
+`BenchCase` is what puts all of this together, and a test calls it once, as `BenchCase.ForTheRun.RunAsync`, with the rig
+it wants and its check. **No test of a real part does yet.** Only one case runs at a time in the whole run, and a case
+asks nothing until its turn comes, so it always knows what the one before it left behind. Then it asks `CaseEntry`, builds
+the rig, has it prove its hardware under the rig's own deadline, and only then runs the check, under a deadline too. While
+the rig still has the part it reads who else does. It stops the rig under a third deadline, looks for a call that still
+runs, and reads who holds the part now. A call that is just ending gets the same 200 milliseconds and one second look.
+
+From the moment a rig is built, nothing that goes wrong skips the stop or what comes after it: not a rig that fails to
+prove its hardware, a check that fails or hangs, a run that is given up or a reading that throws. A rig that broke while
+it was being built can't be stopped by anybody, so there the readings go on without one, and what it left open is found.
+
+A check is given a token, and is told through it when its time is up or the run is given up. One that hangs is Failed at
+its deadline, and the rig is stopped all the same. If it then still runs after the second look, the part is spent. It may
+fail much later, but the test after it never hears of that. Three things still have no deadline: building the rig, asking
+it for its nodes or its late calls, and reading `/proc`.
+
+What a case comes to is what NUnit says of the test. A failed check stays Failed with its own words, whatever else went
+wrong, and so does a failed assert that somebody caught. A rig that couldn't be built or couldn't prove its hardware is
+Failed too. A bad stop, a call that still runs, or a node the runner or its own child still holds makes any case Failed and
+spends the part, before the next case gets its turn. For the camera a bad stop also says that a child the driver couldn't
+reap may still hold it. Somebody else on the part during or after the case, or another's process that couldn't be read,
+makes a case that didn't fail Inconclusive and spends nothing. When more than one thing went wrong, all of it is said.
+`BenchCase` does this by what it throws, so a test does nothing after it.
+
+After the stop there is one thing more that spends the part: when nobody can tell what the runner itself still holds. That
+is so when the processes couldn't be listed, a node couldn't be followed, or the runner's own process couldn't be read.
+The next case's first look leaves the runner's own holds out, so it would never find one that was missed here.
+
+Each reading is written down, whatever became of the case. The test's own output says when it was taken, what it meant and
+which processes were found. `measurements.csv` gets five counts for each reading, with the moment behind each count's
+name, as in `held by others before`: what the runner and its children held, what others held, the processes of our own
+user and of other users that couldn't be read, and the nodes that couldn't be followed. When the processes couldn't be
+listed, all five are empty.
+
+Every check that was started also leaves one row there, named `check`, however it ended. It says how many milliseconds the
+case waited for the check, beside how many it might take, and the row's time is when that wait ended. It is measured on a
+clock that a change of the time of day can't move. A check that ran into its deadline shows how long the case waited, not
+how long the check needs. One that never began, since the rig couldn't prove its hardware, has no row.
+
+A case goes by its test's full name, in these rows and in what spent a part. The file takes no comma in a name, so each
+becomes a semicolon, as in `TheRadar_Counts(1;2)`. A row that can't be written fails the case.
+
+`BenchCaseTests` and `BenchCaseStopTests` hold this with no Pi, over what stands beside `PlantedProcesses` in
+`Bench/Fakes/`. `PretendRig` does as a test tells it, `CheckEnding` lists each way a check can end, `WaitedClock` moves on
+only once somebody waits on it and can change its time of day alone, and `BenchCaseScene` puts them together and tells
+what NUnit makes of the case.
 
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with

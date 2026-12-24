@@ -5,10 +5,10 @@ using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes.PlantedProcesses;
 
-namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases;
+namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases.Entry;
 
 /// <summary>
-/// A bench case starts only through an open gate, with a part this run may still drive, two deadlines that end, and
+/// A bench case starts only through an open gate, with a part this run may still drive, three deadlines that end, and
 /// nobody else on the device. The first of these that isn't so ends the case, with NUnit's own word for it.
 /// </summary>
 /// <remarks>
@@ -43,7 +43,7 @@ public sealed class CaseEntryTests
         _spent = new SpentParts();
         _planted = new PlantedProcesses();
         _clock = new FakeTimeProvider();
-        _reads = new HolderReads(_planted.PathOf("proc"), Runner, [_planted.PathOf(Pins)], _clock);
+        _reads = new HolderReads(_planted.PathOf("proc"), Runner, () => [_planted.PathOf(Pins)], _clock);
     }
 
     /// <summary>The copy goes once the test is done.</summary>
@@ -112,10 +112,11 @@ public sealed class CaseEntryTests
     }
 
     /// <summary>
-    /// A rig that would wait for ever, or not at all, fails its case by its own name, whichever of its two deadlines is
-    /// wrong. Nobody looks at the device for it.
+    /// A rig that would wait for ever, or not at all, fails its case by its own name, whichever of its three deadlines
+    /// is wrong. Nobody looks at the device for it.
     /// </summary>
     [TestCase("00:00:00", "the qualification of NoTimeToQualify", TypeArgs = [typeof(NoTimeToQualify)])]
+    [TestCase("00:00:00", "the check of NoTimeToCheck", TypeArgs = [typeof(NoTimeToCheck)])]
     [TestCase("-00:00:01", "the stop of AStopInThePast", TypeArgs = [typeof(AStopInThePast)])]
     [TestCase("-00:00:00.0010000", "the qualification of AnEndlessQualification",
         TypeArgs = [typeof(AnEndlessQualification)])]
@@ -221,6 +222,8 @@ public sealed class CaseEntryTests
 
         static TimeSpan IBenchRig.QualifyDeadline => TimeSpan.FromSeconds(3);
 
+        static TimeSpan IBenchRig.WholeCheckDeadline => TimeSpan.FromSeconds(20);
+
         static TimeSpan IBenchRig.StopDeadline => TimeSpan.FromSeconds(6);
 
         bool IBenchRig.HasCallsRunning => throw new NotSupportedException();
@@ -252,6 +255,13 @@ public sealed class CaseEntryTests
     {
         /// <summary>No time at all.</summary>
         public static TimeSpan QualifyDeadline => TimeSpan.Zero;
+    }
+
+    /// <summary>A rig that leaves no time to check anything on it.</summary>
+    private abstract class NoTimeToCheck : IPretendRig
+    {
+        /// <summary>No time at all.</summary>
+        public static TimeSpan WholeCheckDeadline => TimeSpan.Zero;
     }
 
     /// <summary>A rig that should have stopped before it was asked to.</summary>

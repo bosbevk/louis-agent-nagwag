@@ -2,7 +2,7 @@ using LouisAgent.Choices;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Ownership;
 
-namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases;
+namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases.Entry;
 
 /// <summary>
 /// Decides whether a bench case may start, before anything of its part is built. It has no way to build a rig itself.
@@ -23,6 +23,7 @@ public sealed class CaseEntry(BenchGate gate, SpentParts spent)
 
         // Thrown and not asserted, since a failed assert among several doesn't stop the case.
         BenchBound.RefuseUnlessADeadline(TRig.QualifyDeadline, $"the qualification of {typeof(TRig).Name}");
+        BenchBound.RefuseUnlessADeadline(TRig.WholeCheckDeadline, $"the check of {typeof(TRig).Name}");
         BenchBound.RefuseUnlessADeadline(TRig.StopDeadline, $"the stop of {typeof(TRig).Name}");
 
         var before = await reads.ReadBeforeAsync().ConfigureAwait(false);

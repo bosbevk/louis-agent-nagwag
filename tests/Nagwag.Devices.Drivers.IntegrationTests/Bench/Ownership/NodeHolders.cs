@@ -29,6 +29,10 @@ public sealed record NodeHolders
     /// <summary>Whether the processes couldn't even be listed, so nothing at all is known.</summary>
     public bool ListingFailed { get; init; }
 
+    /// <summary>Whether this process could hold a node without a word of it here.</summary>
+    public bool MayHideAHoldOf(int pid) =>
+        ListingFailed || UnfollowedNodes.Count > 0 || OwnUserUnreadable.Any(unread => unread.Pid == pid);
+
     /// <summary>
     /// One node that one process holds, by the name the rig gave the node. Comm is the kernel's short name for the
     /// process, or none when it couldn't be read.

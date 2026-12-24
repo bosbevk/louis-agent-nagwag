@@ -14,12 +14,18 @@ public interface IBenchRig
     /// <summary>How long its driver may take to prove its hardware.</summary>
     static abstract TimeSpan QualifyDeadline { get; }
 
+    /// <summary>
+    /// How long a whole check on it may take, from its first call to its last. It is longer than all the waits of the
+    /// rig's longest check together.
+    /// </summary>
+    static abstract TimeSpan WholeCheckDeadline { get; }
+
     /// <summary>How long it may take to stop.</summary>
     static abstract TimeSpan StopDeadline { get; }
 
     /// <summary>
-    /// Whether a call a check made to its driver still runs, past its deadline or not. Its qualification and its stop
-    /// are counted by whoever bounds them.
+    /// Whether a call a check made to its driver still runs, past its deadline or not. Its qualification, its stop and
+    /// the check itself are counted by whoever bounds them.
     /// </summary>
     bool HasCallsRunning { get; }
 

@@ -236,6 +236,88 @@ public sealed class HolderReadsTests
             Is.EqualTo((HolderVerdict.Proceed, false, 1)));
     }
 
+    /// <summary>The nodes are named once, as somebody first looks, so every reading of a case is of the same.</summary>
+    [Test]
+    public async Task TheNodes_AreNamedOnce_AtTheFirstLook()
+    {
+        int named = 0;
+        _reads = new HolderReads(_planted.PathOf("proc"), Runner, () =>
+        {
+            named++;
+            return [_planted.PathOf(Pins)];
+        }, _clock);
+        Assert.That(named, Is.Zero, "before anyone looked");
+
+        foreach (var moment in Enum.GetValues<CaseMoment>()) await InTimeAsync(ReadAsync(moment));
+
+        Assert.That(named, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Each reading that was taken gives its counts as rows, under its own moment and time. What the runner holds
+    /// itself or through a process it started stands apart from what others hold.
+    /// </summary>
+    [Test]
+    public async Task EachReading_IsWrittenAsRows()
+    {
+        _reads = ReadsOf(Pins, Video);
+        _planted.WriteStill(Child, parent: Runner);
+        _planted.WriteProcess(Runner, "runner", mapped: [_planted.PathOf(Pins)]);
+        PlantAStranger();
+        _planted.WriteUnreadProcess(Unread, "python3");
+        var readAt = _clock.GetUtcNow();
+        await InTimeAsync(ReadAsync(CaseMoment.Before));
+        _clock.Advance(SecondLookAfter);
+        await InTimeAsync(ReadAsync(CaseMoment.After));
+
+        var rows = _reads.WriteRows("case-1", 4).ToArray();
+
+        Assert.That(rows.Take(5).Select(row => row.WriteAsLine()), Is.EqualTo(new[]
+        {
+            RowOf("held by the runner before,holds,,2"), RowOf("held by others before,holds,,1"),
+            RowOf("unread of our own user before,processes,,1"), RowOf("unread of other users before,processes,,0"),
+            RowOf("links not followed before,nodes,,0")
+        }));
+        Assert.That(rows.Skip(5).Select(row => (row.Utc, IsAfter: row.Instrument.EndsWith(" after"))),
+            Is.EqualTo(Enumerable.Repeat((readAt + SecondLookAfter, IsAfter: true), 5)));
+
+        string RowOf(string cells) => $"case-1,4,{readAt.UtcDateTime:O},{cells},,\n";
+    }
+
+    /// <summary>When the processes couldn't be listed nothing was counted, so no row says 0.</summary>
+    [Test]
+    public async Task WithNoList_NoCountIsWritten()
+    {
+        Plant(Obstacle.NoList);
+
+        await InTimeAsync(ReadAsync(CaseMoment.Before));
+
+        Assert.That(_reads.WriteRows("case-1", 0).Select(row => row.Observed),
+            Is.EqualTo(new decimal?[] { null, null, null, null, null }));
+    }
+
+    /// <summary>
+    /// What a row can't hold is told in words: when it was, what it means, and every process that was found, one that
+    /// stops nothing too.
+    /// </summary>
+    [Test]
+    public async Task EachReading_IsToldInWords()
+    {
+        _planted.WriteUnreadProcess(Unread, "sshd-session");
+        await InTimeAsync(ReadAsync(CaseMoment.Before));
+        PlantAStranger();
+        await InTimeAsync(ReadAsync(CaseMoment.During));
+
+        string[] lines = [.. _reads.WriteLines()];
+
+        string readAt = $"{_clock.GetUtcNow().UtcDateTime:O}";
+        Assert.That(lines, Has.Length.EqualTo(5));
+        Assert.That(lines[0], Is.EqualTo($"holders before, {readAt}: nobody in the way"));
+        Assert.That(lines[1], Does.Contain("202").And.Contain("sshd-session"));
+        Assert.That(lines[2], Is.EqualTo($"holders during, {readAt}: the device was held: {StrangerSays}"));
+        Assert.That(string.Concat(lines[3..]), Does.Contain("stranger").And.Contain("sshd-session"));
+    }
+
     /// <summary>What a stranger's hold of the pins is called.</summary>
     private string StrangerSays => $"pid 203 (stranger) holds {_planted.PathOf(Pins)}";
 
@@ -245,7 +327,7 @@ public sealed class HolderReadsTests
 
     /// <summary>The readings of a case whose rig opens these nodes.</summary>
     private HolderReads ReadsOf(params string[] nodes) =>
-        new(_planted.PathOf("proc"), Runner, [.. nodes.Select(_planted.PathOf)], _clock);
+        new(_planted.PathOf("proc"), Runner, () => [.. nodes.Select(_planted.PathOf)], _clock);
 
     /// <summary>Takes the reading of this moment.</summary>
     private Task<HolderReads.Reading> ReadAsync(CaseMoment moment) => moment switch
