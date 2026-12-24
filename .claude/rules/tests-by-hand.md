@@ -50,6 +50,11 @@ that brings a test for one takes it off the list in the same commit.
   type loaded by its name in a string, such as `Type.GetType` or `Activator`; another type named `MarkedBoard` in a
   nearer namespace, which the gate would ask instead; and, since the door opens whole namespaces, anything else in
   them, such as `SpiChipSelects`, reached from `BoardMark/`.
+- What `RealRigTests` can't see of a real bench rig: one made by reflection (`Activator`, `MakeGenericType`); a `typeof`
+  that reaches NUnit through a list or a `TestFixtureData`; a real rig whose name starts with `Staged`; a check that
+  keeps its rig after the case; a build-only test that hands its rig to a helper; a test written in the rig's own file;
+  a static member there that builds the rig, called as `BenchCameraRig.Build()`, since a name before a dot is allowed;
+  and a real driver built with no rig.
 - A repeat `BenchRepeatTests` can't see: an attribute of our own that repeats a test (`IRepeatTest`), or `[Retry]` or
   `[Repeat]` under a `using` alias.
 - A bench run's evidence (`/test-on-the-bench`): the run really happened and its observed values are true; a still

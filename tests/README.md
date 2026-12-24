@@ -1123,6 +1123,28 @@ Some ways round the wall are left to a review: a type reached through `var`, one
 and written by its short name, a type loaded by its name in a string, as `Type.GetType` does, a pin or a port opened as a
 plain file, and a name written out from a root the test doesn't know.
 
+A rig over a real part has a rule of its own. `BenchCase.ForTheRun` is the one place that asks the gate, builds the rig
+and always stops it again. A test's own scene, with its pretend gate that is open, would run a real rig just as happily.
+One wrong word is enough: `BenchCameraRig` where `StagedCameraRig` was meant. So `RealRigTests` reads where each real
+rig's name stands in the drivers' integration tests, and names every place where a test could build, keep or run one.
+
+It finds the real rigs itself. Any class outside the project's own `Bench/` that comes to `IBenchRig` through its bases
+is one, unless it is abstract or its name starts with `Staged`. So the next part's rig is held as soon as it is written.
+Its name may stand in its own file, in `BenchCase.ForTheRun.RunAsync`, and where nothing gets built: as another type's
+base, in a `using static`, before a dot, in a `nameof`, or in a `typeof` that no `TypeArgs` is given. It may also be a
+contract test's `[TestFixture(typeof(…))]`. Then that class's type parameters stand for the rig, and each is held the
+same way.
+
+One test may build a real rig itself, to show that it can be stopped on a machine with no part. It is named
+`ARealRigThatWasOnlyBuilt_CanBeStopped`, and in it no name may end in `Async` but `StopAsync` and `AssertItEndsAsync`.
+
+The test reads names, so a review still looks for a rig made by reflection, as `Activator` or `MakeGenericType` do. It
+looks for a `typeof` that reaches NUnit another way, as through a list or a `TestFixtureData`, and for a real rig whose
+name starts with `Staged`. A rig's own file is let off its name, so a review looks there for a test, and for a static
+member that builds the rig, which a test could then call as `BenchCameraRig.Build()`, since a name before a dot is
+allowed. It also looks for a check that keeps its rig after the case, a build-only test that hands its rig to a helper,
+and a real driver built with no rig at all.
+
 Code inside an `#if` would be a way round every test that reads C# as text, since they read a file with no symbols set
 and .NET sets some, such as `NET`, for every build. So `HiddenCodeTests` allows no `#if` anywhere in `src/` or `tests/`.
 

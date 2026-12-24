@@ -61,7 +61,7 @@ public sealed class StagedCameraRig : BenchCameraRig
         public RpicamCameraHardware? Hardware { get; private set; }
 
         /// <summary>The rig built last.</summary>
-        public BenchCameraRig? Rig { get; set; }
+        public StagedCameraRig? Rig { get; set; }
 
         /// <summary>How many drivers somebody began to build.</summary>
         public int DriversBuilt => Volatile.Read(ref _driversBuilt);

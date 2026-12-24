@@ -71,6 +71,8 @@ and self-check fail. With no code to stub, prove each planted case by an exact e
 failing one (`AgentPointerTests`). When a stand-in already meets a rule test, misname its row once to see it red, and say
 so.
 
+For a rule with several exceptions, list its branches and name the row each would turn red. A branch with none gets a row.
+
 A deletion's test first is a list that names what goes, changed first and seen failing on the thing still there. A removed
 test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown. A test that
 must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded defect. A step

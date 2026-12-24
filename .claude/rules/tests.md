@@ -187,6 +187,10 @@ No test can hold every rule. The rules left to judgement, which every review che
   naming a driver, the service, a hardware library, a process, a native call or reflection, and that project from
   any `global using`. It has one door: a file straight in `Bench/BoardMark/` may name the board's reader, by its three
   `using` lines. The same test holds that the runner's gate asks `MarkedBoard`.
+- **A real bench rig runs only through `BenchCase.ForTheRun`,** which asks the gate and always stops it. `RealRigTests`
+  finds the drivers' integration tests' real rigs by their bases, never a list, and names any other way to build, keep
+  or run one. A pretend rig outside `Bench/` has a name that starts `Staged`. Past a rig's own file, only the test
+  `ARealRigThatWasOnlyBuilt_CanBeStopped` may build a real one, calling no `…Async` but `StopAsync` and `AssertItEndsAsync`.
 - **The bench's command line reaches the device service only through the contract.** Of our projects it references
   that one alone, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
   inside its project, and only `Nagwag.Bench.Cli` names a user secrets store (`BuildFileAllowListTests`).
