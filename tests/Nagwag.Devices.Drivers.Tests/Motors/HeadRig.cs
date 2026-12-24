@@ -68,6 +68,8 @@ internal sealed class HeadRig : IAsyncDisposable
     private static readonly int PassesWithoutAnEdge = (int)(SwitchOpensAfter / Usual.LoopPeriod);
 
     private readonly HeadLimits _limits;
+    private readonly FakeTimeProvider _clock;
+    private readonly Lock _moves = new();
     private HeadDriver _latest;
     private long? _latestSince;
 
@@ -78,7 +80,7 @@ internal sealed class HeadRig : IAsyncDisposable
     public HeadRig(AimAngles? resting = null, HeadLimits? limits = null, FakeTimeProvider? clock = null,
         TimeSpan switchClosesAfter = default, TimeSpan? switchOpensAfter = null, TimeSpan wiresWakeAfter = default)
     {
-        Clock = clock ?? new FakeTimeProvider();
+        _clock = clock ?? new FakeTimeProvider();
         _limits = limits ?? HeadLimits.Provisional;
         var rest = resting ?? Resting;
         Switch = new PretendSupplySwitch(Clock, switchOpensAfter ?? SwitchOpensAfter, switchClosesAfter);
@@ -88,8 +90,8 @@ internal sealed class HeadRig : IAsyncDisposable
         Driver = DriverOn(Clock);
     }
 
-    /// <summary>The clock both motors and the driver run on.</summary>
-    public FakeTimeProvider Clock { get; }
+    /// <summary>The clock both motors and the driver run on, to read the time from. Only the rig moves it.</summary>
+    public TimeProvider Clock => _clock;
 
     /// <summary>Where the driver writes how its start and each turn ended.</summary>
     public RecordingHeadJournal Journal { get; } = new();
@@ -179,6 +181,17 @@ internal sealed class HeadRig : IAsyncDisposable
     }
 
     /// <summary>
+    /// Moves the clock on by this much and waits for nothing, for a test that holds the loop in a call or lets it stand
+    /// still. A move that is under way ends first.
+    /// </summary>
+    public void MoveTheClock(TimeSpan by)
+    {
+        // The fake clock drops a tick when its time changes while it is still giving that one, as a move from the
+        // loop's own thread in the middle of a pass could make it do.
+        lock (_moves) _clock.Advance(by);
+    }
+
+    /// <summary>
     /// Lets this many passes go by, each one to its end, and the round of temperatures too that one brings. Whatever a
     /// pass tells a motor, or judges by the clock, is done before the clock moves on.
     /// </summary>
@@ -186,14 +199,18 @@ internal sealed class HeadRig : IAsyncDisposable
     {
         for (int pass = 0; pass < passes; pass++)
         {
+            // The test may have moved the clock itself, or let go of a read, so what that began ends first.
+            await ComesToRestAsync().ConfigureAwait(false);
             int ended = _latest.PassesEnded;
             int rounds = _latest.TemperatureRoundsEnded;
             int due = RoundsDue();
 
-            Clock.Advance(_limits.LoopPeriod);
+            MoveTheClock(_limits.LoopPeriod);
             await PassHasEndedAsync(ended).ConfigureAwait(false);
             if (RoundsDue() > due) await RoundHasEndedAsync(rounds).ConfigureAwait(false);
         }
+
+        await ComesToRestAsync().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -206,7 +223,7 @@ internal sealed class HeadRig : IAsyncDisposable
         long since = TimeProvider.System.GetTimestamp();
         while (_latest.PassesEnded == before && TimeProvider.System.GetElapsedTime(since) < Patience)
         {
-            Clock.Advance(TimeSpan.FromMilliseconds(10));
+            MoveTheClock(TimeSpan.FromMilliseconds(10));
             await Task.Delay(1).ConfigureAwait(false);
         }
 
@@ -231,7 +248,6 @@ internal sealed class HeadRig : IAsyncDisposable
     {
         int rounds = _latest.TemperatureRoundsEnded;
         hung.LetGo();
-        await WaitUntilAsync(() => !IsAProbeHanging).ConfigureAwait(false);
         await RoundHasEndedAsync(rounds).ConfigureAwait(false);
         await PassAsync(1).ConfigureAwait(false);
     }
@@ -389,6 +405,19 @@ internal sealed class HeadRig : IAsyncDisposable
     {
         await WaitUntilAsync(() => _latest.PassesEnded > ended).ConfigureAwait(false);
         Assert.That(_latest.PassesEnded, Is.GreaterThan(ended), "The loop ended no pass.");
+    }
+
+    /// <summary>
+    /// Waits until the loop and the temperature reader both wait for the clock, or a probe's read hangs, which no wait
+    /// would end.
+    /// </summary>
+    private async Task ComesToRestAsync()
+    {
+        await WaitUntilAsync(IsAtRest).ConfigureAwait(false);
+        Assert.That(IsAtRest(), Is.True, "The loop or the reader never came to rest.");
+        return;
+
+        bool IsAtRest() => _latest.IsLoopAtRest && (_latest.IsReaderAtRest || IsAProbeHanging);
     }
 
     /// <summary>Whether a read hangs in one of the probes now.</summary>

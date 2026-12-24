@@ -1,4 +1,5 @@
 using LouisAgent.Choices;
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Motors;
@@ -18,12 +19,18 @@ public sealed class HeadNotesTests
     private HeadRig _rig = null!;
     private HungCall? _hung;
 
-    /// <summary>A head at rest, facing home, and a caller who may give up.</summary>
+    /// <summary>
+    /// A head at rest, facing home, on a board two hours ahead of UTC, and a caller who may give up.
+    /// </summary>
     [SetUp]
     public void FitTheHead()
     {
+        // Ahead of UTC, or a note written in local time would pass for one in UTC.
+        var clock = new FakeTimeProvider();
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("ahead", TimeSpan.FromHours(2), null, null));
+
         _givingUp = new CancellationTokenSource();
-        _rig = new HeadRig(AimAngles.Home);
+        _rig = new HeadRig(AimAngles.Home, clock: clock);
         _hung = null;
     }
 
@@ -43,8 +50,6 @@ public sealed class HeadNotesTests
     [TestCaseSource(nameof(TurnEndings))]
     public async Task EachMove_WritesOneNote(HeadFinding ending)
     {
-        // A board two hours ahead of UTC, or a local time would pass for one in UTC.
-        _rig.Clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("ahead", TimeSpan.FromHours(2), null, null));
         await _rig.StartAsync();
         Assert.That(_rig.Journal.Turns, Is.Empty, "before any turn");
 
@@ -275,9 +280,9 @@ public sealed class HeadNotesTests
 
         if (ending is HeadFinding.TurnUnanswered)
         {
-            _rig.Clock.Advance(TimeSpan.FromMilliseconds(50));
+            _rig.MoveTheClock(TimeSpan.FromMilliseconds(50));
             await Task.WhenAny(_hung!.Reached, Task.Delay(HeadRig.Patience));
-            _rig.Clock.Advance(TimeSpan.FromSeconds(5));
+            _rig.MoveTheClock(TimeSpan.FromSeconds(5));
             return turn;
         }
 
@@ -339,10 +344,10 @@ public sealed class HeadNotesTests
     private async Task<DateTimeOffset> HangAPassAsync()
     {
         _hung = _rig.Pan.HangWrite();
-        _rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+        _rig.MoveTheClock(HeadLimits.Provisional.LoopPeriod);
         await _hung.Reached.WaitAsync(HeadRig.Patience);
         var beganUtc = _rig.Clock.GetUtcNow();
-        _rig.Clock.Advance(HeadLimits.Provisional.LongestCall);
+        _rig.MoveTheClock(HeadLimits.Provisional.LongestCall);
 
         return beganUtc;
     }

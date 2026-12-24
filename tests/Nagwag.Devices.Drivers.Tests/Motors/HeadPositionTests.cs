@@ -166,7 +166,7 @@ public sealed class HeadPositionTests
         _rig.WaitForStops((pan + 1, tilt + 1));
 
         _rig.Pan.Mend();
-        _rig.Clock.Advance(HeadLimits.Provisional.SteadyTime * 10);
+        _rig.MoveTheClock(HeadLimits.Provisional.SteadyTime * 10);
         Assert.That(_rig.Driver.State.CheckPosition().Reason, Is.EqualTo(PartReason.ProtectionLockout));
         Assert.That(await _rig.ReasonOfAimAsync(10, 0), Is.EqualTo(PartReason.ProtectionLockout));
         Assert.That(_rig.Stops, Is.EqualTo((pan + 1, tilt + 1)));
@@ -228,7 +228,7 @@ public sealed class HeadPositionTests
         await _rig.StartAsync();
         int answered = _rig.Tilt.AnsweredReads;
 
-        _rig.Clock.Advance(TimeSpan.FromSeconds(2));
+        _rig.MoveTheClock(TimeSpan.FromSeconds(2));
         _rig.WaitForReason(PartReason.PositionLost);
         Assert.That(() => _rig.Tilt.AnsweredReads, Is.GreaterThan(answered).After(1000, 1));
 

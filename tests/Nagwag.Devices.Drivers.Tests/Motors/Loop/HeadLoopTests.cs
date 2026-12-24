@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Drivers.Motors.Hardware;
 
 namespace Nagwag.Devices.Drivers.Tests.Motors.Loop;
 
@@ -85,6 +86,88 @@ public sealed class HeadLoopTests
             await aim;
             await mayHear.Task;
         }
+    }
+
+    /// <summary>
+    /// A pass that the test's own move of the clock began ends before the rig lets any more time go by.
+    /// </summary>
+    [Test]
+    public async Task TheRig_LetsNoTimeGoBy_WhileAPassIsUnderWay()
+    {
+        await using var rig = new HeadRig(AimAngles.Home);
+        await rig.StartAsync();
+        var hung = rig.Switch.HangLook();
+        rig.MoveTheClock(HeadLimits.Provisional.LoopPeriod);
+        await hung.Reached.WaitAsync(HeadRig.Patience);
+        long heldAt = rig.Clock.GetTimestamp();
+
+        var pass = rig.PassAsync(1);
+        await HeadRig.StaysOpenAsync(pass, "with a pass under way");
+        var wentBy = rig.Clock.GetElapsedTime(heldAt);
+
+        hung.LetGo();
+        await pass;
+        Assert.That(wentBy, Is.EqualTo(TimeSpan.Zero), "with a pass under way");
+        Assert.That(rig.Clock.GetElapsedTime(heldAt), Is.EqualTo(HeadLimits.Provisional.LoopPeriod), "once it ended");
+    }
+
+    /// <summary>
+    /// A probe's read that was given up on and then let go may still be on its way back. The rig lets no time go by
+    /// until it is, so the next round reads both probes again.
+    /// </summary>
+    [Test]
+    public async Task TheRig_LetsNoTimeGoBy_WhileAReadThatWasLetGoIsOnItsWayBack()
+    {
+        await using var rig = new HeadRig(AimAngles.Home);
+        await rig.StartAsync();
+        int answered = rig.PanProbe.AnsweredReads;
+        var hung = rig.PanProbe.HangRead();
+
+        // Past the read's deadline, and one pass before the next round is due.
+        await rig.NextRoundAsync();
+        await rig.PassAsync(HeadRig.PassesToARound - 2);
+
+        var mayAnswer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.PanProbe.RunBeforeEachAnswer(() => mayAnswer.Task.Wait(HeadRig.Patience));
+        long letGoAt = rig.Clock.GetTimestamp();
+        hung.LetGo();
+        var round = rig.NextRoundAsync();
+        await HeadRig.StaysOpenAsync(round, "with the read on its way back");
+        var wentBy = rig.Clock.GetElapsedTime(letGoAt);
+
+        mayAnswer.SetResult();
+        await round;
+        Assert.That(wentBy, Is.EqualTo(TimeSpan.Zero), "with the read on its way back");
+        Assert.That(rig.PanProbe.AnsweredReads, Is.EqualTo(answered + 2), "the late read, and the next round's");
+    }
+
+    /// <summary>
+    /// A move of the clock waits for one that is still giving its ticks, or the fake clock would drop one of them.
+    /// </summary>
+    [Test]
+    public async Task TwoMovesOfTheRigsClock_ComeOneAfterTheOther()
+    {
+        await using var rig = new HeadRig(AimAngles.Home);
+        var period = HeadLimits.Provisional.LoopPeriod;
+        var isIn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var mayEnd = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        long beganAt = rig.Clock.GetTimestamp();
+        await using var timer = rig.Clock.CreateTimer(_ =>
+        {
+            isIn.TrySetResult();
+            mayEnd.Task.Wait(HeadRig.Patience);
+        }, null, period, Timeout.InfiniteTimeSpan);
+
+        var first = Task.Run(() => rig.MoveTheClock(period));
+        await isIn.Task.WaitAsync(HeadRig.Patience);
+        var second = Task.Run(() => rig.MoveTheClock(period));
+        await HeadRig.StaysOpenAsync(second, "with the first still giving its tick");
+        var wentBy = rig.Clock.GetElapsedTime(beganAt);
+
+        mayEnd.SetResult();
+        await Task.WhenAll(first, second).WaitAsync(HeadRig.Patience);
+        Assert.That(wentBy, Is.EqualTo(period), "with the first still giving its tick");
+        Assert.That(rig.Clock.GetElapsedTime(beganAt), Is.EqualTo(period * 2), "after both");
     }
 
     /// <summary>

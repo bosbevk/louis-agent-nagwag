@@ -159,7 +159,8 @@ public sealed class TemperatureReaderTests
 
         _pan.Show(55);
         hung.LetGo();
-        await AnsweredAsync(_pan, 2);
+        await ComesToRestAsync();
+        Assert.That(_pan.AnsweredReads, Is.EqualTo(2), "the late answer");
         Assert.That(_reader.Judge(), Is.EqualTo(BothCool), "by the last whole round, for the late answer isn't taken");
 
         await NextRoundAsync();
@@ -309,11 +310,12 @@ public sealed class TemperatureReaderTests
     }
 
     /// <summary>Moves the clock on by a period, and waits for the round it brings to end.</summary>
-    private Task NextRoundAsync()
+    private async Task NextRoundAsync()
     {
+        await ComesToRestAsync();
         int rounds = _reader.RoundsEnded;
         _clock.Advance(Limits.SampleReadPeriod);
-        return RoundHasEndedAsync(rounds);
+        await RoundHasEndedAsync(rounds);
     }
 
     /// <summary>Waits until the reader has ended more rounds than this.</summary>
@@ -323,11 +325,14 @@ public sealed class TemperatureReaderTests
         Assert.That(_reader.RoundsEnded, Is.GreaterThan(ended), "The reader ended no round.");
     }
 
-    /// <summary>Waits until this probe has answered this many reads, late ones too.</summary>
-    private static async Task AnsweredAsync(PretendTemperatureProbe probe, int reads)
+    /// <summary>Waits until the reader waits for its next round with no read out, or a probe's read hangs.</summary>
+    private async Task ComesToRestAsync()
     {
-        await WaitUntilAsync(() => probe.AnsweredReads >= reads);
-        Assert.That(probe.AnsweredReads, Is.EqualTo(reads));
+        await WaitUntilAsync(IsAtRest);
+        Assert.That(IsAtRest(), Is.True, "The reader never came to rest.");
+        return;
+
+        bool IsAtRest() => _reader.IsAtRest || _pan.IsHanging || _tilt.IsHanging;
     }
 
     /// <summary>Waits until the read that hangs is in.</summary>

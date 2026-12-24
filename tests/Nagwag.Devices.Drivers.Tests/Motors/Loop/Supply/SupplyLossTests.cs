@@ -214,7 +214,7 @@ public sealed class SupplyLossTests
         _hung = _rig.Pan.HangRead();
         while (_rig.Clock.GetElapsedTime(lastEdgeAt) < TimeSpan.FromSeconds(0.7))
         {
-            _rig.Clock.Advance(TimeSpan.FromMilliseconds(10));
+            _rig.MoveTheClock(TimeSpan.FromMilliseconds(10));
             await Task.Delay(1);
             Assert.That(ReasonOfSupply(), Is.Null, "while the read hangs");
         }
@@ -276,7 +276,7 @@ public sealed class SupplyLossTests
             if (hasStoodStill) return;
 
             hasStoodStill = true;
-            _rig.Clock.Advance(TimeSpan.FromSeconds(0.8));
+            _rig.MoveTheClock(TimeSpan.FromSeconds(0.8));
             TurnThePanByHand();
             if (!closesAgain) _rig.Switch.StickOpen();
         });
@@ -318,7 +318,7 @@ public sealed class SupplyLossTests
                 break;
             case Break.PauseBetweenTwoPasses:
                 int ended = _rig.Driver.PassesEnded;
-                _rig.Clock.Advance(pause);
+                _rig.MoveTheClock(pause);
                 WaitForPasses(ended + 1);
                 break;
             case Break.PauseInsideAPass:
@@ -326,7 +326,7 @@ public sealed class SupplyLossTests
                 var pass = _rig.PassAsync(1);
                 Assert.That(() => _hung.Reached.IsCompleted,
                     Is.True.After(HeadRig.Patience.Seconds).Seconds.PollEvery(1).MilliSeconds, "the pan's stop");
-                _rig.Clock.Advance(pause);
+                _rig.MoveTheClock(pause);
                 _hung.LetGo();
                 await pass;
                 break;

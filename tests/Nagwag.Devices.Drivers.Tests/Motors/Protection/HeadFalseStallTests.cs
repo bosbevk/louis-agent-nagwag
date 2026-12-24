@@ -139,7 +139,7 @@ public sealed class HeadFalseStallTests
         _rig.Pan.TurnByHandTo(20);
         await _rig.PassAsync(1);
 
-        _rig.Clock.Advance(TimeSpan.FromSeconds(seconds));
+        _rig.MoveTheClock(TimeSpan.FromSeconds(seconds));
         _rig.WaitForReason(PartReason.PositionLost);
 
         await FindTheHeadAgainAsync();

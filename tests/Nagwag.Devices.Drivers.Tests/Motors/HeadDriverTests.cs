@@ -187,7 +187,7 @@ public sealed class HeadDriverTests
         var stood = (_rig.Pan.Degrees, _rig.Tilt.Degrees);
 
         await StopWithinItsBoundAsync();
-        _rig.Clock.Advance(Limits.LoopPeriod * 10);
+        _rig.MoveTheClock(Limits.LoopPeriod * 10);
 
         Assert.Multiple(() =>
         {

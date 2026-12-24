@@ -66,6 +66,12 @@ public sealed class HeadDriver : IAimMount, IQualifies, IStops, IAsyncDisposable
     /// <summary>How many rounds of the motors' temperatures have ended, for the same tests.</summary>
     internal int TemperatureRoundsEnded => _temperatures.RoundsEnded;
 
+    /// <summary>Whether the loop has no pass under way or due, for the same tests.</summary>
+    internal bool IsLoopAtRest => _loop.IsAtRest;
+
+    /// <summary>Whether no round of temperatures is under way and no read still out, for the same tests.</summary>
+    internal bool IsReaderAtRest => _temperatures.IsAtRest;
+
     /// <summary>Whether the start is decided, which its caller hears a moment later, for the same tests.</summary>
     internal bool IsStartDecided => _loop.FirstVerdict.IsCompleted;
 

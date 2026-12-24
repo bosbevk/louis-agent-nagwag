@@ -284,8 +284,10 @@ the drivers' port for one, `ITemperatureProbe`. It says 25 °C, a cool motor, un
 of the pretend motor, so a motor that turns all night stays cool. `Show` sets another temperature, and `Refuse` makes it
 answer with a fault instead of a temperature. `FailReads` makes every read throw, until either of the two. `HangRead` makes
 the next read hang and hands the test a `HungCall`. Such a read holds its caller's very thread and ignores its token, as a
-wire that is stuck would. `IsHanging` says whether one is held now. `StartedReads` and `AnsweredReads` count, so a test can
-tell that no read began beside one that hangs.
+wire that is stuck would. `IsHanging` says whether one is held now, and no longer does from the moment the test lets it go,
+though the read may still be on its way back. `RunBeforeEachAnswer` runs something of the test's own inside each read, just
+before it answers, so a test can keep a read on its way. `StartedReads` and `AnsweredReads` count, so a test can tell that
+no read began beside one that hangs.
 
 Both motors get their power through one switch, and `PretendSupplySwitch`, beside them, plays it. It fills the
 drivers' port for the wire that keeps that switch closed, `IHeartbeatLine`. Each `MakeEdge` closes it, and it opens by
@@ -347,7 +349,7 @@ This is the place to look things up.
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `TakePowerFrom(supply, wireWakesAfter)`, from when on it turns only with that switch's power and its wire reads 0.02 V without it; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
 | `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock and its power allow, `TakeAPulse(isNew)`, `TakePowerFrom(supply)`, `Degrees`, `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)` and `Mend()`; reached only through its motor, which holds the lock |
-| `Head/PretendTemperatureProbe.cs` | The probe on one motor's case, filling the drivers' `ITemperatureProbe`: 25 °C at first; `Show(celsius)`, `Refuse(fault)` and `FailReads()`; `HangRead()`, a `HungCall`; `IsHanging`, `StartedReads` and `AnsweredReads` |
+| `Head/PretendTemperatureProbe.cs` | The probe on one motor's case, filling the drivers' `ITemperatureProbe`: 25 °C at first; `Show(celsius)`, `Refuse(fault)` and `FailReads()`; `HangRead()`, a `HungCall`; `RunBeforeEachAnswer(act)`, inside the read's call; `IsHanging`, `StartedReads` and `AnsweredReads` |
 | `Head/PretendSupplySwitch.cs` | The switch in the motors' supply and the wire that senses their power, filling the drivers' `IHeartbeatLine` and `ISupplySense`: closed by an edge, at once or after the closing time it was given, and open again once the given time has gone by without one; `IsClosed`, `Edges` and `LongestGap`; `StickOpen()` and `StickClosed()` until `Mend()`; `FailTheNextLook()`, `MisreadTheNextLook()`, `HangLook()`, `FailTheNextEdge()`, and `RunBeforeEachEdge(act)` and `RunAfterEachEdge(act)`, inside the edge's call |
 | `Head/HungCall.cs` | One call that hangs: `Reached`, once it is in, and `LetGo()` |
 | `Board/PretendDeviceTree.cs` | The kernel's list of a board's hardware with no board, filling the drivers' `IDeviceTree`: only its top at first; `Put(node, property, value)`, `PutText(node, property, text)` with its zero byte, and `FailReads()` |
@@ -533,15 +535,16 @@ too.
 
 `PretendTemperatureProbeTests`, beside it, holds that the pretend probe is cool at first and says what the test shows, that
 it answers with the fault a test gave it, that its reads throw until it is shown a temperature again, and that a read that
-hangs holds its caller's thread past its token until the test lets it go. `PretendSupplySwitchTests` holds that a new switch
-is open, that an edge keeps it closed for its whole time and not a moment longer, and that it counts its edges and keeps
-the longest gap between two. An edge that fails neither counts nor keeps it closed, and what a test runs inside an edge's
-call runs on the side of the edge it asked for. The sense sees the power exactly while the switch is closed, and a look that
-fails throws. A misread one says the opposite, and the next is right again. One that hangs keeps its caller until the test
-lets it go, while the switch still answers anything else. A slow switch closes its whole time after the edge that found it
-open, the second time too. Stuck open or stuck closed, it goes by its edges again only once it is mended. A motor behind it
-turns for as long as it had power and no longer, sags without it, and its wire reads near 0 V until its own time after each
-closing, unless the wire is broken anyway.
+hangs holds its caller's thread past its token until the test lets it go. One that was let go hangs no more, though it
+hasn't answered yet. `PretendSupplySwitchTests` holds that a new switch is open, that an edge keeps it closed for its whole
+time and not a moment longer, and that it counts its edges and keeps the longest gap between two. An edge that fails
+neither counts nor keeps it closed, and what a test runs inside an edge's call runs on the side of the edge it asked for.
+The sense sees the power exactly while the switch is closed, and a look that fails throws. A misread one says the opposite,
+and the next is right again. One that hangs keeps its caller until the test lets it go, while the switch still answers
+anything else. A slow switch closes its whole time after the edge that found it open, the second time too. Stuck open or
+stuck closed, it goes by its edges again only once it is mended. A motor behind it turns for as long as it had power and no
+longer, sags without it, and its wire reads near 0 V until its own time after each closing, unless the wire is broken
+anyway.
 
 `PretendDeviceTreeTests`, in `Board/`, holds that a new pretend tree has only its top, that a property comes back as it was
 put, a text with its zero byte, that one never put is none, and that a read of a missing node throws, as does every read

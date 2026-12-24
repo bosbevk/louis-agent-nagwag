@@ -68,7 +68,7 @@ public sealed class HeadPauseTests
         if (where is Where.AfterTheEdge) _rig.Switch.RunAfterEachEdge(Once(Pause));
 
         var turn = await _rig.BeginATurnAsync();
-        if (where is Where.BetweenTwoPasses) _rig.Clock.Advance(Pause);
+        if (where is Where.BetweenTwoPasses) _rig.MoveTheClock(Pause);
 
         Assert.That(await _rig.FinishTurnAsync(turn), Is.EqualTo(PartReason.PositionLost));
         Assert.That(_stopsAtEachEdge[0], Is.EqualTo((1, 1)), "at the edge of the pass that sent the first pulse");
@@ -93,7 +93,7 @@ public sealed class HeadPauseTests
         var pass = _rig.PassAsync(1);
         await _hung.Reached.WaitAsync(HeadRig.Patience);
 
-        _rig.Clock.Advance(Pause);
+        _rig.MoveTheClock(Pause);
         _hung.LetGo();
         await pass;
 
@@ -116,7 +116,7 @@ public sealed class HeadPauseTests
         await _hung.Reached.WaitAsync(HeadRig.Patience);
 
         _rig.Driver.State.MarkStopped();
-        _rig.Clock.Advance(Pause);
+        _rig.MoveTheClock(Pause);
         _hung.LetGo();
         await pass;
         await _rig.Driver.StopAsync(CancellationToken.None).WaitAsync(HeadRig.Patience);
@@ -138,7 +138,7 @@ public sealed class HeadPauseTests
         int writes = _rig.Writes.Count();
 
         await _givingUp.CancelAsync();
-        _rig.Clock.Advance(Pause);
+        _rig.MoveTheClock(Pause);
         await _rig.PassAsync(HeadRig.PassesToSettle + 2);
 
         Assert.That(_rig.Writes.Count(), Is.EqualTo(writes));
@@ -156,7 +156,7 @@ public sealed class HeadPauseTests
         Assert.That(await _rig.TurnAsync(30, 10), Is.Null);
         int ended = _rig.Driver.PassesEnded;
 
-        _rig.Clock.Advance(HeadLimits.Provisional.LongestEdgeGap + TimeSpan.FromTicks(ticksMore));
+        _rig.MoveTheClock(HeadLimits.Provisional.LongestEdgeGap + TimeSpan.FromTicks(ticksMore));
         Assert.That(() => _rig.Driver.PassesEnded,
             Is.GreaterThan(ended).After(HeadRig.Patience.Seconds).Seconds.PollEvery(1).MilliSeconds);
         await _rig.PassAsync(1);
@@ -217,7 +217,7 @@ public sealed class HeadPauseTests
         KeepTheStopsAtEachEdge(null);
 
         _hung = _rig.Switch.HangLook();
-        _rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+        _rig.MoveTheClock(HeadLimits.Provisional.LoopPeriod);
         await _hung.Reached.WaitAsync(HeadRig.Patience);
 
         // The last edge is that of the pass before, which began one period after the turn was asked for.
@@ -326,7 +326,7 @@ public sealed class HeadPauseTests
 
         _edgesBefore = _rig.Switch.Edges;
         var turn = _rig.AimAsync(30, 10);
-        _rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+        _rig.MoveTheClock(HeadLimits.Provisional.LoopPeriod);
         await edgeIsIn.Task.WaitAsync(HeadRig.Patience);
         AssertNothingWasDone("as the call began");
 
@@ -372,7 +372,7 @@ public sealed class HeadPauseTests
     {
         while (_rig.Clock.GetElapsedTime(askedAt) < TimeSpan.FromMilliseconds(milliseconds))
         {
-            _rig.Clock.Advance(HeadLimits.Provisional.LoopPeriod);
+            _rig.MoveTheClock(HeadLimits.Provisional.LoopPeriod);
             await Task.Delay(1);
             AssertNothingWasDone($"on the way to {milliseconds} ms");
         }
@@ -408,7 +408,7 @@ public sealed class HeadPauseTests
         bool isDone = false;
         return () =>
         {
-            if (!isDone) _rig.Clock.Advance(by);
+            if (!isDone) _rig.MoveTheClock(by);
             isDone = true;
         };
     }
