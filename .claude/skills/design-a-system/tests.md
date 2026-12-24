@@ -60,3 +60,6 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design sends a service's key in a header, from a setting | Name the check the key gets where it enters, and the test that tries it with a letter outside ASCII and with a line break | leave it to the call to fail on a bad key |
 | A design sends a service's key over HTTPS | Name each setting that decides who may receive the key: the address, redirects, the proxy, and the check of the certificate | name the address alone |
 | A design says "do it as this class does" of one that is there already | Name what that class relies on around it, and say whether the new place has it | copy the shape and leave its surroundings unsaid |
+| One part refuses some letters in a sentence so that the next part can put it in its markup | Say what the next part does when the check was skipped, and name the test that runs both over the same values | test each part on values of its own |
+| A design adds up four waits to give the longest call | Name the one path that runs through all four, or take the longest path there is | add up waits that never come in one call |
+| A design goes round a library's check, since its error might repeat a key | Read the error's text in the library's source first | go round it on a guess |

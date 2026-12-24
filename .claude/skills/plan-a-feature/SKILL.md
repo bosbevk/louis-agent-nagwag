@@ -23,6 +23,7 @@ Nothing is built before its plan is approved. Six stops come first.
    children (`N4.1`, `N4.2`), each with its own plan, branch, pull request to `main`, done-when and write-up, written
    when the child starts. A step that waits on another part's work is a child of its own ([parents.md](parents.md)).
    Where the draft doesn't group its steps, where to cut is a finding for [`/put-a-finding`](../put-a-finding/SKILL.md).
+   Before you add a step to cut a big one, count the biggest piece after the cut; if it doesn't get smaller, move the cut.
    When a step is added, say again which one splits and which one leaves if the count passes ten. Before a step goes
    into an approved plan, look for the number Louis approved, and say whether the change stays inside it.
 6. **Read the code before you draw it.** The interface picture and the namespace map are written from the real

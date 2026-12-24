@@ -64,6 +64,7 @@ Capture this in the step's existing record without adding a reporting task.
 - **The docs of what the step rests on, on the web.** A library call, an API, a platform's limit, a tool's flag or
   a part's rating that the step uses is read in its own documentation or its maker's data sheet that day, never
   recalled. The step's explanation says what was read, with the link.
+  A comment in the code that says what a library does rests on the same, read in its docs or source, or tried, that day.
 
 ## Test first
 
@@ -81,9 +82,9 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    cases that must stay quiet pass on the red run, so the step names them. Keep the output. Read each red test's
    message: a failure the stub itself threw is no red. A new test that is green before the code, such as a cross-check,
    a contract or a pin, is proved by a mistake planted on purpose. Before you plant one, or write a test that waits,
-   runs on its own thread or walls off a method, read [planted-mistakes.md](planted-mistakes.md). When a value type gains
-   a field, write that type's code first, then show its users' tests red, since a stub that drops the argument lets a
-   comparison of records pass without testing.
+   runs on its own thread, starts a real program or walls off a method, read [planted-mistakes.md](planted-mistakes.md).
+   When a value type gains a field, write that type's code first, then show its users' tests red, since a stub that drops
+   the argument lets a comparison of records pass without testing.
 3. **Write the code until it passes.** Right after the first green, before any planted mistake or doc, run the whole
    test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
    everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
@@ -102,6 +103,9 @@ checks it ran. A test of a refusal asserts the words that name its reason, not o
 or a thrown error is what every refusal gives, so a check that refuses for another reason turns the test green with
 the code broken. A case that must pass sits beside each one, to prove the comparison was made. A device that refuses a
 request past its limit is the first place this matters ([decision record 0004][n0004]).
+
+A test that looks for a secret in something it didn't make names only what it looks for when it fails, never the whole
+text, since a failure prints what it names.
 
 A fake fails the way the real thing does, at the point the test is about, so read the real one's source or data
 sheet before you write it. A pretend device takes its time when slowness is what is tested, and refuses what the

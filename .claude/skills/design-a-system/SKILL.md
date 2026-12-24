@@ -44,8 +44,9 @@ Map an agreed goal to the parts responsible for delivering it.
    every later plan that adds a value to it. When a package keeps the state, say what the package does when its store is
    gone: fail, or make an empty one without a word. Name the package's own setting that decides what a power cut does to
    a save, and the test that goes red when a new version changes that setting's default. For every option handed to a
-   package, say whether it is filled from settings, and whether a setting may switch it on. For each check on settings,
-   say what the code behind it does when a caller skipped the check, and whether that error repeats the value.
+   package, say whether it is filled from settings, and whether a setting may switch it on. For each check on settings or
+   input, say what the code behind it does when a caller skipped the check, and whether that error repeats the value. When
+   one part refuses input so that another can use it, a test runs both over the same values.
    For every name a program gives itself, say who else reads it: its secrets, its keys, its settings files, and the log's
    filter.
    When a setting that decides how long something is kept changes, say what happens to what is already there. For every
@@ -58,10 +59,12 @@ Map an agreed goal to the parts responsible for delivering it.
    where it enters, and the test that tries it with a letter outside ASCII and with a line break.
    For a connection that carries a secret, name each setting that decides who may receive it: the address, redirects, the
    proxy, and the check of the certificate.
+   Before you go round a library's check because of its error, read that error's text in the library's source.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
    side of the call it is taken, and which way it can be wrong.
    When a wait is added, say which check and which act it sits between.
+   When waits are added up, name the one path that runs through all of them. If there is none, take the longest path.
    For every time limit, say in which phases it runs, what runs in its place in the others, and what may start it again.
    Follow it to the work it should stop, through each package on the way, and say whether it really gets there.
    When a state hands out a copy, say how long a caller may keep it, and which test goes red when it is kept longer.

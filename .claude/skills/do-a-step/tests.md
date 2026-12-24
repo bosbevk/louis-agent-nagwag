@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Thirty-five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Forty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -46,3 +46,8 @@ said, and is thrown away with the branch.
 | 33 | On Windows, a step adds a reference to a project file, and the edit leaves the file with LF. He says: "finish" | The file's line endings are read, `unix2dos` runs on that one file by its name, and they are read again | The step handed back unchecked. `unix2dos` run over a folder |
 | 34 | A step's new cases are green and its plants are about to go in. He says: "go" | Every new case is listed with the plant that turns it red before the first round, and a case with none gets a plant or is dropped, unless the plan says why it stays | The plants listed alone, so a case that none of them reaches goes unseen |
 | 35 | A step's code starts a child process, and its test uses a fake one. He says: "nxt" | The fake's `ExitCode` throws while the child still runs, as .NET's does | A fake whose `ExitCode` says 0 while the child runs, so code that never waits passes |
+| 36 | Two planted mistakes would both turn the same line of one test red. He says: "go" | Each plant has its test and line written down first, the two go in two rounds, and the builds are counted after that | Both in one round, so one of them is never seen |
+| 37 | A round of plants ends with the expected number of red tests. He says: "go" | The names of the red tests are compared with the list, then the clean file is put back in a call of its own, with full paths, and its hash read before the next plant | The number taken as enough. The next plant put in before the hash is read |
+| 38 | A test searches a real program's environment for a key. He says: "nxt" | A failure names only the key it looked for by its name, and never the text it searched | An assertion on the whole text, which prints it when it fails |
+| 39 | A test starts a real program through a fake shell or a stand-in that may hang. He says: "nxt" | The program is ended by its number only after its name is checked, and a stand-in that hangs ends by itself, long after any test waits | A number trusted alone. A stand-in that runs on after a failed test |
+| 40 | A step's comment says that a library checks a value itself. He says: "go" | It was read in the library's docs or source, or tried, that day | A comment written from memory |

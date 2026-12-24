@@ -1,7 +1,8 @@
 # Seeing a test fail, and planted mistakes
 
 Detail for [`/do-a-step`](SKILL.md), *Test first*. A planted mistake is a fault you put into the code on purpose, to see
-a test go red. Read this before you plant one, or write a test that waits, runs on its own thread or walls off a method.
+a test go red. Read this before you plant one, or write a test that waits, runs on its own thread, starts a real program or
+walls off a method.
 
 ## The red run
 
@@ -15,15 +16,18 @@ Where a case has two checks, put the count at the part first, or the other check
 
 ## Planting and taking out
 
-Before the first round, list every new case with the plant that turns it red. A case with none gets a plant or is dropped,
-unless the plan says why it stays.
+Before the first round, list every new case with the plant that turns it red, and for each plant the test and the line in
+it that go red. A case with none gets a plant or is dropped, unless the plan says why it stays. Two plants that show only
+in the same line need two rounds; others may share one. Count the builds after that.
 
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, change only lines
 that carry your mark (one word), and search for the mark after each revert, before the next plant. A search misses a
 lost or unmarked line, so after the last revert read `git diff` of every file you planted in, and the whole `src/` diff
 once more. A file you touched only to plant in shows no line in `git status`.
-One plant changes one thing, since a test that compares a list stops at the first line that differs. Plants that hit
-different rows may share a run. Name each plant's row before the run.
+One plant changes one thing, since a test that compares a list stops at the first line that differs.
+
+Between rounds, put the clean file back in a call of its own, with full paths, and read its hash as the clean one before
+the next plant goes in. After a round, compare the names of the red tests with your list, not only their number.
 
 After the last plant is out, build the test project that ran it once more, because its output folder keeps the planted
 library.
@@ -54,6 +58,12 @@ the new one still fails when what it waits for never comes. `FakeTimeProvider`'s
 local zone away from UTC before a test that says a time is UTC.
 
 A git read is the only command in its Bash call, since the git guard refuses a chain after it.
+
+## Tests that start a real program
+
+A test ends a program by its number only after checking that the number still belongs to a program of that name. A
+stand-in that hangs ends by itself, long after any test waits. A fake of a program's input fails on the flush and the
+close too, not only on the write: on Windows .NET keeps a short text back until then, so the real error comes there.
 
 ## Walls, rule tests, deletions
 
