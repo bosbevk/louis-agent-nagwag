@@ -2,7 +2,7 @@ using Nagwag.Packs.Watch.Photos;
 
 namespace Nagwag.Packs.Watch.Tests.Photos;
 
-/// <summary>The two limits a program takes a photo with.</summary>
+/// <summary>The three limits a program takes a photo with.</summary>
 public sealed class PhotoLimitsTests
 {
     /// <summary>
@@ -16,4 +16,9 @@ public sealed class PhotoLimitsTests
     [Test]
     public void APhoto_MayTakeThirtySeconds() =>
         Assert.That(PhotoLimits.Default.Time, Is.EqualTo(TimeSpan.FromSeconds(30)));
+
+    /// <summary>Of what the Eye says, 500 letters are kept, where its true sentence has about seventy.</summary>
+    [Test]
+    public void TheEyesWords_MayHaveFiveHundredLetters() =>
+        Assert.That(PhotoLimits.Default.SaidLetters, Is.EqualTo(500));
 }

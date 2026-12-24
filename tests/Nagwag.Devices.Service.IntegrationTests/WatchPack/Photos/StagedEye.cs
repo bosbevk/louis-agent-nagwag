@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Tools;
@@ -18,10 +19,19 @@ namespace Nagwag.Devices.Service.IntegrationTests.WatchPack.Photos;
 /// </summary>
 internal sealed class StagedEye : IAsyncDisposable
 {
-    /// <summary>What the staged Eye says of its picture.</summary>
-    public const string Sentence = "Taken at 2026-12-24T20:15:00Z, facing pan 0 and tilt 0 degrees.";
+    /// <summary>What the caller's answer to a question of the Eye's own is counted and staged as.</summary>
+    public const string Answer = "answer";
+
+    /// <summary>The header a session's name travels in.</summary>
+    private const string SessionHeader = "Mcp-Session-Id";
+
+    /// <summary>What it says of its picture.</summary>
+    private const string Sentence = "Taken at 2026-12-24T20:15:00Z, facing pan 0 and tilt 0 degrees.";
 
     private const string PictureAddress = "nagwag://camera/staged/frames/one";
+
+    /// <summary>How the protocol's messages are written and read.</summary>
+    private static readonly JsonSerializerOptions Wire = McpJsonUtilities.DefaultOptions;
 
     private readonly ConcurrentQueue<string> _heard = new();
     private readonly ConcurrentDictionary<string, Func<HttpContext, RequestDelegate, Task>> _staged = new();
@@ -73,6 +83,55 @@ internal sealed class StagedEye : IAsyncDisposable
     /// <summary>Has this happen when it is asked for this. It may still go on to the true answer.</summary>
     public void Stage(string method, Func<HttpContext, RequestDelegate, Task> happens) => _staged[method] = happens;
 
+    /// <summary>Holds a request for as long as whoever asked still waits.</summary>
+    public static Task NeverAnswerAsync(HttpContext context, RequestDelegate next) =>
+        Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
+
+    /// <summary>Has it know only the protocol's earlier versions, so the caller has to agree on one of those.</summary>
+    public void SpeakAnEarlierVersion() =>
+        Stage(RequestMethods.ServerDiscover, (context, _) =>
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        });
+
+    /// <summary>Has it open a session, as an earlier version may, and never answer the goodbye that ends one.</summary>
+    public void KeepASession()
+    {
+        SpeakAnEarlierVersion();
+        Stage(RequestMethods.Initialize, (context, next) =>
+        {
+            context.Response.Headers[SessionHeader] = "staged";
+            return next(context);
+        });
+        Stage(HttpMethods.Delete, NeverAnswerAsync);
+    }
+
+    /// <summary>Has it ask the caller this many things of its own before it says it took its picture.</summary>
+    public void AskFirst(int times) =>
+        Stage(RequestMethods.ToolsCall, async (context, _) =>
+        {
+            var asked = await JsonSerializer.DeserializeAsync<JsonRpcMessage>(context.Request.Body, Wire);
+            var taken = new JsonRpcResponse
+            {
+                Id = ((JsonRpcRequest)asked!).Id,
+                Result = JsonSerializer.SerializeToNode(Take(), Wire)
+            };
+
+            context.Response.ContentType = "text/event-stream";
+            for (var own = 0; own < times; own++)
+            {
+                var question = new JsonRpcRequest
+                {
+                    Id = new RequestId($"own-{own}"),
+                    Method = "staged/question"
+                };
+                await SayAsync(context, question);
+            }
+
+            await SayAsync(context, taken);
+        });
+
     /// <summary>Stops it and lets its port go.</summary>
     public ValueTask DisposeAsync() => _server.DisposeAsync();
 
@@ -81,6 +140,8 @@ internal sealed class StagedEye : IAsyncDisposable
     {
         var method = await ReadMethodAsync(context.Request);
         _heard.Enqueue(method);
+        // The server under it keeps no sessions, and refuses a request that names one.
+        context.Request.Headers.Remove(SessionHeader);
 
         if (_staged.TryGetValue(method, out var happens)) await happens(context, next);
         else await next(context);
@@ -95,8 +156,12 @@ internal sealed class StagedEye : IAsyncDisposable
         request.EnableBuffering();
         using var asked = await JsonDocument.ParseAsync(request.Body);
         request.Body.Position = 0;
-        return asked.RootElement.GetProperty("method").GetString()!;
+        return asked.RootElement.TryGetProperty("method", out var method) ? method.GetString()! : Answer;
     }
+
+    /// <summary>Sends one message of the protocol, in an answer that may hold more of them.</summary>
+    private static Task SayAsync(HttpContext context, JsonRpcMessage message) =>
+        context.Response.WriteAsync($"data: {JsonSerializer.Serialize(message, Wire)}\n\n");
 
     /// <summary>The answer to a picture taken, as the device gives it.</summary>
     private CallToolResult Take()

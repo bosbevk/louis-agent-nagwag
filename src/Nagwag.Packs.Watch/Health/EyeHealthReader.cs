@@ -34,7 +34,14 @@ public static class EyeHealthReader
     /// Reads the health of the Eye at this address. It never throws: a read that fails is one that says so, with no
     /// health in it, and so is a read with no address to ask at.
     /// </summary>
-    public static Task<HealthRead> ReadAsync(Uri? address) => ReadAsync(AskAsync(address));
+    public static async Task<HealthRead> ReadAsync(Uri? address)
+    {
+        using var ending = new CancellationTokenSource();
+        var read = await ReadAsync(AskAsync(address, ending.Token));
+        // The read is over, given up on or not, and so is the asking.
+        await ending.CancelAsync();
+        return read;
+    }
 
     /// <summary>What this answer of the Eye's comes to, once it is there.</summary>
     internal static async Task<HealthRead> ReadAsync(Task<string> answer)
@@ -55,22 +62,27 @@ public static class EyeHealthReader
     /// <summary>
     /// Whether the lists have no hole in them, and the state and each pretend part are ones the contract knows.
     /// </summary>
-    private static bool IsWhole(HealthReply health) =>
-        // The strict options miss these: an empty place in a list, and two names in one text, which .NET adds up.
-        Enum.IsDefined(health.State)
-        && health.PretendParts.All(Enum.IsDefined)
-        && health.Parts.All(part => part is not null)
-        && health.Monitoring.All(fault => fault is not null);
+    private static bool IsWhole(HealthReply health)
+    {
+        // The strict options miss these: an empty place in a list, and two names in one text, which .NET adds up. Two
+        // that add up to a third name still pass, and readiness and the held work aren't looked at here.
+        return Enum.IsDefined(health.State)
+            && health.PretendParts.All(Enum.IsDefined)
+            && health.Parts.All(part => part is not null)
+            && health.Monitoring.All(fault => fault is not null);
+    }
 
-    /// <summary>Asks the Eye for its health, at this address and no other, and gives the answer's text.</summary>
-    private static async Task<string> AskAsync(Uri? address)
+    /// <summary>
+    /// Asks the Eye for its health, at this address and no other, and gives the answer's text. It asks until it is told
+    /// to stop.
+    /// </summary>
+    private static async Task<string> AskAsync(Uri? address, CancellationToken ending)
     {
         // With no address there is nobody to ask.
         ArgumentNullException.ThrowIfNull(address);
 
-        // The connection has the same limit in time, so a read nobody waits for any more still ends.
-        await using var eye = await EyeConnection.OpenAsync(address, ReplyBytes, Patience, CancellationToken.None);
-        var health = await eye.Client.ReadResourceAsync(HealthReply.Address);
+        await using var eye = await EyeConnection.OpenAsync(address, ReplyBytes, Patience, ending);
+        var health = await eye.Client.ReadResourceAsync(HealthReply.Address, cancellationToken: ending);
         return health.Contents.OfType<TextResourceContents>().Single().Text;
     }
 }

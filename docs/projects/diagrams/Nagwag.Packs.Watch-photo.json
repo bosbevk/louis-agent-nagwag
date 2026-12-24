@@ -1,7 +1,7 @@
 {
   "kind": "sequence",
   "title": "Nagwag.Packs.Watch: one photo, taken and fetched",
-  "caption": "The Eye never sends a picture along with its answer. It gives a link, and the picture is fetched there, over the same connection. Both requests, the opening and the check together have 30 seconds. Each thing is asked for once, and when one of them fails the caller gets the reason as a code.",
+  "caption": "The Eye never sends a picture along with its answer. It gives a link, and the picture is fetched there, over the same connection. Both requests, the opening and the check together have 30 seconds. It never tries again by itself. When something fails, the caller gets the reason as a code.",
   "sequence": {
     "participants": [
       {

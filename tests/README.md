@@ -609,7 +609,8 @@ Azure there: it takes one request, answers it and hangs up. It listens on a port
 the service doesn't bother it.
 
 The other, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhotographerTests` holds that each photo is
-the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to. The true
+the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
+`PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once. The true
 answers come from the pretend Eye, on port 5100. The others come from `StagedEye`, a small server that speaks the same
 protocol, on a port the computer picks. A test can put anything in the place of its answers, and it counts what it was
 asked.
@@ -1096,8 +1097,10 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
 message. Its `HealthReadTests` hold when two reads may be of the same Eye. In `Photos/`, its `TakenPictureTests` hold that
-only the one picture that was taken, whole, is a photo, its `PhotoLimitsTests` how large and how slow one may be, and its
-`EyePhotographerTests` that with no address the Eye is lost.
+only the one picture that was taken, whole, is a photo, and that the Eye's words are cut and cleaned. Its `EyePhotoTests`
+hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its
+`EyePhotographerTests` that with no address the Eye is lost. `EyeConnectionTests`, in `Connection/`, holds that the
+pack's connection can't be used from outside it.
 
 The rest of them are the voices', on a clock the test moves where time counts. The pack's `PretendVoiceTests` hold that
 the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a test says

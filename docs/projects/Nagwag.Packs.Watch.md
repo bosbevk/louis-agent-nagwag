@@ -46,7 +46,13 @@ on, and then it ends at once.
 It goes to that address and nowhere else. When the Eye tries to send it on to another address it doesn't follow, and it
 asks no proxy. You also say two things as you open it: how many bytes one reply may hold, and how long one may take. The
 MCP client reads a reply as it streams in, and .NET's own cap on a reply's size doesn't count that. So `CappedReplyHandler`
-reads each reply whole first, and gives up on one that is too big.
+reads each reply whole first, and gives up on one that is too big. At most two lines to the Eye are open at once, one for
+what is asked and one to say that it isn't wanted any more.
+
+Closing is over at once, whatever the Eye does. MCP has a goodbye for a server that keeps a session, and no Eye keeps one,
+so none is sent.
+
+`EyeConnection` is the pack's own, and a program that uses the pack can't open one.
 
 It carries no token yet, which is allowed for now, as
 [the bench's page](Nagwag.Bench.Cli.md#9-no-token-yet) tells.
@@ -54,7 +60,8 @@ It carries no token yet, which is allowed for now, as
 ### 2. Reading how the Eye is
 
 A device says how it is at `nagwag://health`. `EyeHealthReader.ReadAsync` opens a connection, reads that, and closes it
-again. The whole read gets 5 seconds, and a reply may hold 16 KB, where a true one is about 2 KB.
+again. The whole read gets 5 seconds, and a reply may hold 16 KB, where a true one is about 2 KB. When the time is up the
+asking ends too, so an Eye that was given up on isn't asked any more.
 
 The answer is read into the contract's own records, whole or not at all. One word the contract doesn't know, a number in
 place of a name or a value that is missing, and the whole answer counts as unread. .NET would otherwise fill the gap with
@@ -95,17 +102,23 @@ the one at the link in that very answer. It remembers no link from before, so yo
 What you get is an `EyePhoto`, the JPEG's bytes and the Eye's sentence. Before that the picture is looked at. There has
 to be one link, with a size, and one picture, at exactly that address and of exactly that size. Its bytes have to start as
 a JPEG's do and finish with a JPEG's end marker. Nothing in between is looked at, so this proves a whole file and not a
-good picture. The sentence is the Eye's own, so treat it as text from outside.
+good picture.
 
-Two limits hold, and `PhotoLimits` has both. All of it together, the opening too, may take 30 seconds, and one reply may
-hold 16 MiB. The camera's settings allow a picture of 8 MiB, which travels as text and is then about 10.7 MiB.
+The sentence is the Eye's own, so treat it as text from outside. Its first 500 letters are kept, where a true one has about
+seventy. A character that would drive a screen instead of being read, such as the start of a colour code or a new line,
+becomes a space. Too many words don't cost you the photo, since the picture is checked by itself. The photo's own text,
+the one a log would write, has its size and none of the sentence.
 
-It asks for each thing once and never tries again. When there is no photo, you get a `PhotoFailedException`, and its `Why`
-is a `PhotoFailure`:
+Three limits hold, and `PhotoLimits` has them. All of it together, the opening too, may take 30 seconds. One reply may hold
+16 MiB: the camera's settings allow a picture of 8 MiB, which travels as text and is then about 10.7 MiB. And the
+sentence has its 500 letters.
+
+It never tries again by itself. When there is no photo, you get a `PhotoFailedException`, and its `Why` is a
+`PhotoFailure`:
 
 | `Why` | What happened |
 |---|---|
-| `Refused` | The picture tool said no or failed. `Said` has the Eye's own words |
+| `Refused` | The picture tool said no or failed. `Said` has the Eye's own words, kept as short and as clean as a photo's |
 | `Gone` | The picture was taken, but the Eye no longer had it when it was fetched |
 | `EyeLost` | No address, nobody there, a line that broke, a redirect, or an answer that isn't an Eye's |
 | `TimedOut` | It all took longer than 30 seconds |
@@ -316,13 +329,13 @@ reads, in `Messages/`.
 
 | File | What it is |
 |---|---|
-| `Connection/EyeConnection.cs` | One open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
+| `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
 | `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address)` |
 | `Health/HealthRead.cs` | What one read brought, the `Health` or the kind of `Failure`, and `IsSameEyeAs`, whether two reads may be of the same Eye |
 | `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg` and the Eye's sentence, `Said` |
-| `Photos/PhotoLimits.cs` | How much one reply may hold and how long it all may take: `Default` has 16 MiB and 30 seconds |
+| `Photos/PhotoLimits.cs` | How much one reply may hold, how long it all may take and how many of the Eye's letters are kept: `Default` has 16 MiB, 30 seconds and 500 |
 | `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`, and `ReadPhoto`, which checks what was fetched against it |
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, six codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
@@ -359,7 +372,7 @@ siren's board here too.
 ## Configuration
 
 What asks the Eye reads no settings. Whoever asks gives the address. The health read's two limits are in the code, in
-`EyeHealthReader`, and a photo's two are in `PhotoLimits.Default`, which whoever takes one hands in.
+`EyeHealthReader`, and a photo's three are in `PhotoLimits.Default`, which whoever takes one hands in.
 
 These are the settings the voices can take. No program reads them yet, so no settings file holds them.
 
@@ -385,8 +398,8 @@ It takes two of the framework's released packages: `LouisAgent.Choices`, for the
 
 ## Extending it
 
-Something else that has to ask the Eye opens an `EyeConnection` of its own, with the limits that fit what it asks. It
-closes it again when it has its answer.
+Something else that has to ask the Eye is written in this pack, and opens an `EyeConnection` of its own, with the limits
+that fit what it asks. It closes it again when it has its answer, and it hands on a token that ends the asking.
 
 A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in
 `VoiceProviderName`. When a sound can't be made, only a `VoiceFailedException` may leave its `MakeAsync`, and an
@@ -411,8 +424,11 @@ when two of them may be of the same Eye.
 
 `TakenPictureTests`, in `Photos/`, holds what the Eye's two answers about a picture are read as. The right pair gives the
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and
-the exception's own text has none of them. `PhotoLimitsTests` holds the two limits, and `EyePhotographerTests` that with
-no address the Eye is lost.
+the exception's own text has none of them. Far too many words are cut, with a photo and with a refusal, and what would
+drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own text has none of the Eye's words either.
+`PhotoLimitsTests` holds the three limits, and `EyePhotographerTests` that with no address the Eye is lost.
+
+`EyeConnectionTests`, in `Connection/`, holds that `EyeConnection` can't be used from outside the pack.
 
 `PretendVoiceTests` holds that a sound lasts 80 ms for each letter, an accented one counted once. A length of the test's
 own is kept to the sample, as a quiet 440 Hz tone. A slow voice isn't done at 1,999 ms and is at 2,000, whether it gives
@@ -464,14 +480,17 @@ search is known to work. A key with a line break in it is never sent at all, and
 
 Three kinds of test are elsewhere. One needs a running Eye, and the device service's integration tests already start one
 on port 5100. `EyeHealthReaderTests`, in their `BenchCli/Opening/`, reads the health of the pretend Eye, of one whose
-answer is too big, of one that never answers and of an address where nothing is.
+answer is too big, of one that never answers and of an address where nothing is. It also holds that an Eye that was given
+up on isn't asked any more.
 
 The photos need one too. A second `EyePhotographerTests`, in their `WatchPack/Photos/`, takes them with the pretend Eye.
 Two in a row are each the one just taken, a picture of exactly 8 MiB comes back whole, and an Eye that only watches
 refuses in its own words. For what a true Eye can't be made to do there is `StagedEye`, a small server that speaks the
-same protocol. With it the tests hold a picture that is gone, a line that breaks, an answer that is no Eye's, a reply
-just under and just over the cap, a request that is never finished, two answers that are too slow together, and a caller
-who stops. A redirect isn't followed, while taking or while fetching, and the other address hears nothing.
+same protocol. With it the tests hold a picture that is gone, in the protocol's newest version and an earlier one, a line
+that breaks, an answer that is no Eye's, a reply just under and just over the cap, a request or an opening that is never
+finished, two answers that are too slow together, and a caller who stops. A redirect isn't followed, while taking or
+while fetching, and the other address hears nothing. `PhotoConnectionTests`, beside it, holds that the closing holds up
+neither a photo nor a caller who stops, and that never more than two lines are open for what an Eye asks back.
 
 Another needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
@@ -488,10 +507,9 @@ the trace.
 No program takes a photo yet, and the tests' photos all come from a pretend camera or a staged Eye. A photo is checked at
 its start, its end and its size, so one that is damaged in the middle still counts.
 
-Two things about a photo have no test. The protocol has two codes for an address nothing is at, an older and a newer one,
-and both are read as `Gone`. The tests' Eyes only ever answer with the newer. And closing the connection has no limit of
-its own. An Eye of ours has nothing to say goodbye to, so it closes at once. Another server at that address could ask for
-a goodbye and then keep it waiting, for up to 30 seconds more.
+The MCP client may send a request again when a server asks for another round before it answers, up to ten times for one
+request. Our Eye never asks for one. A server that did could have more than one picture taken for a single photo. The photo
+you get is still the one in its last answer.
 
 The voices aren't ready for a program yet. The settings' check already wants a Piper voice behind each of Azure's, and
 Piper's voice isn't built. `StandInVoice` is handed the providers by name and doesn't check that they are all there. So

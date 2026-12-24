@@ -15,6 +15,9 @@ public sealed class TakenPictureTests
     /// <summary>The Eye's sentence about a picture.</summary>
     private const string Sentence = "Taken at 2026-12-24T20:15:00Z, facing pan -17 and tilt 4 degrees.";
 
+    /// <summary>Far more than an Eye has to say.</summary>
+    private static readonly string AMebibyteOfWords = new('a', 1024 * 1024);
+
     /// <summary>The smallest thing that starts and ends as a JPEG does, with something in between.</summary>
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 0xFF, 0xD9];
 
@@ -47,7 +50,7 @@ public sealed class TakenPictureTests
     [Test]
     public void ThePictureThatWasTaken_IsThePhoto()
     {
-        var taken = TakenPicture.Of(Taken(Link(Jpeg.Length)));
+        var taken = TakenPicture.Of(Taken(Link(Jpeg.Length)), PhotoLimits.Default);
         var photo = taken.ReadPhoto(Fetched(Picture(Jpeg)));
 
         Assert.Multiple(() =>
@@ -61,7 +64,7 @@ public sealed class TakenPictureTests
     /// <summary>Anything but the one picture that was taken is no photo, whichever of its marks is wrong.</summary>
     [TestCaseSource(nameof(WrongInOneWay))]
     public void AReplyWrongInOneWay_IsNoPhoto(CallToolResult answer, ReadResourceResult fetched) =>
-        Assert.That(FailureOf(() => TakenPicture.Of(answer).ReadPhoto(fetched))?.Why,
+        Assert.That(FailureOf(() => TakenPicture.Of(answer, PhotoLimits.Default).ReadPhoto(fetched))?.Why,
             Is.EqualTo(PhotoFailure.NotAPhoto));
 
     /// <summary>
@@ -72,11 +75,8 @@ public sealed class TakenPictureTests
     public void ARefusal_GivesTheEyesOwnWordsOn()
     {
         const string words = "The camera is taking a picture. Ask again once it has taken it.";
-        var refusal = Taken();
-        refusal.Content = [new TextContentBlock { Text = words }];
-        refusal.IsError = true;
 
-        var failure = FailureOf(() => TakenPicture.Of(refusal));
+        var failure = FailureOf(() => TakenPicture.Of(Refusal(words), PhotoLimits.Default));
 
         Assert.Multiple(() =>
         {
@@ -96,7 +96,61 @@ public sealed class TakenPictureTests
         var answer = Taken(Link(Jpeg.Length));
         answer.IsError = true;
 
-        Assert.That(FailureOf(() => TakenPicture.Of(answer))?.Why, Is.EqualTo(PhotoFailure.Refused));
+        Assert.That(FailureOf(() => TakenPicture.Of(answer, PhotoLimits.Default))?.Why,
+            Is.EqualTo(PhotoFailure.Refused));
+    }
+
+    /// <summary>
+    /// However much an Eye says of its picture, only the start of it is kept, and the photo is still the photo.
+    /// </summary>
+    [Test]
+    public void AMebibyteOfWords_IsCutAndThePhotoStays()
+    {
+        var answer = Taken(Link(Jpeg.Length));
+        answer.Content = [answer.Content[0], new TextContentBlock { Text = AMebibyteOfWords }];
+
+        var photo = TakenPicture.Of(answer, PhotoLimits.Default).ReadPhoto(Fetched(Picture(Jpeg)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(photo.Said, Is.EqualTo(new string('a', 500)));
+            Assert.That(photo.Jpeg.ToArray(), Is.EqualTo(Jpeg));
+        });
+    }
+
+    /// <summary>
+    /// A refusal's words are cut at the same place, and it is still a refusal. An emoji counts as one letter, though
+    /// .NET keeps it as two.
+    /// </summary>
+    [TestCase("a", TestName = "AMebibyteOfRefusal_IsCut")]
+    [TestCase("🌙", TestName = "AMebibyteOfRefusal_IsCutBetweenEmoji")]
+    public void AMebibyteOfRefusal_IsCut(string letter)
+    {
+        var words = string.Concat(Enumerable.Repeat(letter, 1024 * 1024));
+
+        var failure = FailureOf(() => TakenPicture.Of(Refusal(words), PhotoLimits.Default));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Why, Is.EqualTo(PhotoFailure.Refused));
+            Assert.That(failure?.Said, Is.EqualTo(string.Concat(Enumerable.Repeat(letter, 500))));
+        });
+    }
+
+    /// <summary>
+    /// What would drive a screen or turn a line round is no part of the words: each such character becomes a space.
+    /// An emoji and an accented letter are words like any other.
+    /// </summary>
+    [TestCase("\e[2JAll is well.", " [2JAll is well.", TestName = "Said_AnEscapeCode")]
+    [TestCase("All\r\nis\twell.", "All  is well.", TestName = "Said_TwoLines")]
+    [TestCase("All\u202eis\u2028well.\u009b", "All is well. ", TestName = "Said_TheHiddenOnes")]
+    [TestCase("Môre 🌙.", "Môre 🌙.", TestName = "Said_WordsAsTheyAre")]
+    public void WhatDrivesAScreen_IsTakenOut(string words, string said)
+    {
+        var failure = FailureOf(() => TakenPicture.Of(Refusal(words), PhotoLimits.Default));
+
+        // Compared letter by letter, since a hidden one doesn't count when text is compared as a reader sees it.
+        Assert.That(failure?.Said?.ToCharArray(), Is.EqualTo(said.ToCharArray()));
     }
 
     /// <summary>The two answers of one picture, under a name.</summary>
@@ -106,6 +160,14 @@ public sealed class TakenPictureTests
     /// <summary>The picture tool's answer: these links, and the sentence about the picture.</summary>
     private static CallToolResult Taken(params ResourceLinkBlock[] links) =>
         new() { Content = [.. links, new TextContentBlock { Text = Sentence }] };
+
+    /// <summary>The picture tool saying no, in these words.</summary>
+    private static CallToolResult Refusal(string words) =>
+        new()
+        {
+            Content = [new TextContentBlock { Text = words }],
+            IsError = true
+        };
 
     /// <summary>A link to the picture that was taken, with this size.</summary>
     private static ResourceLinkBlock Link(long? size) =>

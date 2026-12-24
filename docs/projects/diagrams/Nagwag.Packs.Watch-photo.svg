@@ -296,9 +296,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">picture is fetched there, over the same connection. Both requests, the opening and</tspan>
   </text>
   <text class="notes" x="38" y="739">
-    <tspan class="note-rest">the check together have 30 seconds. Each thing is asked for once, and when one of</tspan>
+    <tspan class="note-rest">the check together have 30 seconds. It never tries again by itself. When something</tspan>
   </text>
   <text class="notes" x="38" y="756">
-    <tspan class="note-rest">them fails the caller gets the reason as a code.</tspan>
+    <tspan class="note-rest">fails, the caller gets the reason as a code.</tspan>
   </text>
 </svg>

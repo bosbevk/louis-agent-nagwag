@@ -9,8 +9,7 @@ using Nagwag.Packs.Watch.Photos.Failures;
 namespace Nagwag.Packs.Watch.Photos;
 
 /// <summary>
-/// Takes one new picture with the Eye at this address and fetches that same one. It asks for each once and never tries
-/// again.
+/// Takes one new picture with the Eye at this address and fetches that same one. It never tries again by itself.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
@@ -52,7 +51,7 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
 
         await using var eye = await EyeConnection.OpenAsync(address, limits.ReplyBytes, limits.Time, ending);
         var answer = await eye.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire(), cancellationToken: ending);
-        var taken = TakenPicture.Of(answer);
+        var taken = TakenPicture.Of(answer, limits);
         return taken.ReadPhoto(await FetchAsync(eye.Client, taken, ending));
     }
 
@@ -64,7 +63,8 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
         {
             return await eye.ReadResourceAsync(taken.Address, cancellationToken: ending);
         }
-        // The protocol's versions have two codes for an address nothing is at, and the Eye answers with the agreed one.
+        // The protocol's versions have two codes for an address nothing is at, and the Eye answers with the agreed one:
+        // an Eye that is slow to open is talked to in an earlier version, with the first of them.
         catch (McpProtocolException missing)
             when (missing.ErrorCode is McpErrorCode.ResourceNotFound or McpErrorCode.InvalidParams)
         {

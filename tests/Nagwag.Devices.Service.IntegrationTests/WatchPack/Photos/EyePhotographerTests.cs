@@ -34,8 +34,8 @@ public class EyePhotographerTests
     /// <summary>Each way an Eye can take a request and not finish its answer.</summary>
     private static readonly TestCaseData[] NeverFinished =
     [
-        Unfinished("NeverFinished_ThePicture", RequestMethods.ToolsCall, NeverAnswerAsync),
-        Unfinished("NeverFinished_TheFetch", RequestMethods.ResourcesRead, NeverAnswerAsync),
+        Unfinished("NeverFinished_ThePicture", RequestMethods.ToolsCall, StagedEye.NeverAnswerAsync),
+        Unfinished("NeverFinished_TheFetch", RequestMethods.ResourcesRead, StagedEye.NeverAnswerAsync),
         Unfinished("NeverFinished_HalfTheFetch", RequestMethods.ResourcesRead, StopHalfwayAsync)
     ];
 
@@ -114,12 +114,17 @@ public class EyePhotographerTests
         Assert.That(photo.Jpeg.Span.SequenceEqual(picture), Is.True, $"{photo.Jpeg.Length} bytes came back");
     }
 
-    /// <summary>A picture the Eye no longer has when it is fetched is gone, and no other is taken for it.</summary>
-    [Test]
-    public async Task APictureNoLongerHeld_IsGone()
+    /// <summary>
+    /// A picture the Eye no longer has when it is fetched is gone, and no other is taken for it. An earlier version of
+    /// the protocol says so with a code of its own, and an Eye that is slow to open is talked to in that one.
+    /// </summary>
+    [TestCase(false, TestName = "APictureNoLongerHeld_IsGone")]
+    [TestCase(true, TestName = "APictureNoLongerHeld_InAnEarlierVersion_IsGone")]
+    public async Task APictureNoLongerHeld_IsGone(bool earlier)
     {
         await using var eye = await StagedEye.StartAsync(Picture);
         eye.HasLetGo = true;
+        if (earlier) eye.SpeakAnEarlierVersion();
 
         var failure = await FailureOfAsync(eye.Address, PhotoLimits.Default);
 
@@ -253,11 +258,15 @@ public class EyePhotographerTests
         });
     }
 
-    /// <summary>An Eye that hears a request and never finishes its answer is given up on once the time is up.</summary>
+    /// <summary>
+    /// An Eye that hears a request and never finishes its answer is given up on once the time is up, and closing the
+    /// connection takes no time of its own.
+    /// </summary>
     [TestCaseSource(nameof(NeverFinished))]
     public async Task AnAnswerNeverFinished_IsGivenUpOn(string method, Func<HttpContext, RequestDelegate, Task> happens)
     {
         await using var eye = await StagedEye.StartAsync(Picture);
+        eye.KeepASession();
         eye.Stage(method, happens);
         var waited = Stopwatch.StartNew();
 
@@ -267,8 +276,21 @@ public class EyePhotographerTests
         {
             Assert.That(failure?.Why, Is.EqualTo(PhotoFailure.TimedOut));
             Assert.That(waited.Elapsed, Is.GreaterThan(TimeSpan.FromSeconds(1.5)), "it gave up too soon");
+            Assert.That(waited.Elapsed, Is.LessThan(TimeSpan.FromSeconds(3.5)), "it gave up too late");
             Assert.That(eye.CountOf(method), Is.EqualTo(1));
         });
+    }
+
+    /// <summary>The time counts from the opening on, so an Eye that never finishes that is given up on too.</summary>
+    [Test]
+    public async Task AnOpeningNeverFinished_IsGivenUpOn()
+    {
+        using var silent = new TcpListener(IPAddress.Loopback, 0);
+        silent.Start();
+
+        var failure = await FailureOfAsync(new Uri($"http://{silent.LocalEndpoint}/mcp"), ShortTime);
+
+        Assert.That(failure?.Why, Is.EqualTo(PhotoFailure.TimedOut));
     }
 
     /// <summary>The time is for the whole photo: two answers, each in time, can still be too late together.</summary>
@@ -296,7 +318,7 @@ public class EyePhotographerTests
         eye.Stage(RequestMethods.ToolsCall, async (context, next) =>
         {
             await leaving.CancelAsync();
-            await NeverAnswerAsync(context, next);
+            await StagedEye.NeverAnswerAsync(context, next);
         });
         var photographer = new EyePhotographer(eye.Address, PhotoLimits.Default);
 
@@ -366,17 +388,13 @@ public class EyePhotographerTests
     /// <summary>A JPEG by its start and its end, with this between them.</summary>
     private static byte[] JpegOf(byte[] middle) => [0xFF, 0xD8, 0xFF, .. middle, 0xFF, 0xD9];
 
-    /// <summary>Holds a request for as long as whoever asked still waits.</summary>
-    private static Task NeverAnswerAsync(HttpContext context, RequestDelegate next) =>
-        Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
-
     /// <summary>Begins an answer and never ends it.</summary>
     private static async Task StopHalfwayAsync(HttpContext context, RequestDelegate next)
     {
         context.Response.ContentType = "application/json";
         await context.Response.WriteAsync("{\"jsonrpc\":");
         await context.Response.Body.FlushAsync();
-        await NeverAnswerAsync(context, next);
+        await StagedEye.NeverAnswerAsync(context, next);
     }
 
     /// <summary>Gives the true answer after more than half the short time.</summary>

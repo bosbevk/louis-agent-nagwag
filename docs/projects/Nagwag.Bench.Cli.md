@@ -507,8 +507,8 @@ tool is listed. The last types an `a`, and holds that the program refuses it and
 
 `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds
-free text, from one that never answers, and from an address where nothing is. It also holds that the tests' own Eye is
-pretend even in a terminal that still chooses the real drivers.
+free text, from one that never answers, and from an address where nothing is. It also holds that an Eye that was given up
+on isn't asked any more, and that the tests' own Eye is pretend even in a terminal that still chooses the real drivers.
 
 The acting tools have two files of their own, and both count what reached the pretend camera and the pretend speaker,
 never what an answer claims. `BenchOrdersTests` holds what becomes of one order: nothing before the yes and exactly
