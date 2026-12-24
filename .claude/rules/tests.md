@@ -4,14 +4,14 @@ paths: ["tests/**"]
 
 # Tests: the how of every rule
 
-Loaded when a file in a test project is read or edited: under `tests/`, which holds one project for each project in
-`src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real
-socket. Beside them are eight more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, four
-shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing`, `Nagwag.Bench.Testing` and
-`Nagwag.Devices.Contract.Testing`, and three programs of the tests' own, `Nagwag.Devices.Service.FailingHost`,
-`Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the camera's still utility and for Piper, and
-`Nagwag.Bench.Checks`, which a person starts to play one eval or all with the real model, have a judge mark what was
-said, type 25 lines into the real command line, or play a kept run back for nothing. `csharp.md` holds for a test too.
+Loaded when a file under `tests/` is read or edited. It holds one project for each project in `src/`, named for it with
+`.Tests` at the end, or `.IntegrationTests` for a test that starts a process or binds a real socket. Beside them are nine
+more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, four shared test libraries,
+`Nagwag.Storage.Testing`, `Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and four programs
+of the tests' own: `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the
+camera's still utility and for Piper, `Nagwag.Bench.AlertEye`, a pretend Eye with an alert on that a person starts to order
+it from the chat, and `Nagwag.Bench.Checks`, which a person starts to play evals with the real model, have a judge mark what
+was said, type 25 lines into the real command line, or play a kept run back for nothing. `csharp.md` holds here too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -97,8 +97,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **A test that must hold a message's words writes them out.** `MessageText.Format` on the same member only proves
   which message came and with what holes.
 - **A test of a program that reads user secrets points `APPDATA` at a temporary folder**, as `PersonsSettings` does,
-  so a person's own are never read. Setting `LOCALAPPDATA` on a child moves nothing on Windows, since .NET's
-  local-data folder ignores it.
+  so a person's own are never read. A test that starts the bench's command line points `LOCALAPPDATA` at one too, since
+  the program reads that variable itself for its photos. .NET's own local-data folder ignores it on Windows.
 - **A setting's variable has two forms**, `A__B` and `A:B`, in any case. Whoever forces one on a child removes both.
 - **A test that kills a process it didn't start** waits with `WaitForExit(timeout)` before it deletes that process's
   files, since `WaitForExitAsync` can return before Windows lets go of them.
@@ -190,9 +190,9 @@ No test can hold every rule. The rules left to judgement, which every review che
   finds the drivers' integration tests' real rigs by their bases, never a list, and names any other way to build, keep
   or run one. A pretend rig outside `Bench/` has a name that starts `Staged`. Past a rig's own file, only the test
   `ARealRigThatWasOnlyBuilt_CanBeStopped` may build a real one, calling no `…Async` but `StopAsync` and `AssertItEndsAsync`.
-- **The bench's command line only calls the device service.** Of our projects it references the contract and the watch
-  pack and no other, straight or through another (`BenchCliReferencesTests`). A build file embeds only a Markdown file
-  inside its project, and only `Nagwag.Bench.Cli` names a user secrets store (`BuildFileAllowListTests`).
+- **The bench's command line only calls the device service.** Of our projects it reaches the contract, the watch pack and
+  `Nagwag.Storage` alone (`BenchCliReferencesTests`), and holds no pack of its own (`PackPlacementTests`). A build file
+  embeds only a Markdown file in its project, and only the bench names a user secrets store (`BuildFileAllowListTests`).
 - **No `Nagwag.Devices.*` project in `src/` reaches the voices**, in `Nagwag.Packs.Watch`, straight or through another
   (`DevicesStayOffTheVoicesTests`, for [record 0021](../../docs/adr/0021-speech-is-made-on-the-main-computer.md)).
 

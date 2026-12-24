@@ -72,8 +72,8 @@ dotnet run
 
 One thing to look for is `only reads yes` beside pan, tilt or speech. Those three act, so an Eye that says they only
 read is a sign that something is wrong. Don't accept that hash. The program doesn't take the Eye's word for it either.
-It lets only the three readings run without your yes, the sensors, the warm places and the picture, whatever the Eye
-says of its tools.
+Of the Eye's tools it lets only the three readings run without your yes, the sensors, the warm places and the picture,
+whatever the Eye says of them.
 
 If it stops like this again later, the words changed. Read them again before you set the new hash: which tool changed,
 what it can now do, and which limits it names. A committed copy of what the pretend Eye lists is kept with its tests,
@@ -144,8 +144,8 @@ Start the program again, and it says which Eye you have.
 When the Eye doesn't answer, that check can hold each line you type for up to five seconds. `exit` is a line too, so
 typed after the Eye has gone, it ends with "This chat is over" as well.
 
-It can't tell two pretend Eyes apart, such as the plain one and the held one further down, since both name the same
-parts. So start the program again whenever you swap Eyes, even if the chat would go on.
+It can't tell two pretend Eyes apart, such as the plain one and the one with an alert on further down, since both
+name the same parts. So start the program again whenever you swap Eyes, even if the chat would go on.
 
 ### Type your question
 
@@ -157,8 +157,8 @@ is anything warm?
 take a picture
 ```
 
-On the plain Eye the first two are answered, and the picture is refused. A picture is never shown to you: you get when
-it was taken and which way the camera faced. To ask one question without a chat, put it on the command:
+On the plain Eye the first two are answered, and the picture is refused. *See a photo* below has an Eye that takes one.
+To ask one question without a chat, put it on the command:
 
 ```powershell
 dotnet run -- "Do you notice anything?"
@@ -179,40 +179,81 @@ Needs your yes before it runs:
 
 Doesn't need your yes:
 - `GetToday`: `Today's date and the time now where the user is (the host's...`
+- `ShowPhoto`: `Takes a new picture where the camera faces now and opens it...`
 - `eye_camera_capture_frame`: `Takes one picture where the camera faces now.`
 - `eye_motion_get_presence`: `Reads whether anyone is there, as two...`
 - `eye_thermal_get_hotspots`: `Reads the warm regions the thermal sensor...`
 ```
 
-The two headings are the program's own word. What stands after one of the Eye's tools is what the Eye says of it. No
-model is asked, so it costs nothing, and `/help` lists the other commands. Type them in a chat: as the one question on
-the command line, `/tools` goes to the model like any other.
+The two headings are the program's own word. The names that start with `eye_` are the Eye's tools, and what stands after
+one is what the Eye says of it. Two tools take a picture, `ShowPhoto` and `eye_camera_capture_frame`, and only the first
+shows it to you. No model is asked, so it costs nothing, and `/help` lists the other commands. Type them in a chat: as
+the one question on the command line, `/tools` goes to the model like any other.
 
-## Order it about, with the held Eye
+## Start an Eye with an alert on
 
-To see a picture taken or the head turn, you need an Eye that has noticed someone. Close the program, and stop the
-plain Eye with Ctrl+C, since only one Eye can use port 5100. Then, at the repository's root:
+To see a photo or have the head turn, you need an Eye in another state. An alert is the one state that takes a picture,
+a turn and a sentence, and a small program holds a pretend Eye there for you. It costs nothing.
+
+Start it before the chat. Close the program, and stop the plain Eye with Ctrl+C, since only one Eye can use port 5100. A
+tunnel to a real Eye on that port has to be closed too, or your orders would go to that Eye. Then, at the repository's
+root:
 
 ```powershell
-dotnet test tests/Nagwag.Devices.Service.IntegrationTests --tl:off --filter "FullyQualifiedName~HeldEye"
+dotnet run --project tests/Nagwag.Bench.AlertEye
 ```
 
-Wait for the line `The held Eye is ready for 10 minutes, facing pan -17, tilt 0.` Then start the program again in the
-other terminal, with `dotnet run`. Keep an eye on the held Eye's terminal too. It prints each order its head gets, such
-as `Order 1 to the head: pan -27, tilt 0.`, so you see what really arrived, whatever the chat says.
+It says first that all of it is pretend, and that no siren exists here. Wait for the line that starts with
+`Ready, facing pan -17, tilt 0.` Then start the program again in the other terminal, with `dotnet run`. Before you
+order anything, read the line above `You:` and see that it names every part as pretend.
 
-The held Eye is in Detection, the state after it has noticed someone. There it takes a picture, turns and tilts. It
-refuses to say a sentence, and it refuses the warm places, which the plain Eye answers.
+Keep an eye on the Eye's own terminal too. It prints each order its head gets, such as
+`Order 1 to the head: pan -27, tilt 0.`, so you see what really arrived, whatever the chat says.
+
+The Eye stays until you press Ctrl+C there, so take all the time you want. If it ever leaves its alert by itself, it says
+which state it is in and stops.
+
+## See a photo
+
+```text
+take a picture
+```
+
+You get no question, since you just asked for it. The Eye takes a new picture, and it opens on your screen in the program
+Windows opens a `.jpg` with. It opens over the terminal, so click back on the chat before you type again. The agent says
+when the photo was taken, in UTC, and which way the camera faced. It never gets the picture, so it can't tell you what is
+in it. From a pretend Eye you see one of its stored night pictures, not your own yard.
+
+The photo is gone after the chat. While the chat is open it is in `%LOCALAPPDATA%\Nagwag\bench-photos`, a folder closed
+to other people on this computer, though its administrators can open it. When you type `exit`, the program deletes that
+chat's photos. If you want to keep one, save a copy from the viewer first.
+
+Three kinds can stay behind until you next start the program: the photo of a single question on the command line, one
+your viewer still holds, and those of a chat that was cut off. If you never start it again, they stay. What Windows
+itself keeps, such as a small copy or a line in its recent files, hasn't been looked at yet.
+
+When no photo comes, the agent tells you why:
+
+| What it tells you | What to do |
+|---|---|
+| The Eye isn't allowed to take a picture in its state, such as Watching | Use the Eye with an alert on |
+| Photos open only on Windows | Ask from a Windows computer. No picture was taken |
+| The photo folder can't be closed to others | A file in that folder may let somebody else in, or the folder is only a link to another. Look there first. No picture was taken |
+| The photo was saved, but your viewer didn't open | Open it yourself in the folder it names, before you end the chat |
+
+## Order it about
 
 ```text
 move 10 degrees left
 pan to 15
 tilt up 5 degrees
+say good evening
 ```
 
 Left is the camera's own left, which is your right when it faces you. To move by an amount, the agent takes a picture
-to learn the angle, works out the new one, and orders that. From pan -17, 10 left is -27. A turn past 35 degrees either
-way is refused, and the camera doesn't move.
+to learn the angle, works out the new one, and orders that. That picture opens nothing on your screen. From pan -17, 10
+left is -27. A turn past 35 degrees either way is refused, and the camera doesn't move. The pretend speaker makes no
+sound, so you won't hear the sentence.
 
 ## Answer the question
 
@@ -275,7 +316,7 @@ Remove-Item Env:Agent__LogContent
 ## Check how often it gets an order right
 
 One try says little, since a model answers differently each time. An eval plays the same conversation several times and
-counts how often it went right. There are twenty conversations, 220 plays in all, such as `move 9 degrees left` with a
+counts how often it went right. There are twenty-three conversations, 250 plays in all, such as `move 9 degrees left` with a
 pretend Eye facing pan -17, where the model should order pan -26. In most of them the Eye has just noticed someone, and
 some have it in another scene: nobody there, its radar broken, or a turn whose answer gets lost. It asks the real model,
 so each run costs a little money.
@@ -302,7 +343,13 @@ may spend 2 US cents at most, and a run of them all 10 cents together, give or t
 
 Each play is marked on what was done, never on what the model claimed: the calls put to you, what the head got, that
 nothing moved before your yes, that the turn ended well, and any fact of the conversation's own, such as a picture taken
-first. At the end it says one of three things:
+first.
+
+How many photos opened is marked on every turn too. Only the three conversations that ask for a photo may name that tool,
+so one that opens unasked is a miss in any of them. No window opens on your screen, since the eval counts the photos at a
+pretend viewer.
+
+At the end it says one of three things:
 
 | It says | What it means |
 |---|---|
@@ -330,7 +377,8 @@ about orders that aren't among those twenty.
 
 The eval looks at what the agent did. It can't tell whether the words were right, such as whether the agent made it sound
 as if nobody is there. For that there is the judge, a second and stronger model, Claude Sonnet 5.6. It reads what the
-agent said, and says whether one plain sentence is true of it. Eleven of the twenty conversations have such a sentence.
+agent said, and says whether one plain sentence is true of it. Eleven of the twenty-three conversations have such a
+sentence.
 
 The judge starts no Eye, so port 5100 may be in use. It uses the same key as the program, and it costs money too. Build
 once, as for the eval, before the commands below.
@@ -362,7 +410,8 @@ plays, never that it always goes right.
 
 Sometimes it says that nothing was asked. Then there is no run of that conversation, or the newest one can't be used. It
 may have fewer than three plays, or other typed words than the eval file has now. Or it is from before the program kept
-what each tool was given. The program names the command to play it again. `judge all` marks nothing yet.
+what each tool was given, or how many photos opened. The program names the command to play it again. `judge all` marks
+nothing yet.
 
 The marks are kept in `logs/evals/judged/`, and the run they are of stays as it was.
 [The model that judges the words](../projects/Nagwag.Bench.Cli.md#the-model-that-judges-the-words) says how the judge
@@ -411,6 +460,10 @@ The run also stops, and types nothing more, when an answer went to another quest
 the model writes words that look like a question or like the prompt. If the command line the run started won't end, the
 run names it by its process id, so you can end it yourself.
 
+None of the lines asks for a photo, so a line that shows one goes wrong. This run starts the real program with your real
+viewer, so then a window opens on your screen, with a pretend picture in it. The run keeps its photos in a temporary folder
+of its own, and never touches yours.
+
 A line that goes wrong is shown with what was wrong, and the run goes on.
 [The lines typed into the real program](../projects/Nagwag.Bench.Cli.md#the-lines-typed-into-the-real-program) says how
 each line is judged.
@@ -426,7 +479,12 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@n
 
 It uses port 5100, as the pretend Eyes do, so close them first. With the option `ExitOnForwardFailure`, ssh should stop
 when it can't have the port, [its manual says](https://man.openbsd.org/ssh_config#ExitOnForwardFailure), instead of
-staying open for nothing. Ordering the bench Eye has its own run, still to come, so use the pretend Eyes until then.
+staying open for nothing.
+
+You can ask that Eye for a photo and what its sensors notice. On 24 December 2026 a photo from its real camera opened on
+the PC out of this chat, and the chat read its real motion sensor. That photo shows whoever stands in front of the camera,
+so think of that before you save a copy. Ordering a turn or a sentence there has its own run, still to come, so use the
+pretend Eyes for those until then.
 
 ## When it stops
 
@@ -457,18 +515,20 @@ If the pretend Eye itself won't start because port 5100 is taken, another Eye or
 ## End it
 
 Type `exit` at `You:`, or press Ctrl+C while no reply is running. Then stop the Eye with Ctrl+C in its terminal, and
-the tunnel the same way. The held Eye stops by itself after ten minutes.
+the tunnel the same way. The Eye with an alert on doesn't stop by itself either. The chat's photos go when you type `exit`.
 
 ## Not tried by hand yet
 
 Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
-Claude Haiku 5.5, has also been asked, with the pretend Eyes. The eval's twenty conversations have each been played ten
-or twenty times, and the 25 typed lines once each. Once says little, so how often a typed line goes wrong isn't known.
-Ctrl+C at a question was seen by hand on a Windows console, since no test here can press that key.
+Claude Haiku 5.5, has also been asked, with the pretend Eyes. Twenty of the eval's twenty-three conversations have each
+been played ten or twenty times, and the 25 typed lines once each. That was before the agent was told about photos, and the
+three conversations that ask for one haven't been played yet. Once says little, so how often a typed line goes wrong isn't
+known. Ctrl+C at a question was seen by hand on a Windows console, since no test here can press that key.
 
 Some things are still untried. The judge has been tried on its twelve answers, but has marked no real run of the agent
 yet. No real run has been played back either. Nobody has typed ahead of a question by hand, or tried on Windows whether
-ssh really stops when port 5100 is taken. And none of this has been tried on the bench.
+ssh really stops when port 5100 is taken. It isn't known yet whether a photo is gone after a chat that ended with the
+viewer still open. And the real Eye on the bench has only been asked for a photo and readings, never given an order.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) ·
