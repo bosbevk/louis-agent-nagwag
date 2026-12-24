@@ -209,6 +209,7 @@
           "+Wav, 16-bit mono at 22,050 Hz",
           "+Duration",
           "+FromSamples(samples)",
+          "+TryFromSamples(samples, out sound): bool",
           "+TryRead(wav, out sound)",
           "+FindPromisedBytes(wav): long?",
           "+IsCutShort(wav): bool"

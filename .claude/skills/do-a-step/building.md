@@ -26,9 +26,20 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
 
+## The last build
+
+The step's last clean build comes after the formatter's changes are settled. A change after it makes the built copies
+stale, and a `--no-build` run then tests the older code.
+
+## A slow run, and one that was cut off
+
 Know how long a run should take before you call it hung. On this PC the drivers' unit tests take about 30 seconds, so
 minutes of silence from them are worth looking into. The service's integration tests take about 4 and a half minutes,
 and its unit tests just under one, so give those their time before you stop them.
+
+Give a run a limit longer than it takes. To see that it moves, add `--logger "console;verbosity=normal"`, which shows
+each case as it passes. A run that a time limit cut off still prints `Passed!`, so that word in its log is no result.
+Compare the total with the one you expect.
 
 ## When code moves together with its tests
 
@@ -86,5 +97,8 @@ that `.gitattributes` keeps at LF and that got CRLF goes back the same way with 
 ## Scratch paths
 
 Write a scratch path out in full. The path guard refuses a shell variable in a path it has to judge.
+
+When the work stops, the hand-back names each draft kept for a later step and where it is, and says that the scratchpad
+can be emptied, so whoever needs a draft saves it first.
 
 [f0075]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0075-test-what-you-touch.md

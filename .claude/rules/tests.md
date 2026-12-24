@@ -9,9 +9,9 @@ Loaded when a file in a test project is read or edited: under `tests/`, which ho
 socket. Beside them are eight more: `Nagwag.Rules.Tests`, which holds the rules that read the whole repository, four
 shared test libraries, `Nagwag.Storage.Testing`, `Nagwag.Testing`, `Nagwag.Bench.Testing` and
 `Nagwag.Devices.Contract.Testing`, and three programs of the tests' own, `Nagwag.Devices.Service.FailingHost`,
-`Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the camera's still utility, and `Nagwag.Bench.Checks`,
-which a person starts to play one eval or all with the real model, have a judge mark what was said, type 25 lines into
-the real command line, or play a kept run back for nothing. The C# rules in `csharp.md` apply to a test too.
+`Nagwag.Devices.Drivers.ScriptedRpicamStill`, the stand-in for the camera's still utility and for Piper, and
+`Nagwag.Bench.Checks`, which a person starts to play one eval or all with the real model, have a judge mark what was
+said, type 25 lines into the real command line, or play a kept run back for nothing. `csharp.md` holds for a test too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
 added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
@@ -59,8 +59,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
   no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
   as three of them reference `Nagwag.Storage.Testing`, the durable write's fake. A test's own program, such as
-  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, or
-  `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which the drivers' integration tests start, keeps the same three rules.
+  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, or `ScriptedRpicamStill`, which
+  the drivers' and the device service's integration tests start, keeps the same three rules.
   `TestProjectReferenceTests`, in `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's
   `ProjectReferenceTests` does there.
 - **A support library may be a friend of a `src/` project**, as `Nagwag.Storage.Testing` and `Nagwag.Bench.Testing`

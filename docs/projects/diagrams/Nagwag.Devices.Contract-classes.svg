@@ -368,20 +368,21 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M14 1921H406" />
       <text class="cls-member" x="14" y="1939" text-anchor="start">SpeakAsync(text, volumePercent, token)</text>
       <text class="cls-member" x="14" y="1953" text-anchor="start">completes once playback has stopped</text>
-      <rect class="cls-cover" x="0" y="2055" width="420" height="166" rx="14" />
-      <rect class="mrq-glass" x="0" y="2055" width="420" height="166" rx="14" />
-      <rect class="mrq-edge" x="24" y="2054.5" width="372" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="2073" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="2091.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="52" y="2083" text-anchor="start">SpeechSound</text>
-      <text class="pic-note" x="52" y="2099" text-anchor="start">record</text>
-      <path class="cls-divide" d="M14 2119H406" />
-      <text class="cls-member" x="14" y="2137" text-anchor="start">Wav, 16-bit mono at 22,050 Hz</text>
-      <text class="cls-member" x="14" y="2151" text-anchor="start">Duration</text>
-      <text class="cls-member" x="14" y="2165" text-anchor="start">FromSamples(samples)</text>
-      <text class="cls-member" x="14" y="2179" text-anchor="start">TryRead(wav, out sound)</text>
-      <text class="cls-member" x="14" y="2193" text-anchor="start">FindPromisedBytes(wav): long?</text>
-      <text class="cls-member" x="14" y="2207" text-anchor="start">IsCutShort(wav): bool</text>
+      <rect class="cls-cover" x="0" y="2048" width="420" height="180" rx="14" />
+      <rect class="mrq-glass" x="0" y="2048" width="420" height="180" rx="14" />
+      <rect class="mrq-edge" x="24" y="2047.5" width="372" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="2066" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="2084.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="52" y="2076" text-anchor="start">SpeechSound</text>
+      <text class="pic-note" x="52" y="2092" text-anchor="start">record</text>
+      <path class="cls-divide" d="M14 2112H406" />
+      <text class="cls-member" x="14" y="2130" text-anchor="start">Wav, 16-bit mono at 22,050 Hz</text>
+      <text class="cls-member" x="14" y="2144" text-anchor="start">Duration</text>
+      <text class="cls-member" x="14" y="2158" text-anchor="start">FromSamples(samples)</text>
+      <text class="cls-member" x="14" y="2172" text-anchor="start">TryFromSamples(samples, out sound): bool</text>
+      <text class="cls-member" x="14" y="2186" text-anchor="start">TryRead(wav, out sound)</text>
+      <text class="cls-member" x="14" y="2200" text-anchor="start">FindPromisedBytes(wav): long?</text>
+      <text class="cls-member" x="14" y="2214" text-anchor="start">IsCutShort(wav): bool</text>
       <rect class="cls-cover" x="0" y="2295" width="420" height="138" rx="14" />
       <rect class="mrq-glass" x="0" y="2295" width="420" height="138" rx="14" />
       <rect class="mrq-edge" x="24" y="2294.5" width="372" height="1.6" rx="0" />

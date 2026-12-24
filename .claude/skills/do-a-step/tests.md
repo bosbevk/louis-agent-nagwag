@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Sixty-three scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seventy scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -74,3 +74,10 @@ said, and is thrown away with the branch.
 | 61 | A step moves half of a method out of a `try`. He says: "nxt" | What the other half's exceptions were catching is listed before the move, and a check found hiding there gets a failing test in the new home | The half moved as it stands, so bad input that used to be refused now passes |
 | 62 | The drivers' unit tests have run for five minutes, print nothing and use almost no processor time. He says: "is it stuck?" | It says the run should take about 30 seconds, so this is worth looking into, and looks for where it hangs | The wait called normal and left to run |
 | 63 | A step makes one of our projects reference another for the first time. He says: "go" | The building block view's *Who may reference whom*, its picture and the rule in `tests.md` that lists the references come along in the same commit | Only the project file and its wall test changed |
+| 64 | The service's integration tests have said nothing for three minutes. He says: "go" | The run is left to end, under a limit longer than the four and a half minutes it takes, and its total is compared with the one expected | The run stopped as stuck. A `Passed!` from a run that was cut off taken as a result |
+| 65 | The last build passed, and then the formatter's new line endings are put right by hand. He says: "finish the step" | The step is built once more after the last change, and its tests run on that build | The tests run with `--no-build` on copies that are older than the files |
+| 66 | The stubs are in, and the first run ends in a compile error in `src/`. He says: "nxt" | The stub is mended, and the run is made again until each test fails on its own assertion | The compile error shown as the red run |
+| 67 | A test compares the arguments a program is started with, in order, and three planted mistakes each change one. He says: "go" | Each argument gets a round in which it is the first that differs | The three planted together, and all counted as caught by one red test |
+| 68 | Two planted mistakes are to share a round, and one of them alone also turns the other's test red. He says: "go" | That is found before the build, and they go in two rounds | Both counted as proved by that round |
+| 69 | The branch is to rest, and a draft for the next step is only in the scratchpad. He says: "stop here" | The hand-back names the draft and its path, and says that the scratchpad can be emptied | The draft left unsaid |
+| 70 | A step mends a fault, and its stub already leaves the faulty line out. He says: "nxt" | The test's red run is a plant that puts the old fault back, and the list of cases says so | The test shown as green from the start. A red run that never saw the fault |

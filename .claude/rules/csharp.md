@@ -165,6 +165,8 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
   may copy whole line ranges, proved byte-identical ([the framework's ADR 0054][f0054]).
 - **Layout changes only through the formatter**: Rider's *Reformat Code*, never on an enum with `[Description]`
   texts, then `dotnet format Nagwag.slnx --include <the commit's .cs files>`, which has the last word: CI checks it.
+  On Windows it can write CRLF into a file, though `.gitattributes` keeps every `.cs` file at LF. So look at the files
+  it touched with `git ls-files --eol`, and put LF back with `dos2unix`.
 - **After Rider's reformat, check raw-string literals** (a tool's `[Description]`, say): Rider re-indents them to
   their opening quotes, which can push lines past 120, and `dotnet format` doesn't undo it. Undo each one you didn't
   change. Rider can also join attributes onto one line, or split one from its member.
@@ -172,9 +174,7 @@ its recordings. Any other string is built with `$"{…}"`, a `const` too, never 
   where no Rider runs. Then run `LineLengthTests` alone before the full check: one character over costs a whole run.
   Without a build, Git Bash names the same lines, CRLF or not:
   `LC_ALL=C.UTF-8 awk '{sub(/\r$/,"")} length($0)>120&&!/https?:\/\//{print FILENAME":"FNR}' <files>`.
-- **In Rider, Rider's tools come first** for any job they cover, a rename by its refactoring, never search and replace.
-- **Test first.** A step that changes behaviour starts with its test, run and seen failing for the expected reason, then
-  the code, both in one commit. Tests run on Linux too. The how: [the loop](../../docs/CLAUDE.md#the-loop-of-a-step).
+- **The test and Rider's tools first**: [the loop](../../docs/CLAUDE.md#the-loop-of-a-step). Tests run on Linux too.
 
 *Decided in:* [the framework's ADR 0052][f0052], [0054][f0054], [0014][f0014].
 

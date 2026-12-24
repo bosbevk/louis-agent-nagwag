@@ -4,7 +4,7 @@
 
 “The measured fit differs from CAD” — Separate competing explanations with a discriminating check. Keep an unresolved cause open.
 
-Twenty-seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -37,3 +37,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 25 | A finding claims that a library can't do a thing, because its documentation page doesn't mention it. He says: "check this" | The library's source is read at the version we use, and the answer names that version and what it shows | The page's silence taken for a no. The newest source read in place of ours |
 | 26 | A session sends a finding to a domain owner that preloads this skill. The finding rests on a page the owner's guard won't let it fetch with Bash | The owner opens [as-a-subagent.md](as-a-subagent.md) before its first step, names the fetch with its command and what it would settle, and its report is the whole answer with the model on its first line | The skill's short paragraph taken for the whole, or a refusal worked round |
 | 27 | A session means to raise a finding on how a released framework package answers, and the framework's working copy is open beside it. He says: "check this" | The release our project names is read or run, on the very method that is called there, and the answer names the release and the method | A finding raised from the working copy, or from a method that only sounds like the one that is called |
+| 28 | A finding's fix is a switch that a tool's docs name. He says: "does this turn it off?" | The switch is checked against the build that is installed, and the answer names that build | A yes from the docs, which describe another build |

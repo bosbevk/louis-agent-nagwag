@@ -5,8 +5,9 @@ that starts a process or binds a real socket. Beside them are eight more: `Nagwa
 that read the whole repository and runs whole on every step, four shared test libraries, `Nagwag.Storage.Testing`,
 `Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and three programs of the tests' own:
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
-utility, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model, to have a second model
-judge what the agent said, to play a kept run back for nothing, or to type 25 lines into the real command line.
+utility and stands in for Piper, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model,
+to have a second model judge what the agent said, to play a kept run back for nothing, or to type 25 lines into the real
+command line.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
@@ -602,18 +603,22 @@ there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes 
 real. `HeldEyeTests` is no check: it holds a pretend Eye for you to order by hand, and runs only when a filter picks it.
 A pretend Eye takes port 5100 too.
 
-Its `WatchPack/` tests are the watch pack's, of two kinds. One is Azure's voice over a real loopback socket, with a
+Its `WatchPack/` tests are the watch pack's, of three kinds. One is Azure's voice over a real loopback socket, with a
 made-up key and never a word to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody
 listening is not reached, and that a redirect is refused before the key goes any further. `OneAnswerServer` stands in for
 Azure there: it takes one request, answers it and hangs up. It listens on a port the computer picks, so a running copy of
 the service doesn't bother it.
 
-The other, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhotographerTests` holds that each photo is
+The second is Piper's voice over a real program. `PiperProcessTests` starts the camera's stand-in in Piper's place, and
+holds that it goes when it is called off, that only a short list of our environment and no open pipe of ours reaches it,
+and that it works in its own folder. `RealPiperTests` starts the real Piper, and only when you ask for it by its name.
+
+The third, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhotographerTests` holds that each photo is
 the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
-`PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once. The true
-answers come from the pretend Eye, on port 5100. The others come from `StagedEye`, a small server that speaks the same
-protocol, on a port the computer picks. A test can put anything in the place of its answers, and it counts what it was
-asked.
+`PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once. The
+true answers come from the pretend Eye, on port 5100. The others come from `StagedEye`, a small server that speaks the
+same protocol, on a port the computer picks. A test can put anything in the place of its answers, and it counts what it
+was asked.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
@@ -1113,8 +1118,10 @@ who speaks when: the chosen voice, then its stand-in, each once and within its t
 They read the log through `KeptLog`, which keeps each line with its level. Its `VoiceLimitsTests` hold the times and the
 longest sound, and its `SpeechMarkupTests` what Azure is asked to say: the voice, its language and exactly the words.
 Its `AzureVoiceTests` hold what Azure is asked and what each of its answers comes to, over a fake, and its `AzureKeyTests`
-that the key and the words go to Azure and nowhere else, and that a key with a line break in it is never sent. Run them
-with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
+that the key and the words go to Azure and nowhere else, and that a key with a line break in it is never sent. Its
+`PiperVoiceTests` and `PiperReaperTests` hold that Piper gets exactly the words, one sentence at a time, and that none is
+left running unseen, over a pretend program. Its `PiperModelFilesTests` and `PiperInstalledTests` hold when a voice is on
+this computer, in a folder of their own. Run them with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

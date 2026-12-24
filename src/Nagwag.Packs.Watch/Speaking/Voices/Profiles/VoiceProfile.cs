@@ -22,6 +22,11 @@ public sealed record VoiceProfile(
     /// <summary>Whether the voice can speak the language it is listed for, going by the voice's own name.</summary>
     public bool SpeaksItsLanguage => IsMultilingual || StartsWithItsLanguage;
 
+    /// <summary>Whether a voice's name can go into a web address or a file's path as it is.</summary>
+    internal static bool IsNamePlain(string? voice) =>
+        !string.IsNullOrWhiteSpace(voice) &&
+        voice.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '-' or '_');
+
     /// <summary>Whether the voice's name starts with its language: Azure writes af-ZA there, and Piper af_ZA.</summary>
     private bool StartsWithItsLanguage =>
         Voice.StartsWith($"{LanguageLetters}-", StringComparison.Ordinal) ||

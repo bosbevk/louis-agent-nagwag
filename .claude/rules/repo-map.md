@@ -86,13 +86,16 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # what the board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread, why
                                # they can't be read; BenchBoard, whether this board is the one a mark names; and
                                # Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
-src/Nagwag.Packs.Watch         # the agent's own tools (part 2), none built yet; today Connection/, EyeConnection, one
-                               # connection to an Eye with a cap on a reply's size; Health/, EyeHealthReader, with what
-                               # it brought in HealthRead, which the bench uses; Photos/, not used yet, EyePhotographer,
-                               # which has the Eye take one picture and fetches that same one as an EyePhoto, within
-                               # PhotoLimits, with its Failures/; Speaking/, the voices' start (N1.6.1): SpokenLanguage,
-                               # and in Voices/ IVoiceProvider, StandInVoice, Profiles/ with the settings' check,
-                               # Failures/, Azure/ and Pretend/; and Messages/, settings' refusals and voices' log lines
+src/Nagwag.Packs.Watch         # the agent's own tools (part 2), none built yet; today Connection/, EyeConnection, the
+                               # pack's own, one connection to an Eye with a cap on a reply's size; Health/,
+                               # EyeHealthReader, with what it brought in HealthRead, which the bench uses; Photos/, not
+                               # used yet, EyePhotographer, which has the Eye take one picture and fetches that same one
+                               # as an EyePhoto, within PhotoLimits, with its Failures/; Speaking/, the voices' start,
+                               # not used yet: SpokenLanguage, and in Voices/ IVoiceProvider, StandInVoice, Profiles/
+                               # with the settings' check, Failures/, Azure/, Pretend/ and Piper/ (PiperVoice, which
+                               # starts a Piper for a sentence, one at a time, over IPiperChild, which PiperReaper ends,
+                               # with ProcessPiperChild, the real program, and PiperModelFiles, a voice's two files);
+                               # and Messages/, settings' refusals and voices' log lines
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
@@ -139,20 +142,19 @@ src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plai
                                # for a yes each time, by its own list (Approvals/); Starting/ reads the settings,
                                # Opening/ says which Eye, with the chat's look, Typing/ ends the chat when that changes;
                                # words (Messages/), voice, evals and the judge's trial (agents/bench/)
-tests/                         # one test project per project in src/ (.IntegrationTests where one starts a process or
-                               # a socket), and Nagwag.Rules.Tests, the rules that read the whole repository, run whole
-                               # on every step, over RepositoryFiles' walk from Nagwag.slnx, which skips bin, obj and
-                               # any folder holding .git; the shared libraries Nagwag.Storage.Testing, Nagwag.Testing
-                               # (the golden-file helper and the climb to the root), Nagwag.Bench.Testing (Eye/, Chat/,
-                               # Model/, Evals/, Messages/ and BenchProgram) and Nagwag.Devices.Contract.Testing (camera
-                               # and presence contracts); the tests' own programs FailingHost, ScriptedRpicamStill and
-                               # Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with Records/, Stops/ and
-                               # Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads a run back, Typed/,
-                               # Pretend/); the bench runner, Nagwag.Devices.Drivers.IntegrationTests run as a program,
-                               # with what every case shares in Bench/, the camera's rig in Camera/Bench/ and the
-                               # presence rigs in Presence/Bench/, which references the device service; Clocks/ holds test
-                               # clocks. What each holds is in tests/README.md, the walls on hardware libraries and
-                               # strings in rules/tests.md
+tests/                         # one test project per project in src/ (.IntegrationTests for a process or a socket), and
+                               # Nagwag.Rules.Tests, the rules that read the whole repository, run whole on every step,
+                               # over RepositoryFiles' walk from Nagwag.slnx, past bin, obj and any folder with .git;
+                               # the shared libraries Nagwag.Storage.Testing, Nagwag.Testing (golden files and the climb
+                               # to the root), Nagwag.Bench.Testing (Eye/, Chat/, Model/, Evals/, Messages/ and
+                               # BenchProgram) and Nagwag.Devices.Contract.Testing (camera and presence contracts); the
+                               # tests' own programs FailingHost, ScriptedRpicamStill and Nagwag.Bench.Checks, run by
+                               # hand, paid but for a replay (Evals/ with Records/, Stops/ and Replay/, Judging/ with
+                               # Marks/, Trial/ and Runs/, Kept/, which reads a run back, Typed/, Pretend/); the bench
+                               # runner, Nagwag.Devices.Drivers.IntegrationTests run as a program, its cases' shared
+                               # parts in Bench/, the camera's rig in Camera/Bench/ and the presence rigs in
+                               # Presence/Bench/, which references the device service; Clocks/ holds test clocks. More
+                               # is in tests/README.md, the walls on hardware libraries and strings in rules/tests.md
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records), architecture/,
                                # plans/, projects/, guides/, learning/, fixes/; adr/, architecture/, plans/, guides/ and
                                # learning/ keep their pictures in diagrams/
@@ -182,19 +184,17 @@ film/                          # the product film's script, its pages and the sc
 .agents/skills/, .codex/agents/ # Codex's pointers to .claude/'s skills and agents, which are the
                                # source; each skill a SKILL.md with its name and description
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub: the cases of the model hook, the read-only guard,
-                               # the commit guard, the git guard and the path guard, with its shell cases, no file tracked under bin/ or obj/,
-                               # restore, build, the unit tests and the
-                               # service's and drivers' integration tests, on each pull request and on main
+.github/workflows/ci.yml       # the check on GitHub, on each pull request and on main: the cases of the model hook and
+                               # of the read-only, commit, git and path guards, no file tracked under bin/ or obj/,
+                               # restore, build, the unit tests and the service's and drivers' integration tests
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.
 
 Five of the projects are programs that start on a machine: `Nagwag.Brain`, `Nagwag.SirenBoard`,
-`Nagwag.Devices.Service`, `Nagwag.Relay` and `Nagwag.Adapter`. The rules for a program's own texts, its settings and
-its secrets are in `hosts.md`, and they load by those five folders' names, so a program missing from its list gets
-none of them and nothing says so. That is why a step that adds, removes or renames a program changes `hosts.md`'s
-paths in the same commit (Louis, 5 December 2026: "make updating hosts.md a required step whenever a host program is
-added, removed or renamed"), and `ProgramsTests` checks that every program's folder is named there and every folder
-named there exists, and that no other project in `src/` starts as a program but two console tools,
-`Nagwag.DocDiagrams` and `Nagwag.Bench.Cli`.
+`Nagwag.Devices.Service`, `Nagwag.Relay` and `Nagwag.Adapter`. The rules for a program's own texts, its settings and its
+secrets are in `hosts.md`, and they load by those five folders' names, so a program missing from its list gets none of
+them and nothing says so. So a step that adds, removes or renames a program changes `hosts.md`'s paths in the same
+commit (Louis, 5 December 2026: "make updating hosts.md a required step whenever a host program is added, removed or
+renamed"), and `ProgramsTests` checks that every program's folder is named there and every folder named there exists,
+and that only two others in `src/`, both console tools, start as one: `Nagwag.DocDiagrams` and `Nagwag.Bench.Cli`.

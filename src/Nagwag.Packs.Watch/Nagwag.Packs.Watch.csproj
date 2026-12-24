@@ -3,8 +3,8 @@
   <!-- The tools the agent gets that are Nagwag's own. Today it holds no tool yet, only what they need. Of the Eye that
        is one connection to it, the read of its health, which the bench's command line uses already, and one photo taken
        and fetched, for the tool that will show it to a person. For the tool that will say a sentence aloud it is
-       what a voice provider is, the pretend voice, Azure's voice, the voice chosen for each language, and the stand-in
-       that speaks when a chosen voice can't. The tool that reads a camera's picture into a typed record
+       what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language,
+       and the stand-in that speaks when a chosen voice can't. The tool that reads a camera's picture into a typed record
        comes with its own part of the plan. Of our projects it takes the contract alone, for the health's own words, the
        tools' names and the finished sound a speaker plays, and never the device service, the drivers or the pretend
        devices. It takes the framework only as released packages from its feed (decision record 0015). -->
