@@ -6,6 +6,7 @@ parent part with no code of its own has no file of its own: its row links its ch
 
 | Part | Write-up | Skills |
 |---|---|---|
+| NCL9 | [The motors' tests wait on the loop](NCL9-the-motors-tests-wait-on-the-loop.md): the drivers' tests down from 7 m 48 s to 30 s by waiting for the loop's own signs, a race that came with the speed and how widening its gap proved it, and the driver doing nothing differently | 18 |
 | N7.7.1 | [The motors' driver on pretend motors](N7.7.1-the-motors-driver-on-fakes.md): the head's two motors turned by one loop that lets go of a stalled, warm or lost motor, a dead man's switch a start must prove, health that names first what only a new start ends, and no real motor turned yet | 14, 15, 17, 18 |
 | NFX6 | [A bench run's logs can be committed](NFX6-bench-logs-can-be-committed.md): git left out every log, a run's own too, while the check on the laptop stayed green, so two exceptions let them in, and a test and a person check each run before it reaches a public repository | 15, 18 |
 | Eye housing | [A holder that fits, and no inserts](eye-housing-a-holder-that-fits-and-no-inserts.md): a PIR holder that had passed a check against its own wrong drawing, a second version of the housing without brass inserts from the same sources, every hole measured in the exports, steel nuts where the Eye hangs, the ball's faults fixed in draft 0.13 after the checker failed on them, and a PLA print that found a hole distance the model couldn't, then a second distance that fits | 18 |
