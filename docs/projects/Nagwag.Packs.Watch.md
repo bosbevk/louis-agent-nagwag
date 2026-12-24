@@ -5,7 +5,7 @@
 > [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among Nagwag's
 > projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with no tool yet, holding what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, and EyePhotographer, which takes one photo and says why when there is none](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with no tool yet, holding what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, the stand-in that speaks when the chosen voice can't, and WordsLimits, which words may be said; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, and EyePhotographer, which takes one photo and says why when there is none](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
@@ -23,13 +23,15 @@ when another one takes its place. Nothing takes a photo yet but the tests.
 The second is speech. Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has the speaker, but it
 hangs outside, where it can be stolen, and a good voice may need a key. So the sound is made on the main computer. Only
 the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, Azure's, Piper's,
-how a person chooses one, and who speaks when that one can't. No program can speak yet, since nothing uses the voices but
-their tests. So no sentence has gone to Azure through them, and to Piper only in a test somebody starts by hand.
+how a person chooses one, who speaks when that one can't, and which words may be said. No program can speak yet, since
+nothing uses the voices but their tests. So no sentence has gone to Azure through them, and to Piper only in a test
+somebody starts by hand.
 
 There is no tool the agent can call yet. The story below first follows the read of the Eye, from the address to the
 answer, and then one photo, from the camera to the bytes. After that it tells how a sentence is asked for, how a voice
 says it can't, what the pretend one does, how a voice is chosen, how the settings that choose it are checked, who speaks
-when, how Azure's voice is asked, and how Piper's is. The table after it is the place to look things up.
+when, how Azure's voice is asked, how Piper's is, and which words may be said at all. The table after it is the place to
+look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md) and
 [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
@@ -294,7 +296,7 @@ marked with that language too.
 The words arrive as they were written. The markup is built by .NET's own XML classes and never by joining text, so an
 `&`, or words that look like markup themselves, are only words. A few characters can't be in XML at all, such as most
 control characters or half of an emoji. With one of those in the words you get an `ArgumentException` before anything is
-sent, and no stand-in is asked. So whoever asks has to refuse such words first.
+sent, and no stand-in is asked. So whoever asks has to refuse such words first. Part 13 tells which.
 
 With it goes the key, and the one kind of sound the speaker plays is asked for, so nothing has to be changed afterwards.
 The key goes to one address, made from the region in the settings. The connection follows no redirect, asks no proxy and
@@ -386,12 +388,27 @@ waiting its turn. It ends no sentence that is being made, so that one is called 
 
 It holds no time limit of its own for a sentence. `StandInVoice` calls it off when its 5 seconds are up.
 
+### 13. Which words may be said
+
+Not every text can be said, and `WordsLimits` decides which can. `TryAccept` takes the words, or gives the reason why not in
+words for the agent. Nothing asks it yet but its tests.
+
+At most 160 characters are said at once. A character is what a person sees as one. So an accented letter counts once, also
+when it is written as two, and so does a smile. That count alone leaves a hole, though. One letter can carry any number of
+accents, and a person would still see one character. So a text the computer stores as more than 320 characters is refused
+too, and the answer gives that larger number.
+
+No words at all are refused, and so is markup: a `<` or a `>`. So is `[[`, which a voice can take for the start of sound
+codes. The words are one line, so a new line or a tab is refused. And a few characters can't travel in Azure's markup at
+all, such as half of a smile, which the computer stores as two. They are refused for every voice, so that Azure and Piper
+take the same words.
+
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
 
 ## Structure
 
 What asks the Eye is in `Connection/`, `Health/` and `Photos/`. The voices are in `Speaking/`, but for the words a person
-reads, in `Messages/`.
+or the agent reads, in `Messages/`.
 
 | File | What it is |
 |---|---|
@@ -406,6 +423,7 @@ reads, in `Messages/`.
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, six codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Speaking/SpokenLanguage.cs` | The languages Nagwag speaks: `afrikaans` and `english` |
+| `Speaking/WordsLimits.cs` | Which words may be said: `Default`, 160 characters, and `TryAccept(words, out refusal)` |
 | `Speaking/Voices/IVoiceProvider.cs` | What every provider keeps: `FindWhyOut(profile)` and `MakeAsync(profile, words, cancellationToken)` |
 | `Speaking/Voices/VoiceProviderName.cs` | Who makes a voice's sound: `azure`, `piper` or `pretend` |
 | `Speaking/Voices/StandInVoice.cs` | Who speaks when: `MakeAsync(words, language, cancellationToken)`, the chosen voice and then its stand-in |
@@ -432,6 +450,7 @@ reads, in `Messages/`.
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
+| `Messages/Speaking/SpeakingToolMessage.cs` | Why words may not be said, in words for the agent: five reasons, with the holes of the one that counts in `Holes/` |
 
 `Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. None of the three knows
 of the voices, and the voices know of none of them.
@@ -462,10 +481,12 @@ These are the settings the voices can take. No program reads them yet, so no set
 | `Voice:Piper:VoicesFolder` | The full path of the folder the voices were downloaded to | blank |
 
 The time limits and the longest sound aren't settings. They are in the code, in `VoiceLimits.Default`.
+Nor is the most characters, which is in `WordsLimits.Default`.
 
 It takes two of the framework's released packages: `LouisAgent.Choices`, for the names its enums travel by, and
-`LouisAgent.Abstractions`, for the words that refuse a setting and the lines in the log. The third package is an open one,
-`ModelContextProtocol`, for the client that asks the Eye. .NET's `IValidateOptions` and `ILogger` come with .NET itself.
+`LouisAgent.Abstractions`, for the words that refuse a setting or a sentence and the lines in the log. The third package is
+an open one, `ModelContextProtocol`, for the client that asks the Eye. .NET's `IValidateOptions` and `ILogger` come with
+.NET itself.
 
 ## Extending it
 
@@ -565,6 +586,11 @@ chosen voice still speaks when only its stand-in is missing. A name that leads o
 even with the files there, and a path to another computer makes no voice. A voice at another rate is a bad sound, and
 starts nothing either.
 
+`WordsLimitsTests` holds which words may be said. 160 characters may, however they are written. 161 are refused with both
+numbers, and so is one letter with 320 accents. Blank words, markup, sound codes and a new line are refused, each for its
+own reason, and what people do write isn't. One test goes through all 65,536 characters: whatever may be said must fit in
+Azure's markup, so the two rules can't drift apart.
+
 Five kinds of test are elsewhere. One needs a running Eye, and the device service's integration tests already start one
 on port 5100. `EyeHealthReaderTests`, in their `BenchCli/Opening/`, reads the health of the pretend Eye, of one whose
 answer is too big, of one that never answers and of an address where nothing is. It also holds that an Eye that was given
@@ -614,8 +640,8 @@ No program can speak yet, and the voices aren't ready for one. `StandInVoice` is
 doesn't check that they are all there. So a program that forgot to hand Piper's in would get an exception as soon as
 Azure failed and the stand-in's turn came, and no sound.
 
-The tool that says a sentence isn't built either. So nothing yet refuses words with a character that can't be in XML.
-Until the tool does, whoever calls `StandInVoice` has to.
+The tool that says a sentence isn't built either. So nothing asks `WordsLimits` yet, and until the tool does, whoever calls
+`StandInVoice` has to ask it first.
 
 The pretend voice makes a tone, so it can't show how a real voice sounds. Azure's voice has only been asked over a fake
 and over a socket on this computer. Only a run by hand asks the real Piper, so GitHub's check never hears a real voice,

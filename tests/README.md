@@ -1121,7 +1121,8 @@ Its `AzureVoiceTests` hold what Azure is asked and what each of its answers come
 that the key and the words go to Azure and nowhere else, and that a key with a line break in it is never sent. Its
 `PiperVoiceTests` and `PiperReaperTests` hold that Piper gets exactly the words, one sentence at a time, and that none is
 left running unseen, over a pretend program. Its `PiperModelFilesTests` and `PiperInstalledTests` hold when a voice is on
-this computer, in a folder of their own. Run them with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
+this computer, in a folder of their own. Its `WordsLimitsTests` hold which words may be said, and that Azure's markup can
+hold every character of them. Run them with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

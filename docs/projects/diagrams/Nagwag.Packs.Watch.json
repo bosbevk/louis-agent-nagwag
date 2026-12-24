@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Packs.Watch at a glance",
-  "caption": "A library for the agent's own tools, with no tool in it yet. It holds one connection to the Eye and the read of its health, which the bench's command line uses, and the taking of one photo, which no program uses yet. Beside them are the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't.",
+  "caption": "A library for the agent's own tools, with no tool in it yet. It holds one connection to the Eye and the read of its health, which the bench's command line uses, and the taking of one photo, which no program uses yet. Beside them are the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the choice of a voice for each language with the check of its settings, who speaks when that voice can't, and which words may be said.",
   "cards": {
     "rows": [
       {
@@ -40,6 +40,12 @@
             "icon": "info",
             "title": "VoiceFailure",
             "text": "Why there is no sound, as a code for the log."
+          },
+          {
+            "id": "words",
+            "icon": "checks",
+            "title": "WordsLimits",
+            "text": "Which words may be said: 160 characters of plain text, on one line."
           }
         ]
       },
@@ -144,6 +150,10 @@
       {
         "from": "top",
         "to": "failure"
+      },
+      {
+        "from": "top",
+        "to": "words"
       },
       {
         "from": "connection",
