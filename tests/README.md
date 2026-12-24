@@ -553,7 +553,9 @@ kept under another setting's name, and holds that neither prints a key. In `Open
 how it is. In `Typing/`, `TypedAnswerTests` types the answer at the framework's own question. `TypedCommandTests` types
 `/tools` and `/help`, which no model is asked about, and holds that each tool is listed under what the program really
 does with a call to it. In `Asked/`, `FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to
-a golden file, `FirstRequestSnapshot.md`.
+a golden file, `FirstRequestSnapshot.md`, and `VoiceToolsTests` holds that every tool the voice names is one the model is
+offered. In `Showing/`, `ShowPhotoTests` asks for a picture, and holds that the one just taken opens and that the model
+never gets it.
 
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
@@ -615,7 +617,8 @@ and that it works in its own folder. `RealPiperTests` starts the real Piper, and
 
 The third, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhotographerTests` holds that each photo is
 the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
-`PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once. The
+`PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once.
+`PhotoToolsTests` holds what the agent reads after a photo, and after each way to get none. The
 true answers come from the pretend Eye, on port 5100. The others come from `StagedEye`, a small server that speaks the
 same protocol, on a port the computer picks. A test can put anything in the place of its answers, and it counts what it
 was asked.
@@ -623,7 +626,8 @@ was asked.
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
 own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Evals/` has an eval's file,
-its conversations, its player and its facts, with their words in `Messages/`. And `BenchProgram` finds the command line as
+its conversations, its player and its facts, with their words in `Messages/`. `Photos/` has a viewer that opens nothing
+and a photo folder that isn't yours. And `BenchProgram` finds the command line as
 it was built with the tests, and the folder a person starts it in. The library is one of the service's three friends, and
 a friend of the bench's command line too.
 
@@ -1095,7 +1099,8 @@ the settings it is committed with, which calls ask you first, what becomes of a 
 and the opening line on how the Eye is. `BenchHostTests`, in `Starting/`, holds that the error for a damaged settings file
 names that file and has no key in it. `VoiceProfilesFileTests` holds that a settings file listing one of the watch
 pack's voices twice is refused. The tests in `Photos/` hold which photos are kept, and which are deleted and when, in a
-temporary folder. The agent's voice has a golden file here too. What each file holds is in
+temporary folder. Those in `Photos/Viewing/` hold how Windows is asked to open one, and what is said when none can be
+shown. The agent's voice has a golden file here too. What each file holds is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#tests). Run them with `dotnet test tests/Nagwag.Bench.Cli.Tests`.
 
 The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTests` hold which folder the tool draws: the

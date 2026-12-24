@@ -5,12 +5,12 @@
 > orders is in [Nagwag.Devices.Service](Nagwag.Devices.Service.md). How to use it is in
 > [Ask the Eye from a terminal](../guides/ask-the-eye-from-a-terminal.md).
 
-![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what waits for a yes, AskBeforeActing, which Eye it talks to, OpeningLine, the look at each typed line, TypedLines, and where a photo is kept, PhotoFolder](diagrams/Nagwag.Bench.Cli.svg)
+![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what waits for a yes, AskBeforeActing, which Eye it talks to, OpeningLine, the look at each typed line, TypedLines, where a photo is kept, PhotoFolder, and what opens it, WindowsPhotoViewer](diagrams/Nagwag.Bench.Cli.svg)
 
 It's a console tool for a developer's machine, never for one of Nagwag's boards. You type a question or an order in
 plain words, and a small agent carries it to the Eye, Nagwag's camera device. This page starts with how you start it,
-then who the agent is, which tools it gets, how it tells you which Eye this is, what happens to one question, and what
-happens to one order.
+then who the agent is, which tools it gets, how it tells you which Eye this is, what happens to one question, what
+happens to one order, and how a photo gets to your screen.
 
 ## Purpose
 
@@ -18,9 +18,10 @@ At the bench you want to talk to the Eye the way you'd talk to a person: "do you
 left". This project is the small agent that turns such words into calls to the Eye's tools, and tells you what came
 back.
 
-It can read the two presence sensors, read the warm places, and take a picture, which comes back as when it was taken
-and where the camera faced. It can also turn the camera, on pan and on tilt, and say a sentence aloud. Those three act
-on the world, so each one waits for your yes. It can't switch a light.
+It can read the two presence sensors and the warm places. Ask it for a picture and it takes a new one, which opens in the
+picture viewer of your own computer. The agent never sees that picture. It hears only when it was taken and where the
+camera faced. It can also turn the camera, on pan and on tilt, and say a sentence aloud. Those three act on the world, so
+each one waits for your yes. It can't switch a light.
 
 ## How it works
 
@@ -48,7 +49,7 @@ asked by then, so it has cost nothing. It looks at your question first. If that 
 you how to type it with quotes.
 
 Before it looks for anything else, it opens its photo folder and clears what earlier chats left there. So that happens
-even at a start that then stops, because your key is missing for example. Section 10 is about that folder.
+even at a start that then stops, because your key is missing for example. Section 11 is about that folder.
 
 Then it reads its settings, your user secrets among them. If you changed such a file by hand and it can't be read any
 more, the program names the file and says how to mend it. It never shows what stands in the file. .NET's own error would:
@@ -89,9 +90,10 @@ working as it should, and section 8 tells more. To see it take a picture or turn
 
 `Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
 where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
-`BenchComposition`. That names Claude as the model, a chat in the terminal, the Eye's tools over MCP, what waits for
-your yes, and who the agent is. MCP is the standard way a program offers tools to an agent. The tests build the agent
-from the same place, so what they prove is what you run.
+`BenchComposition`. That names Claude as the model, a chat in the terminal, the Eye's tools over MCP, the photo tool,
+what waits for your yes, and who the agent is. MCP is the standard way a program offers tools to an agent. The tests
+build the agent from the same place, so what they prove is what you run. They hand it another photo folder and a viewer
+that opens nothing.
 
 *Decided in:* [the framework's ADR 0137](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md).
 
@@ -101,9 +103,11 @@ The framework, louis-agent, runs the agent and knows nothing of Nagwag. It learn
 identity, a small class every agent brings along. Ours is `BenchIdentity`. It answers that the agent is called
 `bench`, and that a chat which names no voice opens in `bench/voice`.
 
-It names no packs. A pack is the framework's word for a set of tools an agent is built with. The Eye serves its own
-tools over MCP, so no pack holds them. The program does use Nagwag's own pack, `Nagwag.Packs.Watch`, but only to read
-how the Eye is, which section 6 tells. The agent gets no tool from it.
+It names one pack, `watch`. A pack is the framework's word for a set of tools an agent is built with. The Eye serves its
+own tools over MCP, so no pack holds them. But opening a photo happens on your computer and not on the Eye, so that tool
+comes from Nagwag's own pack, `Nagwag.Packs.Watch`. The program also uses that pack to read how the Eye is, which section
+6 tells. The bench itself holds no pack: what an agent of Nagwag's can do is written once, for every program with an
+agent in it.
 
 *Decided in:* [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
 
@@ -115,6 +119,12 @@ the camera. To move by an amount, it takes a picture first, since the answer say
 works out the new angle and orders that. When your order leaves something out, such as how far, it asks about that,
 and not about what an earlier order left open. Your answer then completes the order it asked about. When a call fails it
 says what the answer says, and stops.
+
+It has two ways to a picture, so the voice says when to use which. When you ask for a picture, or to see what the camera
+sees, it calls `ShowPhoto`, and that one opens on your screen. To find out where the camera faces before a turn, it uses
+the Eye's own `eye_camera_capture_frame`, which opens nothing. So an order to move never opens a photo, unless you ask
+for one too. Afterwards it says that the photo was sent to your screen, and not that you have seen it or what is in it,
+since it can't know either.
 
 There is one phrase it shouldn't pass on, "so nothing was asked". With that the Eye means that it asked nothing of its
 own parts, but to you it would sound as if you never asked. So the agent is told to say that it wasn't done, and why.
@@ -147,13 +157,15 @@ The framework reads a process's prompts once. After that it refuses any source o
 
 The Eye offers seven tools, and the settings name the six this agent may have. Three only read: `motion_get_presence`,
 `thermal_get_hotspots` and `camera_capture_frame`. Three act: `camera_set_pan`, `camera_set_tilt` and `audio_speak`.
-The model sees each with `eye_` in front, the name the settings give the server. Beside them it gets one of the
-framework's own, a clock called `GetToday`. The seventh, which switches the infrared lights, never reaches it, and
-asking for it by name anyway comes back as a tool that isn't found.
+The model sees each with `eye_` in front, the name the settings give the server. Beside them it gets `ShowPhoto`, from
+Nagwag's own pack, which takes a picture and opens it for you, and one of the framework's own, a clock called
+`GetToday`. The seventh, which switches the infrared lights, never reaches it, and asking for it by name anyway comes
+back as a tool that isn't found.
 
-The program also has to say that it wants the `eye` tools and no others. The framework gives a program that names
-nothing every set of tools it has, one that runs scripts among them. `BenchComposition.Toolsets` is the list it hands
-over, with that one name in it, and `BenchComposition.Eye` is the name itself, for whoever needs the Eye's own.
+The program also has to say that it wants the `eye` tools and the `photos` ones, and no others. The framework gives a
+program that names nothing every set of tools it has, one that runs scripts among them. `BenchComposition.Toolsets` is
+the list it hands over, with those two names in it, and `BenchComposition.Eye` is the first of them, for whoever needs
+the Eye's own.
 
 Then there is you. The model reads every word a server says about its tools, so the framework won't hand them over
 until a person has read those words. The first time you start the program with an Eye running, it stops. The log lines
@@ -261,8 +273,9 @@ with the same pretend parts look the same, so a pretend Eye swapped for another 
 ![One question to the bench's agent: you ask, the model picks a tool, the framework calls the Eye over MCP, the Eye's gate lets the read in or refuses it, and the model answers from what came back](diagrams/Nagwag.Bench.Cli-question.svg)
 
 You ask whether it notices anything. The model picks `eye_motion_get_presence`, and the framework calls the Eye with
-it. That tool is one of the four on the program's own list, `AskBeforeActing`: the three reads and the framework's clock
-run without stopping to ask you. The answer goes back to the model, which tells you what each sensor noticed.
+it. That tool is one of the five on the program's own list, `AskBeforeActing`: the three reads, the photo you asked for
+and the framework's clock run without stopping to ask you. The answer goes back to the model, which tells you what each
+sensor noticed.
 
 The Eye still decides. While it is only watching it refuses a picture, and the model reads the Eye's own words:
 "camera_capture_frame isn't allowed while the camera is in Watching, so nothing was asked." Once a sensor has noticed
@@ -312,6 +325,7 @@ Needs your yes before it runs:
 
 Doesn't need your yes:
 - `GetToday`: `Today's date and the time now where the user is (the host's...`
+- `ShowPhoto`: `Takes a new picture where the camera faces now and opens it...`
 - `eye_camera_capture_frame`: `Takes one picture where the camera faces now.`
 - `eye_motion_get_presence`: `Reads whether anyone is there, as two...`
 - `eye_thermal_get_hotspots`: `Reads the warm regions the thermal sensor...`
@@ -365,23 +379,46 @@ would be said twice, though the Eye refuses one that comes within 5 seconds of t
 
 ### 9. No token yet
 
-A call to a device should carry a short-lived token, and this program's carry none, the health read among them. Two
-exceptions allow that for now, and which one holds depends on the Eye you talk to. The pretend Eye falls under the one
-for a developer's machine and the tests, while the Eye runs over no real hardware and reaches no siren's board. The real
-Eye on the Pi bench falls under the other, for a program on Louis's laptop that reaches it through an SSH tunnel he opens
-bound to localhost.
+A call to a device should carry a short-lived token, and this program's carry none, the health read and the photo's fetch
+among them. Two exceptions allow that for now, and which one holds depends on the Eye you talk to. The pretend Eye falls
+under the one for a developer's machine and the tests, while the Eye runs over no real hardware and reaches no siren's
+board. The real Eye on the Pi bench falls under the other, for a program on Louis's laptop that reaches it through an SSH
+tunnel he opens bound to localhost.
 
 Both hold on loopback only, the machine talking to itself, and the settings' address is `127.0.0.1`. Both end when the
 tokens arrive, in part N2.4.
 
 *Decided in:* [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md).
 
-### 10. Where a photo is kept
+### 10. A photo on your screen
+
+You type "take a picture". The model calls `ShowPhoto`, and nobody asks you for a yes, since you just asked for it and a
+picture moves nothing. The tool first makes sure that a photo can be shown here at all. Then it has the Eye take a new
+picture and fetches that very one, which [the watch pack](Nagwag.Packs.Watch.md#4-taking-a-photo) tells about.
+`ViewerPhotoScreen` keeps it in a folder of the program's own, and hands the file to `WindowsPhotoViewer`.
+
+That one gives Windows the file and nothing more, and Windows opens it with the program you look at pictures with. No
+command is put together for it, so there is nothing a shell could read as one. The file and its name are ours. Nothing
+the Eye said is in the path.
+
+The model never gets the picture, nor a link to it, nor where its file is. It reads that the photo was handed to your
+screen, and that nobody knows whether you have seen it. Under that comes the Eye's own sentence, with when it was taken
+and where the camera faced, inside the frame the framework puts around words from outside. So it can tell you those
+things, and not what is in the picture.
+
+A photo opens only on Windows. On any other computer the tool says so before it asks the Eye for anything, and it does the
+same when the folder for photos can't be used. The Eye still has the last word: while it only watches it refuses, and
+the model hears why. When the photo was taken but your viewer doesn't open, the photo stays where it is, and the answer
+names the folder as `%LOCALAPPDATA%\Nagwag\bench-photos`, never by the full path, which has your name in it. When the
+photo can't be saved, the answer says that it was taken but not opened. These words are in `BenchToolMessage`, and the
+ones that hold for any program are the pack's.
+
+*Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md).
+
+### 11. Where a photo is kept
 
 A photo of your yard is yours to see, so the program has one folder for it that is closed to everybody else on the
-computer: `%LOCALAPPDATA%\Nagwag\bench-photos`. Today the program opens that folder, clears it and closes it. No tool of
-the agent's puts a photo in it yet: a picture it takes still comes back as words alone. What follows is how
-`PhotoFolder` treats a photo that is given to it.
+computer: `%LOCALAPPDATA%\Nagwag\bench-photos`. `PhotoFolder` looks after it.
 
 [The storage's private folder](Nagwag.Storage.md#9-a-folder-for-one-person-alone) does the closing, each time the program
 starts. If the folder can't be closed, or somebody else can open a file in it, `PhotoFolder` keeps no photo and says why
@@ -403,20 +440,24 @@ have the file to itself, and only if the name is one of ours. Anything else in t
 | File | What it is |
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, builds the host, asks which Eye this is, runs the chat with the Eye's tools, and gives the exit code |
-| `BenchComposition.cs` | The agent's parts, the one set of tools it is given, the Eye's address, whether a model is chosen, and the setting of a key that is missing |
+| `BenchComposition.cs` | The agent's parts, the two sets of tools it is given, the Eye's address, whether a model is chosen, and the setting of a key that is missing |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings, for this program and for the evals' one |
 | `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
-| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads and the clock |
+| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the photo and the clock |
 | `Opening/OpeningLine.cs` | Makes the line that says which Eye this is, from the read of the Eye's health |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: turns an `a` into a no, and ends the chat when the Eye changed |
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
+| `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the photo tool: whether a photo can be shown here, then keeping it and handing it to the viewer |
+| `Photos/Viewing/IPhotoViewer.cs` | What opens a picture: `CanOpen` and `TryOpen(photo)`, so a test can stand in for it |
+| `Photos/Viewing/WindowsPhotoViewer.cs` | The program Windows opens a picture with; on any other system it opens nothing |
+| `Messages/BenchToolMessage.cs` | What the AI reads when this computer can't show a photo |
 | `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, or why something you typed didn't count |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
-| `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and no packs |
+| `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and Nagwag's own pack |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `agents/bench/bench.eval.json` | The conversations the eval plays with the real model; the program itself never reads it |
 | `agents/bench/bench.judge.json` | The twelve answers the judge is tried on, each with its right mark; the program itself never reads it |
@@ -472,6 +513,9 @@ left-out list in `BenchSettingsTests`. A new tool on the Eye fails that test unt
 no longer fits after that, so you read the tools' words and accept them again. The new tool waits for your yes until you
 also add it to the reads in `AskBeforeActing`, so add only one that reads.
 
+A tool that does something on your own computer goes in [the watch pack](Nagwag.Packs.Watch.md), never in the bench.
+`PackPlacementTests`, in `tests/Nagwag.Rules.Tests`, holds that the bench has no pack of its own.
+
 To change what the agent is told, edit `agents/bench/voice.md` and follow
 [Regenerate a golden file](../guides/regenerate-a-golden-file.md).
 
@@ -499,16 +543,22 @@ and a read that failed. What an answer of the Eye's is read as is held in
 one for each health it can have, a pretend camera called pretend, one that isn't fitted or watched never called real,
 and no row for a camera nobody knows about.
 
-`AskBeforeActingTests` holds that the three reads and the clock run and that anything else asks, whatever the Eye says of
-it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another state, an
-Eye with other pretend parts, one that no longer answers, and that the look comes after you typed and not before. A
-command such as `/tools` is looked at in the same way as an order.
+`AskBeforeActingTests` holds that the three reads, the photo and the clock run and that anything else asks, whatever the
+Eye says of it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another
+state, an Eye with other pretend parts, one that no longer answers, and that the look comes after you typed and not
+before. A command such as `/tools` is looked at in the same way as an order.
 
-`PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 10 tells, in a temporary folder in place of
+`PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,
 a single question leaves its photo for the next start, a file that isn't ours stays, a write that breaks leaves nothing,
 and with no place, or a folder that isn't private, no photo is kept. Three of them run on Windows only: the photo a viewer
 holds, and the two about a file that lets in others.
+
+`ViewerPhotoScreenTests`, in `Photos/Viewing/`, holds what is said when a photo can't be shown: not on Windows, no place
+for it, a folder that isn't private, a photo that couldn't be saved, which never reaches the viewer, and a viewer that
+doesn't open, where the photo stays and its folder is named without your name in it. `WindowsPhotoViewerTests` holds that
+Windows is given the file as it stands, whatever its path holds, and that a file that is gone is a no and not an error.
+No test opens your viewer. The one that takes the no asks Windows for a file that isn't there.
 
 The way to the Eye is tested in `BenchCli/`, a folder of the device service's integration tests, since they already
 start a service on port 5100. `BenchReadsTests` starts a pretend Eye and has a scripted model, one that makes the call
@@ -567,7 +617,15 @@ that says all its tools only read. The model must hear nothing of it. The same g
 `FirstRequestSnapshotTests`, in `BenchCli/Asked/`, holds all the model is sent with a chat's first line to a golden file,
 `FirstRequestSnapshot.md`: the framework's own principles and the agent's voice, the settings, and every tool with its
 words, the clock's too. So when a new version of the framework asks the model in another way you see it in that file's
-diff, and you know that recordings made before it no longer fit.
+diff, and you know that recordings made before it no longer fit. `VoiceToolsTests`, beside it, holds that every tool the
+voice names is one the model is really offered. A tool that gets another name would otherwise leave the voice pointing at
+nothing.
+
+`ShowPhotoTests`, in `BenchCli/Showing/`, asks for a picture. It holds that the camera took one and that this one, byte
+for byte, was handed to the viewer once, and that the agent was sent no picture, no link and no full path, whether it
+opened or not. Where no photo can be shown the camera isn't asked, an Eye that only watches opens nothing, and a turn
+asked for beside a photo still waits for your yes. `PretendViewer` stands in for your viewer there, and `PretendPhotos`
+for your photo folder. Both are in `tests/Nagwag.Bench.Testing/Photos/`.
 
 `EvalPlayerTests`, in `BenchCli/Evals/`, plays a whole conversation, "move 9 degrees left" with the camera facing pan
 -17. The person in it is `EvalPlayer`, in `tests/Nagwag.Bench.Testing/Evals/`. It says yes only to the very call the
@@ -895,12 +953,14 @@ dotnet run --project tests/Nagwag.Bench.Checks -- typed
 
 First `TypedRun` starts a pretend Eye that has just noticed someone, facing pan -17. `PretendCheck` asks that Eye how it
 is, and unless all of it is pretend the command line is never started. Then `TypedProgram` starts the built command line
-the way you do, in its own folder and on your own settings and key, with two things fixed. The Eye's address is that of
+the way you do, in its own folder and on your own settings and key, with three things fixed. The Eye's address is that of
 the pretend Eye. .NET reads a setting from a variable written as `McpServers__…` or as `McpServers:…`, in any case, so
-every such variable for that address is taken out before the right one is set. And the program runs in Development, since
-.NET reads your user secrets nowhere else. Once the chat is open `PretendCheck` asks a second time, before anything is
-typed, since another Eye can take the address while the program starts. After that the program watches for it itself, at
-every line and every answer.
+every such variable for that address is taken out before the right one is set. The program runs in Development, since
+.NET reads your user secrets nowhere else. And it keeps its photos in a temporary folder, which goes away with it, so it
+never clears a photo you are still looking at. Its viewer is the real one. None of the lines asks for a photo, so a
+picture that opens during a run means the agent got one wrong. Once the chat is open `PretendCheck` asks a second time,
+before anything is typed, since another Eye can take the address while the program starts. After that the program watches
+for it itself, at every line and every answer.
 
 `ScreenReader` reads what the program writes and knows two places where it waits: the `You:` prompt, where the next line
 is typed, and a question about a call. `TypedSteps` holds the 25 lines, and with each the calls it should lead to and the
@@ -931,7 +991,7 @@ key. So a turn that broke off is never shown. You read only that it did, and to 
 
 The tests are in `BenchCli/Typed/`. `ScreenReaderTests` reads screens kept as text, `TypedStepTests` marks a line that is
 wrong in each way, `GivenAnswersTests` holds which answers went astray, and `TypedProgramTests` holds that those
-two settings, and nothing else, differ from the terminal it is started in. `TypedRunTests` starts the real command line,
+three settings, and nothing else, differ from the terminal it is started in. `TypedRunTests` starts the real command line,
 with `StandInModel` in place of Anthropic's server, so nothing is paid. One of them plays all 25 lines with a model that
 does each right, which holds that the angles follow from one another at a real pretend Eye. Others let a line take too
 long or stop the run by hand, and see the program go because the request it was waiting on is dropped. In another,
@@ -974,6 +1034,10 @@ the framework's to prove.
 The program can't tell a silent Eye from tools you haven't accepted, since the framework gives it only a sentence. So
 that stop always shows the commands for both, and the reason above them says which you need.
 
+Windows doesn't say whether a photo really came up. The program only knows that Windows took the file, so the agent never
+says more than that it was sent to your screen. No test opens a real viewer either, so that one step is only ever seen by
+hand.
+
 The look at each typed line leaves three gaps, which section 6 names: the moment before the call, a swap inside one turn,
 and two Eyes with the same pretend parts. The framework's question shows `[a]` until the framework lets a program leave
 it out. What comes next is in [the work log](../work-log.md).
@@ -981,7 +1045,7 @@ it out. What comes next is in [the work log](../work-log.md).
 ## Related docs
 
 [Nagwag.Devices.Service](Nagwag.Devices.Service.md), whose tools the agent calls;
-[Nagwag.Packs.Watch](Nagwag.Packs.Watch.md), which reads how the Eye is;
+[Nagwag.Packs.Watch](Nagwag.Packs.Watch.md), which reads how the Eye is and holds the photo tool;
 [Nagwag.Storage](Nagwag.Storage.md), whose private folder holds the photos;
 [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the names of those tools;
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) and
