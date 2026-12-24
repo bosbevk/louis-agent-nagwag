@@ -68,8 +68,8 @@ A cleanup (`NCL`) finishes by the same list, and so does each child of a parent 
    [GOAL.md](../../../docs/GOAL.md): the framework's map by number, and Nagwag's own three by name. Claude writes
    it, for Louis to read afterwards. It opens with its overview picture, drawn from its JSON with
    [`/draw-a-diagram`](../draw-a-diagram/SKILL.md) loaded, so its icons come from that skill's table, and its
-   files go into `Nagwag.slnx`; if the framework's checkout can't be reached to draw it, say so and wait. No test holds that
-   a finished part has its write-up, since the finished work is in GitHub Issues, which an offline test can't read;
+   `.md` goes into `Nagwag.slnx`, never its picture; if the framework's checkout can't be reached to draw it, say so
+   and wait. No test holds that a finished part has its write-up, since the finished work is in GitHub Issues, which an offline test can't read;
    it is checked by hand when the part is closed. A parent with no code of its own is closed by its children's
    write-ups: its row in the list names them, and a lesson across them goes in the last child's (Louis, 2026-12-19).
 9. **Keep the plan.** Move lasting details to the project doc, write-up or a decision record Louis approves.
