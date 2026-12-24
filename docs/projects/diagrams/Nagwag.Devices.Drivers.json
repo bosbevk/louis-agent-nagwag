@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Drivers at a glance",
-  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills too: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility; and the head's driver, whose one loop alone tells the two motors anything, over ports that Ads1115 and PwmPulseOutput fill on the board.",
+  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills too: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility; and the head's driver, whose one loop alone tells the two motors anything, over ports that Ads1115, PwmPulseOutput, OneWireTemperatureProbe, GpioHeartbeatLine and GpioSupplySense fill on the board; and what the board's own list says of it, read through ProcDeviceTree.",
   "cards": {
     "rows": [
       {
@@ -95,7 +95,7 @@
             "id": "gpio",
             "icon": "exchange",
             "title": "GpioLines",
-            "text": "The board's real lines on one shared GPIO controller: each pin opened with the chip's pull-up at its first read, so a cut wire reads high, and every failure thrown."
+            "text": "The one owner of the board's pins, for the sensors' lines and the two wires of the motors' switch: each pin given once and opened at its first use, and every failure thrown."
           },
           {
             "id": "rpicam",
@@ -158,6 +158,28 @@
             "icon": "chart",
             "title": "TemperatureReader",
             "text": "For the head's loop, which only looks at its last answer: reads the probe on each motor's case every 2 seconds, and never calls a motor cool that nobody has just read."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "probe",
+            "icon": "exchange",
+            "title": "OneWireTemperatureProbe",
+            "text": "For TemperatureReader, one real probe from the file the kernel keeps for it: its temperature, or why there is none, and never a guess."
+          },
+          {
+            "id": "board",
+            "icon": "chip",
+            "title": "SpiChipSelects and BenchBoard",
+            "text": "From the kernel's own list of the board, read through ProcDeviceTree: which pins SPI holds, and whether this is the board a mark names. What can't be read is never a yes."
+          },
+          {
+            "id": "heartbeat",
+            "icon": "exchange",
+            "title": "GpioHeartbeatLine and GpioSupplySense",
+            "text": "For the head's loop, the two real wires of the motors' switch, on GpioLines' pins: one taps it, never on a pin SPI may hold, and the other says whether the motors have power."
           }
         ]
       }

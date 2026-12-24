@@ -63,10 +63,22 @@ keeps is GPIO8 unless that says otherwise. The overlay turns SPI on by itself, s
 sensor's driver then finds it as the first chip select rather than the second, which its software must expect.
 
 **On the bench, SPI stays off while the motors' switch is on GPIO8.** SPI's own chip select would tap the switch and hold
-the motors on. `pinctrl` can't show it, because the kernel sets that pin as a plain output. The three commands that do are
-the first step of [the switch's page](motor-switch/README.md#build-it-in-this-order). Nothing in our code checks this yet: the
-head's driver is to refuse to start while SPI holds GPIO8, and that is planned for N7.7.2, before a motor first runs. Until then
-those three commands, typed by hand, are all that guards the pin.
+the motors on. The commands in the first step of [the switch's page](motor-switch/README.md#build-it-in-this-order) check that
+nothing else has the pin. The first three are the ones for SPI, because the kernel sets its chip select as a plain output, and `pinctrl`
+can't tell that from any other. **Typed by hand, those commands are all that guards the pin today.** Our own guard is written,
+`GpioHeartbeatLine`. It refuses every tap while the main SPI bus holds its pin, or when nobody can say, and the head's driver then
+sends no motor a pulse. But it has run only over a fake board, and no program makes it yet. N7.7.2 is to join it before a motor
+first runs.
+
+**Our guard reads only the main SPI bus.** The Pi has two more. Both are off unless a line in `config.txt` turns one on, and neither
+uses GPIO8 unless that line names it. The guard would miss that, and it would miss a screen on the Pi's parallel pins. The commands
+show both: the third names any bus that holds GPIO8, and the fourth shows the screen.
+
+When the kernel's list names one pin only, the guard counts GPIO7 as held too, since the kernel takes it for a second chip. The
+finished Eye's `spi0-1cs,cs0_pin=7` stays fine for a heartbeat on GPIO8.
+
+**The commands stay the first step after that too.** The guard stops only our own taps, so it can't stop SPI's from holding the
+switch closed. And what SPI holds is read only once, so SPI turned on later goes unseen.
 
 The sound board's lights and the thermal sensor both need SPI. Whichever comes first, `dtoverlay=spi0-1cs,cs0_pin=7` goes
 in before anything uses SPI, and the first step of the switch's page then expects one chip select, on GPIO7.
@@ -283,6 +295,8 @@ TI's ADS1115 data sheet, SBAS444E, December 2024: absolute maximum ratings, reco
 2-Mics Pi HAT schematic v1.0 and its wiki. Salecom's T80-T toggle switch sheet, through Communica's listing of the
 8011PCB-SH, read 22 December 2026 (DPDT on-on, R30.50 without VAT, available). The Raspberry Pi kernel's overlay
 README, rpi-6.12.y, for `spi0-1cs`, `w1-gpio`, `i2c_arm`, `audio` and `spi`, and `spi0-1cs`'s own source, both read 23 December 2026.
+The same README for `spi1` and `spi2`, with `bcm283x.dtsi`, `spi.c` and the `dpi18` overlay, for the two other SPI buses and the
+parallel screen, read 24 December 2026.
 Raspberry Pi's `raspi-config` script, for what `do_i2c` changes, the same day. The BCM2835 peripherals manual, its table of default
 pulls, for GPIO6, 8 and 25, read 23 December 2026. Raspberry Pi's white paper on I2C, release 2 of 8 June 2026, for the 1.8 kΩ.
 Waveshare's Thermal Camera HAT schematic, the DS18B20's sheet and the WM8960's, as [the data sheets](records/datasheets.md) list them.

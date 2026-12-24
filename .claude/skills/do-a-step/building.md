@@ -27,15 +27,16 @@ A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and the
 
 ## On a PC short of memory
 
-Build and test with `-m:2 -nodeReuse:false`, one run at a time, then `--no-build`. `dotnet run` doesn't pass that
-setting on and leaves MSBuild processes behind, so build first and start it with `dotnet run --no-build`
+Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have used without running short, or with
+`-m:2` beside another session's run. Start one run at a time, then use `--no-build`. `dotnet run` doesn't pass those
+switches on and leaves MSBuild processes behind, so build first and start it with `dotnet run --no-build`
 ([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
 
 ## While builds are paused
 
-Write the shapes, the stubs and the tests first, and leave the red run for later. No body is filled in until its test
-has been seen red. Code already drafted waits in the scratchpad, and the hand-back says which page runs ahead of the
-code.
+Write the rows, the shapes, the stubs, the tests and the docs' drafts first, and leave the red run for later. No body is
+filled in until its test has been seen red, and code already drafted waits in the scratchpad. Then hand back saying that
+nothing ran, that the docs are ahead of the code, and which page runs ahead.
 
 ## Scratch paths
 

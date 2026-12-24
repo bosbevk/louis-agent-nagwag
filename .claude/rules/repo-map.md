@@ -48,15 +48,19 @@ src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hard
                                # driver's port, any call held or failed by a test; and Camera/PretendCameraHardware with
                                # HeldCapture, which fill the camera driver's port, a still held, failed or given a
                                # sensor time by a test; and Head/, the pretend motors and their shaft, temperature
-                               # probe and PretendSupplySwitch; and Health/PretendHealth
+                               # probe and PretendSupplySwitch; and Health/PretendHealth; and Board/PretendDeviceTree,
+                               # which fills the port for the kernel's list of the board
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
                                # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors'
                                # drivers: PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch),
                                # Radar/ (its watch, Loop/ with the reader loop and reopen backoff, Reports/ with the
                                # frame reader and its reports), Notes/ (the journal and its notes), and Hardware/, the
                                # ports ISensorLine, ISensorLines, IRadarConnection and IRadarSerialPort with
-                               # PresenceLimits, in Gpio/ the adapter over System.Device.Gpio, and in Serial/
-                               # SerialRadarPort and its connection, over System.IO.Ports; Camera/, the camera's driver
+                               # PresenceLimits, and in Serial/ SerialRadarPort and its connection, over
+                               # System.IO.Ports; Gpio/, the one owner of the board's pins over System.Device.Gpio:
+                               # GpioLines, GpioSensorLine, LinePull, and the two wires of the motors' switch,
+                               # GpioHeartbeatLine and GpioSupplySense; Stopping/, BoundedRelease, a letting go waited
+                               # for at most 2 s; Camera/, the camera's driver
                                # CameraDriver, with what it holds of the module in CameraModuleState (its 30 s hold-off
                                # after a failed still) and its notes in Notes/ (CameraNote, CameraFinding,
                                # ICameraJournal); Camera/Hardware/, the camera's port ICameraHardware, one CameraStill a
@@ -75,8 +79,12 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # HeadDriver, which has run on pretend motors only: Loop/ (Angles/ reads them, Supply/
                                # proves the motors' switch, SupplyProof), Notes/ (HeadFault), Protection/ (the stall
                                # watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and Hardware/, its
-                               # ports, with Pwm/, Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the
-                               # bounded voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow
+                               # ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read from the
+                               # kernel's file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the
+                               # bounded voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow; and Board/,
+                               # what the board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread,
+                               # why they can't be read; BenchBoard, whether this board is the one a mark names; and
+                               # Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
 src/Nagwag.Packs.Watch         # the agent's own tools, such as a camera's picture read as a record (part 2)
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
@@ -108,11 +116,10 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
-src/Nagwag.Storage             # durable state storage, a library that references nothing of
-                               # ours (N2.2.1.2.2); today the internal port in Platform/,
-                               # IStoragePlatform opening an IStorageFolder, locked, and its
-                               # Linux side, LinuxPlatform and LinuxFolder, every name relative
-                               # to the folder's handle, over Platform/LibC, the checked Linux
+src/Nagwag.Storage             # durable state storage, a library that references nothing of ours (N2.2.1.2.2);
+                               # today the internal port in Platform/, IStoragePlatform opening an
+                               # IStorageFolder, locked, and its Linux side, LinuxPlatform and LinuxFolder,
+                               # every name relative to the folder's handle, over Platform/LibC, the checked Linux
                                # calls, each failure thrown with its errno, and
                                # Platform/FolderHandle; and FolderFileSystem, the folder's
                                # file system with its journal read from journal_task; and
@@ -122,9 +129,8 @@ src/Nagwag.Storage             # durable state storage, a library that reference
                                # refusing a folder SupportedFileSystems doesn't allow (xfs,
                                # btrfs, ext with a journal) and a target that isn't a full
                                # path or ends in TemporarySuffix, ".saving"
-src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4)
-                               # or, given --docs <folder>, that folder's, as a plan's in
-                               # the planning repository; its .Tests, the folder it draws
+src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4) or, given
+                               # --docs <folder>, that folder's, as a plan's in the planning repository; its .Tests, the folder it draws
 src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plain words (N1.1); its agent
                                # (BenchComposition, BenchIdentity) has three reads, and pan, tilt and speech that wait
                                # for a yes each time, by its own list (Approvals/); Opening/ says which Eye, Typing/

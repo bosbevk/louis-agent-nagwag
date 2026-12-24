@@ -32,8 +32,8 @@
           {
             "id": "hardware",
             "icon": "chip",
-            "title": "Seven kinds of hardware",
-            "text": "The two rows under the parts: each fills a port that a real driver runs over."
+            "title": "Eight kinds of hardware",
+            "text": "The two rows under the parts, and PretendDeviceTree: each fills a hardware port of the drivers' library."
           }
         ]
       },
@@ -118,6 +118,12 @@
       {
         "cards": [
           {
+            "id": "tree",
+            "icon": "box",
+            "title": "PretendDeviceTree",
+            "text": "The kernel's list of a board's hardware with no board: empty but for its top until a test puts something in it, or makes its reads fail."
+          },
+          {
             "id": "pictures",
             "icon": "folder",
             "title": "Ten night pictures",
@@ -127,7 +133,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine and ISupplySense."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine, ISupplySense and IDeviceTree."
           }
         ]
       }

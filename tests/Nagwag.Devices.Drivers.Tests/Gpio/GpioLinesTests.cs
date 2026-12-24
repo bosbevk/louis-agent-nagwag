@@ -1,9 +1,9 @@
 using System.Device.Gpio;
+using Nagwag.Devices.Drivers.Gpio;
 using Nagwag.Devices.Drivers.Presence.Hardware;
-using Nagwag.Devices.Drivers.Presence.Hardware.Gpio;
 using NUnit.Framework.Constraints;
 
-namespace Nagwag.Devices.Drivers.Tests.Presence.Hardware.Gpio;
+namespace Nagwag.Devices.Drivers.Tests.Gpio;
 
 /// <summary>
 /// The presence lines on the GPIO library's own controller, over a fake driver beneath it: each pin opened once, with

@@ -196,7 +196,14 @@ now, didn't answer, so **its newest sheet isn't read**.
 - A measurement takes at most 750 ms at 12 bits and 187.5 ms at 10 bits (page 9). A step at 10 bits is 0.25 °C.
 - When it gets power it shows 85 °C until it has measured (page 5).
 - Its own memory takes at least 50,000 writes (page 8), so 10 bits is saved once and not at every start.
-- PiShop's probes may be copies. The kernel's own notes say that some of those stay at 12 bits.
+- With the flat side towards you and the legs down, the left leg is ground, the middle one data and the right one the supply (page 1).
+- PiShop's probes may be copies. The kernel's own notes say that some of those stay at 12 bits. Its bare one names no maker, only
+  "Generic1" (24 December 2026). So the motors use [the maker's own part](decisions/n7.7-genuine-probes.md).
+
+**Texas Instruments LM34, SNIS161D, March 2000, revised January 2016.** Source: https://www.ti.com/lit/ds/symlink/lm34.pdf. Read 24 December
+2026, only for its TO-92 case, the same kind as the bare DS18B20's. The Eye doesn't use the part.
+- In that case "the copper leads are the principal thermal path to carry heat into the device", so it can read nearer to the air than to the
+  surface. TI says to keep the wiring at the surface's own temperature where it leaves the part (page 16).
 
 **Raspberry Pi's kernel driver for it, `w1_therm.c`, branch rpi-6.12.y.** Source:
 https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/drivers/w1/slaves/w1_therm.c. Read 23 December 2026.
@@ -254,14 +261,21 @@ https://www.ti.com/lit/ds/symlink/cd74hct4538.pdf.
 - An HCT input reads low up to 0.8 V and high from 2 V, on a 4.5 to 5.5 V supply.
 - The time is K × R × C. At 5 V, K is 0.63 to 0.77 at 25 °C and 0.602 to 0.798 from −40 to 85 °C.
 - With a timing capacitor of 0.5 µF or more, a 1 A diode goes from the timing pin to the supply (page 10, figure 12).
+- Read again on 24 December 2026, with figures 1 and 2 as pictures: the reset at power-up comes from a capacitor inside the chip (page 3,
+  figure 2). The sheet gives it no supply rise time, and says nothing of an input that is already high. An input is allowed from
+  0 V to the supply, and ±20 mA into its diodes at most (page 4).
 
 **Raspberry Pi's kernel device tree for the Zero 2 W, `bcm2710-rpi-zero-2-w.dts`, branch rpi-6.12.y.** Source:
 https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/arch/arm/boot/dts/broadcom/bcm2710-rpi-zero-2-w.dts.
 - With SPI on, GPIO8 and GPIO7 are its chip selects, set as plain outputs that the kernel drives. So `pinctrl` shows an
   output there, and never a chip-select function.
+- Read on 24 December 2026, the same branch: `bcm283x.dtsi` has two more SPI buses, `spi@7e215080` and `spi@7e2150c0`, both `disabled`.
+  Their overlays use GPIO8 only when `cs0_pin` or its like names it. `spi.c` names every chip select on a plain pin after its bus, as
+  "… CS0", which is what `gpioinfo` shows. The `dpi18` overlay, a parallel screen, takes GPIO0 to 21 as `a2`.
 
 **onsemi MC74HC4538A, 17 July 2026.** Source: https://www.onsemi.com/pdf/datasheet/mc74hc4538a-d.pdf.
 - Pins 1 and 15 must be wired to ground. Used as a second opinion on the same chip.
+- Its power-on reset keeps the trigger from being taken "during this state" (page 11). Read 24 December 2026.
 
 **Vishay IRFZ44, 91291, Rev. C, 25 October 2021**, and **Infineon IRFZ44N, Rev. 2.1.** Source: vishay.com and
 infineon.com.

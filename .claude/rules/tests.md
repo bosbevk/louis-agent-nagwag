@@ -154,7 +154,7 @@ No test can hold every rule. The rules left to judgement, which every review che
   feed.
 - **The hardware libraries stay in their adapters,** so the rest of the drivers reaches a board only through a small
   port. Each is named only in its adapter's folder under `src/Nagwag.Devices.Drivers/` and that folder's mirror in
-  `tests/Nagwag.Devices.Drivers.Tests`: `System.Device.Gpio` in `Presence/Hardware/Gpio/`, `System.IO.Ports` in
+  `tests/Nagwag.Devices.Drivers.Tests`: `System.Device.Gpio` in `Gpio/`, `System.IO.Ports` in
   `Presence/Hardware/Serial/`, `System.Device.I2c` in `Adc/I2c/`, and `System.Device.Pwm` in `Motors/Hardware/Pwm/`.
   `System.Device.Spi`, and what sits straight in `System.Device`, are named nowhere. No file has an alias of a namespace
   above a library, such as `System` or `System.IO`, or a `global using` of a library. Only the drivers' project takes
@@ -166,8 +166,9 @@ No test can hold every rule. The rules left to judgement, which every review che
   utilities' names, is written only in `Camera/Hardware/Rpicam/`, its unit mirror and its mirror in
   `tests/Nagwag.Devices.Drivers.IntegrationTests`. The kernel's path for the pulses, `/sys/class/pwm`, is written only
   in `Motors/Hardware/Pwm/` and its mirror, and the path for the 1-Wire probes, `/sys/bus/w1`, only in
-  `Motors/Hardware/OneWire/` and its mirror. `GuardedStringsTests` holds these, in a table where each string has its
-  own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an
+  `Motors/Hardware/OneWire/` and its mirror, and the kernel's list of the board's hardware, `/proc/device-tree`,
+  only in `Board/Hardware/Proc/` and its mirror. `GuardedStringsTests` holds these, in a table where each string has
+  its own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an
   interpolation's text, so a comment or a name never counts.
 - **A part's driver lives where the device can tell it is real.** The device knows a real driver by its project, so any
   type in `src/` that takes one of the contract's parts lives in the drivers or the pretend devices, only an interface
@@ -175,7 +176,9 @@ No test can hold every rule. The rules left to judgement, which every review che
   `tests/Nagwag.Rules.Tests`, holds both over the compiled types. A part is each interface of the contract that extends
   `IReportsHealth`, worked out and never listed.
 - **The head's motors stay with its loop.** In `src/` only a file in the drivers' `Motors/Loop/` calls the pulse port
-  or the heartbeat's, so it alone keeps pulses and edges. `PulseWritersTests` holds it.
+  or the heartbeat's, so it alone keeps pulses and edges. Beneath the port, only `GpioHeartbeatLine` takes an output
+  pin and only `GpioLines` names a `GpioController`; a new output adds its file to that test. `PulseWritersTests`
+  holds it.
 - **The bench gate's list is held to decision record 0004** by `BenchGateProofTests`: a part joining by the fifth
   exception, the ReSpeaker HAT, names two Passed bench runs, the speaker one, and every other exception covers only its
   own part.

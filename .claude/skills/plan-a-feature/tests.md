@@ -4,7 +4,7 @@
 
 “Plan N7 without moving the demo” — Identify the biggest uncertainty and the evidence the existing run can supply. Put extra work under a named later part.
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -33,3 +33,6 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | A plan's step needs a part to be bought | Say what it is for and whether it is bought, and leave prices and totals on the order list | copy a price or a total into the plan |
 | Louis answers the plan's question and approves it | In the commit that marks it Approved, the question on the first page and in Waiting for you becomes his answer | leave an answered question standing |
 | A plan adds a file to a test folder that holds one not committed yet | Count the test folder with that file | count only what is committed |
+| A plan ships in more than one pull request and goes to Louis | Say how many, what each reviewer reads, and that his unattended yes names that number | leave the number unsaid |
+| Louis's answer changes the order of a plan that has a page counting days | Redo that page in the same change | leave the days of the old order |
+| A part of a parent is split | Look for every record that ends at that part's number, and ask whether the split moves that end | split and leave the record's end unread |

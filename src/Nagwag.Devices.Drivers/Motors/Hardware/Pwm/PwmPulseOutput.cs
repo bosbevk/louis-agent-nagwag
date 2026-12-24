@@ -1,4 +1,5 @@
 using System.Device.Pwm;
+using Nagwag.Devices.Drivers.Stopping;
 
 namespace Nagwag.Devices.Drivers.Motors.Hardware.Pwm;
 
@@ -20,11 +21,6 @@ public sealed class PwmPulseOutput : IPulseOutput, IDisposable
 
     /// <summary>The time from one pulse's start to the next's.</summary>
     private const double PeriodMicroseconds = 1_000_000.0 / PulsesPerSecond;
-
-    /// <summary>
-    /// How long letting go waits for the kernel. A healthy call may already wait a second for a channel's files.
-    /// </summary>
-    private static readonly TimeSpan LongestLettingGo = TimeSpan.FromSeconds(2);
 
     private readonly Func<int, double, PwmChannel> _makeChannel;
     private readonly IPwmEnable _enable;
@@ -50,7 +46,7 @@ public sealed class PwmPulseOutput : IPulseOutput, IDisposable
     /// </summary>
     public static PwmPulseOutput Create(int chip, int channel) =>
         new((frequency, duty) => PwmChannel.Create(chip, channel, frequency, duty),
-            SysfsPwmEnable.Create(chip, channel), LongestLettingGo);
+            SysfsPwmEnable.Create(chip, channel), BoundedRelease.Longest);
 
     /// <inheritdoc />
     public void SendPulse(PulseWidth width)
@@ -92,14 +88,8 @@ public sealed class PwmPulseOutput : IPulseOutput, IDisposable
     {
         _disposed = true;
 
-        // Letting go is the kernel's work too, and a call that hangs there must not keep the program from ending.
-        var lettingGo = Task.Run(LetGo);
-
-        // Left alone, it still stops the pulse as soon as the kernel answers.
-        if (Task.WaitAny([lettingGo], _longestLettingGo) < 0) return;
-
-        // It has ended by now, so this waits for nothing, and a failure comes out as it was thrown.
-        lettingGo.GetAwaiter().GetResult();
+        // One that hangs still stops the pulse as soon as the kernel answers.
+        BoundedRelease.Run(LetGo, _longestLettingGo);
     }
 
     /// <summary>Lets the channel go, when there is one.</summary>

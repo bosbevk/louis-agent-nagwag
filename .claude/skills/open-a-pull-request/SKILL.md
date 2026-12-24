@@ -32,6 +32,7 @@ the work means before it says how. Four stops come first.
 
 Before the body is sent, grep the tree for every name it puts in code marks: a class, file or test it names must
 exist.
+Before the first review, check that the write-up has [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s items 3 and 10.
 
 ## The title
 

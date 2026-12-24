@@ -21,7 +21,9 @@ A plant counts only when the run's output names the test that failed. A plant is
 word), never a split one. Plant and revert whole lines, change only marked lines, and search for the mark after each
 revert, before the next plant. A search misses a lost or unmarked line, so after the last revert read `git diff` of
 every file you planted in, and the whole `src/` diff once more. A file you touched only to plant in shows no line in `git status`.
-Plants that hit different rows may share a run. Name each plant's row before the run.
+Plants that hit different rows may share a run. Name each plant's row before the run. A new file shows nothing in
+`git diff`, so keep a copy of it before the first plant, and compare the source with its kept copy byte for byte after
+every round, not only at the end (a failed undo was caught that way in N7.7.2 step 2a).
 
 While another agent works in this checkout, plant only in a file your step owns, and say when the plants were in. A file
 planted in `src/` for one run, to see a check over the real `src/` go red, is deleted by its full path, with no `cd`
