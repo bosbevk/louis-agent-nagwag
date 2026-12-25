@@ -7,7 +7,7 @@ namespace Nagwag.Bench.Cli.Messages;
 
 /// <summary>
 /// What the program itself says to the person at the terminal: why it can't open a chat, which Eye the chat is with,
-/// and why something they typed didn't count.
+/// why something they typed didn't count, and that a photo doesn't show whether anybody is in it.
 /// </summary>
 public enum BenchUserText
 {
@@ -131,6 +131,9 @@ public enum BenchUserText
         """)]
     [Holes(typeof(PretendPartsUnreadHoles))]
     PretendPartsUnread,
+
+    [Description("Couldn't tell whether anybody is in this photo.")]
+    PeopleUnknown,
 
     [Description("""
         This program asks before every act, so there is no yes for the whole chat.

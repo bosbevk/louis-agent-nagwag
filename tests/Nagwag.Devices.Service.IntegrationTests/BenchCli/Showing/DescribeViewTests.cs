@@ -183,6 +183,42 @@ public class DescribeViewTests
     }
 
     /// <summary>
+    /// When the reader can't tell whether anybody is in the photo, the person at the terminal reads that from the
+    /// program itself, before the agent's first word about it. It comes for that reading alone, so a later question
+    /// about the photo, which has nothing read again, brings no second line. No model is sent the line.
+    /// </summary>
+    [Test]
+    public async Task AReaderThatCantTell_IsToldByTheProgram_BeforeTheAgentAnswers()
+    {
+        const string line = "Couldn't tell whether anybody is in this photo.";
+        const string answer = "There is a gate, at night.";
+        const string later = "The gate was closed.";
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel();
+        model.AddReply(ViewCall.Written());
+        model.AddWords(ScriptedBench.Unsure);
+        model.AddWords(answer);
+        model.AddWords(later);
+
+        var shown = await BenchChat.TypeAsync(model, SwitchOn(), photos, "what do you see?", "was the gate open?");
+
+        var (told, answered) = (FindIn(line), FindIn(answer));
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown.Split(line), Has.Length.EqualTo(2), "once, for the one reading");
+            Assert.That(answered, Is.GreaterThan(told), "the program's line stands above the answer");
+            Assert.That(FindIn(later), Is.GreaterThan(answered), "the later question was answered too");
+            Assert.That(photos.Viewer.Given, Has.Count.EqualTo(1), "with no new photo");
+            Assert.That(model.Requests.All.SelectMany(request => request.Parts.Values),
+                Has.None.Contains(line), "no model is sent it");
+        });
+        return;
+
+        int FindIn(string words) => shown.IndexOf(words, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The reader's request stands in the ledger beside the chat's own, as a tool's, with what it cost. A model with
     /// no price has an unknown cost, never none.
     /// </summary>

@@ -13,7 +13,10 @@ namespace Nagwag.Bench.Cli.Photos.Viewing;
 /// Adapter (Gang of Four): the tool in the watch pack knows only that there is a screen, so a web page can show the
 /// same photo by a screen of its own.
 /// </remarks>
-internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer) : IPhotoScreen
+/// <param name="photos">Where the photo is kept.</param>
+/// <param name="viewer">What opens it.</param>
+/// <param name="notes">Where the person reads a line beside the chat, asked each time there is one to write.</param>
+internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer, Func<TextWriter> notes) : IPhotoScreen
 {
     /// <inheritdoc />
     public string? WhyNot() => (viewer.CanOpen, photos.Fault) switch
@@ -27,6 +30,19 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer)
     /// <inheritdoc />
     public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken) =>
         Task.FromResult(Show(photo));
+
+    /// <inheritdoc />
+    public void ShowPeopleUnknown()
+    {
+        try
+        {
+            notes().WriteLine(MessageText.Format(BenchUserText.PeopleUnknown));
+        }
+        catch (Exception unwritten) when (unwritten is IOException or ObjectDisposedException)
+        {
+            // Nobody reads these notes any more. The AI still hears the same of the photo, so only this line is lost.
+        }
+    }
 
     /// <summary>Keeps the photo and opens it, and says what went wrong.</summary>
     private string? Show(EyePhoto photo)
