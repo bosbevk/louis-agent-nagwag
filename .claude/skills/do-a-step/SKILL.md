@@ -37,6 +37,8 @@ Capture this in the step's existing record without adding a reporting task.
 - **Everything that reads a name you change.** Search the whole repo for the old name, with Rider's `search_text`,
   before the change, and change every reader in the same step.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
+- **A new tool for an agent** also changes the first request's golden file, `BenchReadsTests`, `TypedCommandTests` and the
+  approval list (`AskBeforeActing`), so the same step changes all four.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
   When the step adds a value to an enum, search the tests and docs for "each way", "every" and counts beside it too,
@@ -86,6 +88,7 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    cases that must stay quiet pass on the red run, so the step names them. Keep the output. Read each red test's
    message: a failure the stub itself threw is no red, and neither is a stub in `src/` that doesn't compile. A new test
    that is green before the code, such as a cross-check, a contract or a pin, is proved by a mistake planted on purpose.
+   When the plan's first test is green from the start, plant what it guards against and show that failure as the red.
    Before you plant one, or write a test that waits, runs on its own thread, starts a real program or walls off a
    method, read [planted-mistakes.md](planted-mistakes.md).
    Words settled before the code go into the golden file by hand first. That is the red run, and no update variable is

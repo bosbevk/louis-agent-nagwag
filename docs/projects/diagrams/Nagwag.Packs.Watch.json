@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Packs.Watch at a glance",
-  "caption": "A library for the agent's own tools. It has one, which takes a photo and hands it to the person's screen. Behind it are one connection to the Eye, the read of its health and the taking of one photo. The bench's command line uses all of these. Beside them are the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't.",
+  "caption": "A library for the agent's own tools. It has two. One takes a photo and hands it to the person's screen, and the other has a model read that photo as well. Behind them are one connection to the Eye, the read of its health and the taking of one photo. The bench's command line uses all of these. Beside them are the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't.",
   "cards": {
     "rows": [
       {
@@ -11,7 +11,7 @@
             "icon": "box",
             "title": "Nagwag.Packs.Watch",
             "look": "highlight",
-            "text": "A library. The agent's own tools: today the photo tool, what it needs of the Eye, and the start of its voices."
+            "text": "A library. The agent's own tools: today two for a photo, what they need of the Eye, and the start of its voices."
           }
         ]
       },
@@ -130,6 +130,34 @@
             "icon": "info",
             "title": "PhotoFailure",
             "text": "Why there is no photo, as one of six codes."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "viewtools",
+            "icon": "browser",
+            "title": "ViewTools",
+            "text": "The tool, DescribeView. It shows a new photo and has a model read it. The AI hears only the words."
+          },
+          {
+            "id": "picturereader",
+            "icon": "search",
+            "title": "PictureReader",
+            "text": "Asks a model once what a picture shows. That model has no tools and gets our fixed words."
+          },
+          {
+            "id": "reading",
+            "icon": "file",
+            "title": "PictureReading",
+            "text": "The form it fills in: what is seen, what it can't tell, how many people, and writing meant for it."
+          },
+          {
+            "id": "readingfailure",
+            "icon": "info",
+            "title": "ReadingFailure",
+            "text": "Why a photo wasn't read, as one of six codes."
           }
         ]
       }

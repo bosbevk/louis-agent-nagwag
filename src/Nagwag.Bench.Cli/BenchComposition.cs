@@ -8,6 +8,7 @@ using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Identity;
@@ -77,12 +78,12 @@ public static class BenchComposition
         });
 
         // The framework's builder hands a pack no model, and its host does: the chat's own, with each request counted
-        // and priced as the chat's are. So the host is asked for that way here, and the one added last is the one used.
-        builder.Services.AddSingleton(services => AgentHost.Build(models =>
+        // and priced as the chat's are. So the framework's own host is taken out, and this one is put in its place.
+        builder.Services.Replace(ServiceDescriptor.Singleton(services => AgentHost.Build(models =>
         {
             counted = models.Instance;
             return services.GetRequiredService<AgentCatalog>();
-        }, services.GetRequiredService<HostServices>(), services.GetRequiredService<CoreSettings>()));
+        }, services.GetRequiredService<HostServices>(), services.GetRequiredService<CoreSettings>())));
     }
 
     /// <summary>Names the agent's parts on the framework's builder.</summary>

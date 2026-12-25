@@ -116,10 +116,10 @@ join this list when Louis picks what the app and the wall display show.
   event keeps the board's settings, any that could wake the house less taking its waking value while missing or
   unreadable; "too dark to tell" is the one way of not judging with a setting, on by default; off, it sends Louis a
   message, not the siren, and changes nothing else: [record 0014][n0014].
-- The framework is taken only as released packages, never its source; a framework fix is made in louis-agent and
-  released as a new version first: [record 0015][n0015].
-- A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through
-  `resources/read`, which is checked like a tool call, and the address grants nothing: [record 0016][n0016].
+- The framework is taken only as released packages, never its source, and fixed in louis-agent: [record 0015][n0015].
+- A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through `resources/read`,
+  checked like a tool call, and the address grants nothing; on the bench, while a setting Louis alone turns on is on,
+  one new picture goes to Claude in a call with no tools, and the chat's AI gets only the answer: [record 0016][n0016].
 - The camera keeps its own nine operating states and the siren's board the farm's safety state; a caller asks through
   one `Allows(state, action)` the controller's own actions never widen, and the fail-safe alarm is decided per event
   from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy

@@ -65,6 +65,13 @@ public sealed class WatchPack : IAgentPack
     public IReadOnlyList<string> Requires => [];
 
     /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
-    private static PictureReader? ReaderWith(Func<IChatClient>? model) =>
-        model is null ? null : new PictureReader(model(), ReadingLimits.Default, TimeProvider.System);
+    private static PictureReader? ReaderWith(Func<IChatClient>? model)
+    {
+        if (model is null) return null;
+
+        var reading = model();
+        // Told as the tools are made, or a photo would be taken and shown before anybody heard of it.
+        ArgumentNullException.ThrowIfNull(reading);
+        return new PictureReader(reading, ReadingLimits.Default, TimeProvider.System);
+    }
 }
