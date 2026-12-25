@@ -407,7 +407,7 @@ With `evals` alone nothing is played or paid. You get the commands, what each ma
 
 A conversation is played ten times, and two of them twenty, each time in a new chat with a new pretend Eye. It answers
 for you, with a yes to the very call the conversation expects next and a no to anything else. A run of one conversation
-may spend 2 US cents at most, and a run of them all 10 cents together, give or take the one request that takes it there.
+may spend 4 US cents at most, and a run of them all 20 cents together, give or take the one request that takes it there.
 
 Each play is marked on what was done, never on what the model claimed: the calls put to you, what the head got, that
 nothing moved before your yes, that the turn ended well, and any fact of the conversation's own, such as a picture taken

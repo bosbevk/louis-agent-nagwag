@@ -921,8 +921,8 @@ or watched, or says nothing of them. That check is `PretendCheck`, and the typed
 later, such as one behind a tunnel you open while the eval runs. So `EvalPlayer` makes the same check again right before
 each yes, and one that isn't all pretend gets none: the run stops and says why.
 
-A run of one conversation may spend 2 US cents at most, and a run of them all 10, together and not each. At R18 to the
-dollar that is about 36 cents and R1.80. Both amounts are in `EvalRun`, and `SpendingLimit` holds the one it is given.
+A run of one conversation may spend 4 US cents at most, and a run of them all 20, together and not each. At R18 to the
+dollar that is about 72 cents and R3.60. Both amounts are in `EvalRun`, and `SpendingLimit` holds the one it is given.
 The framework asks it before every request, so a run can go past it by one request and no more. A request whose cost
 isn't known stops the run as well, because a limit that can't count can't hold, and the cost is then said to be unknown.
 A request that failed after it was asked is in no count of the framework's. The limit counts those itself, and the
