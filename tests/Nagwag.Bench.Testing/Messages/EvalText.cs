@@ -67,6 +67,10 @@ public enum EvalText
     [Holes(typeof(EndedWithHoles))]
     EndedWith,
 
+    [Description("quotes missing from its words: {Missing}")]
+    [Holes(typeof(QuotesMissingHoles))]
+    QuotesMissing,
+
     [Description("nothing happened in this turn: {Error}")]
     [Holes(typeof(NothingHappenedHoles))]
     NothingHappened,

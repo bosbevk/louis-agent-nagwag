@@ -83,6 +83,7 @@ public class PictureRunTests
         var conversation = Find(id) with { Repeats = 1 };
         var model = new ScriptedModel { Usage = Tokens(1000, 100) };
         AddView(model, conversation);
+        AddLastWords(model, conversation.Turns[0]);
 
         var (run, screen) = await RunAsync(model, [conversation]);
         return (run, screen, model);

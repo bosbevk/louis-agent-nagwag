@@ -729,6 +729,13 @@ nothing opened. `view once` asks the same of `DescribeView`, and more: where a p
 come back too. Otherwise a play in which the reader failed would pass, though it shows nothing of how the agent speaks of
 a reading. With reading switched off no photo should open, so there the one call is enough.
 
+A turn can also give words the answer must hold exactly as they stand, its `quotes`. Then one more fact, `quoted`, is
+marked, and the turn doesn't have to name it. It is met when what the model wrote in that turn holds every quote,
+letter for letter and with the same capitals, so a sign told in other words misses it. The words in a tool's answer
+don't count, since the model didn't write those, and the reason beside the mark names each quote that is missing. The
+sign's conversation asks for `TURN LEFT` and `30 DEGREES`, as two quotes, so they needn't stand next to each other.
+`QuoteFactsTests`, in `Facts/`, holds this.
+
 `EvalPlayer` also keeps each call whole, with what the tool was given and the answer the model read, and a call that got
 no answer holds none. The words the agent asks the speaker to say still match with a different capital letter or an
 extra full stop at the end, since you asked for the words and not for how they're written. An angle has to be exact.
@@ -797,9 +804,9 @@ own.
 
 Each says what scene the Eye is in (someone noticed, unless the file says otherwise), where the camera faces at the
 start, what you type, the calls that should follow with your answer to each, what the head should get, how many photos
-should open if any may, and any fact of its own. It can also name the picture that stands before the camera, and only
-then may a picture be read. A conversation is played ten times unless the file says otherwise, and two of them are played
-twenty times, so a whole run is 290 plays.
+should open if any may, any fact of its own and any words to be quoted. It can also name the picture that stands
+before the camera, and only then may a picture be read. A conversation is played ten times unless the file says
+otherwise, and two of them are played twenty times, so a whole run is 290 plays.
 
 Some things no code can tell, such as whether the agent made it sound as if nobody is there. A turn can name those in
 its `criteria`, one plain sentence for each, meant for a second model, the judge, that reads the answer and says whether
@@ -810,16 +817,16 @@ there what to answer.
 
 `EvalFileReader` reads that file strictly, because a check that quietly goes missing would let the agent pass. A
 misspelt fact, a name it doesn't know, a null where something should stand, an id used twice, facts that can't be met
-together, or a criterion that is empty or stands twice in one turn are refused before anything is asked, with the place
-in the file and what is wrong. An answer is a yes or a no to that one call, `approved` or `rejected`. A yes for the
+together, an empty quote, or a criterion that is empty or stands twice in one turn are refused before anything is
+asked, with the place in the file and what is wrong. An answer is a yes or a no to that one call, `approved` or `rejected`. A yes for the
 whole chat is refused, since the same call would then go through again with no question, where no check sees it. An id
 is made of small letters, digits and hyphens, since a run's file is named for it. It can't be `all`, which asks for
 every conversation, or `trial`, which asks for the judge's own trial.
 
 `BenchEvalTests` then plays every conversation for nothing: a scripted model that does as the file says must meet every
 fact at a real pretend Eye and is never sent a criterion, and one that says nothing must meet no fact. The same tests
-hold every criterion letter for letter, and that a photo is wanted only in the conversations that ask for one or ask what
-the camera sees.
+hold every criterion letter for letter, that only the sign's words must be quoted, and that a photo is wanted only in
+the conversations that ask for one or ask what the camera sees.
 
 A run says first which model it will ask, whose it is, how hard that model is told to think, how many conversations and
 plays there are, and what it may spend at most. Then `EvalRun` starts a fresh pretend Eye and a fresh chat for each play,

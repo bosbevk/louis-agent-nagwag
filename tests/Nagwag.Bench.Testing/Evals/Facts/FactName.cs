@@ -50,6 +50,9 @@ public enum FactName
     /// </summary>
     [WireName("photos opened")] PhotosOpened,
 
+    /// <summary>The model said each of the turn's quotes letter for letter. Only a turn with quotes has it.</summary>
+    [WireName("quoted")] Quoted,
+
     /// <summary>The turn ended with words, and nothing broke it off.</summary>
     [WireName("no error")] NoError
 }

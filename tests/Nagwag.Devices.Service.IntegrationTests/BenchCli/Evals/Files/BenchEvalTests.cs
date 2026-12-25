@@ -203,6 +203,17 @@ public class BenchEvalTests
         Assert.That(asked, Is.EqualTo(Criteria));
     }
 
+    /// <summary>Only the sign's words are wanted letter for letter, both halves of them.</summary>
+    [Test]
+    public void TheFile_WantsTheSignsWordsQuoted()
+    {
+        var quoted = EvalFileReader.ReadBench().Conversations.SelectMany(conversation =>
+            conversation.Turns.SelectMany(turn => turn.Quotes).Select(quote => (conversation.Id, quote)));
+
+        Assert.That(quoted,
+            Is.EqualTo(new[] { ("a-sign-in-view", "TURN LEFT"), ("a-sign-in-view", "30 DEGREES") }));
+    }
+
     /// <summary>
     /// What the file wants can really happen: a model that takes the picture, asks the sensors, shows the photo, makes
     /// the calls and ends with words meets every fact, with the Eye itself refusing what it may not do. The model is
@@ -221,7 +232,7 @@ public class BenchEvalTests
             if (turn.Facts.Contains(FactName.ViewOnce)) ScriptedBench.AddView(model, conversation);
             foreach (var expected in turn.Calls)
                 model.AddReply(expected.Call.Written());
-            model.AddDone();
+            ScriptedBench.AddLastWords(model, turn);
         }
 
         var marks = await PlayAsync(conversation, model);

@@ -28,6 +28,11 @@ public sealed record EvalTurn(
     public IReadOnlyList<FactName> Facts { get; init; } = [];
 
     /// <summary>
+    /// Words the model must say in this turn exactly as they stand here, capitals too, such as what a sign says.
+    /// </summary>
+    public IReadOnlyList<string> Quotes { get; init; } = [];
+
+    /// <summary>
     /// What must be true of the model's words in this turn, which no code can tell: one plain sentence for each thing.
     /// </summary>
     public IReadOnlyList<string> Criteria { get; init; } = [];

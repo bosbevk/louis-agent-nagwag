@@ -88,6 +88,20 @@ internal static class ScriptedBench
     }
 
     /// <summary>
+    /// Has this model end a turn as the file wants: with the words the turn wants quoted, or else by saying it is done.
+    /// </summary>
+    public static void AddLastWords(ScriptedModel model, EvalTurn turn)
+    {
+        if (turn.Quotes.Count == 0)
+        {
+            model.AddDone();
+            return;
+        }
+
+        model.AddWords(string.Join(' ', turn.Quotes));
+    }
+
+    /// <summary>
     /// What a chat needs to play this conversation as a real run does: the waits it has there, and whether a picture
     /// may be read.
     /// </summary>
