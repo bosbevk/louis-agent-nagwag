@@ -291,8 +291,9 @@ marks them as somebody else's, and never the picture. The picture still opens on
 it isn't sent. The extra call costs money, and the ledger counts it beside the chat's own. A photo of your yard shows
 whoever stands in it, so think of that before you turn this on for a real Eye.
 
-You hear every detail the model could see: people, what they wear and do, vehicles with their number plates, and any
-writing word for word. The model can be wrong about what it sees, and the answer says so. It is told never to say who
+Ask what it sees, and you hear every detail the model could see: people, what they wear and do, vehicles with their
+number plates, and any writing word for word. Ask whether anything is interesting, and you hear only that, in a few
+sentences. About a photo just read, that takes no new one. The model can be wrong about what it sees, and the answer says so. It is told never to say who
 somebody is, and when it sees nobody, the answer adds that this doesn't prove nobody is there. When it is too dark to say, the answer should be
 that it can't tell, and not that it saw nobody. When the photo can't be read, the agent tells you why, such as a picture
 that is too large or a model that took too long.
