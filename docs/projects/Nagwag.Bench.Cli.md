@@ -158,7 +158,8 @@ When the other model can't tell whether anybody is in a photo, the tool's answer
 about that photo by telling you that, and to say no more about people than that. It also asks it to leave out any line
 of the other model's that says no people can be seen, and then to answer what you asked from what else was seen and what
 couldn't be told. The other model does write such a line at times. On the words before these, before the agent was asked
-to leave it out, 2 of 10 first answers about the dark photo also told you that no people were seen.
+to leave it out, 2 of 10 first answers about the dark photo also told you that no people were seen, or 3 of 10 by the
+stricter reading used on the later plays.
 
 On the words now, that happened in 1 of 20 plays. The first answer said it couldn't tell whether anybody was in the
 photo, and also that people "are not visible to it". The agent didn't always begin with "can't tell" either. It came
