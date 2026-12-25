@@ -5,8 +5,9 @@ using Nagwag.Packs.Watch.Messages.Reader.Holes;
 namespace Nagwag.Packs.Watch.Messages.Reader;
 
 /// <summary>
-/// All that a model is told when it reads pictures: how to read them, the number of each, and the question. None of it
-/// says why the pictures were taken, since that would lead the model to an answer.
+/// All that we tell a model when it reads pictures: how to read them, the number of each, and the question. None of it
+/// says why the pictures were taken, since that would lead the model to an answer. A program on the framework sends the
+/// framework's principles before it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum ReaderMessage

@@ -32,7 +32,7 @@ public sealed class ReadingTimeTests
 
         // Asserted first, since a read that isn't stopped would only be waited for.
         Assert.That((before, after), Is.EqualTo(((bool?)false, (bool?)true)));
-        Assert.That((await ReadingTry.OfAsync(reading)).Failure?.Why, Is.EqualTo(ReadingFailure.TimedOut));
+        Assert.That((await ReadingTry.CatchFailureAsync(reading)).Failure?.Why, Is.EqualTo(ReadingFailure.TimedOut));
     }
 
     /// <summary>A client that gives up by its own clock took too long as well.</summary>
@@ -41,7 +41,7 @@ public sealed class ReadingTimeTests
     {
         var model = PretendModel.Failing(new TaskCanceledException("the client's own time was up"));
 
-        Assert.That((await ReadingTry.WithAsync(model)).Failure?.Why, Is.EqualTo(ReadingFailure.TimedOut));
+        Assert.That((await ReadingTry.ReadPicturesAsync(model)).Failure?.Why, Is.EqualTo(ReadingFailure.TimedOut));
     }
 
     /// <summary>A caller who stops the read gets their own cancellation, at once, and never a failure.</summary>
@@ -84,7 +84,7 @@ public sealed class ReadingTimeTests
     {
         try
         {
-            await ReadingTry.OfAsync(read);
+            await ReadingTry.CatchFailureAsync(read);
             return null;
         }
         catch (OperationCanceledException stopped)

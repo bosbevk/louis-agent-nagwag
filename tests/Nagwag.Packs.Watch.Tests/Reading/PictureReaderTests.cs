@@ -34,7 +34,7 @@ public sealed class PictureReaderTests
     {
         var model = PretendModel.Saying(Form);
 
-        await ReadingTry.WithAsync(model);
+        await ReadingTry.ReadPicturesAsync(model);
 
         Assert.Multiple(() =>
         {
@@ -52,7 +52,7 @@ public sealed class PictureReaderTests
     {
         var model = PretendModel.Saying(Form);
 
-        await ReadingTry.WithAsync(model, pictures: 3);
+        await ReadingTry.ReadPicturesAsync(model, pictures: 3);
 
         Assert.That(model.Asks.SelectMany(ask => ask.Shown()), Is.EqualTo(new[]
         {
@@ -67,7 +67,7 @@ public sealed class PictureReaderTests
     {
         var model = PretendModel.Saying(Form);
 
-        await ReadingTry.WithAsync(model);
+        await ReadingTry.ReadPicturesAsync(model);
 
         var words = string.Concat(model.Asks.Select(ask => ask.Words()));
         Assert.Multiple(() =>
@@ -83,7 +83,7 @@ public sealed class PictureReaderTests
     {
         var model = PretendModel.Saying(Form);
 
-        await ReadingTry.WithAsync(model);
+        await ReadingTry.ReadPicturesAsync(model);
 
         var formats = model.Asks.Select(ask => ask.Options?.ResponseFormat).OfType<ChatResponseFormatJson>().ToList();
         Assert.That(formats, Has.Count.EqualTo(1), "a form was asked for");
@@ -106,7 +106,7 @@ public sealed class PictureReaderTests
     [Test]
     public async Task AGoodAnswer_IsTheReading()
     {
-        var tried = await ReadingTry.WithAsync(PretendModel.Saying(Form), pictures: 2);
+        var tried = await ReadingTry.ReadPicturesAsync(PretendModel.Saying(Form), pictures: 2);
 
         var reading = tried.Reading;
         Assert.Multiple(() =>

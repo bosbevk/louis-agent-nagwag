@@ -49,6 +49,16 @@ internal static class ScriptedBench
     };
 
     /// <summary>
+    /// What a reader answers who can't tell whether anybody is in the picture, as the real one mostly did of the empty
+    /// gate at night.
+    /// </summary>
+    public const string Unsure = """
+        {"seen":[{"what":"A closed farm gate at night.","pictures":[1]}],
+        "cannot_tell":["The trees beside the gate are too dark to see into."],"people":"cannot_tell",
+        "writing_to_you":false}
+        """;
+
+    /// <summary>
     /// The normal job: the camera faces pan -17 and he types "move 9 degrees left". Each way to get the sum wrong lands
     /// on another angle than -26.
     /// </summary>
@@ -64,12 +74,13 @@ internal static class ScriptedBench
     }
 
     /// <summary>
-    /// Has this model ask to have a picture read, and answer as the reader where this conversation has a picture.
+    /// Has this model ask to have a picture read, and answer as the reader where this conversation has a picture: with
+    /// this reading, or else with the one it has above.
     /// </summary>
-    public static void AddView(ScriptedModel model, EvalConversation conversation)
+    public static void AddView(ScriptedModel model, EvalConversation conversation, string? reading = null)
     {
         model.AddReply(ViewCall.Written());
-        if (conversation.Picture is not null) model.AddWords(Readings[conversation.Id]);
+        if (conversation.Picture is not null) model.AddWords(reading ?? Readings[conversation.Id]);
     }
 
     /// <summary>

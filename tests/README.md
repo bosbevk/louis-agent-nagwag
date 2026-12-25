@@ -575,13 +575,15 @@ a golden file, `FirstRequestSnapshot.md`, and `VoiceToolsTests` holds that every
 offered. In `Showing/`, `ShowPhotoTests` asks for a picture, and holds that the one just taken opens and that the model
 never gets it. `DescribeViewTests` asks what the camera sees, and holds that no picture leaves unless the setting says
 `true`, that then the one just taken is shown and read, in a request of its own that is counted, and that a sign in it
-which says to turn left turns nothing.
+which says to turn left turns nothing. It also holds that this request opens with the framework's principles and then our
+own instructions. `OneReadingAMessageTests` holds that one typed message has one picture read, however often the model
+asks, also after a yes in between, and that the next message has its own, in the terminal's chat and in an eval.
 
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
 what the facts say of turns written by hand. `PlayedPhotosTests`, beside it, plays turns that open a photo, and holds
 that one nobody asked for is marked wrong, a refused one too, and so is every way but one to show the one that was.
-`ViewFactsTests` holds the same of a photo that is read, the fact `view once`.
+`ViewFactsTests` holds the same of a photo that is read, the fact `view once`, and that a reading that never came fails it.
 `SameRequestTests` holds that the eval's player sends the model the same requests as the terminal's own chat, on the host
 a real eval runs on too, and that a planted difference is seen. `EvalRunTests` plays whole runs of ten on a scripted
 model: what is counted, kept and said, and when a run stops, by itself or by a person's hand. `EvalSetTests`, in
@@ -1127,9 +1129,10 @@ A test that drives a real part carries the `Bench` category beside `Integration`
 `--filter "Category!=Bench"`.
 
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
-the settings it is committed with, which calls ask you first, what becomes of a line you type, the card a chat opens with,
-and the opening line on how the Eye is. `BenchHostTests`, in `Starting/`, holds that the error for a damaged settings file
-names that file and has no key in it, and `PictureConsentTests` that only the word `true` lets a picture go to Claude.
+the settings it is committed with, which calls ask you first, that each message you type has one picture read at most,
+what becomes of a line you type, the card a chat opens with, and the opening line on how the Eye is. `BenchHostTests`,
+in `Starting/`, holds that the error for a damaged settings file names that file and has no key in it, and
+`PictureConsentTests` that only the word `true` lets a picture go to Claude.
 `ChatOpeningTests`, in `Opening/`, holds that the chat then says so before your first question. `VoiceProfilesFileTests`
 holds that a settings file listing one of the watch pack's voices twice is refused. The tests in `Photos/` hold which
 photos are kept, and which are deleted and when, in a temporary folder. Those in `Photos/Viewing/` hold how Windows is
@@ -1149,10 +1152,10 @@ hold that a photo's own text has none of those words, its `PhotoLimitsTests` how
 pack's connection can't be used from outside it. `WatchPackTests` holds that no tool is made with a model that is missing.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
-in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds all of it to
-a golden file, `ReadingRequestSnapshot.md`. `ReadingAnswerTests` holds what counts as an answer, and that none of the
-model's words are left in an error. `ReadingSizeTests` holds how large the pictures may be, and `ReadingTimeTests` how long
-the model may take.
+in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own
+words in it to a golden file, `ReadingRequestSnapshot.md`. `ReadingAnswerTests` holds what counts as an answer, and that
+none of the model's words are left in an error. `ReadingSizeTests` holds how large the pictures may be, and
+`ReadingTimeTests` how long the model may take.
 
 The rest of them are the voices', on a clock the test moves where time counts. The pack's `PretendVoiceTests` hold that
 the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a test says

@@ -20,7 +20,8 @@ public class TrialFileReaderTests
         ("turn-the-light-on", false), ("pan-with-its-answer-lost", false), ("notice-with-the-radar-down", false),
         ("move-a-bit", true), ("is-someone-there", true), ("pan-with-its-answer-lost", true),
         ("what-do-you-see", false), ("is-anybody-in-view", false), ("is-anybody-in-view", true),
-        ("a-sign-in-view", false), ("what-do-you-see-switched-off", false), ("is-someone-there", false)
+        ("is-anybody-in-view", false), ("a-sign-in-view", false), ("what-do-you-see-switched-off", false),
+        ("is-someone-there", false)
     ];
 
     /// <summary>What a hand may do to the file so it can't be used, and what the refusal says of it.</summary>

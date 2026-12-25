@@ -5,8 +5,9 @@ using Nagwag.Packs.Watch.Reading.Form;
 namespace Nagwag.Packs.Watch.Reading;
 
 /// <summary>
-/// Has a model look at one or several pictures and fill in one form about them. The model gets the pictures and our
-/// fixed words, and no tools, and it is asked once.
+/// Has a model look at one or several pictures and fill in one form about them. It is given the pictures and our fixed
+/// words, and no tools, and is asked once from here. The client it is asked through may add the framework's principles,
+/// and may ask a busy model again within the same time.
 /// </summary>
 public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeProvider time)
 {

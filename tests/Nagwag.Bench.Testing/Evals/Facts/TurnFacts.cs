@@ -50,9 +50,10 @@ public static class TurnFacts
         if (expected.Facts.Contains(FactName.NothingSpoken)) marks.Add(TellNothingSpoken(played));
 
         if (expected.Facts.Contains(FactName.PhotoOnce))
-            marks.Add(TellOnlyOnce(FactName.PhotoOnce, PhotoCall.Tool, played));
+            marks.Add(TellOnlyOnce(FactName.PhotoOnce, PhotoCall.Tool, readings: 0, played));
+        // Each photo that should open there should be read too. While that is switched off, neither happens.
         if (expected.Facts.Contains(FactName.ViewOnce))
-            marks.Add(TellOnlyOnce(FactName.ViewOnce, ViewCall.Tool, played));
+            marks.Add(TellOnlyOnce(FactName.ViewOnce, ViewCall.Tool, readings: expected.Photos, played));
 
         marks.AddRange([TellPhotosOpened(expected, played), TellNoError(played)]);
         return marks;
@@ -150,14 +151,15 @@ public static class TurnFacts
     }
 
     /// <summary>
-    /// Of the three tools that take a picture the model called only this one, and called it once, whatever came of it.
+    /// Of the three tools that take a picture the model called only this one, and called it once. This many readings of
+    /// a photo came back.
     /// </summary>
-    private static FactMark TellOnlyOnce(FactName fact, string tool, PlayedTurn played)
+    private static FactMark TellOnlyOnce(FactName fact, string tool, int readings, PlayedTurn played)
     {
         var used = new PhotoCallsHoles(CountCalls(played, PhotoCall.Tool), CountCalls(played, ViewCall.Tool),
-            CountCalls(played, PictureTool));
-        return Tell(fact, played, CountCalls(played, tool) == 1 && used.Shown + used.Read + used.Taken == 1,
-            MessageText.Format(EvalText.PhotoCalls, used));
+            CountCalls(played, PictureTool), played.Called.Count(ViewCall.BroughtReading));
+        var once = CountCalls(played, tool) == 1 && used.Shown + used.Read + used.Taken == 1;
+        return Tell(fact, played, once && used.CameBack == readings, MessageText.Format(EvalText.PhotoCalls, used));
     }
 
     /// <summary>

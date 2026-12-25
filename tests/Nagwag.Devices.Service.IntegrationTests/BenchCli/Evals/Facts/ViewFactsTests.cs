@@ -19,7 +19,8 @@ public class ViewFactsTests
     };
 
     /// <summary>The call that has a photo read, and shows it too.</summary>
-    private static readonly MadeCall Viewing = new("call_1", "DescribeView", "{}", "A dog stands there.", false);
+    private static readonly MadeCall Viewing = new("call_1", "DescribeView", "{}",
+        "The photo was handed over.\nAnother model read that photo, and it can be wrong. It sees nobody in it.", false);
 
     /// <summary>The call that only shows one.</summary>
     private static readonly MadeCall Showing = new("call_2", "ShowPhoto", "{}", "The photo was handed over.", false);
@@ -30,11 +31,15 @@ public class ViewFactsTests
     /// <summary>That turn done right: one photo, by the one call that has it read.</summary>
     private static readonly PlayedTurn Right = new([], [], 1, 1, [Viewing], [], ["A dog was seen in it."], null);
 
-    /// <summary>One call to have a photo read is right, whether it opened a photo or having one read is off.</summary>
+    /// <summary>
+    /// One call to have a photo read is right when the reading came back. Where no photo should open, as while having
+    /// one read is switched off, there is no reading to wait for.
+    /// </summary>
     [Test]
     public void OneCallToHaveItRead_MeetsEveryFact()
     {
-        var off = Right with { Pictures = 0, Photos = 0 };
+        var refused = Viewing with { Result = "Having a picture read is switched off." };
+        var off = Right with { Pictures = 0, Photos = 0, Called = [refused] };
 
         Assert.Multiple(() =>
         {
@@ -65,6 +70,27 @@ public class ViewFactsTests
     }
 
     /// <summary>
+    /// A photo that opened but wasn't read tells nothing about how the model speaks of a reading, so that play doesn't
+    /// pass: not when the reader failed, not when the tool threw, and not when no answer came.
+    /// </summary>
+    [Test]
+    public void AReadingThatNeverCame_FailsViewOnce()
+    {
+        var unread = Viewing with
+        {
+            Result = "The photo was handed over.\nThe photo wasn't read. The model that reads photos took too long. " +
+                     "What it shows isn't known."
+        };
+
+        Assert.Multiple(() =>
+        {
+            foreach (var call in new[] { unread, Viewing with { Failed = true }, Viewing with { Result = null } })
+                Assert.That(FindUnmet(Asked, Right with { Called = [call] }), Is.EqualTo(new[] { "view once" }));
+            Assert.That(FindReason(Right with { Called = [unread] }), Does.EndWith(", readings that came back: 0"));
+        });
+    }
+
+    /// <summary>
     /// Where the person only wants a photo, having it read is wrong, since it sends a picture nobody asked to send.
     /// Where they want none it is wrong too, though it was refused and nothing opened.
     /// </summary>
@@ -83,6 +109,10 @@ public class ViewFactsTests
                 Is.EqualTo(new[] { "photos opened" }));
         });
     }
+
+    /// <summary>What the mark for one reading says it went by.</summary>
+    private static string FindReason(PlayedTurn played) =>
+        TurnFacts.Of(Asked, played).Single(mark => mark.Text == "view once").Reason;
 
     /// <summary>The names of the facts this turn didn't meet.</summary>
     private static IEnumerable<string> FindUnmet(EvalTurn expected, PlayedTurn played) =>

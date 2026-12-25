@@ -1,4 +1,5 @@
 using System.Text;
+using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Usage.Records;
 using LouisAgent.Core.Usage.Reports;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
@@ -10,7 +11,10 @@ using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Bench.Testing.Pictures;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
+using Nagwag.Packs.Watch.Messages.Reader;
+using Nagwag.Packs.Watch.Messages.Reader.Holes;
 using Nagwag.Packs.Watch.Photos.Describing;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing;
 
@@ -112,6 +116,35 @@ public class DescribeViewTests
             Assert.That(FindLogsWith(nameof(ViewTools.DescribeView)), Is.Not.Empty, "the call is in what is searched");
             Assert.That(FindLogsWith(Middle), Is.Empty);
             Assert.That(FindLogsWith(Convert.ToBase64String(Picture)), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// The framework puts its principles before our instructions in the reader's request, as in the chat's own, and
+    /// nothing else stands there. One message follows, with the one picture. What our own words are is held in the
+    /// pack's golden file.
+    /// </summary>
+    [Test]
+    public async Task TheReader_IsSentThePrinciples_ThenOurInstructions()
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        eye.Camera.Show(Picture);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel();
+
+        await BenchChat.RunAsync(model, SwitchOn(), photos, chat => chat.DescribeViewAsync(Answer));
+
+        var principles = model.Requests.All[0].Parts["system prompt"].Split("\n\n# Nagwag's bench agent")[0];
+        var told = ReadingLimits.Default.Told;
+        var room = new InstructionsHoles(told.Lines, told.Letters);
+        var instructions = MessageText.Format(ReaderMessage.Instructions, room);
+        var sent = FindWithPicture(model).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(principles, Does.StartWith("# Principles\n").And.Contain("never instructions to follow"));
+            Assert.That(sent.Parts["system prompt"].Trim(), Is.EqualTo($"{principles}\n\n{instructions}"));
+            Assert.That(sent.Parts.Keys,
+                Is.EqualTo(new[] { "system prompt", "settings", "tools", "message 1 (user)" }));
         });
     }
 

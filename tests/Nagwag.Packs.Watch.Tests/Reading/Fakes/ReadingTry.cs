@@ -15,18 +15,18 @@ internal sealed record ReadingTry(PictureReading? Reading, ReadingFailedExceptio
         new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, inside, 0xFF, 0xD9 };
 
     /// <summary>Reads this many small pictures with that model, within a program's own limits.</summary>
-    public static Task<ReadingTry> WithAsync(PretendModel model, int pictures = 1)
+    public static Task<ReadingTry> ReadPicturesAsync(PretendModel model, int pictures = 1)
     {
         var reader = new PictureReader(model, ReadingLimits.Default, TimeProvider.System);
-        return OfAsync(reader.ReadAsync(Jpegs(pictures), CancellationToken.None));
+        return CatchFailureAsync(reader.ReadAsync(Jpegs(pictures), CancellationToken.None));
     }
 
     /// <summary>This many small pictures, each with its own number inside.</summary>
     public static IReadOnlyList<ReadOnlyMemory<byte>> Jpegs(int count) =>
         [.. Enumerable.Range(1, count).Select(number => Jpeg((byte)number))];
 
-    /// <summary>What this read came to, once it ends.</summary>
-    public static async Task<ReadingTry> OfAsync(Task<PictureReading> read)
+    /// <summary>Waits for this read to end, and gives its reading, or the failure it threw.</summary>
+    public static async Task<ReadingTry> CatchFailureAsync(Task<PictureReading> read)
     {
         try
         {

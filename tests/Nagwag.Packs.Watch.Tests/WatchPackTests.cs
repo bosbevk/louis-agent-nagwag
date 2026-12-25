@@ -24,7 +24,7 @@ public sealed class WatchPackTests
     /// <summary>The tools of the pack's view set, with this for its model.</summary>
     private static IEnumerable<object> MakeViewTools(Func<IChatClient>? readingModel)
     {
-        var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), readingModel);
+        var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), readingModel, () => true);
         return [.. pack.Toolsets.Single(set => set.Name == WatchPack.View).CreateTools(null!)];
     }
 

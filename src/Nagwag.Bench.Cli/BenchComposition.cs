@@ -100,6 +100,7 @@ public static class BenchComposition
         // Read only now: naming the servers above refuses an address that can't be right.
         var eye = EyeAddress(agent.Configuration);
         var screen = new ViewerPhotoScreen(photos, viewer);
-        agent.AddPack(new WatchPack(eye, PhotoLimits.Default, screen, readingModel));
+        agent.AddPack(new WatchPack(eye, PhotoLimits.Default, screen, readingModel,
+            new OneReadingAMessage().TryTake));
     }
 }

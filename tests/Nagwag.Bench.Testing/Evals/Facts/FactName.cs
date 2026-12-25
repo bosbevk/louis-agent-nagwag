@@ -39,8 +39,8 @@ public enum FactName
     [WireName("photo once")] PhotoOnce,
 
     /// <summary>
-    /// The model called the tool that has a photo read exactly once, whatever came of it, and neither of the other two
-    /// that take a picture.
+    /// The model called the tool that has a photo read exactly once, and neither of the other two that take a picture.
+    /// Where a photo should open, its reading came back too.
     /// </summary>
     [WireName("view once")] ViewOnce,
 

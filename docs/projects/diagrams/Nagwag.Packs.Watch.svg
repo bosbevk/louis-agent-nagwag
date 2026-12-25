@@ -468,10 +468,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M21 21l-6 -6" />
       </g>
       <text class="crd-name quiet" x="279.5" y="964" text-anchor="start">PictureReader</text>
-      <text class="pic-text" x="249.5" y="990" text-anchor="start">Asks a model once what a</text>
-      <text class="pic-text" x="249.5" y="1007" text-anchor="start">picture shows. That model</text>
-      <text class="pic-text" x="249.5" y="1024" text-anchor="start">has no tools and gets our</text>
-      <text class="pic-text" x="249.5" y="1041" text-anchor="start">fixed words.</text>
+      <text class="pic-text" x="249.5" y="990" text-anchor="start">Has a model say what a</text>
+      <text class="pic-text" x="249.5" y="1007" text-anchor="start">picture shows, in a request</text>
+      <text class="pic-text" x="249.5" y="1024" text-anchor="start">with no tools. Our words in</text>
+      <text class="pic-text" x="249.5" y="1041" text-anchor="start">it are fixed.</text>
       <rect class="crd-quiet" x="459" y="930" width="207.5" height="125" rx="14" />
       <g class="crd-icon quiet" transform="translate(479 950) scale(0.75)">
         <path d="M14 3v4a1 1 0 0 0 1 1h4" />

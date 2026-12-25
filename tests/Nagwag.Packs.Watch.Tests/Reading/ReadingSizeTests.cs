@@ -36,7 +36,7 @@ public sealed class ReadingSizeTests
         var model = PretendModel.Saying(Form);
         var pictures = sizes.Select(size => new ReadOnlyMemory<byte>(new byte[size])).ToList();
 
-        var tried = await ReadingTry.OfAsync(
+        var tried = await ReadingTry.CatchFailureAsync(
             new PictureReader(model, Small, TimeProvider.System).ReadAsync(pictures, CancellationToken.None));
 
         ReadingFailure? expected = sent ? null : ReadingFailure.TooBig;

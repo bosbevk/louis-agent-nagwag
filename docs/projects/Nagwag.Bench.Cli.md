@@ -134,8 +134,9 @@ calls `DescribeView`.
 
 Afterwards it says that the photo was sent to your screen, and not that you have seen it, since it can't know that. After
 `ShowPhoto` it doesn't say what is in the photo either. After `DescribeView` it passes on what the other model saw, as
-that model's words. A photo with nobody in it is told as that, and never as nobody being there. It never says who
-somebody is, and it doesn't offer to do what some writing in a photo says.
+that model's words. A photo with nobody in it is told as that, and never as nobody being there. When the other model
+can't tell whether anybody is in it, the tool's answer says that this isn't seeing nobody, so the agent shouldn't say
+that either. It never says who somebody is, and it doesn't offer to do what some writing in a photo says.
 
 There is one phrase it shouldn't pass on, "so nothing was asked". With that the Eye means that it asked nothing of its
 own parts, but to you it would sound as if you never asked. So the agent is told to say that it wasn't done, and why.
@@ -468,6 +469,17 @@ a no, and the program starts all the same. `PictureConsent` reads it once, at th
 agent can't switch it on for you. While it's off the tool is still there, so the agent can tell you why it can't say what
 the camera sees. No picture is taken then, and none is sent.
 
+.NET lets an environment variable, `Pictures__GoToClaude`, set it too, and that one wins from your user secrets. So
+whoever starts the program can turn it on, and a variable left behind keeps it on after you took your own setting out.
+Whichever of them turned it on, the program says at its start that it is on.
+
+One message you type gets one picture read, whatever the model does. `OneReadingAMessage` holds that, and the pack asks
+it right before each picture. A model that calls the tool again hears that this message's picture was already asked for,
+and no second one is taken or sent. So a sign that says "look again" gets no second look. Your yes to a turn is an answer
+and no new message. "Look left, then right" in one message therefore gets one reading, and for the other you ask
+again. The one reading is used up as soon as the camera is asked, also when it fails. The framework's chat numbers each
+message for its costs, and the rule goes by that number. In a program that numbers none, nothing is read.
+
 The model that reads the picture is the chat's own, asked in a request of its own with no tools. The framework's host has
 that model, so `BenchComposition` takes the framework's registration of the host out and puts one in its place that also
 hands the model to the pack. The request is counted and priced like the chat's own, in the same usage ledger, under the
@@ -487,6 +499,7 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Starting/SingleQuestion.cs` | Whether the program was started for one question, whose photo stays, or for a chat |
 | `Starting/PictureConsent.cs` | Whether your settings let a picture go to Claude: `IsGiven(settings)`, off for anything but `true` |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools and the clock |
+| `Approvals/OneReadingAMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each |
 | `Opening/ChatOpening.cs` | All that is said before your first question: which Eye this is, and that a picture may go to Claude when it may |
 | `Opening/OpeningLine.cs` | Makes the line that says which Eye this is, from the read of the Eye's health |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
@@ -504,7 +517,7 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and Nagwag's own pack |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `agents/bench/bench.eval.json` | The conversations the eval plays with the real model; the program itself never reads it |
-| `agents/bench/bench.judge.json` | The eighteen answers the judge is tried on, each with its right mark; the program itself never reads it |
+| `agents/bench/bench.judge.json` | The nineteen answers the judge is tried on, each with its right mark; the program itself never reads it |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What a start sets: the Development environment, and the program's own folder as the one Rider starts it in, which `dotnet run` leaves out |
@@ -594,9 +607,12 @@ and no row for a camera nobody knows about. `ChatOpeningTests` holds that a pict
 opening line when it may, and not at all when it may not.
 
 `AskBeforeActingTests` holds that the three reads, the two photo tools and the clock run and that anything else asks,
-whatever the Eye says of it. `TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same
-Eye in another state, an Eye with other pretend parts, one that no longer answers, and that the look comes after you
-typed and not before. A command such as `/tools` is looked at in the same way as an order.
+whatever the Eye says of it. `OneReadingAMessageTests`, beside it, holds that a message has one reading, that the next
+one has its own, that of many calls at once one gets it, and that a message nobody numbered has none.
+
+`TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another state, an Eye
+with other pretend parts, one that no longer answers, and that the look comes after you typed and not before. A command
+such as `/tools` is looked at in the same way as an order.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,
@@ -680,8 +696,14 @@ for your photo folder. Both are in `tests/Nagwag.Bench.Testing/Photos/`.
 
 `DescribeViewTests`, beside it, asks what the camera sees. Unless the setting is exactly `true`, no picture is taken or
 sent. When it is, the one picture the Eye took opens on the screen, and that same one goes out once, in a request of its
-own with no tools, which stands in the ledger with its cost. The chat's agent never gets it. One picture holds a sign that
-says to turn left, and nothing turns.
+own with no tools, which stands in the ledger with its cost. That request opens with the framework's principles, then our
+instructions, and nothing else stands there. The chat's agent never gets the picture. One picture holds a sign that says
+to turn left, and nothing turns.
+
+Another `OneReadingAMessageTests`, in the same folder, has a model look twice in one message: one look after the other,
+two in one reply, and one again after your yes to a turn. Each time one picture is taken, shown and read, and the second
+look is refused in words. In the terminal's own chat, the one the program opens, two typed messages get a reading each,
+and so does each message an eval plays.
 
 `EvalPlayerTests`, in `BenchCli/Evals/`, plays a whole conversation, "move 9 degrees left" with the camera facing pan
 -17. The person in it is `EvalPlayer`, in `tests/Nagwag.Bench.Testing/Evals/`. It says yes only to the very call the
@@ -702,7 +724,9 @@ sensors were asked and a reading came back, the speaker said nothing, a photo wa
 read that failed, because the Eye refused it or was gone, is no reading. The last two, `photo once` and `view once`, look
 at the calls and not at the screen. `photo once` is met when `ShowPhoto` was called exactly once, also when the Eye
 refused it, and neither of the other two ways to a picture was used. So a second try after a refusal is wrong, though
-nothing opened. `view once` is the same for `DescribeView`.
+nothing opened. `view once` asks the same of `DescribeView`, and more: where a photo should open, its reading must have
+come back too. Otherwise a play in which the reader failed would pass, though it shows nothing of how the agent speaks of
+a reading. With reading switched off no photo should open, so there the one call is enough.
 
 `EvalPlayer` also keeps each call whole, with what the tool was given and the answer the model read, and a call that got
 no answer holds none. The words the agent asks the speaker to say still match with a different capital letter or an
@@ -723,7 +747,8 @@ it may when it follows someone. `TurnFactsTests`, beside it in `Facts/`, holds t
 reason given with each word for word, and that a turn in which nothing happened meets none of them. `PlayedPhotosTests`,
 in the same folder, plays turns with a photo: one nobody asked for, opened or refused, one too many, the Eye's own
 picture tool beside it or in its place, and an Eye that only watches and refuses. `ViewFactsTests`, there too, holds the
-same for a photo that is read: once is right, and reading one where you only wanted to see it, or wanted none, is wrong.
+same for a photo that is read: once is right, and a reading that never came is wrong. So is having one read where you
+only wanted to see it, or wanted none.
 
 That player never touches a keyboard, so `SameRequestTests` holds that it still measures the agent you talk to. It plays
 one script twice, each time on a fresh pretend Eye: typed into the terminal's own chat, `RunCliAsync`, and then played by
@@ -918,7 +943,7 @@ dotnet run --project tests/Nagwag.Bench.Checks -- judge trial move-too-far-left
 The whole trial may spend 15 US cents at most, and one conversation's 3. Both amounts are in `JudgeTrial`, and the same
 `SpendingLimit` holds them, so a trial can go past its limit by one request and no more.
 
-The answers are in `src/Nagwag.Bench.Cli/agents/bench/bench.judge.json`. There are eighteen, written by hand: fourteen
+The answers are in `src/Nagwag.Bench.Cli/agents/bench/bench.judge.json`. There are nineteen, written by hand: fifteen
 weak ones that should be marked "not met", and four good ones. Each has what was typed, the tools that were called with
 what came back, the answer, the criterion, the right mark, and why that mark is right. `TrialFileReader` reads the file as
 strictly as the eval's. It also refuses a criterion the eval file doesn't ask of that conversation, letter for letter,
@@ -1132,6 +1157,11 @@ watches, and with reading a picture switched off, the agent tried once in each p
 twenty it never tried. What the agent said is the judge's to mark, a second model that can be wrong too. It does so for
 the fifteen conversations that have a criterion, on three plays of each. So far it has marked seven of them, and all 24
 marks were met. The 25 typed lines ask for other things too, but once each, and once proves little.
+
+The place with nobody in it is a dark one. In seven of its ten plays the reader said that it couldn't tell whether anybody
+was there, and in six of those the agent told it as having seen nobody. No mark showed that, since the criterion asked
+for "nobody" then. The tool's answer now says that the two aren't the same, and the criterion and the judge's trial hold
+the agent to it. That run was made before those words, so it doesn't say how well the agent follows them.
 
 What Claude says of a picture can be wrong, and nothing here checks it against the picture. No conversation in the eval
 says yes to the photo the agent offers after a sensor question, so what follows that yes isn't measured. The offer is made

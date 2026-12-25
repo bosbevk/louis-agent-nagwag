@@ -16,8 +16,12 @@ namespace Nagwag.Packs.Watch.Photos.Describing;
 /// <param name="photographer">What takes the picture.</param>
 /// <param name="screen">Where the person sees it.</param>
 /// <param name="reader">What reads it, or none while no picture may go to a model.</param>
+/// <param name="tryTakeReading">
+/// Asked right before each picture whether one may be read now, which uses up what it allows; the program's own rule.
+/// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
-public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen, PictureReader? reader)
+public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen, PictureReader? reader,
+    Func<bool> tryTakeReading)
 {
     /// <summary>How the AI is told of a photo of this tool's.</summary>
     private static readonly PhotoWords Words = new(nameof(DescribeView));
@@ -37,6 +41,8 @@ public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen,
         // Both are asked first, so the camera takes no picture that may not leave, or that nobody could see.
         if (reader is null) return MessageText.Format(ViewToolMessage.SwitchedOff);
         if (screen.WhyNot() is { } whyNot) return whyNot;
+        // From here on it counts, however it ends, or a picture that fails could be tried again and again.
+        if (!tryTakeReading()) return MessageText.Format(ViewToolMessage.AlreadyAsked);
 
         try
         {

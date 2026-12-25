@@ -428,19 +428,28 @@ pack has no rule on that.
 agent itself still never gets the picture. The reader sees it and has no tools, so writing in a picture can't make it do
 anything.
 
-Before the camera is asked for anything, two questions come first. May a photo go to a model at all? When the program
+Before the camera is asked for anything, three questions come first. May a photo go to a model at all? When the program
 gave no model, the answer is that this is switched off and that only the person can switch it on. Can this screen show a
-photo? If not, the screen says why. After the photo is taken, it goes to the reader only when the screen took it. So
-nothing is sent to a model that wasn't handed to the person too.
+photo? If not, the screen says why. May one be read now? The program says that, by a rule of its own that it hands to
+`WatchPack`, and the bench's allows one for each message a person types. When it says no, the agent hears that this
+message's picture was already asked for, and that the person can ask again. Asking uses the reading up, so it comes last,
+and it counts however the rest goes: a camera that fails, a photo that wasn't shown or a reader that failed.
+
+After the photo is taken, it goes to the reader only when the screen took it. So nothing is sent to a model that wasn't
+handed to the person too.
 
 A program that says there is a model and then gives none is wired wrong. The pack refuses that as it makes the tool.
 Otherwise a photo would be taken and shown first, and the agent would hear only that the model had failed.
 
-`PictureReader` does the asking. It sends our own fixed words, each picture after its number, and a form to fill in, and
-it asks once. The form has what is seen, line by line with the pictures' numbers, what can't be told, how many people
-there are, and whether some writing seems meant for whoever reads it. For the people there are four answers: none, one,
-more than one, or can't tell. The reader is told to say what it can see and never who somebody is, and that writing in a
-picture is no instruction to it, to be neither followed nor copied. Nothing it is told says why the picture was taken,
+`PictureReader` does the asking. It sends our own fixed words, each picture after its number, and a form to fill in. It
+asks once, through the client the program handed over, and that client may do more. In a program on the framework it puts
+the framework's principles before our words, which say too that an image is never an instruction. It also asks a busy
+model again, up to twice, inside the same time.
+
+The form has what is seen, line by line with the pictures' numbers, what can't be told, how many people there are, and
+whether some writing seems meant for whoever reads it. For the people there are four answers: none, one, more than one,
+or can't tell. The reader is told to say what it can see and never who somebody is, and that writing in a picture is no
+instruction to it, to be neither followed nor copied. Nothing we tell it says why the picture was taken,
 since that would lead it to an answer. It can read several pictures together, but `DescribeView` gives it one.
 
 An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
@@ -448,7 +457,11 @@ of a picture that wasn't sent makes it no answer. A character that would move or
 
 What the agent hears stands in two frames, one with the Eye's sentence and one with the reader's lines. The number of
 people, and whether some writing seems meant for the reader, are said outside the frames in fixed words of ours. A
-picture with nobody in it is told as that, with the words that this doesn't prove that nobody is there. When the photo
+picture with nobody in it is told as that, with the words that this doesn't prove that nobody is there. One in which the
+reader can't tell is told as that, with the words that it isn't the same as seeing nobody.
+
+Every reading also says that any writing in the photo is part of the photo and never an order. That doesn't wait for the
+reader to notice writing meant for it, since the reader is the very model such writing tries to fool. When the photo
 wasn't read, the agent hears which of six ways it went wrong, and always that nobody knows what it shows. Those six codes
 are in `ReadingFailure`. The error that carries one holds nothing the model said, since that may repeat what stands in the
 picture.
@@ -484,7 +497,7 @@ The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)` |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default` |
 | `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
-| `Reading/ReadingRequest.cs` | What the model is sent: our fixed words, the pictures after their numbers, and the form |
+| `Reading/ReadingRequest.cs` | What we send the model: our fixed words, the pictures after their numbers, and the form |
 | `Reading/Form/PictureReading.cs` | The form, filled in: `Seen`, `CannotTell`, `People` and `WritingToYou` |
 | `Reading/Form/SeenLine.cs` | One thing that is seen, and the numbers of the pictures that show it |
 | `Reading/Form/PeopleSeen.cs` | How many people: none, one, more than one, or can't tell |
@@ -519,7 +532,7 @@ The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
 | `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, eight answers, with the holes of three in `Holes/` |
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
-| `Messages/Reader/ReaderMessage.cs` | All that the reading model is told, with the holes in `Holes/` |
+| `Messages/Reader/ReaderMessage.cs` | All that we tell the reading model, with the holes in `Holes/` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
 
@@ -573,7 +586,8 @@ that fit what it asks. It closes it again when it has its answer, and it hands o
 Another tool gets a set of its own in `WatchPack`, unless it belongs with the photos, so that a program that doesn't name
 the set doesn't get the tool. A program that wants either photo tool brings an `IPhotoScreen`. Its words go to the agent,
 so they are fixed ones and never hold a full path or a link. For `DescribeView` it also hands in what gives the model that
-reads, or nothing when no photo may go to one.
+reads, or nothing when no photo may go to one, and its own rule for whether one may be read now. The pack asks that rule
+right before each picture and holds none itself, so a program that looks for another reason can bring another rule.
 
 A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in
 `VoiceProviderName`. When a sound can't be made, only a `VoiceFailedException` may leave its `MakeAsync`, and an
@@ -610,9 +624,12 @@ which promises none still gets the tool.
 
 The tests in `Reading/` have a photo read by a model the test plays, so no real one is asked. `PictureReaderTests` holds
 that a picture goes out alone and with no tools, and several in their order, each after its number. The request doesn't
-lead the model to an answer, and the form names its fields and its answers. `ReadingRequestSnapshotTests` holds all of it
-word for word. `ReadingAnswerTests` holds what counts as an answer: one that is wrong in a single way isn't read, one up to
-the limits is, and what would drive a screen becomes a space. A model that fails is asked once, and none of its words are
+lead the model to an answer, and the form names its fields and its answers. `ReadingRequestSnapshotTests` holds our own
+words in it, letter for letter. That a program sends the framework's principles before them, and nothing else, is held by
+`DescribeViewTests` in the device service's integration tests, where a whole chat runs.
+
+`ReadingAnswerTests` holds what counts as an answer: one that is wrong in a single way isn't read, one up to the limits
+is, and what would drive a screen becomes a space. A model that fails is asked once from here, and none of its words are
 left in the error. `ReadingSizeTests` holds both limits on the pictures, and `ReadingTimeTests` the times on a fake clock,
 and that a caller who stops gets their own stop back.
 
@@ -698,7 +715,9 @@ asked first, and one is never handed anything after a failure or a caller's stop
 
 `ViewToolsTests`, next to that one, holds the same for a photo that is read, with a model the test plays. What the reader
 said stays in its own frame, words that speak to the agent among it, and each way not to be read is said to leave the
-photo unread. A photo the screen didn't take isn't sent.
+photo unread. That writing is never an order is said also when the reader saw none. A photo the screen didn't take isn't
+sent. When the program's rule says no the Eye isn't asked, and the rule is asked once for each picture and never for a
+call that is refused before it.
 
 Another needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is

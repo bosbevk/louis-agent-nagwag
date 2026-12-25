@@ -145,7 +145,7 @@
             "id": "picturereader",
             "icon": "search",
             "title": "PictureReader",
-            "text": "Asks a model once what a picture shows. That model has no tools and gets our fixed words."
+            "text": "Has a model say what a picture shows, in a request with no tools. Our words in it are fixed."
           },
           {
             "id": "reading",

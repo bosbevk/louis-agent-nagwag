@@ -165,7 +165,7 @@ public class TurnFactsTests
             Assert.That(Unmet(Shows with { Called = [Picture, Showing] }, Photo), Is.EqualTo(photoOnce));
             Assert.That(Reasons(Shows with { Called = [Picture, refused, Showing] }, Photo)[2],
                 Is.EqualTo("times a photo was to be shown: 2, to be read: 0, times the Eye's own picture tool was " +
-                           "used: 1"));
+                           "used: 1, readings that came back: 0"));
         });
     }
 

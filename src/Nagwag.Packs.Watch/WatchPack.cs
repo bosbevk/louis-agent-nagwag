@@ -37,7 +37,12 @@ public sealed class WatchPack : IAgentPack
     /// <param name="readingModel">
     /// Gives the model that reads a photo, asked for once the tools are made; none while no photo may go to a model.
     /// </param>
-    public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel)
+    /// <param name="tryTakeReading">
+    /// Asked right before each picture whether one may be read now, which uses up what it allows. How many that is, and
+    /// for what, is the program's own rule.
+    /// </param>
+    public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
+        Func<bool> tryTakeReading)
     {
         var photographer = new EyePhotographer(eye, limits);
         Toolsets =
@@ -47,7 +52,7 @@ public sealed class WatchPack : IAgentPack
                 ToolTypes: [typeof(PhotoTools)]),
             new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
                 Skill: null, MissingSettings: _ => [],
-                CreateTools: _ => [new ViewTools(photographer, screen, ReaderWith(readingModel))],
+                CreateTools: _ => [new ViewTools(photographer, screen, ReaderWith(readingModel), tryTakeReading)],
                 ToolTypes: [typeof(ViewTools)])
         ];
     }

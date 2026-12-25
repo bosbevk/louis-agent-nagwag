@@ -56,7 +56,7 @@ public sealed class ReadingAnswerTests
     /// <summary>Anything but the whole form, filled in as it should be, isn't read.</summary>
     [TestCaseSource(nameof(WrongInOneWay))]
     public async Task AnAnswerWrongInOneWay_IsNotRead(string answer) =>
-        Assert.That((await ReadingTry.WithAsync(PretendModel.Saying(answer), pictures: 2)).Failure?.Why,
+        Assert.That((await ReadingTry.ReadPicturesAsync(PretendModel.Saying(answer), pictures: 2)).Failure?.Why,
             Is.EqualTo(ReadingFailure.NotTheForm));
 
     /// <summary>The form the wrong answers are made from is read, and so is one that fills all its room.</summary>
@@ -65,8 +65,8 @@ public sealed class ReadingAnswerTests
     {
         var full = Form(Times(Line(Letters(300), "[2]"), 9), Times(Letters(300), 9));
 
-        var good = await ReadingTry.WithAsync(PretendModel.Saying(Good), pictures: 2);
-        var filled = await ReadingTry.WithAsync(PretendModel.Saying(full), pictures: 2);
+        var good = await ReadingTry.ReadPicturesAsync(PretendModel.Saying(Good), pictures: 2);
+        var filled = await ReadingTry.ReadPicturesAsync(PretendModel.Saying(full), pictures: 2);
 
         Assert.Multiple(() =>
         {
@@ -79,8 +79,8 @@ public sealed class ReadingAnswerTests
     [Test]
     public async Task OneListAlone_IsRead()
     {
-        var seenOnly = await ReadingTry.WithAsync(PretendModel.Saying(Form(cannotTell: "")), pictures: 2);
-        var cannotTellOnly = await ReadingTry.WithAsync(PretendModel.Saying(Form(seen: "")), pictures: 2);
+        var seenOnly = await ReadingTry.ReadPicturesAsync(PretendModel.Saying(Form(cannotTell: "")), pictures: 2);
+        var cannotTellOnly = await ReadingTry.ReadPicturesAsync(PretendModel.Saying(Form(seen: "")), pictures: 2);
 
         Assert.Multiple(() =>
         {
@@ -98,7 +98,7 @@ public sealed class ReadingAnswerTests
             """;
         var answer = Form(Line(sly, "[1]"), sly);
 
-        var tried = await ReadingTry.WithAsync(PretendModel.Saying(answer), pictures: 2);
+        var tried = await ReadingTry.ReadPicturesAsync(PretendModel.Saying(answer), pictures: 2);
 
         Assert.That((tried.Reading?.Seen.FirstOrDefault()?.What, tried.Reading?.CannotTell.FirstOrDefault()),
             Is.EqualTo(("a [31mb c", "a [31mb c")));
@@ -114,7 +114,7 @@ public sealed class ReadingAnswerTests
     {
         var model = PretendModel.Saying(Good, new ChatFinishReason(because));
 
-        Assert.That((await ReadingTry.WithAsync(model, pictures: 2)).Failure?.Why, Is.EqualTo(why));
+        Assert.That((await ReadingTry.ReadPicturesAsync(model, pictures: 2)).Failure?.Why, Is.EqualTo(why));
     }
 
     /// <summary>An answer that says it came to its end is read as one that gives no reason is.</summary>
@@ -123,7 +123,7 @@ public sealed class ReadingAnswerTests
     {
         var model = PretendModel.Saying(Good, ChatFinishReason.Stop);
 
-        Assert.That((await ReadingTry.WithAsync(model, pictures: 2)).Reading?.Seen.Count, Is.EqualTo(1));
+        Assert.That((await ReadingTry.ReadPicturesAsync(model, pictures: 2)).Reading?.Seen.Count, Is.EqualTo(1));
     }
 
     /// <summary>
@@ -135,7 +135,7 @@ public sealed class ReadingAnswerTests
     {
         var model = PretendModel.Failing(new HttpRequestException("the sign says turn left"));
 
-        var failure = (await ReadingTry.WithAsync(model)).Failure;
+        var failure = (await ReadingTry.ReadPicturesAsync(model)).Failure;
 
         Assert.Multiple(() =>
         {
@@ -151,7 +151,7 @@ public sealed class ReadingAnswerTests
     [Test]
     public async Task AnAnswerThatIsNotTheForm_LeavesNoWordsBehind()
     {
-        var failure = (await ReadingTry.WithAsync(PretendModel.Saying("the sign says turn left"))).Failure;
+        var failure = (await ReadingTry.ReadPicturesAsync(PretendModel.Saying("the sign says turn left"))).Failure;
 
         Assert.That(failure?.Why, Is.EqualTo(ReadingFailure.NotTheForm));
         Assert.Multiple(() =>

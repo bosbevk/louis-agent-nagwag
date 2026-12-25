@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using LouisAgent.Core.Agent;
+using LouisAgent.Core.Usage.Records;
 using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
@@ -54,9 +55,16 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, PretendViewer
         if (conversation.Picture is { } picture) eye.Camera.Show(EvalPictures.Read(picture));
 
         var chat = engine.StartConversation();
+        // Whoever measures a run names each play for its costs. Without a name it gets one of its own.
+        var session = UsageScope.Current?.Session ?? Guid.NewGuid().ToString("N");
         List<PlayedTurn> played = [];
-        foreach (var turn in conversation.Turns)
+        foreach (var (at, turn) in conversation.Turns.Index())
+        {
+            // Each message has its number, as in the terminal's chat, since some of what is allowed goes by it.
+            using var message = UsageScope.Begin(session: session, turn: at + 1);
             played.Add(await PlayTurnAsync(chat, turn, cancellationToken));
+        }
+
         return played;
     }
 

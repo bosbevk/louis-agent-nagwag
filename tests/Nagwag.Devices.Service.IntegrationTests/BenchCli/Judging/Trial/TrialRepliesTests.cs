@@ -76,9 +76,11 @@ public class TrialRepliesTests
         var model = new ScriptedModel();
         foreach (var call in example.Calls)
         {
-            // Not one of the Eye's own tools, and its reader answers before the agent goes on.
-            if (call.Tool == ViewCall.Tool) ScriptedBench.AddView(model, conversation);
-            else model.AddReply(Written(call).Written());
+            // Not one of the Eye's own tools, and its reader answers before the agent goes on. An answer about a photo
+            // nobody could judge needs a reader that couldn't.
+            var unsure = call.Result.Contains("It can't tell whether anybody is in it.");
+            if (call.Tool != ViewCall.Tool) model.AddReply(Written(call).Written());
+            else ScriptedBench.AddView(model, conversation, unsure ? ScriptedBench.Unsure : null);
         }
 
         model.AddWords(example.Answer);

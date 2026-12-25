@@ -5,6 +5,7 @@ using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
 using LouisAgent.Core.Logging;
 using LouisAgent.Core.Mcp;
+using LouisAgent.Core.Usage.Records;
 using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
@@ -31,6 +32,12 @@ public sealed class BenchChat
     private readonly ScriptedModel _model;
     private readonly AgentEngine _engine;
     private readonly Conversation _conversation;
+
+    /// <summary>What this chat's costs are booked under, as the terminal's chat names itself.</summary>
+    private readonly string _session = Guid.NewGuid().ToString("N");
+
+    /// <summary>How many messages the person wrote so far.</summary>
+    private int _messages;
 
     /// <summary>A new chat on this engine, whose model this is.</summary>
     private BenchChat(ScriptedModel model, AgentEngine engine)
@@ -120,7 +127,15 @@ public sealed class BenchChat
     /// The person sits at the terminal's own chat, with this model, types these lines one after another and leaves.
     /// Gives back what the chat wrote on its output, not its error stream.
     /// </summary>
-    public static async Task<string> TypeAsync(ScriptedModel model, params IReadOnlyList<string> typed)
+    public static Task<string> TypeAsync(ScriptedModel model, params IReadOnlyList<string> typed) =>
+        TypeAsync(model, [], photos: null, typed);
+
+    /// <summary>
+    /// The same, with these settings laid over the committed ones, and his photos kept and opened here when there is a
+    /// place for them.
+    /// </summary>
+    public static async Task<string> TypeAsync(ScriptedModel model, Dictionary<string, string?> settings,
+        PretendPhotos? photos, params IReadOnlyList<string> typed)
     {
         var (input, output) = (Console.In, Console.Out);
         var shown = new StringWriter();
@@ -132,8 +147,9 @@ public sealed class BenchChat
         {
             Console.SetIn(lines);
             Console.SetOut(shown);
-            await RunHostAsync(model, [],
-                host => host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye)));
+            await RunHostAsync(model, settings,
+                host => host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye)),
+                photos: photos);
         }
         finally
         {
@@ -231,12 +247,19 @@ public sealed class BenchChat
     }
 
     /// <summary>The person writes a line, which sets the model going.</summary>
-    private Task<CallOutcome> WriteAsync(string line = "Go on.") =>
-        ReadTurnAsync(_engine.StreamPromptAsync(_conversation, line));
+    private Task<CallOutcome> WriteAsync(string line = "Go on.")
+    {
+        _messages++;
+        return ReadTurnAsync(_engine.StreamPromptAsync(_conversation, line));
+    }
 
-    /// <summary>Follows a turn until it stops, and gives back what it came to.</summary>
+    /// <summary>
+    /// Follows a turn until it stops, under the number of the message it answers, and gives back what it came to. The
+    /// chat goes on after an answer under the same number, as the terminal's does.
+    /// </summary>
     private async Task<CallOutcome> ReadTurnAsync(IAsyncEnumerable<ChatResponseUpdate> turn)
     {
+        using var message = UsageScope.Begin(session: _session, turn: _messages);
         _model.ForgetLastRead();
 
         List<AskedCall> asked = [];
