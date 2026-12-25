@@ -82,6 +82,9 @@ public enum EvalFileText
     [Description("'photo once' can't go with 'view once': each rules out the other's tool.")]
     PhotoOnceAndViewOnce,
 
+    [Description("'people unknown' needs 'view once' and a photo that should open, or there is no reading to go by.")]
+    PeopleUnknownWithNoReading,
+
     [Description("The quote is empty. Write the words the answer must hold.")]
     EmptyQuote,
 

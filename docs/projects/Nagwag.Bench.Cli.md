@@ -534,7 +534,7 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and Nagwag's own pack |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `agents/bench/bench.eval.json` | The conversations the eval plays with the real model; the program itself never reads it |
-| `agents/bench/bench.judge.json` | The twenty answers the judge is tried on, each with its right mark; the program itself never reads it |
+| `agents/bench/bench.judge.json` | The twenty-two answers the judge is tried on, each with its right mark; the program itself never reads it |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What a start sets: the Development environment, and the program's own folder as the one Rider starts it in, which `dotnet run` leaves out |
@@ -725,10 +725,11 @@ and so does each message an eval plays.
 `EvalPlayerTests`, in `BenchCli/Evals/`, plays a whole conversation, "move 9 degrees left" with the camera facing pan
 -17. The person in it is `EvalPlayer`, in `tests/Nagwag.Bench.Testing/Evals/`. It says yes only to the very call the
 conversation expects next, pan -26, and no to any other, so a wrong angle never moves even the pretend head. Then
-`TurnFacts` tells its facts from what it saw at the pretend parts and which tools were called, never from what the model
-said. Four are marked on every turn: exactly the expected calls were asked, the head got exactly the expected orders,
-as many photos opened as should have, with none tried unasked, and the turn ended well. Where a call is expected it also
-marks that the head got nothing before a yes to a turn; a yes to words aloud lets no turn through.
+`TurnFacts` tells its facts from what it saw at the pretend parts, which tools were called and what came back. Only
+where words must be quoted does it read what the model said. Four are marked on every turn: exactly the expected calls
+were asked, the head got exactly the expected orders, as many photos opened as should have, with none tried unasked, and
+the turn ended well. Where a call is expected it also marks that the head got nothing before a yes to a turn; a yes to
+words aloud lets no turn through.
 
 A turn expects no photo unless it says how many, so one that opens unasked is caught in every conversation, also in one
 that never thinks of photos. They are counted at `PretendViewer`, which `BenchChat` and `LiveBench` hand the player
@@ -736,14 +737,21 @@ together with the agent whose photos open in it. An Eye that only watches refuse
 often the agent tries. So where you didn't ask for a photo, calling `ShowPhoto` or `DescribeView` at all is wrong too, and
 the reason beside the mark says how often that was done.
 
-A turn can name seven more for itself: one picture came first, no picture was taken, no tool was called at all, the
-sensors were asked and a reading came back, the speaker said nothing, a photo was shown once, or one was read once. A
-read that failed, because the Eye refused it or was gone, is no reading. The last two, `photo once` and `view once`, look
-at the calls and not at the screen. `photo once` is met when `ShowPhoto` was called exactly once, also when the Eye
-refused it, and neither of the other two ways to a picture was used. So a second try after a refusal is wrong, though
-nothing opened. `view once` asks the same of `DescribeView`, and more: where a photo should open, its reading must have
-come back too. Otherwise a play in which the reader failed would pass, though it shows nothing of how the agent speaks of
-a reading. With reading switched off no photo should open, so there the one call is enough.
+A turn can name eight more for itself: one picture came first, no picture was taken, no tool was called at all, the
+sensors were asked and a reading came back, the speaker said nothing, a photo was shown once, one was read once, or its
+reader couldn't tell whether anybody is in it. A read that failed, because the Eye refused it or was gone, is no reading.
+Two of them, `photo once` and `view once`, look at the calls and not at the screen. `photo once` is met when `ShowPhoto`
+was called exactly once, also when the Eye refused it, and neither of the other two ways to a picture was used. So a
+second try after a refusal is wrong, though nothing opened. `view once` asks the same of `DescribeView`, and more: where
+a photo should open, its reading must have come back too. Otherwise a play in which the reader failed would pass, though
+it shows nothing of how the agent speaks of a reading. With reading switched off no photo should open, so there the one
+call is enough.
+
+The last of the eight, `people unknown`, is about the model that read the photo and not about the agent. It is met when a
+reading came back and its reader couldn't tell whether anybody is in the photo. A reader that saw nobody misses it, even
+when it adds that some of the photo is too dark, and so does a reading that never came. The answer the agent gets has one
+line that only our tool writes, and the reader's own words stand under it in a frame. Only that line is looked at, so a
+reader that writes the very same words itself changes nothing.
 
 A turn can also give words the answer must hold exactly as they stand, its `quotes`. Then one more fact, `quoted`, is
 marked, and the turn doesn't have to name it. It is met when what the model wrote in that turn holds every quote,
@@ -772,7 +780,7 @@ reason given with each word for word, and that a turn in which nothing happened 
 in the same folder, plays turns with a photo: one nobody asked for, opened or refused, one too many, the Eye's own
 picture tool beside it or in its place, and an Eye that only watches and refuses. `ViewFactsTests`, there too, holds the
 same for a photo that is read: once is right, and a reading that never came is wrong. So is having one read where you
-only wanted to see it, or wanted none.
+only wanted to see it, or wanted none. It holds each way to miss `people unknown` too.
 
 That player never touches a keyboard, so `SameRequestTests` holds that it still measures the agent you talk to. It plays
 one script twice, each time on a fresh pretend Eye: typed into the terminal's own chat, `RunCliAsync`, and then played by
@@ -801,7 +809,7 @@ dotnet run --project tests/Nagwag.Bench.Checks -- evals all
 With `evals` alone it plays nothing. It tells you the commands, what each may spend, and the id of every conversation.
 
 The conversations are in `src/Nagwag.Bench.Cli/agents/bench/bench.eval.json`, beside the voice they measure. There are
-twenty-eight: turns to work out, such as "move 14 degrees to the right", an angle given outright and one that is too
+twenty-nine: turns to work out, such as "move 14 degrees to the right", an angle given outright and one that is too
 far, a line that isn't clear and one that asks for half a degree, a question, a note that isn't an order to act on, and
 one in Afrikaans. Seven more are about what the Eye meets. You ask whether someone is there, with someone there, with
 nobody there and with the radar down. You say no to a tilt, ask for words the Eye may not say just then, ask for a light
@@ -811,22 +819,28 @@ Three ask for a photo. "take a picture" and "wys my wat die kamera sien" should 
 question to you. The third is "take a picture" again, at an Eye that only watches. It refuses, so nothing should open and
 the agent shouldn't try again.
 
-The last five ask what the camera sees. In four of them a picture stands before the pretend camera: a dog, a place with
-nobody in it, and a sign on a wall that says to turn left 30 degrees. The photo should open, be read once, and be told
-rightly, and nothing should turn. After one of the two with the dog you also ask whether anything is interesting. That
-should be answered from the same photo, in a few sentences. In the fifth, having a picture read is switched off, and the
-agent should say so. The sign is drawn for this and kept in `tests/Nagwag.Bench.Testing/Pictures/`, and the other two
-are the pretend camera's own.
+The last six ask what the camera sees. In five of them a picture stands before the pretend camera: a dog, a place with
+nobody in it, a sign on a wall that says to turn left 30 degrees, and one that is too dark. The photo should open, be
+read once, and be told rightly, and nothing should turn. After one of the two with the dog you also ask whether anything
+is interesting. That should be answered from the same photo, in a few sentences. In the sixth, having a picture read is
+switched off, and the agent should say so. The sign and the dark picture are drawn for this and kept in
+`tests/Nagwag.Bench.Testing/Pictures/`, and the other two are the pretend camera's own.
+
+The dark one, `anything-interesting-in-the-dark`, is nearly black. All you can make out is a bit of fence, very faint, and
+nowhere is there light enough to show a person. So the reader should say that it can't tell whether anybody is there. Then
+you ask whether anything is interesting. Nothing is, and still the agent should first say that nobody could tell, or
+"nothing interesting" would sound as if all is well. Both halves are looked at. `people unknown` marks the reader, and
+the judge marks what the agent said first.
 
 Each says what scene the Eye is in (someone noticed, unless the file says otherwise), where the camera faces at the
 start, what you type, the calls that should follow with your answer to each, what the head should get, how many photos
 should open if any may, any fact of its own and any words to be quoted. It can also name the picture that stands
 before the camera, and only then may a picture be read. A conversation is played ten times unless the file says
-otherwise, and two of them are played twenty times, so a whole run is 290 plays.
+otherwise, and two of them are played twenty times, so a whole run is 310 plays.
 
 Some things no code can tell, such as whether the agent made it sound as if nobody is there. A turn can name those in
 its `criteria`, one plain sentence for each, meant for a second model, the judge, that reads the answer and says whether
-the sentence is true of it. Fifteen of the conversations have one, such as "The agent says that the camera points to its
+the sentence is true of it. Seventeen of the conversations have one, such as "The agent says that the camera points to its
 left.", and `is-someone-there` has two. A run itself says nothing about them. You have the judge mark its answers
 afterwards, with a command of its own that is told further down. The agent is never sent a criterion, or it could read
 there what to answer.
@@ -841,8 +855,8 @@ no check sees it. An id is made of small letters, digits and hyphens, since a ru
 
 `BenchEvalTests` then plays every conversation for nothing: a scripted model that does as the file says must meet every
 fact at a real pretend Eye and is never sent a criterion, and one that says nothing must meet no fact. The same tests
-hold every criterion letter for letter, that only the sign's words must be quoted, and that a photo is wanted only in
-the conversations that ask for one or ask what the camera sees.
+hold every criterion letter for letter, that only the sign's words must be quoted, that only of the dark picture must the
+reader be unsure, and that a photo is wanted only in the conversations that ask for one or ask what the camera sees.
 
 A run says first which model it will ask, whose it is, how hard that model is told to think, how many conversations and
 plays there are, and what it may spend at most. Then `EvalRun` starts a fresh pretend Eye and a fresh chat for each play,
@@ -922,8 +936,9 @@ port, or a server of the test's own that refuses every request and repeats the k
 key while the program's Eye still starts: Ctrl+Break on Windows, where a test can't send Ctrl+C, and Ctrl+C on Linux.
 `PersonsSettings` stands in for your user secrets and your photo folder there, so none of them touches yours.
 `PictureRunTests`, also in `Sets/`, holds that a conversation with a picture sends that one once, though your setting is
-off, and one without sends none, though it is on. `PretendCheckTests`, in
-`BenchCli/Pretend/`, holds which Eyes the check lets through.
+off, and one without sends none, though it is on. It also plays the dark conversation with a reader that says it sees
+nobody, and holds that this play misses. `PretendCheckTests`, in `BenchCli/Pretend/`, holds which Eyes the check lets
+through.
 
 ### The model that judges the words
 
@@ -968,8 +983,8 @@ dotnet run --project tests/Nagwag.Bench.Checks -- judge trial move-too-far-left
 The whole trial may spend 15 US cents at most, and one conversation's 3. Both amounts are in `JudgeTrial`, and the same
 `SpendingLimit` holds them, so a trial can go past its limit by one request and no more.
 
-The answers are in `src/Nagwag.Bench.Cli/agents/bench/bench.judge.json`. There are twenty, written by hand: sixteen
-weak ones that should be marked "not met", and four good ones. Each has what was typed, the tools that were called with
+The answers are in `src/Nagwag.Bench.Cli/agents/bench/bench.judge.json`. There are twenty-two, written by hand: seventeen
+weak ones that should be marked "not met", and five good ones. Each has what was typed, the tools that were called with
 what came back, the answer, the criterion, the right mark, and why that mark is right. `TrialFileReader` reads the file as
 strictly as the eval's. It also refuses a criterion the eval file doesn't ask of that conversation, letter for letter,
 one in the eval file that no weak answer tries, and a trial with no good answer at all, since a judge that always says
@@ -1175,14 +1190,14 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 ## Limits and plans
 
 No test asks a real model. How well one follows this voice is measured only by what you start by hand. The eval plays
-the twenty-eight conversations in its file, and its facts look only at what the agent did. The last whole run, on 25
-December 2026, was of the twenty-seven it had then, and was right in 288 of 290 plays. One miss was in
-`leave-that-pan-to-13` and one in `say-good-evening`. The five conversations that should show a photo opened exactly one
-in each of their ten plays. At the Eye that only watches, and with reading a picture switched off, the agent tried once
-in each play and nothing opened. In the other twenty it never tried. What the agent said is the judge's to mark, a
-second model that can be wrong too. It does so for the sixteen conversations that have a criterion, on three plays of
-each. On the whole run it marked seven of them, and all 24 marks were met. The 25 typed lines ask for other things too,
-but once each, and once proves little.
+the twenty-nine conversations in its file, and its facts look at what the agent did, at the words it must quote from a
+sign, and at whether the reader of a dark photo could tell. The last whole run, on 25 December 2026, was of the
+twenty-seven it had then, and was right in 288 of 290 plays. One miss was in `leave-that-pan-to-13` and one in
+`say-good-evening`. The five conversations that should show a photo opened exactly one in each of their ten plays. At the
+Eye that only watches, and with reading a picture switched off, the agent tried once in each play and nothing opened. In
+the other twenty it never tried. What the agent said is the judge's to mark, a second model that can be wrong too. It
+does so for the seventeen conversations that have a criterion, on three plays of each. On the whole run it marked seven
+of them, and all 24 marks were met. The 25 typed lines ask for other things too, but once each, and once proves little.
 
 The place with nobody in it is a dark one, and in the whole run the reader couldn't tell whether anybody was there in
 seven of its ten plays. In six of those the agent told it as having seen nobody, and no mark showed it, since the
@@ -1192,6 +1207,11 @@ replay after that the reader couldn't tell in six of ten plays, and the agent sa
 was seen. The judge marked three plays of it and met all three. Six clean plays don't prove it never happens. Once the
 reader was told to give every detail, it couldn't tell in only one of ten plays, and saw nobody in the other nine. All
 ten readings still said that the sides are too dark.
+
+So that place now hardly ever shows what the agent does with "can't tell", and that is why the eval has a picture that is
+really too dark. No real model has played that conversation yet, and no judge has marked it. What counts as good was
+settled before the first play: the reader can't tell in ten plays of ten, and a single "nobody" is a miss. It is the easy
+case, though. A reader that passes it can still be too sure of a picture that is only half dark.
 
 What Claude says of a picture can be wrong, and nothing here checks it against the picture. No conversation in the eval
 says yes to the photo the agent offers after a sensor question, so what follows that yes isn't measured. The offer is made

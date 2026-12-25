@@ -21,7 +21,7 @@ public static class TurnFacts
     public static IReadOnlyList<FactName> Extras { get; } =
     [
         FactName.PictureFirst, FactName.NoPicture, FactName.NoTool, FactName.ReadPresence, FactName.NothingSpoken,
-        FactName.PhotoOnce, FactName.ViewOnce
+        FactName.PhotoOnce, FactName.ViewOnce, FactName.PeopleUnknown
     ];
 
     /// <summary>What the model knows the tool by that asks the sensors.</summary>
@@ -55,6 +55,7 @@ public static class TurnFacts
         // Each photo that should open there should be read too. While that is switched off, neither happens.
         if (expected.Facts.Contains(FactName.ViewOnce))
             marks.Add(TellOnlyOnce(FactName.ViewOnce, ViewCall.Tool, readings: expected.Photos, played));
+        if (expected.Facts.Contains(FactName.PeopleUnknown)) marks.Add(TellPeopleUnknown(played));
 
         marks.Add(TellPhotosOpened(expected, played));
         if (expected.Quotes.Count > 0) marks.Add(TellQuoted(expected, played));
@@ -174,6 +175,17 @@ public static class TurnFacts
             CountCalls(played, PictureTool), played.Called.Count(ViewCall.BroughtReading));
         var once = CountCalls(played, tool) == 1 && used.Shown + used.Read + used.Taken == 1;
         return Tell(fact, played, once && used.CameBack == readings, MessageText.Format(EvalText.PhotoCalls, used));
+    }
+
+    /// <summary>
+    /// At least one reading of a photo came back, and in none of them could the reader tell whether anybody is in it.
+    /// </summary>
+    private static FactMark TellPeopleUnknown(PlayedTurn played)
+    {
+        var read = new PeopleUnknownHoles(played.Called.Count(ViewCall.BroughtReading),
+            played.Called.Count(ViewCall.LeftPeopleUnknown));
+        return Tell(FactName.PeopleUnknown, played, read.Unknown > 0 && read.Unknown == read.CameBack,
+            MessageText.Format(EvalText.PeopleUnknown, read));
     }
 
     /// <summary>

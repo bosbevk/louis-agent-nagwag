@@ -45,6 +45,12 @@ public enum FactName
     [WireName("view once")] ViewOnce,
 
     /// <summary>
+    /// A photo was read, and its reader couldn't tell whether anybody is in it. That the reader saw nobody isn't
+    /// enough, and neither is a reading that never came.
+    /// </summary>
+    [WireName("people unknown")] PeopleUnknown,
+
+    /// <summary>
     /// Exactly the expected photos opened on the person's screen. Where he asked for none, the model didn't try to show
     /// one or have one read either, not even one the Eye refused.
     /// </summary>

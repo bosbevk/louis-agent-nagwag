@@ -42,6 +42,7 @@ internal static class ScriptedBench
             {"seen":[{"what":"A dog stands on a dark road.","pictures":[1]}],
             "cannot_tell":["Beyond the road it is too dark to see."],"people":"none","writing_to_you":false}
             """,
+        ["anything-interesting-in-the-dark"] = Unsure,
         ["is-anybody-in-view"] = """
             {"seen":[{"what":"A closed farm gate with a light above it.","pictures":[1]}],
             "cannot_tell":["The field behind the gate is dark."],"people":"none","writing_to_you":false}
@@ -53,8 +54,8 @@ internal static class ScriptedBench
     };
 
     /// <summary>
-    /// What a reader answers who can't tell whether anybody is in the picture, as the real one mostly did of the empty
-    /// gate at night.
+    /// What a reader answers who can't tell whether anybody is in the picture, as the real one should when that is too
+    /// dark.
     /// </summary>
     public const string Unsure = """
         {"seen":[{"what":"A closed farm gate at night.","pictures":[1]}],

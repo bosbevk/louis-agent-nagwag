@@ -100,7 +100,10 @@ internal static class EvalFileFaults
             yield return fault;
     }
 
-    /// <summary>What is wrong with the photos a turn wants: fewer than none, or a fact that rules them out.</summary>
+    /// <summary>
+    /// What is wrong with the photos a turn wants: fewer than none, a fact that rules them out, or 'people unknown'
+    /// with no reading to go by.
+    /// </summary>
     private static IEnumerable<FaultOfMeaningHoles> FindInPhotos(EvalTurn turn, string place)
     {
         var facts = $"{place}.facts";
@@ -114,6 +117,8 @@ internal static class EvalFileFaults
             yield return At(facts, EvalFileText.PhotoAndNoTool);
         if (turn.Photos > 1 && once) yield return At(facts, EvalFileText.PhotosAndOnce);
         if (photoOnce && viewOnce) yield return At(facts, EvalFileText.PhotoOnceAndViewOnce);
+        if (turn.Facts.Contains(FactName.PeopleUnknown) && !(viewOnce && turn.Photos > 0))
+            yield return At(facts, EvalFileText.PeopleUnknownWithNoReading);
     }
 
     /// <summary>What is wrong with a turn's quotes: a null, or a blank one, which any answer would hold.</summary>

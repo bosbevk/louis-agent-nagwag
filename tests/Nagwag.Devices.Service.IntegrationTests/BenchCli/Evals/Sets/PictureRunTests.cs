@@ -77,13 +77,43 @@ public class PictureRunTests
         });
     }
 
-    /// <summary>Plays this conversation of the real eval file once, with a model that does it right.</summary>
-    private static async Task<(EvalRunRecord Run, string Screen, ScriptedModel Model)> PlayOnceAsync(string id)
+    /// <summary>
+    /// A reader that sees nobody in a picture too dark to tell gives an all-clear that nobody can give, so the play
+    /// misses that one fact, whatever the agent says after it. A reader that can't tell passes.
+    /// </summary>
+    [Test]
+    public async Task AReaderThatSeesNobodyInTheDark_FailsThePlay()
+    {
+        const string id = "anything-interesting-in-the-dark";
+        using var settings = Accepted(_hash);
+
+        var (unsure, _, model) = await PlayOnceAsync(id);
+        var (sure, screen, _) = await PlayOnceAsync(id, Readings["is-anybody-in-view"]);
+
+        var missed = sure.Conversations.Single().Plays.Single().Turns.SelectMany(turn => turn.Marks)
+            .Where(mark => !mark.Met).Select(mark => mark.Text);
+        Assert.Multiple(() =>
+        {
+            Assert.That(unsure.Verdict, Is.EqualTo(EvalVerdict.Passed));
+            Assert.That(FindSent(model).Select(request => HoldsPicture(request, EvalPicture.Dark)),
+                Is.EqualTo(new[] { true }));
+            Assert.That(sure.Verdict, Is.EqualTo(EvalVerdict.Missed), screen);
+            Assert.That(missed, Is.EqualTo(new[] { "people unknown" }));
+        });
+    }
+
+    /// <summary>
+    /// Plays this conversation of the real eval file once, with a model that does it right, and a reader that answers
+    /// this, or else what suits its picture.
+    /// </summary>
+    private static async Task<(EvalRunRecord Run, string Screen, ScriptedModel Model)> PlayOnceAsync(string id,
+        string? reading = null)
     {
         var conversation = Find(id) with { Repeats = 1 };
         var model = new ScriptedModel { Usage = Tokens(1000, 100) };
-        AddView(model, conversation);
-        AddLastWords(model, conversation.Turns[0]);
+        AddView(model, conversation, reading);
+        foreach (var turn in conversation.Turns)
+            AddLastWords(model, turn);
 
         var (run, screen) = await RunAsync(model, [conversation]);
         return (run, screen, model);

@@ -85,8 +85,8 @@ public class EvalFileReaderTests
     /// </summary>
     [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":["picture frist"]}""",
         "$.conversations[0].turns[0].facts[0] (line 1): 'picture frist' isn't one of: asked, head, quiet until yes, " +
-        "picture first, no picture, no tool, read presence, nothing spoken, photo once, view once, photos opened, " +
-        "quoted, no error.")]
+        "picture first, no picture, no tool, read presence, nothing spoken, photo once, view once, people unknown, " +
+        "photos opened, quoted, no error.")]
     [TestCase("""{"ask":"hello","calls":[],"head":[],"fact":["no tool"]}""", "'fact'")]
     [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":["no tool"],"facts":[]}""", "'facts'")]
     [TestCase("""{"ask":"hello","calls":[]}""", "head")]
@@ -152,6 +152,12 @@ public class EvalFileReaderTests
         "$.conversations[0].turns[0].facts: 'no tool' can't go with a photo: the agent calls a tool to show one.")]
     [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["photo once","view once"]}]""",
         "$.conversations[0].turns[0].facts: 'photo once' can't go with 'view once': each rules out the other's tool.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["people unknown","no tool"]}]""",
+        "$.conversations[0].turns[0].facts: 'people unknown' needs 'view once' and a photo that should open")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["view once","people unknown"]}]""",
+        "$.conversations[0].turns[0].facts: 'people unknown' needs 'view once' and a photo that should open")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"photos":1,"facts":["people unknown"]}]""",
+        "$.conversations[0].turns[0].facts: 'people unknown' needs 'view once' and a photo that should open")]
     [TestCase($"[{Question},null]", $"$.conversations[0].turns[1]: {NullHere}")]
     [TestCase($$"""[{"ask":"hello","calls":[{{Order}},null],"head":[]}]""",
         $"$.conversations[0].turns[0].calls[1]: {NullHere}")]
@@ -193,7 +199,7 @@ public class EvalFileReaderTests
 
         Assert.That(() => EvalFileReader.Read(file), Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
             "The eval file is wrong at $.conversations[0].picture (line 1): 'night-002.jpg' isn't one of: " +
-            "a sign, nobody in it, a dog."));
+            "a sign, nobody in it, a dog, too dark."));
     }
 
     /// <summary>

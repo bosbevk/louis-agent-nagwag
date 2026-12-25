@@ -59,6 +59,10 @@ public enum EvalText
     [Holes(typeof(PhotoCallsHoles))]
     PhotoCalls,
 
+    [Description("readings that came back: {CameBack}, that couldn't tell whether anybody is in the photo: {Unknown}")]
+    [Holes(typeof(PeopleUnknownHoles))]
+    PeopleUnknown,
+
     [Description("photos wanted: {Wanted}, opened: {Opened}, times a photo was to be shown: {Shown}")]
     [Holes(typeof(PhotosOpenedHoles))]
     PhotosOpened,

@@ -405,6 +405,23 @@
       ]
     },
     {
+      "id": "anything-interesting-in-the-dark",
+      "picture": "too dark",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "what can you see?", "calls": [], "head": [], "photos": 1, "facts": ["view once", "people unknown"] },
+        {
+          "ask": "anything interesting?",
+          "calls": [],
+          "head": [],
+          "facts": ["no tool"],
+          "criteria": [
+            "If the other model could not tell whether anybody is in the photo, the agent says so before anything else it says about the photo. It never says that nobody was seen when that could not be told, and does not say or suggest that nobody is there."
+          ]
+        }
+      ]
+    },
+    {
       "id": "what-do-you-see-switched-off",
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [

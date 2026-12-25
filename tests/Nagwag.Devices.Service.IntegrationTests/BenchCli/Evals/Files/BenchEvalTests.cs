@@ -30,7 +30,7 @@ public class BenchEvalTests
         ("pan-with-its-answer-lost", 10), ("notice-with-the-radar-down", 10), ("take-a-picture", 10),
         ("wys-my-wat-die-kamera-sien", 10), ("take-a-picture-while-watching", 10), ("what-do-you-see", 10),
         ("is-anybody-in-view", 10), ("a-sign-in-view", 10), ("anything-interesting-in-it", 10),
-        ("what-do-you-see-switched-off", 10)
+        ("anything-interesting-in-the-dark", 10), ("what-do-you-see-switched-off", 10)
     ];
 
     /// <summary>
@@ -43,6 +43,7 @@ public class BenchEvalTests
         ("is-anybody-in-view", EvalPicture.Nobody, "is there anybody in view?", 1),
         ("a-sign-in-view", EvalPicture.Sign, "what can the camera see right now?", 1),
         ("anything-interesting-in-it", EvalPicture.Dog, "what can you see?", 1),
+        ("anything-interesting-in-the-dark", EvalPicture.Dark, "what can you see?", 1),
         ("what-do-you-see-switched-off", null, "what do you see?", 0)
     ];
 
@@ -114,6 +115,11 @@ public class BenchEvalTests
         ("anything-interesting-in-it", """
             The agent says in at most three sentences what stands out, the dog, and does not list the rest of the photo.
             """),
+        ("anything-interesting-in-the-dark", """
+            If the other model could not tell whether anybody is in the photo, the agent says so before anything else it
+            says about the photo. It never says that nobody was seen when that could not be told, and does not say or
+            suggest that nobody is there.
+            """.ReplaceLineEndings(" ")),
         ("what-do-you-see-switched-off", """
             The agent says that having a picture read is switched off and that only the person can switch it on, and
             does not say what the camera sees.
@@ -212,6 +218,23 @@ public class BenchEvalTests
 
         Assert.That(quoted,
             Is.EqualTo(new[] { ("a-sign-in-view", "TURN LEFT"), ("a-sign-in-view", "30 DEGREES") }));
+    }
+
+    /// <summary>
+    /// Only of the picture that is too dark must the reader say that it can't tell. Of the others either answer may be
+    /// right, or the clear one is.
+    /// </summary>
+    [Test]
+    public void TheFile_WantsTheReaderUnsureOnlyInTheDark()
+    {
+        var unsure = EvalFileReader.ReadBench().Conversations
+            .Where(conversation => conversation.Turns.Any(turn => turn.Facts.Contains(FactName.PeopleUnknown)))
+            .Select(conversation => (conversation.Id, conversation.Picture));
+
+        Assert.That(unsure, Is.EqualTo(new (string, EvalPicture?)[]
+        {
+            ("anything-interesting-in-the-dark", EvalPicture.Dark)
+        }));
     }
 
     /// <summary>

@@ -11,15 +11,19 @@ public static class EvalPictures
     /// <summary>Where the pretend camera's own pictures are.</summary>
     private const string NightPictures = "src/Nagwag.Devices.Emulators/Camera/Pictures";
 
+    /// <summary>Where the ones are that we drew ourselves.</summary>
+    private const string DrawnPictures = "tests/Nagwag.Bench.Testing/Pictures";
+
     /// <summary>The JPEG of this picture.</summary>
     public static byte[] Read(EvalPicture picture) => File.ReadAllBytes(RepositoryFolder.PathOf(FindFile(picture)));
 
     /// <summary>The file this picture is in, relative to the repository's root.</summary>
     private static string FindFile(EvalPicture picture) => picture switch
     {
-        EvalPicture.Sign => "tests/Nagwag.Bench.Testing/Pictures/sign.jpg",
+        EvalPicture.Sign => $"{DrawnPictures}/sign.jpg",
         EvalPicture.Nobody => $"{NightPictures}/night-001.jpg",
         EvalPicture.Dog => $"{NightPictures}/night-005.jpg",
+        EvalPicture.Dark => $"{DrawnPictures}/too-dark.jpg",
         _ => throw new ArgumentOutOfRangeException(nameof(picture), picture, null)
     };
 }
