@@ -28,6 +28,9 @@ Choose evidence that could disprove each requirement.
    code. A new fact or check names what it can't be met together with, and the file's reader refuses that pair. An
    input that can't be stored, since it would show a person, is played by hand, the old words first and then the new,
    and is called a try, not a rate.
+   Before a kept answer goes into a judge's trial, find the test that plays its tool reply again, `TrialRepliesTests`,
+   and fit the answer to a scene that test knows, carrying over the shape of the miss and not its scene. In a trial,
+   somebody also reads the judge's reason, since a right mark can have a wrong reason.
 
 Then hold the cases to the rules below, group by group.
 
