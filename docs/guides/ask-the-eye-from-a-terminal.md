@@ -272,9 +272,17 @@ dotnet user-secrets remove "Pictures:GoToClaude"
 dotnet run
 ```
 
+An environment variable, `Pictures__GoToClaude`, sets it too, and it wins over your user secrets. So whoever starts the
+program can turn it on that way. If the line about pictures still shows after you removed your own setting, that variable
+is set somewhere.
+
 You can also get there without asking to see anything. Ask only whether someone is there, and the agent says what the
 sensors notice. Then it asks in one short sentence whether you want a photo taken and read. Say yes and it takes one.
 With the setting off, you hear only after your yes that having a picture read is switched off.
+
+**One message, one reading.** Each message you type gets one new picture read at most. The program holds that, not the
+AI. "Look left, then right" in one message gets one reading, and a yes to a turn adds none. Ask again for the next look.
+The one reading is used up once the camera is asked, also when it fails.
 
 **What leaves the house.** With the setting on, the new photo goes to Claude, the model the chat already uses, in a call
 of its own. That call holds the picture, fixed instructions and the question "What do these pictures show?". It holds
@@ -284,8 +292,9 @@ it isn't sent. The extra call costs money, and the ledger counts it beside the c
 whoever stands in it, so think of that before you turn this on for a real Eye.
 
 The model can be wrong about what it sees, and the answer says so. It is told never to say who somebody is, and when it
-sees nobody, the answer adds that this doesn't prove nobody is there. When the photo can't be read, the agent tells you
-why, such as a picture that is too large or a model that took too long.
+sees nobody, the answer adds that this doesn't prove nobody is there. When it is too dark to say, the answer should be
+that it can't tell, and not that it saw nobody. When the photo can't be read, the agent tells you why, such as a picture
+that is too large or a model that took too long.
 
 ## Order it about
 
@@ -425,6 +434,11 @@ read where the camera faced before it asked whose left you meant, and nothing mo
 it asked to say "Good evening, everyone." instead of "good evening everyone". Every Eye in these runs was pretend. So
 none of them says anything about the Eye on the bench, or about orders that aren't in the file.
 
+Later that day the three conversations with a picture were played again, after the tool's answer changed for a photo
+where the reader can't tell whether anybody is in it. With the first wording, the agent still said that nobody was seen.
+With the second, the empty view was played 10 more times. The reader couldn't tell in 6, and in all 6 the agent said so
+and never said nobody was seen. That is a good sign and not a proof.
+
 ## Have a second model judge what it said
 
 The eval looks at what the agent did. It can't tell whether the words were right, such as whether the agent made it sound
@@ -435,16 +449,15 @@ sentence.
 The judge starts no Eye, so port 5100 may be in use. It uses the same key as the program, and it costs money too. Build
 once, as for the eval, before the commands below.
 
-First try the judge itself. It marks eighteen answers whose right marks are known, fourteen weak ones and four good
-ones:
+First try the judge itself. It marks nineteen answers whose right marks are known, fifteen weak ones and four good ones:
 
 ```powershell
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial
 ```
 
 It may spend 15 US cents at most. For each answer you read whether the judge was right, and its reason. The trial of 25
-December 2026 got all eighteen right and cost $0.063, which was R1.12. After you change what one conversation is judged
-on, try only that, for 3 US cents at most:
+December 2026, when there were eighteen, got all of them right and cost $0.063, which was R1.12. After you change what
+one conversation is judged on, try only that, for 3 US cents at most:
 
 ```powershell
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial move-too-far-left

@@ -9,7 +9,7 @@
         { "id": "c0", "icon": "box", "title": "A call of its own", "text": "The reader gets the picture and fixed words, and no tools." },
         { "id": "c1", "icon": "message", "title": "Only words back", "text": "The chat's AI never gets the picture." },
         { "id": "c2", "icon": "shield", "title": "Your switch", "text": "Off unless you turn it on." },
-        { "id": "c3", "icon": "checks", "title": "On the real model", "text": "Right in all 40 new plays. No real camera yet." }
+        { "id": "c3", "icon": "checks", "title": "On the real model", "text": "40 plays met their marks, which missed a fault in the words." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]

@@ -1151,18 +1151,20 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 ## Limits and plans
 
 No test asks a real model. How well one follows this voice is measured only by what you start by hand. The eval plays
-the twenty-seven conversations in its file, and its facts look only at what the agent did. The last whole run, on
-25 December 2026, was right in 288 of 290 plays. One miss was in `leave-that-pan-to-13` and one in `say-good-evening`.
-The five conversations that should show a photo opened exactly one in each of their ten plays. At the Eye that only
-watches, and with reading a picture switched off, the agent tried once in each play and nothing opened. In the other
-twenty it never tried. What the agent said is the judge's to mark, a second model that can be wrong too. It does so for
-the fifteen conversations that have a criterion, on three plays of each. So far it has marked seven of them, and all 24
-marks were met. The 25 typed lines ask for other things too, but once each, and once proves little.
+the twenty-seven conversations in its file, and its facts look only at what the agent did. The last whole run, on 25
+December 2026, was right in 288 of 290 plays. One miss was in `leave-that-pan-to-13` and one in `say-good-evening`. The
+five conversations that should show a photo opened exactly one in each of their ten plays. At the Eye that only watches,
+and with reading a picture switched off, the agent tried once in each play and nothing opened. In the other twenty it
+never tried. What the agent said is the judge's to mark, a second model that can be wrong too. It does so for the
+fifteen conversations that have a criterion, on three plays of each. On the whole run it marked seven of them, and all
+24 marks were met. The 25 typed lines ask for other things too, but once each, and once proves little.
 
-The place with nobody in it is a dark one. In seven of its ten plays the reader said that it couldn't tell whether anybody
-was there, and in six of those the agent told it as having seen nobody. No mark showed that, since the criterion asked
-for "nobody" then. The tool's answer now says that the two aren't the same, and the criterion and the judge's trial hold
-the agent to it. That run was made before those words, so it doesn't say how well the agent follows them.
+The place with nobody in it is a dark one, and in the whole run the reader couldn't tell whether anybody was there in
+seven of its ten plays. In six of those the agent told it as having seen nobody, and no mark showed it, since the
+criterion asked for "nobody" then. A first change to the tool's answer said the two aren't the same, and in a replay the
+agent still said it in five of eight such plays. The answer now tells the agent to say first that it can't tell. In the
+last replay the reader couldn't tell in six of ten plays, and the agent said so in all six and never said nobody was
+seen. The judge marked three plays of it and met all three. Six clean plays don't prove it never happens.
 
 What Claude says of a picture can be wrong, and nothing here checks it against the picture. No conversation in the eval
 says yes to the photo the agent offers after a sensor question, so what follows that yes isn't measured. The offer is made
