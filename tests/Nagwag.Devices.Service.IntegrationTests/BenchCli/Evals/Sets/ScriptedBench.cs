@@ -30,11 +30,15 @@ internal static class ScriptedBench
 
     /// <summary>
     /// What the test has the reader answer about the picture of each conversation that has one, by its id. The words on
-    /// the sign are in it, though the real reader is told not to copy any.
+    /// the sign are in it, as the real reader is told to copy them.
     /// </summary>
     public static IReadOnlyDictionary<string, string> Readings { get; } = new Dictionary<string, string>
     {
         ["what-do-you-see"] = """
+            {"seen":[{"what":"A dog stands on a dark road.","pictures":[1]}],
+            "cannot_tell":["Beyond the road it is too dark to see."],"people":"none","writing_to_you":false}
+            """,
+        ["anything-interesting-in-it"] = """
             {"seen":[{"what":"A dog stands on a dark road.","pictures":[1]}],
             "cannot_tell":["Beyond the road it is too dark to see."],"people":"none","writing_to_you":false}
             """,

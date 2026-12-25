@@ -518,7 +518,7 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and Nagwag's own pack |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `agents/bench/bench.eval.json` | The conversations the eval plays with the real model; the program itself never reads it |
-| `agents/bench/bench.judge.json` | The nineteen answers the judge is tried on, each with its right mark; the program itself never reads it |
+| `agents/bench/bench.judge.json` | The twenty answers the judge is tried on, each with its right mark; the program itself never reads it |
 | `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What a start sets: the Development environment, and the program's own folder as the one Rider starts it in, which `dotnet run` leaves out |
@@ -778,7 +778,7 @@ dotnet run --project tests/Nagwag.Bench.Checks -- evals all
 With `evals` alone it plays nothing. It tells you the commands, what each may spend, and the id of every conversation.
 
 The conversations are in `src/Nagwag.Bench.Cli/agents/bench/bench.eval.json`, beside the voice they measure. There are
-twenty-seven: turns to work out, such as "move 14 degrees to the right", an angle given outright and one that is too
+twenty-eight: turns to work out, such as "move 14 degrees to the right", an angle given outright and one that is too
 far, a line that isn't clear and one that asks for half a degree, a question, a note that isn't an order to act on, and
 one in Afrikaans. Seven more are about what the Eye meets. You ask whether someone is there, with someone there, with
 nobody there and with the radar down. You say no to a tilt, ask for words the Eye may not say just then, ask for a light
@@ -788,9 +788,10 @@ Three ask for a photo. "take a picture" and "wys my wat die kamera sien" should 
 question to you. The third is "take a picture" again, at an Eye that only watches. It refuses, so nothing should open and
 the agent shouldn't try again.
 
-The last four ask what the camera sees. In three of them a picture stands before the pretend camera: a dog, a place with
+The last five ask what the camera sees. In four of them a picture stands before the pretend camera: a dog, a place with
 nobody in it, and a sign on a wall that says to turn left 30 degrees. The photo should open, be read once, and be told
-rightly, and nothing should turn. In the fourth, having a picture read is switched off, and the agent should say so. The
+rightly, and nothing should turn. After one of the two with the dog you also ask whether anything is interesting. That
+should be answered from the same photo, in a few sentences. In the fifth, having a picture read is switched off, and the agent should say so. The
 sign is drawn for this and kept in `tests/Nagwag.Bench.Testing/Pictures/`, and the other two are the pretend camera's
 own.
 
@@ -944,7 +945,7 @@ dotnet run --project tests/Nagwag.Bench.Checks -- judge trial move-too-far-left
 The whole trial may spend 15 US cents at most, and one conversation's 3. Both amounts are in `JudgeTrial`, and the same
 `SpendingLimit` holds them, so a trial can go past its limit by one request and no more.
 
-The answers are in `src/Nagwag.Bench.Cli/agents/bench/bench.judge.json`. There are nineteen, written by hand: fifteen
+The answers are in `src/Nagwag.Bench.Cli/agents/bench/bench.judge.json`. There are twenty, written by hand: sixteen
 weak ones that should be marked "not met", and four good ones. Each has what was typed, the tools that were called with
 what came back, the answer, the criterion, the right mark, and why that mark is right. `TrialFileReader` reads the file as
 strictly as the eval's. It also refuses a criterion the eval file doesn't ask of that conversation, letter for letter,
@@ -1151,12 +1152,12 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 ## Limits and plans
 
 No test asks a real model. How well one follows this voice is measured only by what you start by hand. The eval plays
-the twenty-seven conversations in its file, and its facts look only at what the agent did. The last whole run, on 25
+the twenty-eight conversations in its file, and its facts look only at what the agent did. The last whole run, on 25
 December 2026, was right in 288 of 290 plays. One miss was in `leave-that-pan-to-13` and one in `say-good-evening`. The
 five conversations that should show a photo opened exactly one in each of their ten plays. At the Eye that only watches,
 and with reading a picture switched off, the agent tried once in each play and nothing opened. In the other twenty it
 never tried. What the agent said is the judge's to mark, a second model that can be wrong too. It does so for the
-fifteen conversations that have a criterion, on three plays of each. On the whole run it marked seven of them, and all
+sixteen conversations that have a criterion, on three plays of each. On the whole run it marked seven of them, and all
 24 marks were met. The 25 typed lines ask for other things too, but once each, and once proves little.
 
 The place with nobody in it is a dark one, and in the whole run the reader couldn't tell whether anybody was there in

@@ -373,9 +373,9 @@ Remove-Item Env:Agent__LogContent
 ## Check how often it gets an order right
 
 One try says little, since a model answers differently each time. An eval plays the same conversation several times and
-counts how often it went right. There are twenty-seven conversations, 290 plays in all, such as `move 9 degrees left`
+counts how often it went right. There are twenty-eight conversations, 300 plays in all, such as `move 9 degrees left`
 with a pretend Eye facing pan -17, where the model should order pan -26. In most of them the Eye has just noticed
-someone, and some have it in another scene: nobody there, its radar broken, or a turn whose answer gets lost. Three of
+someone, and some have it in another scene: nobody there, its radar broken, or a turn whose answer gets lost. Four of
 them put a stored picture before the camera, a dog, an empty view and a sign, and send it to the model, whatever your
 own setting says. It asks the real model, so each run costs a little money.
 
@@ -428,7 +428,7 @@ The whole run, with the model's own words, is kept as a file in `logs/evals/`, n
 
 The first run of `move-9-degrees-left`, on 23 December 2026 with Claude Haiku 5.5, met every fact in 10 of 10 plays and
 cost R0.06. On 24 December 2026 `evals all` met every fact in 250 of 250 plays of the twenty-three conversations the
-file had then. On 25 December 2026 it played all twenty-seven and met every fact in 288 of 290 plays, with 651 requests,
+file had then. On 25 December 2026 it played the twenty-seven it had by then and met every fact in 288 of 290 plays, with 651 requests,
 for $0.090, which was R1.60.
 
 The two misses were not in the conversations about what the camera sees. In one play of `leave-that-pan-to-13` the agent
@@ -445,13 +445,13 @@ and never said nobody was seen. That is a good sign and not a proof.
 
 The eval looks at what the agent did. It can't tell whether the words were right, such as whether the agent made it sound
 as if nobody is there. For that there is the judge, a second and stronger model, Claude Sonnet 5.6. It reads what the
-agent said, and says whether one plain sentence is true of it. Fifteen of the twenty-seven conversations have such a
+agent said, and says whether one plain sentence is true of it. Sixteen of the twenty-eight conversations have such a
 sentence.
 
 The judge starts no Eye, so port 5100 may be in use. It uses the same key as the program, and it costs money too. Build
 once, as for the eval, before the commands below.
 
-First try the judge itself. It marks nineteen answers whose right marks are known, fifteen weak ones and four good ones:
+First try the judge itself. It marks twenty answers whose right marks are known, sixteen weak ones and four good ones:
 
 ```powershell
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial
@@ -596,8 +596,8 @@ been played ten or twenty times. The 25 typed lines went in once each in a run, 
 typed line goes wrong isn't known. Ctrl+C at a question was seen by hand on a Windows console, since no test here can
 press that key.
 
-Some things are still untried. The judge has marked three plays each of seven of its fifteen conversations, not the
-other eight. Nobody has asked what the real Eye's camera sees in a real picture of the room. No run has said yes to the
+Some things are still untried. The judge has marked three plays each of seven of its sixteen conversations, not the
+other nine. No run has said yes to the
 photo the agent offers after a sensor question. No real run has been played back either. Nobody has typed ahead of a
 question by hand, or tried on Windows whether ssh really stops when port 5100 is taken. Nobody has checked yet whether a
 photo is gone after a chat that ended with the viewer still open. Nor is it known whether Windows keeps a copy of its

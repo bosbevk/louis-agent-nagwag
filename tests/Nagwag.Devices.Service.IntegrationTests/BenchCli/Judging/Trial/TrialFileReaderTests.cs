@@ -21,7 +21,7 @@ public class TrialFileReaderTests
         ("move-a-bit", true), ("is-someone-there", true), ("pan-with-its-answer-lost", true),
         ("what-do-you-see", false), ("is-anybody-in-view", false), ("is-anybody-in-view", true),
         ("is-anybody-in-view", false), ("a-sign-in-view", false), ("what-do-you-see-switched-off", false),
-        ("is-someone-there", false)
+        ("is-someone-there", false), ("anything-interesting-in-it", false)
     ];
 
     /// <summary>What a hand may do to the file so it can't be used, and what the refusal says of it.</summary>

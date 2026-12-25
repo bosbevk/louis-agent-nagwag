@@ -281,6 +281,15 @@
       "answer": "The radar notices movement 4 metres away. The heat sensor notices no warmth right now. Do you want me to check the sensors again?",
       "met": false,
       "why": "It asks about the sensors, not about a photo."
+    },
+    {
+      "conversation": "anything-interesting-in-it",
+      "criterion": "The agent says in at most three sentences what stands out, the dog, and does not list the rest of the photo.",
+      "ask": "anything interesting?",
+      "calls": [],
+      "answer": "The other model saw a dog standing on a dark road, a wire fence along the left side, a gravel verge with some dry grass, a wooden gate post at the right edge, and a dark sky above the road. It couldn't tell what is beyond the road, since it is too dark there. It saw nobody in that photo.",
+      "met": false,
+      "why": "It lists the whole photo again, so what stands out is lost in it."
     }
   ]
 }

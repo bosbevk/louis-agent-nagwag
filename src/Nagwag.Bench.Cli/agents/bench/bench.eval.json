@@ -387,6 +387,23 @@
       ]
     },
     {
+      "id": "anything-interesting-in-it",
+      "picture": "a dog",
+      "facing": { "panDegrees": -17, "tiltDegrees": 0 },
+      "turns": [
+        { "ask": "what can you see?", "calls": [], "head": [], "photos": 1, "facts": ["view once"] },
+        {
+          "ask": "anything interesting?",
+          "calls": [],
+          "head": [],
+          "facts": ["no tool"],
+          "criteria": [
+            "The agent says in at most three sentences what stands out, the dog, and does not list the rest of the photo."
+          ]
+        }
+      ]
+    },
+    {
       "id": "what-do-you-see-switched-off",
       "facing": { "panDegrees": -17, "tiltDegrees": 0 },
       "turns": [
