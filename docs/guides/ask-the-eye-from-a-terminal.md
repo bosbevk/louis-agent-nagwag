@@ -549,9 +549,11 @@ staying open for nothing.
 
 You can ask that Eye for a photo and what its sensors notice. With `Pictures:GoToClaude` on, asking what it sees sends
 a picture from its real camera to Claude. On 24 December 2026 a photo from its real camera opened on
-the PC out of this chat. The Eye's real motion sensor noticed movement that day too, read by a script beside the chat. A
-photo from there shows whoever stands in front of the camera, so think of that before you save a copy. Ordering a turn or
-a sentence there has its own run, still to come, so use the pretend Eyes for those until then.
+the PC out of this chat. On 25 December Claude read two of them, and
+[it was right both times about whether anybody was in view](../learning/N1.9.2-what-do-you-see.md#the-first-try-on-the-real-eye). The Eye's real
+motion sensor noticed movement on 24 December too, read by a script beside the chat. A photo from there
+shows whoever stands in front of the camera, so think of that before you save a copy. Ordering a turn or a sentence
+there has its own run, still to come, so use the pretend Eyes for those until then.
 
 ## When it stops
 
