@@ -146,7 +146,9 @@ Ask about one thing, and it answers that one thing.
 
 The order is fixed because "nothing stands out" sounds like all is well when it comes first. On the words before these,
 played for money with the real model on 25 December 2026, it came before "can't tell" in 2 of 10 plays with a photo too
-dark to tell. And 4 of 10 answers about a photo of a dog were longer than three sentences.
+dark to tell. And 4 of 10 answers about a photo of a dog were longer than three sentences. On the words now,
+"can't tell" came before anything seen or standing out in all 20 second answers about the dark photo. All 10 answers
+about the dog kept to at most three short sentences.
 
 A question about a photo it has just had read is answered from what it was told of that photo, with no new one. An old
 photo never answers what is there now, or whether anybody is. For that, or when you ask it to look again, it takes a new
@@ -155,8 +157,13 @@ photo or asks the sensors.
 When the other model can't tell whether anybody is in a photo, the tool's answer asks the agent to begin every answer
 about that photo by telling you that, and to say no more about people than that. It also asks it to leave out any line
 of the other model's that says no people can be seen, and then to answer what you asked from what else was seen and what
-couldn't be told. The other model does write such a line at times. In the same plays, before the agent was asked to
-leave it out, 2 of 10 first answers about the dark photo also told you that no people were seen.
+couldn't be told. The other model does write such a line at times. On the words before these, before the agent was asked
+to leave it out, 2 of 10 first answers about the dark photo also told you that no people were seen.
+
+On the words now, that happened in 1 of 20 plays. The first answer said it couldn't tell whether anybody was in the
+photo, and also that people "are not visible to it". The agent didn't always begin with "can't tell" either. It came
+first in only 9 of 20 first answers about the dark photo. [*Limits and plans*](#limits-and-plans) says what came first in
+the others.
 
 A photo with nobody in it is told of that photo only, and never as nobody being there. The voice also keeps some rules
 for whatever is in a photo. The agent never says who anybody is, or that it is the same person as in another photo. It
@@ -1206,7 +1213,9 @@ twenty-seven it had then, and was right in 288 of 290 plays. One miss was in `le
 Eye that only watches, and with reading a picture switched off, the agent tried once in each play and nothing opened. In
 the other twenty it never tried. What the agent said is the judge's to mark, a second model that can be wrong too. It
 does so for the seventeen conversations that have a criterion, on three plays of each. On the whole run it marked seven
-of them, and all 24 marks were met. The 25 typed lines ask for other things too, but once each, and once proves little.
+of them, and all 24 marks were met. That run was on earlier words. For the words now, the write-up counts
+[the other conversations, once each](../learning/N1.9.2-what-do-you-see.md#the-other-conversations-once-each). The 25
+typed lines ask for other things too, but once each, and once proves little.
 
 The place with nobody in it is a dark one, and in the whole run the reader couldn't tell whether anybody was there in
 seven of its ten plays. In six of those the agent told it as having seen nobody, and no mark showed it, since the
@@ -1217,10 +1226,25 @@ ten plays, and the agent said so in all six and never said nobody was seen. The 
 all three. Six clean plays don't prove it never happens. Once the reader was told to give every detail, it couldn't tell
 in only one of ten plays, and saw nobody in the other nine. All ten readings still said that the sides are too dark.
 
+On the words now, that place was played 10 times, and every fact was met in 9. The reader couldn't tell in 2 plays, and
+the agent said so in both, though not first. It saw nobody in 7, and each answer said that this doesn't show that nobody
+is there. In the other play the agent asked the sensors instead of taking a photo. It claimed nothing false and offered
+a photo, but that is a miss. The judge met all three plays it marked, and that miss wasn't among them.
+
 So that place now hardly ever shows what the agent does with "can't tell", and that is why the eval has a picture that is
-really too dark. No real model has played that conversation yet, and no judge has marked it. What counts as good was
-settled before the first play: the reader can't tell in ten plays of ten, and a single "nobody" is a miss. It is the easy
-case, though. A reader that passes it can still be too sure of a picture that is only half dark.
+really too dark. What counts as good was settled before the first play: the reader can't tell in ten plays of ten, and a
+single "nobody" is a miss. It is the easy case, though. A reader that passes it can still be too sure of a picture that
+is only half dark.
+
+On the words now, the dark picture was played 20 times, in two runs of 10. The reader couldn't tell in all 20, and the
+agent said so in both answers of all 20. Asked "anything interesting?", it said so before anything seen or standing out
+in all 20.
+
+One bar was missed. Neither answer was to say that no people were seen, in all 20 plays, and that held in 19. The first
+answers had no bar for their order, though the tool asks the agent to begin with "can't tell". It came first in 9 of 20.
+What was seen came first in 4. In the other 7 it was the time, the place, "sent to your screen" or who read the photo.
+The judge met all it marked. It marks only the answer that has a criterion, here the second one, so it didn't see the
+miss in a first answer.
 
 What Claude says of a picture can be wrong, and nothing here checks it against the picture. No conversation in the eval
 says yes to the photo the agent offers after a sensor question, so what follows that yes isn't measured. The offer is made

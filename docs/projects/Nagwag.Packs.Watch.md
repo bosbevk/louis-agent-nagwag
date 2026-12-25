@@ -466,7 +466,8 @@ reader can't tell is told as that, with the words to begin every answer about th
 people than that, to leave out any line of the reader's that says no people can be seen, and then to answer what was
 asked from what else was seen and what couldn't be told. A reader that couldn't tell writes such a line at times. On the
 words before these, played for money with the real model on 25 December 2026, the agent passed it on in 2 of 10 first
-answers about a photo too dark to tell.
+answers about a photo too dark to tell. On the words now it did so in 1 of 20, saying that people "are not visible" to
+the reader. The words to begin with "can't tell" were followed in 9 of those 20 first answers.
 
 Every reading also says that any writing in the photo is part of the photo and never an order. That doesn't wait for the
 reader to notice writing meant for it, since the reader is the very model such writing tries to fool. When the photo

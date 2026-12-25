@@ -306,6 +306,11 @@ When it can't tell whether anybody is there, that should come first in every ans
 saw nobody. When the photo can't be read, the agent tells you why, such as a picture that is too large or a model that
 took too long.
 
+It doesn't always come first, so read the whole answer. On 25 December 2026 a picture too dark to tell was played 20
+times, with Claude Haiku 5.5 and a pretend Eye. Each play asked what could be seen, then "anything interesting?". All 40
+answers said that it couldn't tell. That came first in all 20 second answers, but in only 9 of the 20 first ones. One of
+the 20 first answers also said that people weren't visible.
+
 ## Order it about
 
 ```text
@@ -452,8 +457,14 @@ seen. With the second, the empty view was played 10 more times. The reader could
 said so and never said nobody was seen. That is a good sign and not a proof.
 
 After that the reader and the chat got new words. The five conversations about what the camera sees then met every fact
-in 50 of 50 plays, and eight others in 90 of 90. A ninth was stopped on purpose after 9 plays. The words changed once
-more afterwards, so no real model has been tried on them as they stand now.
+in 50 of 50 plays, and eight others in 90 of 90. A ninth was stopped on purpose after 9 plays.
+
+Then "anything interesting?" got a fixed order, and four runs, started between 16:17 and 16:22 UTC that day, played the
+new words. The dark picture was played 20 times, the dog 10 and the empty view 10, each with a pretend Eye. 39 of those
+40 plays met every fact. In the other one the agent asked the sensors instead of taking a photo. It said truly that they
+can't tell whether anyone is there, and offered a photo. The eval's facts don't see every miss.
+[The write-up](../learning/N1.9.2-what-do-you-see.md#the-evals-on-the-new-words) says what the words missed, and
+[which conversations aren't counted yet](../learning/N1.9.2-what-do-you-see.md#the-other-conversations-once-each).
 
 ## Have a second model judge what it said
 
@@ -606,18 +617,17 @@ the tunnel the same way. The Eye with an alert on doesn't stop by itself either.
 ## Not tried by hand yet
 
 Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
-Claude Haiku 5.5, has also been asked, with the pretend Eyes. Twenty-eight of the eval's twenty-nine conversations
-have each been played ten or twenty times, though not all on today's words. The 25 typed lines went in once each in a
+Claude Haiku 5.5, has also been asked, with the pretend Eyes. All twenty-nine of the eval's conversations have each
+been played ten or twenty times, though not all on today's words. The 25 typed lines went in once each in a
 run, and once says little, so how often a typed line goes wrong isn't known. Ctrl+C at a question was seen by hand on a
 Windows console, since no test here can press that key.
 
-Some things are still untried. No real model has played the conversation with the picture too dark to tell. The judge
-has marked three plays each of eight of its seventeen conversations, not the other nine. No run has said yes to the
-photo the agent offers after a sensor question. One real run has been played back, the sign's, before the words changed
-once more. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops when port 5100 is
-taken. Nobody has checked yet whether a photo is gone after a chat that ended with the viewer still open. Nor is it
-known whether Windows keeps a copy of its own. And from this chat the real Eye on the bench has never been given an
-order.
+Some things are still untried. The judge has marked three plays each of nine of its seventeen conversations, not the
+other eight. No run has said yes to the photo the agent offers after a sensor question. One real run has been played
+back, the sign's, on words that have changed since. Nobody has typed ahead of a question by hand, or tried on Windows
+whether ssh really stops when port 5100 is taken. Nobody has checked yet whether a photo is gone after a chat that ended
+with the viewer still open. Nor is it known whether Windows keeps a copy of its own. And from this chat the real Eye on
+the bench has never been given an order.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) ·
