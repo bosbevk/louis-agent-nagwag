@@ -117,7 +117,8 @@ real device, in the part that brings it, and every place the two differ is writt
 checks it ran. A test of a refusal asserts the words that name its reason, not only that it stopped: a non-zero exit
 or a thrown error is what every refusal gives, so a check that refuses for another reason turns the test green with
 the code broken. A case that must pass sits beside each one, to prove the comparison was made. A device that refuses a
-request past its limit is the first place this matters ([decision record 0004][n0004]).
+request past its limit is the first place this matters ([decision record 0004][n0004]). When a spec proposes how a
+check reads something, build it that way first and run the cases it must refuse, since words in the data can fake it.
 
 A test that looks for a secret in something it didn't make names only what it looks for when it fails, never the whole
 text, since a failure prints what it names.

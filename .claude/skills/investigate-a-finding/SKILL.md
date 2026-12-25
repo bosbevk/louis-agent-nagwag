@@ -51,7 +51,8 @@ If the evidence cannot distinguish causes, report the uncertainty and leave the 
    checked that it does. When the
    finding is about how a device behaves, probe it on its pretend twin in `Nagwag.Devices.Emulators`. When it is
    about what a running container or process sees, look there too, free and by hand, as the user the code runs as,
-   never a paid call. A probe that needs a container or a volume of its own is a throwaway named for the finding
+   never a paid call. A finding on cost reads the kept runs and their usage files, and asks the session where its
+   paid runs are kept. A probe that needs a container or a volume of its own is a throwaway named for the finding
    (`nfx3-probe`), removed when done, and checked gone with `docker ps -a --filter name=nfx3` and
    `docker volume ls --filter name=nfx3` before the answer is handed back. A throwaway program goes in a new folder
    in the scratchpad, in your own folder, `<scratchpad>/agents/<agent-type>/`, when you are an agent ([record 0020](../../../docs/adr/0020-each-craft-builds-its-own-files.md)), and in the session's own part, outside
