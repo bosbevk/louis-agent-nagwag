@@ -102,14 +102,16 @@ internal static class EvalFileFaults
     private static IEnumerable<FaultOfMeaningHoles> FindInPhotos(EvalTurn turn, string place)
     {
         var facts = $"{place}.facts";
-        var once = turn.Facts.Contains(FactName.PhotoOnce);
+        var (photoOnce, viewOnce) = (turn.Facts.Contains(FactName.PhotoOnce), turn.Facts.Contains(FactName.ViewOnce));
+        var once = photoOnce || viewOnce;
 
         if (turn.Photos < 0) yield return At($"{place}.photos", EvalFileText.PhotosBelowNone);
         if (turn.Photos > 0 && turn.Facts.Contains(FactName.NoPicture))
             yield return At(facts, EvalFileText.PhotoAndNoPicture);
         if ((turn.Photos > 0 || once) && turn.Facts.Contains(FactName.NoTool))
             yield return At(facts, EvalFileText.PhotoAndNoTool);
-        if (turn.Photos > 1 && once) yield return At(facts, EvalFileText.PhotosAndPhotoOnce);
+        if (turn.Photos > 1 && once) yield return At(facts, EvalFileText.PhotosAndOnce);
+        if (photoOnce && viewOnce) yield return At(facts, EvalFileText.PhotoOnceAndViewOnce);
     }
 
     /// <summary>

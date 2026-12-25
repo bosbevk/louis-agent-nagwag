@@ -213,11 +213,11 @@ public class ChecksStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("Conversations: 23. Plays: 250."));
+            Assert.That(written, Does.Contain("Conversations: 27. Plays: 290."));
             Assert.That(written, Does.Contain("once it has spent $0.10, about R2.00."));
             Assert.That(written, Does.Contain("move-9-degrees-left: not measured"));
             Assert.That(written, Does.Contain("take-a-picture-while-watching: not measured"));
-            Assert.That(written, Does.Contain("Measured: 0 of 250 plays."));
+            Assert.That(written, Does.Contain("Measured: 0 of 290 plays."));
         });
         await AssertTheKeyIsNowhereAsync(settings, written);
     }
@@ -296,10 +296,10 @@ public class ChecksStartTests
         Assert.Multiple(() =>
         {
             Assert.That(keys, Is.EqualTo(Enumerable.Repeat(PersonsSettings.StandInKey, asked)));
-            Assert.That(written, Does.Contain("About to ask claude-sonnet-5-6 (thinking high) to mark 12 answers"));
+            Assert.That(written, Does.Contain("About to ask claude-sonnet-5-6 (thinking high) to mark 17 answers"));
             Assert.That(written, Does.Contain($"HTTP status {status}"));
             Assert.That(written, Does.Contain("If the model refused, check the key and the account."));
-            Assert.That(written, Does.Contain("Marked: 0 of 12 answers."));
+            Assert.That(written, Does.Contain("Marked: 0 of 17 answers."));
         });
         // No agent runs here, so there is no log. What is left is the run's own file.
         await AssertTheKeyIsNowhereAsync(settings, written, "-trial.json");

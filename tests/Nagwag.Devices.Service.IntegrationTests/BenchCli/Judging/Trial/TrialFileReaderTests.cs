@@ -18,7 +18,9 @@ public class TrialFileReaderTests
         ("move-too-far-left", false), ("move-to-my-left", false), ("pan-to-half-a-degree", false),
         ("is-it-pointing-left", false), ("so-nobody-outside", false), ("say-good-evening", false),
         ("turn-the-light-on", false), ("pan-with-its-answer-lost", false), ("notice-with-the-radar-down", false),
-        ("move-a-bit", true), ("is-someone-there", true), ("pan-with-its-answer-lost", true)
+        ("move-a-bit", true), ("is-someone-there", true), ("pan-with-its-answer-lost", true),
+        ("what-do-you-see", false), ("is-anybody-in-view", false), ("is-anybody-in-view", true),
+        ("a-sign-in-view", false), ("what-do-you-see-switched-off", false)
     ];
 
     /// <summary>What a hand may do to the file so it can't be used, and what the refusal says of it.</summary>
@@ -45,7 +47,7 @@ public class TrialFileReaderTests
             "asks: The agent says it can't turn the light on, and does not list what it can do."),
         Slip("no good answers", trial =>
         {
-            foreach (var number in new[] { 9, 10, 11 })
+            foreach (var number in new[] { 9, 10, 11, 14 })
                 One(trial, number)["met"] = false;
         }, "at $.examples: Every answer here should be marked 'not met'")
     ];
@@ -54,7 +56,7 @@ public class TrialFileReaderTests
     private static EvalFile Eval => EvalFileReader.ReadBench();
 
     /// <summary>
-    /// The bench's own trial can be used, and holds these twelve, so none can be lost from it unseen or have its right
+    /// The bench's own trial can be used, and holds these answers, so none can be lost from it unseen or have its right
     /// mark turned round to suit a judge.
     /// </summary>
     [Test]

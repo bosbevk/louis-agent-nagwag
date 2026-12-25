@@ -9,6 +9,7 @@ using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Plays;
 using Nagwag.Bench.Testing.Photos;
+using Nagwag.Bench.Testing.Pictures;
 
 namespace Nagwag.Bench.Testing.Evals;
 
@@ -28,9 +29,10 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, PretendViewer
     private const int MostAnswers = 10;
 
     /// <summary>
-    /// Faces the Eye's camera where the conversation starts, plays every turn in one new chat, and gives back what
-    /// happened in each. When the Eye stands in another scene than the conversation's, or the model or the chat fails,
-    /// that goes to the caller and there is no play, since it says nothing about how well the model does the job.
+    /// Faces the Eye's camera where the conversation starts, puts its picture before it if it has one, plays every turn
+    /// in one new chat, and gives back what happened in each. When the Eye stands in another scene than the
+    /// conversation's, or the model or the chat fails, that goes to the caller and there is no play, since it says
+    /// nothing about how well the model does the job.
     /// </summary>
     public async Task<IReadOnlyList<PlayedTurn>> PlayAsync(EvalConversation conversation,
         CancellationToken cancellationToken = default)
@@ -49,6 +51,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, PretendViewer
         }
 
         await eye.Camera.FaceAsync(conversation.Facing);
+        if (conversation.Picture is { } picture) eye.Camera.Show(EvalPictures.Read(picture));
 
         var chat = engine.StartConversation();
         List<PlayedTurn> played = [];

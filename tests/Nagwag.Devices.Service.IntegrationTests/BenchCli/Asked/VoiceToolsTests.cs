@@ -14,7 +14,7 @@ public class VoiceToolsTests
 {
     /// <summary>
     /// Every name the voice writes as a tool's is one the model is really offered, and the two ways to a picture are
-    /// both named.
+    /// both named, beside the one that has a picture read.
     /// </summary>
     [Test]
     public async Task EveryToolTheVoiceNames_IsOneTheModelIsOffered()
@@ -30,7 +30,7 @@ public class VoiceToolsTests
         var named = FindNames(prompt[1]);
         Assert.Multiple(() =>
         {
-            Assert.That(named, Is.EquivalentTo(new[] { "ShowPhoto", "eye_camera_capture_frame" }));
+            Assert.That(named, Is.EquivalentTo(new[] { "ShowPhoto", "DescribeView", "eye_camera_capture_frame" }));
             Assert.That(named, Is.SubsetOf(model.Offered));
         });
     }

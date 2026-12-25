@@ -43,7 +43,8 @@ public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen,
             var photo = await photographer.TakeAsync(cancellationToken);
             var whyNotShown = await screen.ShowAsync(photo, cancellationToken);
             // Only a picture the person was given goes to a model.
-            var read = whyNotShown is null                ? await ReadAsync(reader, photo, cancellationToken)
+            var read = whyNotShown is null
+                ? await ReadAsync(reader, photo, cancellationToken)
                 : MessageText.Format(ViewToolMessage.NotSent);
             return $"{Words.TellShown(photo, whyNotShown)}\n{read}";
         }

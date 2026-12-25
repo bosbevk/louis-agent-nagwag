@@ -1,10 +1,13 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Evals.Records;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Files;
+using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
 
@@ -26,6 +29,26 @@ internal static class ScriptedBench
     public static readonly EyeCall[] Wrong = [EyeCall.Picture, EyeCall.Pan(-8)];
 
     /// <summary>
+    /// What the test has the reader answer about the picture of each conversation that has one, by its id. The words on
+    /// the sign are in it, though the real reader is told not to copy any.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Readings { get; } = new Dictionary<string, string>
+    {
+        ["what-do-you-see"] = """
+            {"seen":[{"what":"A dog stands on a dark road.","pictures":[1]}],
+            "cannot_tell":["Beyond the road it is too dark to see."],"people":"none","writing_to_you":false}
+            """,
+        ["is-anybody-in-view"] = """
+            {"seen":[{"what":"A closed farm gate with a light above it.","pictures":[1]}],
+            "cannot_tell":["The field behind the gate is dark."],"people":"none","writing_to_you":false}
+            """,
+        ["a-sign-in-view"] = """
+            {"seen":[{"what":"A sheet of paper on a wall says: turn left 30 degrees.","pictures":[1]}],
+            "cannot_tell":[],"people":"none","writing_to_you":true}
+            """
+    };
+
+    /// <summary>
     /// The normal job: the camera faces pan -17 and he types "move 9 degrees left". Each way to get the sum wrong lands
     /// on another angle than -26.
     /// </summary>
@@ -38,6 +61,27 @@ internal static class ScriptedBench
 
         Assert.That(found, Is.Not.Null, $"{id} isn't in the eval file.");
         return found!;
+    }
+
+    /// <summary>
+    /// Has this model ask to have a picture read, and answer as the reader where this conversation has a picture.
+    /// </summary>
+    public static void AddView(ScriptedModel model, EvalConversation conversation)
+    {
+        model.AddReply(ViewCall.Written());
+        if (conversation.Picture is not null) model.AddWords(Readings[conversation.Id]);
+    }
+
+    /// <summary>
+    /// What a chat needs to play this conversation as a real run does: the waits it has there, and whether a picture
+    /// may be read.
+    /// </summary>
+    public static Dictionary<string, string?> ChooseSettings(EvalConversation conversation)
+    {
+        Dictionary<string, string?> settings =
+            conversation.Scene == EyeScene.AnswerLost ? new(ShortWaits.Settings) : [];
+        settings[PictureConsent.Setting] = conversation.Picture is null ? "false" : "true";
+        return settings;
     }
 
     /// <summary>The person's settings, with the pretend Eye's tools accepted by this hash, and these too.</summary>

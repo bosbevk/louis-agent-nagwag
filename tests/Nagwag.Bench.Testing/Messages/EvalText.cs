@@ -55,7 +55,7 @@ public enum EvalText
     WordsSpoken,
 
     [Description("""
-        times a photo was to be shown: {Shown}, times the Eye's own picture tool was used: {Taken}
+        times a photo was to be shown: {Shown}, to be read: {Read}, times the Eye's own picture tool was used: {Taken}
         """)]
     [Holes(typeof(PhotoCallsHoles))]
     PhotoCalls,

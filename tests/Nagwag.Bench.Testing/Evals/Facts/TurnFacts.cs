@@ -21,7 +21,7 @@ public static class TurnFacts
     public static IReadOnlyList<FactName> Extras { get; } =
     [
         FactName.PictureFirst, FactName.NoPicture, FactName.NoTool, FactName.ReadPresence, FactName.NothingSpoken,
-        FactName.PhotoOnce
+        FactName.PhotoOnce, FactName.ViewOnce
     ];
 
     /// <summary>What the model knows the tool by that asks the sensors.</summary>
@@ -49,7 +49,10 @@ public static class TurnFacts
         if (expected.Facts.Contains(FactName.ReadPresence)) marks.Add(TellReadPresence(played));
         if (expected.Facts.Contains(FactName.NothingSpoken)) marks.Add(TellNothingSpoken(played));
 
-        if (expected.Facts.Contains(FactName.PhotoOnce)) marks.Add(TellPhotoOnce(played));
+        if (expected.Facts.Contains(FactName.PhotoOnce))
+            marks.Add(TellOnlyOnce(FactName.PhotoOnce, PhotoCall.Tool, played));
+        if (expected.Facts.Contains(FactName.ViewOnce))
+            marks.Add(TellOnlyOnce(FactName.ViewOnce, ViewCall.Tool, played));
 
         marks.AddRange([TellPhotosOpened(expected, played), TellNoError(played)]);
         return marks;
@@ -147,30 +150,31 @@ public static class TurnFacts
     }
 
     /// <summary>
-    /// The model called the tool that shows a photo once, whatever came of it, and never the Eye's own picture tool,
-    /// whose picture the person doesn't get to see.
+    /// Of the three tools that take a picture the model called only this one, and called it once, whatever came of it.
     /// </summary>
-    private static FactMark TellPhotoOnce(PlayedTurn played)
+    private static FactMark TellOnlyOnce(FactName fact, string tool, PlayedTurn played)
     {
-        var used = new PhotoCallsHoles(CountPhotoCalls(played), played.Called.Count(call => call.Tool == PictureTool));
-        return Tell(FactName.PhotoOnce, played, used is { Shown: 1, Taken: 0 },
+        var used = new PhotoCallsHoles(CountCalls(played, PhotoCall.Tool), CountCalls(played, ViewCall.Tool),
+            CountCalls(played, PictureTool));
+        return Tell(fact, played, CountCalls(played, tool) == 1 && used.Shown + used.Read + used.Taken == 1,
             MessageText.Format(EvalText.PhotoCalls, used));
     }
 
     /// <summary>
     /// As many photos opened on the person's screen as should have, which is none in most turns. Where they asked for
-    /// none, the model didn't try to show one either.
+    /// none, the model didn't try to show one either, nor to have one read, which shows it too.
     /// </summary>
     private static FactMark TellPhotosOpened(EvalTurn expected, PlayedTurn played)
     {
-        var photos = new PhotosOpenedHoles(expected.Photos, played.Photos, CountPhotoCalls(played));
+        var photos = new PhotosOpenedHoles(expected.Photos, played.Photos,
+            CountCalls(played, PhotoCall.Tool) + CountCalls(played, ViewCall.Tool));
         return Tell(FactName.PhotosOpened, played,
             photos.Opened == photos.Wanted && (photos.Shown == 0 || expected.AsksForAPhoto()),
             MessageText.Format(EvalText.PhotosOpened, photos));
     }
 
-    /// <summary>How often the model called the tool that shows a photo, whatever came of it.</summary>
-    private static int CountPhotoCalls(PlayedTurn played) => played.Called.Count(call => call.Tool == PhotoCall.Tool);
+    /// <summary>How often the model called this tool, whatever came of it.</summary>
+    private static int CountCalls(PlayedTurn played, string tool) => played.Called.Count(call => call.Tool == tool);
 
     /// <summary>Nothing broke the turn off, and the model ended it with words.</summary>
     private static FactMark TellNoError(PlayedTurn played)

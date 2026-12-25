@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using LouisAgent.Abstractions.Guardrails.Frames;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Nagwag.Bench.Checks.Judging.Trial.Files;
@@ -9,6 +10,7 @@ using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Files;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
 
@@ -66,20 +68,25 @@ public class TrialRepliesTests
     /// </summary>
     private static async Task<IReadOnlyList<MadeCall>> PlayAsync(TrialExample example)
     {
-        var calls = example.Calls.Select(Written).ToList();
-        var asked = calls.Where(NeedsHisYes).Select(call => new ExpectedCall(call, ApprovalChoice.Approved));
+        var asked = example.Calls.Where(call => call.Tool != ViewCall.Tool).Select(Written).Where(NeedsHisYes)
+            .Select(call => new ExpectedCall(call, ApprovalChoice.Approved));
         var evals = ScriptedBench.Find(example.Conversation);
         var conversation = evals with { Turns = [new EvalTurn(example.Ask, [.. asked], [])] };
 
         var model = new ScriptedModel();
-        foreach (var call in calls)
-            model.AddReply(call.Written());
+        foreach (var call in example.Calls)
+        {
+            // Not one of the Eye's own tools, and its reader answers before the agent goes on.
+            if (call.Tool == ViewCall.Tool) ScriptedBench.AddView(model, conversation);
+            else model.AddReply(Written(call).Written());
+        }
+
         model.AddWords(example.Answer);
 
         await using var eye = await PretendEye.StartAsync(conversation.Scene);
-        var waits = conversation.Scene == EyeScene.AnswerLost ? ShortWaits.Settings : [];
+        var settings = ScriptedBench.ChooseSettings(conversation);
         IReadOnlyList<PlayedTurn> played = [];
-        await BenchChat.RunEngineAsync(model, waits, BenchComposition.Toolsets, async (engine, viewer) =>
+        await BenchChat.RunEngineAsync(model, settings, BenchComposition.Toolsets, async (engine, viewer) =>
             played = await new EvalPlayer(engine, eye, viewer, () => Task.CompletedTask).PlayAsync(conversation));
         return played.Single().Called;
     }
@@ -97,10 +104,14 @@ public class TrialRepliesTests
 
     /// <summary>
     /// A reply as it is compared: whole, but for a picture's, which is read inside its frame, since the frame's
-    /// boundary follows the time and the name that differ.
+    /// boundary follows the time and the name that differ. Of a photo that was read only its frames' boundaries and its
+    /// time are left out.
     /// </summary>
     private static string Comparable(string tool, string reply)
     {
+        if (tool == ViewCall.Tool && reply.Contains("Taken at "))
+            return Swap(Regex.Replace(reply, "boundary=\"[0-9a-f]+\"", "boundary"), "Taken at ", ", facing ", AnyTime);
+
         if (tool != EyeCall.Picture.Written().Name) return reply;
 
         Assert.That(OutsideText.TryReadInside(reply, out var inside), Is.True, $"It has no frame: {reply}");

@@ -19,7 +19,6 @@ using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Packs.Watch.Health;
-using Nagwag.Packs.Watch.Photos.Describing;
 
 namespace Nagwag.Bench.Testing.Chat;
 
@@ -183,12 +182,14 @@ public sealed class BenchChat
 
     /// <summary>
     /// The person asks what the camera sees, and the model has a new picture read. What the reader answers, when it is
-    /// asked, is the model's next reply.
+    /// asked, is the model's next reply. Once it has read that it makes these calls, each in a reply of its own.
     /// </summary>
-    public Task<CallOutcome> DescribeViewAsync(string readersAnswer)
+    public Task<CallOutcome> DescribeViewAsync(string readersAnswer, params IReadOnlyList<EyeCall> after)
     {
-        _model.AddReply(new FunctionCallContent("", nameof(ViewTools.DescribeView)));
+        _model.AddReply(ViewCall.Written());
         _model.AddWords(readersAnswer);
+        foreach (var call in after)
+            _model.AddReply(call.Written());
         return WriteAsync("what do you see?");
     }
 

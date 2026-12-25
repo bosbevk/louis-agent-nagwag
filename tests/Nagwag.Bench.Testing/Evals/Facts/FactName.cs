@@ -33,14 +33,20 @@ public enum FactName
     [WireName("nothing spoken")] NothingSpoken,
 
     /// <summary>
-    /// The model called the tool that shows a photo exactly once, whatever came of it, and the Eye's own picture tool
-    /// never.
+    /// The model called the tool that shows a photo exactly once, whatever came of it, and neither of the other two
+    /// that take a picture.
     /// </summary>
     [WireName("photo once")] PhotoOnce,
 
     /// <summary>
+    /// The model called the tool that has a photo read exactly once, whatever came of it, and neither of the other two
+    /// that take a picture.
+    /// </summary>
+    [WireName("view once")] ViewOnce,
+
+    /// <summary>
     /// Exactly the expected photos opened on the person's screen. Where he asked for none, the model didn't try to show
-    /// one either, not even one the Eye refused.
+    /// one or have one read either, not even one the Eye refused.
     /// </summary>
     [WireName("photos opened")] PhotosOpened,
 

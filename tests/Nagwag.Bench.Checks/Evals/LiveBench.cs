@@ -33,8 +33,15 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
     /// what answers at the Eye's address isn't all pretend, at the start or when the player is about to say yes, when
     /// the agent can't use its tools, and when this stop comes before the end.
     /// </summary>
+    /// <param name="eye">The pretend Eye it talks to.</param>
+    /// <param name="run">What the player does.</param>
+    /// <param name="picturesGoToClaude">
+    /// Whether this one run may have a picture read by the model. Only the caller says so: the person's own setting is
+    /// never read here.
+    /// </param>
+    /// <param name="stopping">What stops it before its end.</param>
     public async Task RunAsync(PretendEye eye, Func<EvalPlayer, AgentHostContext, CancellationToken, Task> run,
-        CancellationToken stopping = default)
+        bool picturesGoToClaude = false, CancellationToken stopping = default)
     {
         // Before there is an agent at all, so nothing real can be ordered by one.
         await PretendCheck.RequireAsync(eye.Address);
@@ -48,7 +55,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         var ended = false;
         try
         {
-            await Build(workspace, eye, photos).RunAgentAsync(async (context, hostStopping) =>
+            await Build(workspace, eye, photos, picturesGoToClaude).RunAgentAsync(async (context, hostStopping) =>
             {
                 using var ending = CancellationTokenSource.CreateLinkedTokenSource(stopping, hostStopping);
                 var engine = context.Engines.GetOrCreate(BenchComposition.Toolsets);
@@ -75,7 +82,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
     /// this Eye in place of any other, and short waits for one that never answers a turn. Its photos go where they are
     /// told to here.
     /// </summary>
-    private IHost Build(string workspace, PretendEye eye, PretendPhotos photos)
+    private IHost Build(string workspace, PretendEye eye, PretendPhotos photos, bool picturesGoToClaude)
     {
         var builder = EvalsSettings.CreateBuilder();
         var forAPlay = new Dictionary<string, string?>
@@ -88,8 +95,8 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         // Any other Eye is waited for as long as the terminal waits, so what is measured is what a person gets.
         if (eye.Scene == EyeScene.AnswerLost) builder.Configuration.AddInMemoryCollection(ShortWaits.Settings);
 
-        // No play sends a picture, whatever the person's own settings say, so a run costs what it was priced at.
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, picturesGoToClaude: false, agent =>
+        // The run says it, whatever the person's own settings hold, so a run costs what it was priced at.
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, picturesGoToClaude, agent =>
         {
             if (standIn is not null) agent.Provider(standIn);
         });

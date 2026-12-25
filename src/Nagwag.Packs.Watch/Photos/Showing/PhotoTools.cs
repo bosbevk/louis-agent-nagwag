@@ -23,9 +23,9 @@ public sealed class PhotoTools(EyePhotographer photographer, IPhotoScreen screen
     /// <summary>Takes one new picture and hands it to the person's screen. It never tries again by itself.</summary>
     [Description("""
         Takes a new picture where the camera faces now and opens it on the person's own screen. Call it when they ask
-        for a picture or a photo, or to see what the camera sees. Never call it for a turn, or to find out where the
-        camera faces: the Eye's own picture tool does that and opens nothing. Answers when the picture was taken and
-        where the camera faced, never the picture itself.
+        for a picture or a photo, or to be shown what the camera sees, not told. Never call it for a turn, or to find
+        out where the camera faces: the Eye's own picture tool does that and opens nothing. Answers when the picture
+        was taken and where the camera faced, never the picture itself.
         """)]
     [ToolEffect(ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true)]
     public async Task<string> ShowPhoto(CancellationToken cancellationToken)
