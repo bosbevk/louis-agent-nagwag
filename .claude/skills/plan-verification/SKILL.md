@@ -21,12 +21,13 @@ Choose evidence that could disprove each requirement.
 4. For an AI task separate selection from outcome, exclude controls from enabled rates and reserve unseen
    inputs. A replay checks the grader. A changed agent needs fresh evidence before its rating is current.
    Write an eval only where what the model reads is new. The rest is an ordinary test. When the harm is a sentence,
-   somebody reads every play. After a prompt changes, count whether each old conversation still reaches the case it
-   was made for, and give a case that depends on the model's mood an input that forces it. When a case depends on what
-   another model answers first, set the least number of such plays before the run, and count them in code. A new fact
-   or check names what it can't be met together with, and the file's reader refuses that pair. An input that can't be
-   stored, since it would show a person, is played by hand, the old words first and then the new, and is called a try,
-   not a rate.
+   somebody reads every play. A bar covers every turn of a conversation, and somebody reads the turns no criterion
+   covers, since a miss there gets no mark. After a prompt changes, count whether each old conversation still reaches
+   the case it was made for, and give a case that depends on the model's mood an input that forces it. When a case
+   depends on what another model answers first, set the least number of such plays before the run, and count them in
+   code. A new fact or check names what it can't be met together with, and the file's reader refuses that pair. An
+   input that can't be stored, since it would show a person, is played by hand, the old words first and then the new,
+   and is called a try, not a rate.
 
 Then hold the cases to the rules below, group by group.
 

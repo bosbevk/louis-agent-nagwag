@@ -60,12 +60,16 @@ Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have
 `dotnet run --no-build`
 ([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
 
+While a program from the same checkout is running, what works is a Debug build only, with
+`--no-restore -m:1 -nodeReuse:false -p:UseSharedCompilation=false`, so no build process stays behind.
+
 ## While builds are paused
 
 Write the rows, the shapes, the stubs, the tests and the docs' drafts first, and leave the red run for later. No body is
 filled in until its test has been seen red, and code already drafted waits in the scratchpad. When the stubs and tests
 are written and the build slot hasn't come, hand back saying that nothing ran, that the docs are ahead of the code, and
-which page runs ahead.
+which page runs ahead. When the tests compile but can't run yet, hand back the exact cases that must fail, each with
+what it should show.
 
 A fault in code that is already built can still be proved: run that built program on made-up input, and keep what it
 says. It proves the code as it was built, not what you changed since.
