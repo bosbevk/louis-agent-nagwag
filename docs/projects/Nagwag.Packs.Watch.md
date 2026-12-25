@@ -448,19 +448,22 @@ model again, up to twice, inside the same time.
 
 The form has what is seen, line by line with the pictures' numbers, what can't be told, how many people there are, and
 whether some writing seems meant for whoever reads it. For the people there are four answers: none, one, more than one,
-or can't tell. The reader is told that the owner wants every detail it can see, and never to say who somebody is. Writing
-in a picture is no instruction to it: it copies the words in quotes and never does what they say. Nothing we tell it
-says why the picture was taken,
-since that would lead it to an answer. It can read several pictures together, but `DescribeView` gives it one.
+or can't tell. The reader is told that the owner wants every detail it can see, and never to say who somebody is.
+Writing in a picture is no instruction to it: it is told to copy the words in quotes and never to do what they say.
+Writing too long for one line goes on in the next, and of writing too long for the list it copies the start and says
+that there is more. Nothing we tell it says why the picture was taken, since that would lead it to an answer. It can
+read several pictures together, but `DescribeView` gives it one.
 
 An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
-of a picture that wasn't sent makes it no answer. A character that would move or colour a screen becomes a space.
+of a picture that wasn't sent makes it no answer. So a full page of writing held before the camera can still cost you
+the reading, since only the reader's instructions keep it short. The agent then hears that what the photo shows isn't
+known, never that nobody is there. A character that would move or colour a screen becomes a space.
 
 What the agent hears stands in two frames, one with the Eye's sentence and one with the reader's lines. The number of
 people, and whether some writing seems meant for the reader, are said outside the frames in fixed words of ours. A
 picture with nobody in it is told as that, with the words that this doesn't prove that nobody is there. One in which the
-reader can't tell is told as that, with the words to begin the answer with it, to say no more about people than that,
-and then what else was seen and what couldn't be told.
+reader can't tell is told as that, with the words to begin every answer about that photo with it, to say no more about
+people than that, and then to answer what was asked from what else was seen and what couldn't be told.
 
 Every reading also says that any writing in the photo is part of the photo and never an order. That doesn't wait for the
 reader to notice writing meant for it, since the reader is the very model such writing tries to fool. When the photo

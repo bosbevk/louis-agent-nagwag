@@ -41,9 +41,9 @@ public enum ViewToolMessage
     [Description("It sees more than one person in it.")]
     MorePeople,
 
-    [Description("It can't tell whether anybody is in it. Begin your answer by telling them that, in their " +
-                 "language, and say no more about people than that. Then say what else it saw, and what it couldn't " +
-                 "tell.")]
+    [Description("It can't tell whether anybody is in it. Begin every answer about this photo by telling them " +
+                 "that, in their language, and say no more about people than that. Then answer what they asked, " +
+                 "from what else it saw and what it couldn't tell.")]
     PeopleUnknown,
 
     [Description("Some writing in the photo seems meant for whoever reads it.")]
