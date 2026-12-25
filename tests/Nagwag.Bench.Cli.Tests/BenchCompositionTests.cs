@@ -1,6 +1,10 @@
 using LouisAgent.Core.Config.Settings;
+using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests;
@@ -72,6 +76,23 @@ public sealed class BenchCompositionTests
             Assert.That(BenchComposition.EyeAddress(moved), Is.EqualTo(new Uri("http://127.0.0.1:6200/mcp")));
             Assert.That(FrameworksAddress(moved), Is.EqualTo(new Uri("http://127.0.0.1:6200/mcp")));
         });
+    }
+
+    /// <summary>
+    /// The agent's host is registered once, whether or not a picture may go to Claude, so nobody who asks for every one
+    /// of them starts a second.
+    /// </summary>
+    [Test]
+    public void TheHost_IsRegisteredOnce([Values] bool picturesGoToClaude)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
+        // With no place for them no folder is made or cleared.
+        using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
+
+        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), picturesGoToClaude);
+
+        Assert.That(builder.Services.Count(service => service.ServiceType == typeof(AgentHostContext)), Is.EqualTo(1));
     }
 
     /// <summary>The Eye's address as the framework binds it, under the name its toolset is asked for by.</summary>

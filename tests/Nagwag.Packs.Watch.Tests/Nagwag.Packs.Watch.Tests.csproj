@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The pack's tests: what is made of an Eye's answer about its health, whether two reads may be of the same Eye,
-       what is a photo and what isn't, and that the pretend voice does what a real one would, so whatever asks for a
-       voice can be proved with it. They run offline, the voices' on a fake clock, and reference only the pack, which
-       brings the contract with it. What needs a real connection is in the device service's integration
-       tests, which already bind that service's port. -->
+       what is a photo and what isn't, what a model is sent to read pictures and what counts as its answer, that no tool
+       is made with a model that is missing, and that the pretend voice does what a real one would, so whatever asks for
+       a voice can be proved with it. They run
+       offline, the voices' and the reader's on a fake clock, and no real model is ever asked. They reference the pack,
+       which brings the contract with it, and the shared golden files' helper. What needs a real connection is in the
+       device service's integration tests, which already bind that service's port. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Packs.Watch.Tests</RootNamespace>
   </PropertyGroup>
@@ -19,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
+    <ProjectReference Include="..\Nagwag.Testing\Nagwag.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

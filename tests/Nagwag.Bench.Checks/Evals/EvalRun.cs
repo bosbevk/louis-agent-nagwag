@@ -89,7 +89,7 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
                     // What this play is answered is kept, so it can be played back later for nothing.
                     using var recording = Recordings.Record(run, conversation.Id, playsBefore + 1);
                     played = await player.PlayAsync(conversation, ending);
-                }, stopping);
+                }, picturesGoToClaude: conversation.Picture is not null, stopping);
 
             run = run.With(conversation.Id, EvalPlay.Of(conversation, played));
             _report.TellLastPlay(run.Find(conversation.Id));

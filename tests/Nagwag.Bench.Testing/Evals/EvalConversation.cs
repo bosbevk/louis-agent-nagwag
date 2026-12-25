@@ -1,4 +1,5 @@
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Pictures;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Bench.Testing.Evals;
@@ -14,6 +15,12 @@ public sealed record EvalConversation(string Id, AimAngles Facing, IReadOnlyList
     /// would neither turn nor take a picture.
     /// </summary>
     public EyeScene Scene { get; init; } = EyeScene.SomeoneNoticed;
+
+    /// <summary>
+    /// The picture that stands before the camera, which a play of this conversation may send to a model to be read.
+    /// With none, no picture goes to a model, whatever the person's own settings say.
+    /// </summary>
+    public EvalPicture? Picture { get; init; }
 
     /// <summary>
     /// How often it is played. A model answers differently each time, so once would say little.

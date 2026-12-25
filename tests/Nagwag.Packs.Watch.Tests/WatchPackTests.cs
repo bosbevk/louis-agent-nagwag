@@ -1,0 +1,41 @@
+using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Describing;
+using Nagwag.Packs.Watch.Photos.Showing;
+
+namespace Nagwag.Packs.Watch.Tests;
+
+/// <summary>What the pack makes of the model it is handed to read a photo with, before anybody asks for one.</summary>
+public sealed class WatchPackTests
+{
+    /// <summary>
+    /// A program that says there is a model and then hands none is wired wrong, and hears so as the tools are made.
+    /// Otherwise a photo would be taken and shown first, and the AI would hear only that the model failed.
+    /// </summary>
+    [Test]
+    public void AModelThatIsMissing_StopsTheToolsBeingMade() =>
+        Assert.That(() => MakeViewTools(() => null!), Throws.ArgumentNullException);
+
+    /// <summary>A program that hands no function at all still has the tool, which says it is switched off.</summary>
+    [Test]
+    public void WithNoModelAskedFor_TheToolsAreMade() =>
+        Assert.That(MakeViewTools(readingModel: null), Has.Exactly(1).InstanceOf<ViewTools>());
+
+    /// <summary>The tools of the pack's view set, with this for its model.</summary>
+    private static IEnumerable<object> MakeViewTools(Func<IChatClient>? readingModel)
+    {
+        var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), readingModel, () => true);
+        return [.. pack.Toolsets.Single(set => set.Name == WatchPack.View).CreateTools(null!)];
+    }
+
+    /// <summary>A screen no test here ever shows a photo on.</summary>
+    private sealed class NoScreen : IPhotoScreen
+    {
+        /// <inheritdoc />
+        public string WhyNot() => "No photo is shown here.";
+
+        /// <inheritdoc />
+        public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("No photo is taken here.");
+    }
+}

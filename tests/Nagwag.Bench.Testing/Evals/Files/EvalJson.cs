@@ -4,6 +4,7 @@ using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Nagwag.Bench.Testing.Evals.Facts;
 using Nagwag.Bench.Testing.Evals.Files.Converters;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Pictures;
 using Nagwag.Devices.Contract.Tools;
 
 namespace Nagwag.Bench.Testing.Evals.Files;
@@ -26,6 +27,7 @@ internal static class EvalJson
             new WireNameConverter<DeviceTool>(),
             new WireNameConverter<ApprovalChoice>(ExpectedCall.Answers),
             new WireNameConverter<EyeScene>(),
+            new WireNameConverter<EvalPicture>(),
             new ArgumentConverter()
         },
         AllowDuplicateProperties = false,

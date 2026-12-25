@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Nagwag.Bench.Checks.Evals;
+using Nagwag.Bench.Checks.Judging.Trial.Files;
+using Nagwag.Bench.Testing.Evals.Files;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Judging.Runs;
@@ -143,11 +145,11 @@ public class ChecksStartTests
             ("Llm:Profiles:anthropic:Endpoint", model.Urls.Single()));
         var played = PlayedRuns.Keep("all", PlayedRuns.Three);
 
-        var written = await RunToItsEndAsync(settings, $"replay {PlayedRuns.SomeoneThere}");
+        var written = await RunToItsEndAsync(settings, $"replay {PlayedRuns.NobodyOutside}");
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain($"About to play back {PlayedRuns.SomeoneThere}, 3 times"));
+            Assert.That(written, Does.Contain($"About to play back {PlayedRuns.NobodyOutside}, 3 times"));
             Assert.That(written, Does.Contain(played));
             Assert.That(written, Does.Contain("The recording doesn't fit the agent any more."));
             Assert.That(written, Does.Contain("Measured: 0 of 3 plays."));
@@ -213,11 +215,11 @@ public class ChecksStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("Conversations: 23. Plays: 250."));
+            Assert.That(written, Does.Contain("Conversations: 27. Plays: 290."));
             Assert.That(written, Does.Contain("once it has spent $0.10, about R2.00."));
             Assert.That(written, Does.Contain("move-9-degrees-left: not measured"));
             Assert.That(written, Does.Contain("take-a-picture-while-watching: not measured"));
-            Assert.That(written, Does.Contain("Measured: 0 of 250 plays."));
+            Assert.That(written, Does.Contain("Measured: 0 of 290 plays."));
         });
         await AssertTheKeyIsNowhereAsync(settings, written);
     }
@@ -293,13 +295,15 @@ public class ChecksStartTests
 
         var written = await RunToItsEndAsync(settings, JudgeTrial);
 
+        var answers = TrialFileReader.ReadBench(EvalFileReader.ReadBench()).Examples.Count;
         Assert.Multiple(() =>
         {
             Assert.That(keys, Is.EqualTo(Enumerable.Repeat(PersonsSettings.StandInKey, asked)));
-            Assert.That(written, Does.Contain("About to ask claude-sonnet-5-6 (thinking high) to mark 12 answers"));
+            Assert.That(written,
+                Does.Contain($"About to ask claude-sonnet-5-6 (thinking high) to mark {answers} answers"));
             Assert.That(written, Does.Contain($"HTTP status {status}"));
             Assert.That(written, Does.Contain("If the model refused, check the key and the account."));
-            Assert.That(written, Does.Contain("Marked: 0 of 12 answers."));
+            Assert.That(written, Does.Contain($"Marked: 0 of {answers} answers."));
         });
         // No agent runs here, so there is no log. What is left is the run's own file.
         await AssertTheKeyIsNowhereAsync(settings, written, "-trial.json");
@@ -318,7 +322,7 @@ public class ChecksStartTests
             ("Llm:Profiles:anthropic:Endpoint", model.Urls.Single()));
         var played = PlayedRuns.Keep("all", PlayedRuns.Three);
 
-        var written = await RunToItsEndAsync(settings, $"judge {PlayedRuns.SomeoneThere}");
+        var written = await RunToItsEndAsync(settings, $"judge {PlayedRuns.NobodyOutside}");
 
         Assert.Multiple(() =>
         {
@@ -327,7 +331,7 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain(played));
             Assert.That(written, Does.Contain("HTTP status 401").And.Contain("Marks given: 0 of 3."));
         });
-        await AssertTheKeyIsNowhereAsync(settings, written, $"-{PlayedRuns.SomeoneThere}.json");
+        await AssertTheKeyIsNowhereAsync(settings, written, $"-{PlayedRuns.NobodyOutside}.json");
     }
 
     /// <summary>

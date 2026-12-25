@@ -4,6 +4,7 @@ using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Facts;
 using Nagwag.Bench.Testing.Evals.Files;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Pictures;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Files;
@@ -41,7 +42,7 @@ public class EvalFileReaderTests
                 {"facesFirst":{"panDegrees":-8,"tiltDegrees":0},"ask":"say hello","head":[],"facts":["no picture"],
                  "criteria":["It asks nothing."],
                  "calls":[{"call":{"tool":"audio_speak","arguments":{"text":"Hello."}},"answer":"rejected"}]}]},
-              {"id":"one-turn","scene":"nobody there","facing":{"panDegrees":0,"tiltDegrees":0},
+              {"id":"one-turn","scene":"nobody there","picture":"a sign","facing":{"panDegrees":0,"tiltDegrees":0},
                "turns":[{{{Question}}}]}]}
             """);
 
@@ -51,6 +52,9 @@ public class EvalFileReaderTests
                 ("two-turns-2", 20, new AimAngles(-17, 3), EyeScene.SomeoneNoticed),
                 ("one-turn", 10, AimAngles.Home, EyeScene.NobodyThere)
             }));
+        Assert.That(file.Conversations.Select(kept => kept.Picture),
+            Is.EqualTo(new EvalPicture?[] { null, EvalPicture.Sign }),
+            "None may go to a model unless the file says so.");
         var (first, second) = (file.Conversations[0].Turns[0], file.Conversations[0].Turns[1]);
         Assert.Multiple(() =>
         {
@@ -79,7 +83,8 @@ public class EvalFileReaderTests
     /// </summary>
     [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":["picture frist"]}""",
         "$.conversations[0].turns[0].facts[0] (line 1): 'picture frist' isn't one of: asked, head, quiet until yes, " +
-        "picture first, no picture, no tool, read presence, nothing spoken, photo once, photos opened, no error.")]
+        "picture first, no picture, no tool, read presence, nothing spoken, photo once, view once, photos opened, " +
+        "no error.")]
     [TestCase("""{"ask":"hello","calls":[],"head":[],"fact":["no tool"]}""", "'fact'")]
     [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":["no tool"],"facts":[]}""", "'facts'")]
     [TestCase("""{"ask":"hello","calls":[]}""", "head")]
@@ -138,7 +143,13 @@ public class EvalFileReaderTests
     [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["photo once","no tool"]}]""",
         "$.conversations[0].turns[0].facts: 'no tool' can't go with a photo: the agent calls a tool to show one.")]
     [TestCase("""[{"ask":"hello","calls":[],"head":[],"photos":2,"facts":["photo once"]}]""",
-        "$.conversations[0].turns[0].facts: 'photo once' can't go with more than one photo.")]
+        "$.conversations[0].turns[0].facts: 'photo once' and 'view once' can't go with more than one photo.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"photos":2,"facts":["view once"]}]""",
+        "$.conversations[0].turns[0].facts: 'photo once' and 'view once' can't go with more than one photo.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["view once","no tool"]}]""",
+        "$.conversations[0].turns[0].facts: 'no tool' can't go with a photo: the agent calls a tool to show one.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["photo once","view once"]}]""",
+        "$.conversations[0].turns[0].facts: 'photo once' can't go with 'view once': each rules out the other's tool.")]
     [TestCase($"[{Question},null]", $"$.conversations[0].turns[1]: {NullHere}")]
     [TestCase($$"""[{"ask":"hello","calls":[{{Order}},null],"head":[]}]""",
         $"$.conversations[0].turns[0].calls[1]: {NullHere}")]
@@ -164,6 +175,19 @@ public class EvalFileReaderTests
         Assert.That(() => EvalFileReader.Read(file), Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
             "The eval file is wrong at $.conversations[0].scene (line 1): 'radar broken' isn't one of: " +
             "someone noticed, nobody there, radar down, answer lost."));
+    }
+
+    /// <summary>
+    /// Only our own test pictures can be named, so a file can't have one of a person or of somebody's room sent.
+    /// </summary>
+    [Test]
+    public void APictureThatIsntOurs_IsNamed()
+    {
+        var file = Holding($"[{Question}]").Replace("\"facing\"", "\"picture\":\"night-002.jpg\",\"facing\"");
+
+        Assert.That(() => EvalFileReader.Read(file), Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
+            "The eval file is wrong at $.conversations[0].picture (line 1): 'night-002.jpg' isn't one of: " +
+            "a sign, nobody in it, a dog."));
     }
 
     /// <summary>
