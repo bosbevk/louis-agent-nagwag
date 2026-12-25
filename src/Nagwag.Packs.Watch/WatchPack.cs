@@ -1,7 +1,10 @@
 using LouisAgent.Abstractions.Packs;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Packs.Watch;
 
@@ -18,6 +21,9 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The toolset that takes a photo and shows it to the person.</summary>
     public const string Photos = "photos";
 
+    /// <summary>The toolset that says what the camera sees. Unlike a shown photo, that one goes to a model.</summary>
+    public const string View = "view";
+
     /// <summary>
     /// None, and one for the whole process: once the framework has read a process's prompts, it refuses a source it
     /// hasn't seen.
@@ -28,14 +34,21 @@ public sealed class WatchPack : IAgentPack
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
     /// <param name="limits">How large a photo may be and how long it may take.</param>
     /// <param name="screen">Where the person sees a photo.</param>
-    public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen)
+    /// <param name="readingModel">
+    /// Gives the model that reads a photo, asked for once the tools are made; none while no photo may go to a model.
+    /// </param>
+    public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel)
     {
         var photographer = new EyePhotographer(eye, limits);
         Toolsets =
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person", Skill: null,
                 MissingSettings: _ => [], CreateTools: _ => [new PhotoTools(photographer, screen)],
-                ToolTypes: [typeof(PhotoTools)])
+                ToolTypes: [typeof(PhotoTools)]),
+            new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
+                Skill: null, MissingSettings: _ => [],
+                CreateTools: _ => [new ViewTools(photographer, screen, ReaderWith(readingModel))],
+                ToolTypes: [typeof(ViewTools)])
         ];
     }
 
@@ -50,4 +63,8 @@ public sealed class WatchPack : IAgentPack
 
     /// <inheritdoc />
     public IReadOnlyList<string> Requires => [];
+
+    /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
+    private static PictureReader? ReaderWith(Func<IChatClient>? model) =>
+        model is null ? null : new PictureReader(model(), ReadingLimits.Default, TimeProvider.System);
 }

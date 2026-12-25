@@ -88,9 +88,9 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         // Any other Eye is waited for as long as the terminal waits, so what is measured is what a person gets.
         if (eye.Scene == EyeScene.AnswerLost) builder.Configuration.AddInMemoryCollection(ShortWaits.Settings);
 
-        builder.AddLouisAgent(agent =>
+        // No play sends a picture, whatever the person's own settings say, so a run costs what it was priced at.
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, picturesGoToClaude: false, agent =>
         {
-            BenchComposition.Compose(agent, photos.Folder, photos.Viewer);
             if (standIn is not null) agent.Provider(standIn);
         });
         return builder.Build();

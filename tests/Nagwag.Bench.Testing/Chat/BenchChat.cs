@@ -13,11 +13,13 @@ using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Photos.Describing;
 
 namespace Nagwag.Bench.Testing.Chat;
 
@@ -52,12 +54,8 @@ public sealed class BenchChat
     public static Task RunAsync(Func<BenchChat, Task> chat) => RunAsync([], chat);
 
     /// <summary>Opens a chat on the committed settings, whose photos are kept and opened here.</summary>
-    public static Task RunAsync(PretendPhotos photos, Func<BenchChat, Task> chat)
-    {
-        var model = new ScriptedModel();
-        return RunHostAsync(model, [], host => host.RunAgentAsync((context, _) =>
-            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))), photos: photos);
-    }
+    public static Task RunAsync(PretendPhotos photos, Func<BenchChat, Task> chat) =>
+        RunAsync(new ScriptedModel(), [], photos, chat);
 
     /// <summary>
     /// Opens a chat with the Eye that is running, these settings laid over the committed ones, hands it to the test,
@@ -69,6 +67,15 @@ public sealed class BenchChat
         return RunEngineAsync(model, settings, BenchComposition.Toolsets,
             (engine, _) => chat(new BenchChat(model, engine)));
     }
+
+    /// <summary>
+    /// Opens a chat with this model, these settings laid over the committed ones, whose photos are kept and opened
+    /// here.
+    /// </summary>
+    public static Task RunAsync(ScriptedModel model, Dictionary<string, string?> settings, PretendPhotos photos,
+        Func<BenchChat, Task> chat) =>
+        RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))), photos: photos);
 
     /// <summary>
     /// Opens a chat on the committed settings, with this rule for what waits for a yes in place of the bench's own.
@@ -175,6 +182,17 @@ public sealed class BenchChat
     }
 
     /// <summary>
+    /// The person asks what the camera sees, and the model has a new picture read. What the reader answers, when it is
+    /// asked, is the model's next reply.
+    /// </summary>
+    public Task<CallOutcome> DescribeViewAsync(string readersAnswer)
+    {
+        _model.AddReply(new FunctionCallContent("", nameof(ViewTools.DescribeView)));
+        _model.AddWords(readersAnswer);
+        return WriteAsync("what do you see?");
+    }
+
+    /// <summary>
     /// The person writes once, and the model makes these calls one after another, each as soon as it has read what the
     /// one before came to.
     /// </summary>
@@ -258,9 +276,9 @@ public sealed class BenchChat
         };
         builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
-        builder.AddLouisAgent(agent =>
+        var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, picturesGoToClaude, agent =>
         {
-            BenchComposition.Compose(agent, photos.Folder, photos.Viewer);
             agent.Provider(new ScriptedProvider(model));
             // The rule named last is the one that counts.
             if (policy is not null) agent.Approvals(policy);
