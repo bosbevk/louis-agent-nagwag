@@ -15,7 +15,7 @@ namespace Nagwag.Packs.Watch.Reading;
 internal sealed record ReadingRequest(IReadOnlyList<ChatMessage> Messages, ChatOptions Options)
 {
     /// <summary>The request for these JPEGs, numbered from 1 in the order they are given.</summary>
-    public static ReadingRequest Of(IReadOnlyList<ReadOnlyMemory<byte>> pictures, ReadingLimits limits)
+    public static ReadingRequest Build(IReadOnlyList<ReadOnlyMemory<byte>> pictures, ReadingLimits limits)
     {
         var room = new InstructionsHoles(limits.Told.Lines, limits.Told.Letters);
         var instructions = MessageText.Format(ReaderMessage.Instructions, room);

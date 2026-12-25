@@ -12,7 +12,7 @@ namespace Nagwag.Bench.Cli.Opening;
 public static class ChatOpening
 {
     /// <summary>The words for the Eye this read is of. That no picture goes anywhere is usual, so isn't said.</summary>
-    public static string Of(HealthRead opening, bool picturesGoToClaude)
+    public static string Describe(HealthRead opening, bool picturesGoToClaude)
     {
         var eye = OpeningLine.Of(opening);
         return picturesGoToClaude ? $"{eye}\n{MessageText.Format(BenchUserText.PicturesGoToClaude)}" : eye;

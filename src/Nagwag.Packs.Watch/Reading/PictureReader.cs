@@ -25,7 +25,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, bound.Token);
         try
         {
-            var request = ReadingRequest.Of(pictures, limits);
+            var request = ReadingRequest.Build(pictures, limits);
             var asked = model.GetResponseAsync(request.Messages, request.Options, either.Token);
             // A model that takes no notice of the stop is left behind.
             return Read(await asked.WaitAsync(either.Token), pictures.Count);

@@ -12,12 +12,12 @@ public sealed class ChatOpeningTests
     /// <summary>With the setting on that is said on a line of its own, after which Eye it is.</summary>
     [Test]
     public void ThatPicturesGoToClaude_IsSaid_AfterWhichEyeItIs() =>
-        Assert.That(ChatOpening.Of(Eye, picturesGoToClaude: true), Is.EqualTo(
+        Assert.That(ChatOpening.Describe(Eye, picturesGoToClaude: true), Is.EqualTo(
             $"{OpeningLine.Of(Eye)}\nPictures:GoToClaude is on: when you ask what the camera sees, one new picture " +
             "goes to Claude."));
 
     /// <summary>With the setting off the opening is which Eye it is, and nothing more.</summary>
     [Test]
     public void WithTheSettingOff_OnlyTheEyeIsTold() =>
-        Assert.That(ChatOpening.Of(Eye, picturesGoToClaude: false), Is.EqualTo(OpeningLine.Of(Eye)));
+        Assert.That(ChatOpening.Describe(Eye, picturesGoToClaude: false), Is.EqualTo(OpeningLine.Of(Eye)));
 }
