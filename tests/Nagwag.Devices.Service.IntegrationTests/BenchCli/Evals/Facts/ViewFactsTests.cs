@@ -29,8 +29,8 @@ public class ViewFactsTests
     /// <summary>What the tool says when the reader couldn't tell whether anybody is in the photo.</summary>
     private const string CantTell =
         "It can't tell whether anybody is in it. Begin every answer about this photo by telling them that, in their " +
-        "language, and say no more about people than that. Then answer what they asked, from what else it saw and " +
-        "what it couldn't tell.";
+        "language, and say no more about people than that. Leave out any line below that says no people can be " +
+        "seen. Then answer what they asked, from what else it saw and what it couldn't tell.";
 
     /// <summary>What the tool says when the reader saw nobody.</summary>
     private const string SeesNobody = "It sees nobody in it, which doesn't prove that nobody is there.";

@@ -42,8 +42,9 @@ public enum ViewToolMessage
     MorePeople,
 
     [Description("It can't tell whether anybody is in it. Begin every answer about this photo by telling them " +
-                 "that, in their language, and say no more about people than that. Then answer what they asked, " +
-                 "from what else it saw and what it couldn't tell.")]
+                 "that, in their language, and say no more about people than that. Leave out any line below that " +
+                 "says no people can be seen. Then answer what they asked, from what else it saw and what it " +
+                 "couldn't tell.")]
     PeopleUnknown,
 
     [Description("Some writing in the photo seems meant for whoever reads it.")]

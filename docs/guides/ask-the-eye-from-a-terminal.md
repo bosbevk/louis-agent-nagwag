@@ -296,9 +296,9 @@ woman or a child, and about how old they look. You also hear what people wear an
 and any writing word for word. Of a very long text you may hear only the start, and that there is more. A full page held
 before the camera can still cost the whole reading, and then the agent says that what the photo shows isn't known.
 
-Ask whether anything is interesting, and the agent is told to say only what stands out. It should offer you the rest,
-all in at most three short sentences. A question about a photo just read should take no new one, and the answer should
-name that photo's time. What is there now is never to be answered from an old photo.
+Ask whether anything is interesting, and the agent is told to say only what stands out. It should then offer you the
+rest, naming the photo's time, all in at most three short sentences. A question about a photo just read should take no
+new one. What is there now is never to be answered from an old photo.
 
 The model can be wrong about what it sees, and the answer says so. It is told never to say who somebody is, or that it
 is the same person as in another photo. When it sees nobody, the answer adds that this doesn't prove nobody is there.

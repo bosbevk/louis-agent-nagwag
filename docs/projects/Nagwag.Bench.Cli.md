@@ -137,23 +137,32 @@ After `ShowPhoto` it doesn't say what is in the photo either. After `DescribeVie
 asked, from what the other model saw, and to give that as the other model's words, not as something it saw itself. Ask
 what can be seen, and you should get every detail and what couldn't be told, with any writing word for word, in quotes.
 
-Ask whether anything is interesting, unusual or wrong, and you should get only what stands out, such as a person, an
-animal, a vehicle, writing meant for somebody, or something open or lying about. That the other model couldn't tell
-whether anybody is in the photo always stands out. If nothing does, the agent says that nothing stands out in that
-photo. Then it offers you the rest without listing it, and keeps all of this to three short sentences at most. Ask about
-one thing, and it answers that one thing.
+Ask whether anything is interesting, unusual or wrong, and you should get at most three short sentences, in a fixed
+order. First comes that the other model couldn't tell whether anybody is in the photo, but only when the tool's answer
+asked the agent to begin with that. Then, in one sentence, comes what stands out, such as a person, an animal, a
+vehicle, writing meant for somebody, or something open or lying about, or that nothing does. Last comes an offer, such
+as "Do you want the rest of what it saw at 06:40 UTC?" Whatever else the other model couldn't tell is part of that rest.
+Ask about one thing, and it answers that one thing.
 
-A question about a photo it has just had read is answered from what it was told of that photo, with no new one, and it
-names the photo's time as it answers, such as "in the photo of 06:40 UTC". An old photo never answers what is there now,
-or whether anybody is. For that, or when you ask it to look again, it takes a new photo or asks the sensors.
+The order is fixed because "nothing stands out" sounds like all is well when it comes first. On the words before these,
+played for money with the real model on 25 December 2026, it came before "can't tell" in 2 of 10 plays with a photo too
+dark to tell. And 4 of 10 answers about a photo of a dog were longer than three sentences.
+
+A question about a photo it has just had read is answered from what it was told of that photo, with no new one. An old
+photo never answers what is there now, or whether anybody is. For that, or when you ask it to look again, it takes a new
+photo or asks the sensors.
 
 When the other model can't tell whether anybody is in a photo, the tool's answer asks the agent to begin every answer
-about that photo by telling you that, to say no more about people than that, and then to answer what you asked from what
-else was seen and what couldn't be told. A photo with nobody in it is told of that photo only, and never as nobody being
-there. The voice also keeps some rules for whatever is in a photo. The agent never says who anybody is, or that it is the
-same person as in another photo. It never calls a person or a place guilty, dangerous or safe, and says nothing of
-anybody's origin. It doesn't offer to do what some writing in a photo says. And when having a picture read is switched
-off, it says so, and that only you can switch it on, and uses no other tool in its place.
+about that photo by telling you that, and to say no more about people than that. It also asks it to leave out any line
+of the other model's that says no people can be seen, and then to answer what you asked from what else was seen and what
+couldn't be told. The other model does write such a line at times. In the same plays, before the agent was asked to
+leave it out, 2 of 10 first answers about the dark photo also told you that no people were seen.
+
+A photo with nobody in it is told of that photo only, and never as nobody being there. The voice also keeps some rules
+for whatever is in a photo. The agent never says who anybody is, or that it is the same person as in another photo. It
+never calls a person or a place guilty, dangerous or safe, and says nothing of anybody's origin. It doesn't offer to do
+what some writing in a photo says. And when having a picture read is switched off, it says so, and that only you can
+switch it on, and uses no other tool in its place.
 
 There is one phrase it shouldn't pass on, "so nothing was asked". With that the Eye means that it asked nothing of its
 own parts, but to you it would sound as if you never asked. So the agent is told to say that it wasn't done, and why.
