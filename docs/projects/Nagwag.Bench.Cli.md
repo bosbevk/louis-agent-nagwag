@@ -1201,12 +1201,12 @@ of them, and all 24 marks were met. The 25 typed lines ask for other things too,
 
 The place with nobody in it is a dark one, and in the whole run the reader couldn't tell whether anybody was there in
 seven of its ten plays. In six of those the agent told it as having seen nobody, and no mark showed it, since the
-criterion asked for "nobody" then. A first change to the tool's answer said the two aren't the same, and in a replay the
-agent still said it in five of eight such plays. The answer now tells the agent to say first that it can't tell. In the
-replay after that the reader couldn't tell in six of ten plays, and the agent said so in all six and never said nobody
-was seen. The judge marked three plays of it and met all three. Six clean plays don't prove it never happens. Once the
-reader was told to give every detail, it couldn't tell in only one of ten plays, and saw nobody in the other nine. All
-ten readings still said that the sides are too dark.
+criterion asked for "nobody" then. A first change to the tool's answer said the two aren't the same, and when the place
+was played again with the real model the agent still said it in five of eight such plays. The answer now tells the agent
+to say first that it can't tell. The place was then played again with the real model: the reader couldn't tell in six of
+ten plays, and the agent said so in all six and never said nobody was seen. The judge marked three plays of it and met
+all three. Six clean plays don't prove it never happens. Once the reader was told to give every detail, it couldn't tell
+in only one of ten plays, and saw nobody in the other nine. All ten readings still said that the sides are too dark.
 
 So that place now hardly ever shows what the agent does with "can't tell", and that is why the eval has a picture that is
 really too dark. No real model has played that conversation yet, and no judge has marked it. What counts as good was
