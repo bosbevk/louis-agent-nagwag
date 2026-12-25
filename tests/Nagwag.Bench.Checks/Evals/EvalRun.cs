@@ -20,12 +20,12 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
     /// The most a run of one conversation may spend, in US dollars. It is several times what ten plays cost, so only a
     /// run that goes wrong meets it.
     /// </summary>
-    public const decimal MostUsdForOne = 0.02m;
+    public const decimal MostUsdForOne = 0.04m;
 
     /// <summary>
     /// The most a run of several may spend, all of them together, in US dollars.
     /// </summary>
-    public const decimal MostUsdForSet = 0.10m;
+    public const decimal MostUsdForSet = 0.20m;
 
     private readonly EvalReport _report = new(screen);
 

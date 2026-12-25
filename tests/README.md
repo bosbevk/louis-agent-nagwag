@@ -584,16 +584,18 @@ holds that an Eye in another scene than the conversation's gets none of it. `Tur
 what the facts say of turns written by hand. `PlayedPhotosTests`, beside it, plays turns that open a photo, and holds
 that one nobody asked for is marked wrong, a refused one too, and so is every way but one to show the one that was.
 `ViewFactsTests` holds the same of a photo that is read, the fact `view once`, and that a reading that never came fails it.
+It also holds the fact `people unknown`, that the reader couldn't tell whether anybody is in the photo. A reader that saw
+nobody fails that one, a reading that never came does too, and no words the reader wrote itself can meet it.
 `SameRequestTests` holds that the eval's player sends the model the same requests as the terminal's own chat, on the host
 a real eval runs on too, and that a planted difference is seen. `EvalRunTests` plays whole runs of ten on a scripted
 model: what is counted, kept and said, and when a run stops, by itself or by a person's hand. `EvalSetTests`, in
 `Evals/Sets/`, does the same for a run of several conversations, which share one file, one spending limit and one
 verdict, each on an Eye in its own scene. `PictureRunTests`, beside it, holds that a run sends only the picture a
-conversation names, whatever a person's own setting says. In `Evals/Files/`,
-`EvalFileReaderTests` holds that a slip in an eval file is refused with its place, and `BenchEvalTests` plays each
-conversation of the bench's own file for nothing, once with a model that does it right and once with one that says
-nothing. It also holds in which conversations a photo may open, and which the judge is asked about, and in which words,
-letter for letter.
+conversation names, whatever a person's own setting says, and that a reader which sees nobody in the picture that is too
+dark fails its play. In `Evals/Files/`, `EvalFileReaderTests` holds that a slip in an eval file is refused with its place,
+and `BenchEvalTests` plays each conversation of the bench's own file for nothing, once with a model that does it right
+and once with one that says nothing. It also holds in which conversations a photo may open, in which one the reader must
+be unsure, and which the judge is asked about, and in which words, letter for letter.
 `EvalPlayTests`, in `Evals/Records/Plays/`, holds that a play with a turn missing is refused. In `Evals/Replay/`,
 `RecordingsTests` records a chat and plays it back with no model asked and nothing moved. `ReplayRunTests` holds that a
 run comes to the same again when nothing changed, and that what changed since either stops the replay or is marked.
@@ -655,10 +657,10 @@ What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests 
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
 own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Evals/` has an eval's file,
 its conversations, its player and its facts, with their words in `Messages/`. `Photos/` has a viewer that opens nothing
-and a photo folder that isn't yours. `Pictures/` has the pictures an eval's conversation can put before the camera: a sign
-drawn for it, and two of the pretend camera's own. `Stops/` hears your Ctrl+C for the two programs you start by hand. And
-`BenchProgram` finds the command line as it was built with the tests, and the folder a person starts it in. The library
-is one of the service's three friends, and a friend of the bench's command line too.
+and a photo folder that isn't yours. `Pictures/` has the pictures an eval's conversation can put before the camera: two
+drawn for it, a sign and one that is too dark, and two of the pretend camera's own. `Stops/` hears your Ctrl+C for the
+two programs you start by hand. And `BenchProgram` finds the command line as it was built with the tests, and the folder
+a person starts it in. The library is one of the service's three friends, and a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,

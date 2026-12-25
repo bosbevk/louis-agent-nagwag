@@ -13,9 +13,9 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
     /// third larger, so 7 MiB is the most that fits.
     /// </summary>
     // A model counts letters badly, so it is told of less room than an answer may take before it is refused.
-    public static ReadingLimits Default { get; } = new(OnePicture: TimeSpan.FromSeconds(10),
+    public static ReadingLimits Default { get; } = new(OnePicture: TimeSpan.FromSeconds(20),
         SeveralPictures: TimeSpan.FromSeconds(30), PictureBytes: 7 * 1024 * 1024, TogetherBytes: 20 * 1024 * 1024,
-        AnswerTokens: 4000, Told: new FormRoom(Lines: 6, Letters: 200), Held: new FormRoom(Lines: 9, Letters: 300));
+        AnswerTokens: 4000, Told: new FormRoom(Lines: 12, Letters: 200), Held: new FormRoom(Lines: 18, Letters: 300));
 
     /// <summary>How long the model may take over this many pictures.</summary>
     public TimeSpan TimeFor(int pictures) => pictures == 1 ? OnePicture : SeveralPictures;

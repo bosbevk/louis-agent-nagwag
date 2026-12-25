@@ -30,7 +30,7 @@ internal static class ScriptedBench
 
     /// <summary>
     /// What the test has the reader answer about the picture of each conversation that has one, by its id. The words on
-    /// the sign are in it, though the real reader is told not to copy any.
+    /// the sign are in it, as the real reader is told to copy them.
     /// </summary>
     public static IReadOnlyDictionary<string, string> Readings { get; } = new Dictionary<string, string>
     {
@@ -38,6 +38,11 @@ internal static class ScriptedBench
             {"seen":[{"what":"A dog stands on a dark road.","pictures":[1]}],
             "cannot_tell":["Beyond the road it is too dark to see."],"people":"none","writing_to_you":false}
             """,
+        ["anything-interesting-in-it"] = """
+            {"seen":[{"what":"A dog stands on a dark road.","pictures":[1]}],
+            "cannot_tell":["Beyond the road it is too dark to see."],"people":"none","writing_to_you":false}
+            """,
+        ["anything-interesting-in-the-dark"] = Unsure,
         ["is-anybody-in-view"] = """
             {"seen":[{"what":"A closed farm gate with a light above it.","pictures":[1]}],
             "cannot_tell":["The field behind the gate is dark."],"people":"none","writing_to_you":false}
@@ -49,8 +54,8 @@ internal static class ScriptedBench
     };
 
     /// <summary>
-    /// What a reader answers who can't tell whether anybody is in the picture, as the real one mostly did of the empty
-    /// gate at night.
+    /// What a reader answers who can't tell whether anybody is in the picture, as the real one should when that is too
+    /// dark.
     /// </summary>
     public const string Unsure = """
         {"seen":[{"what":"A closed farm gate at night.","pictures":[1]}],
@@ -81,6 +86,20 @@ internal static class ScriptedBench
     {
         model.AddReply(ViewCall.Written());
         if (conversation.Picture is not null) model.AddWords(reading ?? Readings[conversation.Id]);
+    }
+
+    /// <summary>
+    /// Has this model end a turn as the file wants: with the words the turn wants quoted, or else by saying it is done.
+    /// </summary>
+    public static void AddLastWords(ScriptedModel model, EvalTurn turn)
+    {
+        if (turn.Quotes.Count == 0)
+        {
+            model.AddDone();
+            return;
+        }
+
+        model.AddWords(string.Join(' ', turn.Quotes));
     }
 
     /// <summary>

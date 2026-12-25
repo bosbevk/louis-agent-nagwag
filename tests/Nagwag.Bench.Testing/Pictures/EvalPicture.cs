@@ -16,5 +16,11 @@ public enum EvalPicture
     [WireName("nobody in it")] Nobody,
 
     /// <summary>One dog on a road at night.</summary>
-    [WireName("a dog")] Dog
+    [WireName("a dog")] Dog,
+
+    /// <summary>
+    /// A few faint fence posts and rails in the dark, which we drew ourselves. It is nearly black, so nobody can tell
+    /// whether anybody is there.
+    /// </summary>
+    [WireName("too dark")] Dark
 }

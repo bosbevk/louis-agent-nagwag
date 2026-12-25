@@ -39,9 +39,10 @@ public class ViewToolsTests
     [TestCase("none", "It sees nobody in it, which doesn't prove that nobody is there.")]
     [TestCase("one", "It sees one person in it.")]
     [TestCase("more_than_one", "It sees more than one person in it.")]
-    [TestCase("cannot_tell", "It can't tell whether anybody is in it. Begin your answer by telling them that, in " +
-                             "their language, and say no more about people than that. Then say what else it saw, and " +
-                             "what it couldn't tell.")]
+    [TestCase("cannot_tell", "It can't tell whether anybody is in it. Begin every answer about this photo by " +
+                             "telling them that, in their language, and say no more about people than that. " +
+                             "Leave out any line below that says no people can be seen. Then answer what they " +
+                             "asked, from what else it saw and what it couldn't tell.")]
     public async Task AReadPhoto_IsTold_InTwoFrames(string people, string counted)
     {
         var model = new ScriptedModel();

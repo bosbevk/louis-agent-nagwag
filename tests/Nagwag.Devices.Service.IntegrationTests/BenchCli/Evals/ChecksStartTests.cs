@@ -66,7 +66,7 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge trial <id>"));
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- judge <id>"));
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>"));
-            Assert.That(written, Does.Contain("spent $0.02").And.Contain("spent $0.10"));
+            Assert.That(written, Does.Contain("spent $0.04").And.Contain("spent $0.20"));
             Assert.That(written, Does.Contain("spent $0.15").And.Contain("spent $0.03").And.Contain("spent $0.05"));
             Assert.That(written, Does.Contain("costs a little"));
             Assert.That(written, Does.Contain("  move-9-degrees-left").And.Contain("  notice-with-the-radar-down"));
@@ -215,11 +215,11 @@ public class ChecksStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("Conversations: 27. Plays: 290."));
-            Assert.That(written, Does.Contain("once it has spent $0.10, about R2.00."));
+            Assert.That(written, Does.Contain("Conversations: 29. Plays: 310."));
+            Assert.That(written, Does.Contain("once it has spent $0.20, about R4.00."));
             Assert.That(written, Does.Contain("move-9-degrees-left: not measured"));
             Assert.That(written, Does.Contain("take-a-picture-while-watching: not measured"));
-            Assert.That(written, Does.Contain("Measured: 0 of 290 plays."));
+            Assert.That(written, Does.Contain("Measured: 0 of 310 plays."));
         });
         await AssertTheKeyIsNowhereAsync(settings, written);
     }

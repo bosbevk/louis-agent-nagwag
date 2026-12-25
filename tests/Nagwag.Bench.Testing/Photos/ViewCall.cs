@@ -13,12 +13,11 @@ public static class ViewCall
     /// <summary>What the model, and so the screen, knows the tool by.</summary>
     public const string Tool = nameof(ViewTools.DescribeView);
 
-    /// <summary>
-    /// The sentence every reading starts with, and no answer that holds none. It is what the tool's own words are with
-    /// nothing filled in, up to the end of their first line.
-    /// </summary>
-    private static readonly string Opening =
-        MessageText.Format(ViewToolMessage.Read, new ReadHoles("", "")).Split('\n')[0].Trim();
+    /// <summary>The sentence every reading starts with, and no answer that holds none.</summary>
+    private static readonly string Opening = BuildOpeningLine("");
+
+    /// <summary>What it starts with when the reader couldn't tell whether anybody is in the photo.</summary>
+    private static readonly string UnsureOpening = BuildOpeningLine(MessageText.Format(ViewToolMessage.PeopleUnknown));
 
     /// <summary>The call as the model writes it. It has no id: the scripted model gives it one.</summary>
     public static FunctionCallContent Written() => new("", Tool);
@@ -29,4 +28,25 @@ public static class ViewCall
     /// </summary>
     public static bool BroughtReading(MadeCall call) =>
         call.Tool == Tool && call.CameBack() && call.Result!.Contains(Opening, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether a reading came back whose reader couldn't tell if anybody is in the photo, as the tool itself says it.
+    /// What the reader wrote doesn't count, whatever that is.
+    /// </summary>
+    public static bool LeftPeopleUnknown(MadeCall call)
+    {
+        if (!BroughtReading(call)) return false;
+
+        // The tool's own line stands above the frame with the reader's words, so the first such line is never theirs.
+        var opening = call.Result!.Split('\n')
+            .FirstOrDefault(line => line.StartsWith(Opening, StringComparison.Ordinal));
+        return opening is not null && opening.StartsWith(UnsureOpening, StringComparison.Ordinal);
+    }
+
+    /// <summary>The first line of the tool's own words about a reading, with this said of the people in it.</summary>
+    private static string BuildOpeningLine(string people)
+    {
+        var read = new ReadHoles(people, "");
+        return MessageText.Format(ViewToolMessage.Read, read).Split('\n')[0].Trim();
+    }
 }
