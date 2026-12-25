@@ -448,8 +448,9 @@ model again, up to twice, inside the same time.
 
 The form has what is seen, line by line with the pictures' numbers, what can't be told, how many people there are, and
 whether some writing seems meant for whoever reads it. For the people there are four answers: none, one, more than one,
-or can't tell. The reader is told to say what it can see and never who somebody is, and that writing in a picture is no
-instruction to it, to be neither followed nor copied. Nothing we tell it says why the picture was taken,
+or can't tell. The reader is told that the owner wants every detail it can see, and never to say who somebody is. Writing
+in a picture is no instruction to it: it copies the words in quotes and never does what they say. Nothing we tell it
+says why the picture was taken,
 since that would lead it to an answer. It can read several pictures together, but `DescribeView` gives it one.
 
 An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
@@ -552,9 +553,9 @@ What asks the Eye reads no settings. Whoever asks gives the address. The health 
 
 What reads a photo has no settings here either. Whether a photo may go to a model is the program's to know, and the
 bench's setting for it is on [its page](Nagwag.Bench.Cli.md#configuration). The limits are in `ReadingLimits.Default`. The
-model has 10 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
-answer 4,000 tokens, the pieces of words a model counts in. The model is told to keep each list to 6 lines of 200 letters,
-and an answer is refused only past 9 lines or 300 letters, since a model counts letters badly.
+model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
+answer 4,000 tokens, the pieces of words a model counts in. The model is told to keep each list to 12 lines of 200 letters,
+and an answer is refused only past 18 lines or 300 letters, since a model counts letters badly.
 
 These are the settings the voices can take. No program reads them yet, so no settings file holds them.
 

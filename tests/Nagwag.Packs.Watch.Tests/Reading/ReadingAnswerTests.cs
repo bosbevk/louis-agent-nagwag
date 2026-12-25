@@ -47,8 +47,8 @@ public sealed class ReadingAnswerTests
         Answer("PictureZero", Form(seen: Line(Text, "[1,0]"))),
         Answer("APictureThatWasNotSent", Form(seen: Line(Text, "[1,3]"))),
         Answer("NothingAtAll", Form(seen: "", cannotTell: "")),
-        Answer("ATenthThingSeen", Form(seen: Times(Seen, 10))),
-        Answer("ATenthThingItCannotTell", Form(cannotTell: Times(Text, 10))),
+        Answer("ANineteenthThingSeen", Form(seen: Times(Seen, 19))),
+        Answer("ANineteenthThingItCannotTell", Form(cannotTell: Times(Text, 19))),
         Answer("AWhatOfOneLetterTooMany", Form(seen: Line(Letters(301), "[1]"))),
         Answer("ACannotTellOfOneLetterTooMany", Form(cannotTell: Letters(301)))
     ];
@@ -63,7 +63,7 @@ public sealed class ReadingAnswerTests
     [Test]
     public async Task AFormUpToItsLimits_IsRead()
     {
-        var full = Form(Times(Line(Letters(300), "[2]"), 9), Times(Letters(300), 9));
+        var full = Form(Times(Line(Letters(300), "[2]"), 18), Times(Letters(300), 18));
 
         var good = await ReadingTry.ReadPicturesAsync(PretendModel.Saying(Good), pictures: 2);
         var filled = await ReadingTry.ReadPicturesAsync(PretendModel.Saying(full), pictures: 2);
@@ -71,7 +71,7 @@ public sealed class ReadingAnswerTests
         Assert.Multiple(() =>
         {
             Assert.That(LinesIn(good), Is.EqualTo(new int?[] { 1, 1 }));
-            Assert.That(LinesIn(filled), Is.EqualTo(new int?[] { 9, 9 }));
+            Assert.That(LinesIn(filled), Is.EqualTo(new int?[] { 18, 18 }));
         });
     }
 

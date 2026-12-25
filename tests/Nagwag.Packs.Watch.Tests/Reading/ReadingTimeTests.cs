@@ -7,7 +7,7 @@ using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 namespace Nagwag.Packs.Watch.Tests.Reading;
 
 /// <summary>
-/// How long a model may take, and who may stop it sooner: 10 seconds for one picture, 30 for several, and the caller at
+/// How long a model may take, and who may stop it sooner: 20 seconds for one picture, 30 for several, and the caller at
 /// any time.
 /// </summary>
 public sealed class ReadingTimeTests
@@ -16,7 +16,7 @@ public sealed class ReadingTimeTests
     /// The model is told to stop when its time is up and not a tick before, and the read then ends, even though this
     /// model takes no notice.
     /// </summary>
-    [TestCase(1, 10)]
+    [TestCase(1, 20)]
     [TestCase(2, 30)]
     [TestCase(6, 30)]
     public async Task AModelThatNeverAnswers_IsStoppedWhenItsTimeIsUp(int pictures, int seconds)
