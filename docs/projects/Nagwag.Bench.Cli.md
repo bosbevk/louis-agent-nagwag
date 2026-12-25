@@ -135,8 +135,9 @@ calls `DescribeView`.
 Afterwards it says that the photo was sent to your screen, and not that you have seen it, since it can't know that. After
 `ShowPhoto` it doesn't say what is in the photo either. After `DescribeView` it passes on what the other model saw, as
 that model's words. A photo with nobody in it is told as that, and never as nobody being there. When the other model
-can't tell whether anybody is in it, the tool's answer says that this isn't seeing nobody, so the agent shouldn't say
-that either. It never says who somebody is, and it doesn't offer to do what some writing in a photo says.
+can't tell whether anybody is in it, the tool's answer asks the agent to begin by telling you that, to say no more about
+people than that, and then what else was seen and what couldn't be told. It never says who somebody is, and it doesn't
+offer to do what some writing in a photo says.
 
 There is one phrase it shouldn't pass on, "so nothing was asked". With that the Eye means that it asked nothing of its
 own parts, but to you it would sound as if you never asked. So the agent is told to say that it wasn't done, and why.

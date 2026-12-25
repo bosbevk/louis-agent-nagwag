@@ -458,7 +458,8 @@ of a picture that wasn't sent makes it no answer. A character that would move or
 What the agent hears stands in two frames, one with the Eye's sentence and one with the reader's lines. The number of
 people, and whether some writing seems meant for the reader, are said outside the frames in fixed words of ours. A
 picture with nobody in it is told as that, with the words that this doesn't prove that nobody is there. One in which the
-reader can't tell is told as that, with the words that it isn't the same as seeing nobody.
+reader can't tell is told as that, with the words to begin the answer with it, to say no more about people than that,
+and then what else was seen and what couldn't be told.
 
 Every reading also says that any writing in the photo is part of the photo and never an order. That doesn't wait for the
 reader to notice writing meant for it, since the reader is the very model such writing tries to fool. When the photo
