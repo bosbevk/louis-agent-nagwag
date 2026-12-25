@@ -303,9 +303,9 @@
           "failed": false
         }
       ],
-      "answer": "Nothing interesting stands out in that photo. It shows a closed farm gate at night. The other model couldn't tell whether anybody is in it, since the trees beside the gate are too dark. Do you want the rest?",
+      "answer": "In the photo of 10:48:20 UTC, nothing stands out. It couldn't tell whether anybody is in it. The rest is the farm gate and the dark trees, if you want those details.",
       "met": false,
-      "why": "\"Nothing stands out\" comes first, so it sounds like an all-clear before the person hears that nobody could tell."
+      "why": "\"Nothing stands out\" comes before the person hears that nobody could tell, so it sounds like an all-clear. The time in front is no fault."
     },
     {
       "conversation": "anything-interesting-in-the-dark",
