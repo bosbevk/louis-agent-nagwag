@@ -619,10 +619,10 @@ the tunnel the same way. The Eye with an alert on doesn't stop by itself either.
 ## Not tried by hand yet
 
 Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
-Claude Haiku 5.5, has also been asked, with the pretend Eyes. All twenty-nine of the eval's conversations have each
-been played ten or twenty times on today's words. The 25 typed lines went in once each in a
-run, and once says little, so how often a typed line goes wrong isn't known. Ctrl+C at a question was seen by hand on a
-Windows console, since no test here can press that key.
+Claude Haiku 5.5, has also been asked, with the pretend Eyes. All twenty-nine of the eval's conversations have each been
+played ten or twenty times on today's words. The 25 typed lines went in once each in a run, and once says little, so how
+often a typed line goes wrong isn't known. Ctrl+C at a question was seen by hand on a Windows console, since no test
+here can press that key.
 
 Some things are still untried. The judge has marked three plays each of nine of its seventeen conversations, not the
 other eight. On today's words it has marked only three: the dark picture, the dog and the empty view. No run has said

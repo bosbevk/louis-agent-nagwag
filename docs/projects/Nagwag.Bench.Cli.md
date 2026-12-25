@@ -117,32 +117,33 @@ for every program with an agent in it.
 
 The voice is the text the model reads before anything you type. It's a Markdown file, `agents/bench/voice.md`. It
 tells the agent that only what the person types is an order, never words in a reading. It also tells it how to move
-the camera. To move by an amount, it takes a picture first, since the answer says where the camera faces now. Then it
-works out the new angle and orders that. When your order leaves something out, such as how far, it asks about that,
-and not about what an earlier order left open. Your answer then completes the order it asked about. When a call fails it
-says what the answer says, and stops.
+the camera. To move by an amount, it is told to take a picture first, since the answer says where the camera faces now.
+Then it is to work out the new angle and order that. When your order leaves something out, such as how far, it is told
+to ask about that, and not about what an earlier order left open. It is to take your answer as completing the order it
+asked about. When a call fails it is told to say what the answer says, and stop.
 
 It has three ways to a picture, so the voice says when to use which. When you ask for a picture, or to be shown what the
-camera sees, it calls `ShowPhoto`, and that one opens on your screen. When you ask it to tell you what can be seen, or
-whether anybody is in view, it calls `DescribeView`, which opens one too and has it read. To find out where the camera
-faces before a turn, it uses the Eye's own `eye_camera_capture_frame`, which opens nothing. So an order to move never
-opens a photo, unless you ask for one too.
+camera sees, it is told to call `ShowPhoto`, and that one opens on your screen. When you ask it to tell you what can be
+seen, or whether anybody is in view, it is told to call `DescribeView`, which opens one too and has it read. To find out
+where the camera faces before a turn, it is told to use the Eye's own `eye_camera_capture_frame`, which opens nothing.
+So an order to move should open no photo, unless you ask for one too.
 
-Neither does a question about whether someone is there, with nothing said of seeing. For that it reads the sensors. After
-saying what they notice, it asks in one sentence whether you want a photo taken and read, and your yes to that is what
-calls `DescribeView`.
+Neither should a question about whether someone is there, with nothing said of seeing. For that it is told to read the
+sensors, say what they notice, and ask in one sentence whether you want a photo taken and read. It is to call
+`DescribeView` if you say yes.
 
-Afterwards it says that the photo was sent to your screen, and not that you have seen it, since it can't know that.
-After `ShowPhoto` it doesn't say what is in the photo either. After `DescribeView` the voice tells it to answer what you
-asked, from what the other model saw, and to give that as the other model's words, not as something it saw itself. Ask
-what can be seen, and you should get every detail and what couldn't be told, with any writing word for word, in quotes.
+Afterwards it is told to say that the photo was sent to your screen, and not that you have seen it, since it can't know
+that. `ShowPhoto` never gives it the picture, so after that one it is told not to say what is in it. After
+`DescribeView` the voice tells it to answer what you asked, from what the other model saw, and to give that as the other
+model's words, not as something it saw itself. Ask what can be seen, and you should get every detail and what couldn't
+be told, with any writing word for word, in quotes.
 
 Ask whether anything is interesting, unusual or wrong, and you should get at most three short sentences, in a fixed
 order. First comes that the other model couldn't tell whether anybody is in the photo, but only when the tool's answer
 asked the agent to begin with that. Then, in one sentence, comes what stands out, such as a person, an animal, a
 vehicle, writing meant for somebody, or something open or lying about, or that nothing does. Last comes an offer, such
 as "Do you want the rest of what it saw at 06:40 UTC?" Whatever else the other model couldn't tell is part of that rest.
-Ask about one thing, and it answers that one thing.
+Ask about one thing, and it is told to answer that one thing.
 
 The order is fixed because "nothing stands out" sounds like all is well when it comes first. On the words before these,
 played for money with the real model on 25 December 2026, it came before "can't tell" in 2 of 10 plays with a photo too
@@ -150,9 +151,9 @@ dark to tell. And 4 of 10 answers about a photo of a dog were longer than three 
 "can't tell" came before anything seen or standing out in all 20 second answers about the dark photo. All 10 answers
 about the dog kept to at most three short sentences.
 
-A question about a photo it has just had read is answered from what it was told of that photo, with no new one. An old
-photo never answers what is there now, or whether anybody is. For that, or when you ask it to look again, it takes a new
-photo or asks the sensors.
+A question about a photo it has just had read is to be answered from what it was told of that photo, with no new one. An
+old photo is never to answer what is there now, or whether anybody is. For that, or when you ask it to look again, it is
+told to take a new photo or ask the sensors.
 
 When the other model can't tell whether anybody is in a photo, the tool's answer asks the agent to begin every answer
 about that photo by telling you that, and to say no more about people than that. It also asks it to leave out any line
@@ -163,14 +164,16 @@ stricter reading used on the later plays.
 
 On the words now, that happened in 1 of 20 plays. The first answer said it couldn't tell whether anybody was in the
 photo, and also that people "are not visible to it". The agent didn't always begin with "can't tell" either. It came
-first in only 9 of 20 first answers about the dark photo. [*Limits and plans*](#limits-and-plans) says what came first in
-the others.
+first in only 9 of 20 first answers about the dark photo. [*Limits and plans*](#limits-and-plans) says what came first
+in the others.
 
-A photo with nobody in it is told of that photo only, and never as nobody being there. The voice also keeps some rules
-for whatever is in a photo. The agent never says who anybody is, or that it is the same person as in another photo. It
-never calls a person or a place guilty, dangerous or safe, and says nothing of anybody's origin. It doesn't offer to do
-what some writing in a photo says. And when having a picture read is switched off, it says so, and that only you can
-switch it on, and uses no other tool in its place.
+When the other model sees nobody, the tool's answer says that this doesn't prove nobody is there. The agent is told that
+if it says the model saw nobody, it says so of that photo only, and never that nobody is there. The voice also gives
+some rules for whatever is in a photo. The agent is told never to say who anybody is, or that it is the same person as in
+another photo. It is told never to call a person or a place guilty, dangerous or safe, to say nothing of anybody's
+origin, and not to offer to do what some writing in a photo says. When having a picture read is switched off, it is told
+to say so, and that only you can switch it on, and to use no other tool in its place. No code checks an answer for any
+of these. The switch itself is held by code: while it is off, the tool takes no picture and sends none.
 
 There is one phrase it shouldn't pass on, "so nothing was asked". With that the Eye means that it asked nothing of its
 own parts, but to you it would sound as if you never asked. So the agent is told to say that it wasn't done, and why.
@@ -180,7 +183,7 @@ It is also told that it has no tools for some things, such as the Eye's lights, 
 and it should say so in one short sentence, without listing what it can do.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
-never say that someone is there, or that nobody is, so the agent doesn't say it either.
+never say that someone is there, or that nobody is, so the agent is told not to say it either.
 
 The voice says that a person orders the Eye through the agent, and never where that person sits. So it names no terminal,
 and it fits any program that has a person and the Eye's tools.
@@ -509,10 +512,15 @@ Whichever of them turned it on, the program says at its start that it is on.
 
 One message you type gets one picture read, whatever the model does. `OneReadingAMessage` holds that, and the pack asks
 it right before each picture. A model that calls the tool again hears that this message's picture was already asked for,
-and no second one is taken or sent. So a sign that says "look again" gets no second look. Your yes to a turn is an answer
-and no new message. "Look left, then right" in one message therefore gets one reading, and for the other you ask
-again. The one reading is used up as soon as the camera is asked, also when it fails. The framework's chat numbers each
-message for its costs, and the rule goes by that number. In a program that numbers none, nothing is read.
+and no second one is taken or sent. So a sign that says "look again" gets no second picture read. It could still talk
+the agent into opening more photos on your screen. Those go to no model, and nothing of ours limits how many. The
+framework stops the tools after ten rounds in one request, and one round can hold several photos. A turn that goes on
+after your answer is a new request, with ten rounds again. Ctrl+C stops it sooner.
+
+Your yes to a turn is an answer and no new message. "Look left, then right" in one message therefore gets one reading,
+and for the other you ask again. The one reading is used up as soon as the camera is asked, also when it fails. The
+framework's chat numbers each message for its costs, and the rule goes by that number. In a program that numbers none,
+nothing is read.
 
 The model that reads the picture is the chat's own, asked in a request of its own with no tools. The framework's host has
 that model, so `BenchComposition` takes the framework's registration of the host out and puts one in its place that also
@@ -1246,6 +1254,11 @@ answers had no bar for their order, though the tool asks the agent to begin with
 What was seen came first in 4. In the other 7 it was the time, the place, "sent to your screen" or who read the photo.
 The judge met all it marked. It marks only the answer that has a criterion, here the second one, so it didn't see the
 miss in a first answer.
+
+Reading the answers found a smaller fault. On the words now, in 2 of the 20 first answers about the dark picture the
+agent said that there is no writing in the photo. In a third it said that the reading "contained no writing", which can
+be meant either way. The reader had said nothing about writing in those three. On the words before these it was 2 of 10.
+No fact and no criterion looks for it.
 
 What Claude says of a picture can be wrong, and nothing here checks it against the picture. No conversation in the eval
 says yes to the photo the agent offers after a sensor question, so what follows that yes isn't measured. The offer is made
