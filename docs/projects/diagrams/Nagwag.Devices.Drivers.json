@@ -117,7 +117,7 @@
             "id": "heat",
             "icon": "shield",
             "title": "HeatSensorWatch",
-            "text": "For the presence driver, the PIR's line read by read: stuck high past its bound is a fault that clears after a hold, and repeated faults lock it out."
+            "text": "For the presence driver, the PIR's line read by read: a sighting is held for a while after the line falls, stuck high past its bound is a fault that clears after a hold, and repeated faults lock it out."
           },
           {
             "id": "radar",
