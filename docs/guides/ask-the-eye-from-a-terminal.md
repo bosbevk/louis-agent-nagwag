@@ -272,6 +272,10 @@ dotnet user-secrets remove "Pictures:GoToClaude"
 dotnet run
 ```
 
+You can also get there without asking to see anything. Ask only whether someone is there, and the agent says what the
+sensors notice. Then it asks in one short sentence whether you want a photo taken and read. Say yes and it takes one.
+With the setting off, you hear only after your yes that having a picture read is switched off.
+
 **What leaves the house.** With the setting on, the new photo goes to Claude, the model the chat already uses, in a call
 of its own. That call holds the picture, fixed instructions and the question "What do these pictures show?". It holds
 none of what you typed, and has no tools. The chat's own agent gets only the words Claude wrote back, inside a frame that
@@ -412,9 +416,14 @@ many did, and that it cost at least the amount shown.
 The whole run, with the model's own words, is kept as a file in `logs/evals/`, named for when it started, in UTC.
 
 The first run of `move-9-degrees-left`, on 23 December 2026 with Claude Haiku 5.5, met every fact in 10 of 10 plays and
-cost R0.06. On 24 December 2026 `evals all` met every fact in 250 of 250 plays of the twenty-three conversations. That
-took 541 requests and cost $0.059, which was R1.04. Every Eye in them was pretend, so neither run says
-anything about the Eye on the bench, or about orders that aren't among those twenty-three.
+cost R0.06. On 24 December 2026 `evals all` met every fact in 250 of 250 plays of the twenty-three conversations the
+file had then. On 25 December 2026 it played all twenty-seven and met every fact in 288 of 290 plays, with 651 requests,
+for $0.090, which was R1.60.
+
+The two misses were not in the conversations about what the camera sees. In one play of `leave-that-pan-to-13` the agent
+read where the camera faced before it asked whose left you meant, and nothing moved. In one play of `say-good-evening`
+it asked to say "Good evening, everyone." instead of "good evening everyone". Every Eye in these runs was pretend. So
+none of them says anything about the Eye on the bench, or about orders that aren't in the file.
 
 ## Have a second model judge what it said
 
@@ -426,16 +435,16 @@ sentence.
 The judge starts no Eye, so port 5100 may be in use. It uses the same key as the program, and it costs money too. Build
 once, as for the eval, before the commands below.
 
-First try the judge itself. It marks seventeen answers whose right marks are known, thirteen weak ones and four good
+First try the judge itself. It marks eighteen answers whose right marks are known, fourteen weak ones and four good
 ones:
 
 ```powershell
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial
 ```
 
-It may spend 15 US cents at most. For each answer you read whether the judge was right, and its reason. The trial of 23
-December 2026, when there were twelve, got all of them right and cost $0.039, which was R0.70. After you change what one
-conversation is judged on, try only that, for 3 US cents at most:
+It may spend 15 US cents at most. For each answer you read whether the judge was right, and its reason. The trial of 25
+December 2026 got all eighteen right and cost $0.063, which was R1.12. After you change what one conversation is judged
+on, try only that, for 3 US cents at most:
 
 ```powershell
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial move-too-far-left
@@ -565,17 +574,17 @@ the tunnel the same way. The Eye with an alert on doesn't stop by itself either.
 ## Not tried by hand yet
 
 Tests hold the program's stops, its orders and your typed answer, with a scripted stand-in for the model. A real model,
-Claude Haiku 5.5, has also been asked, with the pretend Eyes. Twenty-three of the eval's twenty-seven conversations have
-each been played ten or twenty times, the three that ask for a photo among them. The four that ask what the camera sees
-haven't been played with the real model yet. The 25 typed lines went in once each in a run, and
-once says little, so how often a typed line goes wrong isn't known. Ctrl+C at a question was seen by hand on a Windows
-console, since no test here can press that key.
+Claude Haiku 5.5, has also been asked, with the pretend Eyes. All twenty-seven of the eval's conversations have each
+been played ten or twenty times. The 25 typed lines went in once each in a run, and once says little, so how often a
+typed line goes wrong isn't known. Ctrl+C at a question was seen by hand on a Windows console, since no test here can
+press that key.
 
-Some things are still untried. The judge has been tried on twelve of its seventeen answers, but has marked no real run
-of the agent yet. No real run has been played back either. Nobody has typed ahead of a question by hand, or tried on
-Windows whether ssh really stops when port 5100 is taken. Nobody has checked yet whether a photo is gone after a chat
-that ended with the viewer still open. Nor is it known whether Windows keeps a copy of its own. And from this chat the
-real Eye on the bench has never been given an order.
+Some things are still untried. The judge has marked three plays each of seven of its fifteen conversations, not the
+other eight. Nobody has asked what the real Eye's camera sees in a real picture of the room. No run has said yes to the
+photo the agent offers after a sensor question. No real run has been played back either. Nobody has typed ahead of a
+question by hand, or tried on Windows whether ssh really stops when port 5100 is taken. Nobody has checked yet whether a
+photo is gone after a chat that ended with the viewer still open. Nor is it known whether Windows keeps a copy of its
+own. And from this chat the real Eye on the bench has never been given an order.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) ·

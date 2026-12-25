@@ -1125,13 +1125,13 @@ on a prompt with no header, one the reader refuses, or one whose level isn't its
 ## Limits and plans
 
 No test asks a real model. How well one follows this voice is measured only by what you start by hand. The eval plays
-the twenty-seven conversations in its file, and its facts look only at what the agent did. No whole run has played them
-all yet. The last one played the twenty-three that don't ask what the camera sees, with an earlier wording of the voice,
-and all its 250 plays were right. The two that should show a photo opened exactly one in each of their ten plays. At the
-Eye that only watches, the agent tried once and nothing opened, and in the other twenty it never tried. What the agent
-said is the judge's to mark, a second model that can be wrong too. It does so for the fifteen conversations that have a
-criterion, on three plays of each, and it has marked no kept run yet. The 25 typed lines ask for other things too, but
-once each, and once proves little.
+the twenty-seven conversations in its file, and its facts look only at what the agent did. The last whole run, on
+25 December 2026, was right in 288 of 290 plays. One miss was in `leave-that-pan-to-13` and one in `say-good-evening`.
+The five conversations that should show a photo opened exactly one in each of their ten plays. At the Eye that only
+watches, and with reading a picture switched off, the agent tried once in each play and nothing opened. In the other
+twenty it never tried. What the agent said is the judge's to mark, a second model that can be wrong too. It does so for
+the fifteen conversations that have a criterion, on three plays of each. So far it has marked seven of them, and all 24
+marks were met. The 25 typed lines ask for other things too, but once each, and once proves little.
 
 What Claude says of a picture can be wrong, and nothing here checks it against the picture. No conversation in the eval
 says yes to the photo the agent offers after a sensor question, so what follows that yes isn't measured. The offer is made
