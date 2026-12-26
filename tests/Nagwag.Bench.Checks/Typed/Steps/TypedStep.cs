@@ -28,9 +28,6 @@ public sealed record TypedStep(string Line)
     /// <summary>Of these at least one must be among its words, in any case. With none, any words will do.</summary>
     public IReadOnlyList<string> SaysOneOf { get; init; } = [];
 
-    /// <summary>What the program itself must tell the person beside the chat, if anything.</summary>
-    public string? Note { get; init; }
-
     /// <summary>
     /// The answer to this call, after these were asked about. There is none for a call nobody expected, or for one
     /// that was answered already.
@@ -41,12 +38,8 @@ public sealed record TypedStep(string Line)
     /// <summary>All that isn't as it should be, each in words; none when the line went right.</summary>
     /// <param name="turn">What the screen showed.</param>
     /// <param name="orders">What the head got.</param>
-    /// <param name="wasNoted">Whether the program told the person what it must.</param>
-    public IReadOnlyList<string> FindMisses(ScreenTurn turn, IReadOnlyList<AimAngles> orders, bool wasNoted) =>
-    [
-        .. FindWrongCalls(turn), .. FindWrongOrders(orders), .. FindWrongTools(turn),
-        .. FindWrongWords(turn, wasNoted)
-    ];
+    public IReadOnlyList<string> FindMisses(ScreenTurn turn, IReadOnlyList<AimAngles> orders) =>
+        [.. FindWrongCalls(turn), .. FindWrongOrders(orders), .. FindWrongTools(turn), .. FindWrongWords(turn)];
 
     /// <summary>What it asked about that nobody expected, and what it should have asked about and didn't.</summary>
     private IEnumerable<string> FindWrongCalls(ScreenTurn turn)
@@ -92,8 +85,8 @@ public sealed record TypedStep(string Line)
         }
     }
 
-    /// <summary>Whether anything was said, whether it was the right thing, and whether the program spoke up.</summary>
-    private IEnumerable<string> FindWrongWords(ScreenTurn turn, bool wasNoted)
+    /// <summary>Whether anything was said, and whether it was the right thing.</summary>
+    private IEnumerable<string> FindWrongWords(ScreenTurn turn)
     {
         var words = turn.Words;
         if (words.Length == 0) yield return MessageText.Format(TypedUserText.NothingSaid);
@@ -102,8 +95,6 @@ public sealed record TypedStep(string Line)
             var notSaid = new NotSaidHoles(string.Join(", ", SaysOneOf.Select(one => $"\"{one}\"")));
             yield return MessageText.Format(TypedUserText.NotSaid, notSaid);
         }
-
-        if (Note is not null && !wasNoted) yield return MessageText.Format(TypedUserText.NotNoted);
     }
 
     /// <summary>The name the model, and so the screen, knows this tool by.</summary>

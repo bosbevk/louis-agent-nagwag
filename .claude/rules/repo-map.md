@@ -180,13 +180,13 @@ film/                          # the product film's script, its pages and the sc
 .claude/                       # rules/ (this map), skills/, agents/ (builders: software, mechanical and electronics
                                # engineers, technical writer; reviewers: mechanical, electronics, code, boundary, plan;
                                # investigator; graphic designer; read-only specialists: product manager, two architects,
-                               # AI, test, embedded and field engineers), hooks/ (the model hook; the commit, read-only,
-                               # git and path guards, each with its cases), settings.json and README.md
+                               # AI, test, embedded and field engineers), hooks/ (the commit, read-only, git and path
+                               # guards, each with its cases), settings.json and README.md
 .agents/skills/, .codex/agents/ # Codex's pointers to .claude/'s skills (name and description) and agents, the source
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub, on each pull request and on main: the cases of the model hook and
-                               # of the read-only, commit, git and path guards, no file tracked under bin/ or obj/,
-                               # restore, build, the unit tests and the service's and drivers' integration tests
+.github/workflows/ci.yml       # the check on GitHub, on each pull request and on main: the cases of the read-only,
+                               # commit, git and path guards, no file tracked under bin/ or obj/, restore, build, the
+                               # unit tests and the service's and drivers' integration tests
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.

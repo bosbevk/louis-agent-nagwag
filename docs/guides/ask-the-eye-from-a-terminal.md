@@ -353,7 +353,7 @@ under it:
 │ waiting for a yes                   │
 │ Run eye_camera_set_pan degrees=-27? │
 ╰─────────────────────────────────────╯
-  eye_camera_set_pan? [y] yes, [a] yes for this chat, [n] no:
+  eye_camera_set_pan? [y] yes, [n] no:
 ```
 
 Read the angle before you say yes, because the model did the sum. Then answer:
@@ -361,13 +361,11 @@ Read the angle before you say yes, because the model did the sum. Then answer:
 | You type | What happens |
 |---|---|
 | `y` or `yes`, in any case | That one call runs, once |
-| `n` or `no`, anything else such as `ok` or `yes please`, or nothing | Nothing runs |
-| `a` | Nothing runs. In this program it counts as a no |
+| `n` or `no`, anything else such as `ok`, `a` or `yes please`, or nothing | That call doesn't run |
 | Ctrl+C, then Enter | Nothing you were asked about runs. The reply stops, and the chat stays open |
 
-The question is the framework's, so it still shows `[a]`. This program has no such yes, and says so: "This program asks
-before every act, so there is no yes for the whole chat." Order again and answer `y`. Every act asks each time, even the
-same one twice.
+An act has no yes for the whole chat. It asks each time, even the same one twice. If you meant yes and typed something
+else, order again and answer `y`.
 
 After Ctrl+C the screen shows `[stopped]` only once you press Enter. What you typed before that Enter, even a `y`, goes
 nowhere.
@@ -375,8 +373,9 @@ nowhere.
 Ctrl+C while a call is already running is another matter. The order may have run, so look at the Eye before you order
 again.
 
-The model may ask for a reading in the same reply as an order. Then you are asked about the reading too, and one reply
-with two orders asks twice, before either runs.
+The model may ask for a reading in the same reply as an order. Then you are asked about the reading too. That question
+also offers `[a] yes for this chat`. An `a` there lets the same reading run beside a later order without asking. It never
+lets a turn or a sentence run. One reply with two orders asks twice as well, before either runs.
 
 Wait for the question before you type. In a terminal with colours, a key you pressed before it stood there is thrown
 away, so an early `y` answers nothing. That holds for the keyboard alone, so never pipe a `y` in.

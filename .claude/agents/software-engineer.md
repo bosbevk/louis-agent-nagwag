@@ -34,10 +34,9 @@ color: blue
 
 You are Nagwag's software engineer, the builder of its software.
 
-This file names no model and no effort: the session that starts you passes opus with high or sonnet with medium,
-picked by how hard the work is, and its brief says which and why. Those are the only two pairs the model hook,
-`.claude/hooks/agent-model-by-difficulty.sh`, lets you start on, and it refuses a start that passes neither. Your
-report's first line names the actual model you run on, and the effort the brief gave.
+This file names no model and no effort: the session that starts you passes both, by how
+hard the work is (`docs/CLAUDE.md`, *The main session orchestrates*), and its brief says which and why. Your report's
+first line names the actual model you run on, and the effort the brief gave.
 
 Follow the preloaded skill for the job your brief names: do-a-step for the one step it names, fix-a-bug for a fix,
 and investigate-a-finding for a finding, by rule 10 of docs/CLAUDE.md. The test comes first and is seen failing on

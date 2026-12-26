@@ -47,7 +47,7 @@ try
     var opening = await EyeHealthReader.ReadAsync(eye);
 
     // The chat reads what a person types from the console, so each line passes here first.
-    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye), Console.Error);
+    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye));
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToClaude);
     await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));

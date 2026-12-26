@@ -20,7 +20,9 @@ public sealed class AskBeforeActingTests
     /// <summary>The bench's rule, for the server its settings name.</summary>
     private static readonly AskBeforeActing Rule = new(BenchComposition.Eye);
 
-    /// <summary>The three reads run and every other tool a device has is asked about, whatever the Eye says.</summary>
+    /// <summary>
+    /// The three reads run and every other tool a device has is asked about every time, whatever the Eye says.
+    /// </summary>
     [Test]
     public void OnlyTheThreeReads_Run_WhateverTheEyeSays([Values] DeviceTool tool,
         [ValueSource(nameof(EffectsAnEyeMaySay))]
@@ -29,25 +31,25 @@ public sealed class AskBeforeActingTests
         var expected = tool is DeviceTool.MotionGetPresence or DeviceTool.ThermalGetHotspots
             or DeviceTool.CameraCaptureFrame
             ? ToolApproval.Run
-            : ToolApproval.Ask;
+            : ToolApproval.AskEachTime;
 
         Assert.That(Rule.Decide(said, NameOf(tool), identity: null), Is.EqualTo(expected));
     }
 
     /// <summary>
     /// The framework's clock runs, and so do the photo a person asked for and their question what the camera sees. A
-    /// tool nobody listed is asked about, even one that says it only reads, and so is a read of another server's or
-    /// under a name in another case.
+    /// tool nobody listed is asked about every time, even one that says it only reads, and so is a read of another
+    /// server's or under a name in another case.
     /// </summary>
     [TestCase("GetToday", ToolApproval.Run)]
     [TestCase("ShowPhoto", ToolApproval.Run)]
     [TestCase("DescribeView", ToolApproval.Run)]
-    [TestCase("eye_ShowPhoto", ToolApproval.Ask)]
-    [TestCase("eye_DescribeView", ToolApproval.Ask)]
-    [TestCase("eye_look_around", ToolApproval.Ask)]
-    [TestCase("other_motion_get_presence", ToolApproval.Ask)]
-    [TestCase("motion_get_presence", ToolApproval.Ask)]
-    [TestCase("eye_Motion_Get_Presence", ToolApproval.Ask)]
+    [TestCase("eye_ShowPhoto", ToolApproval.AskEachTime)]
+    [TestCase("eye_DescribeView", ToolApproval.AskEachTime)]
+    [TestCase("eye_look_around", ToolApproval.AskEachTime)]
+    [TestCase("other_motion_get_presence", ToolApproval.AskEachTime)]
+    [TestCase("motion_get_presence", ToolApproval.AskEachTime)]
+    [TestCase("eye_Motion_Get_Presence", ToolApproval.AskEachTime)]
     public void ANameOffTheList_IsAskedAbout(string tool, ToolApproval expected) =>
         Assert.That(Rule.Decide(EffectsAnEyeMaySay[0], tool, identity: null), Is.EqualTo(expected));
 
