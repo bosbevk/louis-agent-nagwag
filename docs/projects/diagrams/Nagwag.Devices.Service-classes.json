@@ -554,7 +554,7 @@
         "name": "PictureSwitch",
         "kind": "record",
         "members": [
-          "+From(configuration, flowIsPretend, hasARealMotor)",
+          "+ReadFrom(configuration, flowIsPretend, hasARealMotor)",
           "+State: SwitchState",
           "+IsOn"
         ]

@@ -19,7 +19,7 @@ public sealed record BenchOptions
     /// <summary>
     /// The switches as these settings write them. A key under the section that no switch has is refused, naming it.
     /// </summary>
-    public static BenchOptions From(IConfiguration configuration)
+    public static BenchOptions ReadFrom(IConfiguration configuration)
     {
         var section = configuration.GetSection(Section);
 

@@ -58,7 +58,7 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **Nor has it a constructor default**, and an init property its file must hold carries `[JsonRequired]`; an eval file,
   which a person writes, keeps defaults for its optional names. A strict reader checks its lists for nulls itself, since
   `RespectNullableAnnotations` lets one in, and a test puts one there.
-- **A record built from another type has a static `Of`** (`ToolsetRow.Of(toolset, context)`), never inline in a lambda.
+- **A record built from another type has a static method named for what it makes**, never inline in a lambda.
 - **Dates are UTC**, stored, logged and sent as ISO 8601 (`2026-10-28T13:02:21Z`); "now" is `GetUtcNow()`, never
   `DateTime.Now`; a screen converts for the reader; a golden holds UTC; a future event keeps local time and zone.
   A time in a record on a wire is a `DateTimeOffset` carrying `[property: JsonConverter(typeof(UtcTimeConverter))]`,

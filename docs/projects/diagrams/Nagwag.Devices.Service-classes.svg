@@ -674,7 +674,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="1913" y="6923" text-anchor="start">PictureSwitch</text>
       <text class="pic-note" x="1913" y="6939" text-anchor="start">record</text>
       <path class="cls-divide" d="M1875 6959H2253" />
-      <text class="cls-member" x="1875" y="6977" text-anchor="start">From(configuration, flowIsPretend, hasARealMotor)</text>
+      <text class="cls-member" x="1875" y="6977" text-anchor="start">ReadFrom(configuration, flowIsPretend, hasARealMotor)</text>
       <text class="cls-member" x="1875" y="6991" text-anchor="start">State: SwitchState</text>
       <text class="cls-member" x="1875" y="7005" text-anchor="start">IsOn</text>
       <rect class="cls-cover" x="1861" y="7550" width="406" height="110" rx="14" />

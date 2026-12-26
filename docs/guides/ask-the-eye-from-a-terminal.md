@@ -105,8 +105,10 @@ Pretend on this Eye: camera_module, head_position, radar, heat_sensor, thermal_s
 
 "Not ok: infrared_lights (protection_lockout)" is normal here. The pretend Eye's settings name no folder for the
 lights' protection history, and without that history it keeps its lights locked out. When the Eye can't see one of its
-parts now, the line ends with "It can't see:", that part, and the watching that fails. The line is for you alone, and
-the agent never sees it.
+parts now, the line ends with "It can't see:", that part, and the watching that fails. When
+[the Eye's photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, the line says so
+right after the state: "Its photo switch is on, so you can ask for a photo while it watches." The line is for you alone,
+and the agent never sees it.
 
 ### When it can't read which parts are pretend
 
@@ -133,8 +135,9 @@ from the same commit, and start the program again.
 
 ### When the Eye changes under you
 
-Each time you type a line, the program first checks that the Eye still has the same pretend parts as when the chat
-opened. If they differ, or can't be read any more, the chat ends and nothing you just typed runs:
+Each time you type a line, the program first checks the Eye against how it was when the chat opened. It must have the
+same pretend parts, and its photo switch must stand the same. If either differs, or can't be read any more, the chat
+ends and nothing you just typed runs:
 
 ```text
 This chat is over: the Eye no longer answers as it did when the chat opened.
@@ -145,8 +148,9 @@ Start the program again, and it says which Eye you have.
 When the Eye doesn't answer, that check can hold each line you type for up to five seconds. `exit` is a line too, so
 typed after the Eye has gone, it ends with "This chat is over" as well.
 
-It can't tell two pretend Eyes apart, such as the plain one and the one with an alert on further down, since both
-name the same parts. So start the program again whenever you swap Eyes, even if the chat would go on.
+It can't tell two pretend Eyes apart while their photo switches stand the same, since both name the same parts. With the
+switch off, the plain one and the one with an alert on further down are such a pair. So start the program again whenever
+you swap Eyes, even if the chat would go on.
 
 ### Type your question
 

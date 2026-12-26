@@ -18,6 +18,12 @@ public sealed class HealthReadTests
         PicturesInWatching = SwitchState.On
     });
 
+    /// <summary>The same Eye with a picture switch it can't read, which is off too.</summary>
+    private static readonly HealthRead CantReadItsSwitch = HealthRead.Of(Pretend.Health! with
+    {
+        PicturesInWatching = SwitchState.OffUnreadable
+    });
+
     /// <summary>A read that failed.</summary>
     private static readonly HealthRead Unread = HealthRead.Unread(new TimeoutException());
 
@@ -28,6 +34,7 @@ public sealed class HealthReadTests
         new TestCaseData(Eye(OperatingState.Watching), Pretend).SetName("AnotherEye(real, then pretend)"),
         new TestCaseData(Pretend, TakesPhotos).SetName("AnotherEye(photo switch off, then on)"),
         new TestCaseData(TakesPhotos, Pretend).SetName("AnotherEye(photo switch on, then off)"),
+        new TestCaseData(Pretend, CantReadItsSwitch).SetName("AnotherEye(photo switch off, then unreadable)"),
         new TestCaseData(Pretend, Unread).SetName("AnotherEye(read, then unread)"),
         new TestCaseData(Unread, Pretend).SetName("AnotherEye(unread, then read)")
     ];

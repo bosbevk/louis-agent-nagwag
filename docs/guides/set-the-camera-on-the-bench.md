@@ -194,8 +194,9 @@ It opens a picture in Watching and nothing else. A turn, a tilt, a sentence and 
 there. So is a picture while the Eye is starting up. No tool can set the switch. While it is on, the AI may take that
 picture too, since the Eye can't tell who is asking.
 
-The Eye keeps watching all the while. When somebody is noticed it wakes as always, the picture is stopped, and whoever asked
-is told to ask again. A picture that fails takes the Eye to Fault, as in any other state.
+The Eye keeps watching all the while. When somebody is noticed it wakes as always, the picture is stopped, and whoever
+asked is told to ask again. A picture that fails takes the Eye to Fault, as in any other state. In Fault, movement
+doesn't wake it. That lasts until every part it needs works again and it is back to watching.
 
 | The switch is | When |
 |---|---|
@@ -204,6 +205,9 @@ is told to ask again. A picture that fails takes the Eye to Fault, as in any oth
 | Off | It says anything else, such as `yes`, `1` or a blank. The Eye still starts |
 | Off | Any settings file has `Bench` as `null`, `{}` or a single value, even if another says `true`. Take that entry out |
 | Off, whatever the file says | A real motor is fitted, or the event flow isn't the pretend one |
+
+The Eye sees only a motor it runs itself, so one that another program runs, such as the bench runner, doesn't turn the
+switch off. No program of ours runs a real motor today.
 
 A misspelt name, such as `Bench__PictureInWatching`, stops the start, and the refusal quotes it.
 

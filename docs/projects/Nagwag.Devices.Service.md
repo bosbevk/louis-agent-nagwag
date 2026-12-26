@@ -1446,8 +1446,9 @@ On the bench a person often wants a picture of a quiet room, where the camera is
 switch opens that single cell. While it is on, a caller, the AI too, may take a picture in Watching. A pan, a tilt,
 speech and the lights' *on* stay refused there, and so does a picture in Boot. The camera keeps watching meanwhile:
 somebody noticed takes it to Detection as always, a picture still running is stopped, and its caller is told to ask
-again. A picture that fails takes the camera to Fault, as in any other state. Only a person sets the switch, with
-`Bench:PicturesInWatching` in the device's settings. No tool can, and the tool list is the same whether it is on or off.
+again. A picture that fails takes the camera to Fault, as in any other state. The switch is
+`Bench:PicturesInWatching` in the device's settings, so whoever starts the service or writes its settings files can set
+it. No tool and no caller can, and the tool list is the same whether it is on or off.
 
 `PictureSwitch` decides whether it is on, once, as the service is built, so a setting that changes while the service
 runs changes nothing. It is on only when the setting says `true`, beside the pretend event flow and with no real motor.
@@ -1455,13 +1456,15 @@ Any driver in the drivers' project that answers for the head counts as a real mo
 off without being named. A driver that lives anywhere else counts as pretend. The real camera's driver is the one
 exception, since it answers for its head and has no motor to turn it. A motor that is wired up with no driver fitted
 can't be seen from here, and the service never turns it. In every other case the switch is off, and its state, the
-contract's `SwitchState`, says why. A setting that is neither true nor false, or is empty, is off too, and never stops
-the start. So is anything but switches where the whole `Bench` section belongs, such as `"Bench": "false"`, `null` or an
-empty `{}`, in any file, even when another file says `true`. When the switch is on, `CallGates`, which puts both gates
+contract's `SwitchState`, says why. A setting that is neither true nor false, or is empty, is off as unreadable, and the
+service still starts. So it is with one value, such as `"Bench": "false"`, a `null`, or an empty `{}` or `[]` where the
+whole `Bench` section belongs, in any file, even when another file says `true`. A list with something in it there stops
+the start, as a key the section hasn't does. When the switch is on, `CallGates`, which puts both gates
 in front of the MCP server, gives the tool gate a copy of the camera's permissions, `WithPicturesInWatching()`, with
 that one cell open, and nothing else in the service asks for one. The table itself never changes, and the gate stays
 the one place that decides. The code can't tell the Pi's bench from a laptop: a service of pretend parts anywhere takes
-the switch too.
+the switch too. Three of record 0017's conditions are kept by hand: on the Pi bench, in the Eye's own file, set only by
+Louis.
 
 So the service says how the switch stands, in two places, and both go by the same `PictureSwitch` as the gate. The
 health at `nagwag://health` always says it: `off`, `on`, `off_with_a_motor`, `off_beside_this_flow` or `off_unreadable`.
@@ -1845,10 +1848,10 @@ blank stops it as well, in words that name the setting; leaving the setting out 
 The `Bench` section holds the bench's one switch, `PicturesInWatching`, which lets a caller take a picture while the
 camera watches, as part 18 tells. It is read once, as the service is built. `true`, in any case and with spaces around
 it or not, turns it on, and `false`, or no setting, leaves it off. Anything else, such as `1`, `yes` or a blank, leaves
-it off as unreadable, and so does one value, a `null` or an empty `{}` in place of the whole section, in any file. The
-service still starts, and its log and its health say so. A key the section hasn't stops the start, naming it, so a
-misspelt switch is noticed. The one time it isn't is when one of those stands in place of the whole section too, or a
-list or an object with something in it where the word belongs, and then the switch is off anyway.
+it off as unreadable, and so does one value, a `null`, or an empty `{}` or `[]` in place of the whole section, in any
+file. The service still starts, and its log and its health say so. A key the section hasn't stops the start, naming it,
+so a misspelt switch is noticed. The one time it isn't is when one of those stands in place of the whole section too,
+or a list or an object with something in it where the word belongs, and then the switch is off anyway.
 
 | Setting | Default | What it is |
 |---|---|---|
@@ -2479,9 +2482,12 @@ that doesn't name the section, the program's own file, a real motor, another flo
 `PicturesInWatchingTests` holds the switch on the whole service, over MCP: a picture refused with it off and taken with
 it on, the four other actions refused both ways, off beside `OpenFlow`, a flow that isn't the pretend one, on with the
 real camera, read once, a real motion sensor's sighting stopping a picture under way, somebody sensed stopping one too
-while the sweep's next turn waits behind it, and a failed picture bringing Fault. `PictureSwitchSaidTests` holds that
-the whole service says what holds: off, on, off beside `OpenFlow`, and unreadable by its word and by its whole section.
-In each the health, the host's own warnings and the gate's permissions agree. Each way it can stand has its own warning,
+while the sweep's next turn waits behind it, a failed picture bringing Fault, and the camera watching again and woken by
+somebody sensed once its module answers. `PictureSwitchSaidTests` holds that the whole service says what holds: off, on,
+off beside `OpenFlow`, and unreadable by its word, by one value for its whole section, and by a `null` or an empty `{}`
+for that section in either of two settings files the program's own builder reads. In each the health, the host's own
+warnings and the gate's permissions agree. The warning comes before any driver is qualified. Each way it can stand has
+its own warning,
 the one for a real motor read from `DeviceHost.WarningOf` alone, since no whole device has a real motor yet.
 `ActionNeedsTests` holds that every action but the *off* has its needs, that each action needs exactly its own parts,
 written out in the test, and that no need names a part no driver answers for. `AdmittedCallTests` holds that an admitted

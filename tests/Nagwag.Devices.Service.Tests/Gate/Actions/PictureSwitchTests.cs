@@ -34,7 +34,7 @@ public class PictureSwitchTests
     [TestCase("true false", SwitchState.OffUnreadable)]
     public void EachWord_IsReadAsTheTableSays(string word, SwitchState state)
     {
-        var pictures = PictureSwitch.From(Saying(word), flowIsPretend: true, hasARealMotor: false);
+        var pictures = PictureSwitch.ReadFrom(Saying(word), flowIsPretend: true, hasARealMotor: false);
 
         AssertStands(pictures, state);
     }
@@ -45,7 +45,7 @@ public class PictureSwitchTests
     {
         var none = new ConfigurationBuilder().Build();
 
-        AssertStands(PictureSwitch.From(none, flowIsPretend: true, hasARealMotor: false), SwitchState.Off);
+        AssertStands(PictureSwitch.ReadFrom(none, flowIsPretend: true, hasARealMotor: false), SwitchState.Off);
     }
 
     /// <summary>
@@ -64,7 +64,7 @@ public class PictureSwitchTests
             .AddJsonStream(Json($$"""{ "Bench": { "PicturesInWatching": {{value}} } }"""))
             .Build();
 
-        AssertStands(PictureSwitch.From(settings, flowIsPretend: true, hasARealMotor: false),
+        AssertStands(PictureSwitch.ReadFrom(settings, flowIsPretend: true, hasARealMotor: false),
             SwitchState.OffUnreadable);
     }
 
@@ -80,7 +80,7 @@ public class PictureSwitchTests
             .AddJsonStream(Json($$"""{ "Bench": {{value}} }"""))
             .Build();
 
-        AssertStands(PictureSwitch.From(settings, flowIsPretend: true, hasARealMotor: false),
+        AssertStands(PictureSwitch.ReadFrom(settings, flowIsPretend: true, hasARealMotor: false),
             SwitchState.OffUnreadable);
     }
 
@@ -96,7 +96,7 @@ public class PictureSwitchTests
     [TestCase("""{ "Bench": {} }""")]
     [TestCase(TurnedOn, """{ "Bench": "false" }""", """{ "Bench": {} }""")]
     public void AnEmptySection_InAnyFile_IsOff(params string[] files) =>
-        AssertStands(PictureSwitch.From(Files(files), flowIsPretend: true, hasARealMotor: false),
+        AssertStands(PictureSwitch.ReadFrom(Files(files), flowIsPretend: true, hasARealMotor: false),
             SwitchState.OffUnreadable);
 
     /// <summary>A later file that doesn't name the section takes nothing away.</summary>
@@ -105,7 +105,7 @@ public class PictureSwitchTests
     {
         var settings = Files(TurnedOn, """{ "Device": { "Area": "front-yard" } }""");
 
-        AssertStands(PictureSwitch.From(settings, flowIsPretend: true, hasARealMotor: false), SwitchState.On);
+        AssertStands(PictureSwitch.ReadFrom(settings, flowIsPretend: true, hasARealMotor: false), SwitchState.On);
     }
 
     /// <summary>The program's own settings file leaves it off, and a file over it that says true turns it on.</summary>
@@ -115,8 +115,8 @@ public class PictureSwitchTests
         // The build puts the program's appsettings.json beside the tests as it does beside the program.
         var shipped = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
 
-        var alone = PictureSwitch.From(Files(shipped), flowIsPretend: true, hasARealMotor: false);
-        var turnedOn = PictureSwitch.From(Files(shipped, TurnedOn), flowIsPretend: true, hasARealMotor: false);
+        var alone = PictureSwitch.ReadFrom(Files(shipped), flowIsPretend: true, hasARealMotor: false);
+        var turnedOn = PictureSwitch.ReadFrom(Files(shipped, TurnedOn), flowIsPretend: true, hasARealMotor: false);
 
         AssertStands(alone, SwitchState.Off);
         AssertStands(turnedOn, SwitchState.On);
@@ -131,13 +131,13 @@ public class PictureSwitchTests
     [TestCase(true, false, SwitchState.On)]
     public void TurnedOn_ARealMotorOrAnotherFlow_KeepsItOff(
         bool flowIsPretend, bool hasARealMotor, SwitchState state) =>
-        AssertStands(PictureSwitch.From(Saying("true"), flowIsPretend, hasARealMotor), state);
+        AssertStands(PictureSwitch.ReadFrom(Saying("true"), flowIsPretend, hasARealMotor), state);
 
     /// <summary>Never turned on, or unreadable, it says that, whatever the device's parts are.</summary>
     [TestCase("false", SwitchState.Off)]
     [TestCase("yes", SwitchState.OffUnreadable)]
     public void NotTurnedOn_ItsWordIsTheReason(string word, SwitchState state) =>
-        AssertStands(PictureSwitch.From(Saying(word), flowIsPretend: false, hasARealMotor: true), state);
+        AssertStands(PictureSwitch.ReadFrom(Saying(word), flowIsPretend: false, hasARealMotor: true), state);
 
     /// <summary>A key the section hasn't is refused, naming it, so a misspelt switch is never taken for one.</summary>
     [Test]
@@ -147,7 +147,7 @@ public class PictureSwitchTests
         var settings = new ConfigurationBuilder().AddInMemoryCollection(misspelt).Build();
 
         var refusal = Assert.Throws<InvalidOperationException>(() =>
-            PictureSwitch.From(settings, flowIsPretend: true, hasARealMotor: false));
+            PictureSwitch.ReadFrom(settings, flowIsPretend: true, hasARealMotor: false));
 
         Assert.That(refusal?.Message, Does.Contain("PictureInWatching"));
     }

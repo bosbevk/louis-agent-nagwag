@@ -21,9 +21,9 @@ public sealed record PictureSwitch
     public bool IsOn => State == SwitchState.On;
 
     /// <summary>The switch as these settings write it, on a device with this event flow and these motors.</summary>
-    public static PictureSwitch From(IConfiguration configuration, bool flowIsPretend, bool hasARealMotor)
+    public static PictureSwitch ReadFrom(IConfiguration configuration, bool flowIsPretend, bool hasARealMotor)
     {
-        if (!bool.TryParse(BenchOptions.From(configuration).PicturesInWatching, out var isTurnedOn))
+        if (!bool.TryParse(BenchOptions.ReadFrom(configuration).PicturesInWatching, out var isTurnedOn))
             return new PictureSwitch(SwitchState.OffUnreadable);
         if (!isTurnedOn)
             return new PictureSwitch(SwitchState.Off);

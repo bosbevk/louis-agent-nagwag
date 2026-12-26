@@ -16,6 +16,7 @@ using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate.Actions;
+using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Messages.Gate.Holes;
@@ -234,6 +235,33 @@ public class PicturesInWatchingTests
             Assert.That(failed.IsError, Is.True);
             Assert.That(TextOf(failed), Is.EqualTo(FixedFailure.TextFor(CameraCaptureFrame)));
             Assert.That(scenario.CameraModule, Is.EqualTo(PartCondition.Unavailable));
+        });
+    }
+
+    /// <summary>
+    /// Once the module that failed a picture answers its check again, the camera watches again by itself, and somebody
+    /// sensed wakes it as before.
+    /// </summary>
+    [Test]
+    public async Task AfterAPhotoThatFailed_ItWatchesAgain_AndAPresenceWakesIt()
+    {
+        var camera = new PretendCamera();
+        await using var scenario = new CameraScenario(camera, SwitchOn);
+        await scenario.StartWatchingAsync();
+        camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.HardwareFault));
+        var failed = await CallAsync(scenario.Client, CameraCaptureFrame);
+        await scenario.UntilAsync(OperatingState.Fault);
+
+        camera.Answer(PartHealth.Ok(DevicePart.CameraModule));
+        await scenario.PassTimeAsync(new HealthOptions().RefreshPeriod + TimeSpan.FromSeconds(1));
+        await scenario.UntilAsync(OperatingState.Watching);
+        await scenario.WalkToDetectionAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failed.IsError, Is.True);
+            Assert.That(scenario.CameraModule, Is.EqualTo(PartCondition.Ok));
+            Assert.That(scenario.States.Current, Is.EqualTo(OperatingState.Detection));
         });
     }
 

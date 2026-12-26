@@ -12,13 +12,15 @@ namespace Nagwag.Devices.Service.Tests.Gate;
 /// <summary>
 /// The gate stays the only judge of a call: in the service's compiled assembly, the permissions' check and the
 /// action's resolving are reached from the tool gate alone, so no tool or other part decides a call for itself, and
-/// Watching is opened for a picture in one place. Each method's instructions are read, a lambda's or an async method's
-/// counted as the type they are written in, and the scan is seen catching a call, a lambda and an expression tree. A
-/// method reached by a name in a string, through GetMethod, CreateDelegate or UnsafeAccessor, is out of any
-/// instruction scan's reach.
+/// Watching is opened for a picture in one place. A method reached by a name in a string, through GetMethod,
+/// CreateDelegate or UnsafeAccessor, is out of any instruction scan's reach.
 /// </summary>
 public sealed class OnlyTheGateJudgesTests
 {
+    // Each method's instructions are read, a lambda's or an async method's counted as the type they are written in, and
+    // the scan is seen catching a call, a lambda and an expression tree.
+
+
     /// <summary>The check of whether a state allows an action.</summary>
     private static readonly MethodBase Allows = typeof(CallPermissions).GetMethod(nameof(CallPermissions.Allows))!;
 
