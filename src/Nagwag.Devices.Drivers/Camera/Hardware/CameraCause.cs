@@ -28,7 +28,7 @@ public enum CameraCause
     /// <summary>The program ran past the capture's own time, so it was killed.</summary>
     [WireName("timed_out")] TimedOut,
 
-    /// <summary>Reading the still went wrong in a way no other cause names, so the program was killed.</summary>
+    /// <summary>Reading the still went wrong in a way no other cause names; the program is gone all the same.</summary>
     [WireName("read_failed")] ReadFailed,
 
     /// <summary>The program was killed but didn't end within the reap bound, so it may still hold the camera.</summary>
