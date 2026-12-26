@@ -18,24 +18,23 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # tools' names in DeviceTool, and the resources' names, a camera's picture, a device's
                                # health and the lights' reading, in DeviceResource, both in Tools/; in Aim/, a mount
                                # aimed on pan and tilt in one call, IAimMount, at an AimAngles within its Reach, an
-                               # AimReach of two AngleRanges, and AimAxis, the two axes; in Camera/, a camera on one
-                               # that takes pictures, ICamera, each a CameraFrame with its PictureReading, as a
-                               # PictureRequest asks within its PictureLimits (Pictures/: PictureFocus, ViewArea,
-                               # LensReach, Settings/, Reported/), and judges the scene's light, SceneLight; Presence/,
-                               # Thermal/, Speech/ (with SpeechSound, one finished sound) and Lights/, each part's
-                               # interface and, for the two sensors, its readings, which refuse a number that isn't
-                               # finite, and for the lights their values, LightsOutput, LightsReading of two
-                               # Measurements and LightsSample, with the reply on the wire, LightsReply of two
-                               # MeasurementReplys, in Lights/Reporting/; Health/, each part's health, and in
-                               # Health/Reporting/ the device's whole HealthReply, with its Readiness, its HeldWork,
-                               # whose WorkFailure is a code, its Monitoring, each a MonitoringFault of a MonitoringKind
-                               # and the parts it can't see, its PretendParts, and SwitchState, in Switches/; State/,
-                               # the camera's nine OperatingStates; Events/, the board's event flow, IEventFlow, opened
-                               # before it is read, of FlowInput, on two ids, DeviceEventId and AlertRequestId, that
-                               # never mix, and in Events/Failures/ FlowLostException, the one loss a reader tries
-                               # again; Qualification/, IQualifies, a proof at the start, and IProvesAgain, a failed
-                               # part's trial; Stopping/IStops, a driver with work the stop ends; and
-                               # Time/UtcTimeConverter, which every time carries, written Z
+                               # AimReach of two AngleRanges, and AimAxis, the two axes; in Camera/, a camera on one that
+                               # takes pictures, ICamera, each a CameraFrame with its PictureReading, as a PictureRequest
+                               # asks within its PictureLimits (Pictures/: PictureFocus, ViewArea, LensReach, Settings/,
+                               # Reported/), and judges the scene's light, SceneLight; Presence/, Thermal/, Speech/ (with
+                               # SpeechSound, one finished sound) and Lights/, each part's interface and, for the two
+                               # sensors, its readings, which refuse a number that isn't finite, and for the lights their
+                               # values, LightsOutput, LightsReading of two Measurements and LightsSample, with the reply
+                               # on the wire, LightsReply of two MeasurementReplys, in Lights/Reporting/; Health/, each
+                               # part's health, and in Health/Reporting/ the device's whole HealthReply, with its
+                               # Readiness, its HeldWork, whose WorkFailure is a code, its Monitoring, each a
+                               # MonitoringFault of a MonitoringKind and the parts it can't see, its PretendParts, and
+                               # SwitchState, in Switches/; State/, the camera's nine OperatingStates; Events/, the
+                               # board's event flow, IEventFlow, opened before it is read, of FlowInput, on two ids,
+                               # DeviceEventId and AlertRequestId, that never mix, and in Events/Failures/
+                               # FlowLostException, the one loss a reader tries again; Qualification/, IQualifies, a
+                               # proof at the start, and IProvesAgain, a failed part's trial; Stopping/IStops, a driver
+                               # with work the stop ends; and Time/UtcTimeConverter, which every time carries, written Z
 src/Nagwag.Devices.Emulators   # the same tools with no hardware (part 2); today the pretend camera, PretendCamera,
                                # which aims at once, refuses past its reach of -35 to 35 on each axis, and takes the
                                # picture a test shows from Camera/Pictures, ten night pictures with their manifest, and
@@ -68,26 +67,27 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # one CameraStill a call (the JPEG and, when given, the sensor's time and what it says of
                                # its lens) and whether it holds a child, with CameraCause and CaptureFailedException,
                                # and in Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still for each
-                               # still, its metadata after it, bounded and drained, ended or kept by ChildReaper, with
-                               # RpicamLimits, StillSettings, Arguments/StillArguments (what each picture asks of it)
-                               # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail,
-                               # StillOutput, which splits the output at the JPEG's last end marker after the header,
-                               # and StillMetadata, which reads the sensor's time, lens, focus and its score;
-                               # InfraredLights/Hardware/, the lights' port ILightsHardware with its LightsLimits, over
-                               # the contract's LightsReading and LightsOutput; and the lights' driver,
-                               # InfraredLightsDriver (the Eye's lights are only proposals, and the code still has this
-                               # infrared one), with its sealed history (History/), its notes (Notes/), its safety loop
-                               # and watchdog (Loop/), the time the loop watched (Time/), its trips (Protection/) and
-                               # its recommissioning (Commissioning/); Motors/, the head's driver, HeadDriver, run on
-                               # pretend motors only: Loop/ (Angles/ reads them, Supply/ proves the motors' switch,
-                               # SupplyProof), Notes/ (HeadFault), Protection/ (the stall watch), Temperature/ (the
-                               # probes' reader, WarmthPair), PulsePair, and Hardware/, its ports, with Pwm/, OneWire/
-                               # (OneWireTemperatureProbe, a real probe read from the kernel's file), Temperature/ and
-                               # Supply/ (IHeartbeatLine, ISupplySense); Adc/, the bounded voltage input and in I2c/
-                               # the ADS1115; Faults/, FaultWindow; and Board/, what the board says of itself:
-                               # SpiChipSelects, the pins SPI holds, with SpiUnread, why they can't be read; BenchBoard,
-                               # whether this board is the one a mark names; UsablePins, the pins a part may be wired to;
-                               # and Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
+                               # still, its metadata after it, bounded and drained, ended or kept by ChildReaper,
+                               # Running/ (CameraPrograms, VacancyCheck), with RpicamLimits, StillSettings,
+                               # Arguments/StillArguments (what each picture asks of it) and the child's port
+                               # IStillChild over ProcessStillChild, and in Output/ StderrTail, StillOutput, which
+                               # splits the output at the JPEG's last end marker after the header, and StillMetadata,
+                               # which reads the sensor's time, lens, focus and its score; InfraredLights/Hardware/, the
+                               # lights' port ILightsHardware with its LightsLimits, over the contract's LightsReading
+                               # and LightsOutput; and the lights' driver, InfraredLightsDriver (the Eye's lights are
+                               # only proposals, and the code still has this infrared one), with its sealed history
+                               # (History/), its notes (Notes/), its safety loop and watchdog (Loop/), the time the loop
+                               # watched (Time/), its trips (Protection/) and its recommissioning (Commissioning/);
+                               # Motors/, the head's driver, HeadDriver, run on pretend motors only: Loop/ (Angles/
+                               # reads them, Supply/ proves the motors' switch, SupplyProof), Notes/ (HeadFault),
+                               # Protection/ (the stall watch), Temperature/ (the probes' reader, WarmthPair),
+                               # PulsePair, and Hardware/, its ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a
+                               # real probe read from the kernel's file), Temperature/ and Supply/ (IHeartbeatLine,
+                               # ISupplySense); Adc/, the bounded voltage input and in I2c/ the ADS1115; Faults/,
+                               # FaultWindow; and Board/, what the board says of itself: SpiChipSelects, the pins SPI
+                               # holds, with SpiUnread, why they can't be read; BenchBoard, whether this board is the
+                               # one a mark names; UsablePins, the pins a part may be wired to; and Hardware/, the port
+                               # IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets the photo)
                                # and DescribeView; today Connection/, EyeConnection, to one Eye, a reply capped;
                                # Health/, EyeHealthReader, with HealthRead; Photos/, EyePhotographer, which takes one
@@ -102,21 +102,22 @@ src/Nagwag.Evals               # the nights replayed, as eval files beside the i
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
 src/Nagwag.SirenBoard          # program: broker, filter, event record, armed state, keypad, siren (parts 4, 6, 13, 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera or wall disc (parts 2, 7 and 13; part 8, the
-                               # separate spotlight unit, is dropped); today a web program serving the camera's tools over
-                               # MCP at /mcp, on loopback only, with its composition (Hosting/), whose Composition:Camera
-                               # and Composition:Presence each pick the real or pretend driver (Hosting/Composition/:
-                               # DriverSource, CompositionOptions, FittedComposition and OwnSettings, which refuses a null
-                               # through Guards/NullSettingGuard), each part's fitting, the camera's, the lights' and the
-                               # sensors', the container's real drivers, CallGates and RealCameraDeadlinesValidator
+                               # separate spotlight unit, is dropped); today a web program serving the camera's tools
+                               # over MCP at /mcp, on loopback only, with its composition (Hosting/), whose
+                               # Composition:Camera and Composition:Presence each pick the real or pretend driver
+                               # (Hosting/Composition/: DriverSource, CompositionOptions, FittedComposition and
+                               # OwnSettings, which refuses a null through Guards/NullSettingGuard), each part's fitting,
+                               # the container's real drivers, CallGates and RealCameraDeadlinesValidator
                                # (Hosting/Fitting/), with the start's qualification (Hosting/Qualification/), the orderly
-                               # stop, ending each StoppingDriver, an IStops, the real CameraDriver too, after the lights
-                               # (Hosting/Stopping/), guards (Guards/), settings (Settings/, the real camera's Stills/, the
-                               # bench's Bench/), health (Health/), state (State/), controller (Control/), with its own
-                               # lights (Control/Lights/), one camera job at a time (Camera/, with the real driver's
+                               # stop, ending each StoppingDriver, an IStops, the real CameraDriver too, side by side,
+                               # once the lights are held dark, and listening for a closed window (Hosting/Stopping/),
+                               # guards (Guards/), settings (Settings/, the real camera's Stills/, the bench's Bench/),
+                               # health (Health/), state (State/), controller (Control/), with its own lights
+                               # (Control/Lights/), one camera job at a time (Camera/, with the real driver's
                                # CameraInputs and CameraLog, words in Messages/Camera/, and CameraTrials, a failed
                                # camera's trials in Fault, in Trials/), gate (Gate/) with what a call does and each state
-                               # allows (Gate/Actions/), the lights' tool (Tools/), the lights' fitting, log, inhibit and
-                               # one turn (Lights/), their reading at nagwag://infrared (Lights/Reporting/); the presence
+                               # allows (Gate/Actions/), the lights' tool (Tools/), their fitting, log, inhibit and one
+                               # turn (Lights/), their reading at nagwag://infrared (Lights/Reporting/); the presence
                                # driver's PresenceLog in Presence/, words in Messages/Presence/, and each presence
                                # change's line, with HalfEvidence, what each half said, read by HalfEvidences.Of, in
                                # Control/Presence/; the speaker's limits and turn (Speech/), the pictures kept and served
@@ -135,9 +136,8 @@ src/Nagwag.Storage             # durable state storage, a library that reference
                                # ReplaceStage, refusing a folder SupportedFileSystems doesn't allow (xfs, btrfs, ext
                                # with a journal) and a target not a full path or ending in TemporarySuffix, ".saving";
                                # Closing/, PrivateFolder, a folder closed to others on the computer, over WindowsRights
-src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4) or, given
-                               # --docs <folder>, that folder's, as a plan's in the planning repository; its .Tests,
-                               # the folder it draws
+src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4) or, given --docs <folder>,
+                               # that folder's, as a plan's in the planning repository; its .Tests, the folder it draws
 src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plain words (N1.1); its agent
                                # (BenchComposition, BenchIdentity) has three reads, a photo and what it shows, and pan,
                                # tilt and speech that wait for a yes each time, by its own list (Approvals/); Starting/
