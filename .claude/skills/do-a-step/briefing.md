@@ -9,7 +9,9 @@ again before you check what it hands back.
 The step's code is built by the software engineer (`.claude/agents/software-engineer.md`), never by the session that
 talks to Louis ([docs/CLAUDE.md](../../../docs/CLAUDE.md), *The main session orchestrates*). A hook or a CI file is
 its work too; a doc, skill, rule or agent file goes to the technical writer, and a file under `hardware/` to the
-mechanical or electronics engineer. The session reads the step as *Read before you write* says, then starts the agent
+mechanical or electronics engineer. A builder writes only in the session's own project folder and in its own folder of
+the scratchpad, and a copy of the repository anywhere else is refused, so never brief one there.
+The session reads the step as *Read before you write* says, then starts the agent
 with the model and the effort the plan's *Which model does which work* names for that kind of step, or the default
 `docs/CLAUDE.md` gives, saying which and why. The model, the effort and why are written in the brief's own words, its
 first line, as well as set on the call: the agent hands back unbuilt a brief whose text names neither (N2.2.1.2.4's

@@ -70,7 +70,7 @@ Google's guide puts the design first: "The most important thing to cover in a re
 | Does it take packages only from the one list, and the framework as released packages only? | A new line in `Directory.Packages.props` with no yes from Louis in the plan, which `PackagesTests` can't see ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)); a framework file copied in, or a `ProjectReference` to louis-agent ([record 0015][n0015]) |
 | Does it sit in the right place? | A product named in a pack, a pack that leans on a pack ([the framework's ADR 0027][f0027]) |
 | Does the repo or a maintained package already hold a part it builds? | A second parser, a hand-made retry ([the framework's ADR 0030][f0030]) |
-| Is a design choice in it one that was picked, by its owner or, on a hard stop, by Louis? | A pattern chosen with no pick named in the plan or the commit (rules 10 and 11) |
+| Is a design choice in it one that was picked, by its owner or, on a hard stop, by Louis, and is every side point of that pick carried out or openly dropped? | A pattern chosen with no pick named in the plan or the commit (rules 10 and 11). A side point missing with nothing saying so |
 | Would each test fail if the code were broken? | A test that passes with the method's body removed. No test seen failing first ([the framework's ADR 0014][f0014]) |
 | What happens when the model, the network or a device fails or is slow? | A failure with no reason carried, a call that can hang ([the framework's ADR 0005][f0005]) |
 | For each state flag a driver keeps, what does a cancelled start leave behind? | A flag set before the start finished and never cleared, so the part reads as started or healthy when it isn't |

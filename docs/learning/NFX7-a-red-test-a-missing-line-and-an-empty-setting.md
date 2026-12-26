@@ -11,7 +11,7 @@ The rest is in the tests. Four of them could go red though the code was right, a
 had a fault of its own. The batch works on three skills of the [goal](../GOAL.md): reliability (14), observability (17),
 and testing and shipping (18).
 
-**None of this has run on the Pi.** The mended tests haven't run on Linux by themselves yet either.
+The tests have run on Linux, in GitHub's check. **None of this has run on the Pi.**
 
 ## A setting that holds nothing
 
@@ -44,6 +44,12 @@ which the next part tells.
 
 `NullSettingGuardTests` holds this. It finds every setting through the types that read them, and tries a null in each
 but that switch. So a new group of settings is tried by itself, and its test stays red until the guard knows the group.
+
+The review found a null that still got past the first version of the check. That version skipped a setting's own null
+when something was written beneath it, and in the settings the program ships with, every group has something beneath it.
+With a stray key beneath it, a null could even put the pretend sensors back over a `Real`. The test missed it because it
+tried the null on its own. The check now refuses a setting's own null, whatever is beneath it. So test a guard over the
+real settings file, not only over an empty one.
 
 This is called **failing fast**. A program that can't be sure what you asked for stops at the start. That's when
 somebody is looking, and not in the middle of the night.
@@ -98,8 +104,8 @@ counts only if the record is complete. No sign of a fault isn't a sign of no fau
 ## A log nobody reads
 
 The Eye's own service can lose lines too, and now it does so on purpose. It hands its log lines to a queue, and one thread
-writes them out. If nobody reads the other end, that thread gets stuck and the queue fills up. It holds 2,500 lines
-unless you say otherwise. By default .NET then makes whoever writes the next line
+writes them out. If nobody reads the other end, that thread gets stuck and the queue fills up. It holds 2,500 lines,
+and a setting can make it shorter, never longer. By default .NET then makes whoever writes the next line
 [wait for room](https://learn.microsoft.com/dotnet/api/microsoft.extensions.logging.console.consoleloggerqueuefullmode).
 So a stuck window or a slow reader could have held up a request, or the loop that reads the sensors.
 
@@ -109,6 +115,10 @@ isn't whole, by the rule above. The choice sits in the code, where no setting ca
 
 `LogNobodyReadsTests` starts the service as a real program and reads nothing it writes. Then it sends 3,000 requests,
 and every one must still be answered. A stop must still end the program too.
+
+A run that fails now ends too. .NET writes a crash's last words straight to the output, past the queue, so a crash that
+nobody read hung the program, alive to look at and watching nothing. Now the Eye's own stop runs whole first, then the
+last words get two seconds, and then the program ends with a failing code. `LogNobodyReadsTests` proved it on Windows.
 
 ## Four tests that lost a race
 

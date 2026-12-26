@@ -85,6 +85,11 @@ A git read is the only command in its Bash call, since the git guard refuses a c
 
 ## Tests that start a real program
 
+A test that looks for words in a program's output first checks that nothing else, such as the log, writes the same
+words, or it passes on the other writer's line. A red run that starts a real program may leave it running, so look at
+the port afterwards, and end only your own.
+
+
 A test ends a program by its number only after checking that the number still belongs to a program of that name. A
 stand-in that hangs ends by itself, long after any test waits. A fake of a program's input fails on the flush and the
 close too, not only on the write: on Windows .NET keeps a short text back until then, so the real error comes there.

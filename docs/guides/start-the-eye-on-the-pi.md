@@ -84,7 +84,8 @@ run only on the Pi bench, under the conditions they name. Then wire it:
 
    `front-yard` is an example of an area's name. The four `Logging` settings go together: without `FormatterName`, the
    log has no times. The log is on your screen and in `~/eye.log`, which each start writes over, so give a run you want
-   to keep its own name.
+   to keep its own name. Keep the `| tee`. Don't send the log straight to a file with `>`: if the card fills up, a later
+   line could hold the service still.
 
 6. **See that it runs**, by [the log and one question](#see-that-it-runs).
 7. **Stop it** with Ctrl+C in its own window. The log's last line should be `Application is shutting down...`, and then

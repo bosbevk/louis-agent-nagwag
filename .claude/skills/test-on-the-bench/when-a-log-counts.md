@@ -18,6 +18,10 @@ This is how you know, for the Eye's service:
 The bench runner has no queue. Its log is whole when `total:` is there with the right number, and journald's two
 lines, the last two rows of the table, aren't there for it.
 
+**A log the Eye's service writes straight to a file, with `>`, proves nothing by a missing line.** Its queue drops lines
+only until one write fails, such as on a full card. From then on each line is written by the thread that logs it, which
+it can hold, and a line lost that way is never counted.
+
 **Judge in this order.** A bad line that is there makes the case `Failed`, whole log or not. If the log isn't whole, the
 case is `Inconclusive`. Only then may a missing line help it pass, and only after the moment that line would have been
 written.

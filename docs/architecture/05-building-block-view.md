@@ -7,10 +7,11 @@
 The solution `Nagwag.slnx` holds fourteen projects in `src/`, and in `tests/` a test project for each project there
 that has code, with the integration tests of the device service and of the drivers and the test-only programs they
 start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`. Four more are libraries
-that hold no tests: `Nagwag.Storage.Testing`, the durable write's fake, `Nagwag.Testing`, the golden-file helper and
-the climb to the repository's root, `Nagwag.Bench.Testing`, the pretend Eye, the bench's chat and a pretend picture
-viewer, and `Nagwag.Devices.Contract.Testing`, the camera's and presence sensor's contracts as checks a test project runs
-on its own rigs.
+that hold no tests: `Nagwag.Storage.Testing`, the durable write's fake, `Nagwag.Testing`, the golden-file helper, the
+climb to the repository's root and `DeadlineClock`, a test's clock that knows which deadlines are still kept,
+`Nagwag.Bench.Testing`, the pretend Eye, the bench's chat and a pretend picture viewer, and
+`Nagwag.Devices.Contract.Testing`, the camera's and presence sensor's contracts as checks a test project runs on its own
+rigs.
 
 Two more programs are started by hand. `Nagwag.Bench.AlertEye` is a pretend Eye with an alert on, so it takes a picture, a
 turn and a sentence from the chat, until you press Ctrl+C. `Nagwag.Bench.Checks` plays an eval with the real model, types
