@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "The screw test piece at a glance",
+  "caption": "A small ASA piece that shows whether steel screws hold in a thread they cut themselves: a draft, not yet printed or tried.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "box", "title": "Screw test piece, draft 0.1", "look": "highlight", "text": "The first thing to print, before any part of the Eye." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "search", "title": "What it copies", "text": "Five of the Eye's own holes, each in three widths, marked -, 0 and +." },
+        { "id": "c1", "icon": "settings", "title": "How it prints", "text": "In ASA, flat on the bed, no supports, 3 walls and 20 per cent infill." },
+        { "id": "c2", "icon": "checks", "title": "What to do", "text": "Three screws, in and out by hand, ten times for the seam and three for the rest." },
+        { "id": "c3", "icon": "info", "title": "What it can't show", "text": "Heat, months of holding, and anything about PLA." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

@@ -8,7 +8,7 @@
       { "cards": [
         { "id": "c0", "icon": "settings", "title": "Fits and printing", "text": "Every gap with the printer's error, and how each piece lies on the bed." },
         { "id": "c1", "icon": "chip", "title": "Holders and screws", "text": "Each part's holder, spot and bench holder; every screw, with brass inserts or without." },
-        { "id": "c2", "icon": "checks", "title": "Service and test prints", "text": "The way apart, S1 to S9, and every size still to measure." },
+        { "id": "c2", "icon": "checks", "title": "Service and test prints", "text": "The way apart, S1 to S10, and every size still to measure." },
         { "id": "c3", "icon": "folder", "title": "The files", "text": "The source, its STLs and stamps, the checker and its runs." }
       ] }
     ],

@@ -6,7 +6,7 @@ This is a reference for the Eye's housing as it is drawn today, draft 0.15 of th
 the housing is, how every piece fits and is held, how it comes apart for service, which small test prints prove each
 fit, and which sizes are still to be measured. It is a proposal. Three pieces have been printed in PLA and found right, and [the table of them](#printed-and-validated)
 says which. No other fit below is proved: a check of the model only shows that the model agrees with itself, and the
-test prints S1 to S9 are what will show whether a printed part fits. Nothing has been measured with a caliper. When a
+test prints S1 to S10 are what will show whether a printed part fits. Nothing has been measured with a caliper. When a
 piece is printed and tried, its record goes in [the bench folder](bench/README.md), and this page changes to match.
 
 The page first tells the story of the housing from the wall down to the ball, then how it was checked and what that
@@ -18,9 +18,8 @@ the motor, the screws, the way apart, the test prints, what is still to measure,
 The look picture above, and its view from the wall, [look-pipe8-wall.png](pictures/look-pipe8-wall.png), were drawn
 for draft 0.8. The later drafts changed mostly the inside, with small outside details such as the collar's ears, so
 they show the look and not the exact shape: they draw the PIR's dome 8.6 mm out of the front, and the real one is
-expected to stand about 4.6 mm out. The other pictures on this page are rendered from the version with brass inserts, as
-it was before draft 0.15, so where they show the front shell, its top is still the old one, without the slope described
-under [where the flat ends](#what-the-housing-is). None of them proves a fit.
+expected to stand about 4.6 mm out. The other pictures on this page are rendered from draft 0.15's exports of the
+version with brass inserts. None of them proves a fit.
 
 ## Printed and validated
 
@@ -41,7 +40,7 @@ to the top of the cap it stands 360 mm. The pipe holds the boards, the speaker, 
 holds the camera, the light, the thermal sensor and the motor that nods it. The ball turns left and right with the
 turning end it hangs in, and nods up and down on two pins.
 
-![The pipe cut open, with the front shell, the cap and the collar drawn see-through](pictures/pipe-cutaway.png)
+![The pipe cut open, with the front shell, the cap and the collar's front half left out](pictures/pipe-cutaway.png)
 
 **The pipe.** Its wall is 2.4 mm of ASA. The pipe is two half shells, front and back, each 202 mm tall, so that each
 fits the printer's 220 mm bed standing up. They meet in a half-lap seam, held by four M2.5 screws, into brass inserts
@@ -71,7 +70,10 @@ the wall, and once the Eye hangs it is about 2.83 m up, so it needs a ladder.
 leans out at 45 degrees, 2.4 mm thick like the rest of the pipe, until it meets the round at z 270.6, behind the
 collar, whose lower edge is at 268. So the wall is closed all the way round, the slope sheds rain, and the shell can
 print standing up with no support under it. The slope starts above the speaker's slots and well above the radar's
-window, and takes no room from the speaker inside.
+window, and takes no room from the speaker inside. [With the collar on](pictures/front-shell-top-in-collar.png), only
+the lower part of the slope shows.
+
+![The front shell's top with the collar off: the flat leans out into the round pipe, with no gap](pictures/front-shell-top.png)
 
 **How the PIR is held.** The HC-SR501 looks out through a round hole in the flat front, and its board stands 6.5 mm
 behind that front's inside face. Its back is crowded: a capacitor stands at each corner, and the pots, the jumper and
@@ -570,7 +572,8 @@ moving part. It was not slid out, since it stays tied.
 ## The test prints
 
 Each test print isolates the tightest fit of one joint in a small piece, so that it can be measured before the whole
-housing is printed. Each needs the printer's settings and the measured gaps recorded in a bench run.
+housing is printed. Each needs the printer's settings and the measured gaps recorded in a bench run. **S10 comes first:**
+nearly every joint of the version without inserts rests on its answer.
 
 | Print | What it proves |
 |---|---|
@@ -583,6 +586,7 @@ housing is printed. Each needs the printer's settings and the measured gaps reco
 | S7 | The mute bush's hole, an insert in a horizontal post with its engagement, and one in the end of an upright post 6 across, as in the ball's front half: the post must still slide into a 6.4 bore; measure one insert first, since PiShop's page lists M3 and 5 mm across in its specification against M2.5 x 4 x 3.5 in its title |
 | S8 | The speaker's slots and their 30° roofs |
 | S9 | The radar holder's bevelled lips and its silicone dab |
+| S10, printed first | [The screw test piece](screw-test-piece/README.md): whether steel screws hold in a thread they cut themselves in ASA. It copies five holes of the version without inserts, each with a neighbour 0.1 narrower and one 0.1 wider: the seam, the camera's carrier and its cover, the ball's closing posts and the PIR's board. It prints with 3 walls and 20 per cent infill, as every ASA piece here must for its answer to hold |
 
 ## Still to measure
 
@@ -600,7 +604,7 @@ page, as that list says. Each is measured on the real part, and the model change
 | The LD2450's board thickness, its back parts and the plain margin at each end | the holder's lips must clear the aerials |
 | The HC-SR501's lens base, 24 square and 3.4 thick assumed | the base goes between the holder's bosses, 24.6 apart, and clears the silicone ring if it is no thicker than 5.0 |
 | The HC-SR501's dome, 23 across and 15 off the board assumed | the PIR's hole and bead, and how far the dome shows |
-| The PIR's four pilots as they print, 1.95 upright in the holder and 2.2 sideways in the posts | whether each screw grips without cracking its boss, in ASA |
+| The PIR's four pilots as they print, 1.95 upright in the holder and 2.2 sideways in the posts | whether each screw grips without cracking its boss, in ASA (S10) |
 | The bare board round each of the HC-SR501's two holes, front and back | in front the holder's pad needs 3.2 up and down from the hole's middle; behind, the M2 head is 3.8 across and, drawn at 28.4, ends 0.07 inside the board's edge |
 | The space between the HC-SR501's two holes, drawn 28.4 | whether both M2 screws go in square; the page's 28 didn't fit a PLA print and 28.4 did; ASA is not yet printed |
 | The speaker's fixing holes | its holder |
@@ -617,7 +621,7 @@ page, as that list says. Each is measured on the real part, and the model change
 | The drain screen's hole size | whether the four drains' mesh lets water through and keeps insects out (S3's pour test) |
 | Which of the thermal board's pins carry crimped plugs | the printed band that holds them |
 | The brass insert itself (S7) | its 3.2 hole, and whether a post 6 mm across takes one without bulging |
-| The no-insert version's pilots as they print, 2.45 upright and 2.2 sideways | whether each screw grips without splitting its post, in ASA |
+| The no-insert version's pilots as they print, 2.45 upright and 2.2 sideways | whether each screw grips without splitting its post, in ASA (S10) |
 | The M2.5 nut, 5.0 across its flats and 2.0 high assumed | the slot in the no-insert collar |
 | The Pi's standoffs' male end, 6 long assumed | the thread in the no-insert Pi bracket, and the room under it |
 
@@ -662,6 +666,7 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 | `tools/checker/` | the checker's C# source, its project and `build.sh`; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
 | `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7` and `cf0a94622c6eacb0`, all built on Louis's Windows machine |
 | `pictures/` | the look pictures and the plain renders |
+| `screw-test-piece/` | test print S10, the small piece that shows whether screws hold in ASA, [with its own source, print files and checks](screw-test-piece/README.md) |
 | `motor-probe-clip/` | the bench clip that holds a temperature probe against each SER0047, [with its own source, print file and checks](motor-probe-clip/README.md) |
 | `motor-bench-holder/` | the bench holder for one bare SER0047, with a pointer and an angle scale, [with its own source, print files and checks](motor-bench-holder/README.md) |
 | `archive/infrared-prototype/` | the first, infrared casing, [kept as a record](archive/infrared-prototype/README.md) |
