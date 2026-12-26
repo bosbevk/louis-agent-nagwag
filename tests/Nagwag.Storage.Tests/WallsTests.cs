@@ -74,13 +74,19 @@ public sealed class WallsTests
         Assert.That(platformTypes.Where(type => type.IsPublic), Is.Empty);
     }
 
-    /// <summary>A caller sees the writer, the stage a replace failed at and its failure, and nothing more.</summary>
+    /// <summary>
+    /// A caller sees the writer with the stage a replace failed at, the private folder, and the failure of each, and
+    /// nothing more.
+    /// </summary>
     [Test]
-    public void ThePublicSurface_IsTheWriterItsStageAndItsFailure()
+    public void ThePublicSurface_IsTheWriterThePrivateFolderAndTheirFailures()
     {
         var publicTypes = typeof(DurableWriter).Assembly.GetExportedTypes().Select(type => type.Name);
 
-        Assert.That(publicTypes, Is.EquivalentTo(new[] { "DurableWriter", "ReplaceStage", "ReplaceFailedException" }));
+        Assert.That(publicTypes, Is.EquivalentTo(new[]
+        {
+            "DurableWriter", "ReplaceStage", "ReplaceFailedException", "PrivateFolder", "FolderNotPrivateException"
+        }));
     }
 
     /// <summary>The library's insides are open to its fake and its tests, and to nothing else.</summary>

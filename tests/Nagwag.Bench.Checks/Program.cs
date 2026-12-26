@@ -3,13 +3,13 @@ using Nagwag.Bench.Checks;
 using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Evals.Replay;
-using Nagwag.Bench.Checks.Evals.Stops;
 using Nagwag.Bench.Checks.Judging;
 using Nagwag.Bench.Checks.Judging.Runs;
 using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Testing.Stops;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
 // -- judge trial <id>, -- judge <id>, or -- replay <id>, from the repository's root. Each but the last asks a real

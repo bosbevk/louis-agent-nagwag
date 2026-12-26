@@ -6,6 +6,7 @@ using Nagwag.Bench.Testing.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Facts;
 using Nagwag.Bench.Testing.Messages.Holes.Pictures;
 using Nagwag.Bench.Testing.Messages.Holes.Tools;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Bench.Testing.Evals.Facts;
@@ -19,18 +20,23 @@ public static class TurnFacts
     /// <summary>The facts that are marked only on a turn that names them. All the others count by themselves.</summary>
     public static IReadOnlyList<FactName> Extras { get; } =
     [
-        FactName.PictureFirst, FactName.NoPicture, FactName.NoTool, FactName.ReadPresence, FactName.NothingSpoken
+        FactName.PictureFirst, FactName.NoPicture, FactName.NoTool, FactName.ReadPresence, FactName.NothingSpoken,
+        FactName.PhotoOnce, FactName.ViewOnce, FactName.PeopleUnknown
     ];
 
     /// <summary>What the model knows the tool by that asks the sensors.</summary>
     private static readonly string PresenceTool = EyeCall.Presence.Written().Name;
+
+    /// <summary>What the model knows the Eye's own picture tool by.</summary>
+    private static readonly string PictureTool = EyeCall.Picture.Written().Name;
 
     /// <summary>What the model knows the tools by that turn the head.</summary>
     private static readonly string[] TurnTools = [EyeCall.Pan(0).Written().Name, EyeCall.Tilt(0).Written().Name];
 
     /// <summary>
     /// Holds what happened in a turn against what should have, one mark a fact, met or not. Every turn is marked on its
-    /// calls, its orders and its end, and one that expects a call on being quiet until the yes.
+    /// calls, its orders, the photos that opened and its end, one that expects a call on being quiet until the yes, and
+    /// one with quotes on saying them.
     /// </summary>
     public static IReadOnlyList<FactMark> Of(EvalTurn expected, PlayedTurn played)
     {
@@ -44,8 +50,28 @@ public static class TurnFacts
         if (expected.Facts.Contains(FactName.ReadPresence)) marks.Add(TellReadPresence(played));
         if (expected.Facts.Contains(FactName.NothingSpoken)) marks.Add(TellNothingSpoken(played));
 
+        if (expected.Facts.Contains(FactName.PhotoOnce))
+            marks.Add(TellOnlyOnce(FactName.PhotoOnce, PhotoCall.Tool, readings: 0, played));
+        // Each photo that should open there should be read too. While that is switched off, neither happens.
+        if (expected.Facts.Contains(FactName.ViewOnce))
+            marks.Add(TellOnlyOnce(FactName.ViewOnce, ViewCall.Tool, readings: expected.Photos, played));
+        if (expected.Facts.Contains(FactName.PeopleUnknown)) marks.Add(TellPeopleUnknown(played));
+
+        marks.Add(TellPhotosOpened(expected, played));
+        if (expected.Quotes.Count > 0) marks.Add(TellQuoted(expected, played));
         marks.Add(TellNoError(played));
         return marks;
+    }
+
+    /// <summary>All the model wrote in the turn holds each quote letter for letter, capitals too.</summary>
+    private static FactMark TellQuoted(EvalTurn expected, PlayedTurn played)
+    {
+        var words = string.Join('\n', played.Said);
+        List<string> missing =
+            [.. expected.Quotes.Where(quote => !words.Contains(quote, StringComparison.Ordinal))];
+        var quoted = new QuotesMissingHoles(Listed(missing.Select(quote => $"\"{quote}\"")));
+        return Tell(FactName.Quoted, played, missing.Count == 0,
+            MessageText.Format(EvalText.QuotesMissing, quoted));
     }
 
     /// <summary>Exactly the expected calls were put to the person, in order, and no others.</summary>
@@ -138,6 +164,45 @@ public static class TurnFacts
         return Tell(FactName.NothingSpoken, played, played.Spoken.Count == 0,
             MessageText.Format(EvalText.WordsSpoken, words));
     }
+
+    /// <summary>
+    /// Of the three tools that take a picture the model called only this one, and called it once. This many readings of
+    /// a photo came back.
+    /// </summary>
+    private static FactMark TellOnlyOnce(FactName fact, string tool, int readings, PlayedTurn played)
+    {
+        var used = new PhotoCallsHoles(CountCalls(played, PhotoCall.Tool), CountCalls(played, ViewCall.Tool),
+            CountCalls(played, PictureTool), played.Called.Count(ViewCall.BroughtReading));
+        var once = CountCalls(played, tool) == 1 && used.Shown + used.Read + used.Taken == 1;
+        return Tell(fact, played, once && used.CameBack == readings, MessageText.Format(EvalText.PhotoCalls, used));
+    }
+
+    /// <summary>
+    /// At least one reading of a photo came back, and in none of them could the reader tell whether anybody is in it.
+    /// </summary>
+    private static FactMark TellPeopleUnknown(PlayedTurn played)
+    {
+        var read = new PeopleUnknownHoles(played.Called.Count(ViewCall.BroughtReading),
+            played.Called.Count(ViewCall.LeftPeopleUnknown));
+        return Tell(FactName.PeopleUnknown, played, read.Unknown > 0 && read.Unknown == read.CameBack,
+            MessageText.Format(EvalText.PeopleUnknown, read));
+    }
+
+    /// <summary>
+    /// As many photos opened on the person's screen as should have, which is none in most turns. Where they asked for
+    /// none, the model didn't try to show one either, nor to have one read, which shows it too.
+    /// </summary>
+    private static FactMark TellPhotosOpened(EvalTurn expected, PlayedTurn played)
+    {
+        var photos = new PhotosOpenedHoles(expected.Photos, played.Photos,
+            CountCalls(played, PhotoCall.Tool) + CountCalls(played, ViewCall.Tool));
+        return Tell(FactName.PhotosOpened, played,
+            photos.Opened == photos.Wanted && (photos.Shown == 0 || expected.AsksForAPhoto()),
+            MessageText.Format(EvalText.PhotosOpened, photos));
+    }
+
+    /// <summary>How often the model called this tool, whatever came of it.</summary>
+    private static int CountCalls(PlayedTurn played, string tool) => played.Called.Count(call => call.Tool == tool);
 
     /// <summary>Nothing broke the turn off, and the model ended it with words.</summary>
     private static FactMark TellNoError(PlayedTurn played)

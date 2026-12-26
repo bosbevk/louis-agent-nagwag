@@ -3,21 +3,26 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Service.Messages.ControllerSettings;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
+using Nagwag.Devices.Service.Messages.ControllerSettings.Holes.Sampling;
 using Nagwag.Devices.Service.Settings;
 
 namespace Nagwag.Devices.Service.Control;
 
 /// <summary>
 /// Checks the controller's numbers as the service starts: each wait is one the device's clock can make and each other
-/// number more than zero, the sensors are read faster than the window that judges them, Recovery turns back before
-/// its clear period ends, the sweep step fits the camera's pan range, and the interaction distance is within the
-/// radar's own reach.
+/// number more than zero, the sensors are read faster than the window that judges them and than the motion sensor
+/// holds a sighting, Recovery turns back before its clear period ends, the sweep step fits the camera's pan range,
+/// and the interaction distance is within the radar's own reach.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
-public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, IPresenceSensor presence)
+public sealed class ControllerOptionsValidator(
+    IOptions<CameraOptions> camera,
+    IPresenceSensor presence,
+    PresenceLimits limits)
     : IValidateOptions<ControllerOptions>
 {
     /// <summary>Passes numbers that keep every rule, and names each rule any of them breaks.</summary>
@@ -65,7 +70,8 @@ public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, I
     }
 
     /// <summary>
-    /// A refusal for each relation broken between the numbers, the camera's range and the radar's reach.
+    /// A refusal for each relation broken between the numbers, the camera's range, the motion sensor's hold and the
+    /// radar's reach.
     /// </summary>
     private IEnumerable<string> BrokenRelations(ControllerOptions options)
     {
@@ -74,6 +80,13 @@ public sealed class ControllerOptionsValidator(IOptions<CameraOptions> camera, I
         {
             var notShorter = new SamplePeriodNotShorterHoles(options.PresenceSamplePeriod, options.CorroborationWindow);
             yield return MessageText.Format(ControllerSettingsMessage.SamplePeriodNotShorter, notShorter);
+        }
+
+        // A short movement is only heard while its sighting is held, so the hold must outlast one missed sample too.
+        if (options.LongestReadingGap >= limits.SightingHold)
+        {
+            var pastTheHold = new SamplePeriodPastTheHoldHoles(options.PresenceSamplePeriod, limits.SightingHold);
+            yield return MessageText.Format(ControllerSettingsMessage.SamplePeriodPastTheHold, pastTheHold);
         }
 
         // Recovery turns back home once it has observed, so that must come before its clear period ends.

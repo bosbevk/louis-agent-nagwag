@@ -12,7 +12,8 @@ that holds on a clean board and fails after a power cut is a finding.
 **A fault, a watchdog, a script.** Ask of each fault whether it clears on evidence or only on a timer, and what if the
 stop arrives in the middle of it. For a watchdog ask three things: what shows it can see, what stops the thing it
 watches when the watchdog is gone, and how long that takes when the thing is slow to stop. For every way a script can
-end, name what runs its clean-up.
+end, name what runs its clean-up. For each way a call can fail, name who remembers it. A failure only the register
+heard is undone by the next health check.
 
 **A trial that can go back, and a person's press.** For each trial, can a second one start before the first ends, and
 what is left to go back to? When a rule names a crash, does it also name a hang? Follow a person's press through every
@@ -30,6 +31,11 @@ back as a setting, or in another order.
 
 **A part that may now fail alone.** When one part may fail while the rest runs on, ask what still says that it works: a
 page, a health reply, a light, the last line in a window or a log.
+
+**A change of pace.** When a loop, a read or a retry runs faster or slower, ask of each fault: how often can this happen
+in a minute, what does each time cost the other parts, and which faults were found only because of the old pace? NFX8
+read a sensor's line five times as often. A loose wire's brief touches then kept it from ever being called stuck, and
+most single failed reads were over before anybody asked.
 
 [n0009]: ../../../docs/adr/0009-an-event-is-written-down-before-it-is-answered.md
 [n0012]: ../../../docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md

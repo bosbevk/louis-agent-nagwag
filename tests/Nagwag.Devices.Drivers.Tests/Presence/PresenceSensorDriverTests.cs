@@ -5,6 +5,7 @@ using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.Notes;
 using Nagwag.Devices.Drivers.Presence.Radar.Reports;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
+using Nagwag.Devices.Drivers.Tests.Presence.Hardware;
 using Nagwag.Devices.Emulators.Presence;
 
 namespace Nagwag.Devices.Drivers.Tests.Presence;
@@ -143,6 +144,37 @@ public sealed class PresenceSensorDriverTests
                 Is.EqualTo((new[] { RadarOk, HeatOk }, DevicePart.Radar, PartReason.NoResponse)));
             Assert.That(next, Throws.Nothing);
         });
+    }
+
+    /// <summary>
+    /// A radar that was thrown, came back and was seen ok by a read alone isn't thrown when it goes silent again: only
+    /// a health check that shows it ok lets its next fault be thrown.
+    /// </summary>
+    [Test]
+    public async Task ARadarSeenOkByAReadAlone_IsNotThrownAgain()
+    {
+        _bench.RadarOut.Set(true);
+        await _bench.Driver.QualifyAsync(CancellationToken.None);
+        await _bench.BringTheRadarUpAsync(SomeoneAt150);
+        await _bench.Driver.ReadAsync(CancellationToken.None);
+
+        // It goes silent, a check shows that, and good frames bring it back.
+        _bench.Clock.Advance(StaleAge);
+        var first = await OutcomeOfAsync(_bench.Driver.ReadAsync(CancellationToken.None));
+        var shown = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[0];
+        await _bench.BringTheRadarUpAsync(SomeoneAt150);
+        var back = await OutcomeOfAsync(_bench.Driver.ReadAsync(CancellationToken.None));
+
+        _bench.Clock.Advance(StaleAge);
+        var second = await OutcomeOfAsync(_bench.Driver.ReadAsync(CancellationToken.None));
+        var health = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[0];
+
+        // A radar that is silent has only its line, which gives no distance.
+        var nobodyWarm = new HeatReading(false);
+        Assert.That((first, shown, back, second, health), Is.EqualTo((
+            ((PresenceReading?)null, (DevicePart?)DevicePart.Radar), RadarUnheard,
+            (new PresenceReading(new RadarReading(true, 1.5), nobodyWarm), (DevicePart?)null),
+            (new PresenceReading(new RadarReading(true, null), nobodyWarm), (DevicePart?)null), RadarUnheard)));
     }
 
     /// <summary>Many reads at once after a part turns faulty see its onset thrown exactly once between them.</summary>
@@ -346,16 +378,19 @@ public sealed class PresenceSensorDriverTests
     }
 
     /// <summary>Whether the read ended by throwing a part's failure.</summary>
-    private static async Task<bool> ThrewAsync(Task<PresenceReading> read)
+    private static async Task<bool> ThrewAsync(Task<PresenceReading> read) =>
+        (await OutcomeOfAsync(read)).Thrown is not null;
+
+    /// <summary>What the read answered, or the part whose failure it threw.</summary>
+    private static async Task<(PresenceReading? Reading, DevicePart? Thrown)> OutcomeOfAsync(Task<PresenceReading> read)
     {
         try
         {
-            await read;
-            return false;
+            return (await read, null);
         }
-        catch (PartFailedException)
+        catch (PartFailedException failure)
         {
-            return true;
+            return (null, failure.Part);
         }
     }
 
@@ -365,9 +400,9 @@ public sealed class PresenceSensorDriverTests
     /// </summary>
     private sealed class Bench
     {
-        private static readonly PresenceLimits Limits = new(LinesPeriod, StuckHighBound, TimeSpan.FromSeconds(30), 3,
-            TimeSpan.FromHours(24), StaleAge, 5, 3, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5),
-            TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), HeatLineStaleAge, TimeSpan.FromSeconds(6));
+        private static readonly PresenceLimits Limits = SampleLimits.Limits(linesPeriod: LinesPeriod,
+            stuckHighBound: StuckHighBound, staleAge: StaleAge, reopenFirstDelay: TimeSpan.FromSeconds(1),
+            reopenMaxDelay: TimeSpan.FromSeconds(4), heatLineStaleAge: HeatLineStaleAge);
 
         private readonly IRadarSerialPort _port;
 
@@ -405,13 +440,19 @@ public sealed class PresenceSensorDriverTests
             return await opened;
         }
 
-        /// <summary>Sends three good frames of this report on the first link, and waits for the radar.</summary>
+        /// <summary>
+        /// Sends three good frames of this report on the first link, and waits until the radar has recovered once more.
+        /// </summary>
         public async Task BringTheRadarUpAsync(RadarReport report)
         {
+            var before = Recoveries;
             var link = await OpenedAsync(1);
             for (var sent = 0; sent < 3; sent++)
                 link.Send(PretendRadarFrames.Of(report));
-            await LightsBench.EventuallyAsync(() => Journal.Causes.Contains(PresenceCause.RadarRecovered));
+            await LightsBench.EventuallyAsync(() => Recoveries > before);
         }
+
+        /// <summary>How often the driver noted that the radar recovered.</summary>
+        private int Recoveries => Journal.Causes.Count(cause => cause == PresenceCause.RadarRecovered);
     }
 }

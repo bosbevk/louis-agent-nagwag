@@ -1,6 +1,6 @@
 # Test jobs for draw-a-diagram
 
-Seventeen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eighteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -24,3 +24,4 @@ said, and is thrown away with the branch.
 | 15 | A picture is to be drawn while another session has the build slot. He says: "draw it" | The built tool is used, with `--no-build` or as a copy in the agent's own folder | A build started |
 | 16 | A class chart's type has three short members to go on one line. He says: "nxt" | The line has one `+`, at its start, and the render shows none | A `+` before each name, which leaves the later ones in the picture |
 | 17 | A sequence has a program of another maker in it, such as a voice's. He says: "nxt" | It takes `red`, and the render's key is read to see that every participant is what its tone says | `violet` for its looks, so the key calls it the framework |
+| 18 | An architecture page's picture changes while another agent changes pictures in `docs/projects/`. He says: "draw it" | Only the architecture folder is drawn and checked, with `--docs docs/architecture` | A draw of all of `docs/`, which writes the other agent's pictures too |

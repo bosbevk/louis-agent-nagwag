@@ -3,7 +3,9 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.AI;
 using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Photos;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Typed;
 
@@ -55,11 +57,14 @@ internal sealed class StandInModel : IAsyncDisposable
     }
 
     /// <summary>Its next reply makes these calls together.</summary>
-    public void AddCalls(params IEnumerable<EyeCall> calls) => _replies.Enqueue([.. calls.Select(WriteCall)]);
+    public void AddCalls(params IEnumerable<EyeCall> calls) => _replies.Enqueue([.. WriteCalls(calls)]);
+
+    /// <summary>Its next reply is these words, and then the call that shows the person a photo.</summary>
+    public void AddPhoto(string words) => _replies.Enqueue([WriteWords(words), WriteCall(PhotoCall.Written())]);
 
     /// <summary>Its next reply is these words, and then these calls if there are any.</summary>
     public void AddWords(string words, params IEnumerable<EyeCall> calls) =>
-        _replies.Enqueue([WriteWords(words), .. calls.Select(WriteCall)]);
+        _replies.Enqueue([WriteWords(words), .. WriteCalls(calls)]);
 
     /// <summary>Stops it and lets its port go.</summary>
     public ValueTask DisposeAsync() => _server.DisposeAsync();
@@ -107,10 +112,13 @@ internal sealed class StandInModel : IAsyncDisposable
     private static Task WriteEventAsync(HttpResponse response, string name, string rest) =>
         response.WriteAsync($"event: {name}\ndata: {{\"type\":\"{name}\",{rest.ReplaceLineEndings("")}}}\n\n");
 
+    /// <summary>Calls to the Eye, one piece each.</summary>
+    private IEnumerable<Block> WriteCalls(IEnumerable<EyeCall> calls) =>
+        calls.Select(call => WriteCall(call.Written()));
+
     /// <summary>A call: that there is one, then what the tool is given, as text of its own.</summary>
-    private Block WriteCall(EyeCall call)
+    private Block WriteCall(FunctionCallContent written)
     {
-        var written = call.Written();
         var given = written.Arguments is { } arguments ? JsonSerializer.Serialize(arguments) : "{}";
         return new Block(true,
             $$$"""{"type":"tool_use","id":"toolu_{{{++_calls}}}","name":"{{{written.Name}}}","input":{}}""",

@@ -1,0 +1,206 @@
+using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Failures;
+using Nagwag.Bench.Cli.Photos.Viewing;
+using Nagwag.Packs.Watch.Photos;
+
+namespace Nagwag.Bench.Cli.Tests.Photos.Viewing;
+
+/// <summary>What the bench says of showing a photo, before one is taken and after, and of one that was read.</summary>
+public sealed class ViewerPhotoScreenTests
+{
+    /// <summary>What a test hands the screen when none of its words for the person matter.</summary>
+    private static readonly Func<TextWriter> NoNotes = () => TextWriter.Null;
+
+    private static readonly EyePhoto Photo =
+        new(new byte[] { 0xFF, 0xD8, 0xFF, 1, 2, 3, 0xFF, 0xD9 }, "Taken just now.");
+
+    private string _data = "";
+
+    /// <summary>A temporary folder stands in for the person's own data folder.</summary>
+    [SetUp]
+    public void MakeThePersonsFolder() => _data = Directory.CreateTempSubdirectory("bench-screen-").FullName;
+
+    /// <summary>The folder goes, with whatever a test left in it.</summary>
+    [TearDown]
+    public void RemoveThePersonsFolder() => Directory.Delete(_data, recursive: true);
+
+    /// <summary>With a viewer and a folder nothing stands in the way, and the viewer is given the kept file.</summary>
+    [Test]
+    public async Task APhoto_IsKept_AndGivenToTheViewer()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var viewer = new NotedViewer();
+        var screen = new ViewerPhotoScreen(photos, viewer, NoNotes);
+
+        var before = screen.WhyNot();
+        var said = await screen.ShowAsync(Photo, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.Null);
+            Assert.That(said, Is.Null);
+            Assert.That(viewer.Given, Is.EqualTo(Directory.GetFiles(_data, "*", SearchOption.AllDirectories)));
+            Assert.That(viewer.Given, Has.Count.EqualTo(1));
+        });
+    }
+
+    /// <summary>What stands in the way is told, and that this isn't Windows comes first.</summary>
+    [TestCase(false, true, false, "Photos open only on Windows, so no picture was taken.")]
+    [TestCase(false, false, false, "Photos open only on Windows, so no picture was taken.")]
+    [TestCase(true, false, false, "This computer doesn't say where to keep a photo, so no picture was taken.")]
+    [TestCase(true, true, true, "The photo folder can't be closed to others, so no picture was taken.")]
+    public void WhatStandsInTheWay_IsTold(bool canOpen, bool hasAPlace, bool isInTheWay, string why)
+    {
+        if (isInTheWay)
+        {
+            // A file where the folder should be, so there is no folder to close.
+            Directory.CreateDirectory(Path.Combine(_data, "Nagwag"));
+            File.WriteAllText(Path.Combine(_data, "Nagwag", "bench-photos"), "in the way");
+        }
+
+        using var photos = PhotoFolder.Open(hasAPlace ? _data : null, leavesItsPhotos: false, TimeProvider.System);
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer { CanOpen = canOpen }, NoNotes);
+
+        Assert.That(screen.WhyNot(), Is.EqualTo(why));
+    }
+
+    /// <summary>
+    /// A viewer that doesn't open leaves the photo where it is, and its folder is named in the way that works for
+    /// anyone, never by the path that holds the person's name.
+    /// </summary>
+    [Test]
+    public async Task AViewerThatDoesntOpen_LeavesThePhoto_AndItsFolderIsNamed()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var viewer = new NotedViewer { Takes = false };
+
+        var said = await new ViewerPhotoScreen(photos, viewer, NoNotes).ShowAsync(Photo, CancellationToken.None);
+
+        const string expected =
+            """
+            The photo was saved, but their picture viewer didn't open. It is in %LOCALAPPDATA%\Nagwag\bench-photos.
+            The Eye says of it:
+            """;
+        var folder = Path.GetRelativePath(_data, Path.GetDirectoryName(viewer.Given.Single())!);
+        Assert.Multiple(() =>
+        {
+            Assert.That(said, Is.EqualTo(expected));
+            Assert.That(folder, Is.EqualTo(Path.Combine("Nagwag", "bench-photos")), "the folder that is named");
+            Assert.That(File.Exists(viewer.Given.Single()), Is.True);
+        });
+    }
+
+    /// <summary>A photo that can't be written isn't given to the viewer, and nothing of it stays.</summary>
+    [Test]
+    public async Task APhotoThatCantBeWritten_NeverReachesTheViewer()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System,
+            path => new HalfWritten(path));
+        var viewer = new NotedViewer();
+
+        var said = await new ViewerPhotoScreen(photos, viewer, NoNotes).ShowAsync(Photo, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(photos.Fault, Is.Null, "nothing stood in the way before");
+            Assert.That(said, Is.EqualTo(
+                "The photo was taken, but it couldn't be saved, so it wasn't opened. The Eye says of it:"));
+            Assert.That(viewer.Given, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// That nobody could tell whether anybody is in the photo is one fixed line, written to the notes as they are at
+    /// that moment. The chat puts its own there only once it runs, long after the screen was made.
+    /// </summary>
+    [Test]
+    public void ThatPeopleAreUnknown_IsOneLine_InTheNotesOfThatMoment()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var (atTheStart, now) = (new StringWriter(), new StringWriter());
+        var notes = atTheStart;
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => notes);
+        notes = now;
+
+        screen.ShowPeopleUnknown();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(now.ToString(),
+                Is.EqualTo($"Couldn't tell whether anybody is in this photo.{Environment.NewLine}"));
+            Assert.That(atTheStart.ToString(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Notes that can't be written to, because what reads them is gone or they were closed, cost only the line.
+    /// Nothing is thrown at the tool, which still has its reading to hand over.
+    /// </summary>
+    [Test]
+    public void NotesThatCantBeWritten_CostOnlyTheLine([Values] bool closed)
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var torn = new TornStream();
+        var notes = new StreamWriter(torn) { AutoFlush = true };
+        if (closed) notes.Dispose();
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => notes);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(screen.ShowPeopleUnknown, Throws.Nothing);
+            Assert.That(() => notes.WriteLine("Another line."),
+                closed ? Throws.InstanceOf<ObjectDisposedException>() : Throws.InstanceOf<IOException>(),
+                "these notes really can't be written to");
+            Assert.That(torn.Refused, Is.EqualTo(closed ? 0 : 2), "the screen tried it once, and the line above too");
+        });
+    }
+
+    /// <summary>
+    /// Windows can refuse a write to the console with an error that is no I/O error, and that costs only the line too.
+    /// </summary>
+    [Test]
+    public void NotesThatWindowsRefuses_CostOnlyTheLine()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => throw new UnauthorizedAccessException());
+
+        Assert.That(screen.ShowPeopleUnknown, Throws.Nothing);
+    }
+
+    /// <summary>What the console's stream is once nobody reads it any more: every write fails.</summary>
+    private sealed class TornStream : MemoryStream
+    {
+        /// <summary>How many writes it refused.</summary>
+        public int Refused { get; private set; }
+
+        /// <inheritdoc />
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            Refused++;
+            throw new IOException("The pipe is being closed.");
+        }
+
+        /// <inheritdoc />
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+    }
+
+    /// <summary>A viewer that opens no window and notes what it was given.</summary>
+    private sealed class NotedViewer : IPhotoViewer
+    {
+        /// <summary>The files it was given.</summary>
+        public List<string> Given { get; } = [];
+
+        /// <summary>Whether it takes what it is given.</summary>
+        public bool Takes { get; init; } = true;
+
+        /// <inheritdoc />
+        public bool CanOpen { get; init; } = true;
+
+        /// <inheritdoc />
+        public bool TryOpen(string photo)
+        {
+            Given.Add(photo);
+            return Takes;
+        }
+    }
+}

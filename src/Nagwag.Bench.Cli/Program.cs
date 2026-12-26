@@ -7,12 +7,21 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Typing;
+using Nagwag.Packs.Watch.Health;
 
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
 // The chat asks its first argument alone, so words without quotes would lose all but one.
 if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuoted));
+
+// Opened before anything is looked for, so a start that stops for a missing key still clears the photos left behind.
+// The variable is read here, since .NET's own call asks Windows first, and a test couldn't point it elsewhere. A single
+// question ends while its photo is still opening, so that one stays.
+using var photos = PhotoFolder.Open(Environment.GetEnvironmentVariable("LOCALAPPDATA"),
+    leavesItsPhotos: SingleQuestion.IsIn(args), TimeProvider.System);
 
 // The builder gets no arguments: they are what the person asks, never the program's settings.
 HostApplicationBuilder builder;
@@ -29,7 +38,10 @@ if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 
 try
 {
-    builder.AddLouisAgent(BenchComposition.Compose);
+    // Read once, so what the person is told below is what the agent was made with.
+    var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
+    // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
+    BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error, picturesGoToClaude);
     var eye = BenchComposition.EyeAddress(builder.Configuration);
     // Which Eye this is, shown to the person before the first question. The agent never sees it.
     var opening = await EyeHealthReader.ReadAsync(eye);
@@ -37,7 +49,8 @@ try
     // The chat reads what a person types from the console, so each line passes here first.
     using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye), Console.Error);
     Console.SetIn(lines);
-    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, opening.Line, ChatLook.Of(opening));
+    var said = ChatOpening.Describe(opening, picturesGoToClaude);
+    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
     return lines.HasEnded ? Stop(MessageText.Format(BenchUserText.AnotherEye)) : 0;
 }
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.

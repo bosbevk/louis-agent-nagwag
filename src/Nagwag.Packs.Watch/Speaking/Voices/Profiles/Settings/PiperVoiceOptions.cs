@@ -21,4 +21,9 @@ public sealed record PiperVoiceOptions
         // To Windows \\ starts a path to another computer, and so can \??\, with either kind of slash.
         return path is not ['/' or '\\', '/' or '\\' or '?', ..];
     }
+
+    /// <summary>
+    /// Whether a path is given and isn't a full one on this computer. One left blank only means Piper isn't used.
+    /// </summary>
+    internal static bool IsPathRefused(string? path) => !string.IsNullOrWhiteSpace(path) && !IsOnThisComputer(path);
 }

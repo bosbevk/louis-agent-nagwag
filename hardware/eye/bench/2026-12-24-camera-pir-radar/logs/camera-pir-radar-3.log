@@ -1,0 +1,28 @@
+2026-12-24T14:05:04.992Z info: Microsoft.Hosting.Lifetime[14] Now listening on: http://127.0.0.1:5100
+2026-12-24T14:05:05.303Z info: Microsoft.Hosting.Lifetime[14] Now listening on: http://[::1]:5100
+2026-12-24T14:05:05.325Z info: Microsoft.Hosting.Lifetime[0] Application started. Press Ctrl+C to shut down.
+2026-12-24T14:05:05.338Z info: Microsoft.Hosting.Lifetime[0] Hosting environment: Production
+2026-12-24T14:05:05.339Z info: Microsoft.Hosting.Lifetime[0] Content root path: /home/nagwag-eye/nagwag-eye-5d731c66
+2026-12-24T14:05:05.588Z info: Nagwag.Devices.Service.Hosting.DeviceHost[0] The device service is starting with these parts pretend: thermal_sensor, infrared_lights, speaker, board_link.
+2026-12-24T14:05:05.665Z warn: Nagwag.Devices.Service.Camera.CameraLog[0] The camera's head has no motor, so it stays at home and refuses every move. The ranges under Camera:Pan and Camera:Tilt aren't used.
+2026-12-24T14:05:05.863Z fail: Nagwag.Devices.Service.Lights.ProtectionLog[0] The lights are locked out: their protection history is missing, unreadable or damaged.
+2026-12-24T14:05:07.173Z info: Nagwag.Devices.Service.Presence.PresenceLog[0] The radar sent enough good frames in a row, agreeing with its line, so its fault cleared.
+2026-12-24T14:05:09.162Z warn: Nagwag.Devices.Service.Health.HealthRegister[0] head_position's driver now answers unavailable, because hardware_fault.
+2026-12-24T14:05:09.203Z warn: Nagwag.Devices.Service.Health.HealthRegister[0] infrared_lights's driver now answers unavailable, because protection_lockout.
+2026-12-24T14:05:09.940Z info: Nagwag.Devices.Service.Control.CameraController[0] The camera in Fault has no row for PresenceSensed, so its state stays as it is.
+2026-12-24T14:05:10.062Z info: Nagwag.Devices.Service.Control.Presence.PresenceSampler[0] Presence changed in Fault: sensed, with the radar seen and the heat sensor not_seen.
+2026-12-24T14:05:10.066Z info: Nagwag.Devices.Service.Control.CameraController[0] The camera in Fault has no row for TargetInZone, so its state stays as it is.
+2026-12-24T14:05:10.068Z info: Nagwag.Devices.Service.Control.Presence.PresenceSampler[0] Presence changed in Fault: in_zone, with the radar seen and the heat sensor not_seen.
+2026-12-24T14:10:59.747Z info: Nagwag.Devices.Service.Control.Presence.PresenceSampler[0] Presence changed in Fault: gone, with the radar not_seen and the heat sensor not_seen.
+2026-12-24T14:10:59.748Z info: Nagwag.Devices.Service.Control.Presence.PresenceSampler[0] Presence changed in Fault: left, with the radar not_seen and the heat sensor not_seen.
+2026-12-24T14:10:59.750Z info: Nagwag.Devices.Service.Control.CameraController[0] The camera in Fault has no row for PresenceGone, so its state stays as it is.
+2026-12-24T14:10:59.752Z info: Nagwag.Devices.Service.Control.CameraController[0] The camera in Fault has no row for TargetLeft, so its state stays as it is.
+2026-12-24T14:27:38.954Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler called.
+2026-12-24T14:27:39.526Z info: ModelContextProtocol.Server.McpServer[2065726448] "motion_get_presence" completed. IsError = False.
+2026-12-24T14:27:39.783Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 779.199ms.
+2026-12-24T14:27:39.868Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler called.
+2026-12-24T14:27:41.971Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T14:27:42.002Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 2132.9818ms.
+2026-12-24T14:27:42.042Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T14:27:42.199Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/e3Qiz4erh1wQipWGQgHI5Q" completed.
+2026-12-24T14:27:42.532Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 489.2079ms.

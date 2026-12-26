@@ -53,7 +53,7 @@ public class BenchStartTests
     private const string AcceptTheTools = "dotnet user-secrets set \"McpServers:Servers:eye:Hash\" \"<the hash>\"";
 
     /// <summary>The settings a machine may hold for a real run, by how their variables start.</summary>
-    private static readonly string[] SettingPrefixes = ["Agent__", "Llm__", "McpServers__"];
+    private static readonly string[] SettingPrefixes = ["Agent__", "Llm__", "McpServers__", "Pictures__"];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
@@ -83,6 +83,7 @@ public class BenchStartTests
         Assert.Multiple(() =>
         {
             Assert.That(written, Does.Contain($"There is no appsettings.json in {_folder},"));
+            Assert.That(written, Does.Contain("cd src/Nagwag.Bench.Cli"));
             Assert.That(written, Does.Not.Contain("ApiKey"));
             Assert.That(written, Does.Not.Contain("Anthropic key"));
         });
@@ -170,6 +171,30 @@ public class BenchStartTests
     }
 
     /// <summary>
+    /// A photo an earlier chat left behind is cleaned up at every start, even one that stops for a missing key. One
+    /// that another chat still holds open stays.
+    /// </summary>
+    [Test]
+    public async Task WithNoKey_TheProgram_StillClearsThePhotosLeftBehind()
+    {
+        const string left = "photo-20261223T201500Z-0123456789abcdef.jpg";
+        const string held = "photo-20261223T201500Z-00000000000000aa.jpg";
+        var photos = Directory.CreateDirectory(Path.Combine(_folder, "data", "Nagwag", "bench-photos")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(photos, left), "left behind");
+        await File.WriteAllTextAsync(Path.Combine(photos, held), "still looked at");
+
+        string written;
+        await using (new FileStream(Path.Combine(photos, held), FileMode.Open, FileAccess.Read, FileShare.Read))
+            written = await RunToItsStopAsync(Bench());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain($"dotnet user-secrets set \"{KeySetting}\""));
+            Assert.That(Directory.GetFiles(photos).Select(Path.GetFileName), Is.EqualTo(new[] { held }));
+        });
+    }
+
+    /// <summary>
     /// With nothing at the Eye's address the program says so, and how to start an Eye or reach one. A program that
     /// didn't ask for the Eye's tools by name would open a chat without them instead, and end well once its input
     /// closed.
@@ -209,6 +234,25 @@ public class BenchStartTests
         var beforeItAsks = written.Split(Prompt)[0].TrimEnd();
         Assert.That(beforeItAsks, Does.EndWith(
             $"Pretend on this Eye: {parts}. An order to one of those does nothing real. The Eye is in watching."));
+    }
+
+    /// <summary>
+    /// With the setting on that lets a picture go to Claude, the program says so before it asks for a question. With a
+    /// word in it that it can't read, it starts as usual and says nothing of it, since it is off then.
+    /// </summary>
+    [TestCase("true", true)]
+    [TestCase("treu", false)]
+    public async Task ThatAPictureMayGoToClaude_IsSaid_BeforeItAsks(string held, bool said)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var start = await BenchWithTheEyeAcceptedAsync();
+        start.Environment["Pictures__GoToClaude"] = held;
+
+        var written = await RunToItsEndAsync(start, exitCode: 0);
+
+        const string line =
+            "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.";
+        Assert.That(written.Split(Prompt)[0].Contains(line), Is.EqualTo(said), written);
     }
 
     /// <summary>
@@ -384,8 +428,8 @@ public class BenchStartTests
 
     /// <summary>
     /// The program started from its own folder with nothing at the Eye's address, nothing at the model's and no key,
-    /// outside Development so it reads nobody's secrets, and with none of the settings this machine may hold for a
-    /// real run.
+    /// outside Development so it reads nobody's secrets, away from the person's own photos, and with none of the
+    /// settings this machine may hold for a real run.
     /// </summary>
     private ProcessStartInfo Bench()
     {
@@ -407,6 +451,8 @@ public class BenchStartTests
 
         var nowhere = $"http://127.0.0.1:{FreePort()}/mcp";
         start.Environment["DOTNET_ENVIRONMENT"] = "Production";
+        // The photos go to the test's own folder too, never to the person's.
+        start.Environment["LOCALAPPDATA"] = Path.Combine(_folder, "data");
         start.Environment["Agent__LogDirectory"] = Path.Combine(_folder, "logs");
         // The exchange rates' address and the model's are the closed one too, so the program asks nothing of the
         // network, not even when a line gets through that shouldn't.

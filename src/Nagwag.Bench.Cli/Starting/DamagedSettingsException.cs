@@ -10,8 +10,9 @@ namespace Nagwag.Bench.Cli.Starting;
 /// </summary>
 public sealed class DamagedSettingsException : Exception
 {
-    /// <summary>The program's own file isn't there. The framework's words say only which folder lacks it.</summary>
-    public DamagedSettingsException(InvalidOperationException noFile) : base(noFile.Message)
+    /// <summary>The program's own file isn't there: which folder lacks it, and where to start instead.</summary>
+    public DamagedSettingsException(NoSettingsFileHoles noFile)
+        : base(MessageText.Format(BenchUserText.NoSettingsFile, noFile))
     {
     }
 

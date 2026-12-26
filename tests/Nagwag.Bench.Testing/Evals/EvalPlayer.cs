@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using LouisAgent.Core.Agent;
+using LouisAgent.Core.Usage.Records;
 using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
@@ -8,6 +9,8 @@ using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Plays;
+using Nagwag.Bench.Testing.Photos;
+using Nagwag.Bench.Testing.Pictures;
 
 namespace Nagwag.Bench.Testing.Evals;
 
@@ -17,18 +20,20 @@ namespace Nagwag.Bench.Testing.Evals;
 /// </summary>
 /// <param name="engine">The agent he talks to.</param>
 /// <param name="eye">The Eye he watches.</param>
+/// <param name="viewer">What the agent's photos open in, on his screen.</param>
 /// <param name="beforeYes">
 /// Asked right before each yes, and it throws when that yes mustn't be given, such as when another Eye answers by then.
 /// </param>
-public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> beforeYes)
+public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, PretendViewer viewer, Func<Task> beforeYes)
 {
     /// <summary>How many calls he answers in one turn before he gives up on a model that keeps asking.</summary>
     private const int MostAnswers = 10;
 
     /// <summary>
-    /// Faces the Eye's camera where the conversation starts, plays every turn in one new chat, and gives back what
-    /// happened in each. When the Eye stands in another scene than the conversation's, or the model or the chat fails,
-    /// that goes to the caller and there is no play, since it says nothing about how well the model does the job.
+    /// Faces the Eye's camera where the conversation starts, puts its picture before it if it has one, plays every turn
+    /// in one new chat, and gives back what happened in each. When the Eye stands in another scene than the
+    /// conversation's, or the model or the chat fails, that goes to the caller and there is no play, since it says
+    /// nothing about how well the model does the job.
     /// </summary>
     public async Task<IReadOnlyList<PlayedTurn>> PlayAsync(EvalConversation conversation,
         CancellationToken cancellationToken = default)
@@ -47,11 +52,19 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
         }
 
         await eye.Camera.FaceAsync(conversation.Facing);
+        if (conversation.Picture is { } picture) eye.Camera.Show(EvalPictures.Read(picture));
 
         var chat = engine.StartConversation();
+        // Whoever measures a run names each play for its costs. Without a name it gets one of its own.
+        var session = UsageScope.Current?.Session ?? Guid.NewGuid().ToString("N");
         List<PlayedTurn> played = [];
-        foreach (var turn in conversation.Turns)
+        foreach (var (at, turn) in conversation.Turns.Index())
+        {
+            // Each message has its number, as in the terminal's chat, since some of what is allowed goes by it.
+            using var message = UsageScope.Begin(session: session, turn: at + 1);
             played.Add(await PlayTurnAsync(chat, turn, cancellationToken));
+        }
+
         return played;
     }
 
@@ -64,8 +77,8 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
         if (turn.FacesFirst is { } aim) await eye.Camera.FaceAsync(aim);
 
         // Only what comes after these is this turn's own.
-        var (ordersBefore, picturesBefore, spokenBefore) =
-            (eye.Camera.Orders.Count, eye.Camera.Taken.Count, eye.Speaker.Said.Count);
+        var (ordersBefore, picturesBefore, photosBefore, spokenBefore) =
+            (eye.Camera.Orders.Count, eye.Camera.Taken.Count, viewer.Given.Count, eye.Speaker.Said.Count);
         var expected = new Queue<ExpectedCall>(turn.Calls);
         List<AnsweredCall> asked = [];
         List<MadeCall> called = [];
@@ -90,7 +103,7 @@ public sealed class EvalPlayer(AgentEngine engine, PretendEye eye, Func<Task> be
 
         List<string> spoken = [.. eye.Speaker.Said.Skip(spokenBefore).Select(utterance => utterance.Text)];
         return new PlayedTurn(asked, [.. eye.Camera.Orders.Skip(ordersBefore)],
-            eye.Camera.Taken.Count - picturesBefore, called, spoken, said,
+            eye.Camera.Taken.Count - picturesBefore, viewer.Given.Count - photosBefore, called, spoken, said,
             TellBadEnd(waiting.Count > 0, asked.Count, end));
     }
 

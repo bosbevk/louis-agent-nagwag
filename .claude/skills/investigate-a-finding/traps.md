@@ -20,3 +20,5 @@ Read at step 5 of [the skill](SKILL.md), when you check each option's claims. Ea
   occur.
 - A message's words changed, and a test that asserts the old words are absent left as it was. Nothing can write them any
   more, so it goes on passing for nothing. Search the tests for the old words, each `Does.Not.Contain` among them.
+- A switch named in a tool's docs, taken to work in the build we have. The docs can describe another build, so check the
+  switch against the one that is installed.

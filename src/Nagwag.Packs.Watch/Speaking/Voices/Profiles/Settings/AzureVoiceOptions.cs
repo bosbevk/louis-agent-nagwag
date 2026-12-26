@@ -7,10 +7,12 @@ public sealed class AzureVoiceOptions
 {
     // A class and not a record like its neighbours: a record writes out all its values as its own text, the key too.
 
+    // The region becomes part of a web address, so a dot, a slash or an accented letter could lead to another host.
     // Azure's own longest name for a region has 18, so this leaves room for a longer one and stops a longer text.
     private const int MostRegionLetters = 24;
 
-    // From the one to the other stands every letter, digit and mark of plain ASCII, and no space.
+    // The key becomes a line of the request, so a line break in it would start a line of its own there. From the one
+    // to the other stands every letter, digit and mark of plain ASCII, and no space.
     private const char FirstOfAKey = '!';
     private const char LastOfAKey = '~';
 
@@ -22,13 +24,11 @@ public sealed class AzureVoiceOptions
 
     /// <summary>Whether the region could be one of Azure's names for one.</summary>
     internal bool IsRegionPlain =>
-        // The region becomes part of a web address, so a dot, a slash or an accented letter could lead to another host.
         !string.IsNullOrWhiteSpace(Region) && Region.Length <= MostRegionLetters &&
         Region.All(char.IsAsciiLetterOrDigit);
 
     /// <summary>Whether the key can be sent as it is. One left blank only means Azure isn't used.</summary>
     internal bool IsKeyPlain =>
-        // The key becomes a line of the request, so a line break in it would start a line of its own there.
         string.IsNullOrWhiteSpace(SpeechKey) ||
         SpeechKey.All(letter => letter is >= FirstOfAKey and <= LastOfAKey);
 }

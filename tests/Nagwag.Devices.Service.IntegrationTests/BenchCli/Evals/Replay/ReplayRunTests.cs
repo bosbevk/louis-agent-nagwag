@@ -12,6 +12,7 @@ using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Facts;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Typed;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets.ScriptedBench;
 
@@ -58,6 +59,28 @@ public class ReplayRunTests
             Assert.That(screen, Does.Contain("head: met 2 of 2"));
             Assert.That(screen, Does.Contain("Passed: every fact was met in all 2 plays."));
             Assert.That(settings.FindRecords(), Is.EqualTo(new[] { recorded.File }));
+        });
+    }
+
+    /// <summary>
+    /// The photo of the run opened then and doesn't now, so how many opened is read from the run's file.
+    /// </summary>
+    [Test]
+    public async Task ARunWithAPhoto_PassesAgain()
+    {
+        var picture = Find("take-a-picture");
+        using var settings = Accepted(_hash);
+        var model = new ScriptedModel { Usage = Tokens(1000, 100) };
+        model.AddReply(PhotoCall.Written());
+        var (run, played) = await RunAsync(model, [Once(picture)]);
+
+        var (replay, screen) = await PlayBackAsync(FindRecorded(picture.Id));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Passed), played);
+            Assert.That(replay.Verdict, Is.EqualTo(EvalVerdict.Passed), screen);
+            Assert.That(screen, Does.Contain("photos opened: met 1 of 1"));
         });
     }
 
@@ -213,7 +236,7 @@ public class ReplayRunTests
         Assert.That(EvalsSettings.FindWhatIsMissing(), Does.Contain(PersonsSettings.KeySetting));
 
         var screen = new StringWriter();
-        var replay = await new ReplayRun(screen).RunAsync(FindRecorded());
+        var replay = await new ReplayRun(screen).RunAsync(FindRecorded(MoveNineLeft.Id));
 
         Assert.Multiple(() =>
         {
@@ -243,7 +266,7 @@ public class ReplayRunTests
         await new EvalRun(new LiveBench(live), TextWriter.Null).RunAsync([Once(MoveNineLeft)]);
         var played = new KeyWatch(Silent());
 
-        await new ReplayRun(TextWriter.Null, played).RunAsync(FindRecorded());
+        await new ReplayRun(TextWriter.Null, played).RunAsync(FindRecorded(MoveNineLeft.Id));
 
         Assert.That(live.Keys, Is.Not.Empty.And.All.EqualTo(PersonsSettings.StandInKey));
         Assert.That(played.Keys, Is.Not.Empty.And.None.EqualTo(PersonsSettings.StandInKey));
@@ -271,13 +294,13 @@ public class ReplayRunTests
         var (run, screen) = await RunAsync(model, [MoveNineLeft with { Repeats = plays.Length }]);
 
         Assert.That(run.Measured, Is.EqualTo(plays.Length), screen);
-        return FindRecorded();
+        return FindRecorded(MoveNineLeft.Id);
     }
 
-    /// <summary>What "replay move-9-degrees-left" finds.</summary>
-    private static RecordedPlays FindRecorded()
+    /// <summary>What "replay" finds when it is given this conversation's id.</summary>
+    private static RecordedPlays FindRecorded(string id)
     {
-        var asked = AskedReplay.From([MoveNineLeft.Id]);
+        var asked = AskedReplay.From([id]);
 
         Assert.That(asked.Plays, Is.Not.Null, asked.WhyNone);
         return asked.Plays!;

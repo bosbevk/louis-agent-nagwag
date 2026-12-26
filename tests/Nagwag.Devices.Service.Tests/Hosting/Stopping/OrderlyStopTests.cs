@@ -131,7 +131,8 @@ public sealed class OrderlyStopTests
             new(lights, [DevicePart.InfraredLights])
         ];
         var register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        var calls = new PartCalls(register, new OverdueCalls(_time, NullLogger<OverdueCalls>.Instance));
+        var overdue = new OverdueCalls(_time, NullLogger<OverdueCalls>.Instance);
+        var calls = new PartCalls(register, overdue, camera: null);
         var qualification = new StartupQualification([new QualifyingDriver(lights, [DevicePart.InfraredLights])],
             calls, register, Options.Create(new QualificationOptions { Deadline = Deadline }), _time,
             NullLogger<StartupQualification>.Instance);

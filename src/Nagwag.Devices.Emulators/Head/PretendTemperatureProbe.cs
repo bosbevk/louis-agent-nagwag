@@ -20,7 +20,7 @@ public sealed class PretendTemperatureProbe : ITemperatureProbe
     private HungCall? _hungRead;
     private int _startedReads;
     private int _answeredReads;
-    private HungCall? _heldBy;
+    private readonly List<HungCall> _held = [];
     private Action? _before;
 
     /// <summary>How many reads it was asked for, one that hangs included.</summary>
@@ -49,7 +49,7 @@ public sealed class PretendTemperatureProbe : ITemperatureProbe
         get
         {
             lock (_gate)
-                return _heldBy is { IsLetGo: false };
+                return _held.Exists(call => !call.IsLetGo);
         }
     }
 
@@ -112,7 +112,7 @@ public sealed class PretendTemperatureProbe : ITemperatureProbe
             _startedReads++;
             var hung = _hungRead;
             _hungRead = null;
-            if (hung is not null) _heldBy = hung;
+            if (hung is not null) _held.Add(hung);
 
             return hung;
         }

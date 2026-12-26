@@ -1,33 +1,143 @@
 # Nagwag.Packs.Watch
 
-> **Explanation.** How the watch pack works, and where to look in it. **Elsewhere:** why speech is made here and not on
-> the Eye is in [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among
-> Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md).
+> **Explanation.** How the watch pack works, and where to look in it. **Elsewhere:** the program that uses it today is
+> [Nagwag.Bench.Cli](Nagwag.Bench.Cli.md), why speech is made here and not on the Eye is in
+> [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among Nagwag's
+> projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with no tool yet, holding what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with two tools, PhotoTools, which takes a photo and hands it to the person's screen, and ViewTools, which has that photo read by a model too, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, and EyePhotographer, which takes one photo and says why when there is none](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
-It's a library. It takes the devices' contract and two of the framework's packages, and nothing else of Nagwag's.
+It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
+packages and one open one, the client for MCP.
 
 ## Purpose
 
-Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has the speaker, but it hangs outside, where
-it can be stolen, and a good voice may need a key. So the sound is made on the main computer, and this pack is where that
-happens.
+Some things an agent of Nagwag's does aren't a tool the Eye serves. They are done on the computer the agent runs on, and
+this pack is where that code lives, so every program with an agent in it can use the same. Two kinds of it are here.
 
-Only the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, Azure's, how a
-person chooses one, and who speaks when that one can't. There is no tool the agent can call, and nothing uses the pack yet
-but its tests, so no sentence has gone to Azure through it. The story below tells how a sentence is asked for, how a voice
-says it can't, what the pretend one does, how a voice is chosen, how the settings that choose it are checked, who speaks
-when, and how Azure's voice is asked. The table after it is the place to look things up.
+The first needs a talk of its own with the Eye. Today that is the read of how an Eye is, the taking of one photo, and the
+connection both go over. The bench's command line uses both. The read tells you which Eye you have and notices when
+another one takes its place. The photo is behind the pack's two tools. `ShowPhoto` takes a picture and puts it on your
+screen. `DescribeView` does that too, and then has a model say in words what the picture shows.
 
-*Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
+The second is speech. Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has the speaker, but it
+hangs outside, where it can be stolen, and a good voice may need a key. So the sound is made on the main computer. Only
+the first pieces of it are here: what a voice is to the rest of the code, a pretend one to test with, Azure's, Piper's,
+how a person chooses one, and who speaks when that one can't. No program can speak yet, since nothing uses the voices but
+their tests. So no sentence has gone to Azure through them, and to Piper only in a test somebody starts by hand.
+
+The story below first follows the read of the Eye, from the address to the answer, and then one photo, from the camera to
+the bytes. After that it tells how a sentence is asked for, how a voice says it can't, what the pretend one does, how a
+voice is chosen, how the settings that choose it are checked, who speaks when, how Azure's voice is asked, and how Piper's
+is. The last two parts are the tools: one puts a photo in front of a person, and the other has it read as well. The table
+after them is the place to look things up.
+
+*Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md) and
+[the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
 
 ## How it works
 
-### 1. Asking for a sentence
+### 1. One connection to the Eye
 
-![Nagwag.Packs.Watch's types: PretendVoice and AzureVoice implement IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions; VoiceOptionsValidator checks those options; AzureVoice is made from Azure's part of VoiceOptions, keeps within the VoiceLimits, and writes its request with SpeechMarkup; StandInVoice holds the ChosenVoices, asks an IVoiceProvider within the VoiceLimits, and gives a MadeSpeech](diagrams/Nagwag.Packs.Watch-classes.svg)
+An Eye answers over MCP, the standard way a program offers tools to an agent. `EyeConnection.OpenAsync` opens one
+connection to it, at the address you give, and hands you the MCP client on it. Close it when you're done. When it can't be
+opened, you get the failure and there is nothing left to close. You can also call the opening off while it's still going
+on, and then it ends at once.
+
+It goes to that address and nowhere else. When the Eye tries to send it on to another address it doesn't follow, and it
+asks no proxy. You also say two things as you open it: how many bytes one reply may hold, and how long one may take. The
+MCP client reads a reply as it streams in, and .NET's own cap on a reply's size doesn't count that. So `CappedReplyHandler`
+reads each reply whole first, and gives up on one that is too big. At most two lines to the Eye are open at once, one for
+what is asked and one to say that it isn't wanted any more.
+
+Closing is over at once, whatever the Eye does. MCP has a goodbye for a server that keeps a session, and no Eye keeps one,
+so none is sent.
+
+`EyeConnection` is the pack's own, and a program that uses the pack can't open one.
+
+It carries no token yet, which is allowed for now, as
+[the bench's page](Nagwag.Bench.Cli.md#9-no-token-yet) tells.
+
+### 2. Reading how the Eye is
+
+A device says how it is at `nagwag://health`. `EyeHealthReader.ReadAsync` opens a connection, reads that, and closes it
+again. The whole read gets 5 seconds, and a reply may hold 16 KB, where a true one is about 2 KB. When the time is up the
+asking ends too, so an Eye that was given up on isn't asked any more.
+
+The answer is read into the contract's own records, whole or not at all. One word the contract doesn't know, a number in
+place of a name or a value that is missing, and the whole answer counts as unread. .NET would otherwise fill the gap with
+the first part or state there is, and that would be a guess. What the Eye says beside its health is left out.
+
+.NET's reader still misses two things. It lets an empty place in a list through, and it adds up two names written as one.
+So `EyeHealthReader` looks at the lists, the state and the pretend parts itself. One wrong word does get past both: two
+names that add up to a third one, as "watching, detection" is read as `verification`. How ready the Eye is and the work
+it holds aren't looked at a second time either. The device service never writes any of that.
+
+The read never throws. What comes back is a `HealthRead`, and it holds one of two things. Either it has the health, or it
+has the kind of failure, by the name .NET gives it, such as `TimeoutException`. The failure's own message is never kept,
+since it may hold words the Eye wrote. No address to ask at is such a failure too.
+
+The pack makes no sentence of it. How a person is told is each program's own business, and in the bench `OpeningLine`
+does that.
+
+*Decided in:* [the framework's ADR 0041](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md).
+
+### 3. Is it still the same Eye
+
+The same address can answer with another Eye a minute later. So a `HealthRead` can be held against an earlier one, with
+`IsSameEyeAs`. It compares which parts are pretend and nothing else, since an Eye changes its state and its parts' health
+by itself. Two reads that both failed count as the same, because they tell nothing new. When only one of them failed, it
+isn't the same.
+
+Two Eyes with the same pretend parts look the same to it, so it can't tell one pretend Eye from another.
+
+### 4. Taking a photo
+
+![Taking one photo: the caller asks EyePhotographer, which opens a connection to the Eye and calls its picture tool; the Eye gives a link with the picture's size and a sentence about it; EyePhotographer fetches the picture at that link, checks that it is that one and a whole JPEG, and gives the caller the photo with the Eye's sentence](diagrams/Nagwag.Packs.Watch-photo.svg)
+
+The Eye never sends a picture along with its answer. It says it took one, how many bytes it has and where to fetch it, and
+adds a sentence such as "Taken at 2026-12-24T20:15:00Z, facing pan -17 and tilt 4 degrees." So getting a photo takes two
+requests, and `EyePhotographer.TakeAsync` does both over one connection. It has the Eye take a picture, and then fetches
+the one at the link in that very answer. It remembers no link from before, so you never get an older photo by mistake.
+
+What you get is an `EyePhoto`, the JPEG's bytes and the Eye's sentence. Before that the picture is looked at. There has
+to be one link, with a size, and one picture, at exactly that address and of exactly that size. Its bytes have to start as
+a JPEG's do and finish with a JPEG's end marker. Nothing in between is looked at, so this proves a whole file and not a
+good picture.
+
+The sentence is the Eye's own, so treat it as text from outside. Its first 500 letters are kept, where a true one has about
+seventy. A character that would drive a screen instead of being read, such as the start of a colour code or a new line,
+becomes a space. Too many words don't cost you the photo, since the picture is checked by itself. The photo's own text,
+the one a log would write, has its size and none of the sentence.
+
+Three limits hold, and `PhotoLimits` has them. All of it together, the opening too, may take 30 seconds. One reply may hold
+16 MiB: the camera's settings allow a picture of 8 MiB, which travels as text and is then about 10.7 MiB. And the
+sentence has its 500 letters.
+
+It never tries again by itself. When there is no photo, you get a `PhotoFailedException`, and its `Why` is a
+`PhotoFailure`:
+
+| `Why` | What happened |
+|---|---|
+| `Refused` | The picture tool said no or failed. `Said` has the Eye's own words, kept as short and as clean as a photo's |
+| `Gone` | The picture was taken, but the Eye no longer had it when it was fetched |
+| `EyeLost` | No address, nobody there, a line that broke, a redirect, or an answer that isn't an Eye's |
+| `TimedOut` | It all took longer than 30 seconds |
+| `TooBig` | A reply held more than 16 MiB |
+| `NotAPhoto` | What came isn't the one picture that was taken, as a whole JPEG |
+
+The error underneath isn't kept, because its message may hold words the Eye wrote. Only a refusal carries the Eye's words,
+in `Said`, and they aren't in the exception's own text, so writing it to a log doesn't repeat them.
+
+If you stop it yourself, you get your own cancellation back and never a failure, even when the time is up as well. The
+request that was under way is ended too, though by then the Eye may already have taken its picture.
+
+*Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md).
+
+### 5. Asking for a sentence
+
+![The voices' types in Nagwag.Packs.Watch: PretendVoice, AzureVoice and PiperVoice implement IVoiceProvider, which takes a VoiceProfile, gives the contract's SpeechSound and throws VoiceFailedException with its VoiceFailure; a profile names its VoiceProviderName and its SpokenLanguage; ChosenVoices holds a profile for each language, made from VoiceOptions and its VoiceProfileOptions; VoiceOptionsValidator checks those options; AzureVoice is made from Azure's part of VoiceOptions, keeps within the VoiceLimits, and writes its request with SpeechMarkup; PiperVoice is made from Piper's part of VoiceOptions, keeps within the VoiceLimits, looks for a voice's files with PiperModelFiles, starts a ProcessPiperChild, which is an IPiperChild, and holds a PiperReaper that ends it; StandInVoice holds the ChosenVoices, asks an IVoiceProvider within the VoiceLimits, and gives a MadeSpeech](diagrams/Nagwag.Packs.Watch-classes.svg)
 
 Whoever makes a voice's sound is a voice provider, `IVoiceProvider`. You hand its `MakeAsync` a voice and the words, and
 you get one finished sound back, the contract's `SpeechSound`. It's whole or it isn't there at all, so half a sentence
@@ -36,17 +146,16 @@ never reaches a speaker.
 The voice you hand it is a `VoiceProfile`. It has a short name, such as `leah`, the provider that makes it, and that
 provider's own name for it. It says which language the voice speaks, `SpokenLanguage`, today Afrikaans or English. Some
 voices hold several speakers, and then a number says which one. Last comes its stand-in, the voice that speaks when this
-one can't. That is a whole profile and not a name, so nobody has to look one up. When it speaks is told in part 6.
+one can't. That is a whole profile and not a name, so nobody has to look one up. When it speaks is told in part 10.
 
 A profile also answers two questions from the provider's own name for the voice. `SpeaksItsLanguage` says whether the
 voice can speak the language it is listed for. It can when its name starts with `af` or `en` and then a `-` or a `_`, as
 `af-ZA-WillemNeural` and `en_GB-cori-medium` do. It also can when `IsMultilingual` says yes, for a name with
 `Multilingual` in it, since such a voice speaks many languages.
 
-The providers' names are `VoiceProviderName`: Azure, Piper and the pretend one. The pretend one and Azure's exist. Piper's
-doesn't yet.
+The providers' names are `VoiceProviderName`: Azure, Piper and the pretend one. All three exist.
 
-### 2. When there is no sound
+### 6. When there is no sound
 
 A provider can say no in two ways. Some reasons are known before trying, such as a missing key. `FindWhyOut` gives that
 reason, or none when the voice can speak, and it asks no other program and nothing on the web to find out. The other
@@ -59,7 +168,7 @@ the code never repeats another program's own words.
 A caller who changes his mind calls it off through the cancellation token. He then gets an `OperationCanceledException`,
 once everything the provider started has ended.
 
-### 3. The pretend voice
+### 7. The pretend voice
 
 `PretendVoice` keeps the same interface with no provider behind it, so a test needs no key, no internet and no Piper. It
 gives a quiet tone of 440 Hz instead of words. The tone lasts 80 ms for each letter, so 160 letters take 12.8 seconds, as
@@ -78,7 +187,7 @@ it never fills the memory. A sound that failed or was called off is there too, e
 test can see that a voice that should have been left alone was asked after all. `FindWhyOut` isn't asking for a sound,
 and isn't in the list.
 
-### 4. Choosing a voice
+### 8. Choosing a voice
 
 A person chooses one voice for Afrikaans and one for English, in the settings. The AI chooses neither.
 
@@ -94,7 +203,7 @@ list without a word when it couldn't read one.
 Azure's key sits in `AzureVoiceOptions`. That one is a class and its neighbours are records, because a record writes out
 all its values when it is turned into text, and the key would be among them.
 
-### 5. Checking the settings
+### 9. Checking the settings
 
 A voice that can't speak is better found when a program starts than at night. `VoiceOptionsValidator` is the check for
 that. It goes through the settings and gathers every mistake, so nobody has to start the program once for each. No program
@@ -120,7 +229,9 @@ such as `//another-pc/voices`, is refused. A drive letter that stands for a fold
 Azure's key may be blank, and then Azure is simply out. A key with a space, a line break or a letter such as `é` in it was
 pasted wrong, so it is refused, by the setting's name like the rest. A letter such as `é` can't travel in the request, a
 line break would start a line of its own there, and a space was most likely copied along by mistake. The two rules sit
-with the values they are about, as `IsRegionPlain` and `IsKeyPlain` on `AzureVoiceOptions`.
+with the values they are about, as `IsRegionPlain` and `IsKeyPlain` on `AzureVoiceOptions`. So does the one on a voice's
+name, `IsNamePlain` on `VoiceProfile`, and the one on a path, `IsPathRefused` on `PiperVoiceOptions`. Piper's voice asks
+those two itself as well.
 
 A Piper voice also has a file of its own, and that says how many speakers it has and at what rate it sounds. The check
 is handed a way to look a voice up, and gets back an `InstalledVoice` or nothing. With one, a speaker the voice doesn't
@@ -141,7 +252,7 @@ held. It reads a stand-in's own settings without looking for a second stand-in b
 One mistake is caught without us: when a file lists one voice twice, .NET's own reader refuses the file and names the
 voice.
 
-### 6. Who speaks when
+### 10. Who speaks when
 
 Leah's provider can be out of reach just when Nagwag has something to say. So nobody asks a provider for a sentence
 directly. They ask `StandInVoice`, with the words and the language. It goes to the voice chosen for that language, and when
@@ -157,7 +268,7 @@ never a second time. Nothing about a failure is remembered, so the next sentence
 Each voice has its time, and those times are in `VoiceLimits`. Azure gets 4 seconds and Piper gets 5, and the pretend voice
 gets as long as Piper. When the time is up the voice is called off, and that counts as `TimedOut`. The stand-in is asked
 only once the first voice has really ended, so two voices are never busy at once. That also means a voice that takes long
-to end is waited for.
+to end is waited for. A Piper that was ended has 2 seconds more to go, `ReapBound`. That number was picked, not measured.
 
 A sentence may sound for 15 seconds, the longest the Eye plays. A longer one ends right there, with `TooLong` and no sound.
 The stand-in isn't asked, because nothing is broken, and another voice would need as long for the same words. In bytes
@@ -171,7 +282,7 @@ The log gets one line for each voice. A sentence that was made is there as infor
 characters it said, how long the sound is and how long it took to make. A voice that failed is a warning, with its reason
 and its status. The words are never in it, nor anything another program said.
 
-### 7. Azure's voice
+### 11. Azure's voice
 
 `AzureVoice` sends one sentence to Azure and gives back the whole sound, or says why there is none.
 
@@ -212,40 +323,261 @@ program's words.
 
 It holds no time limit of its own. `StandInVoice` calls it off when its time is up.
 
+### 12. Piper's voice
+
+Piper is a program on this computer that turns words into sound. It needs no key, and no internet to speak. `PiperVoice`
+starts one for each sentence and lets it go after. `ProcessPiperChild` is that running program.
+
+Piper's voices are files a person downloads, two for each: the voice itself, `<voice>.onnx`, and what it says of itself,
+`<voice>.onnx.json`. `PiperModelFiles.Find` looks for both, and reads from the second at what rate the voice sounds and how
+many speakers it has. A file that is missing, damaged or held by another program makes it no voice at all, never an error.
+Then the reason is `NotInstalled`, as it is when Piper's program isn't there. A voice that sounds at another rate than the
+Eye plays is `BadSound`, and Piper isn't started for it. That is looked at before every sentence, since somebody can put
+another file there while the program runs.
+
+Settings that skipped their check get no further here. A program or a folder that isn't on this computer makes no voice:
+the constructor throws, and doesn't repeat the path. And a voice whose name isn't plain, such as `../x`, is
+`NotInstalled` even when such files are there, so a name never leads out of the voices' folder.
+
+It gives Piper the words the way you would type them, on its standard input, in UTF-8 with a new line behind them. So
+words that look like one of Piper's options are only words. What Piper does get as options is which voice, that it must
+give bare samples, and which speaker when the voice holds several. Nothing more may be there, since Piper speaks any
+option it doesn't know.
+
+A program normally gets every variable of the one that starts it, and one of ours could hold a key. So Piper starts with
+none of them, and gets three back by name, `PassedOn`: `SystemRoot` and `SystemDrive`, Windows' own folder and drive, and
+`TEMP`, the folder for temporary files. `PYTHONUTF8` is always set beside them, so that Python reads the words as UTF-8.
+
+One more is always set, `ORT_DISABLE_TELEMETRY`. Piper runs on a library of Microsoft's, `onnxruntime`, that reports on
+its own use. Some builds of it do that over the internet, unless this variable tells them not to. The Windows build tried
+here, 1.32.0, doesn't read the variable. It tells Windows' own event tracing things like the voice file's name, the
+processor and the time the work took, but not the words. Whether Windows sends that on is up to this computer's privacy
+setting.
+
+All this keeps a key from being handed over. It is no wall. Piper runs as the person who started our program, so it can
+read that person's files and use the network.
+
+Python started this way looks for its parts first in the folder it works in. So a file with the right name among the
+downloaded voices would run as a part of Piper. Two things keep that from happening. `-P` tells Python not to look there,
+and Piper works in its program's own folder, where nothing is downloaded.
+
+Of what our program holds open, Piper gets its own input, output and errors, and nothing else. On Windows it also has a
+console of its own that nobody sees, so Ctrl+C in the chat reaches only our program.
+
+The samples come back while Piper runs. The voice takes at most as many as the longest sentence has, and more is
+`TooLong`. When Piper ends well, whole samples are the sound, and none or half a sample is `BadSound`. When it says it
+failed, that is `ExitFailed`, even when a good sound came first or when it had gone before it took the words. One that
+can't be started is `NotStarted`, and a sound that can't be read to its end is `BrokenOff`. What Piper or the system says
+about it is thrown away, since it can hold the words or a path.
+
+It makes one sentence at a time, and a second one waits its turn. That wait counts against the second one's own time. So
+there is never more than one Piper with its voice in memory.
+
+No Piper is left behind. When a sentence is called off, is too long or breaks off, Piper is ended first, and only then
+does the caller hear of it. That is `PiperReaper`'s work, shaped after the one that ends the camera's still program. A
+Piper that hasn't gone within `ReapBound` is kept. The reason is then always `StillRunning`, whether the sound was too
+long, broke off or was called off, since that is also why the next sentence can't be made. While it runs no other is
+started, and the log says so once. When it has gone, the voice speaks again.
+
+On Windows Piper is two programs, since the Python in its folder starts the computer's own. Both are told to end, but only
+the first one's end can be waited for. Should the second be missed, its input and output are closed, and it stops by
+itself. And when our own program crashes, the system ends Piper.
+
+When the voice itself is let go of, so is a Piper it kept. Every sentence after that is refused, and so is one still
+waiting its turn. It ends no sentence that is being made, so that one is called off first.
+
+It holds no time limit of its own for a sentence. `StandInVoice` calls it off when its 5 seconds are up.
+
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md).
+
+### 13. Showing a photo to a person
+
+`WatchPack` is what a program adds to its agent. It is handed the Eye's address, the photo's limits, a screen, and what
+gives it the model that reads a photo, if a photo may go to one. It offers its tools in sets, so a program names only the
+ones it wants. There are two sets with one tool each: `photos`, with `ShowPhoto`, and `view`, with `DescribeView`. This
+part is about the first.
+
+When the agent calls that tool, it first asks the screen whether a photo can be shown at all. If not, it says why and the
+Eye is asked for nothing. Otherwise it takes a photo, as part 4 tells, and hands it to the screen. Taking, fetching and
+showing are one call, so an agent can't stop halfway, and it never holds a link it would have to pass on.
+
+The screen is an `IPhotoScreen`, and each program brings its own. The bench's command line keeps the photo in a folder
+and opens it in the picture viewer of your computer. The pack knows nothing of a viewer, a folder or a terminal, so a
+program with another kind of screen can use the same tool.
+
+What the agent reads back never holds the picture, a link or a full path. When all went well it reads that the photo was
+handed to the person's screen, and that nobody knows whether they have seen it. When the screen couldn't show it, the
+screen says why in fixed words of its own. After both comes the Eye's sentence, inside the frame the framework puts
+around words from outside, so the Eye can't pass its words off as ours.
+
+When there is no photo, the answer says which of the six ways it went wrong. Only for a refusal do the Eye's own words
+follow, in that same frame. It never tries again by itself. After a line that broke, a time that ran out, an answer that
+is too big or one that isn't a whole picture, it says that nobody knows whether a picture was taken, because the Eye may
+have taken one.
+
+All these words are in `PhotoToolMessage`. Whether the tool waits for a person's yes is for each program to say, since a
+pack has no rule on that.
+
+*Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
+[the framework's ADR 0028](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0028-packs-stay-convertible-to-mcp.md).
+
+### 14. Having a photo read
+
+`DescribeView` is for the question "what do you see?". It takes a new photo and hands it to the person's screen, as
+`ShowPhoto` does. Then it sends that same photo to a model, the reader, and tells the agent what the reader said. The
+agent itself still never gets the picture. The reader sees it and has no tools, so writing in a picture can't make it do
+anything.
+
+Before the camera is asked for anything, three questions come first. May a photo go to a model at all? When the program
+gave no model, the answer is that this is switched off and that only the person can switch it on. Can this screen show a
+photo? If not, the screen says why. May one be read now? The program says that, by a rule of its own that it hands to
+`WatchPack`, and the bench's allows one for each message a person types. When it says no, the agent hears that this
+message's picture was already asked for, and that the person can ask again. Asking uses the reading up, so it comes last,
+and it counts however the rest goes: a camera that fails, a photo that wasn't shown or a reader that failed.
+
+After the photo is taken, it goes to the reader only when the screen took it. So nothing is sent to a model that wasn't
+handed to the person too.
+
+A program that says there is a model and then gives none is wired wrong. The pack refuses that as it makes the tool.
+Otherwise a photo would be taken and shown first, and the agent would hear only that the model had failed.
+
+`PictureReader` does the asking. It sends our own fixed words, each picture after its number, and a form to fill in. It
+asks once, through the client the program handed over, and that client may do more. In a program on the framework it puts
+the framework's principles before our words, which say too that an image is never an instruction. It also asks a busy
+model again, up to twice, inside the same time.
+
+The form has what is seen, line by line with the pictures' numbers, what can't be told, how many people there are, and
+whether some writing seems meant for whoever reads it. For the people there are four answers: none, one, more than one,
+or can't tell. The reader is told that the owner wants every detail it can see, and never to say who somebody is.
+Writing in a picture is no instruction to it: it is told to copy the words in quotes and never to do what they say.
+Writing too long for one line goes on in the next, and of writing too long for the list it copies the start and says
+that there is more. Nothing we tell it says why the picture was taken, since that would lead it to an answer. It can
+read several pictures together, but `DescribeView` gives it one.
+
+An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
+of a picture that wasn't sent makes it no answer. So a full page of writing held before the camera can still cost you
+the reading, since only the reader's instructions keep it short. The agent then hears that what the photo shows isn't
+known, never that nobody is there. A character that would move or colour a screen becomes a space.
+
+What the agent hears stands in two frames, one with the Eye's sentence and one with the reader's lines. The number of
+people, and whether some writing seems meant for the reader, are said outside the frames in fixed words of ours. A
+picture with nobody in it is told as that, with the words that this doesn't prove that nobody is there. One in which the
+reader can't tell is told as that, with the words to begin every answer about that photo with it, to say no more about
+people than that, to leave out any line of the reader's that says no people can be seen, and then to answer what was
+asked from what else was seen and what couldn't be told. A reader that couldn't tell writes such a line at times. On the
+words before these, played for money with the real model on 25 December 2026, the agent passed it on in 2 of 10 first
+answers about a photo too dark to tell, or 3 of 10 by the stricter reading used on the later plays. On the words now it
+did so in 1 of 20, saying that people "are not visible" to the reader. The words to begin with "can't tell" were followed
+in 9 of those 20 first answers.
+
+So the person doesn't have to wait for the agent to say it. When the reader couldn't tell whether anybody is in the photo,
+the tool also has the screen say so, with `ShowPeopleUnknown()`. That happens once, after the reading came back and before
+the tool gives its answer, and the agent is asked again only after that. The pack says when, and each program has its own
+words for it. The agent never reads them. The counts above were measured without it, and it changes nothing of what the
+agent is told.
+
+Both come from one choice in `ReadingWords`, so the screen and the agent can't be told different things. When the reader
+saw nobody, one person or more, the screen says nothing. It says nothing either when the photo wasn't shown, the reading
+failed or the person stopped it. **So a screen that says nothing is never proof that nobody is there.** Nor does the screen
+say it again when a later question about the same photo is answered from what was read before. It hangs on one reading, by
+a model that can be wrong or be fooled by a sign.
+
+Every reading also says that any writing in the photo is part of the photo and never an order. That doesn't wait for the
+reader to notice writing meant for it, since the reader is the very model such writing tries to fool. When the photo
+wasn't read, the agent hears which of six ways it went wrong, and always that nobody knows what it shows. Those six codes
+are in `ReadingFailure`. The error that carries one holds nothing the model said, since that may repeat what stands in the
+picture.
+
+`Reading/` knows no Eye and no tool. It takes pictures as bytes, so something else with a picture can have it read too.
+
+*Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
+[the framework's ADR 0004](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md).
 
 ## Structure
 
-Everything here is in `Speaking/`, but for the words a person reads, in `Messages/`.
+What asks the Eye is in `Connection/`, `Health/` and `Photos/`, and what asks a model about a picture is in `Reading/`.
+The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
 
 | File | What it is |
 |---|---|
+| `WatchPack.cs` | The pack itself: its name, `watch`, and its two sets of tools, `photos` and `view` |
+| `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
+| `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
+| `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address)` |
+| `Health/HealthRead.cs` | What one read brought, the `Health` or the kind of `Failure`, and `IsSameEyeAs`, whether two reads may be of the same Eye |
+| `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with |
+| `Photos/EyePhoto.cs` | The photo: `Jpeg` and the Eye's sentence, `Said` |
+| `Photos/PhotoLimits.cs` | How much one reply may hold, how long it all may take and how many of the Eye's letters are kept: `Default` has 16 MiB, 30 seconds and 500 |
+| `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`, and `ReadPhoto`, which checks what was fetched against it |
+| `Photos/Failures/PhotoFailure.cs` | Why there is no photo, six codes |
+| `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
+| `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
+| `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
+| `Photos/Showing/PhotoWords.cs` | What the agent hears of a photo one of our tools took, and the frame around words from outside, under that tool's name |
+| `Photos/Describing/ViewTools.cs` | The tool, `DescribeView`: takes a new picture, hands it to the person's screen, has it read, and has the screen say so when the reader couldn't tell whether anybody is in it |
+| `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
+| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)` |
+| `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default` |
+| `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
+| `Reading/ReadingRequest.cs` | What we send the model: our fixed words, the pictures after their numbers, and the form |
+| `Reading/Form/PictureReading.cs` | The form, filled in: `Seen`, `CannotTell`, `People` and `WritingToYou` |
+| `Reading/Form/SeenLine.cs` | One thing that is seen, and the numbers of the pictures that show it |
+| `Reading/Form/PeopleSeen.cs` | How many people: none, one, more than one, or can't tell |
+| `Reading/Form/ReadingForm.cs` | How the form is asked for, and every rule an answer is held to |
+| `Reading/Failures/ReadingFailure.cs` | Why pictures weren't read, six codes |
+| `Reading/Failures/ReadingFailedException.cs` | Pictures that weren't read: `Why`, and nothing the model said |
+| `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
 | `Speaking/SpokenLanguage.cs` | The languages Nagwag speaks: `afrikaans` and `english` |
 | `Speaking/Voices/IVoiceProvider.cs` | What every provider keeps: `FindWhyOut(profile)` and `MakeAsync(profile, words, cancellationToken)` |
 | `Speaking/Voices/VoiceProviderName.cs` | Who makes a voice's sound: `azure`, `piper` or `pretend` |
 | `Speaking/Voices/StandInVoice.cs` | Who speaks when: `MakeAsync(words, language, cancellationToken)`, the chosen voice and then its stand-in |
 | `Speaking/Voices/MadeSpeech.cs` | What came of a sentence: `Sound`, `SpokenBy` and `Failed` |
-| `Speaking/Voices/Profiles/VoiceLimits.cs` | How long each provider may take and how long a sentence may sound: 4, 5 and 15 seconds, and `MostWavBytes`, the longest sound in bytes |
-| `Speaking/Voices/Profiles/VoiceProfile.cs` | One voice: its name, provider, the provider's name for it, language, speaker and stand-in |
+| `Speaking/Voices/Profiles/VoiceLimits.cs` | How long each provider may take and how long a sentence may sound: 4, 5 and 15 seconds, 2 for an ended Piper to go, and `MostWavBytes`, the longest sound in bytes |
+| `Speaking/Voices/Profiles/VoiceProfile.cs` | One voice: its name, provider, the provider's name for it, language, speaker and stand-in, and `IsNamePlain`, whether a voice's name can go into an address or a path |
 | `Speaking/Voices/Profiles/ChosenVoices.cs` | The voice chosen for each language: `From(options)` and `Of(language)` |
 | `Speaking/Voices/Profiles/Settings/VoiceOptions.cs` | The `Voice` settings: the list, the two choices, Azure and Piper, and `TryFind`, a voice on the list by its name |
 | `Speaking/Voices/Profiles/Settings/VoiceProfileOptions.cs` | One voice on the list, as the settings write it, and `FindProvider`, `FindLanguage` and `TryReadSpeaker`, which read it |
 | `Speaking/Voices/Profiles/Settings/AzureVoiceOptions.cs` | Azure's region and key, a class so the key is never in its text, and `IsRegionPlain` and `IsKeyPlain`, whether each can be used as it is |
-| `Speaking/Voices/Profiles/Settings/PiperVoiceOptions.cs` | The full paths of Piper's program and of the voices' folder, and `IsOnThisComputer`, whether a path is a full one on this computer |
+| `Speaking/Voices/Profiles/Settings/PiperVoiceOptions.cs` | The full paths of Piper's program and of the voices' folder, and `IsOnThisComputer`, whether a path is a full one on this computer, with `IsPathRefused`, whether one is given and isn't |
 | `Speaking/Voices/Profiles/Settings/VoiceOptionsValidator.cs` | The check of all of them, .NET's `IValidateOptions` |
-| `Speaking/Voices/Profiles/Settings/InstalledVoice.cs` | What a voice's own file says: its rate and how many speakers |
+| `Speaking/Voices/Profiles/Settings/InstalledVoice.cs` | What a voice's own file says: its rate and how many speakers, and `IsAtOurRate`, whether the Eye plays that rate |
 | `Speaking/Voices/Failures/VoiceFailure.cs` | Why a voice made no sound, eleven codes, each with its name for the log |
 | `Speaking/Voices/Failures/VoiceFailedException.cs` | A sound that couldn't be made: `Why`, `StatusCode`, and the failure underneath |
 | `Speaking/Voices/Failures/FailedVoice.cs` | One voice that failed for a sentence: its profile, `Why` and `StatusCode` |
 | `Speaking/Voices/Azure/AzureVoice.cs` | Azure's voice, over one connection it lets go in `Dispose` |
 | `Speaking/Voices/Azure/SpeechMarkup.cs` | One sentence in the markup Azure reads: `For(profile, words)` |
+| `Speaking/Voices/Piper/PiperVoice.cs` | Piper's voice: one Piper for each sentence, one at a time, none left behind |
+| `Speaking/Voices/Piper/IPiperChild.cs` | One running Piper: its words, sound and errors, how it ended, and `Kill` |
+| `Speaking/Voices/Piper/ProcessPiperChild.cs` | Piper as a real program: `Prepare`, how it is started, with almost nothing of ours and never to outlive us |
+| `Speaking/Voices/Piper/PiperModelFiles.cs` | Where a voice's file belongs, `PathOf(options, voice)`, and what the file beside it says, `Find(options, voice)` |
+| `Speaking/Voices/Piper/PiperReaper.cs` | Ends a Piper and sees it gone, or keeps it: `EndAsync(child)` and `HoldsAChild` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
+| `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, eight answers, with the holes of three in `Holes/` |
+| `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
+| `Messages/Reader/ReaderMessage.cs` | All that we tell the reading model, with the holes in `Holes/` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
-| `Messages/VoiceLog/VoiceLogMessage.cs` | The three lines in the log: made, failed, and failed with a status, with their holes in `Holes/` |
+| `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
+
+`Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Photos/` uses
+`Reading/`, which knows of none of them, and both use `Outside/`. None of these knows of the voices, and the voices know
+of none of them.
+
+Of Nagwag's projects it references `Nagwag.Devices.Contract` alone. The bench's command line references this pack, so
+`BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`, would find a driver, a pretend device, the device service or the
+siren's board here too.
 
 ## Configuration
 
-These are the settings it can take. No program reads them yet, so no settings file holds them.
+What asks the Eye reads no settings. Whoever asks gives the address. The health read's two limits are in the code, in
+`EyeHealthReader`, and a photo's three are in `PhotoLimits.Default`, which whoever takes one hands in.
+
+What reads a photo has no settings here either. Whether a photo may go to a model is the program's to know, and the
+bench's setting for it is on [its page](Nagwag.Bench.Cli.md#configuration). The limits are in `ReadingLimits.Default`. The
+model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
+answer 4,000 tokens, the pieces of words a model counts in. The model is told to keep each list to 12 lines of 200 letters,
+and an answer is refused only past 18 lines or 300 letters, since a model counts letters badly.
+
+These are the settings the voices can take. No program reads them yet, so no settings file holds them.
 
 | Setting | What it is | Default |
 |---|---|---|
@@ -264,15 +596,28 @@ These are the settings it can take. No program reads them yet, so no settings fi
 The time limits and the longest sound aren't settings. They are in the code, in `VoiceLimits.Default`.
 
 It takes two of the framework's released packages: `LouisAgent.Choices`, for the names its enums travel by, and
-`LouisAgent.Abstractions`, for the words that refuse a setting and the lines in the log. .NET's `IValidateOptions` and
-`ILogger` come with .NET itself.
+`LouisAgent.Abstractions`, for what a pack and a tool are, the frame around the Eye's words, the words that refuse a
+setting and the lines in the log. The third package is an open one, `ModelContextProtocol`, for the client that asks the
+Eye. .NET's `IValidateOptions` and `ILogger` come with .NET itself.
 
 ## Extending it
 
+Something else that has to ask the Eye is written in this pack, and opens an `EyeConnection` of its own, with the limits
+that fit what it asks. It closes it again when it has its answer, and it hands on a token that ends the asking.
+
+Another tool gets a set of its own in `WatchPack`, unless it belongs with the photos, so that a program that doesn't name
+the set doesn't get the tool. A program that wants either photo tool brings an `IPhotoScreen`. The words that gives back
+go to the agent, so they are fixed ones and never hold a full path or a link. What its `ShowPeopleUnknown()` says goes to
+the person alone, and it throws nothing when it can't be said. For `DescribeView` the program also hands in what gives
+the model that reads, or nothing when no photo may go to one, and its own rule for whether one may be read now. The pack
+asks that rule right before each picture and holds none itself, so a program that looks for another reason can bring
+another rule.
+
 A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in
 `VoiceProviderName`. When a sound can't be made, only a `VoiceFailedException` may leave its `MakeAsync`, and an
-`OperationCanceledException` when it was called off. Any other error means a mistake of our own: words nobody checked,
-or a key with a line break that skipped its check. `StandInVoice` lets that one out as it is and asks nobody else.
+`OperationCanceledException` when it was called off. Any other error means a mistake of our own: words nobody checked, a
+key with a line break that skipped its check, or a voice that was already let go of. `StandInVoice` lets that one out as
+it is and asks nobody else.
 
 It holds no time limit of its own, but its time goes into `VoiceLimits`. Once it is called off it has to end, since
 `StandInVoice` waits for it. A folder in `Voices/` never uses one that already uses it: each provider's folder uses
@@ -284,13 +629,43 @@ No device's project may take this pack, straight or through another, since a voi
 
 ## Tests
 
-`tests/Nagwag.Packs.Watch.Tests` holds them, offline. `PretendVoiceTests` holds that a sound lasts 80 ms for each letter,
-an accented one counted once. A length of the test's own is kept to the sample, as a quiet 440 Hz tone. A slow
-voice isn't done at 1,999 ms and is at 2,000, whether it gives a sound or fails. A failing one says why, with the
-service's status. A sound of no samples is a bad sound, said once its time has passed. One called off halfway ends at
-once, with the clock standing still. What it was asked is kept in order, a sound called off before it began too, and a
-list already read doesn't change. Asked 101 times, it has let the first one go. A voice that is out says why, and that
-doesn't count as asking.
+`tests/Nagwag.Packs.Watch.Tests` holds them, offline. `EyeHealthReaderTests` holds what an Eye's answer is read as. A
+whole health is read, with all that the device service writes in it, and a second reason beside a part's first too. A
+health with one thing wrong, nineteen cases of it, is unread, and so are an answer that is no health and free text with
+control characters. A failed read gives its kind and never its message. `HealthReadTests` holds what a read may hold, and
+when two of them may be of the same Eye.
+
+`TakenPictureTests`, in `Photos/`, holds what the Eye's two answers about a picture are read as. The right pair gives the
+photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and
+the exception's own text has none of them. Far too many words are cut, with a photo and with a refusal, and what would
+drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own text has none of the Eye's words either.
+`PhotoLimitsTests` holds the three limits, and `EyePhotographerTests` that with no address the Eye is lost.
+`ReadingWordsTests`, in `Photos/Describing/`, holds that the person is told the reader couldn't tell whether anybody is in
+the photo just when the agent is. It goes over every answer the form has, so one added later is held too, and over one
+that isn't on it.
+
+`EyeConnectionTests`, in `Connection/`, holds that `EyeConnection` can't be used from outside the pack.
+
+`WatchPackTests` holds that a program which promises a model and gives none is refused as the tool is made, and that one
+which promises none still gets the tool.
+
+The tests in `Reading/` have a photo read by a model the test plays, so no real one is asked. `PictureReaderTests` holds
+that a picture goes out alone and with no tools, and several in their order, each after its number. The request doesn't
+lead the model to an answer, and the form names its fields and its answers. `ReadingRequestSnapshotTests` holds our own
+words in it, letter for letter. That a program sends the framework's principles before them, and nothing else, is held by
+`DescribeViewTests` in the device service's integration tests, where a whole chat runs.
+
+`ReadingAnswerTests` holds what counts as an answer: one that is wrong in a single way isn't read, one up to the limits
+is, and what would drive a screen becomes a space. A model that fails is asked once from here, and none of its words are
+left in the error. `ReadingSizeTests` holds both limits on the pictures, and `ReadingTimeTests` the times on a fake clock,
+and that a caller who stops gets their own stop back.
+
+`PretendVoiceTests` holds that a sound lasts 80 ms for each letter, an accented one counted once. A length of the test's
+own is kept to the sample, as a quiet 440 Hz tone. A slow voice isn't done at 1,999 ms and is at 2,000, whether it gives
+a sound or fails. A failing one says why, with the service's status. A sound of no samples is a bad sound, said once its
+time has passed. One called off halfway ends at once, with the clock standing still. What it was asked is kept in order,
+a sound called off before it began too, and a list already read doesn't change. Asked 101 times, it has let the first
+one go. A voice that is out says why, and that doesn't count as asking.
 
 `VoiceFailureTests` holds the name each of the eleven reasons has for the log, written out, and that there are no others.
 
@@ -333,34 +708,96 @@ key, and Azure ends it in six ways, four of which repeat both the key and the wo
 answer and every error. It first finds them in what Azure was sent, and one test puts them in an error on purpose, so the
 search is known to work. A key with a line break in it is never sent at all, and the error doesn't hold it.
 
-Two kinds of test are elsewhere. One needs .NET's reader of settings files, which this test project doesn't take.
+`PiperVoiceTests` holds Piper's voice over a pretend program. One that hangs is still there at 4,999 ms and gone at
+5,000. One that won't go has 2 seconds, is kept, and no other is started until it has gone, not even for a sentence that
+was already waiting. Of two sentences at once the second starts when the first one's Piper has gone, and one called off
+while it waits starts nothing. When the voice is let go of, every sentence after that is refused, and so is one still
+waiting its turn. Called off halfway or after all the sound, Piper is gone first. The words arrive byte for byte, and the
+options are held whole. Each bad ending says why, with no other program's words, and a sound one byte too long is left
+there. After every test the log is searched for any line but the one it may hold. `PiperReaperTests` holds that a Piper
+whose ending fails is kept until it has gone, and that a reaper already let go of keeps none.
+
+`PiperModelFilesTests` holds that a voice needs both its files, and that the second must say both its rate and its
+speakers. `PiperInstalledTests` holds that nothing is started where Piper or the voice isn't installed, and that the
+chosen voice still speaks when only its stand-in is missing. A name that leads out of the voices' folder starts nothing,
+even with the files there, and a path to another computer makes no voice. A voice at another rate is a bad sound, and
+starts nothing either.
+
+Five kinds of test are elsewhere. One needs a running Eye, and the device service's integration tests already start one
+on port 5100. `EyeHealthReaderTests`, in their `BenchCli/Opening/`, reads the health of the pretend Eye, of one whose
+answer is too big, of one that never answers and of an address where nothing is. It also holds that an Eye that was given
+up on isn't asked any more.
+
+The photos need one too. A second `EyePhotographerTests`, in their `WatchPack/Photos/`, takes them with the pretend Eye.
+Two in a row are each the one just taken, a picture of exactly 8 MiB comes back whole, and an Eye that only watches
+refuses in its own words. For what a true Eye can't be made to do there is `StagedEye`, a small server that speaks the
+same protocol. With it the tests hold a picture that is gone, in the protocol's newest version and an earlier one, a line
+that breaks, an answer that is no Eye's, a reply just under and just over the cap, a request or an opening that is never
+finished, two answers that are too slow together, and a caller who stops. A redirect isn't followed, while taking or
+while fetching, and the other address hears nothing. `PhotoConnectionTests`, beside it, holds that the closing holds up
+neither a photo nor a caller who stops, and that never more than two lines are open for what an Eye asks back.
+`PhotoToolsTests`, beside it too, holds what the agent reads after a photo and after each way to get none, word for word.
+The Eye's words stay inside their frame, even when they hold an end of that frame. A screen that can't show photos is
+asked first, and one is never handed anything after a failure or a caller's stop.
+
+`ViewToolsTests`, next to that one, holds the same for a photo that is read, with a model the test plays. What the reader
+said stays in its own frame, words that speak to the agent among it, and each way not to be read is said to leave the
+photo unread. That writing is never an order is said also when the reader saw none. A photo the screen didn't take isn't
+sent. When the program's rule says no the Eye isn't asked, and the rule is asked once for each picture and never for a
+call that is refused before it. The screen is told once that the reader couldn't tell whether anybody is in the photo. It
+is told nothing for each other answer about people, for a photo that wasn't shown or wasn't read, or after a person's stop.
+
+Another needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
 refused and the voice named, and that one with two different names loads.
 
-The other needs a real socket. `AzureVoiceSocketTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, asks Azure's
+The fourth needs a real socket. `AzureVoiceSocketTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, asks Azure's
 voice over a real connection, to a server on this computer in Azure's place. A server that hangs up halfway is broken
 off, and where nobody listens it is not reached. One that sends the caller on to another address is refused, and the
 other address never hears the key. Asked inside a trace of ours, the server hears the voice's own headers and nothing of
 the trace.
 
+The last needs a real program. `PiperProcessTests`, beside the socket's, holds Piper's voice over the stand-in for the
+camera's still program. One that hangs is gone from the computer once it is called off, a flood of errors doesn't hold the
+sound up, and neither of two made-up keys set in our environment reaches a program. A program works in its own folder,
+isn't handed a pipe that we hold open, and is started to end with us and to show no window. That the system then does end
+it is .NET's own to test, so ours only hold that we ask for it.
+
+`RealPiperTests` says a sentence with the real Piper, and ends it while it runs. Its third test puts an empty file named
+like Piper beside a copy of the voice, and Piper still speaks. Those three run only when you ask for them by name, and
+skip themselves where Piper isn't installed, so GitHub's check never proves that part. Run them after each update of
+Piper, with
+`dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter "FullyQualifiedName~RealPiper"`.
+
 ## Limits and plans
 
-This pack isn't ready for a program yet. The settings' check already wants a Piper voice behind each of Azure's, and
-Piper's voice isn't built. `StandInVoice` is handed the providers by name and doesn't check that they are all there. So
-a program with no Piper to hand in would get an exception as soon as Azure failed and the stand-in's turn came, and no
-sound.
+The tests' photos all come from a pretend camera or a staged Eye. A photo is checked at its start, its end and its size, so
+one that is damaged in the middle still counts.
 
-The tool isn't built either. So nothing yet refuses words with a character that can't be in XML. Until the tool does,
-whoever calls `StandInVoice` has to.
+The MCP client may send a request again when a server asks for another round before it answers, up to ten times for one
+request. Our Eye never asks for one. A server that did could have more than one picture taken for a single photo. The photo
+you get is still the one in its last answer.
+
+These tests ask no real model about a photo. They hold what is sent and what is done with an answer, and not how well a
+model sees. What the reader says can be wrong, and nothing here checks it against the picture.
+
+No program can speak yet, and the voices aren't ready for one. `StandInVoice` is handed the providers by name and
+doesn't check that they are all there. So a program that forgot to hand Piper's in would get an exception as soon as
+Azure failed and the stand-in's turn came, and no sound.
+
+The tool that says a sentence isn't built either. So nothing yet refuses words with a character that can't be in XML.
+Until the tool does, whoever calls `StandInVoice` has to.
 
 The pretend voice makes a tone, so it can't show how a real voice sounds. Azure's voice has only been asked over a fake
-and over a socket on this computer. No test asks Azure itself, so `StandInVoice` has had no real sound to give yet.
-Nothing looks up a Piper voice's own file yet, so its speakers and its rate are only checked in tests. What comes next
-is in [the work log](../work-log.md).
+and over a socket on this computer. Only a run by hand asks the real Piper, so GitHub's check never hears a real voice,
+and `StandInVoice` has had no real sound to give yet. That run was on Windows, and nobody has seen the real Piper start
+anywhere else. The check of the settings isn't given `PiperModelFiles` yet, so a wrong speaker or rate doesn't stop the
+start yet. The rate is looked at before each sentence. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 
-[Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), which holds `SpeechSound`, and
+[Nagwag.Bench.Cli](Nagwag.Bench.Cli.md), which uses the read of the Eye and both photo tools,
+[Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), which holds the health's records and `SpeechSound`, and
 [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), whose pretend speaker plays one.
 
 ---

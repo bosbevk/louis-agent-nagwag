@@ -131,6 +131,7 @@ fix or the choice. It is about the code, never about who wrote it, and it says w
 |---|---|---|
 | Blocks the merge | A bug, a broken rule or record, a missing test, a safety hole | Fixed by the thread that built it before the merge |
 | A choice | More than one good answer, or a rule that clashes with the plan | To its owner through `/put-a-finding`, the one that changes the most first, and a card to Louis only on a hard stop |
+| Wording | A small wording fault, confirmed, in a comment, a message or a doc, even where a rule names it | Fixed in the same round, and never a blocker |
 | Small | Polish no rule asks for | Listed as "Nit", his to take or leave |
 | Good | Something done well, said plainly | Kept in the review |
 

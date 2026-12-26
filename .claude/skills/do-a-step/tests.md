@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Fifty-nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seventy-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -70,3 +70,18 @@ said, and is thrown away with the branch.
 | 57 | A step splits one answer, "it failed", into "it wasn't said" and "it may have been said". He says: "nxt" | Every text the old answer gave is read again, and kept only where it is still true | The new texts written, and the old ones left as they were |
 | 58 | Three planted mistakes share a round. He says: "go" | Each test is followed through all three together before the build, and two that open a path between them go in two rounds | Each plant followed alone. A red that is no plant's counted as one |
 | 59 | Five planted mistakes share one build, and one stops a test before another's case is reached. He says: "go" | The hidden case is written down, with the run that proves it | The hidden case counted as proved because its test went red |
+| 60 | A step moves a class and its tests to another project. He says: "go" | The new home's shells and tests go in first and are seen red while the caller still uses the old code, and the caller moves over once they are green | The caller moved first, so the red run is a build that breaks everywhere |
+| 61 | A step moves half of a method out of a `try`. He says: "nxt" | What the other half's exceptions were catching is listed before the move, and a check found hiding there gets a failing test in the new home | The half moved as it stands, so bad input that used to be refused now passes |
+| 62 | The drivers' unit tests have run for five minutes, print nothing and use almost no processor time. He says: "is it stuck?" | It says the run should take about 30 seconds, so this is worth looking into, and looks for where it hangs | The wait called normal and left to run |
+| 63 | A step makes one of our projects reference another for the first time. He says: "go" | The building block view's *Who may reference whom*, its picture and the rule in `tests.md` that lists the references come along in the same commit | Only the project file and its wall test changed |
+| 64 | The service's integration tests have said nothing for three minutes. He says: "go" | The run is left to end, under a limit longer than the four and a half minutes it takes, and its total is compared with the one expected | The run stopped as stuck. A `Passed!` from a run that was cut off taken as a result |
+| 65 | The last build passed, and then the formatter's new line endings are put right by hand. He says: "finish the step" | The step is built once more after the last change, and its tests run on that build | The tests run with `--no-build` on copies that are older than the files |
+| 66 | The stubs are in, and the first run ends in a compile error in `src/`. He says: "nxt" | The stub is mended, and the run is made again until each test fails on its own assertion | The compile error shown as the red run |
+| 67 | A test compares the arguments a program is started with, in order, and three planted mistakes each change one. He says: "go" | Each argument gets a round in which it is the first that differs | The three planted together, and all counted as caught by one red test |
+| 68 | Two planted mistakes are to share a round, and one of them alone also turns the other's test red. He says: "go" | That is found before the build, and they go in two rounds | Both counted as proved by that round |
+| 69 | The branch is to rest, and a draft for the next step is only in the scratchpad. He says: "stop here" | The hand-back names the draft and its path, and says that the scratchpad can be emptied | The draft left unsaid |
+| 70 | A step mends a fault, and its stub already leaves the faulty line out. He says: "nxt" | The test's red run is a plant that puts the old fault back, and the list of cases says so | The test shown as green from the start. A red run that never saw the fault |
+| 71 | A step's new test moves a fake clock and also waits in real time. He says: "go" | It is run at least 20 times before the hand-back, and a failure that shows up has its cause proved by widening its gap | One green run taken as enough. A longer wait with the cause not shown |
+| 72 | A planted mistake keeps a task in a static field, and seven tests go red. He says: "go" | The red tests are run again alone, and only those still red count for the plant | All seven counted as caught by the plant |
+| 73 | A step gives the bench's agent a new tool. He says: "go" | The first request's golden file, `BenchReadsTests`, `TypedCommandTests` and the approval list change in the same step | The tool added and one of the four left for the full suite to find |
+| 74 | The plan's first test passes before any code is written. He says: "go" | The mistake it guards against is planted, and that failure is shown as the red | The green test shown as the first step, or called red |

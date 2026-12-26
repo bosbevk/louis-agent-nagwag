@@ -7,7 +7,7 @@ namespace Nagwag.Bench.Cli.Messages;
 
 /// <summary>
 /// What the program itself says to the person at the terminal: why it can't open a chat, which Eye the chat is with,
-/// and why something they typed didn't count.
+/// why something they typed didn't count, and that a photo doesn't show whether anybody is in it.
 /// </summary>
 public enum BenchUserText
 {
@@ -22,6 +22,9 @@ public enum BenchUserText
 
     [Description("pretend")] PretendPart,
 
+    [Description("Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.")]
+    PicturesGoToClaude,
+
     [Description("""
         Put your whole question inside quotes. Without them only its first word would be asked, so nothing was:
           dotnet run -- "Do you notice anything?"
@@ -30,6 +33,16 @@ public enum BenchUserText
           dotnet run
         """)]
     QuestionNotQuoted,
+
+    [Description("""
+        There is no appsettings.json in {Folder}, where this program reads its settings, so it has none of them.
+
+        Start it in its own folder. From the repository's root:
+          cd src/Nagwag.Bench.Cli
+          dotnet run
+        """)]
+    [Holes(typeof(NoSettingsFileHoles))]
+    NoSettingsFile,
 
     [Description("""
         {Failure}
@@ -118,6 +131,9 @@ public enum BenchUserText
         """)]
     [Holes(typeof(PretendPartsUnreadHoles))]
     PretendPartsUnread,
+
+    [Description("Couldn't tell whether anybody is in this photo.")]
+    PeopleUnknown,
 
     [Description("""
         This program asks before every act, so there is no yes for the whole chat.

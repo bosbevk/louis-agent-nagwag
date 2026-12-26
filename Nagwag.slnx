@@ -40,6 +40,7 @@
     <File Path=".claude/rules/design-rules.md" />
     <File Path=".claude/rules/docs.md" />
     <File Path=".claude/rules/hosts.md" />
+    <File Path=".claude/rules/photos.md" />
     <File Path=".claude/rules/prompts.md" />
     <File Path=".claude/rules/repo-map.md" />
     <File Path=".claude/rules/tests-by-hand.md" />
@@ -258,7 +259,9 @@
     <File Path="docs/learning/N0.2-the-rules.md" />
     <File Path="docs/learning/N0.3-the-build-loop.md" />
     <File Path="docs/learning/N0.4-ship-and-write.md" />
+    <File Path="docs/learning/N1.5-see-the-photo-you-ask-for.md" />
     <File Path="docs/learning/N1.6.1-the-chosen-voice-and-its-stand-in.md" />
+    <File Path="docs/learning/N1.9.2-what-do-you-see.md" />
     <File Path="docs/learning/N2.1-the-first-tool.md" />
     <File Path="docs/learning/N2.2.1-the-cameras-night-tools.md" />
     <File Path="docs/learning/N2.2.1.1-states-and-health.md" />
@@ -270,6 +273,7 @@
     <File Path="docs/learning/N7.5-the-real-pir-and-radar.md" />
     <File Path="docs/learning/N7.6-the-bench-runner.md" />
     <File Path="docs/learning/N7.7.1-the-motors-driver-on-fakes.md" />
+    <File Path="docs/learning/N7.14-a-camera-that-failed-proves-itself.md" />
     <File Path="docs/learning/NCL3.1-the-named-checks.md" />
     <File Path="docs/learning/NCL3.2.1-the-text-checks.md" />
     <File Path="docs/learning/NCL3.2.2-the-syntax-checks.md" />
@@ -278,6 +282,7 @@
     <File Path="docs/learning/NCL9-the-motors-tests-wait-on-the-loop.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
     <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />
+    <File Path="docs/learning/NFX8-the-motion-sensor-read-often-enough.md" />
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/N2-the-device-tools.md" />
@@ -318,6 +323,7 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/README.md" />
+    <Project Path="tests/Nagwag.Bench.AlertEye/Nagwag.Bench.AlertEye.csproj" />
     <Project Path="tests/Nagwag.Bench.Checks/Nagwag.Bench.Checks.csproj" />
     <Project Path="tests/Nagwag.Bench.Cli.Tests/Nagwag.Bench.Cli.Tests.csproj" />
     <Project Path="tests/Nagwag.Bench.Testing/Nagwag.Bench.Testing.csproj" />

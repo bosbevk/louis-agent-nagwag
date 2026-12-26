@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the one owner of the board's GPIO pins, each given once and opened at its first use, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down for a while after a failed one, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapters over the board's own pulse chips and over the file the kernel keeps for each motor's probe, and over the two wires of the motors' switch; and what the kernel's own list says of the board, which pins SPI holds and whether this is the board a mark names](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the one owner of the board's GPIO pins, each given once and opened at its first use, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down after a failed one until a trial still comes back, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, killed and reaped before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapters over the board's own pulse chips and over the file the kernel keeps for each motor's probe, and over the two wires of the motors' switch; and what the kernel's own list says of the board, which pins SPI holds and whether this is the board a mark names](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, its I2C bus and its pulses, and
@@ -498,10 +498,15 @@ can't stay high past its delay. A line that does has stopped telling the truth: 
 board that has failed, reads high, and high means someone is there.
 
 `HeatSensorWatch`, in `Presence/HeatSensor/`, is told each read of the line, high or low, with the time it was read,
-and each read that failed. It keeps the time it last read the line low. When the line has been high for longer than
-`StuckHighBound` since then, the watch calls it a fault, and the heat sensor answers unavailable, `bad_readings`. A
-high at exactly the bound is not yet a fault. The first read, and the first after a read that failed, start that time
-again, since the line may have done anything in the gap.
+and each read that failed. It keeps the time the line last showed that it can still fall. When a high read comes longer
+than `StuckHighBound` after that, the watch calls it a fault, and the heat sensor answers unavailable, `bad_readings`.
+A high at exactly the bound is not yet a fault.
+
+Only a low that lasts shows that. A loose wire can touch low for a moment now and then, and if every such touch started
+the time again, it would say someone is there all night and never be a fault. So a low counts only once the line has
+read low without a break for `LastingLow`, 1 second, and two short lows with a high between them don't add up. The first
+good read, at the start or after one that failed, is the exception. It starts the time again whatever its level, since
+the line may have done anything in the gap.
 
 A fault clears on its own, but only once a health check has shown it and the line has then read low without a break
 for `ClearingHold`. A high inside the hold starts it again from the next low. A check that saw the line unreadable
@@ -521,24 +526,58 @@ leaves the sensor unheard, never ok for ever, and the next good read brings it b
 it: a sensor locked out stays locked out however long its line goes unread. Going unread this way is not a failed
 read, so it doesn't start the stuck time or the clearing hold again.
 
-A failed read is still written down, once for each spell. The first read that fails, at the start or after a read that
+A failed read is still given back, once for each spell. The first read that fails, at the start or after a read that
 worked, gives back `HeatSensorLineUnreadable`, and the failed reads after it in the same spell give back nothing, so
-three failures in a row are one note and a good read then a new failure is a second. A latched sensor still notes its
-line's spells.
+three failures in a row are one spell and a good read then a new failure is a second. A latched sensor still gives its
+line's spells. The watch counts them too, in `FailedSpells`, so the driver can tell of a spell that was over before
+anybody asked, as section 21 says. How many of them reach the log is the driver's loop's to decide, there too.
 
 Every read gives back what it changed, a `PresenceCause`: `HeatSensorStuckHigh`, `HeatSensorRecovered`, or
 `HeatSensorLockedOut` for the fault that latches, which is given as the lockout alone. Each change is given once,
 however many reads follow it, so the driver can note it to its `IPresenceJournal` as a `PresenceNote` once it has let
-the watch go. The watch also keeps the last level read as its `Reading`, kept through a failed read, and nobody before
-the first. It holds one lock around each of its methods, none of which waits on anything.
+the watch go. It holds one lock around each of its methods, none of which waits on anything.
+
+**A short movement is held for a while.** The PIR's line may be high for only a moment. On
+[the bench run of 24 December 2026](../../hardware/eye/bench/2026-12-24-camera-pir-radar/README.md) each high lasted
+about 0.4 to 1.9 s. The device service doesn't watch the line itself. It asks the driver every half second, so a high
+that comes and goes between two of its samples would never be said, even though the driver had read it. So
+`Reading(now)` says someone is there while the line was last read high, and for `SightingHold` after its last high read,
+not a tick longer. A low read doesn't end the hold, and nor does being asked, since the service's sampler and its
+presence tool both ask. Before the first read it says nobody. A read that fails changes neither the last level nor the
+hold, but neither counts then, since the sensor's health is `no_response` and the service leaves its half out.
+
+**Only that answer is held.** The stuck time, the clearing hold and the lockout go by the line's own levels. So a
+working sensor that sees somebody move for minutes on end, with a lasting low between its highs, is never called stuck,
+though the answer may say someone all the while. A line that stays high is, and so is one that only touches low. A line
+that keeps low for a second or more between its highs looks just like a working sensor's, whatever is wrong with it, and
+the watch can't tell the two apart. A held sighting never makes the sensor heard either. A line that fails, or goes
+unread for its stale age, gives `no_response` in the middle of a hold as it would without one. And a sighting that is
+held never says that nobody is there, so a visit may end up to the hold later, never sooner.
 
 Its numbers come from the `PresenceLimits` it is given, checked when they are made: `LinesPeriod`, how often the lines
-are read, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow` and `HeatLineStaleAge`. Each is refused at
-zero, and the stuck bound and the stale age unless each is longer than two periods, so a read late by one period is
-neither stuck nor silence. Its times are the clock's monotonic timestamps, which a change to the wall clock can't move.
-`PresenceLimits.Provisional` reads the lines every 0.5 s, calls a line stuck after 10 s, clears after 30 s, latches on
-the third fault in 24 hours, and counts the sensor as heard for 2 s after its last good read, the same age the radar's
-frames get. Those numbers stand until the bench times the PIR's delay, which was read by eye at 3 to 5 s.
+are read, `StuckHighBound`, `LastingLow`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `HeatLineStaleAge` and
+`SightingHold`. Each is refused at zero, the stuck bound and the stale age unless each is longer than two periods, so a
+read late by one period is neither stuck nor silence, and the sighting hold unless it is longer than one, since a
+sighting that ended by the next read would hold nothing. The lasting low must be longer than one period, or every touch
+of a loose wire would count, and shorter than the stuck bound, or no low could save a working line. The clearing hold
+must be longer than the sighting hold, so a sensor whose fault clears never still says what the fault made it see. Its
+times are the clock's monotonic timestamps, which a change to the wall clock can't move.
+
+`PresenceLimits.Provisional` reads the lines every 0.1 s, holds a sighting for 2 s, calls a line stuck after 10 s with
+no low of 1 s, clears after 30 s, latches on the third fault in 24 hours, and counts the sensor as heard for 2 s after
+its last good read, the same age the radar's frames get. A high longer than 0.1 s meets a read, and **a shorter one can
+still fall between two and be missed**. The hold must be longer than two of the service's sample periods, and it is four
+of the default ones. The service refuses a longer `PresenceSamplePeriod` as it starts.
+
+The PIR's own times have been measured by a script, not by this driver. In
+[a run of 24 December 2026](../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md) it read the line more than
+90 times a second, in two recordings of five and four minutes. The line was high 23 times, for 0.66 to 2.23 s, and
+sixteen of those highs were about 0.66 s. Between two highs it was low for at least 2.18 s, well over the lasting low.
+One person who kept moving for about 18 s gave six short highs, never one long one.
+
+The two earlier figures were coarser: 3 to 5 s, read by eye, and the 0.4 to 1.9 s above, from a script that looked about
+every 0.45 s. How the sensor's screws were set isn't recorded for any of these. Reading the lines every 0.1 s has not
+run on the Pi in this driver, so its numbers stay provisional until it has.
 
 The watch is pure logic: it reads no line itself and starts no loop, so it is tested on a fake clock alone.
 
@@ -710,21 +749,40 @@ stops the watching. Every change a watch gives back goes to the journal once the
 throws is ignored. The note that a line couldn't be read, `HeatSensorLineUnreadable` or `RadarLineUnreadable`, carries
 the failure the read threw as its `Failure`; every other note from the same read carries none.
 
+A line whose every other read fails starts a new spell five times a second, which would fill the log. So the loop writes
+that note at once, and then at most once in `UnreadableNoteGap`, 60 seconds, for each line by itself: the heat sensor's
+note never holds back the radar's. Only that note is held to a gap. A stuck line, a lockout, a recovery and every one of
+the radar's own faults is written each time. This changes only what is written, since the watches still take in every
+spell. A line that starts to fail for good within a minute of its last such note gets no new note from the loop.
+
 A read, `ReadAsync`, answers both halves from memory at once: the radar's `RadarReading` from its watch, at no distance
-when only its line says someone is there, and the heat sensor's last level. A health check, `CheckHealthAsync`,
+when only its line says someone is there, and the heat sensor's from its own, a sighting still held included, as section
+18 says. A health check, `CheckHealthAsync`,
 answers the radar's health and then the heat sensor's, from their watches, at once. Both honour a token already
 cancelled and do nothing for it, and the next call answers.
 
 The service learns a part's health from a check every refresh, and also from a part's failure thrown by a call, which
 marks the part down at once. So the first read after a part turns from ok to a fault throws that part's failure, a
 `PartFailedException` with its reason, once, to whichever read comes first, however many come at once. Every read after
-answers both halves again, and the service leaves out the faulted half by its health. The driver keeps which parts
-a read or a health check last saw ok. A check counts too, because the service trusts a part a check showed ok even
-when no read has run since, so a part that turns faulty after that check is still thrown at the first read. A check
-that shows a fault forgets nothing, and a part that was faulty from the start is never thrown, since no read or check
-saw it ok. A read looks at each watch's health without that counting as a health check showing the fault, so a
-thrown onset never lets a fault clear before a check has shown it. When both parts turn faulty at once, the radar's is
-thrown first and the heat sensor's at the next read.
+answers both halves again, and the service leaves out the faulted half by its health.
+
+A `PartOnset` for each part keeps where it stands. The first time a read or a health check sees the part ok, its next
+fault is one to throw. A check counts too, because the service trusts a part a check showed ok even when no read has run
+since, so a part that turns faulty after that check is still thrown at the first read. A part that was faulty from the
+start is never thrown, since no read or check saw it ok. Once a fault has been thrown, **only a health check that shows
+the part ok lets the next one be thrown**, for both sensors. A read that finds it well again doesn't. A throw takes the
+whole read with it, the working sensor's half too, so a heat sensor whose line fails every other read would otherwise
+cost the radar one reading after another.
+
+The heat sensor's line can fail one read and work at the next, before anybody asks. That is remembered: the next read
+throws `no_response` for it once, though the line reads well again by then. A health check in between, which sees the
+sensor ok, doesn't forget it, so it still reaches the service. A check that shows the sensor ok after the throw does put
+every failure up to then behind it. A line that failed before the sensor was first seen ok isn't thrown. The radar's
+line is judged by the radar's own rule in section 19, where one failed read is no fault.
+
+A read looks at each watch's health without that counting as a health check showing the fault, so a thrown onset never
+lets a fault clear before a check has shown it. When both parts turn faulty at once, the radar's is thrown first and the
+heat sensor's at the next read.
 
 The stop, `StopAsync`, marks the driver stopped, cancels its stop token and waits for both loops, which closes the
 radar's link as section 20 says. It walks away when the caller's token ends, as a cancellation, even from a link that
@@ -849,8 +907,11 @@ refused while it runs.
 Whatever else goes wrong while a still is read, a failure nobody foresaw too, ends the same way: the child is killed
 first, and only then does the capture fail. It fails as `ReadFailed`, with the real failure underneath, so a child is
 never left running with nobody to end it. If that child won't go, the cause is unreapable instead, with the same
-failure underneath, and a caller who had given up by then gets a cancellation. A start that throws anything at all is
-a start failure.
+failure underneath. A start that throws anything at all is a start failure.
+
+A caller can also leave while a child is being ended, which takes up to 2 seconds. If the still had already run out of
+its own time, passed its cap or failed to be read, it stays that failure. So a program that hung is never taken for a
+caller who gave up. A caller who left first gets a cancellation.
 
 A child stopped at its time or its cap may have explained itself first, so what it had said by then goes with the
 failure. Its errors end a moment after it does, so they are waited for, but only within what the ending left of the
@@ -902,8 +963,8 @@ through the port and lets it go. Only a qualification that ends in time lets a c
 first takes no still, one called off while its still is taken ends as a cancellation, and a still that comes back only
 after the call-off counts for nothing. Until then a capture and a scene read are refused as the camera module's fault,
 with no response as the reason, and take no still. A qualification whose still fails names the module for the reason its cause gives, and the
-module stays down for that reason, refusing every capture without a still, until the device starts again; no hold-off
-ends that.
+module stays down for that reason, refusing every capture without a still, until the device starts again. No hold-off
+ends that, and no trial is ever due for it.
 
 Once it has qualified, a capture reads the clock, takes one still and reads the clock again, and hands the still back
 as the contract's `CameraFrame`, which keeps its own copy of the bytes. The picture is stamped with the sensor's own
@@ -917,12 +978,28 @@ nothing is noted of its time.
 
 A failure the port names reaches the caller as the camera module's `PartFailedException`, for the reason its cause
 gives, with what the utility said as the detail for the device's own log. Then the module is held down, as a circuit
-breaker opens: for `FailureHoldOff`, 30 s on the monotonic clock, provisional until the bench measures it, the
-module's health says that reason, and a capture or a scene read is refused at once for it, starting no still. A
-refused call doesn't start the hold-off again. When the hold-off ends the health reads ok, and the next request is the
-trial: a still that comes back clears the failure and is noted as the module proving itself again, and one that fails
-starts a new hold-off from its own failure. A caller's cancellation is no failure and starts no hold-off. The driver
-never takes a still of its own to try the module, and a health check never takes one either.
+breaker opens. Its health says that reason, and a capture or a scene read is refused at once for it, starting no still.
+That lasts until a still has come back, however long it takes. Time alone never makes the module ok, since a camera
+that rested is not a camera that works.
+
+A picture or a scene read that misses the device's deadline is a failure too. The driver can't see that by itself, since
+its token ends just as it does for a caller who left. So the device tells it, through `KeepTimeout`, and the module is
+held down as no response. A failure held already keeps its own reason, which says more. A late still that comes back
+whole after all proves the camera, and clears it. Told of a call for the head alone, the driver changes nothing.
+
+The way back is a trial: one still, taken only to see whether the camera works, whose picture nobody is given. The
+driver offers it through the contract's `IProvesAgain`. `IsTrialDue` says whether one may be taken now, and
+`TakeTrialAsync` takes it. A trial is due `FailureHoldOff` after the camera was last in use, 30 s on the monotonic
+clock, provisional until the bench measures it. It is never under 10 s, because the sensor's kernel driver sets the
+sensor up afresh only once it has been unused for 5. The rest counts from the end of the last still, and it is the same
+after every failure. While a still is in flight no trial is due.
+
+A trial that comes back clears the failure and is noted as the module proving itself again. One that fails holds the
+module down for its own reason. One called off leaves the module as it was, and only the rest starts again. Asked for
+when none is due, a trial takes no still and ends well. The driver never starts one by itself, and a health check never
+takes a still. Whoever holds the driver picks the moment, as
+[the device service](Nagwag.Devices.Service.md) does. A capture its caller called off is no failure, so it leaves the
+module ok and owes no trial.
 
 A scene read takes one still as a capture does and answers `Unknown`. No way of judging this camera's frames has been
 measured, so the driver never guesses a light level. A module that can't give a still fails the read the same way it
@@ -938,16 +1015,20 @@ for the child behind it to be gone. A stop that sees every child gone ends well.
 be reaped, or the deadline comes first, the child may still hold the camera, so the stop fails as the camera module's
 hardware fault and the module's health says so from then on. A stop with no still in flight ends at once, and a second
 stop does nothing more, neither waiting nor failing again. After a stop, a capture and a scene read are refused as
-the module locked out by the stop, and the module's health says that too, even once a failure's hold-off has ended. A
-stop whose deadline passes with a child not seen gone notes that the child outlived the stop. The driver offers this
-stop through the contract's `IStops`, as the presence sensor's does, so the device service's orderly stop takes it
-whether or not the module qualified.
+the module locked out by the stop, and the module's health says that too, whatever failure came before it. A trial
+under way is called off like any other still, and no trial is due after a stop. A stop whose deadline passes with a
+child not seen gone notes that the child outlived the stop. The driver offers this stop through the contract's
+`IStops`, as the presence sensor's does, so the device service's orderly stop takes it whether or not the module
+qualified.
 
 A capture can also end with its child unreaped and no stop in sight. Its child may still hold the camera, so while the
-port says it holds one the module is down as a hardware fault, however long ago the hold-off ended. The health check
+port says it holds one the module is down as a hardware fault, however long ago the still failed. The health check
 asks the port itself, so it says so the first time anyone asks. A capture and a scene read are refused for the same
-reason before they reach the port, so a refusal writes no new note and starts no new hold-off. Once the child is gone
-and the hold-off is over, the next health check reads ok, with no still needed to prove it.
+reason before they reach the port, so a refusal writes no new note.
+
+A held child counts as the camera in use. So while it is held no trial is due, and each time the driver is asked
+whether one is, the 30 s start again. Once the child is gone the module is still down, for the failure that left it,
+until a trial after that rest has come back.
 
 The stop asks the same question. It waits first for every still in flight to end, and only then asks whether a child
 is held, since the last of them may be the one that leaves a child behind. A held child fails the stop at once,
@@ -1727,13 +1808,14 @@ board yet.
 | `Presence/Radar/Reports/RadarReport.cs` | One checked report: its `TargetState`, the moving and still distances in cm with their energies, the detection distance in cm, `IsOk`, `SeesSomeone` and `DetectionMetres` |
 | `Presence/Radar/Reports/RadarTargetState.cs` | `None`, `Moving`, `Still`, `MovingAndStill`, and the noise detection's `NoiseDetecting`, `NoiseDetectionSucceeded` and `NoiseDetectionFailed` |
 | `Presence/Radar/Reports/FrameRefusal.cs` | Why bytes were refused: `OutOfSync`, `WrongDataType`, `WrongLength`, `WrongInnerHead`, `WrongInnerTail`, `WrongCheck`, `WrongTail` or `UnknownTargetState` |
-| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover`, `CrossCheckBound`, `NoOneDuration`, `ReopenFirstDelay`, `ReopenMaxDelay`, `HeatLineStaleAge` and `LinkSilenceBound`; `Provisional`, the values until the bench times the PIR and measures the radar |
+| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover`, `CrossCheckBound`, `NoOneDuration`, `ReopenFirstDelay`, `ReopenMaxDelay`, `HeatLineStaleAge`, `LinkSilenceBound`, `SightingHold`, `LastingLow` and `UnreadableNoteGap`; `Provisional`, the values until the bench times the PIR and measures the radar |
 | `Presence/Hardware/IRadarSerialPort.cs` | The radar's serial port: `OpenAsync(token)`, a fresh link the caller owns and disposes |
 | `Presence/Hardware/IRadarConnection.cs` | One open link, disposed to close it: `ReadAsync(buffer, token)`, the count of bytes read, none when the far end closed it |
 | `Presence/Radar/Loop/RadarReaderLoop.cs` | `RunAsync(stopping)`: opens, reads and feeds the frame reader and the watch, closes a link that has gone silent, notes a lost link and opens a fresh one after the backoff's wait, and ends quietly at the stop |
 | `Presence/Radar/Loop/ReopenBackoff.cs` | The waits between tries: `TakeDelay()`, doubling from the first to the longest, and `Reset()` |
 | `Presence/PresenceSensorDriver.cs` | The presence sensor, watched: `QualifyAsync`, which reads both lines once and starts the loops, `ReadAsync`, which throws a part's onset once, `CheckHealthAsync`, `StopAsync`, its `IStops`, and `DisposeAsync`; `RadarReachMetres` |
-| `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure |
+| `Presence/PartOnset.cs` | Whether one part's turn to a fault is still to be thrown: `TakeFor(health, failedSpells)`, the failure for a read to throw, once, and `TakeCheck(health, failedSpells)`, which lets the next be thrown once a health check shows the part ok |
+| `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure and at most once in the note gap |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/Hardware/ISensorLines.cs` | The set of lines as a port: `TakeLine(pin)`, one line a pin, and `Dispose()`, which lets every pin go |
 | `Gpio/GpioLines.cs` | The one owner of the board's pins, on one shared GPIO controller, filling `ISensorLines`: `Create()`, the board's own controller made at the first use, `TakeLine(pin)`, a sensor's line with the pull-up, and `Dispose()`, which refuses every new call, waits at most 2 seconds for those under way, and leaves each opened output low. For this folder's own lines, `TakeInput(pin, pull)`, `Read(pin)`, and `TakeOutput(pin)`, which gives back the only way to set that pin; each pin is given once and opened at its first use |
@@ -1744,7 +1826,7 @@ board yet.
 | `Stopping/BoundedRelease.cs` | A letting go that is waited for only so long: `Run(letGo, longest)`, and `Longest`, 2 seconds. A failure in time is thrown as it is, and one that hangs finishes later on its own |
 | `Presence/Hardware/Serial/SerialRadarPort.cs` | The board's serial port to the radar, made from its name, a blank one refused: `OpenAsync(token)`, a new port at 256000 baud, eight data bits, no parity, one stop bit and no flow control, opened for each link |
 | `Presence/Hardware/Serial/SerialRadarConnection.cs` | One link that owns its port: `ReadAsync(buffer, token)`, the port's stream read, and `DisposeAsync()`, which disposes the port once |
-| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading` |
+| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `FailedSpells`, how many there were, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading(now)`, someone while the line was last read high and for the sighting hold after |
 | `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
@@ -1753,7 +1835,7 @@ board yet.
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, and `SensorTimeUtc`, when its sensor says the first row was exposed, if it said |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
-| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged; `HoldsAChild`, as its reaper says; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged, and a still that failed first kept as that failure when its caller leaves during the reap; `HoldsAChild`, as its reaper says; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
@@ -1761,8 +1843,8 @@ board yet.
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
-| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `CheckHealthAsync`, the module, down while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and, once it has ended, fails as the module's fault for a child the port still holds; `Reach`, home alone, and `Aim`, home |
-| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld)` and `ThrowUnlessOk(childHeld)`, one rule, told each time whether the port holds a child; the stills in flight, which `TakeTheStop` hands the stop, the failure and its time, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `FailureHoldOff`, 30 s |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and, once it has ended, fails as the module's fault for a child the port still holds; `Reach`, home alone, and `Aim`, home |
+| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld)` and `ThrowUnlessOk(childHeld)`, one rule, told each time whether the port holds a child; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout` sets only when none is held, when the camera was last in use, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(childHeld)`, a failure after a good start with the camera rested for `FailureHoldOff`, 30 s |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
@@ -1956,19 +2038,32 @@ and a failed read don't clear; that faults a whole window apart don't latch; tha
 no response and adds no fault, and a failed read starts the bound again; that each spell of failed reads is noted once,
 three in a row giving one note and a good read then a new failure another; that a line not read for the stale age gives
 no response, a tick short of it still ok, until a good read, while a sensor locked out stays locked out; that the
-changes carry the heat sensor's own names on the wire; that the reading is the last level read; and that the bound,
+changes carry the heat sensor's own names on the wire; that the reading is nobody before any read, someone while the
+line was last read high, a failed read after it included, and nobody once it reads low long after; and that the bound,
 the hold, the count and the window each come from the limits given, two limits giving two behaviours.
-`FaultWindowTests`, in `Faults/`, holds that three faults inside the window fill it, that one exactly a window old no
-longer counts, and that faults further apart than the window never fill it.
+`SightingHoldTests` holds that a sighting lasts from the last high read to the end of its hold, a tick short of it still
+there and gone at it; that highs with a lasting low between each are never stuck, though the sighting carries on across
+them for three times the stuck bound; that a stuck line that falls is a fault still while its sighting is held, and its
+clearing counts from its first low read; and that a line that can't be read, or isn't read for its stale age, gives no
+response while a sighting is held. `LastingLowTests`, within the limits the device runs with, holds that a line high for
+a minute that touches low for one read every eight seconds is stuck, noted once at its first high read past the bound;
+that highs of 1.9 s with lows of 2.3 s are no fault; that a low of exactly a second starts the stuck time again and one
+a tick shorter doesn't; that two short lows don't add up; and that the first low after a failed read starts the time
+again however short it is. `FaultWindowTests`, in `Faults/`, holds that three faults inside the window fill it,
+that one exactly a window old no longer counts, and that faults further apart than the window never fill it.
 
 `PresenceLimitsTests`, in `Presence/Hardware/`, holds that a stuck bound or a heat line stale age of two periods or less
-is refused while one just over is kept, that a link silence bound at or under the stale age is refused while one just
-over is kept, that a stale age or a cross-check bound of one period or less is refused while one just over is kept, that
-a cross-check bound at or under the no-one duration is refused while one a tick over is kept, as is a no-one duration of
-nothing while one below nothing is refused, that a first reopen delay of nothing and a longest delay under the first are refused while a longest equal to
-the first is kept, that a period, hold or window of nothing and a count of faults, refused frames or good frames of
-zero are refused, each naming its limit, and that the provisional limits hold together, the cross-check bound over
-the no-one duration and the reopen delays in order among them.
+is refused while one just over is kept, that a sighting hold of one period or less is refused while one just over is
+kept, that a clearing hold at or under the sighting hold is refused while one just over is kept, that a lasting low of
+one period or less, or at or over the stuck bound, is refused while one just inside is kept, that a link silence bound
+at or under the stale age is refused while one just over is kept, that a stale age or a cross-check bound of one period
+or less is refused while one just over is kept, that a cross-check bound at or under the no-one duration is refused
+while one a tick over is kept, as is a no-one duration of nothing while one below nothing is refused, that a first
+reopen delay of nothing and a longest delay under the first are refused while a longest equal to the first is kept, that
+a period, hold, window or note gap of nothing and a count of faults, refused frames or good frames of zero are refused,
+each naming its limit, and that the provisional limits hold together, the cross-check bound over the no-one duration and
+the reopen delays in order among them. The tests of the presence parts take their limits from `SampleLimits`, beside it,
+which holds a value for every limit and lets a test change only the ones it is about.
 
 The radar's watch has its tests in `Presence/Radar/`, on a fake clock, each asserting the whole list of changes the
 watch gave. `RadarWatchTests` holds that a radar with not one good frame gives no response, whatever its line or a
@@ -2025,20 +2120,34 @@ distance while the radar answers no response, never ok, and the heat sensor's li
 bring the radar up with their distance; that the heat sensor's line stuck high is a fault the driver's own loop finds
 and notes; that a part turning faulty is thrown once, at the next read, with its part and reason, and every read after
 answers both halves, the working heat sensor's included; that a part a health check showed ok, with no read since,
-that then turns faulty is thrown once at the first read; that sixteen reads at once after the onset see one throw; that
-a read and a check whose caller has given up end as a cancellation and the loops carry on; that a start with the port
-failing returns, the radar answering no response and the heat sensor ok; that a start already given up reads no line
-and opens no port; that a heat sensor read that hangs, a journal that hangs and a start given up during its read each
-leave the heat sensor at no response once its last good read is stale, the hung read's onset thrown once and the
-sensor ok again when it is let go; that the stop ends both loops and closes the link, a read held past its token
-included; that the stop walks away at the caller's deadline from a link that hangs on its close, having asked it to
-close, with `StuckRadarPort`; and that a stop before the start, given twice, leaves nothing to start. `LinesLoopTests`
-holds that both lines are read at the end of each period and not a tick before; that a heat sensor line that can't be
-read leaves the heat sensor at no response while the radar's line is still read; that a radar line read high against
-frames of nobody faults the radar past the cross-check bound, though every read after the first fails, while one that
-never read is lost past the same bound, the heat sensor ok throughout; that each line's spell of failed reads is noted
-once for its own part, carrying the read's `IOException`, and a good read then a new failure noted again; and that a
-journal that throws never ends the loop.
+that then turns faulty is thrown once at the first read; that a radar whose fault was thrown, shown and cleared, and
+that only a read has seen ok since, isn't thrown when it goes silent again; that sixteen reads at once after the onset
+see one throw; that a read and a check whose caller has given up end as a cancellation and the loops carry on; that a
+start with the port failing returns, the radar answering no response and the heat sensor ok; that a start already given
+up reads no line and opens no port; that a heat sensor read that hangs, a journal that hangs and a start given up
+during its read each leave the heat sensor at no response once its last good read is stale, the hung read's onset thrown
+once and the sensor ok again when it is let go; that the stop ends both loops and closes the link, a read held past its
+token included; that the stop walks away at the caller's deadline from a link that hangs on its close, having asked it
+to close, with `StuckRadarPort`; and that a stop before the start, given twice, leaves nothing to start. `ShortHighTests`
+runs the driver within `PresenceLimits.Provisional`, the limits it has on the device. It holds that a high of 150 ms
+that begins and ends inside half a second is said by a read at that half second's end; that its sighting is there 2 s
+after the start and gone at 2.25 s; that a line that fails during the hold throws the heat sensor's onset at the next
+read and leaves it at no response; and that the stop ends the reads. The same high through the device service's sampler
+is in the service's own tests, `ShortHighSampleTests`.
+
+`FailedReadTests` runs the driver within the same limits. It holds that one failed read of the heat sensor's line
+between two asks is thrown at the second, and the ask after answers both halves; that a health check in between doesn't
+forget it; that a spell thrown at its first failure is over once a check shows the sensor ok; that a line failing every
+other read for 25 seconds costs the radar's half one ask; that a new failure after such a check is thrown again; and
+that a read that failed before the sensor was ever ok is never thrown.
+
+`LinesLoopTests` holds that both lines are read at the end of each period and not a tick before; that a heat sensor line
+that can't be read leaves the heat sensor at no response while the radar's line is still read; that a radar line read
+high against frames of nobody faults the radar past the cross-check bound, though every read after the first fails,
+while one that never read is lost past the same bound, the heat sensor ok throughout; that each line's spell of failed
+reads is noted once for its own part, carrying the read's `IOException`, and a good read then a new failure noted again
+once a minute has passed; that either line failing every other read is noted at once and then once a minute; that one
+line's note holds back neither the other line's nor a stuck line's; and that a journal that throws never ends the loop.
 
 The real lines have their tests in `Gpio/`, on the library's own `GpioController` over
 `FakeGpioDriver`, a GPIO driver with no board beneath it that notes each pin opened, each mode set, each level written,
@@ -2091,11 +2200,12 @@ cold first capture each in their own file, and the stderr tail and the output's 
 line can be missing or bad. The adapter's own file holds that a whole still with a header and a thumbnail comes back
 whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
 refused as invalid, with and without metadata after it. It also holds that a failure nobody foresaw while a still is
-read has its child killed and reaped before the camera is freed, is unreapable when the child won't go, and is a
-cancellation once the caller gave up; and that a child stopped at its time or its cap carries what it had said, its
-errors waited for no longer than the reap bound. And it holds that the port says it holds a child from the reap bound
-until that child is seen gone, with no capture asked in between. `ChildReaperTests` holds that a child whose kill or
-whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let go at once; a
+read has its child killed and reaped before the camera is freed, and is unreapable when the child won't go. That
+failure, and a still past its own time or its cap, stay what they are when the caller leaves while the child is being
+ended. A child stopped at its time or its cap carries what it had said, its errors waited for no longer than the reap
+bound. And it holds that the port says it holds a child from the reap bound until that child is seen gone, with no
+capture asked in between. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen
+gone, and that one left after the reaper was let go is let go at once; a
 child reaped in time and one that isn't are held by the adapter's own file. The cold first capture's file also holds
 that a still that fails after a good one leaves the camera warm, its next capture still on the warm timeout.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
@@ -2107,7 +2217,8 @@ metadata than a pipe holds, which is read whole under a roomy cap and killed as 
 tests see the child killed and gone, which a double can't show, and each fails naming its scenario if a child it
 started is still running after it. No test has run the real utility yet, so its words for a held camera, its timings,
 the order of the still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in
-which unit, are proved only on the bench.
+which unit, are proved only on the bench. `ScriptedRpicamStill` also stands in for Piper, the program that makes speech,
+in [the watch pack's tests](Nagwag.Packs.Watch.md#tests).
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
 `CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw.
@@ -2115,16 +2226,20 @@ The camera's driver is tested in `Camera/` over the pretend camera hardware, on 
 writes a note. `CameraStampTests` holds the stamp: the sensor's time within the call, the reading before without one,
 a missing time noted once and again after a good one, a time before, after or a thousand times off noted every time,
 and a caller who gave up after the port gave its still getting no picture and no note. `CameraRecoveryTests` holds
-the hold-off: down a tick before its end and ok at it, refusals in it with no still, the trial after it, a failed
-trial's new hold-off, a cancelled capture's none, and the notes of a failed still and of the module proved again,
-with a journal that throws. It also holds that a child still held keeps the module down a minute past the hold-off,
-with no new note, until that child is gone. `CameraQualificationTests` holds what a qualification lets in: one
+that a failed still keeps the module down an hour later, though the camera works again. A capture and a scene read are
+refused then, and start no still. A trial is due when the hold-off ends and not a tick before, and the hold-off
+outlasts the sensor's 5 s. A trial that comes back makes the module ok, is noted once and lets the next capture in.
+Five that fail in a row each wait the same 30 s, and so does one called off. A trial nobody owes takes no still. While
+a still is in flight or a child is held none is owed, and the rest counts from when the driver last heard of the child.
+A capture its caller called off starts no hold-off, a failed still is noted with the port's failure, and a journal that
+throws changes nothing. A missed deadline takes the module down as no response, keeps a failure held already, and does
+nothing for a call of the head's. `CameraQualificationTests` holds what a qualification lets in: one
 finished in time, and none that failed, was called off before or during its still, or whose still came back after its
 call-off; a failed one stays down past the hold-off, and each notes the head first. `CameraStopTests` holds the stop:
 a still in flight reaped within the deadline, a child that won't end held until the deadline and no longer and noted,
 a port that says a child couldn't be reaped, a stop after a capture left its child unreaped failing at once and noted,
-a stop once that child has gone, or after a later still came back, ending well, a second stop, the refusals after a
-stop, and the stop outranking the hold-off's end.
+a stop once that child has gone, or after a later trial came back, ending well, a stop in the middle of a trial calling
+it off and owing none after, a second stop, the refusals after a stop, and the stop outranking the hold-off's end.
 The driver also keeps the same contract the pretend camera keeps. The pretend devices' tests run every case of
 `CameraContract` and `CameraFaultContract`, from `Nagwag.Devices.Contract.Testing`, on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
@@ -2411,14 +2526,18 @@ That rig moves its clock one pass at a time, and only once the loop has ended th
 for that, `PassesEnded`, since a pass goes on after its reads: it judges a push by the clock, sends its pulses and tells a
 motor to stop. A clock that moved in the middle of that would give a slow machine another answer than a fast one. When a
 round of temperatures comes due, the rig waits for its end too, by the reader's own count, unless a probe hangs. So no
-sample grows old only because the machine was slow. Before each move it also asks both whether they are at rest,
+sample grows old only because the machine was slow. Before each of these passes it also asks both whether they are at rest,
 `IsAtRest`, since a test may have moved the clock itself, or let go of a read that is still on its way back.
 
-A test that moves the clock itself does it through the rig, with `MoveTheClock`, which waits for nothing but a move that is
-still under way. The fake clock drops a tick when its time changes while it is giving that one, so two moves always come one
-after the other. `HeadLoopTests`, in `Motors/Loop/`, holds the rig to one pass at a time, with a pulse that hangs. It also
-holds that no time goes by while a pass the test began itself is under way, or while a probe's late read is on its way back,
-and that a second move waits for the first.
+Two moves don't wait for rest. `MoveTheClock` is for a test that moves the clock itself, since it holds the loop in a call or
+lets it stand still. It waits for nothing but a move that is still under way: the fake clock drops a tick when its time
+changes while it is giving that one, so two moves always come one after the other. `PassWithAReadHungAsync` is for a pass
+whose read of an angle hangs. Only that read's deadline can end such a pass, so the rig moves the clock on in the middle of
+it, 10 ms at a time, until it has ended.
+
+`HeadLoopTests`, in `Motors/Loop/`, holds the rig to one pass at a time, with a pulse that hangs. It also holds that no time
+goes by while a pass the test began itself is under way, or while a probe's late read is on its way back, and that a second
+move waits for the first.
 
 A caller hears how its start or its turn ended a moment after the pass that ended it. The rig waits for that on the loop's
 own signs too, and never for a set time. `IsStartDecided` says that the start is decided, and `TurnInHand` is the end of the
@@ -2501,14 +2620,13 @@ it makes `CameraDriver` over `RpicamCameraHardware`. Both are for the Pi bench a
 the service's that writes them on the device's log, `PresenceLog` and `CameraLog`. How that is put together is in
 [the device service's page](Nagwag.Devices.Service.md).
 
-[The bench's index](../../hardware/eye/bench/README.md) holds no run of either driver on the board yet, so their
-numbers are provisional. The presence sensor's stand until the bench times the PIR and measures the radar, the radar's
-no-one duration among them, which stays the maker's default until it is read back from the radar. Every number in the
-camera adapter's limits and settings, and its driver's hold-off, stands until the bench measures the Camera Module 3.
-
-A camera that is still dead after a failed still reads ok once the hold-off ends, until the next still is asked for
-and fails, since only a still can show it. Only a child still held keeps it down for longer. Today that decides
-nothing: the head has no motor, and its fault keeps the device in Fault whatever the module says.
+[The bench's index](../../hardware/eye/bench/README.md) holds one run of both drivers on the board, by hand, which timed
+nothing finely and left many of its cases open, so their numbers are provisional. A script has timed the PIR's line
+since, as section 18 says. The presence sensor's numbers stand until this driver has run with them on the Pi and the
+bench measures the radar. The radar's no-one duration is among them, and stays the maker's default until it is read back
+from the radar. What reading both lines every 0.1 s costs the board's processor isn't measured either.
+Every number in the camera adapter's limits and settings, and its driver's hold-off, stands until the bench measures the
+Camera Module 3.
 
 What comes next is in [the work log](../work-log.md).
 

@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The bench's command line: you order the Eye in plain words from a terminal, and a small agent turns each order
-       into a call to the device service over MCP. It references the contract, never the service, the drivers or the
-       pretend devices. It reads appsettings.json from the folder it is started in, which is this one, so the file is
-       never copied to the build output, where the service's own could take its place. -->
+       into a call to the device service over MCP. It references the contract, the watch pack and the storage, whose
+       private folder holds the photos, never the service, the drivers or the pretend devices. It reads appsettings.json
+       from the folder it is started in, which is this one, so the file is never copied to the build output, where the
+       service's own could take its place. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Nagwag.Bench.Cli</RootNamespace>
@@ -18,11 +19,12 @@
     <PackageReference Include="LouisAgent.Core.Anthropic" />
     <PackageReference Include="LouisAgent.Core.Mcp" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
-    <PackageReference Include="ModelContextProtocol" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+    <ProjectReference Include="..\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
+    <ProjectReference Include="..\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
   <ItemGroup>

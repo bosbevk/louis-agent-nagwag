@@ -2,14 +2,15 @@ namespace Nagwag.Rules.Tests.Projects.References;
 
 /// <summary>
 /// Keeps the bench's command line a caller of the device service and nothing more: of our projects it reaches the
-/// contract alone, so it can run no device and switch no siren.
+/// contract, the watch pack and the storage alone, so it can run no device and switch no siren.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class BenchCliReferencesTests
 {
     private const string BenchCli = "Nagwag.Bench.Cli";
     private const string Contract = "Nagwag.Devices.Contract";
-    private const string Library = "Nagwag.Library";
+    private const string Pack = "Nagwag.Packs.Watch";
+    private const string Storage = "Nagwag.Storage";
 
     /// <summary>Projects it must never reach: those that run a device, play one or sound the siren.</summary>
     private static readonly string[] Refused =
@@ -25,33 +26,38 @@ public sealed class BenchCliReferencesTests
     [TearDown]
     public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
-    /// <summary>The contract is the one project of ours the command line reaches; a failure names any other.</summary>
+    /// <summary>
+    /// The contract, the watch pack and the storage are the only projects of ours the command line reaches; a failure
+    /// names any other.
+    /// </summary>
     [Test]
-    public void TheBenchCli_ReachesTheContractAlone() =>
-        Assert.That(FindReached(RepositoryFiles.FindRoot()), Is.EquivalentTo(new[] { Contract }));
+    public void TheBenchCli_ReachesTheContractThePackAndTheStorageAlone() =>
+        Assert.That(FindReached(RepositoryFiles.FindRoot()), Is.EquivalentTo(new[] { Contract, Pack, Storage }));
 
-    /// <summary>A project referenced beside the contract is found.</summary>
+    /// <summary>A project referenced beside those is found.</summary>
     [Test]
     [TestCaseSource(nameof(Refused))]
-    public void AProjectBesideTheContract_IsFound(string refused)
+    public void AProjectBesideThem_IsFound(string refused)
+    {
+        PlantProject(Contract);
+        PlantProject(Pack, Contract);
+        PlantProject(refused);
+        PlantProject(BenchCli, Contract, Pack, refused);
+
+        Assert.That(FindReached(_base), Is.EquivalentTo(new[] { Contract, Pack, refused }));
+    }
+
+    /// <summary>A project reached only through the pack is found, since its code comes along.</summary>
+    [Test]
+    [TestCaseSource(nameof(Refused))]
+    public void AProjectThroughThePack_IsFound(string refused)
     {
         PlantProject(Contract);
         PlantProject(refused);
-        PlantProject(BenchCli, Contract, refused);
+        PlantProject(Pack, Contract, refused);
+        PlantProject(BenchCli, Contract, Pack);
 
-        Assert.That(FindReached(_base), Is.EquivalentTo(new[] { Contract, refused }));
-    }
-
-    /// <summary>A project reached through another one is found, since its code comes along.</summary>
-    [Test]
-    [TestCaseSource(nameof(Refused))]
-    public void AProjectThroughAnother_IsFound(string refused)
-    {
-        PlantProject(refused);
-        PlantProject(Library, refused);
-        PlantProject(BenchCli, Library);
-
-        Assert.That(FindReached(_base), Is.EquivalentTo(new[] { Library, refused }));
+        Assert.That(FindReached(_base), Is.EquivalentTo(new[] { Contract, Pack, refused }));
     }
 
     /// <summary>Our projects the command line references, straight or through another.</summary>

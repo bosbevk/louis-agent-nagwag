@@ -13,6 +13,8 @@ A test that is green before the code, such as a check of a guarantee that alread
 the plant that proves it. So is one that passes on the stubs. Seed the mistake in the tree with Edit, see the test fail,
 name its red output, and take it out. Or prove it on a changed copy in your own scratchpad folder, then remove the copy.
 Where a case has two checks, put the count at the part first, or the other check hides it.
+When the stub already takes the old fault away, the test for that fault can't go red on it. Its red run is then a plant
+that puts the old fault back, and your list of cases says so.
 Before the step is handed back, each case that was green from the start has gone red under some plant.
 
 A test of code that may call `Assert.Ignore` catches it, or its red run reads Skipped and CI stays green.
@@ -24,17 +26,19 @@ fault in `FunctionResultContent.Exception`, so a bare count takes it for a good 
 
 Before the first round, list every new case with the plant that turns it red, and for each plant the test and the line in
 it that go red. A case with none gets a plant or is dropped, unless the plan says why it stays. Two plants that show only
-in the same line need two rounds; others may share one. Then follow each test through all the plants of its round
-together, since two of them can open a path that neither opens alone. The test then fails for a reason that is no
-plant's. One plant can also hide another's case, by stopping the test before it gets there. Write down each case that is
-hidden so, and which run proves it. Count the builds after that.
+in the same line need two rounds; others may share one, once you have checked that neither alone turns the other's test
+red. Then follow each test through all the plants of its round together, since two of them can open a path that neither
+opens alone. The test then fails for a reason that is no plant's. One plant can also hide another's case, by stopping
+the test before it gets there. Write down each case that is hidden so, and which run proves it. Count the builds after
+that.
 
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, never a split one,
 each carrying your mark (one word). Change only marked lines, and search for the mark after each revert, before the next
 plant. A search misses a lost or unmarked line, so after the last revert read `git diff` of every file you planted in,
 and the whole `src/` diff once more. A file you touched only to plant in shows no line in `git status`.
 Never plant a type's default value (0, false, null, an enum's first member): the test may pass for the wrong reason.
-One plant changes one thing, since a test that compares a list stops at the first line that differs.
+One plant changes one thing, since a test that compares a list stops at the first line that differs. So when the order
+counts, each item of the list needs a round in which it is the first that differs.
 A plant that lets another program's own error escape needs a test that asserts what was thrown. A helper that catches
 only our own exception lets that error through, and it breaks the test off before any assertion.
 
@@ -49,7 +53,8 @@ library.
 While another agent works in this checkout, plant only in a file your step owns, and say when the plants were in. A file
 planted in `src/` for one run, to see a check over the real `src/` go red, is deleted by its full path, with no `cd`
 before it. A plant that blocks runs against one named test with `--blame-hang-timeout`, since on Windows a `timeout`
-leaves the test host running. A plant that ends a loop gets a round of its own.
+leaves the test host running. A plant that ends a loop gets a round of its own. A plant that keeps static state, such as
+a task in a static field, leaks into other tests, so its red tests are run again alone before they count.
 
 ## A plant that stays green
 

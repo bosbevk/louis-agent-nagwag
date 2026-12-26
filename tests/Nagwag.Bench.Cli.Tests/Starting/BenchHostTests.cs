@@ -124,8 +124,8 @@ public sealed class BenchHostTests
     }
 
     /// <summary>
-    /// With no settings file the person reads which folder lacks it, and not that a setting is wrong. Their key, which
-    /// they keep elsewhere, then stands in a model's profile that has nothing else.
+    /// With no settings file the person reads which folder lacks it and where to start instead, and not that a setting
+    /// is wrong. Their key, which they keep elsewhere, then stands in a model's profile that has nothing else.
     /// </summary>
     [Test]
     public void WithNoFile_TheFolderIsNamed_BeforeAnySetting()
@@ -136,6 +136,8 @@ public sealed class BenchHostTests
         {
             Assert.That(stopped, Is.TypeOf<DamagedSettingsException>());
             Assert.That(stopped.Message, Does.Contain($"There is no appsettings.json in {_folder},"));
+            Assert.That(stopped.Message, Does.Contain("From the repository's root:\n  cd src/Nagwag.Bench.Cli\n"));
+            Assert.That(stopped.Message, Does.Not.Contain("Rider"));
             Assert.That(stopped.ToString(), Does.Not.Contain(MadeUp));
         });
     }

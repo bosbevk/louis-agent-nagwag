@@ -10,15 +10,15 @@ namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
 /// The camera module on a head with no motor: stills through the camera's port, taken only once a still at the start
-/// has proved the module, and a head that stays at home. A failed still holds the module down for a while, a child the
-/// port couldn't end for as long as it is held, and a stop calls off a still in flight and fails if a child is left.
+/// has proved the module, and a head that stays at home. A failed still holds the module down until a trial still comes
+/// back, and a stop calls off a still in flight and fails if a child is left.
 /// </summary>
 /// <remarks>
 /// Ports and Adapters: the driver is written once over <see cref="ICameraHardware"/>, so the pretend hardware and the
 /// still utility on the board run the very same code, and a port's failure reaches the device as the module's fault.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed class CameraDriver : ICamera, IQualifies, IStops
+public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 {
     /// <summary>A head with no motor can face only its home.</summary>
     private static readonly AimReach HomeAlone = new(new AngleRange(0, 0), new AngleRange(0, 0));
@@ -63,6 +63,36 @@ public sealed class CameraDriver : ICamera, IQualifies, IStops
         // A still that came back after the caller gave up counts for nothing, so no capture is let in on it.
         cancellationToken.ThrowIfCancellationRequested();
         _state.MarkQualified();
+    }
+
+    /// <summary>
+    /// Whether a trial still may be taken now: a still failed after a good start, and the camera has rested since. Ask
+    /// it in every state, since asking while a still's program is held is what starts the rest again.
+    /// </summary>
+    public bool IsTrialDue => _state.IsTrialDue(_hardware.HoldsAChild);
+
+    /// <summary>
+    /// Takes one still and lets it go, when a trial is due. One that comes back makes the module ok again, one that
+    /// fails holds it down for its own reason, and one called off changes nothing but when the next may come.
+    /// </summary>
+    public async Task TakeTrialAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!IsTrialDue)
+            return;
+
+        // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
+        await TakeStillAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Keeps a picture or a scene read that missed its deadline as the module's failure, so only a still that comes
+    /// back makes it ok again. A failure held already keeps its own reason, and the head's calls change nothing.
+    /// </summary>
+    public void KeepTimeout(IReadOnlyList<DevicePart> parts)
+    {
+        if (parts.Contains(DevicePart.CameraModule))
+            _state.KeepTimeout();
     }
 
     /// <inheritdoc />

@@ -67,6 +67,27 @@ public enum EvalFileText
     [Description("'read presence' can't go with 'no tool'.")]
     ReadAndNoTool,
 
+    [Description("'photos' is how many should open, so it is never below 0.")]
+    PhotosBelowNone,
+
+    [Description("'no picture' can't go with a photo that should open.")]
+    PhotoAndNoPicture,
+
+    [Description("'no tool' can't go with a photo: the agent calls a tool to show one.")]
+    PhotoAndNoTool,
+
+    [Description("'photo once' and 'view once' can't go with more than one photo.")]
+    PhotosAndOnce,
+
+    [Description("'photo once' can't go with 'view once': each rules out the other's tool.")]
+    PhotoOnceAndViewOnce,
+
+    [Description("'people unknown' needs 'view once' and a photo that should open, or there is no reading to go by.")]
+    PeopleUnknownWithNoReading,
+
+    [Description("The quote is empty. Write the words the answer must hold.")]
+    EmptyQuote,
+
     [Description("The criterion is empty. Write what must be true of the answer.")]
     EmptyCriterion,
 

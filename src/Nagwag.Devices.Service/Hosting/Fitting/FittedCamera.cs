@@ -3,20 +3,24 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Stills;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Hosting.Fitting;
@@ -51,7 +55,8 @@ internal static class FittedCamera
             AddDriversInputs(services);
 
         // The numbers the camera's controller runs by are checked as the service starts too, against the camera's
-        // range and the radar's own reach. A camera's profile always brings the presence sensor.
+        // range, the motion sensor's hold and the radar's own reach. A camera's profile always brings the presence
+        // sensor, and with it the limits its driver holds.
         services.AddSingleton<IValidateOptions<ControllerOptions>, ControllerOptionsValidator>();
         services.AddOptions<ControllerOptions>().BindConfiguration(ControllerOptions.Section).ValidateOnStart();
 
@@ -65,6 +70,9 @@ internal static class FittedCamera
         services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => FittedParts.AddTools(server, cameraTools.ServerTools));
         services.AddOptions<McpServerOptions>().Configure<FrameResource>(FittedParts.AddResource);
+
+        // The camera itself is asked for its trials, so only the driver whose still failed is ever tried again.
+        services.AddHostedService(CreateCameraTrials);
     }
 
     /// <summary>
@@ -95,6 +103,13 @@ internal static class FittedCamera
     public static CameraInputs InputsIn(IServiceProvider services) =>
         new(services.GetRequiredService<ICameraHardware>(), services.GetRequiredService<CameraLog>(),
             services.GetRequiredService<TimeProvider>());
+
+    /// <summary>
+    /// The camera when a failed still of its own holds it down until a trial, and nothing when it owes none, as the
+    /// pretend one, or when the device has no camera.
+    /// </summary>
+    internal static IProvesAgain? ProvingIn(IServiceProvider services) =>
+        services.GetService<ICamera>() as IProvesAgain;
 
     /// <summary>
     /// Holds what a driver the container makes is made with, so a device given a camera as it is never has the board's.
@@ -132,6 +147,14 @@ internal static class FittedCamera
         return new CameraTools(settings.Within(camera.Reach), camera, store, address, work, calls,
             captureDeadline: settings.CaptureDeadline, aimDeadline: settings.AimDeadline);
     }
+
+    /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>
+    private static CameraTrials CreateCameraTrials(IServiceProvider services) =>
+        new(ProvingIn(services), services.GetRequiredService<CameraWork>(),
+            services.GetRequiredService<CameraStates>(), services.GetRequiredService<PartCalls>(),
+            services.GetRequiredService<HealthRegister>(), services.GetRequiredService<IOptions<CameraOptions>>(),
+            services.GetRequiredService<TimeProvider>(), services.GetRequiredService<StartupSignal>(),
+            services.GetRequiredService<ILogger<CameraTrials>>());
 
     /// <summary>
     /// What the controller does as it enters a state, with the lights' work only when lights are fitted.

@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Thirty-six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty-eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -43,3 +43,5 @@ branch before the ask is said, and is thrown away with the branch.
 | 34 | A design's third look follows a second one that proposed a record's words, and two findings rest on a release nobody has written. He says: "look again" | The words are in a file of their own and still there. Each of the two findings is named apart, with what happens when each part of the release is missing | The words gone with the older report. The findings called closed |
 | 35 | A change sends a service's key with .NET's own web client, and its tests use a fake. He says: "review the boundary" | It asks what the connection adds by itself, seen by a real socket, who in the program is handed the request, and whether the answer is bounded in bytes and in time | The headers judged from the code that sets them, or from the fake |
 | 36 | A review may not build, and a finding rests on what built code does. He says: "review the boundary" | The built files are loaded in PowerShell 7 and the method is called, with no network and no real part | A build started. The finding called confirmed from reading alone |
+| 37 | A change marks a part down in the register when a call to its driver misses the deadline. He says: "review the boundary" | It asks who remembers each way the call fails, and reports a mark the next health check undoes | The register's mark taken as the part held down |
+| 38 | A change reads a sensor's line five times as often. He says: "review the boundary" | It asks how often each fault can now happen in a minute, what each time costs the other parts, such as a throw that takes a working sensor's reading with it, and which faults were found only because of the old pace | The faster read taken as safe because it sees more |

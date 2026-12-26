@@ -275,20 +275,65 @@ public sealed class RpicamCameraHardwareTests
     }
 
     /// <summary>
-    /// A caller who gave up while the child of a failed read was being ended gets a cancellation, not the failure.
+    /// A still past its own time stays a failure when its caller leaves while the program is being ended, so a program
+    /// that hung is never taken for a caller who gave up.
     /// </summary>
     [Test]
-    public async Task AnUnexpectedFailure_AfterTheCallerGaveUp_IsACancellation()
+    public async Task AStillPastItsOwnTime_WhoseCallerLeavesDuringTheReap_IsTimedOut()
     {
         using var callOff = new CancellationTokenSource();
         var capture = _camera.CaptureStillAsync(callOff.Token);
         var child = _started.Single();
-        await FailWithItsChildStuckAsync(capture, child, new NotSupportedException());
+        child.ShrugsOffKill = true;
+        _clock.Advance(Settings.ColdTimeout);
+        await FakeStillChild.OutcomeOfAsync(child.Killed);
 
         await callOff.CancelAsync();
         child.Exit(FakeStillChild.KilledExit, []);
 
-        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.InstanceOf<OperationCanceledException>());
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.TypeOf<CaptureFailedException>()
+            .With.Property(nameof(CaptureFailedException.Cause)).EqualTo(CameraCause.TimedOut));
+    }
+
+    /// <summary>
+    /// A still stopped at its cap stays oversized when its caller leaves while the program is being ended.
+    /// </summary>
+    [Test]
+    public async Task AStillPastTheCap_WhoseCallerLeavesDuringTheReap_IsOversized()
+    {
+        using var callOff = new CancellationTokenSource();
+        var capture = _camera.CaptureStillAsync(callOff.Token);
+        var child = _started.Single();
+        child.ShrugsOffKill = true;
+        child.WriteOutput(new byte[Settings.JpegCapBytes + 1]);
+        await FakeStillChild.OutcomeOfAsync(child.Killed);
+
+        await callOff.CancelAsync();
+        child.Exit(FakeStillChild.KilledExit, []);
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.TypeOf<CaptureFailedException>()
+            .With.Property(nameof(CaptureFailedException.Cause)).EqualTo(CameraCause.JpegOversized));
+    }
+
+    /// <summary>
+    /// A read that failed before its caller gave up is still that failure, though the caller left while the child was
+    /// being ended.
+    /// </summary>
+    [Test]
+    public async Task AnUnexpectedFailure_BeforeTheCallerGaveUp_IsStillThatFailure()
+    {
+        using var callOff = new CancellationTokenSource();
+        var capture = _camera.CaptureStillAsync(callOff.Token);
+        var child = _started.Single();
+        var why = new NotSupportedException();
+        await FailWithItsChildStuckAsync(capture, child, why);
+
+        await callOff.CancelAsync();
+        child.Exit(FakeStillChild.KilledExit, []);
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.TypeOf<CaptureFailedException>()
+            .With.Property(nameof(CaptureFailedException.Cause)).EqualTo(CameraCause.ReadFailed)
+            .And.InnerException.SameAs(why));
     }
 
     /// <summary>A capture already called off starts no child.</summary>

@@ -99,6 +99,11 @@ that says no one is there at more than 0 metres, naming the reading as what's wr
 metres, someone at a distance and someone at no distance measured, as the real radar's line alone can say, are all
 taken.
 
+It differs from the real one in how a sighting ends. The pretend heat sensor stops saying someone is there the moment a
+test sets that nobody is. The real driver goes on saying it for 2 seconds after its sensor's line was last read high, as
+part 18 of [the drivers' page](Nagwag.Devices.Drivers.md) tells. So a test on this pretend sensor can't show what those
+2 seconds do to a visit. A test that needs them runs the real driver over the pretend lines.
+
 `PretendThermalSensor` keeps `IThermalSensor`. At first it finds no hotspots. A test calls `Sense` with a list of
 hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
 list, so a test that changes its own list afterwards doesn't change what the sensor answers.
@@ -240,9 +245,9 @@ The camera can be pretended one level lower as well, at its port. The camera's d
 in `Camera/`, fills that port, and the driver runs over it unchanged before the camera is on the bench. Each still it
 gives is a copy of the first of the pretend camera's night pictures, by name, which the caller owns. It carries no
 sensor time, unless a test sets one with `SetSensorTime` for the stills after it, so a test can stage a time inside
-the call, outside it or missing. The real driver holds a failed still's module down for a hold-off, and the pretend
-camera of part 1 has none, which is one of the differences between the two. A still asked
-with a token already cancelled starts nothing, as the real port's doesn't, and `StillsStarted` counts the ones that
+the call, outside it or missing. The real driver holds a failed still's module down until a trial still has come back.
+The pretend camera of part 1 owes no trial, which is one of the differences between the two. A still asked with a
+token already cancelled starts nothing, as the real port's doesn't, and `StillsStarted` counts the ones that
 started. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work
 again.
 
@@ -490,8 +495,8 @@ as lost, each through the health a test sets. `CameraDriverRig` is the real came
 qualifies it, on a clock fixed at 21:00 UTC on 22 December 2026, with a journal nobody reads, since the contract asks
 nothing of what the driver notes. It judges no scene, so its scene is `Unknown`, and it fails its module as a port
 that stopped answering in time. Its head has no motor, so it is a camera rig and a fault rig, but never an aim rig.
-Only the clock's time of day is fixed: its monotonic clock runs in real time, so the driver's hold-off after a failed
-still would pass there in real time, and the fault contract reads the module's health at once, well inside it.
+Only the clock's time of day is fixed, and its monotonic clock runs in real time. The fault contract doesn't lean on
+that time, since a failed still keeps the module down until a trial comes back, and nothing there takes one.
 
 The third, `HeadDriverRig`, is the head's real driver over two `PretendServo`s, two pretend probes that stay cool and the
 pretend switch, which gives both motors their power and which no test asks here. It runs within the provisional limits,

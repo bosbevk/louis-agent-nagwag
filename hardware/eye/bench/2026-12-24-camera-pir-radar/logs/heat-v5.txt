@@ -1,0 +1,8 @@
+temp=48.3'C throttled=0x0 MemAvailable: 150780 kB CmaFree: 708 kB 
+temp=49.4'C throttled=0x0 MemAvailable: 145176 kB CmaFree: 708 kB 
+temp=49.9'C throttled=0x0 MemAvailable: 144344 kB CmaFree: 716 kB 
+temp=50.5'C throttled=0x0 MemAvailable: 144112 kB CmaFree: 740 kB 
+temp=50.5'C throttled=0x0 MemAvailable: 145844 kB CmaFree: 748 kB 
+temp=50.5'C throttled=0x0 MemAvailable: 146944 kB CmaFree: 748 kB 
+temp=51.5'C throttled=0x0 MemAvailable: 145940 kB CmaFree: 756 kB 
+temp=48.3'C throttled=0x0 MemAvailable: 222776 kB CmaFree: 67552 kB 

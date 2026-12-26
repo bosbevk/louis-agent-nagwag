@@ -3,16 +3,17 @@ using Nagwag.Devices.Contract.Health;
 namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
-/// What the camera's driver holds about its module: whether it qualified or stopped, the stills in flight, the last
-/// failure and when it came, and whether the sensor's time was last seen. Its health and its readiness are one rule,
-/// given with each question whether the port still holds a child.
+/// What the camera's driver holds about its module: whether it qualified or stopped, the stills in flight, the failure
+/// no still has cleared, when the camera was last in use, and whether the sensor's time was last seen. Its health and
+/// its readiness are one rule, given with each question whether the port still holds a child.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class CameraModuleState(TimeProvider clock)
 {
     /// <summary>
-    /// How long a failed still holds the module down before the next request may try it again: provisional, until
-    /// the bench measures what a still costs in an event.
+    /// How long the camera rests after its last use before a trial may come, the same after every failure: provisional,
+    /// until the bench measures it. Never under 10 seconds, since the sensor's kernel driver sets it up afresh only
+    /// once it has been unused for 5.
     /// </summary>
     internal static readonly TimeSpan FailureHoldOff = TimeSpan.FromSeconds(30);
 
@@ -22,7 +23,7 @@ internal sealed class CameraModuleState(TimeProvider clock)
     private bool _stopped;
     private bool _unreaped;
     private PartReason? _failure;
-    private long _failedAt;
+    private long _lastUsedAt;
     private bool _sensorTimeMissing;
 
     /// <summary>The module's health now, given whether the port still holds a child it couldn't end.</summary>
@@ -30,6 +31,25 @@ internal sealed class CameraModuleState(TimeProvider clock)
     {
         lock (_gate)
             return HeldHealth(childHeld);
+    }
+
+    /// <summary>
+    /// Whether a trial still may be taken now, given whether the port still holds a child it couldn't end. A child
+    /// still held counts as the camera in use, so the rest before the next trial starts again.
+    /// </summary>
+    public bool IsTrialDue(bool childHeld)
+    {
+        lock (_gate)
+        {
+            if (childHeld)
+            {
+                RestAgain();
+                return false;
+            }
+
+            bool owed = _qualified && !_stopped && _failure is not null;
+            return owed && _inFlight.Count == 0 && clock.GetElapsedTime(_lastUsedAt) >= FailureHoldOff;
+        }
     }
 
     /// <summary>
@@ -58,21 +78,33 @@ internal sealed class CameraModuleState(TimeProvider clock)
         }
     }
 
-    /// <summary>Lets go of a still that has ended.</summary>
+    /// <summary>Lets go of a still that has ended, however it ended, and starts the camera's rest.</summary>
     public void Leave(Task ended)
     {
         lock (_gate)
+        {
+            // Both under one lock, so no trial is ever due between a still's end and the rest after it.
             _inFlight.Remove(ended);
+            RestAgain();
+        }
     }
 
-    /// <summary>Keeps a failed still's reason, and when it came, on the monotonic clock.</summary>
+    /// <summary>Keeps a failed still's reason until a still comes back.</summary>
     public void KeepFailure(PartReason reason)
     {
         lock (_gate)
-        {
             _failure = reason;
-            _failedAt = clock.GetTimestamp();
-        }
+    }
+
+    /// <summary>
+    /// Keeps a missed deadline as a failure until a still comes back, unless one is held already, whose reason says
+    /// more.
+    /// </summary>
+    public void KeepTimeout()
+    {
+        // No rest starts here: the still's own end starts it, whenever that comes.
+        lock (_gate)
+            _failure ??= PartReason.NoResponse;
     }
 
     /// <summary>Keeps a still that came back, and answers whether it cleared a failure.</summary>
@@ -134,18 +166,19 @@ internal sealed class CameraModuleState(TimeProvider clock)
             _sensorTimeMissing = false;
     }
 
+    /// <summary>Keeps now as the camera's last use, on the monotonic clock, under the gate.</summary>
+    private void RestAgain() => _lastUsedAt = clock.GetTimestamp();
+
     /// <summary>
     /// The module's health from what is held, under the gate: a child the port still holds or the stop couldn't see
-    /// gone, the stop, a failed qualification, no qualification yet, and a still's failure inside its hold-off, in
-    /// that order.
+    /// gone, the stop, a failure no still has cleared, however long ago, and no qualification yet, in that order.
     /// </summary>
-    private PartHealth HeldHealth(bool childHeld) => (childHeld || _unreaped, _stopped, _qualified, _failure) switch
+    private PartHealth HeldHealth(bool childHeld) => (childHeld || _unreaped, _stopped, _failure, _qualified) switch
     {
         (true, _, _, _) => ModuleDown(PartReason.HardwareFault),
         (_, true, _, _) => ModuleDown(PartReason.ProtectionLockout),
-        (_, _, false, { } failure) => ModuleDown(failure),
-        (_, _, false, null) => ModuleDown(PartReason.NoResponse),
-        (_, _, true, { } failure) when clock.GetElapsedTime(_failedAt) < FailureHoldOff => ModuleDown(failure),
+        (_, _, { } failure, _) => ModuleDown(failure),
+        (_, _, null, false) => ModuleDown(PartReason.NoResponse),
         _ => PartHealth.Ok(DevicePart.CameraModule)
     };
 

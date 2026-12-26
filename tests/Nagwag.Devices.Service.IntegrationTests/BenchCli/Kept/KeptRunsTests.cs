@@ -26,6 +26,7 @@ public class KeptRunsTests
         LeftOut("input", CallIn),
         LeftOut("result", CallIn),
         LeftOut("failed", CallIn),
+        LeftOut("photos", PlayedIn),
         LeftOut("planned", ConversationIn),
         LeftOut("plays", ConversationIn),
         LeftOut("provider", run => run),
@@ -116,7 +117,7 @@ public class KeptRunsTests
             Assert.That(read.Measured, Is.EqualTo(2));
             Assert.That(conversation.Right, Is.EqualTo(1));
             Assert.That(conversation.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
-            Assert.That(conversation.Facts, Has.Count.EqualTo(5));
+            Assert.That(conversation.Facts, Has.Count.EqualTo(6));
             Assert.That(conversation.Plays.Select(play => play.Passed), Is.EqualTo(new[] { true, false }));
             Assert.That(KeptRuns.Write(read), Is.EqualTo(_kept), "Written again, the file is right again.");
         });

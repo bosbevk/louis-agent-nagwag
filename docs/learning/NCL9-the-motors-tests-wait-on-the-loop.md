@@ -4,7 +4,7 @@
 > teach about waiting. **Elsewhere:** how the tests move the clock is in
 > [Nagwag.Devices.Drivers](../projects/Nagwag.Devices.Drivers.md).
 
-![NCL9 at a glance: the motors' tests wait for a sign from the loop instead of for a set time, each call listens for its own sign, the clock moves only when the driver is at rest, and a race is proved by widening its gap](diagrams/NCL9-the-motors-tests-wait-on-the-loop.svg)
+![NCL9 at a glance: the motors' tests wait for a sign from the loop instead of for a set time, each call listens for its own sign, each new pass waits for the driver to be at rest, and a race is proved by widening its gap](diagrams/NCL9-the-motors-tests-wait-on-the-loop.svg)
 
 The head's driver does its work in a loop, and one round of that loop is a **pass**. Its tests run on a fake clock that
 moves only when the test moves it. A **test rig**, the code that sets up the pretend hardware for them, steps that
@@ -115,13 +115,20 @@ while it is still giving that one. Nobody has seen this go wrong. It was found b
 
 The first two had been there all along, under the 15 ms rests. Making the rig fast uncovered them.
 
-The mend is one rule. The clock has one door, so moves come one after another. And the rig moves it only when the loop
-and the temperature reader both wait for their next tick. That is what **at rest** means here. A read that a test holds
-on purpose is the one thing it doesn't wait for. To say they're at rest, the loop and the reader keep hold of the wait
-they were already making.
+The mend starts with one door to the clock, so moves come one after another. Then comes a rule for the usual way of
+letting time pass, one pass at a time. The rig moves the clock only when the loop and the temperature reader both wait
+for their next tick. That is what **at rest** means here. If a test holds a probe's read on purpose, the rig doesn't wait
+for the reader. To say they're at rest, the loop and the reader keep hold of the wait they were already making.
+
+Two ways of moving the clock don't wait for rest at all. `MoveTheClock` is for a test that holds the loop itself, or lets
+it stand still. And when an angle read hangs, `PassWithAReadHungAsync` moves on in steps of 10 ms in the middle of the
+pass. Only that read's deadline can end the pass, so waiting for rest would get nowhere.
 
 Each of the three faults was planted. The old rig went red 10 times out of 10, and the mended one stayed green 10 times
 out of 10. Five mistakes planted in the new code, and a note written in local time, each turned a test red.
+
+The mend reaches into the driver's own code, so on your yes it had a short extra look of its own, on 24 December. That
+look was by reading, with nothing run, and it found no fault in the driver.
 
 Here's the lesson, the way you'd tell it to a friend. A rig that had passed 12,000 repeats was still wrong, because the
 machine that broke it was slower in one spot. Repeating a test is waiting for luck. Planting a delay in that spot showed
@@ -159,8 +166,8 @@ Read `FinishTurnAsync` in `HeadRig` with the race picture beside you. See how it
 look that finds it, and what it waits for after each pass. Then read
 `ATurnWhoseCallerHearsLate_LetsNoPassGoBy_ThoughTheNextIsInHand`, and see how it makes the first caller slow.
 
-Then read `MoveTheClock` and `ComesToRestAsync`, the one door and the wait in front of it. Ask of each what happens if a
-test moves the clock some other way.
+Then read `MoveTheClock`, the one door, and `ComesToRestAsync`, the wait that a pass puts in front of it. Ask of each
+caller of the door whether it needs that wait.
 
 ## For the framework
 

@@ -10,8 +10,8 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
 /// <summary>
 /// Stands in for what a person keeps on their machine for the bench's command line: user secrets a test writes, in a
-/// folder of its own. While it stands nobody's real secrets are looked at, and none of this machine's own settings
-/// count.
+/// folder of its own. While it stands nobody's real secrets or photos are looked at, and none of this machine's own
+/// settings count.
 /// </summary>
 internal sealed class PersonsSettings : IDisposable
 {
@@ -22,10 +22,14 @@ internal sealed class PersonsSettings : IDisposable
     public const string KeySetting = "Llm:Profiles:anthropic:ApiKey";
 
     /// <summary>The setting that holds the hash of the tools a person accepted.</summary>
-    public static readonly string HashSetting = McpServersOptions.KeyOf(Eye, nameof(McpServerOptions.Hash));
+    public static readonly string HashSetting =
+        McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Hash));
 
     /// <summary>Where the system looks for user secrets, as a variable of the process.</summary>
     private const string SecretsRoot = "APPDATA";
+
+    /// <summary>Where the command line keeps its photos, as a variable of the process.</summary>
+    private const string PhotosRoot = "LOCALAPPDATA";
 
     /// <summary>The name the command line's secrets are kept under.</summary>
     private const string SecretsName = "nagwag-bench-cli";
@@ -62,6 +66,7 @@ internal sealed class PersonsSettings : IDisposable
         foreach (var name in OwnSettings())
             Set(name, null);
         Set(SecretsRoot, Root);
+        Set(PhotosRoot, Root);
     }
 
     /// <summary>The folder all of it is in.</summary>
@@ -73,16 +78,13 @@ internal sealed class PersonsSettings : IDisposable
     /// <summary>The folder the person's logs go to.</summary>
     public string Logs => Path.Combine(Root, "logs");
 
-    /// <summary>What the settings call the Eye's server.</summary>
-    private static string Eye => BenchComposition.Toolsets.Single();
-
     /// <summary>
     /// The hash a person would accept for this running Eye's tools, those the committed settings name.
     /// </summary>
     public static Task<string> HashOfAsync(PretendEye eye)
     {
         var committed = new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build();
-        var tools = committed.GetSection(McpServersOptions.KeyOf(Eye)).Get<McpServerOptions>()!.Tools;
+        var tools = committed.GetSection(McpServersOptions.KeyOf(BenchComposition.Eye)).Get<McpServerOptions>()!.Tools;
         return PretendEye.HashOfAsync(eye.Address, tools);
     }
 

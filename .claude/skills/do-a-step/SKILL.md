@@ -37,6 +37,8 @@ Capture this in the step's existing record without adding a reporting task.
 - **Everything that reads a name you change.** Search the whole repo for the old name, with Rider's `search_text`,
   before the change, and change every reader in the same step.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
+- **A new tool for an agent** also changes the first request's golden file, `BenchReadsTests`, `TypedCommandTests` and the
+  approval list (`AskBeforeActing`), so the same step changes all four.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
   When the step adds a value to an enum, search the tests and docs for "each way", "every" and counts beside it too,
@@ -56,6 +58,8 @@ Capture this in the step's existing record without adding a reporting task.
     `src/README.md` and `tests/README.md`;
   - the technical writer: [the repository map](../../rules/repo-map.md), and
     [the building block view](../../../docs/architecture/05-building-block-view.md) with its picture.
+- **A new reference between two of our projects.** The same commit brings along the building block view's *Who may
+  reference whom* and its picture, and the rule in [tests.md](../../rules/tests.md) that lists what a project references.
 - **The programs it touches.** A step that adds, removes or renames one of the five programs changes `hosts.md`'s
   paths in the same commit, and `ProgramsTests` fails when they stop matching
   ([repo-map.md](../../rules/repo-map.md)).
@@ -82,9 +86,11 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    before the assertion (a constructor, a member on the arrange path), stub with the emptiest answer instead (0, false,
    a completed or faulted task, no check), so each case fails on its own assertion; a stub returning defaults lets the
    cases that must stay quiet pass on the red run, so the step names them. Keep the output. Read each red test's
-   message: a failure the stub itself threw is no red. A new test that is green before the code, such as a cross-check,
-   a contract or a pin, is proved by a mistake planted on purpose. Before you plant one, or write a test that waits,
-   runs on its own thread, starts a real program or walls off a method, read [planted-mistakes.md](planted-mistakes.md).
+   message: a failure the stub itself threw is no red, and neither is a stub in `src/` that doesn't compile. A new test
+   that is green before the code, such as a cross-check, a contract or a pin, is proved by a mistake planted on purpose.
+   When the plan's first test is green from the start, plant what it guards against and show that failure as the red.
+   Before you plant one, or write a test that waits, runs on its own thread, starts a real program or walls off a
+   method, read [planted-mistakes.md](planted-mistakes.md).
    Words settled before the code go into the golden file by hand first. That is the red run, and no update variable is
    needed after it. When a value type gains a field, write that type's code first, then show its users' tests red, since
    a stub that drops the argument lets a comparison of records pass without testing. An expected value made by the code
@@ -94,9 +100,11 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    assertions, then fill the second. Right after writing C#, run `LineLengthTests`, in `tests/Nagwag.Rules.Tests`, which
    fails on a line over 120 characters. Right after the first green, before any planted mistake or doc, run the whole
    test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
-   everything green. After adding cases to a shell suite, such as a hook's, say the rise its count should show and
-   why, and check it did: the git guard's suite counts each case, then one more for each new passing Bash case that
-   spells git with no operator in it and for each passing heredoc into the agent's own folder.
+   everything green. A new test that mixes a fake clock with real waits is run at least 20 times before the hand-back,
+   and a flake's cause is proved by widening its gap. After adding cases to a shell suite, such as a hook's, say the
+   rise its count should show and why, and check it did: the git guard's suite counts each case, then one more for each
+   new passing Bash case that spells git with no operator in it and for each passing heredoc into the agent's own
+   folder.
 
 **A device tool is tested on its pretend twin first** ([decision record 0001][n0001], and
 [tests.md](../../rules/tests.md)). The test is written against the shared contract in `Nagwag.Devices.Contract`,
@@ -109,7 +117,8 @@ real device, in the part that brings it, and every place the two differ is writt
 checks it ran. A test of a refusal asserts the words that name its reason, not only that it stopped: a non-zero exit
 or a thrown error is what every refusal gives, so a check that refuses for another reason turns the test green with
 the code broken. A case that must pass sits beside each one, to prove the comparison was made. A device that refuses a
-request past its limit is the first place this matters ([decision record 0004][n0004]).
+request past its limit is the first place this matters ([decision record 0004][n0004]). When a spec proposes how a
+check reads something, build it that way first and run the cases it must refuse, since words in the data can fake it.
 
 A test that looks for a secret in something it didn't make names only what it looks for when it fails, never the whole
 text, since a failure prints what it names.
@@ -138,13 +147,15 @@ the file is gone. Rider's move-to-namespace leaves the file, so for a move to a 
 then the file with one plain `mv`, then compare it with its committed version (`git diff HEAD:<old> <new>`). Never
 `git add -N`: a builder doesn't stage. Check the moved test's `using` lines too, since an unused one can stay behind.
 
-Lift code out first as it is, with its tests unchanged and green, then add new behaviour with its own failing test.
+Lift code out first as it is, with its tests unchanged and green, then add new behaviour with its own failing test. When
+its tests move with it, to another project say, read [building.md](building.md#when-code-moves-together-with-its-tests).
 
 ## Which tests to run while you build
 
 Before you run a build or a test, or change a project file or the solution, read [building.md](building.md): which tests
-a step runs, what to do on a PC short of memory or while builds are paused, a project file's line endings, and how a
-scratch path is written.
+a step runs, how long the slow ones take, how code moves with its tests, what to do on a PC short of memory or while
+builds are paused, a project file's line endings, how a scratch path is written, and what to say of your drafts when the
+work stops.
 
 ## Who builds it
 

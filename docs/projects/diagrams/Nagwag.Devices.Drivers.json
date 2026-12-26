@@ -33,7 +33,7 @@
             "id": "camera",
             "icon": "shield",
             "title": "CameraDriver",
-            "text": "The camera on a head with no motor: no still until one has proved it at the start, held down for a while after a failed one, and a stop that calls off a still in flight."
+            "text": "The camera on a head with no motor: no still until one has proved it at the start, held down after a failed one until a trial still comes back, and a stop that calls off a still in flight."
           },
           {
             "id": "head",
@@ -117,7 +117,7 @@
             "id": "heat",
             "icon": "shield",
             "title": "HeatSensorWatch",
-            "text": "For the presence driver, the PIR's line read by read: stuck high past its bound is a fault that clears after a hold, and repeated faults lock it out."
+            "text": "For the presence driver, the PIR's line read by read: a sighting is held for a while after the line falls, stuck high past its bound is a fault that clears after a hold, and repeated faults lock it out."
           },
           {
             "id": "radar",

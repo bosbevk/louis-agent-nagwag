@@ -26,6 +26,32 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
 
+## The last build
+
+The step's last clean build comes after the formatter's changes are settled. A change after it makes the built copies
+stale, and a `--no-build` run then tests the older code.
+
+## A slow run, and one that was cut off
+
+Know how long a run should take before you call it hung. On this PC the drivers' unit tests take about 30 seconds, so
+minutes of silence from them are worth looking into. The service's integration tests take about 4 and a half minutes,
+and its unit tests just under one, so give those their time before you stop them.
+
+Give a run a limit longer than it takes. To see that it moves, add `--logger "console;verbosity=normal"`, which shows
+each case as it passes. A run that a time limit cut off still prints `Passed!`, so that word in its log is no result.
+Compare the total with the one you expect.
+
+## When code moves together with its tests
+
+Put the new home's shells and its tests in first: each type with its members, stubbed as the skill's *Test first* says.
+The caller stays on the old code for the red run, so what goes red is the new home and nothing else. Then fill the
+shells, see them green, move the caller over and take the old code out.
+
+Before half of a method moves out of a `try`, list what the other half's exceptions were catching, since a check may be
+hiding there. In N1.5's step 1 the read of the Eye's health moved out, and the sentence made from it stayed behind.
+Making that sentence had been what caught a health with a hole in it, so the reader had to check for one itself. A check
+found this way is new logic in the new home, so it gets its own failing test.
+
 ## On a PC short of memory
 
 Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have used without running short, or with
@@ -34,12 +60,16 @@ Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have
 `dotnet run --no-build`
 ([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
 
+While a program from the same checkout is running, what works is a Debug build only, with
+`--no-restore -m:1 -nodeReuse:false -p:UseSharedCompilation=false`, so no build process stays behind.
+
 ## While builds are paused
 
 Write the rows, the shapes, the stubs, the tests and the docs' drafts first, and leave the red run for later. No body is
 filled in until its test has been seen red, and code already drafted waits in the scratchpad. When the stubs and tests
 are written and the build slot hasn't come, hand back saying that nothing ran, that the docs are ahead of the code, and
-which page runs ahead.
+which page runs ahead. When the tests compile but can't run yet, hand back the exact cases that must fail, each with
+what it should show.
 
 A fault in code that is already built can still be proved: run that built program on made-up input, and keep what it
 says. It proves the code as it was built, not what you changed since.
@@ -71,5 +101,8 @@ that `.gitattributes` keeps at LF and that got CRLF goes back the same way with 
 ## Scratch paths
 
 Write a scratch path out in full. The path guard refuses a shell variable in a path it has to judge.
+
+When the work stops, the hand-back names each draft kept for a later step and where it is, and says that the scratchpad
+can be emptied, so whoever needs a draft saves it first.
 
 [f0075]: https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0075-test-what-you-touch.md

@@ -63,6 +63,9 @@ Map an agreed goal to the parts responsible for delivering it.
    proxy, and the check of the certificate. Say too what the connection adds by itself, tracing headers among them, and
    who in the program is handed the request.
    Before you go round a library's check because of its error, read that error's text in the library's source.
+   For a program or a library we start, say what it reports about itself, to whom, and what switches that off in the
+   build that is installed. For a program, say too from which folder it loads code, what it inherits from us (variables,
+   open files and pipes, the folder it works in), and what ends it when we crash.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
    side of the call it is taken, and which way it can be wrong.
@@ -71,6 +74,7 @@ Map an agreed goal to the parts responsible for delivering it.
    For every time limit, say in which phases it runs, what runs in its place in the others, and what may start it again.
    Follow it to the work it should stop, through each package on the way, and say whether it really gets there.
    When a state hands out a copy, say how long a caller may keep it, and which test goes red when it is kept longer.
+   For each limit that calls work off, say how the part that remembers failures tells it from a caller who left.
 8. For two sensors on one body, ask whether they disturb each other (the same band, the same power rail, the same
    view), and ask what each sees that the part it helps doesn't, since a sensor that points a part where to look must
    see more than that part already sees before it turns, and needs to reach no further than what wakes the device.

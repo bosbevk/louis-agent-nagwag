@@ -21,13 +21,13 @@
             "id": "proved",
             "icon": "checks",
             "title": "Proved",
-            "text": "None yet: no bench run has used a driver of ours."
+            "text": "None yet: one bench run has used our drivers, and left many of their cases open."
           },
           {
             "id": "real",
             "icon": "chip",
             "title": "Not proved",
-            "text": "Real adapters, no bench run: the camera, the PIR, the LD2410C radar, and the head's motors with their switch, angle reader and probes."
+            "text": "Real adapters: the camera, the PIR and the LD2410C radar, with one bench run, and the head's motors with their switch, angle reader and probes, with none."
           },
           {
             "id": "pretend",

@@ -3,10 +3,8 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace, and all but `Nagwag.Bench.Cli`, `Nagwag.DocDiagrams`,
-`Nagwag.Packs.Watch`, `Nagwag.Storage` and the four device projects, `Nagwag.Devices.Contract`,
-`Nagwag.Devices.Drivers`, `Nagwag.Devices.Emulators` and `Nagwag.Devices.Service`, are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its
-tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
+Every project in `src/` is named for its namespace. All but `Nagwag.Bench.Cli`, `Nagwag.DocDiagrams`, `Nagwag.Packs.Watch`,
+`Nagwag.Storage` and the four `Nagwag.Devices.*` projects are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
 [the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag), and what each project is for is in [the building block view](../../docs/architecture/05-building-block-view.md).
 
 ```
@@ -33,45 +31,44 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # the parts it runs as pretend; State/, the camera's nine OperatingStates; and Events/,
                                # the board's event flow, IEventFlow, opened before it is read, of FlowInput, on two
                                # ids, DeviceEventId and AlertRequestId, that never mix, and in Events/Failures/
-                               # FlowLostException, the one loss a reader tries again; Qualification/IQualifies, a
-                               # driver's proof at the start; Stopping/IStops, a driver with work of its own the stop
-                               # ends; and Time/UtcTimeConverter, which every time carries, written Z
+                               # FlowLostException, the one loss a reader tries again; Qualification/, IQualifies, a
+                               # proof at the start, and IProvesAgain, a failed part's trial; Stopping/IStops, a driver
+                               # with work the stop ends; and Time/UtcTimeConverter, which every time carries, written Z
 src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hardware (part 2); today the pretend camera,
                                # PretendCamera, which aims at once, refuses past its reach of -35 to 35 on each axis,
                                # and takes the picture a test shows from Camera/Pictures, ten night pictures with their
                                # manifest, and answers the scene's light a test sets; the pretend presence sensor,
                                # thermal sensor and speaker, in their own folders, the speaker playing a SpeechSound for
                                # as long as it lasts, or until a test lets its HeldSound go, and keeping each one as a
-                               # PlayedSound; in Presence/ the pretend radar port
-                               # and its link, PretendRadarPort and PretendRadarConnection, the radar's frames as bytes,
-                               # PretendRadarFrames, PretendSensorLine and PretendSensorLines, which fill the presence
-                               # driver's ports; and Events/PretendEventFlow, the board's word as a test sends it, with
-                               # a connection a test can drop or hold down; and Lights/PretendLightsHardware, which fills the lights'
-                               # driver's port, any call held or failed by a test; and Camera/PretendCameraHardware with
-                               # HeldCapture, which fill the camera driver's port, a still held, failed or given a
-                               # sensor time by a test; and Head/, the pretend motors and their shaft, temperature
-                               # probe and PretendSupplySwitch; and Health/PretendHealth; and Board/PretendDeviceTree,
-                               # which fills the port for the kernel's list of the board
+                               # PlayedSound; in Presence/ the pretend radar port and its link, PretendRadarPort and
+                               # PretendRadarConnection, the radar's frames as bytes, PretendRadarFrames, PretendSensorLine
+                               # and PretendSensorLines, which fill the presence driver's ports; Events/PretendEventFlow,
+                               # the board's word as a test sends it, with a connection a test can drop or hold down;
+                               # Lights/PretendLightsHardware, which fills the lights' driver's port, any call held or
+                               # failed by a test; Camera/PretendCameraHardware with HeldCapture, which fill the camera
+                               # driver's port, a still held, failed or given a sensor time by a test; Head/, the pretend
+                               # motors and their shaft, temperature probe and PretendSupplySwitch; Health/PretendHealth;
+                               # and Board/PretendDeviceTree, which fills the port for the kernel's list of the board
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
                                # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors'
-                               # drivers: PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch), Radar/ (its
-                               # watch, Loop/ with the reader loop and reopen backoff, Reports/ with the frame reader
-                               # and its reports), Notes/ (the journal and its notes), and Hardware/, the ports
+                               # drivers: PresenceSensorDriver, LinesLoop and PartOnset, HeatSensor/ (its watch), Radar/
+                               # (its watch, Loop/ with the reader loop and reopen backoff, Reports/ with the frame
+                               # reader and its reports), Notes/ (the journal and its notes), and Hardware/, the ports
                                # ISensorLine, ISensorLines, IRadarConnection and IRadarSerialPort with PresenceLimits,
                                # and in Serial/ SerialRadarPort and its connection, over System.IO.Ports; Gpio/, the one
                                # owner of the board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull,
                                # and the two wires of the motors' switch, GpioHeartbeatLine and GpioSupplySense;
                                # Stopping/, BoundedRelease, a letting go waited for at most 2 s; Camera/, the camera's
-                               # driver CameraDriver, with what it holds of the module in CameraModuleState (its 30 s
-                               # hold-off after a failed still) and its notes in Notes/ (CameraNote, CameraFinding,
-                               # ICameraJournal); Camera/Hardware/, the camera's port ICameraHardware, one CameraStill a
-                               # call (the JPEG and the sensor's time, when given) and whether it still holds a child,
-                               # with CameraCause and CaptureFailedException, and in Rpicam/ the adapter
-                               # RpicamCameraHardware, one child of rpicam-still for each still with its metadata after
-                               # it, bounded and drained, ended or kept by ChildReaper, with RpicamLimits, StillSettings
-                               # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
-                               # StillOutput, which splits the output at the JPEG's last end marker after the header and
-                               # reads the sensor's time; and InfraredLights/Hardware/, the lights' port ILightsHardware
+                               # driver CameraDriver, with its module's state in CameraModuleState (down after a failed
+                               # still until a trial comes back, one due 30 s after the last use) and notes in Notes/
+                               # (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, port ICameraHardware,
+                               # one CameraStill a call (the JPEG and, when given, the sensor's time) and whether it
+                               # holds a child, with CameraCause and CaptureFailedException, and in Rpicam/ the adapter
+                               # RpicamCameraHardware, one child of rpicam-still for each still, its metadata after it,
+                               # bounded and drained, ended or kept by ChildReaper, with RpicamLimits, StillSettings and
+                               # the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
+                               # StillOutput, which splits the output at the JPEG's last end marker after the header
+                               # and reads the sensor's time; InfraredLights/Hardware/, the lights' port ILightsHardware
                                # with its LightsLimits, over the contract's LightsReading and LightsOutput; and the
                                # lights' driver, InfraredLightsDriver (the Eye's lights are only proposals, and the code
                                # still has this infrared one), with its sealed history (History/), its notes (Notes/),
@@ -86,13 +83,16 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # what the board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread, why
                                # they can't be read; BenchBoard, whether this board is the one a mark names; and
                                # Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
-src/Nagwag.Packs.Watch         # the agent's own tools (part 2); now Speaking/, the start of its voices: SpokenLanguage,
-                               # and in Voices/ IVoiceProvider, which makes a sentence a SpeechSound, VoiceProviderName,
-                               # StandInVoice, which asks the chosen voice and then its stand-in and gives a MadeSpeech,
-                               # Profiles/ (VoiceProfile, VoiceLimits, ChosenVoices, Settings/ with VoiceOptionsValidator,
-                               # the check), Failures/ (VoiceFailure, its exception, FailedVoice), Azure/ (AzureVoice,
-                               # which asks Azure for the sound, and SpeechMarkup, what to say), Pretend/PretendVoice,
-                               # a tone as long as the words; Messages/, a setting's refusals and the voices' log lines
+src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets the photo)
+                               # and DescribeView; today Connection/, EyeConnection, to one Eye, a reply capped;
+                               # Health/, EyeHealthReader, with HealthRead; Photos/, EyePhotographer, which takes one
+                               # picture and fetches that same one as an EyePhoto, within PhotoLimits, with Failures/,
+                               # Showing/ (PhotoTools, over IPhotoScreen) and Describing/ (ViewTools); Reading/,
+                               # PictureReader, one model call with no tools that fills a Form/; Outside/, outside words
+                               # made screen-safe; Speaking/, voices not used yet: SpokenLanguage and Voices/
+                               # (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/ and Piper/, a
+                               # Piper started for each sentence); Messages/, with PhotoTool/, ViewTool/ and Reader/,
+                               # the models' words
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
@@ -103,22 +103,22 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # over MCP at /mcp, on loopback only, with its composition (Hosting/), whose
                                # Composition:Camera and Composition:Presence each pick the real or pretend driver
                                # (Hosting/Composition/: DriverSource, CompositionOptions, FittedComposition), each
-                               # part's fitting, the camera's, the lights' and the sensors', the real drivers made by
-                               # the container and RealCameraDeadlinesValidator among them (Hosting/Fitting/), with the
-                               # start's qualification (Hosting/Qualification/), the orderly stop, which ends each
-                               # StoppingDriver, an IStops, the real camera's CameraDriver among them, after the lights
-                               # (Hosting/Stopping/), guards (Guards/), settings (Settings/, the real camera's stills in
-                               # Settings/Stills/), health (Health/), state (State/), controller (Control/), with its
-                               # own lights (Control/Lights/), the camera's one job at a time (Camera/, with the real
-                               # driver's CameraInputs and CameraLog, its words in Messages/Camera/), gate (Gate/) with
-                               # what a call does and each state allows (Gate/Actions/), the lights' tool (Tools/), and
-                               # the lights' fitting, log, inhibit and one turn (Lights/), and their reading at
-                               # nagwag://infrared (Lights/Reporting/); the presence driver's journal, PresenceLog, in
-                               # Presence/, with its words in Messages/Presence/, and the line each presence change
-                               # writes, with HalfEvidence, what each half said, read by HalfEvidences.Of, in
-                               # Control/Presence/; the speaker's limits and turn (Speech/), the pictures kept and
-                               # served by reference (Frames/) and a failure's word for the log (Diagnostics/); where
-                               # each type sits is the Structure of docs/projects/Nagwag.Devices.Service.md
+                               # part's fitting, the camera's, the lights' and the sensors', the container's real
+                               # drivers and RealCameraDeadlinesValidator (Hosting/Fitting/), with the start's
+                               # qualification (Hosting/Qualification/), the orderly stop, ending each StoppingDriver,
+                               # an IStops, the real CameraDriver too, after the lights (Hosting/Stopping/), guards
+                               # (Guards/), settings (Settings/, the real camera's stills in Settings/Stills/), health
+                               # (Health/), state (State/), controller (Control/), with its own lights
+                               # (Control/Lights/), one camera job at a time (Camera/, with the real driver's
+                               # CameraInputs and CameraLog, words in Messages/Camera/, and CameraTrials, a failed
+                               # camera's trials in Fault, in Trials/), gate (Gate/) with what a call does and each
+                               # state allows (Gate/Actions/), the lights' tool (Tools/), the lights' fitting, log,
+                               # inhibit and one turn (Lights/), their reading at nagwag://infrared (Lights/Reporting/);
+                               # the presence driver's PresenceLog in Presence/, words in Messages/Presence/, and each
+                               # presence change's line, with HalfEvidence, what each half said, read by
+                               # HalfEvidences.Of, in Control/Presence/; the speaker's limits and turn (Speech/), the
+                               # pictures kept and served by reference (Frames/) and a failure's word for the log
+                               # (Diagnostics/); each type: the Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp
                                # offered as tools (part 14)
@@ -131,28 +131,30 @@ src/Nagwag.Storage             # durable state storage, a library that reference
                                # DurableWriter.Replace, given by DurableWriter.Create on Linux on x64 or arm64 alone, over
                                # the port, each failure a Failures/ReplaceFailedException naming its ReplaceStage,
                                # refusing a folder SupportedFileSystems doesn't allow (xfs, btrfs, ext with a journal) and
-                               # a target that isn't a full path or ends in TemporarySuffix, ".saving"
+                               # a target that isn't a full path or ends in TemporarySuffix, ".saving"; and Closing/,
+                               # PrivateFolder, a folder closed to other people on the computer, over WindowsRights
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4) or, given
                                # --docs <folder>, that folder's, as a plan's in the planning repository; its .Tests, the folder it draws
 src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plain words (N1.1); its agent
-                               # (BenchComposition, BenchIdentity) has three reads, and pan, tilt and speech that wait
-                               # for a yes each time, by its own list (Approvals/); Starting/ reads the settings,
-                               # Opening/ says which Eye, with the chat's look, Typing/ ends the chat when that changes;
-                               # words (Messages/), voice, evals and the judge's trial (agents/bench/)
-tests/                         # one test project per project in src/ (.IntegrationTests where one starts a process or
-                               # a socket), and Nagwag.Rules.Tests, the rules that read the whole repository, run whole
-                               # on every step, over RepositoryFiles' walk from Nagwag.slnx, which skips bin, obj and
-                               # any folder holding .git; the shared libraries Nagwag.Storage.Testing, Nagwag.Testing
-                               # (the golden-file helper and the climb to the root), Nagwag.Bench.Testing (Eye/, Chat/,
-                               # Model/, Evals/, Messages/ and BenchProgram) and Nagwag.Devices.Contract.Testing (camera
-                               # and presence contracts); the tests' own programs FailingHost, ScriptedRpicamStill and
-                               # Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with Records/, Stops/ and
-                               # Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads a run back, Typed/,
-                               # Pretend/); the bench runner, Nagwag.Devices.Drivers.IntegrationTests run as a program,
-                               # with what every case shares in Bench/, the camera's rig in Camera/Bench/ and the
-                               # presence rigs in Presence/Bench/, which references the device service; Clocks/ holds test
-                               # clocks. What each holds is in tests/README.md, the walls on hardware libraries and
-                               # strings in rules/tests.md
+                               # (BenchComposition, BenchIdentity) has three reads, a photo and what it shows, and pan,
+                               # tilt and speech that wait for a yes each time, by its own list (Approvals/); Starting/
+                               # reads settings and PictureConsent, Opening/ says which Eye, the look, Typing/ ends the chat
+                               # when that changes; Photos/ keeps the chat's photos in a private folder, and its Viewing/
+                               # opens one in Windows; words (Messages/), voice, evals and judge's trial (agents/bench/)
+tests/                         # one test project per project in src/ (.IntegrationTests for a process or a socket), and
+                               # Nagwag.Rules.Tests, the rules that read the whole repository, run whole on every step,
+                               # over RepositoryFiles' walk from Nagwag.slnx, past bin, obj and any folder with .git;
+                               # the shared libraries Nagwag.Storage.Testing, Nagwag.Testing (golden files and the climb
+                               # to the root), Nagwag.Bench.Testing (Eye/, Chat/, Model/, Evals/, Messages/, Photos/, the
+                               # pretend viewer, Pictures/, Stops/, a person's Ctrl+C, BenchProgram) and
+                               # Nagwag.Devices.Contract.Testing (camera and presence contracts); the tests' own programs
+                               # FailingHost, ScriptedRpicamStill, Nagwag.Bench.AlertEye, a pretend Eye held in an alert
+                               # until Ctrl+C, and Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with
+                               # Records/, Stops/ and Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads
+                               # a run back, Typed/, Pretend/); the bench runner, Nagwag.Devices.Drivers.IntegrationTests
+                               # run as a program, its cases' shared parts in Bench/, the camera's rig in Camera/Bench/
+                               # and the presence rigs in Presence/Bench/, which references the device service; Clocks/
+                               # holds test clocks. More is in tests/README.md, the walls on hardware in rules/tests.md
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, adr/ (Nagwag's records), architecture/,
                                # plans/, projects/, guides/, learning/, fixes/; adr/, architecture/, plans/, guides/ and
                                # learning/ keep their pictures in diagrams/
@@ -182,19 +184,17 @@ film/                          # the product film's script, its pages and the sc
 .agents/skills/, .codex/agents/ # Codex's pointers to .claude/'s skills and agents, which are the
                                # source; each skill a SKILL.md with its name and description
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub: the cases of the model hook, the read-only guard,
-                               # the commit guard, the git guard and the path guard, with its shell cases, no file tracked under bin/ or obj/,
-                               # restore, build, the unit tests and the
-                               # service's and drivers' integration tests, on each pull request and on main
+.github/workflows/ci.yml       # the check on GitHub, on each pull request and on main: the cases of the model hook and
+                               # of the read-only, commit, git and path guards, no file tracked under bin/ or obj/,
+                               # restore, build, the unit tests and the service's and drivers' integration tests
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.
 
 Five of the projects are programs that start on a machine: `Nagwag.Brain`, `Nagwag.SirenBoard`,
-`Nagwag.Devices.Service`, `Nagwag.Relay` and `Nagwag.Adapter`. The rules for a program's own texts, its settings and
-its secrets are in `hosts.md`, and they load by those five folders' names, so a program missing from its list gets
-none of them and nothing says so. That is why a step that adds, removes or renames a program changes `hosts.md`'s
-paths in the same commit (Louis, 5 December 2026: "make updating hosts.md a required step whenever a host program is
-added, removed or renamed"), and `ProgramsTests` checks that every program's folder is named there and every folder
-named there exists, and that no other project in `src/` starts as a program but two console tools,
+`Nagwag.Devices.Service`, `Nagwag.Relay` and `Nagwag.Adapter`. The rules for a program's texts, settings and secrets are in `hosts.md`, and load by
+those five folders' names, so a program missing there gets none of them and nothing says so. So a step that adds, removes or
+renames a program changes `hosts.md`'s paths in the same commit (Louis, 5 December 2026: "make updating hosts.md a required
+step whenever a host program is added, removed or renamed"). `ProgramsTests` checks that every program's folder is named
+there, that every folder named there exists, and that only two others in `src/`, both console tools, start as one:
 `Nagwag.DocDiagrams` and `Nagwag.Bench.Cli`.

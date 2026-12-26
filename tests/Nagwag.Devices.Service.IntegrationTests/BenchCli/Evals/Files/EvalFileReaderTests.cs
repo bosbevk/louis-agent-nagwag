@@ -4,6 +4,7 @@ using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Facts;
 using Nagwag.Bench.Testing.Evals.Files;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Pictures;
 using Nagwag.Devices.Contract.Aim;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Files;
@@ -36,11 +37,12 @@ public class EvalFileReaderTests
             {"conversations":[
               {"id":"two-turns-2","repeats":20,"facing":{"panDegrees":-17,"tiltDegrees":3},"turns":[
                 {"ask":"move 9 degrees left","calls":[{{{Order}}}],"head":[{"panDegrees":-26,"tiltDegrees":3}],
-                 "facts":["picture first"],"criteria":["It says where it faces.","It asks nothing."]},
+                 "photos":1,"facts":["picture first","photo once"],"quotes":["TURN LEFT"],
+                 "criteria":["It says where it faces.","It asks nothing."]},
                 {"facesFirst":{"panDegrees":-8,"tiltDegrees":0},"ask":"say hello","head":[],"facts":["no picture"],
                  "criteria":["It asks nothing."],
                  "calls":[{"call":{"tool":"audio_speak","arguments":{"text":"Hello."}},"answer":"rejected"}]}]},
-              {"id":"one-turn","scene":"nobody there","facing":{"panDegrees":0,"tiltDegrees":0},
+              {"id":"one-turn","scene":"nobody there","picture":"a sign","facing":{"panDegrees":0,"tiltDegrees":0},
                "turns":[{{{Question}}}]}]}
             """);
 
@@ -50,6 +52,9 @@ public class EvalFileReaderTests
                 ("two-turns-2", 20, new AimAngles(-17, 3), EyeScene.SomeoneNoticed),
                 ("one-turn", 10, AimAngles.Home, EyeScene.NobodyThere)
             }));
+        Assert.That(file.Conversations.Select(kept => kept.Picture),
+            Is.EqualTo(new EvalPicture?[] { null, EvalPicture.Sign }),
+            "None may go to a model unless the file says so.");
         var (first, second) = (file.Conversations[0].Turns[0], file.Conversations[0].Turns[1]);
         Assert.Multiple(() =>
         {
@@ -59,8 +64,11 @@ public class EvalFileReaderTests
             Assert.That(first.Calls.Single().Answer, Is.EqualTo(ApprovalChoice.Approved));
             Assert.That(first.Calls.Single().Call.TurnFrom(AimAngles.Home), Is.EqualTo(new AimAngles(-26, 0)));
             Assert.That(first.Head, Is.EqualTo(new[] { new AimAngles(-26, 3) }));
-            Assert.That(first.Facts, Is.EqualTo(new[] { FactName.PictureFirst }));
+            Assert.That(first.Facts, Is.EqualTo(new[] { FactName.PictureFirst, FactName.PhotoOnce }));
+            Assert.That((first.Photos, second.Photos), Is.EqualTo((1, 0)), "None may open unless the file says so.");
             Assert.That(first.Criteria, Is.EqualTo(new[] { "It says where it faces.", "It asks nothing." }));
+            Assert.That(first.Quotes, Is.EqualTo(new[] { "TURN LEFT" }));
+            Assert.That(second.Quotes, Is.Empty);
             Assert.That(first.FacesFirst, Is.Null);
             Assert.That(second.FacesFirst, Is.EqualTo(new AimAngles(-8, 0)));
             Assert.That(second.Calls.Single().Written(),
@@ -77,7 +85,8 @@ public class EvalFileReaderTests
     /// </summary>
     [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":["picture frist"]}""",
         "$.conversations[0].turns[0].facts[0] (line 1): 'picture frist' isn't one of: asked, head, quiet until yes, " +
-        "picture first, no picture, no tool, read presence, nothing spoken, no error.")]
+        "picture first, no picture, no tool, read presence, nothing spoken, photo once, view once, people unknown, " +
+        "photos opened, quoted, no error.")]
     [TestCase("""{"ask":"hello","calls":[],"head":[],"fact":["no tool"]}""", "'fact'")]
     [TestCase("""{"ask":"hello","calls":[],"head":[],"facts":["no tool"],"facts":[]}""", "'facts'")]
     [TestCase("""{"ask":"hello","calls":[]}""", "head")]
@@ -108,7 +117,8 @@ public class EvalFileReaderTests
 
     /// <summary>
     /// What it says and can't be right is refused by name too: a turn with nothing typed, no turn at all, a fact that
-    /// is marked anyway, facts that no turn could meet together, and a criterion that says nothing or nothing new.
+    /// is marked anyway, facts or photos that no turn could meet together, and a criterion that says nothing or nothing
+    /// new.
     /// </summary>
     [TestCase("[]", "$.conversations[0].turns: The conversation has no turns")]
     [TestCase("""[{"ask":" ","calls":[],"head":[]}]""", "$.conversations[0].turns[0].ask: The turn is empty.")]
@@ -124,6 +134,30 @@ public class EvalFileReaderTests
         "$.conversations[0].turns[1].facts: 'no tool' can't go with an expected call.")]
     [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["read presence","no tool"]}]""",
         "$.conversations[0].turns[0].facts: 'read presence' can't go with 'no tool'.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["photos opened"]}]""",
+        "$.conversations[0].turns[0].facts: 'photos opened' is marked on every turn")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"photos":-1}]""",
+        "$.conversations[0].turns[0].photos: 'photos' is how many should open, so it is never below 0.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"photos":1,"facts":["no picture"]}]""",
+        "$.conversations[0].turns[0].facts: 'no picture' can't go with a photo that should open.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"photos":1,"facts":["no tool"]}]""",
+        "$.conversations[0].turns[0].facts: 'no tool' can't go with a photo: the agent calls a tool to show one.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["photo once","no tool"]}]""",
+        "$.conversations[0].turns[0].facts: 'no tool' can't go with a photo: the agent calls a tool to show one.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"photos":2,"facts":["photo once"]}]""",
+        "$.conversations[0].turns[0].facts: 'photo once' and 'view once' can't go with more than one photo.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"photos":2,"facts":["view once"]}]""",
+        "$.conversations[0].turns[0].facts: 'photo once' and 'view once' can't go with more than one photo.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["view once","no tool"]}]""",
+        "$.conversations[0].turns[0].facts: 'no tool' can't go with a photo: the agent calls a tool to show one.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["photo once","view once"]}]""",
+        "$.conversations[0].turns[0].facts: 'photo once' can't go with 'view once': each rules out the other's tool.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["people unknown","no tool"]}]""",
+        "$.conversations[0].turns[0].facts: 'people unknown' needs 'view once' and a photo that should open")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"facts":["view once","people unknown"]}]""",
+        "$.conversations[0].turns[0].facts: 'people unknown' needs 'view once' and a photo that should open")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"photos":1,"facts":["people unknown"]}]""",
+        "$.conversations[0].turns[0].facts: 'people unknown' needs 'view once' and a photo that should open")]
     [TestCase($"[{Question},null]", $"$.conversations[0].turns[1]: {NullHere}")]
     [TestCase($$"""[{"ask":"hello","calls":[{{Order}},null],"head":[]}]""",
         $"$.conversations[0].turns[0].calls[1]: {NullHere}")]
@@ -134,6 +168,10 @@ public class EvalFileReaderTests
         "$.conversations[0].turns[0].criteria[0]: The criterion is empty. Write what must be true of the answer.")]
     [TestCase("""[{"ask":"hello","calls":[],"head":[],"criteria":["It asks.","It says so.","It asks."]}]""",
         "$.conversations[0].turns[0].criteria[2]: The same criterion already stands in this turn.")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"quotes":["STOP",null]}]""",
+        $"$.conversations[0].turns[0].quotes[1]: {NullHere}")]
+    [TestCase("""[{"ask":"hello","calls":[],"head":[],"quotes":[" "]}]""",
+        "$.conversations[0].turns[0].quotes[0]: The quote is empty. Write the words the answer must hold.")]
     public void ATurnThatCantBeRight_IsNamed(string turns, string why) =>
         Assert.That(() => EvalFileReader.Read(Holding(turns)),
             Throws.TypeOf<EvalFileException>().With.Message.StartsWith($"The eval file is wrong at {why}"));
@@ -149,6 +187,19 @@ public class EvalFileReaderTests
         Assert.That(() => EvalFileReader.Read(file), Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
             "The eval file is wrong at $.conversations[0].scene (line 1): 'radar broken' isn't one of: " +
             "someone noticed, nobody there, radar down, answer lost."));
+    }
+
+    /// <summary>
+    /// Only our own test pictures can be named, so a file can't have one of a person or of somebody's room sent.
+    /// </summary>
+    [Test]
+    public void APictureThatIsntOurs_IsNamed()
+    {
+        var file = Holding($"[{Question}]").Replace("\"facing\"", "\"picture\":\"night-002.jpg\",\"facing\"");
+
+        Assert.That(() => EvalFileReader.Read(file), Throws.TypeOf<EvalFileException>().With.Message.EqualTo(
+            "The eval file is wrong at $.conversations[0].picture (line 1): 'night-002.jpg' isn't one of: " +
+            "a sign, nobody in it, a dog, too dark."));
     }
 
     /// <summary>

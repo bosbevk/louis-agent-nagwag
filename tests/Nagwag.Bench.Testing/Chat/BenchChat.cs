@@ -5,6 +5,7 @@ using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
 using LouisAgent.Core.Logging;
 using LouisAgent.Core.Mcp;
+using LouisAgent.Core.Usage.Records;
 using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
@@ -13,9 +14,12 @@ using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
+using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Testing.Chat;
 
@@ -25,12 +29,15 @@ namespace Nagwag.Bench.Testing.Chat;
 /// </summary>
 public sealed class BenchChat
 {
-    /// <summary>The one toolset the bench names, which its tools' names start with.</summary>
-    private static readonly string Toolset = BenchComposition.Toolsets.Single();
-
     private readonly ScriptedModel _model;
     private readonly AgentEngine _engine;
     private readonly Conversation _conversation;
+
+    /// <summary>What this chat's costs are booked under, as the terminal's chat names itself.</summary>
+    private readonly string _session = Guid.NewGuid().ToString("N");
+
+    /// <summary>How many messages the person wrote so far.</summary>
+    private int _messages;
 
     /// <summary>A new chat on this engine, whose model this is.</summary>
     private BenchChat(ScriptedModel model, AgentEngine engine)
@@ -41,13 +48,20 @@ public sealed class BenchChat
     }
 
     /// <summary>The bench's own rule for what waits for a yes.</summary>
-    public static IApprovalPolicy Rule { get; } = new AskBeforeActing(Toolset);
+    public static IApprovalPolicy Rule { get; } = new AskBeforeActing(BenchComposition.Eye);
 
     /// <summary>The names of the tools the model was last offered.</summary>
     public IReadOnlyList<string> Offered => _model.Offered;
 
+    /// <summary>All the model was sent so far.</summary>
+    public KeptRequests Sent => _model.Requests;
+
     /// <summary>Opens a chat on the committed settings alone.</summary>
     public static Task RunAsync(Func<BenchChat, Task> chat) => RunAsync([], chat);
+
+    /// <summary>Opens a chat on the committed settings, whose photos are kept and opened here.</summary>
+    public static Task RunAsync(PretendPhotos photos, Func<BenchChat, Task> chat) =>
+        RunAsync(new ScriptedModel(), [], photos, chat);
 
     /// <summary>
     /// Opens a chat with the Eye that is running, these settings laid over the committed ones, hands it to the test,
@@ -57,8 +71,17 @@ public sealed class BenchChat
     {
         var model = new ScriptedModel();
         return RunEngineAsync(model, settings, BenchComposition.Toolsets,
-            engine => chat(new BenchChat(model, engine)));
+            (engine, _) => chat(new BenchChat(model, engine)));
     }
+
+    /// <summary>
+    /// Opens a chat with this model, these settings laid over the committed ones, whose photos are kept and opened
+    /// here.
+    /// </summary>
+    public static Task RunAsync(ScriptedModel model, Dictionary<string, string?> settings, PretendPhotos photos,
+        Func<BenchChat, Task> chat) =>
+        RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))), photos: photos);
 
     /// <summary>
     /// Opens a chat on the committed settings, with this rule for what waits for a yes in place of the bench's own.
@@ -72,23 +95,26 @@ public sealed class BenchChat
 
     /// <summary>
     /// Hands over the bench's own engine, on the committed settings and with this model in it, for whoever keeps a
-    /// chat of their own.
+    /// chat of their own, and the viewer its photos open in.
     /// </summary>
-    public static Task RunEngineAsync(ScriptedModel model, Func<AgentEngine, Task> run) =>
+    public static Task RunEngineAsync(ScriptedModel model, Func<AgentEngine, PretendViewer, Task> run) =>
         RunEngineAsync(model, [], BenchComposition.Toolsets, run);
 
     /// <summary>
     /// Hands over an engine that may differ from the bench's own: these settings laid over the committed ones, and
-    /// these toolsets.
+    /// these toolsets. The viewer its photos open in comes with it.
     /// </summary>
-    public static Task RunEngineAsync(ScriptedModel model, Dictionary<string, string?> settings,
-        IReadOnlyList<string> toolsets, Func<AgentEngine, Task> run) =>
-        RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
-            run(context.Engines.GetOrCreate(toolsets))));
+    public static async Task RunEngineAsync(ScriptedModel model, Dictionary<string, string?> settings,
+        IReadOnlyList<string> toolsets, Func<AgentEngine, PretendViewer, Task> run)
+    {
+        using var photos = new PretendPhotos();
+        await RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+            run(context.Engines.GetOrCreate(toolsets), photos.Viewer)), photos: photos);
+    }
 
     /// <summary>
     /// The person sits at the terminal's own chat: he writes, the model makes this one call, and this is the next line
-    /// he types. Gives back what the chat wrote on its output, not its error stream.
+    /// he types. Gives back what the chat wrote on its output, with the program's own notes to him where they came.
     /// </summary>
     public static Task<string> TypeAsync(EyeCall call, string typed)
     {
@@ -99,22 +125,32 @@ public sealed class BenchChat
 
     /// <summary>
     /// The person sits at the terminal's own chat, with this model, types these lines one after another and leaves.
-    /// Gives back what the chat wrote on its output, not its error stream.
+    /// Gives back what the chat wrote on its output, with the program's own notes to him where they came, and nothing
+    /// else of the error stream, such as the log.
     /// </summary>
-    public static async Task<string> TypeAsync(ScriptedModel model, params IReadOnlyList<string> typed)
+    public static Task<string> TypeAsync(ScriptedModel model, params IReadOnlyList<string> typed) =>
+        TypeAsync(model, [], photos: null, typed);
+
+    /// <summary>
+    /// The same, with these settings laid over the committed ones, and his photos kept and opened here when there is a
+    /// place for them.
+    /// </summary>
+    public static async Task<string> TypeAsync(ScriptedModel model, Dictionary<string, string?> settings,
+        PretendPhotos? photos, params IReadOnlyList<string> typed)
     {
         var (input, output) = (Console.In, Console.Out);
         var shown = new StringWriter();
         // What he types passes the program's own look at each line first. The Eye never changes here.
-        var eye = new HealthRead(null, "A pretend Eye.");
+        var eye = HealthRead.Unread(new TimeoutException());
         using var lines = new TypedLines(new StringReader($"{string.Join('\n', typed)}\nexit\n"), eye,
             () => Task.FromResult(eye), shown);
         try
         {
             Console.SetIn(lines);
             Console.SetOut(shown);
-            await RunHostAsync(model, [],
-                host => host.RunCliAsync([], BenchComposition.Toolsets, eye.Line, ChatLook.Of(eye)));
+            await RunHostAsync(model, settings,
+                host => host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye)),
+                photos: photos, notes: shown);
         }
         finally
         {
@@ -127,15 +163,18 @@ public sealed class BenchChat
 
     /// <summary>
     /// Runs a host with this model and these settings laid over the committed ones, in a folder of its own that goes
-    /// afterwards. The bench's own rule says what waits for a yes, unless another is given.
+    /// afterwards. Unless they are given here, the bench's own rule says what waits for a yes, the photos go with the
+    /// folder, and what the program would tell the person is written nowhere.
     /// </summary>
     private static async Task RunHostAsync(ScriptedModel model, Dictionary<string, string?> settings,
-        Func<IHost, Task> run, IApprovalPolicy? policy = null)
+        Func<IHost, Task> run, IApprovalPolicy? policy = null, PretendPhotos? photos = null, TextWriter? notes = null)
     {
+        using var itsOwn = photos is null ? new PretendPhotos() : null;
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
-            await run(await ComposeAsync(folder, settings, model, policy));
+            await run(await ComposeAsync(folder, settings, model, policy, (photos ?? itsOwn)!,
+                notes ?? TextWriter.Null));
         }
         catch (ToolsetException unusable)
         {
@@ -151,6 +190,26 @@ public sealed class BenchChat
 
     /// <summary>The person writes, and the model makes this one call.</summary>
     public Task<CallOutcome> CallAsync(EyeCall call) => CallInTurnAsync(call);
+
+    /// <summary>The person asks for a picture, and the model has one taken and shown to them.</summary>
+    public Task<CallOutcome> ShowPhotoAsync()
+    {
+        _model.AddReply(PhotoCall.Written());
+        return WriteAsync("take a picture");
+    }
+
+    /// <summary>
+    /// The person asks what the camera sees, and the model has a new picture read. What the reader answers, when it is
+    /// asked, is the model's next reply. Once it has read that it makes these calls, each in a reply of its own.
+    /// </summary>
+    public Task<CallOutcome> DescribeViewAsync(string readersAnswer, params IReadOnlyList<EyeCall> after)
+    {
+        _model.AddReply(ViewCall.Written());
+        _model.AddWords(readersAnswer);
+        foreach (var call in after)
+            _model.AddReply(call.Written());
+        return WriteAsync("what do you see?");
+    }
 
     /// <summary>
     /// The person writes once, and the model makes these calls one after another, each as soon as it has read what the
@@ -190,11 +249,19 @@ public sealed class BenchChat
     }
 
     /// <summary>The person writes a line, which sets the model going.</summary>
-    private Task<CallOutcome> WriteAsync() => ReadTurnAsync(_engine.StreamPromptAsync(_conversation, "Go on."));
+    private Task<CallOutcome> WriteAsync(string line = "Go on.")
+    {
+        _messages++;
+        return ReadTurnAsync(_engine.StreamPromptAsync(_conversation, line));
+    }
 
-    /// <summary>Follows a turn until it stops, and gives back what it came to.</summary>
+    /// <summary>
+    /// Follows a turn until it stops, under the number of the message it answers, and gives back what it came to. The
+    /// chat goes on after an answer under the same number, as the terminal's does.
+    /// </summary>
     private async Task<CallOutcome> ReadTurnAsync(IAsyncEnumerable<ChatResponseUpdate> turn)
     {
+        using var message = UsageScope.Begin(session: _session, turn: _messages);
         _model.ForgetLastRead();
 
         List<AskedCall> asked = [];
@@ -208,7 +275,7 @@ public sealed class BenchChat
     /// logs and its working folder in the test's.
     /// </summary>
     private static async Task<IHost> ComposeAsync(string folder, Dictionary<string, string?> settings,
-        ScriptedModel model, IApprovalPolicy? policy)
+        ScriptedModel model, IApprovalPolicy? policy, PretendPhotos photos, TextWriter notes)
     {
         var workspace = Path.Combine(folder, "workspace");
         Directory.CreateDirectory(workspace);
@@ -230,13 +297,14 @@ public sealed class BenchChat
             // Blank, so no exchange rates are fetched from the network.
             ["Agent:RatesUrl"] = "",
             ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
-            [McpServersOptions.KeyOf(Toolset, nameof(McpServerOptions.Hash))] = await AcceptAsync(builder.Configuration)
+            [McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Hash))] =
+                await AcceptAsync(builder.Configuration)
         };
         builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
-        builder.AddLouisAgent(agent =>
+        var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, agent =>
         {
-            BenchComposition.Compose(agent);
             agent.Provider(new ScriptedProvider(model));
             // The rule named last is the one that counts.
             if (policy is not null) agent.Approvals(policy);
@@ -247,9 +315,10 @@ public sealed class BenchChat
     /// <summary>Accepts the tools the settings name as the running Eye words them now, as a person would.</summary>
     private static Task<string> AcceptAsync(IConfiguration settings)
     {
-        var eye = settings.GetSection(McpServersOptions.KeyOf(Toolset)).Get<McpServerOptions>();
+        var eye = settings.GetSection(McpServersOptions.KeyOf(BenchComposition.Eye)).Get<McpServerOptions>();
 
-        Assert.That(eye?.Address, Is.Not.Null, $"The committed settings give no address for the server {Toolset}.");
+        Assert.That(eye?.Address, Is.Not.Null,
+            $"The committed settings give no address for the server {BenchComposition.Eye}.");
         return PretendEye.HashOfAsync(new Uri(eye!.Address!), eye.Tools);
     }
 }

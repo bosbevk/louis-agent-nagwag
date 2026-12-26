@@ -29,7 +29,7 @@ public class ModelsWordsTests
     {
         var played = PlayedRuns.Play(Written, factsMet: false);
         var turn = played.Turns.Single() with { Marks = [new FactMark("asked", false, Written)] };
-        var conversation = new ConversationRecord(PlayedRuns.SomeoneThere, 10) { Plays = [new([turn])] };
+        var conversation = new ConversationRecord(PlayedRuns.NobodyOutside, 10) { Plays = [new([turn])] };
 
         AssertShown(2, screen => new EvalReport(screen).TellLastPlay(conversation));
     }
@@ -40,7 +40,7 @@ public class ModelsWordsTests
     public void AJudgedPlay_IsToldInPlainWords(bool? met, int times)
     {
         var mark = new PlayMark(1, 1, Written, true, Given(met));
-        var started = new JudgedRun(PlayedRuns.SomeoneThere, "a-run.json", LiveJudge.Model, LiveJudge.Effort, 3,
+        var started = new JudgedRun(PlayedRuns.NobodyOutside, "a-run.json", LiveJudge.Model, LiveJudge.Effort, 3,
             PlayedRuns.Noon);
         var run = started with { Marks = [mark] };
 
@@ -51,7 +51,7 @@ public class ModelsWordsTests
     [Test]
     public void AMarkInTheTrial_IsToldInPlainWords()
     {
-        var example = new TrialExample(PlayedRuns.SomeoneThere, "It says so.", "", [], "Yes.", true, "It does.");
+        var example = new TrialExample(PlayedRuns.NobodyOutside, "It says so.", "", [], "Yes.", true, "It does.");
         var mark = new TrialMark(example.Conversation, example.Met, Given(true));
         var run = new TrialRun("trial", LiveJudge.Model, LiveJudge.Effort, 12, PlayedRuns.Noon) { Marks = [mark] };
 
