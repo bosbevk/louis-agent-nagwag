@@ -23,6 +23,9 @@ public class AlertRunTests
     /// <summary>How long an Eye may take to keep up with one tick, or a run to do what is waited for.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
+    /// <summary>What the sensors read once whoever was there has gone.</summary>
+    private static readonly PresenceReading NobodyThere = new(new RadarReading(false, 0), new HeatReading(false));
+
     /// <summary>The alert has no end of its own: an hour with nobody there leaves it on.</summary>
     [Test]
     public async Task AnHourLater_WithNobodyThereAnyMore_TheAlertIsStillOn()
@@ -36,7 +39,7 @@ public class AlertRunTests
             await LetATickPassAsync(clock, eye);
         await raising;
 
-        eye.Presence.Sense(new PresenceReading(new RadarReading(false, 0), new HeatReading(false)));
+        eye.Presence.Sense(NobodyThere);
         var anHourLater = clock.GetUtcNow().AddHours(1);
         while (clock.GetUtcNow() < anHourLater)
             await LetATickPassAsync(clock, eye);
@@ -110,6 +113,9 @@ public class AlertRunTests
         await eye.Camera.AimAtAsync(new AimAngles(-27, 0), CancellationToken.None);
         await eye.Camera.AimAtAsync(new AimAngles(-27, 5), CancellationToken.None);
         var holding = run.HoldAsync(CancellationToken.None);
+
+        // Somebody still there would take the Eye on to its next state before a slow look at it.
+        eye.Presence.Sense(NobodyThere);
         await eye.ClearAlertAsync();
 
         Assert.That(await holding.WaitAsync(Patience), Is.False);
