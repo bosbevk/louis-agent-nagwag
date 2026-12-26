@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Notes;
 
@@ -114,7 +115,7 @@ public sealed class CameraStampTests
         var held = bench.Hardware.HoldPastItsCallOff();
         using var callOff = new CancellationTokenSource();
         var notesBefore = bench.Journal.Notes.Count;
-        var capture = bench.Driver.CaptureAsync(callOff.Token);
+        var capture = bench.Driver.CaptureAsync(PictureRequest.Usual, callOff.Token);
         await CameraBench.ReachedAsync(held);
 
         await callOff.CancelAsync();
@@ -150,7 +151,7 @@ public sealed class CameraStampTests
     private static async Task<CameraFrame?> CaptureTakingAsync(CameraBench bench)
     {
         var held = bench.Hardware.Hold();
-        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        var capture = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         await CameraBench.ReachedAsync(held);
 
         bench.Clock.Advance(StillTakes);

@@ -1,5 +1,8 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -64,6 +67,9 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
 
     /// <inheritdoc />
     public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
+
+    /// <inheritdoc />
+    public PictureLimits Limits => PictureLimits.Provisional;
 
     /// <summary>Both its parts are ok; a held camera is only ever slow.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
@@ -140,7 +146,7 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
         Task.FromException<SceneLight>(new NotSupportedException());
 
     /// <inheritdoc />
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _capturesAsked);
         _capturing.TrySetResult();
@@ -149,7 +155,7 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
         {
             // A deaf camera hears no cancellation, as a driver that ignores its token wouldn't.
             await _letGo.Task.WaitAsync(deaf ? CancellationToken.None : cancellationToken);
-            return new CameraFrame([0xFF, 0xD8], DateTimeOffset.UnixEpoch);
+            return new CameraFrame([0xFF, 0xD8], DateTimeOffset.UnixEpoch, PictureReading.NotSaid);
         }
         // A cancelled picture is never taken.
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

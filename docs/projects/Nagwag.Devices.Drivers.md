@@ -871,12 +871,15 @@ project takes the package, which `HardwareLibrariesTests` holds as it does for t
 
 The camera module takes its pictures through Raspberry Pi's still utility, and `ICameraHardware`, in
 `Camera/Hardware/`, is everything the rest of the drivers may ask of it: one call, `CaptureStillAsync`, which takes a
-still and hands back a `CameraStill`. That holds the JPEG's bytes and, when the sensor said, the moment its first row
-was exposed, in UTC. A capture that fails throws a `CaptureFailedException`. It carries a
-`CameraCause`, a code for why it failed, with what the utility said, which is for the device's own log alone, and it
-knows the health its cause gives the camera module. A capture that can't start, ends badly, finds the camera held,
-can't be read or can't be reaped gives a hardware fault; a still that is invalid or too big gives bad readings; one out
-of time gives no response.
+still as the contract's `PictureRequest` asks and hands back a `CameraStill`. That holds the JPEG's bytes and the
+contract's `PictureReading`, what the camera says of its lens. When the sensor said, it holds the moment the sensor's
+first row was exposed too, in UTC. A request the port can't follow is refused with nothing started, and that is no failure
+of the module.
+
+A capture that fails throws a `CaptureFailedException`. It carries a `CameraCause`, a code for why it failed, with what
+the utility said, which is for the device's own log alone, and it knows the health its cause gives the camera module. A
+capture that can't start, ends badly, finds the camera held, can't be read or can't be reaped gives a hardware fault; a
+still that is invalid or too big gives bad readings; one out of time gives no response.
 
 The port answers one question besides, `HoldsAChild`: whether a program that couldn't be ended may still hold the
 camera. It answers at once and starts nothing, so a health check may ask it each time.
@@ -884,9 +887,26 @@ camera. It answers at once and starts nothing, so a health check may ask it each
 `RpicamCameraHardware`, in `Camera/Hardware/Rpicam/`, is the one adapter. For each still it starts one child, the
 utility at its fixed path on the board, `/usr/bin/rpicam-still`. The path is never a setting, since a setting could
 name any program, and the arguments go to the child one by one as data and never through a shell. They ask for no
-preview, the still's size and quality, a settle time or, with none, the first frame, the lens held at a position, by
-default its own hyperfocal one, and the still on standard output, with its metadata after it on the same output as
-text, one name and value a line (`--metadata - --metadata-format txt`). No autofocus cycle is ever asked for.
+preview, the still's size and quality, what the lens does, and the still on standard output, with its metadata after it
+on the same output as text, one name and value a line (`--metadata - --metadata-format txt`).
+
+What the lens does depends on the picture, and `StillArguments`, in `Camera/Hardware/Rpicam/Arguments/`, turns the
+picture's request into words the utility knows. A usual picture settles for a moment, or with no settle takes the first
+frame, and holds the lens at a position, by default its own hyperfocal one. A picture sent to a distance is the same but
+for one thing: it names its own distance in place of the setting's. A picture that looks for focus names a mode, a range,
+a speed and, when one was asked for, the part of the view to focus on. It holds no position, since the search moves the
+lens. The search starts with the camera and ends with a settle of its own, 3 seconds, and the still is taken then, found
+or not. The utility also knows a search just before the still, `--autofocus-on-capture`, whose wait has no end, so that
+one is never asked for.
+
+Every child is told all of its settings, and the adapter remembers no request. So however a picture with a focus of its own
+ended, the next usual one is asked for exactly as always.
+
+Two things the utility would swallow without a word, so the adapter doesn't let them reach it. It takes a distance past the
+lens's reach, so one is refused with an `ArgumentOutOfRangeException` before any child starts. That is the caller's mistake,
+so the module stays well. And it reads a number only up to a comma, so every number is written with a dot, whatever
+language the machine speaks. A zero with a minus sign is written as a plain 0 too, since an argument that starts with a
+minus could be taken for an option.
 
 The adapter's limits are `RpicamLimits`, and no setting reaches them: the heaviest still it will hold, what makes a
 still whole, how much of the utility's errors it keeps, how long a killed child may take to go, and the range each
@@ -899,7 +919,8 @@ A capture reads the child's output and its errors apart from the wait for its en
 child. Everything on the output, the still and its metadata together, is read up to the still's working cap, and as
 soon as more comes the child is killed. The errors are drained to their end by `StderrTail`, in
 `Camera/Hardware/Rpicam/Output/`, which keeps only the last part and counts the rest. All of it runs inside the
-capture's time, which is longer until the first good still, since that one pays for loading the camera's stack. A
+capture's time, which is longer until the first good still, since that one pays for loading the camera's stack. A still
+that looks for focus has a time of its own, 7 seconds, since its search alone may take 3. A
 child that runs past its time or its cap, or whose capture is called off, is killed and waited for within the reap
 bound, and a capture called off throws only once its child is gone. Only one capture runs at a time, and a second is
 refused while it runs.
@@ -937,10 +958,30 @@ Otherwise only the JPEG part is checked: it must be at least the smallest still'
 does, or the cause is an invalid JPEG too. The check doesn't decode the picture, so bytes lost from the middle of one
 that still has its end aren't seen.
 
-From the text after it, `StillOutput` reads the line that starts `FrameWallClock=`, a whole number of nanoseconds
-since 1970, into a time at offset zero. A line that is missing, empty, signed, spaced, fractional or too big for a
-long, or text after the JPEG that isn't ASCII, gives no time, and the still still comes back: a sensor time never fails
-a capture. It reads with plain string methods, never a regular expression.
+`StillMetadata`, in the same folder, reads four lines of the text after it. `FrameWallClock=` is when the picture was
+taken, a whole number of nanoseconds since 1970, read into a time at offset zero. `LensPosition=` is where the lens was, in
+dioptres. `AfState=` is what the focus was doing, and `FocusFoM=` is the camera's own score of it, a whole number.
+
+One strict rule holds for all four: a value counts only when its line is there exactly once and has its line end. The
+utility ends every line, so a good picture loses nothing. Without that rule a text cut off in the middle of 12.5 would
+read as 1, and a line that comes twice would leave a guess which one is right. After the rule each value is read just as
+the utility writes it, digits and at most one dot. A line that is missing, empty, signed, spaced, `nan`, or written with a
+comma or an exponent leaves its own value not said, and the others stay. Text that isn't ASCII isn't the utility's, so then
+nothing is said. The still comes back whatever the text says. A distance nearer than a caller may ask for is kept, since a
+search is the camera's own.
+
+The focus state means nothing without the question. The utility prints a 0 after every picture whose lens was held, and
+would print the same after a search that never began. So the state is read beside the focus the picture was asked for with:
+
+| `AfState` | After a search | After a held lens, or one sent to a distance |
+|---|---|---|
+| 0, not searching | not said | held |
+| 1, still searching | not found | not said |
+| 2, in focus | found | not said |
+| 3, ended without focus | not found | not said |
+| anything else | not said | not said |
+
+It all reads with plain string methods, never a regular expression.
 
 The child itself sits behind `IStillChild`, and `ProcessStillChild` is its only real implementation, a thin wrapper
 over a process. So every rule above is tested on a double, among them a child no kill ends and an output that stays
@@ -967,14 +1008,25 @@ module stays down for that reason, refusing every capture without a still, until
 ends that, and no trial is ever due for it.
 
 Once it has qualified, a capture reads the clock, takes one still and reads the clock again, and hands the still back
-as the contract's `CameraFrame`, which keeps its own copy of the bytes. The picture is stamped with the sensor's own
-time when the port gave one that falls between those two readings, both ends counted. Otherwise it is stamped with the
-reading before, the earliest the exposure could have been. The reading after is always late, by the encode, the
-write and the exit, and an early stamp errs the safe way: movement after the picture counts as a new event, never as
-one the picture covered. A sensor time that goes missing is noted once, and noted again only after a good one has
-come; one outside the call is noted every time, with the time it gave, so a wrong unit or a clock that jumped shows in
-the log. A caller who gave up while the still was taken gets no picture, even when the port gave the still, and
-nothing is noted of its time.
+as the contract's `CameraFrame`, which keeps its own copy of the bytes, with what the port said of the lens for that still.
+The picture is stamped with the sensor's own time when the port gave one that falls between those two readings, both ends
+counted. Otherwise it is stamped with the reading before, the earliest the exposure could have been. The reading after is
+always late, by the encode, the write and the exit, and an early stamp errs the safe way: movement after the picture
+counts as a new event, never as one the picture covered. A sensor time that goes missing is noted once, and noted again
+only after a good one has come; one outside the call is noted every time, with the time it gave, so a wrong unit or a
+clock that jumped shows in the log. A caller who gave up while the still was taken gets no picture, even when the port
+gave the still, and nothing is noted of its time.
+
+Before its port hears anything, the driver holds the request to its own `Limits`, the Eye's own from the contract, a lens
+sent no nearer than 10 dioptres. One past them is refused with an `ArgumentOutOfRangeException` naming `request`, and the
+module stays well. The still utility is no guard: it took a lens position of 10.1 without a word. So both of ours refuse
+it, each by limits of its own. The driver does whatever port it runs over, the pretend one too, which takes any distance.
+The adapter does again before it starts the utility, so the utility is never asked for one, whoever calls the adapter.
+A module that is down is asked about first, so a picture then fails for the module's own reason, whatever it asked for.
+
+A request within the limits goes to the port as the caller gave it, the very same one. The stills the driver takes for
+itself, at its qualification, for a trial and for a scene read, are always asked for as `PictureRequest.Usual`. So what a
+caller asked of one picture never reaches any of them.
 
 A failure the port names reaches the caller as the camera module's `PartFailedException`, for the reason its cause
 gives, with what the utility said as the detail for the device's own log. Then the module is held down, as a circuit
@@ -1831,19 +1883,21 @@ board yet.
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
-| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `CaptureStillAsync(token)`, one still as a `CameraStill`; a missing or unreadable sensor time never fails it; `HoldsAChild`, whether a program that couldn't be ended may still hold the camera, answered at once |
-| `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, and `SensorTimeUtc`, when its sensor says the first row was exposed, if it said |
+| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `CaptureStillAsync(request, token)`, one still, as the contract's `PictureRequest` asks, as a `CameraStill`; a request it can't follow is refused, which is no failure of the module; a sensor time or a lens that is missing or can't be read never fails it; `HoldsAChild`, whether a program that couldn't be ended may still hold the camera, answered at once |
+| `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, `SensorTimeUtc`, when its sensor says the first row was exposed, if it said, and `Reading`, the contract's `PictureReading` |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
-| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged, and a still that failed first kept as that failure when its caller leaves during the reap; `HoldsAChild`, as its reaper says; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, a distance past the lens's reach refused with no child started, one child for each still, its metadata asked for after it, bounded, drained, killed and reaped, the JPEG part alone judged, and a still that failed first kept as that failure when its caller leaves during the reap; `HoldsAChild`, as its reaper says; `Settings`, the working numbers it was made with; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/Arguments/StillArguments.cs` | `For(request)`, what the utility is started with for one picture: held as the settings say, sent to a distance, or searching for focus within a settle of its own |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
-| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
-| `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position |
+| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether the lens can be sent where a picture asks, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
+| `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position, and the settle and timeout of a still that looks for focus |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end, or as far as it came when called off |
-| `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, and the sensor's time read from the `FrameWallClock=` line after it, none when missing or unreadable |
+| `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written, asked)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, with what the text after it says |
+| `Camera/Hardware/Rpicam/Output/StillMetadata.cs` | The text after the JPEG: `SensorTimeUtc`, and `ReadingFor(asked)`, the lens, what came of focus and its score, read beside the focus the picture was asked for with; each value none or not said when its line is missing, bad, there twice or cut off |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
-| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `CaptureAsync`, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and, once it has ended, fails as the module's fault for a child the port still holds; `Reach`, home alone, and `Aim`, home |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `Limits`, the contract's `PictureLimits.Provisional`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight and, once it has ended, fails as the module's fault for a child the port still holds; `Reach`, home alone, and `Aim`, home |
 | `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld)` and `ThrowUnlessOk(childHeld)`, one rule, told each time whether the port holds a child; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout` sets only when none is held, when the camera was last in use, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(childHeld)`, a failure after a good start with the camera rested for `FailureHoldOff`, 30 s |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
@@ -2196,9 +2250,13 @@ unheard radar, an empty room and someone there, as [the pretend devices' doc](Na
 The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera/Hardware/Rpicam/`, runs every rule
 of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments and the
 cold first capture each in their own file, and the stderr tail and the output's split in `Output/`, where
-`StillOutputTests` holds the split at the last end marker, that output without one is no still, and every way a time
-line can be missing or bad. The adapter's own file holds that a whole still with a header and a thumbnail comes back
-whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
+`StillOutputTests` holds the split at the last end marker, that output without one is no still, every way a time
+line can be missing or bad, and that the text never costs the picture. `StillMetadataTests` holds the text's four values on
+two real texts, kept unchanged in `Output/Measured/`: one after a picture that found focus and one after an ordinary one,
+both from the utility run by hand on the Eye. It holds each focus state beside each kind of picture, that a bad, missing or
+doubled line costs its own value alone, and that a text cut at any byte never gives a wrong one. No real text of a search
+that found nothing is among them yet. The adapter's own file holds that a whole still with a header and a thumbnail comes
+back whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
 refused as invalid, with and without metadata after it. It also holds that a failure nobody foresaw while a still is
 read has its child killed and reaped before the camera is freed, and is unreapable when the child won't go. That
 failure, and a still past its own time or its cap, stay what they are when the caller leaves while the child is being
@@ -2208,6 +2266,13 @@ capture asked in between. `ChildReaperTests` holds that a child whose kill or wh
 gone, and that one left after the reaper was let go is let go at once; a
 child reaped in time and one that isn't are held by the adapter's own file. The cold first capture's file also holds
 that a still that fails after a good one leaves the camera warm, its next capture still on the warm timeout.
+`StillArgumentsTests`, in `Arguments/`, holds what each kind of picture asks the utility for: the usual one's and a search's
+arguments written out one by one, a distance over the setting's, and every number with a dot under German settings.
+`FocusedCaptureTests` holds that a search has its own two times while the others keep the usual one, that a distance past
+the reach starts nothing, and that a picture with a focus of its own leaves the driver's module well. It also holds that
+the next usual picture is asked for as always after such a picture came, failed, ran out of time, was called off, or had
+a program that couldn't be ended and went later. And it holds that what the camera says of its lens comes back with the
+picture, read beside what that picture was asked for with.
 `CaptureFailedExceptionTests`, in `Camera/Hardware/`, holds the health each cause gives.
 `Nagwag.Devices.Drivers.IntegrationTests` runs the real adapter against a real child,
 `Nagwag.Devices.Drivers.ScriptedRpicamStill`, a program of the tests' own that plays the utility's scenarios: a still,
@@ -2215,34 +2280,44 @@ a failing exit, a camera another process holds, no output, junk, too much, a han
 a still followed by its metadata, with a good time, a junk one, a thumbnail's end marker inside the JPEG, and more
 metadata than a pipe holds, which is read whole under a roomy cap and killed as oversized under a tight one. Those
 tests see the child killed and gone, which a double can't show, and each fails naming its scenario if a child it
-started is still running after it. No test has run the real utility yet, so its words for a held camera, its timings,
-the order of the still and its metadata on the pipe, and whether its metadata names `FrameWallClock` at all, and in
-which unit, are proved only on the bench. `ScriptedRpicamStill` also stands in for Piper, the program that makes speech,
+started is still running after it. No test has run the real utility yet, so its words for a held camera, its timings, and
+the order of the still and its metadata on the pipe are proved only on the bench. The two real texts do show that its
+metadata names `FrameWallClock`, and in nanoseconds. `ScriptedRpicamStill` also stands in for Piper, the program that makes speech,
 in [the watch pack's tests](Nagwag.Packs.Watch.md#tests).
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
 `CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw.
-`CameraDriverTests` holds each cause's reason, the scene read, the fixed reach, the head's fault and that no aim
-writes a note. `CameraStampTests` holds the stamp: the sensor's time within the call, the reading before without one,
-a missing time noted once and again after a good one, a time before, after or a thousand times off noted every time,
-and a caller who gave up after the port gave its still getting no picture and no note. `CameraRecoveryTests` holds
-that a failed still keeps the module down an hour later, though the camera works again. A capture and a scene read are
-refused then, and start no still. A trial is due when the hold-off ends and not a tick before, and the hold-off
-outlasts the sensor's 5 s. A trial that comes back makes the module ok, is noted once and lets the next capture in.
-Five that fail in a row each wait the same 30 s, and so does one called off. A trial nobody owes takes no still. While
-a still is in flight or a child is held none is owed, and the rest counts from when the driver last heard of the child.
-A capture its caller called off starts no hold-off, a failed still is noted with the port's failure, and a journal that
-throws changes nothing. A missed deadline takes the module down as no response, keeps a failure held already, and does
-nothing for a call of the head's. `CameraQualificationTests` holds what a qualification lets in: one
-finished in time, and none that failed, was called off before or during its still, or whose still came back after its
-call-off; a failed one stays down past the hold-off, and each notes the head first. `CameraStopTests` holds the stop:
-a still in flight reaped within the deadline, a child that won't end held until the deadline and no longer and noted,
-a port that says a child couldn't be reaped, a stop after a capture left its child unreaped failing at once and noted,
-a stop once that child has gone, or after a later trial came back, ending well, a stop in the middle of a trial calling
-it off and owing none after, a second stop, the refusals after a stop, and the stop outranking the hold-off's end.
+`CameraDriverTests` holds that a capture hands the port the very request it was given, and that the start's check, a
+trial and a scene read each take the usual still, whatever was asked for before. It holds that the driver's limits reach
+exactly as near as the adapter's own, and that a picture past them fails as the module while the module is down. It holds
+each cause's reason, the scene read, the fixed reach, the head's fault and that no aim writes a note too.
+
+`CameraStampTests` holds the stamp: the sensor's time within the call, the reading before without one, a missing time
+noted once and again after a good one, a time before, after or a thousand times off noted every time, and a caller who
+gave up after the port gave its still getting no picture and no note.
+
+`CameraRecoveryTests` holds that a failed still keeps the module down an hour later, though the camera works again. A
+capture and a scene read are refused then, and start no still. A trial is due when the hold-off ends and not a tick
+before, and the hold-off outlasts the sensor's 5 s. A trial that comes back makes the module ok, is noted once and lets
+the next capture in. Five that fail in a row each wait the same 30 s, and so does one called off. A trial nobody owes
+takes no still. While a still is in flight or a child is held none is owed, and the rest counts from when the driver
+last heard of the child. A capture its caller called off starts no hold-off, a failed still is noted with the port's
+failure, and a journal that throws changes nothing. A missed deadline takes the module down as no response, keeps a
+failure held already, and does nothing for a call of the head's.
+
+`CameraQualificationTests` holds what a qualification lets in: one finished in time, and none that failed, was called
+off before or during its still, or whose still came back after its call-off; a failed one stays down past the hold-off,
+and each notes the head first.
+
+`CameraStopTests` holds the stop: a still in flight reaped within the deadline, a child that won't end held until the
+deadline and no longer and noted, a port that says a child couldn't be reaped, a stop after a capture left its child
+unreaped failing at once and noted, a stop once that child has gone, or after a later trial came back, ending well, a
+stop in the middle of a trial calling it off and owing none after, a second stop, the refusals after a stop, and the
+stop outranking the hold-off's end.
+
 The driver also keeps the same contract the pretend camera keeps. The pretend devices' tests run every case of
-`CameraContract` and `CameraFaultContract`, from `Nagwag.Devices.Contract.Testing`, on it through `CameraDriverRig`, as
-[the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
+`CameraContract`, `CameraFaultContract` and `CameraFocusContract`, from `Nagwag.Devices.Contract.Testing`, on it through
+`CameraDriverRig`, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
 The head's tests start with what its driver stands on, the voltage input, the angle chip, the pulse, the calibration and
 the limits. Then come the parts of it that only think, and the driver itself.

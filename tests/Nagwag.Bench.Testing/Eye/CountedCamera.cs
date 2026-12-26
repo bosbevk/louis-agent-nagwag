@@ -1,5 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -49,6 +51,9 @@ public sealed class CountedCamera : ICamera
     /// <inheritdoc />
     public AimReach Reach => _pretend.Reach;
 
+    /// <inheritdoc />
+    public PictureLimits Limits => _pretend.Limits;
+
     /// <summary>Turns the head by hand, which is nobody's order.</summary>
     public Task FaceAsync(AimAngles aim) => _pretend.AimAtAsync(aim, CancellationToken.None);
 
@@ -76,9 +81,9 @@ public sealed class CountedCamera : ICamera
     }
 
     /// <inheritdoc />
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
-        var frame = InPlaceOf(await _pretend.CaptureAsync(cancellationToken));
+        var frame = InPlaceOf(await _pretend.CaptureAsync(request, cancellationToken));
         Keep(_taken, frame);
         return frame;
     }
@@ -91,7 +96,7 @@ public sealed class CountedCamera : ICamera
     private CameraFrame InPlaceOf(CameraFrame own)
     {
         lock (_gate)
-            return _shown is null ? own : new CameraFrame(_shown, own.TakenAtUtc);
+            return _shown is null ? own : new CameraFrame(_shown, own.TakenAtUtc, own.Reading);
     }
 
     /// <summary>Keeps one more of what a test counts.</summary>

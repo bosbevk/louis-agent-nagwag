@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Emulators.Camera;
@@ -45,7 +46,7 @@ public sealed class RealCameraStopTests
         var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
         {
             held = _hardware.Hold();
-            still = _driver.CaptureAsync(CancellationToken.None);
+            still = _driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
             await held.Reached.WaitAsync(Wait);
         });
         var endedWithTheRun = still.IsCompleted;
@@ -73,7 +74,7 @@ public sealed class RealCameraStopTests
         var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
         {
             held = _hardware.HoldPastItsCallOff();
-            still = _driver.CaptureAsync(CancellationToken.None);
+            still = _driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
             await held.Reached.WaitAsync(Wait);
         });
 

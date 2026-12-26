@@ -1,11 +1,12 @@
 using System.Text.Json.Serialization;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Contract.Time;
 
 namespace Nagwag.Devices.Contract.Camera;
 
 /// <summary>
-/// One picture a camera took, as JPEG bytes, and when it was taken. It keeps a copy of its own, so the driver may
-/// reuse its buffer the moment <see cref="ICamera.CaptureAsync"/> returns.
+/// One picture a camera took, as JPEG bytes, when it was taken and what the camera says of how. It keeps a copy of its
+/// own, so the driver may reuse its buffer the moment <see cref="ICamera.CaptureAsync"/> returns.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0046-dates-are-utc.md">the framework's ADR 0046: dates are UTC</seealso>
@@ -14,13 +15,14 @@ public sealed record CameraFrame
     private readonly byte[] _jpeg;
 
     /// <summary>A picture copied from the driver's bytes. A picture of no bytes is refused.</summary>
-    public CameraFrame(ReadOnlySpan<byte> jpeg, DateTimeOffset takenAtUtc)
+    public CameraFrame(ReadOnlySpan<byte> jpeg, DateTimeOffset takenAtUtc, PictureReading reading)
     {
         ArgumentOutOfRangeException.ThrowIfZero(jpeg.Length, nameof(Jpeg));
 
         // The copy is made here, in the driver's call, so nothing the driver does to its buffer later reaches it.
         _jpeg = [.. jpeg];
         TakenAtUtc = takenAtUtc;
+        Reading = reading;
     }
 
     /// <summary>The picture, to be read and never changed.</summary>
@@ -29,4 +31,7 @@ public sealed record CameraFrame
     /// <summary>The moment the camera took it.</summary>
     [JsonConverter(typeof(UtcTimeConverter))]
     public DateTimeOffset TakenAtUtc { get; }
+
+    /// <summary>What the camera says of how it took it.</summary>
+    public PictureReading Reading { get; }
 }

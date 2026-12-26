@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Frames;
@@ -230,5 +231,5 @@ public class FrameStoreTests
     }
 
     /// <summary>A picture of this many bytes, taken now; the store never looks inside it.</summary>
-    private CameraFrame Picture(int bytes) => new(new byte[bytes], _clock.GetUtcNow());
+    private CameraFrame Picture(int bytes) => new(new byte[bytes], _clock.GetUtcNow(), PictureReading.NotSaid);
 }

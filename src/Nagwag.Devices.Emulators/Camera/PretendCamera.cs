@@ -1,5 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Health;
 
@@ -7,7 +9,8 @@ namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
 /// A camera with no hardware behind it: it aims at once within its reach of -35 to 35 on each axis, and takes its
-/// pictures from a folder. A test sets its failures and the scene's light, and can count each scene read.
+/// pictures from a folder. A test sets its failures, the scene's light and what comes of focus, and sees what each
+/// picture was asked for with.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here an aim kept in memory instead of a motor and a
@@ -24,6 +27,7 @@ public sealed class PretendCamera : ICamera
     private readonly Lock _gate = new();
     private readonly PretendHealth _health = new(DevicePart.CameraModule, DevicePart.HeadPosition);
     private readonly Lazy<IReadOnlyList<string>> _pictures;
+    private readonly List<PictureRequest> _requests = [];
     private string? _shown;
     private int _sceneReads;
 
@@ -41,6 +45,22 @@ public sealed class PretendCamera : ICamera
 
     /// <inheritdoc />
     public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
+
+    /// <summary>The Eye's own limits, as the real camera's driver keeps them.</summary>
+    public PictureLimits Limits => PictureLimits.Provisional;
+
+    /// <summary>The lens, which a test tells what comes of each picture's focus.</summary>
+    public PretendLens Lens { get; } = new();
+
+    /// <summary>What each picture it began was asked for with, in order; one it refused isn't kept.</summary>
+    public IReadOnlyList<PictureRequest> Requests
+    {
+        get
+        {
+            lock (_gate)
+                return [.. _requests];
+        }
+    }
 
     /// <summary>
     /// Shows this picture from the folder at the next capture. Only the exact name of one of its pictures is taken.
@@ -84,7 +104,7 @@ public sealed class PretendCamera : ICamera
     }
 
     /// <inheritdoc />
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -92,8 +112,13 @@ public sealed class PretendCamera : ICamera
         if (_health.FaultOf(DevicePart.CameraModule) is { } moduleFault)
             throw moduleFault;
 
+        // Past its limits the camera refuses on its own, whatever was checked before it was asked.
+        if (!Limits.Allows(request))
+            throw new ArgumentOutOfRangeException(nameof(request), request, null);
+
+        Keep(request);
         var jpeg = await File.ReadAllBytesAsync(Path.Combine(PicturesFolder, Shown()), cancellationToken);
-        return new CameraFrame(jpeg, Clock.GetUtcNow());
+        return new CameraFrame(jpeg, Clock.GetUtcNow(), Lens.Read(request.Focus));
     }
 
     /// <summary>How lit the scene is, as the camera answers it: what a test sets, unknown until then.</summary>
@@ -115,6 +140,13 @@ public sealed class PretendCamera : ICamera
 
         Interlocked.Increment(ref _sceneReads);
         return Task.FromResult(Scene);
+    }
+
+    /// <summary>Keeps what a picture was asked for with.</summary>
+    private void Keep(PictureRequest request)
+    {
+        lock (_gate)
+            _requests.Add(request);
     }
 
     /// <summary>

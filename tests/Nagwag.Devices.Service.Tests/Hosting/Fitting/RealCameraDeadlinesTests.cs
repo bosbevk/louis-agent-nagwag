@@ -21,8 +21,8 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
 
 /// <summary>
 /// A real camera's three deadlines each outlast what runs under them, or the start is refused: the capture's a warm
-/// still, the qualification's the cold one, and the stop's a stuck still being cleaned up. A pretend camera is held to
-/// none.
+/// still and one that looks for focus, the qualification's the cold one, and the stop's a stuck still being cleaned
+/// up. A pretend camera is held to none.
 /// </summary>
 public sealed class RealCameraDeadlinesTests
 {
@@ -51,6 +51,28 @@ public sealed class RealCameraDeadlinesTests
     }
 
     /// <summary>
+    /// A still that looks for focus runs under the capture's deadline too, so 8 s for one is refused the same way,
+    /// naming its own time and never the usual still's, also when that one is only just short enough.
+    /// </summary>
+    [TestCase("--CameraStill:WarmTimeout=00:00:05")]
+    [TestCase("--CameraStill:WarmTimeout=00:00:07.999")]
+    public async Task AFocusedStillThatOutlastsTheCaptureDeadline_StopsTheStart_NamingItsOwnTime(string warm)
+    {
+        var outlasts = new StillOutlastsDeadlineHoles("Camera:CaptureDeadline", TimeSpan.FromSeconds(10),
+            "CameraStill:FocusTimeout", TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(10));
+
+        var refusal = await RefusalOfAStartAsync(RealCamera(warm, "--CameraStill:FocusTimeout=00:00:08"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal,
+                Does.Contain(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts)));
+            Assert.That(refusal.ReplaceLineEndings(" "),
+                Does.Contain(Ending("Raise Camera:CaptureDeadline or lower CameraStill:FocusTimeout.")));
+        });
+    }
+
+    /// <summary>
     /// A cold still of 8 s, with the 2 s a stuck one takes to be cleaned up, reaches the qualification's 10 s exactly,
     /// and a deadline it only equals is refused.
     /// </summary>
@@ -74,6 +96,8 @@ public sealed class RealCameraDeadlinesTests
     /// <summary>Beside the refusals: a still a millisecond under its deadline starts.</summary>
     [TestCase("--CameraStill:WarmTimeout=00:00:07.999")]
     [TestCase("--CameraStill:ColdTimeout=00:00:07.999")]
+    [TestCase("--CameraStill:FocusTimeout=00:00:07")]
+    [TestCase("--CameraStill:FocusTimeout=00:00:07.999")]
     public async Task AStillJustInsideItsDeadline_Starts(string argument) =>
         Assert.That(await RefusalOfAStartAsync(RealCamera(argument)), Is.Empty);
 

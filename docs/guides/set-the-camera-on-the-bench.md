@@ -15,9 +15,10 @@ The real camera has taken pictures through the service on a Pi Zero 2 W, on an o
 seconds, and the whole picture was read back by its `nagwag://` address. With the real PIR and radar chosen beside it,
 pictures also came through the chat. The radar wasn't wired, so it read `no_response`.
 
-Know two things before you rely on it. The service doesn't focus on what is near, so things closer than about half a
-metre come out blurred. And one run didn't end on a SIGINT that was sent to it. It isn't known whether the signal
-reached it.
+Know two things before you rely on it. The camera and its driver can look for focus, but no tool, chat or person can
+ask them to yet. So every picture you get holds the lens in one place, and things closer than about half a metre come
+out blurred. And a program that a shell without job control puts in the background, as over `ssh`, ignores SIGINT
+from its start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background.
 
 Holding a failed camera down and trying it again has not run on the Pi. What this guide says about that, and about the
 refusals and failures below, comes from the code and its tests.
@@ -49,7 +50,7 @@ nothing for you to set.
    `--CameraStill:Settle=00:00:02`. A time is written as hours, minutes and seconds. A bare number is read as days.
 3. Start it and read what it says. If it stops, find the words under [*If it won't start*](#if-it-wont-start).
 4. Check [which camera is running](#see-which-camera-is-running).
-5. Stop it with Ctrl+C.
+5. Stop it with Ctrl+C in its own window. If you started it in the background, send it SIGTERM instead.
 
 ### Give a setting in the environment instead
 
@@ -84,8 +85,11 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:WarmTimeout` | `00:00:05` | the settle plus 2 seconds, to 30 seconds |
 | `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 2 seconds, to 30 seconds |
 | `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
+| `CameraStill:FocusSettle` | `00:00:03` | 1 millisecond to 3 seconds, in whole milliseconds |
+| `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 2 seconds, to 30 seconds |
 
-`ColdTimeout` is for every still until the first good one, and `WarmTimeout` for those after it.
+`FocusSettle` and `FocusTimeout` are for a still that looks for focus, which nothing can ask for yet. For every other
+still, `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
 
 ## The three deadlines
 
@@ -95,7 +99,7 @@ longer than those 2 seconds alone. Equal isn't enough.
 
 | Deadline | Default | Must be longer than |
 |---|---|---|
-| `Camera:CaptureDeadline` | `00:00:10` | `CameraStill:WarmTimeout` plus 2 seconds |
+| `Camera:CaptureDeadline` | `00:00:10` | the longer of `CameraStill:WarmTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
 | `Qualification:Deadline` | `00:00:10` | `CameraStill:ColdTimeout` plus 2 seconds |
 | `OrderlyStop:Deadline` | `00:00:10` | 2 seconds, what a stuck still may take to be cleaned up |
 
@@ -111,7 +115,7 @@ The service stops with an error that carries these words. Fix the setting it nam
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
 | `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
 | `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
-| `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` also raises the lowest either timeout may be |
+| `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` or `FocusSettle` also raises the lowest its timeouts may be |
 | `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
 | `The setting OrderlyStop:Deadline is …, and a real camera's stop may need up to …` | Raise `OrderlyStop:Deadline` |
 | `The camera's wait Camera:CaptureDeadline is …, and a wait must be from …` | Give a time longer than zero and no longer than about 49 days |
@@ -229,7 +233,7 @@ which checks who is asking, takes the switch out again.
 | `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused at least until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
-| `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout` or `WarmTimeout`, and the deadline above it |
+| `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout`, `WarmTimeout` or `FocusTimeout`, and the deadline above it |
 
 If the first still at the start fails, the module stays down until you start the service again. After a good start, a
 failed still, or one past its deadline, holds the camera down until it proves itself. About every 30 seconds it tries a

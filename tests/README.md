@@ -21,7 +21,8 @@ driver's fault refuses a reason that isn't its own, or a part that isn't one. A 
 reason beside the first, and refuse one that can't stand there. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
-endless. An aim's reach brings an aim outside it to the nearest one it allows, each axis to its own range's end, and
+endless. The part of the view a picture is to focus on lies wholly inside it, no side under a hundredth, and a lens is
+sent nowhere past its reach. An aim's reach brings an aim outside it to the nearest one it allows, each axis to its own range's end, and
 an aim answers and moves each axis on its own. And it holds that the camera's states are Rev L's nine, in its order,
 each with its own wire name. It holds the event flow's two ids, an event's and an alert request's, which are never
 default, never equal another new one and never stand in for each other or for a Guid, and its two inputs, which refuse a
@@ -48,17 +49,17 @@ whose token is already cancelled switches nothing, that a second hold of a kind 
 while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no read
 while the other still is, that a current measured again is read again, and that a leak keeps its current past the
 inhibit. The camera's and the presence sensor's contracts run here too, on the pretend parts and on the real drivers over
-pretend hardware, so a twin and its real driver
-can't drift apart. The camera's contract has three parts. The two about pictures and a failing module run on the real
-camera's driver, and the one about aiming on the head's, `HeadDriver`, over two pretend motors. The presence contract
-meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a frame. The checks of
-both live in `Nagwag.Devices.Contract.Testing`, a library that holds no tests, and the fixtures and rigs that run them
-stay here. `ContractCasesTests` holds that each of those contracts lists every one of its checks once, under the check's
-own name.
+pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has four parts. The three about
+pictures, a picture's focus and a failing module run on the real camera's driver, and the one about aiming on the head's,
+`HeadDriver`, over two pretend motors. The presence contract meets the real driver in three scenes: an empty room, someone
+there, and a radar that never sends a frame. The checks of both live in `Nagwag.Devices.Contract.Testing`, a library that
+holds no tests, and the fixtures and rigs that run them stay here. `ContractCasesTests` holds that each of those contracts
+lists every one of its checks once, under the check's own name.
 `HeadDriverRigTests` holds that the rig behind the head's driver is ready as soon as it is made, though that driver
 needs time to go by first. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is
-held, and every still refused for it, until the test mends it. `PretendServoTests` holds that the pretend motor turns to
-its pulse as the test's clock moves, never at once, and each way a test can make it go wrong.
+held, and every still refused for it, until the test mends it. It holds too that what each still was asked for with is
+kept, for the ones that started alone. `PretendServoTests` holds that the pretend motor turns to its pulse as the test's
+clock moves, never at once, and each way a test can make it go wrong.
 `PretendTemperatureProbeTests` holds that the pretend probe on a motor's case is cool until a test says otherwise, and
 each way a test can make that one go wrong. `PretendSupplySwitchTests` holds that the pretend switch in the motors' supply
 closes at an edge and opens by itself once they stop, that it can be slow, stuck or misread, and that a pretend motor behind
@@ -89,17 +90,17 @@ against a range of -10 to 10, is brought to that range's nearest end in the same
 
 Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
 four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type `image/jpeg`
-and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken; and that reading the
-link gives the very picture the pretend camera showed. With `ReusingCamera`, a camera that writes every picture into one
-buffer, the first link still reads the first picture. A picture over 16 MiB is refused with its size and the cap, and
-nothing is kept. With `HeldCamera` held mid-turn, a picture is refused naming the turn and the camera isn't asked; held
-mid-picture, a pan and a second picture are each refused saying a picture is being taken; and a cancelled picture frees
-the camera for the next job. A hearing camera held mid-picture is stopped when its state ends, answers an error and
-keeps nothing. A picture with no ticket gets the gate's fixed failure and the camera isn't asked, and one let in under a
-state since left is refused with none taken. Made deaf, behind the real gate, a camera that answers only after the state
-its call was let in under ended has its picture answered "ask again", with no link and nothing kept. A picture is kept
-stamped with the state and the generation of the ticket it was let in under, and the stamp stays when the camera moves
-on afterwards.
+and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken; that the camera is asked
+for its usual picture, with no focus of its own; and that reading the link gives the very picture the pretend camera
+showed. With `ReusingCamera`, a camera that writes every picture into one buffer, the first link still reads the first
+picture. A picture over 16 MiB is refused with its size and the cap, and nothing is kept. With `HeldCamera` held
+mid-turn, a picture is refused naming the turn and the camera isn't asked; held mid-picture, a pan and a second picture
+are each refused saying a picture is being taken; and a cancelled picture frees the camera for the next job. A hearing
+camera held mid-picture is stopped when its state ends, answers an error and keeps nothing. A picture with no ticket
+gets the gate's fixed failure and the camera isn't asked, and one let in under a state since left is refused with none
+taken. Made deaf, behind the real gate, a camera that answers only after the state its call was let in under ended has
+its picture answered "ask again", with no link and nothing kept. A picture is kept stamped with the state and the
+generation of the ticket it was let in under, and the stamp stays when the camera moves on afterwards.
 
 Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
@@ -729,11 +730,16 @@ Its `Camera/` tests hold the camera's driver over the pretend camera hardware, o
 module at the start, the time a picture is stamped with, how a failed still holds the module down until a trial still
 has come back, and a stop that calls off a still and waits for its child to be gone. They hold when a trial is due too:
 30 seconds after the camera was last in use, and never while a child that couldn't be ended is still held. A missed
-deadline is held as a failure too, unless one is held already. Under
+deadline is held as a failure too, unless one is held already. A picture reaches the port with the very request its
+caller gave, while the start's check, a trial and a scene read always ask for the usual one. Under
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
-child at a time, bounded in time and size, and a picture judged whole or not. `ChildReaperTests` there holds that a
-child whose kill or whose wait throws is kept until it is seen gone, and that one left after the reaper was let go is let
-go at once.
+child at a time, bounded in time and size, and a picture judged whole or not. They hold what each picture asks the utility
+for, that a search for focus has a longer time of its own, that a distance past the lens's reach starts nothing, and that
+the next usual picture is asked for as always, however one with its own focus ended. In `Output/`, `StillMetadataTests`
+holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It
+reads two real texts from the Eye, kept in `Output/Measured/`, and no line that is bad, doubled or cut off ever gives a
+wrong value. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
+one left after the reaper was let go is let go at once.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.

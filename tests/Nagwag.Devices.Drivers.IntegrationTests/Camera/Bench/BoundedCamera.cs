@@ -1,5 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
 
@@ -19,9 +21,13 @@ internal sealed class BoundedCamera(
     /// <summary>How far the driver says its head can turn, waited for in the same way.</summary>
     public AimReach Reach => AskOnThisThread(() => driver.Reach, nameof(Reach));
 
+    /// <summary>What the driver says a picture may be asked for with, waited for in the same way.</summary>
+    public PictureLimits Limits => AskOnThisThread(() => driver.Limits, nameof(Limits));
+
     /// <inheritdoc />
-    public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>
-        bound.RunAsync(driver.CaptureAsync, captureDeadline, cancellationToken, nameof(CaptureAsync));
+    public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
+        bound.RunAsync(token => driver.CaptureAsync(request, token), captureDeadline, cancellationToken,
+            nameof(CaptureAsync));
 
     /// <inheritdoc />
     public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken) =>
@@ -35,7 +41,7 @@ internal sealed class BoundedCamera(
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         bound.RunAsync(driver.CheckHealthAsync, checkDeadline, cancellationToken, nameof(CheckHealthAsync));
 
-    /// <summary>What the driver says about its head at once, or a failure at the time an aim would get.</summary>
+    /// <summary>What the driver says about itself at once, or a failure at the time an aim would get.</summary>
     private T AskOnThisThread<T>(Func<T> ask, string name) =>
         bound.RunAsync(_ => Task.FromResult(ask()), aimDeadline, CancellationToken.None, name)
             .GetAwaiter().GetResult();
