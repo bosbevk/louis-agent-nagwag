@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware;
 
 /// <summary>
 /// Each cause of a failed capture gives the camera module the health it means: a fault for anything that broke, bad
-/// readings for a still that isn't one, and no response for a child that ran out of time.
+/// readings for a still that isn't one or has no right time, and no response for a child that ran out of time.
 /// </summary>
 public sealed class CaptureFailedExceptionTests
 {
@@ -16,6 +16,7 @@ public sealed class CaptureFailedExceptionTests
     [TestCase(CameraCause.HeldElsewhere, PartReason.HardwareFault)]
     [TestCase(CameraCause.JpegInvalid, PartReason.BadReadings)]
     [TestCase(CameraCause.JpegOversized, PartReason.BadReadings)]
+    [TestCase(CameraCause.TimeInvalid, PartReason.BadReadings)]
     [TestCase(CameraCause.TimedOut, PartReason.NoResponse)]
     [TestCase(CameraCause.ReadFailed, PartReason.HardwareFault)]
     [TestCase(CameraCause.Unreapable, PartReason.HardwareFault)]

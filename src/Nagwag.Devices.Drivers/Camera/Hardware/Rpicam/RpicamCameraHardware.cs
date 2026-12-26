@@ -60,6 +60,10 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     public bool HoldsAChild => _reaper.HoldsAChild;
 
     /// <inheritdoc />
+    public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
+        CaptureStillAsync(PictureRequest.Usual, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -82,6 +86,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             Release(captured);
         }
     }
+
+    /// <inheritdoc />
+    public Task CloseAsync() => Task.CompletedTask;
 
     /// <summary>Lets go of a child that couldn't be reaped, if one is held, and refuses every capture after.</summary>
     public void Dispose()

@@ -228,7 +228,9 @@
         "name": "ICameraHardware",
         "kind": "interface",
         "members": [
+          "+ProveAsync(token): CameraStill",
           "+CaptureStillAsync(request, token): CameraStill",
+          "+CloseAsync()",
           "+HoldsAChild"
         ]
       },

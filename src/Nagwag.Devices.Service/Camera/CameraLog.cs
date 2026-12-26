@@ -68,6 +68,7 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
         CameraCause.HeldElsewhere => (CameraMessage.CameraHeldElsewhere, LogLevel.Warning),
         CameraCause.JpegInvalid => (CameraMessage.StillNotWhole, LogLevel.Warning),
         CameraCause.JpegOversized => (CameraMessage.StillOversized, LogLevel.Warning),
+        CameraCause.TimeInvalid => (CameraMessage.StillTimeInvalid, LogLevel.Warning),
         CameraCause.TimedOut => (CameraMessage.StillTimedOut, LogLevel.Warning),
         CameraCause.ReadFailed => (CameraMessage.StillReadFailed, LogLevel.Warning),
         CameraCause.Unreapable => (CameraMessage.StillUnreapable, LogLevel.Error),

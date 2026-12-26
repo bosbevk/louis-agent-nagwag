@@ -1,8 +1,9 @@
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 
 /// <summary>
-/// One open camera, giving one picture after another until it fails or is closed. Disposing it ends its program, ends
-/// a read still waiting by failing it, and may be asked more than once.
+/// One open camera, giving one picture after another until it fails or is closed. Disposing it never throws, fails a
+/// read still waiting, may be asked more than once, and comes back once its program is gone or its own time to end it
+/// is over.
 /// </summary>
 public interface ICameraFeed : IAsyncDisposable
 {

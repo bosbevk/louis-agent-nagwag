@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Emulators.Camera;
 /// <summary>
 /// One open camera with no camera behind it: a picture every half second on the clock it is given, each a copy of the
 /// pretend camera's first night picture with the moment it was taken. A test makes it send faster, go quiet, send a
-/// picture too big or broken, die, or refuse to end.
+/// picture taken when it likes, too big or broken, die, or refuse to end.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the open camera's port: whatever reads the real feed reads this one unchanged, so each way the
@@ -63,6 +63,20 @@ public sealed class PretendCameraFeed : ICameraFeed
 
     /// <summary>Sends nothing more from now on, though its program still runs.</summary>
     public void GoQuiet() => _camera.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
+    /// <summary>
+    /// Sends one more picture now, saying its sensor took it at this timestamp of the clock's, whenever that is.
+    /// </summary>
+    public void SendTakenAt(long timestamp)
+    {
+        lock (_gate)
+        {
+            if (_failed is not null) return;
+
+            _sent.Enqueue(timestamp);
+            Signal();
+        }
+    }
 
     /// <summary>Sends a picture past the largest allowed, which ends the feed.</summary>
     public void SendOversized() => Fail(CameraCause.JpegOversized);

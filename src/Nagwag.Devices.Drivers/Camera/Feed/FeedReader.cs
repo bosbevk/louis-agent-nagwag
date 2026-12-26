@@ -1,0 +1,89 @@
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+
+namespace Nagwag.Devices.Drivers.Camera.Feed;
+
+/// <summary>
+/// The only one who opens, reads and closes the camera's program: it takes every picture as it comes, whether or not
+/// anyone waits, and says why the program ended once it is gone.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+internal sealed class FeedReader(ICameraFeedPort port, TimeProvider clock)
+{
+    /// <summary>
+    /// Opens the camera and hands over each good picture until it fails or is told to close. It never throws, and gives
+    /// the failure, or none when it was closed as told, only once the program is gone or can't be ended.
+    /// </summary>
+    public async Task<CaptureFailedException?> ReadUntilItEndsAsync(Action<FeedPicture, CameraStill> hand,
+        CancellationToken closing)
+    {
+        ICameraFeed? feed = null;
+        CaptureFailedException? failure = null;
+        try
+        {
+            feed = await port.OpenAsync(closing);
+            await ReadAsync(feed, hand, closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            // Told to close, which is no failure of the camera.
+        }
+        catch (CaptureFailedException failed)
+        {
+            failure = failed;
+        }
+        catch (Exception unforeseen)
+        {
+            failure = new CaptureFailedException(feed is null ? CameraCause.StartFailed : CameraCause.ReadFailed,
+                null, unforeseen);
+        }
+
+        return await EndAsync(feed, failure);
+    }
+
+    /// <summary>
+    /// Closes the feed, if one was opened, and gives the failure the run ends on: the one it met, or none, but a
+    /// program nobody saw go is one that couldn't be ended, whatever it died of.
+    /// </summary>
+    private async Task<CaptureFailedException?> EndAsync(ICameraFeed? feed, CaptureFailedException? failure)
+    {
+        Exception? underneath = failure;
+        try
+        {
+            // Nothing calls this off, so a program is never left half ended.
+            if (feed is not null) await feed.DisposeAsync();
+            if (!port.HoldsAChild) return failure;
+        }
+        catch (Exception unforeseen)
+        {
+            // The port promises this never happens. If it does, everyone waiting must still hear that the run is over.
+            underneath = unforeseen;
+        }
+
+        return new CaptureFailedException(CameraCause.Unreapable, failure?.Detail, underneath);
+    }
+
+    /// <summary>Reads every picture as it comes, and hands each good one over.</summary>
+    private async Task ReadAsync(ICameraFeed feed, Action<FeedPicture, CameraStill> hand, CancellationToken closing)
+    {
+        // Asked each time, since a feed that always has a picture ready never gets to look at the call-off itself.
+        while (!closing.IsCancellationRequested)
+        {
+            var picture = await feed.ReadAsync(closing);
+            hand(picture, StillOf(picture));
+        }
+    }
+
+    /// <summary>
+    /// The still this picture is, with its time worked out as it arrives: the time now less the picture's age. One
+    /// from later than now can't be trusted, so it is a broken one.
+    /// </summary>
+    private CameraStill StillOf(FeedPicture picture)
+    {
+        var age = clock.GetElapsedTime(picture.SensorTimestamp);
+        if (age < TimeSpan.Zero) throw new CaptureFailedException(CameraCause.TimeInvalid);
+
+        return new CameraStill(picture.Jpeg, clock.GetUtcNow() - age, PictureReading.NotSaid) { IsTimeProven = true };
+    }
+}

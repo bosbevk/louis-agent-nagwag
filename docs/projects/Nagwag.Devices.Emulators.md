@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker that plays a sound for as long as it lasts, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend motor, which fills the drivers' pulse and voltage ports, the pretend probe on a motor's case, which fills their temperature port, the pretend switch in the motors' supply, which fills their heartbeat port and the port that senses the motors' power, and the pretend device tree, which fills their port for the kernel's list of the board, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker that plays a sound for as long as it lasts, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend camera kept open, which fills their port for one, the pretend motor, which fills the drivers' pulse and voltage ports, the pretend probe on a motor's case, which fills their temperature port, the pretend switch in the motors' supply, which fills their heartbeat port and the port that senses the motors' power, and the pretend device tree, which fills their port for the kernel's list of the board, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -20,7 +20,7 @@ Today the library holds four pretend parts, a camera, a presence sensor, a therm
 event flow for the siren's board's word. It also holds pretend hardware, for the drivers' own code to run over: the lights',
 the radar's serial port, the two sensors' output lines, the camera's, a motor of the head with its probe, the switch in
 the motors' supply, and the list the kernel keeps of a board's hardware. A camera that is kept open has a pretend twin
-here too, which no driver runs over yet. The story below follows one pan of the camera, then a picture it takes, then the
+here too, the only one there is yet. The story below follows one pan of the camera, then a picture it takes, then the
 three others, each set by a test, the health each one answers, the flow, the lights' hardware, the radar's serial port
 with the output lines, the camera's hardware, then the motor, its probe and the switch, then the kernel's list, and last
 the camera that is kept open. The table after it is the place to look things up.
@@ -261,7 +261,9 @@ the call, outside it or missing. The real driver holds a failed still's module d
 The pretend camera of part 1 owes no trial, which is one of the differences between the two. A still asked with a
 token already cancelled starts nothing, as the real port's doesn't, and `StillsStarted` counts the ones that
 started. `Requests` keeps the request each of those was started with, in order, so a test can see what the driver asked
-for. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work again.
+for. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work again. This
+hardware keeps nothing open. So the driver's proof at the start, `ProveAsync`, is a usual still like any other here, and
+`CloseAsync` has nothing to close.
 
 Each still carries a reading of its lens too, from a `PretendLens` of its own, `Lens`, which a test sets as it does the
 pretend camera's in part 4. This port takes any distance a lens is sent to, since it is the driver that refuses one past
@@ -378,8 +380,12 @@ with no feed started.
 
 The other two are no failure of the feed, so they carry no cause. After `GoQuiet` a read just waits, however long, and
 whoever reads must decide how long is too long. `SendEvery(pace)` sends as fast as a test likes, and every picture still
-comes, in order, with its own moment. Closing the feed fails a read still waiting with an `ObjectDisposedException`, as
-the radar's link does. No driver reads a feed yet, and the device service opens none.
+comes, in order, with its own moment. `SendTakenAt(timestamp)` sends one picture by hand that says it was taken at whatever
+moment the test likes, too early for a caller or even later than now, unless the feed has failed already. Closing the feed
+fails a read still waiting with an `ObjectDisposedException`, as the radar's link does.
+
+The drivers' `FedCameraHardware` runs over this twin, with the camera's real driver on top of it, as part 34 of
+[their page](Nagwag.Devices.Drivers.md) tells. The device service opens no feed.
 
 ## Structure
 
@@ -411,7 +417,7 @@ This is the place to look things up.
 | `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, and the reading its `Lens`, a `PretendLens`, gives; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted`, and `Requests`, what each of them was asked for with |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
 | `Camera/PretendCameraFeedPort.cs` | The open camera's port with no camera, filling the drivers' `ICameraFeedPort`: each `OpenAsync` a fresh feed on the clock it was given; `OpenedAsync(number)`; `HoldsAChild`, once a feed that refuses to end is closed, each open refused from then on |
-| `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `Die()` and `RefuseToEnd()`; closing it fails a waiting read |
+| `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `Die()` and `RefuseToEnd()`; closing it fails a waiting read |
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `TakePowerFrom(supply, wireWakesAfter)`, from when on it turns only with that switch's power and its wire reads 0.02 V without it; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
 | `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock and its power allow, `TakeAPulse(isNew)`, `TakePowerFrom(supply)`, `Degrees`, `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)` and `Mend()`; reached only through its motor, which holds the lock |
 | `Head/PretendTemperatureProbe.cs` | The probe on one motor's case, filling the drivers' `ITemperatureProbe`: 25 °C at first; `Show(celsius)`, `Refuse(fault)` and `FailReads()`; `HangRead()`, a `HungCall`; `RunBeforeEachAnswer(act)`, inside the read's call; `IsHanging`, `StartedReads` and `AnsweredReads` |
@@ -446,7 +452,7 @@ and that a camera given no settings takes its own `night-001.jpg`. A new camera 
 `PretendCameraHardwareTests` holds that a still that fails as unreapable, by the cause set or at a hold, leaves a
 child held, that every still is refused for it with none started until the test mends it, and that a still that fails
 for another cause holds none. It holds too that the request of each still that started is kept, in order, and none for a
-still that was refused or already called off.
+still that was refused or already called off. A proof is one usual still, and a close has nothing to do.
 
 `PretendCameraFeedTests` runs the camera that is kept open on a clock the test moves. It holds that three pictures come
 half a second apart, not a millisecond sooner, each whole and with its own timestamp, and that pictures read late keep
@@ -454,7 +460,8 @@ their order, their moments and their own bytes. It holds that too big, broken, d
 their own cause, that a waiting read hears of a fault at once and later reads hear the first one, and that a picture sent
 before a fault is still given. A quiet feed keeps a read waiting for an hour, a read called off loses no picture, and a
 hundred pictures sent in one second all come. A feed that ended lets the next one open, one that refused to is held only
-once it is closed and no other opens, and an open already called off starts nothing.
+once it is closed and no other opens, and an open already called off starts nothing. A picture sent by hand keeps the
+moment the test gave it, and none comes after a fault.
 
 `PicturesManifestTests` reads `pictures.json` through records of its own, from the copy beside the tests. It holds
 that every picture has exactly one entry and every entry its picture, that each entry names its scene, author,

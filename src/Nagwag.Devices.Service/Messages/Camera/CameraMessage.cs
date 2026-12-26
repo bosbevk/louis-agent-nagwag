@@ -29,6 +29,12 @@ public enum CameraMessage
     [Description("A still failed: it passed the most a still may weigh, so it was stopped.")]
     StillOversized,
 
+    [Description("""
+        A still failed: the camera gave a picture whose own time is missing or can't be right, so nobody can say
+        when it was taken.
+        """)]
+    StillTimeInvalid,
+
     [Description("A still failed: it ran past its time, so it was stopped.")]
     StillTimedOut,
 

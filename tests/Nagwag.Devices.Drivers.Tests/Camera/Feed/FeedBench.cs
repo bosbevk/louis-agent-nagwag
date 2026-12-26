@@ -1,0 +1,122 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Feed;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Clocks;
+using Nagwag.Devices.Emulators.Camera;
+
+namespace Nagwag.Devices.Drivers.Tests.Camera.Feed;
+
+/// <summary>
+/// The camera kept open over the pretend feed, with the camera's driver on top of it, on a clock whose time of day and
+/// whose steady count can part.
+/// </summary>
+internal sealed class FeedBench
+{
+    /// <summary>How far apart the pretend feed's pictures are.</summary>
+    public static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>How long real time is given for something the test has already decided to happen.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+
+    /// <summary>A camera nobody opened yet.</summary>
+    public FeedBench()
+    {
+        Port = new WatchedFeedPort(Clock);
+        Hardware = new FedCameraHardware(Port, FeedLimits.Provisional, Clock);
+        Driver = new CameraDriver(Hardware, Journal, Clock);
+    }
+
+    /// <summary>The clock everything here is on.</summary>
+    public SteppedClock Clock { get; } = new();
+
+    /// <summary>The pretend feed's port, which counts what is asked of it.</summary>
+    public WatchedFeedPort Port { get; }
+
+    /// <summary>The camera kept open.</summary>
+    public FedCameraHardware Hardware { get; }
+
+    /// <summary>Every note the driver sent, in order.</summary>
+    public RecordingCameraJournal Journal { get; } = new();
+
+    /// <summary>The camera's driver over it.</summary>
+    public CameraDriver Driver { get; }
+
+    /// <summary>A camera opened and kept open, with the driver not asked yet, and its feed.</summary>
+    public static async Task<(FeedBench Bench, PretendCameraFeed Feed)> OpenAsync()
+    {
+        var bench = new FeedBench();
+        var feed = await bench.FinishOpeningAsync(bench.Hardware.OpenAsync(CancellationToken.None), opening: 1);
+        return (bench, feed);
+    }
+
+    /// <summary>A camera kept open whose driver has qualified over it, and its feed.</summary>
+    public static async Task<(FeedBench Bench, PretendCameraFeed Feed)> QualifiedAsync()
+    {
+        var (bench, feed) = await OpenAsync();
+        var qualifying = bench.Driver.QualifyAsync(CancellationToken.None);
+        bench.Clock.Advance(Pace);
+        Assert.That(await CameraBench.OutcomeOfAsync(qualifying), Is.Null, "the driver didn't qualify");
+        return (bench, feed);
+    }
+
+    /// <summary>
+    /// Waits for the feed this opening gives, counting from one, lets its first picture come and sees the call that
+    /// opened it end well.
+    /// </summary>
+    public async Task<PretendCameraFeed> FinishOpeningAsync(Task opener, int opening)
+    {
+        var feed = await FeedAsync(opening);
+        Clock.Advance(Pace);
+        Assert.That(await CameraBench.OutcomeOfAsync(opener), Is.Null, "the camera didn't open");
+        return feed;
+    }
+
+    /// <summary>The pretend feed that opening gave, failing if none comes in real time.</summary>
+    public async Task<PretendCameraFeed> FeedAsync(int opening)
+    {
+        var opened = Port.OpenedAsync(opening);
+        await AssertComesAsync(opened, $"opening {opening} never gave a feed");
+        return await opened;
+    }
+
+    /// <summary>Asks the camera itself for a usual picture.</summary>
+    public Task<CameraStill> AskAsync(CancellationToken cancellationToken = default) =>
+        Hardware.CaptureStillAsync(PictureRequest.Usual, cancellationToken);
+
+    /// <summary>What the driver says of the module now.</summary>
+    public async Task<PartHealth> ModuleAsync()
+    {
+        var health = await Driver.CheckHealthAsync(CancellationToken.None);
+        return health.Single(answer => answer.Part == DevicePart.CameraModule);
+    }
+
+    /// <summary>When something at this count was, by the time of day now.</summary>
+    public DateTimeOffset TimeOf(long timestamp) => Clock.GetUtcNow() - Clock.GetElapsedTime(timestamp);
+
+    /// <summary>The count this much after another.</summary>
+    public long After(long timestamp, TimeSpan time) =>
+        timestamp + time.Ticks * Clock.TimestampFrequency / TimeSpan.TicksPerSecond;
+
+    /// <summary>The still a call gave, failing when it doesn't come in real time or the call failed.</summary>
+    public static async Task<CameraStill> StillOfAsync(Task<CameraStill> call)
+    {
+        Assert.That(await CameraBench.OutcomeOfAsync(call), Is.Null, "no still came");
+        return await call;
+    }
+
+    /// <summary>Why a call failed as a capture, or none when it ended in any other way.</summary>
+    public static async Task<CameraCause?> CauseOfAsync(Task call) =>
+        (await CameraBench.OutcomeOfAsync(call) as CaptureFailedException)?.Cause;
+
+    /// <summary>Waits for something the test has already decided, failing with these words if it never comes.</summary>
+    public static async Task AssertComesAsync(Task coming, string otherwise) =>
+        Assert.That(await Task.WhenAny(coming, Task.Delay(Patience)), Is.SameAs(coming), otherwise);
+
+    /// <summary>Waits until this holds, failing with these words if it doesn't in real time.</summary>
+    public static async Task AssertBecomesAsync(Func<bool> holds, string otherwise) =>
+        Assert.That(await Task.Run(() => SpinWait.SpinUntil(holds, Patience)), Is.True, otherwise);
+}

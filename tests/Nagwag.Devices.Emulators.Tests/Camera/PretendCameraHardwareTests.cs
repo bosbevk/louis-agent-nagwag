@@ -74,6 +74,31 @@ public sealed class PretendCameraHardwareTests
             Is.EqualTo(new[] { first, failing }).Using<PictureRequest>((kept, given) => ReferenceEquals(kept, given)));
     }
 
+    /// <summary>
+    /// The module is proved by one usual still, which fails as any other does, and a camera that keeps nothing open
+    /// has nothing to close.
+    /// </summary>
+    [Test]
+    public async Task AProof_IsOneUsualStill_AndAClosingDoesNothing()
+    {
+        var hardware = new PretendCameraHardware();
+
+        var proof = await hardware.ProveAsync(CancellationToken.None);
+        hardware.Fail(CameraCause.ExitFailed);
+        var failed = await CauseOfAsync(hardware.ProveAsync(CancellationToken.None));
+        hardware.Mend();
+        await hardware.CloseAsync();
+        var next = await CauseOfAsync(hardware.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(proof.Jpeg, Is.Not.Empty);
+            Assert.That(failed, Is.EqualTo(CameraCause.ExitFailed));
+            Assert.That(next, Is.Null);
+            Assert.That(hardware.Requests, Is.EqualTo(Enumerable.Repeat(PictureRequest.Usual, 3)));
+        });
+    }
+
     /// <summary>Fails one still as unreapable, by the cause set before it or by the hold it waits at.</summary>
     private static async Task FailAsUnreapableAsync(PretendCameraHardware hardware, bool atAHold)
     {

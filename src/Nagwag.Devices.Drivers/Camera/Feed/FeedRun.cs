@@ -1,0 +1,86 @@
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+
+namespace Nagwag.Devices.Drivers.Camera.Feed;
+
+/// <summary>
+/// One opening of the camera, from the call that began it until its program is gone, with everyone waiting on it.
+/// Whoever holds it reads and changes it only under that owner's lock.
+/// </summary>
+internal sealed class FeedRun
+{
+    // Never disposed: it has no timer, and a call-off may still reach it after the run is over.
+    private readonly CancellationTokenSource _closing = new();
+    private readonly TaskCompletionSource<CaptureFailedException?> _ended =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly List<PictureWait> _waits;
+    private bool _held;
+
+    /// <summary>A run that this wait's caller begins.</summary>
+    public FeedRun(PictureWait first) => _waits = [first];
+
+    /// <summary>Whether it gave its first good picture, so the camera counts as open.</summary>
+    public bool IsOpen { get; private set; }
+
+    /// <summary>Whether it was told to end, so its pictures count for nobody.</summary>
+    public bool IsClosing { get; private set; }
+
+    /// <summary>Whether somebody opened it to stay open, or still waits to.</summary>
+    public bool IsHeld => _held || _waits.Exists(wait => wait.Purpose is WaitPurpose.Opening);
+
+    /// <summary>Called off once the run is to end.</summary>
+    public CancellationToken Closing => _closing.Token;
+
+    /// <summary>Done once its program is gone or can't be ended, with the failure it ended on, if any.</summary>
+    public Task<CaptureFailedException?> Ended => _ended.Task;
+
+    /// <summary>Lets one more caller wait on it.</summary>
+    public void Join(PictureWait wait) => _waits.Add(wait);
+
+    /// <summary>
+    /// Gives a good picture to everyone it counts for, and answers whether the camera is open with it, which it isn't
+    /// until one has counted for somebody.
+    /// </summary>
+    public bool Take(FeedPicture picture, CameraStill still)
+    {
+        if (IsClosing) return false;
+
+        var given = _waits.FindAll(wait => wait.Counts(picture));
+        IsOpen |= given.Count > 0;
+        _held |= given.Exists(wait => wait.Purpose is WaitPurpose.Opening);
+
+        foreach (var wait in given) wait.Give(still);
+        _waits.RemoveAll(given.Contains);
+        return IsOpen;
+    }
+
+    /// <summary>
+    /// Forgets a caller who gave up, and answers whether the run must end for it: before any good picture, when it was
+    /// the last who may open the camera.
+    /// </summary>
+    public bool GiveUp(PictureWait wait)
+    {
+        _waits.Remove(wait);
+        if (IsOpen || !wait.MayOpen || _waits.Exists(other => other.MayOpen)) return false;
+
+        MarkClosing();
+        return true;
+    }
+
+    /// <summary>Lets no later picture count, from now on.</summary>
+    public void MarkClosing() => IsClosing = true;
+
+    /// <summary>Tells its reader to end it. Outside the lock, since this may wake others.</summary>
+    public Task CallOffAsync() => _closing.CancelAsync();
+
+    /// <summary>
+    /// Ends the run with the failure it met, or with none when it was closed on purpose, and tells everyone still
+    /// waiting.
+    /// </summary>
+    public void End(CaptureFailedException? failure)
+    {
+        foreach (var wait in _waits) wait.End(failure);
+        _waits.Clear();
+        _ended.SetResult(failure);
+    }
+}

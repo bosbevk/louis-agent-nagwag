@@ -3,9 +3,9 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 namespace Nagwag.Devices.Drivers.Camera.Hardware;
 
 /// <summary>
-/// The camera module as the driver sees it: one call that takes a still and hands back its JPEG, with what the module
-/// said of it. A capture that fails throws a <see cref="CaptureFailedException"/> naming its cause, and one called off
-/// throws only once nothing is left running.
+/// The camera module as the driver sees it: one call that proves the module and one that takes a still, each handing
+/// back a JPEG with what the module said of it. A call that fails throws a <see cref="CaptureFailedException"/> naming
+/// its cause, and one called off leaves nothing running that wasn't running before it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public interface ICameraHardware
@@ -16,8 +16,20 @@ public interface ICameraHardware
     bool HoldsAChild { get; }
 
     /// <summary>
+    /// Takes one usual still to prove the module, for its start and its trials alone. Where the camera can be kept
+    /// open, this opens it and closes it again, unless something else keeps it open.
+    /// </summary>
+    Task<CameraStill> ProveAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Takes one still as it is asked for, or refuses a request it can't follow, which is no failure of the module. A
     /// sensor time or a lens that is missing or can't be read never fails it.
     /// </summary>
     Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Closes a camera that is kept open, and comes back only once its program is gone; one that couldn't be ended
+    /// throws a <see cref="CaptureFailedException"/> naming that. With nothing kept open it does nothing.
+    /// </summary>
+    Task CloseAsync();
 }

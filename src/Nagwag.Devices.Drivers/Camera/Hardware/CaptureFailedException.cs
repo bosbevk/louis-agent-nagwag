@@ -31,6 +31,7 @@ public sealed class CaptureFailedException : Exception
         CameraCause.HeldElsewhere => PartReason.HardwareFault,
         CameraCause.JpegInvalid => PartReason.BadReadings,
         CameraCause.JpegOversized => PartReason.BadReadings,
+        CameraCause.TimeInvalid => PartReason.BadReadings,
         CameraCause.TimedOut => PartReason.NoResponse,
         CameraCause.ReadFailed => PartReason.HardwareFault,
         CameraCause.Unreapable => PartReason.HardwareFault,

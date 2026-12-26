@@ -36,6 +36,7 @@ public sealed class CameraLogTests
             [CameraCause.HeldElsewhere] = (LogLevel.Warning, CameraMessage.CameraHeldElsewhere),
             [CameraCause.JpegInvalid] = (LogLevel.Warning, CameraMessage.StillNotWhole),
             [CameraCause.JpegOversized] = (LogLevel.Warning, CameraMessage.StillOversized),
+            [CameraCause.TimeInvalid] = (LogLevel.Warning, CameraMessage.StillTimeInvalid),
             [CameraCause.TimedOut] = (LogLevel.Warning, CameraMessage.StillTimedOut),
             [CameraCause.ReadFailed] = (LogLevel.Warning, CameraMessage.StillReadFailed),
             [CameraCause.Unreapable] = (LogLevel.Error, CameraMessage.StillUnreapable)
@@ -72,6 +73,22 @@ public sealed class CameraLogTests
         Assert.That(Causes, Does.ContainKey(cause), "the test's table gives every cause a line");
         var (level, message) = Causes[cause];
         Assert.That(lines, Is.EqualTo(new[] { (level, MessageText.Template(message)) }));
+    }
+
+    /// <summary>
+    /// A picture whose own time can't be right is told as just that, never as a torn picture, which would send
+    /// somebody to look at the camera's cable.
+    /// </summary>
+    [Test]
+    public void APictureWithNoRightTime_IsToldByItsTime()
+    {
+        var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.TimeInvalid)));
+
+        const string words = """
+            A still failed: the camera gave a picture whose own time is missing or can't be right, so nobody can say
+            when it was taken.
+            """;
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Warning, words) }));
     }
 
     /// <summary>A failed still that brought no failure is told so, never by a cause nobody named.</summary>

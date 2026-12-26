@@ -12,14 +12,14 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 public interface ICameraFeedPort
 {
     /// <summary>
-    /// Whether a closed feed's program couldn't be ended and may still hold the camera. It answers at once and starts
-    /// nothing.
+    /// Whether a closed feed's program couldn't be ended and may still hold the camera. It answers at once, starts
+    /// nothing, never throws, and says yes when it can't tell.
     /// </summary>
     bool HoldsAChild { get; }
 
     /// <summary>
-    /// Opens a new feed, which the caller owns and disposes. While a program that couldn't be ended is held it starts
-    /// none, and throws a <see cref="CaptureFailedException"/> naming that.
+    /// Opens a new feed, which the caller owns and disposes; called off, it leaves no program. While a program that
+    /// couldn't be ended is held it starts none, and throws a <see cref="CaptureFailedException"/> naming that.
     /// </summary>
     Task<ICameraFeed> OpenAsync(CancellationToken cancellationToken);
 }

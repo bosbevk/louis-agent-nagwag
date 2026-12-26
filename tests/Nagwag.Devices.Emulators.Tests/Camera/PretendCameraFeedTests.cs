@@ -211,6 +211,40 @@ public sealed class PretendCameraFeedTests
         Assert.That(() => after.WaitAsync(Patience), Throws.InstanceOf<ObjectDisposedException>());
     }
 
+    /// <summary>
+    /// A picture sent by hand comes at once, saying it was taken when the test says so, long ago or later than now, and
+    /// the feed's own pace goes on beside it.
+    /// </summary>
+    [Test]
+    public async Task APictureSentByHand_SaysItWasTakenWhenTheTestSays()
+    {
+        _clock.Advance(HalfASecond / 2);
+        long now = _clock.GetTimestamp();
+        _feed.SendTakenAt(now - 1);
+        _feed.SendTakenAt(now + 1);
+        var byHand = new[] { await ReadAsync(), await ReadAsync() };
+
+        _clock.Advance(HalfASecond / 2);
+        var paced = await ReadAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(byHand.Select(picture => picture.SensorTimestamp), Is.EqualTo(new[] { now - 1, now + 1 }));
+            Assert.That(byHand.Select(picture => picture.Jpeg), Has.All.Not.Empty);
+            Assert.That(paced.SensorTimestamp, Is.EqualTo(_clock.GetTimestamp()));
+        });
+    }
+
+    /// <summary>A failed feed sends nothing more, by hand neither.</summary>
+    [Test]
+    public async Task APictureSentByHandAfterAFault_NeverComes()
+    {
+        _feed.Die();
+        _feed.SendTakenAt(_clock.GetTimestamp());
+
+        Assert.That(await CauseOfAsync(_feed.ReadAsync(CancellationToken.None)), Is.EqualTo(CameraCause.ExitFailed));
+    }
+
     /// <summary>A pace of nothing at all is refused, since no camera sends without any time between.</summary>
     [Test]
     public void APaceOfNothing_IsRefused() =>
