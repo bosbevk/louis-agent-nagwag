@@ -90,17 +90,17 @@ against a range of -10 to 10, is brought to that range's nearest end in the same
 
 Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
 four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type `image/jpeg`
-and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken; and that reading the
-link gives the very picture the pretend camera showed. With `ReusingCamera`, a camera that writes every picture into one
-buffer, the first link still reads the first picture. A picture over 16 MiB is refused with its size and the cap, and
-nothing is kept. With `HeldCamera` held mid-turn, a picture is refused naming the turn and the camera isn't asked; held
-mid-picture, a pan and a second picture are each refused saying a picture is being taken; and a cancelled picture frees
-the camera for the next job. A hearing camera held mid-picture is stopped when its state ends, answers an error and
-keeps nothing. A picture with no ticket gets the gate's fixed failure and the camera isn't asked, and one let in under a
-state since left is refused with none taken. Made deaf, behind the real gate, a camera that answers only after the state
-its call was let in under ended has its picture answered "ask again", with no link and nothing kept. A picture is kept
-stamped with the state and the generation of the ticket it was let in under, and the stamp stays when the camera moves
-on afterwards.
+and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken; that the camera is asked
+for its usual picture, with no focus of its own; and that reading the link gives the very picture the pretend camera
+showed. With `ReusingCamera`, a camera that writes every picture into one buffer, the first link still reads the first
+picture. A picture over 16 MiB is refused with its size and the cap, and nothing is kept. With `HeldCamera` held
+mid-turn, a picture is refused naming the turn and the camera isn't asked; held mid-picture, a pan and a second picture
+are each refused saying a picture is being taken; and a cancelled picture frees the camera for the next job. A hearing
+camera held mid-picture is stopped when its state ends, answers an error and keeps nothing. A picture with no ticket
+gets the gate's fixed failure and the camera isn't asked, and one let in under a state since left is refused with none
+taken. Made deaf, behind the real gate, a camera that answers only after the state its call was let in under ended has
+its picture answered "ask again", with no link and nothing kept. A picture is kept stamped with the state and the
+generation of the ticket it was let in under, and the stamp stays when the camera moves on afterwards.
 
 Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier

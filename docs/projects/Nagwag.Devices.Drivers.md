@@ -1019,7 +1019,9 @@ gave the still, and nothing is noted of its time.
 
 Before its port hears anything, the driver holds the request to its own `Limits`, the Eye's own from the contract, a lens
 sent no nearer than 10 dioptres. One past them is refused with an `ArgumentOutOfRangeException` naming `request`, and the
-module stays well. This is the only guard there is, since the still utility took a lens position of 10.1 without a word.
+module stays well. The still utility is no guard: it took a lens position of 10.1 without a word. So both of ours refuse
+it, each by limits of its own. The driver does whatever port it runs over, the pretend one too, which takes any distance.
+The adapter does again before it starts the utility, so the utility is never asked for one, whoever calls the adapter.
 A module that is down is asked about first, so a picture then fails for the module's own reason, whatever it asked for.
 
 A request within the limits goes to the port as the caller gave it, the very same one. The stills the driver takes for
