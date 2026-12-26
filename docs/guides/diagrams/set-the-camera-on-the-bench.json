@@ -12,7 +12,7 @@
         { "id": "c3", "icon": "info", "title": "Which is running", "text": "The start's log line and nagwag://health." }
       ] },
       { "cards": [
-        { "id": "c4", "icon": "shield", "title": "A picture while the Eye watches", "text": "By a switch of its own, off by default. It opens nothing else, and nothing says yet that it is on." }
+        { "id": "c4", "icon": "shield", "title": "A picture while the Eye watches", "text": "By a switch of its own, off by default. It opens nothing else, and nagwag://health says how it stands." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]

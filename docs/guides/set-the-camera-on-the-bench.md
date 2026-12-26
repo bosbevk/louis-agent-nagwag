@@ -172,8 +172,17 @@ allowed.
    the switch once, at its start.
 4. Wait until its `state` is `watching`, as [`nagwag://health`](#see-which-camera-is-running) shows, and ask for a picture.
 
-**Nothing says yet that the switch is on.** The start's log and `nagwag://health` don't mention it, so that picture is
-your only check. With the switch off, the answer says that `camera_capture_frame isn't allowed while the camera is in
+**The Eye says how the switch stands.** `nagwag://health` always has it, in `picturesInWatching`: `on` or `off`,
+`off_with_a_motor` or `off_beside_this_flow` when it says `true` but opens nothing, and `off_unreadable` when it can't be
+read, as the table below says. At its start the Eye's log warns once in every case but `off`: that it is on, or why it
+opens nothing. The bench's chat mentions it only when it is on, in its opening line: "Its photo switch is on, so you can
+ask for a photo while it watches."
+
+Start the Eye and the chat from the same commit. A chat newer than its Eye can't read that Eye's health at all, and says
+it couldn't read which parts are pretend. If the Eye comes back with its switch standing differently while a chat is
+open, the chat ends at your next line, so start it again.
+
+With the switch off, the answer to your picture says that `camera_capture_frame isn't allowed while the camera is in
 Watching`. A pretend Eye also turns its head while it watches, so it may say that it is still turning. Then ask again.
 
 To turn it off, change `true` to `false` in the file, load it again and start the Eye again. Don't just take the line out:
@@ -193,6 +202,7 @@ is told to ask again. A picture that fails takes the Eye to Fault, as in any oth
 | On | The file says `true`, in any capitals, and nothing below is so |
 | Off | It says `false`, or there is no such setting |
 | Off | It says anything else, such as `yes`, `1` or a blank. The Eye still starts |
+| Off | Any settings file has `Bench` as `null`, `{}` or a single value, even if another says `true`. Take that entry out |
 | Off, whatever the file says | A real motor is fitted, or the event flow isn't the pretend one |
 
 A misspelt name, such as `Bench__PictureInWatching`, stops the start, and the refusal quotes it.

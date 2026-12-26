@@ -33,7 +33,10 @@ public class EyeHealthReaderTests
 
     /// <summary>A true health of an Eye with nothing pretend, as it travels.</summary>
     private const string NonePretend =
-        """{"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}""";
+        """
+        {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
+        "picturesInWatching":"off"}
+        """;
 
     /// <summary>Every part of the device service, as the line names them when all of them are pretend.</summary>
     private const string EveryPart =

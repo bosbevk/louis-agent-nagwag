@@ -21,6 +21,9 @@ public enum SwitchState
     /// <summary>It was turned on, but the device's event flow isn't the pretend one.</summary>
     [WireName("off_beside_this_flow")] OffBesideThisFlow,
 
-    /// <summary>What its setting says is neither true nor false.</summary>
+    /// <summary>
+    /// What its setting says is neither true nor false, or a value, a null or an empty object stands where the whole
+    /// section of its settings belongs.
+    /// </summary>
     [WireName("off_unreadable")] OffUnreadable
 }

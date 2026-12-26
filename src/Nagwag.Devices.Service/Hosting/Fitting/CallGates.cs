@@ -17,8 +17,10 @@ internal static class CallGates
     /// </summary>
     public static void Register(IServiceCollection services, IConfiguration configuration, FittedParts parts)
     {
-        // The switch is read once, here, while the host is built, so a setting that changes later opens nothing.
+        // The switch is read once, here, while the host is built, so a setting that changes later opens nothing. The
+        // health and the start's log tell of this same reading, so what they say is what the gate goes by.
         var pictures = PictureSwitch.From(configuration, parts.FlowIsPretend, parts.HasARealMotor);
+        services.AddSingleton(pictures);
         services.AddSingleton(
             pictures.IsOn ? CallPermissions.Camera.WithPicturesInWatching() : CallPermissions.Camera);
 

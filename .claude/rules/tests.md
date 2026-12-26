@@ -56,13 +56,12 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **A set-up fixture's failed teardown fails nothing.** A `[OneTimeTearDown]` that throws in NUnit's `[SetUpFixture]` is
   printed, and the run still says `Passed` and exits 0. A `[OneTimeSetUp]` that throws there fails every test under it.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
-- **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
-  no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
-  as three of them reference `Nagwag.Storage.Testing`, the durable write's fake. A test's own program, such as
-  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, or `ScriptedRpicamStill`, which
-  the drivers' and the device service's integration tests start, keeps the same three rules.
-  `TestProjectReferenceTests`, in `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's
-  `ProjectReferenceTests` does there.
+- **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds no
+  tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it, as three
+  of them reference `Nagwag.Storage.Testing`, the durable write's fake. A test's own program, such as
+  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, or `ScriptedRpicamStill`, which the
+  drivers' and the device service's integration tests start, keeps the same three rules. `TestProjectReferenceTests`,
+  in `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's `ProjectReferenceTests` does.
 - **A support library may be a friend of a `src/` project**, as `Nagwag.Storage.Testing` and `Nagwag.Bench.Testing`
   are, and the compiler keeps the project's internal types out of the library's public signatures. A `WallsTests` holds
   the friends of the storage and of the device service to an exact list; none does for the bench's command line.
@@ -100,6 +99,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   so a person's own are never read. A test that starts the bench's command line points `LOCALAPPDATA` at one too, since
   the program reads that variable itself for its photos. .NET's own local-data folder ignores it on Windows.
 - **A setting's variable has two forms**, `A__B` and `A:B`, in any case. Whoever forces one on a child removes both.
+- **`CompleteCamera.Arguments` pins the bench's switch off on the start line**: a test of a settings file builds its own.
 - **A test that kills a process it didn't start** waits with `WaitForExit(timeout)` before it deletes that process's
   files, since `WaitForExitAsync` can return before Windows lets go of them.
 

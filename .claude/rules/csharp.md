@@ -43,6 +43,8 @@ input. An existing one is replaced as the code is touched, never in a sweep.
   it with `IsNullOrWhiteSpace`, and a number, an enum or a `TimeSpan` that isn't nullable becomes 0, with no error. In a
   list or a dictionary of options, an entry with a number .NET can't read vanishes whole, with no error, so hold that
   number as text and check it. The vanishing is read in .NET's source (`ConfigurationBinder`, v11.0.0), not run.
+- **A `null` or `{}` where a settings section belongs leaves earlier values standing**, and `TryGetValue(null)` is how
+  to see it.
 - **JSON goes through records.** A known shape is a record the serializer writes and reads, with one options
   object per wire, never changed for one caller. `JsonObject` is only for a shape decided at run time,
   `JsonElement` for input we don't own (a string read with `GetString()`, never `GetRawText()`), and
@@ -88,8 +90,8 @@ input. An existing one is replaced as the code is touched, never in a sweep.
 - **Logs go through `ILogger` to stderr**, since stdout is a protocol for the ACP and MCP servers.
 - **A text the model reads holds no name and no date of who decided it**: a tool's `[Description]`, a tool's
   message. The rule and its reason are in `prompts.md`.
-- **Named types, declared, then passed.** No anonymous types and no `dynamic`, unless one is plainly the best
-  option, with a `//` line saying why. Existing code changes as it is touched.
+- **Named types, declared, then passed.** No anonymous types and no `dynamic`, unless one is plainly the best option,
+  with a `//` line saying why. Existing code changes as it is touched.
   - A message's holes are a record named `{Member}Holes`, in a `Holes/` folder beside its enum. The member names
     it: `[Holes(typeof(EndWithToolHoles))]`. Its properties equal the template's holes, and a template with holes
     names its record: `MessageEnumsTests`, in `tests/Nagwag.Rules.Tests/Messages/`, holds both through the
@@ -147,11 +149,9 @@ line: could a type answer this? These shapes say none was asked.
 
 ## Layout
 
-The layout rules are the root `.editorconfig`:
-
-- four spaces, a 120-character line, and one file-scoped namespace line with the usings above it
-- each brace on its own line, and no trailing spaces
-- an initializer (`new { … }`, `new Foo { … }`) with two or more properties puts each on its own line, one on one
+The layout rules are the root `.editorconfig`: four spaces, a 120-character line, one file-scoped namespace line with the
+usings above it, each brace on its own line and no trailing spaces. An initializer (`new { … }`, `new Foo { … }`) with
+two or more properties puts each on its own line, one on one.
 
 `LineLengthTests`, in `tests/Nagwag.Rules.Tests`, holds the 120. A line that holds a web address is left out as a
 whole, as a `<seealso href>` line shows, since an address can't be wrapped; every other line stays within it. A long

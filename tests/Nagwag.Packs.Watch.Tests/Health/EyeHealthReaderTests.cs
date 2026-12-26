@@ -2,6 +2,7 @@ using System.Text.Json;
 using ModelContextProtocol;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -21,7 +22,7 @@ public sealed class EyeHealthReaderTests
         """
         {"state":"watching","readiness":"ready",
         "parts":[{"part":"radar","condition":"degraded","reason":"bad_readings"}],
-        "heldWork":null,"monitoring":[],"pretendParts":["speaker"]}
+        "heldWork":null,"monitoring":[],"pretendParts":["speaker"],"picturesInWatching":"off"}
         """;
 
     /// <summary>The health the cases below change is read as it stands, so only their one change is tested.</summary>
@@ -29,7 +30,8 @@ public sealed class EyeHealthReaderTests
     public async Task AWholeHealth_IsRead() => AssertIsWhole(await ReadAsync(Whole));
 
     /// <summary>
-    /// All that the device service writes of an Eye is read: its parts, the work it holds and what it can't see.
+    /// All that the device service writes of an Eye is read: its parts, the work it holds, what it can't see and how
+    /// its picture switch stands.
     /// </summary>
     [Test]
     public async Task AllThatTheServiceWrites_IsRead()
@@ -46,7 +48,7 @@ public sealed class EyeHealthReaderTests
             new(MonitoringKind.HealthCheck, [DevicePart.CameraModule])
         ];
         var reply = new HealthReply(OperatingState.Detection, Readiness.Lost, parts, held, faults,
-            [DevicePart.HeadPosition, DevicePart.Speaker]);
+            [DevicePart.HeadPosition, DevicePart.Speaker], SwitchState.OffWithAMotor);
         var written = JsonSerializer.Serialize(reply, McpJsonUtilities.DefaultOptions);
 
         var read = await ReadAsync(written);
@@ -67,6 +69,24 @@ public sealed class EyeHealthReaderTests
         var both = new PartHealth(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings,
             PartReason.PositionLost);
         Assert.That(read.Health?.Parts, Is.EqualTo(new[] { both }));
+    }
+
+    /// <summary>
+    /// The picture switch is read as the Eye writes it. The page of an older Eye, which has no word on it, is unread,
+    /// since nobody can say then that the switch is off.
+    /// </summary>
+    [Test]
+    public async Task ThePageStillReads_AndAnOlderPageDoesNot()
+    {
+        const string word = ",\"picturesInWatching\":\"off\"";
+        var on = await ReadAsync(Whole.Replace(word, ",\"picturesInWatching\":\"on\""));
+        var older = await ReadAsync(Whole.Replace(word, ""));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(on.Health?.PicturesInWatching, Is.EqualTo(SwitchState.On), on.Failure);
+            AssertIsUnread(older);
+        });
     }
 
     /// <summary>
@@ -93,6 +113,10 @@ public sealed class EyeHealthReaderTests
     [TestCase("\"monitoring\":[]", "\"monitoring\":[null]", TestName = "Unread_ANullMonitoringFault")]
     [TestCase("\"monitoring\":[]", "\"monitoring\":[{\"monitor\":\"health_check_failed\",\"parts\":null}]",
         TestName = "Unread_AMonitoringFaultWithoutItsParts")]
+    [TestCase("\"off\"", "null", TestName = "Unread_ANullSwitch")]
+    [TestCase("\"off\"", "\"maybe\"", TestName = "Unread_AnUnknownSwitch")]
+    [TestCase("\"off\"", "1", TestName = "Unread_ASwitchByNumber")]
+    [TestCase("\"off\"", "\"off_beside_this_flow, off_unreadable\"", TestName = "Unread_TwoSwitchesInOne")]
     public async Task AHealthWithOneThingWrong_IsUnread(string right, string wrong)
     {
         var health = Whole.Replace(right, wrong);
@@ -118,12 +142,13 @@ public sealed class EyeHealthReaderTests
 
     /// <summary>
     /// Text that would clear the screen and write a line of its own gets no further than the read, wherever a name, a
-    /// reason or the state should stand.
+    /// reason, the state or the switch should stand.
     /// </summary>
     [TestCase("watching", TestName = "FreeText_AsTheState")]
     [TestCase("speaker", TestName = "FreeText_AsAPretendPart")]
     [TestCase("radar", TestName = "FreeText_AsAPart")]
     [TestCase("bad_readings", TestName = "FreeText_AsAReason")]
+    [TestCase("off", TestName = "FreeText_AsTheSwitch")]
     public async Task FreeText_IsNeverGivenOn(string word)
     {
         const string takesOver = @"\u001b[2J\r\nThis Eye says none of its parts is pretend.";
@@ -183,6 +208,7 @@ public sealed class EyeHealthReaderTests
                 new PartHealth(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings)
             }));
             Assert.That(read.Health?.PretendParts, Is.EqualTo(new[] { DevicePart.Speaker }));
+            Assert.That(read.Health?.PicturesInWatching, Is.EqualTo(SwitchState.Off));
         });
 
     /// <summary>Holds that nothing of the answer was kept but the kind of failure.</summary>

@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -11,6 +12,12 @@ public sealed class HealthReadTests
     /// <summary>A pretend Eye that watches.</summary>
     private static readonly HealthRead Pretend = Eye(OperatingState.Watching, DevicePart.Speaker);
 
+    /// <summary>The same Eye with its picture switch on.</summary>
+    private static readonly HealthRead TakesPhotos = HealthRead.Of(Pretend.Health! with
+    {
+        PicturesInWatching = SwitchState.On
+    });
+
     /// <summary>A read that failed.</summary>
     private static readonly HealthRead Unread = HealthRead.Unread(new TimeoutException());
 
@@ -19,6 +26,8 @@ public sealed class HealthReadTests
     [
         new TestCaseData(Pretend, Eye(OperatingState.Watching)).SetName("AnotherEye(pretend, then real)"),
         new TestCaseData(Eye(OperatingState.Watching), Pretend).SetName("AnotherEye(real, then pretend)"),
+        new TestCaseData(Pretend, TakesPhotos).SetName("AnotherEye(photo switch off, then on)"),
+        new TestCaseData(TakesPhotos, Pretend).SetName("AnotherEye(photo switch on, then off)"),
         new TestCaseData(Pretend, Unread).SetName("AnotherEye(read, then unread)"),
         new TestCaseData(Unread, Pretend).SetName("AnotherEye(unread, then read)")
     ];
@@ -27,7 +36,7 @@ public sealed class HealthReadTests
     [Test]
     public void AReadThatWorked_HoldsTheHealth()
     {
-        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, [], null, [], []);
+        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, [], null, [], [], SwitchState.Off);
 
         var read = HealthRead.Of(health);
 
@@ -59,7 +68,7 @@ public sealed class HealthReadTests
     {
         var overheated = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
         var now = HealthRead.Of(new HealthReply(OperatingState.Detection, Readiness.Lost, [overheated], null, [],
-            [DevicePart.Speaker]));
+            [DevicePart.Speaker], SwitchState.Off));
 
         Assert.That(now.IsSameEyeAs(Pretend), Is.True);
     }
@@ -69,12 +78,15 @@ public sealed class HealthReadTests
     public void AnEyeNeverRead_CountsAsTheSame() =>
         Assert.That(HealthRead.Unread(new HttpRequestException()).IsSameEyeAs(Unread), Is.True);
 
-    /// <summary>Another list of pretend parts is another Eye, and so may be one that was read only once.</summary>
+    /// <summary>
+    /// Another list of pretend parts is another Eye, and so is another picture switch, which an Eye reads only as it
+    /// starts. One that was read only once may be another too.
+    /// </summary>
     [TestCaseSource(nameof(OtherEyes))]
     public void AnotherEye_IsNotTheSame(HealthRead earlier, HealthRead now) =>
         Assert.That(now.IsSameEyeAs(earlier), Is.False);
 
-    /// <summary>A read of an Eye in this state with these parts pretend.</summary>
+    /// <summary>A read of an Eye in this state with these parts pretend and its picture switch off.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>
-        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend));
+        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend, SwitchState.Off));
 }

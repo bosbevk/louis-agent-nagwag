@@ -118,6 +118,9 @@ public enum BenchUserText
     [Holes(typeof(NoPretendPartsHoles))]
     NoPretendParts,
 
+    [Description("Its photo switch is on, so you can ask for a photo while it watches.")]
+    PhotosWhileWatching,
+
     [Description("Not ok: {Parts}.")]
     [Holes(typeof(PartsNotOkHoles))]
     PartsNotOk,

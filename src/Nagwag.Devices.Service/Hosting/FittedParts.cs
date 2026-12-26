@@ -17,6 +17,7 @@ using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Health.TimedOut;
@@ -193,7 +194,8 @@ internal sealed class FittedParts
 
     /// <summary>
     /// Keeps the device's health: a register of the parts given, each answered for by its own driver, the one way
-    /// every call reaches a driver, and the health served for reading, with the parts the device runs as pretend.
+    /// every call reaches a driver, and the health served for reading, with the parts the device runs as pretend and
+    /// how the bench's picture switch stands.
     /// </summary>
     private void AddHealth(IServiceCollection services, DeviceProfile profile, IReadOnlyList<DevicePart> pretendParts)
     {
@@ -203,7 +205,8 @@ internal sealed class FittedParts
         services.AddSingleton(provider => new PartCalls(provider.GetRequiredService<HealthRegister>(),
             provider.GetRequiredService<OverdueCalls>(), FittedCamera.ProvingIn(provider)));
         services.AddSingleton(provider => new HealthResource(provider.GetRequiredService<HealthRegister>(),
-            provider.GetRequiredService<CameraStates>(), pretendParts));
+            provider.GetRequiredService<CameraStates>(), pretendParts,
+            provider.GetRequiredService<PictureSwitch>().State));
         services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);
 
         // The register is checked again every refresh period on the device's clock, a period the clock can make, and

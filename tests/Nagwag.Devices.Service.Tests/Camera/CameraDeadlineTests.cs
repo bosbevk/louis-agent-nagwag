@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
@@ -258,7 +259,7 @@ public class CameraDeadlineTests
     /// <summary>What the device's report says it can't see now, each monitor with the parts it misses.</summary>
     private static string[] Unseen(HangingCameraRig rig) =>
     [
-        .. rig.Register.Report(rig.States.Current, []).Monitoring
+        .. rig.Register.Report(rig.States.Current, [], SwitchState.Off).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 
