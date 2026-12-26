@@ -28,6 +28,7 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A run is cut from ten minutes to two | Rework every mark that counts a change over that time | keep the ten-minute marks |
 | A case starts after one that killed the program while it drove a line | Try the guard on what that case left behind, a pulse left on or a failed unit still in memory | start as if the board were fresh |
 | A case passes when no fault is logged | Read the log only after the moment the line would have been written, with every line a fault can write taken from the message enums | pass on a log read early, or on the lines that name a part alone |
+| A case passes because a line isn't in the service's log | First show the log whole, by `when-a-log-counts.md`, and judge a stop by systemd's own line | pass on a log that lost lines, or on a stop that says neither line |
 | A test hangs a weight on a lever | Write the distance from the shaft to where it pulls, and check the weight hangs free | use the lever's length, or leave the weight resting on the bench |
 | A case is judged by watching a motor move | Say what the eye sees move, how big that is, and how anyone knows which way is right | ask only "did it turn the right way?" |
 | A case passes, and the meter could also read nothing when broken | Say what the meter shows when it works, and name the pass by what was reached | write "safe", or take a dead reading as a pass |

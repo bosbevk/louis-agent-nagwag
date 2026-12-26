@@ -44,6 +44,9 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
   keys refused and compares the result with the type's own defaults. Every section of the file is an options type's
   or .NET's `Logging`, and every `BindConfiguration` names a type's `Section`, never a literal. It opens
   `appsettings.json` by name, so the development file is never read.
+- **A setting of ours that is there but null stops the start**, naming its key; a new options type joins the list in
+  `OwnSettings`, unless a decision record says what its setting does when it can't be read. Today that is the device
+  service's, in `Hosting/Composition/OwnSettings.cs`.
 - **A launch profile holds only the environment's name**, `ASPNETCORE_ENVIRONMENT` for a web host, a project on
   `Microsoft.NET.Sdk.Web`, and `DOTNET_ENVIRONMENT` for any other, so the development file is read, and a setting
   that differs between two profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). Beside

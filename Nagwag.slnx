@@ -149,6 +149,7 @@
     <File Path=".claude/skills/test-on-the-bench/SKILL.md" />
     <File Path=".claude/skills/test-on-the-bench/tests.md" />
     <File Path=".claude/skills/test-on-the-bench/what-never-goes-in.md" />
+    <File Path=".claude/skills/test-on-the-bench/when-a-log-counts.md" />
   </Folder>
   <Folder Name="/.claude/skills/test-the-environment/">
     <File Path=".claude/skills/test-the-environment/SKILL.md" />

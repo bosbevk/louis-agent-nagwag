@@ -39,14 +39,15 @@ Map an agreed goal to the parts responsible for delivering it.
    power cut mid-save, on a machine that can't save safely, on a disk that no longer takes writes, and with a file an
    older version wrote. Each answer says whether the state is kept, reset or refused, who sees it, and what test proves
    it. For every setting, say what a blank, a null, and text where a number belongs read as. For a choice, say it for a
-   list and a number too, and put the safest member first. When saved values are refused, say how a person gets out, and
-   check that the natural way out doesn't raise the same fault. When a file is trusted or refused as a whole, check
-   every later plan that adds a value to it. When a package keeps the state, say what the package does when its store is
-   gone: fail, or make an empty one without a word. Name the package's own setting that decides what a power cut does to
-   a save, and the test that goes red when a new version changes that setting's default. For every option handed to a
-   package, say whether it is filled from settings, and whether a setting may switch it on. For each check on settings or
-   input, say what the code behind it does when a caller skipped the check, and whether that error repeats the value. When
-   one part refuses input so that another can use it, a test runs both over the same values.
+   list and a number too, and put the safest member first. Before a guard covers every setting, search the records for
+   "missing or unreadable", and let through each one a record gives a value. When saved values are refused, say how a
+   person gets out, and check that the natural way out doesn't raise the same fault. When a file is trusted or refused as
+   a whole, check every later plan that adds a value to it. When a package keeps the state, say what the package does
+   when its store is gone: fail, or make an empty one without a word. Name the package's own setting that decides what a
+   power cut does to a save, and the test that goes red when a new version changes that setting's default. For every
+   option handed to a package, say whether it is filled from settings, and whether a setting may switch it on. For each
+   check on settings or input, say what the code behind it does when a caller skipped the check, and whether that error
+   repeats the value. When one part refuses input so that another can use it, a test runs both over the same values.
    For every name a program gives itself, say who else reads it: its secrets, its keys, its settings files, and the log's
    filter.
    When a setting that decides how long something is kept changes, say what happens to what is already there. For every

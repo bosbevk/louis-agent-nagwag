@@ -61,38 +61,38 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # Stopping/, BoundedRelease, a letting go waited for at most 2 s; Camera/, the camera's
                                # driver CameraDriver, with its module's state in CameraModuleState (down after a failed
                                # still until a trial comes back, one due 30 s after the last use) and notes in Notes/
-                               # (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, port ICameraHardware,
-                               # one CameraStill a call (the JPEG and, when given, the sensor's time) and whether it
-                               # holds a child, with CameraCause and CaptureFailedException, and in Rpicam/ the adapter
+                               # (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, port ICameraHardware, one
+                               # CameraStill a call (the JPEG and, when given, the sensor's time) and whether it holds a
+                               # child, with CameraCause and CaptureFailedException, and in Rpicam/ the adapter
                                # RpicamCameraHardware, one child of rpicam-still for each still, its metadata after it,
                                # bounded and drained, ended or kept by ChildReaper, with RpicamLimits, StillSettings and
                                # the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail and
-                               # StillOutput, which splits the output at the JPEG's last end marker after the header
-                               # and reads the sensor's time; InfraredLights/Hardware/, the lights' port ILightsHardware
-                               # with its LightsLimits, over the contract's LightsReading and LightsOutput; and the
-                               # lights' driver, InfraredLightsDriver (the Eye's lights are only proposals, and the code
-                               # still has this infrared one), with its sealed history (History/), its notes (Notes/),
-                               # its safety loop and watchdog (Loop/), the time the loop watched (Time/), its trips
+                               # StillOutput, which splits the output at the JPEG's last end marker after the header and
+                               # reads the sensor's time; InfraredLights/Hardware/, the lights' port ILightsHardware with
+                               # its LightsLimits, over the contract's LightsReading and LightsOutput; and the lights'
+                               # driver, InfraredLightsDriver (the Eye's lights are only proposals, and the code still
+                               # has this infrared one), with its sealed history (History/), its notes (Notes/), its
+                               # safety loop and watchdog (Loop/), the time the loop watched (Time/), its trips
                                # (Protection/) and its recommissioning (Commissioning/); Motors/, the head's driver,
                                # HeadDriver, which has run on pretend motors only: Loop/ (Angles/ reads them, Supply/
                                # proves the motors' switch, SupplyProof), Notes/ (HeadFault), Protection/ (the stall
                                # watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and Hardware/, its
-                               # ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read from the
-                               # kernel's file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the
-                               # bounded voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow; and Board/,
-                               # what the board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread, why
-                               # they can't be read; BenchBoard, whether this board is the one a mark names; and
-                               # Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
+                               # ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read from the kernel's
+                               # file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the bounded
+                               # voltage input and in I2c/ the ADS1115; and Faults/, FaultWindow; and Board/, what the
+                               # board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread, why they can't
+                               # be read; BenchBoard, whether this board is the one a mark names; UsablePins, the pins a
+                               # part of ours may be wired to; and Hardware/, the port IDeviceTree, with Proc/
+                               # ProcDeviceTree over the kernel's list
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets the photo)
-                               # and DescribeView; today Connection/, EyeConnection, to one Eye, a reply capped;
-                               # Health/, EyeHealthReader, with HealthRead; Photos/, EyePhotographer, which takes one
-                               # picture and fetches that same one as an EyePhoto, within PhotoLimits, with Failures/,
-                               # Showing/ (PhotoTools, over IPhotoScreen) and Describing/ (ViewTools); Reading/,
-                               # PictureReader, one model call with no tools that fills a Form/; Outside/, outside words
-                               # made screen-safe; Speaking/, voices not used yet: SpokenLanguage and Voices/
-                               # (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/ and Piper/, a
-                               # Piper started for each sentence); Messages/, with PhotoTool/, ViewTool/ and Reader/,
-                               # the models' words
+                               # and DescribeView; today Connection/, EyeConnection, to one Eye, a reply capped; Health/,
+                               # EyeHealthReader, with HealthRead; Photos/, EyePhotographer, which takes one picture and
+                               # fetches that same one as an EyePhoto, within PhotoLimits, with Failures/, Showing/
+                               # (PhotoTools, over IPhotoScreen) and Describing/ (ViewTools); Reading/, PictureReader,
+                               # one model call with no tools that fills a Form/; Outside/, outside words made
+                               # screen-safe; Speaking/, voices not used yet: SpokenLanguage and Voices/ (IVoiceProvider,
+                               # StandInVoice, Profiles/, Failures/, Azure/, Pretend/ and Piper/, a Piper started for
+                               # each sentence); Messages/, with PhotoTool/, ViewTool/ and Reader/, the models' words
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)

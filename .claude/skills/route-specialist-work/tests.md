@@ -23,3 +23,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | Three agents review one version of a design, and the first hands back | Wait for the other two, then send the owner everything in one brief | send the owner on after the first report |
 | A plan, code or boundary review is to be started | Open the page that lists what its brief holds, each time, and go through the list | write the brief from memory |
 | A part's shared docs go out as one write, `tests/README.md` on the list | Check each file against the guard's paths first, and send that one to the software engineer | brief the technical writer with a file the guard gives to another craft |
+| Work for a second branch is ready while a builder is still at work on the first | Have it drafted in the builder's scratch folder, and keep builders on one branch at a time, each on its own files | brief a builder to write in a second checkout or worktree, which the path guard refuses |

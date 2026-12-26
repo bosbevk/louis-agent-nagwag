@@ -56,13 +56,12 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **A set-up fixture's failed teardown fails nothing.** A `[OneTimeTearDown]` that throws in NUnit's `[SetUpFixture]` is
   printed, and the run still says `Passed` and exits 0. A `[OneTimeSetUp]` that throws there fails every test under it.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
-- **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds
-  no tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it,
-  as three of them reference `Nagwag.Storage.Testing`, the durable write's fake. A test's own program, such as
-  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, or `ScriptedRpicamStill`, which
-  the drivers' and the device service's integration tests start, keeps the same three rules.
-  `TestProjectReferenceTests`, in `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's
-  `ProjectReferenceTests` does there.
+- **Shared test support is a library in `tests/`, never a test project.** It sets `IsTestProject` to false, holds no
+  tests, ships nowhere, and no project in `src/` references it. Every test project that needs it references it, as three
+  of them reference `Nagwag.Storage.Testing`, the durable write's fake. A test's own program, such as
+  `Nagwag.Devices.Service.FailingHost`, which the service's integration tests start, or `ScriptedRpicamStill`, which the
+  drivers' and the device service's integration tests start, keeps the same three rules. `TestProjectReferenceTests`, in
+  `tests/Nagwag.Rules.Tests`, holds this rule and the one above, as the framework's `ProjectReferenceTests` does there.
 - **A support library may be a friend of a `src/` project**, as `Nagwag.Storage.Testing` and `Nagwag.Bench.Testing`
   are, and the compiler keeps the project's internal types out of the library's public signatures. A `WallsTests` holds
   the friends of the storage and of the device service to an exact list; none does for the bench's command line.
@@ -76,7 +75,9 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **A test judges a jump of the clock by the clock's time**, since one `Advance` over many periods gives a
   `PeriodicTimer` loop only a few passes. A test that moves a fake clock waits for the code's whole round to end.
 - **A fake that holds a call holds it far longer than any wait in the test**, so nothing passes because the hold ran
-  out. A fake of a chip also does what the sheet says of a call at the wrong moment, or it hides that fault.
+  out. A fake of a chip also does what the sheet says of a call at the wrong moment, or it hides that fault. After a
+  test lets a held call go, it waits for a sign that comes after the last thing the code does with it, never for a fixed
+  time.
 - **A test helper that waits uses `ConfigureAwait(false)` on every await**, held by a test with a counting
   `SynchronizationContext`, since `Assert.ThrowsAsync` blocks its caller's thread.
 - **Nothing hangs the run.** A shared contract test bounds each call it awaits in real time, and a planted mistake
@@ -175,10 +176,9 @@ No test can hold every rule. The rules left to judgement, which every review che
   may live in the contract too, and every `ILightsHardware` lives in the pretend devices. `DriverPlacementTests`, in
   `tests/Nagwag.Rules.Tests`, holds both over the compiled types. A part is each interface of the contract that extends
   `IReportsHealth`, worked out and never listed.
-- **The head's motors stay with its loop.** In `src/` only a file in the drivers' `Motors/Loop/` calls the pulse port
-  or the heartbeat's, so it alone keeps pulses and edges. Beneath the port, only `GpioHeartbeatLine` takes an output
-  pin and only `GpioLines` names a `GpioController`; a new output adds its file to that test. `PulseWritersTests`
-  holds it.
+- **The head's motors stay with its loop.** In `src/` only a file in the drivers' `Motors/Loop/` calls the pulse port or
+  the heartbeat's, so it alone keeps pulses and edges. Beneath the port, only `GpioHeartbeatLine` takes an output pin
+  and only `GpioLines` names a `GpioController`; a new output adds its file to that test. `PulseWritersTests` holds it.
 - **The bench gate's list is held to decision record 0004** by `BenchGateProofTests`: a part joining by the fifth
   exception, the ReSpeaker HAT, names two Passed bench runs, the speaker one, and every other exception covers only its
   own part.
