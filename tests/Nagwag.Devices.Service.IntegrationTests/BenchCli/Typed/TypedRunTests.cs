@@ -82,6 +82,30 @@ public class TypedRunTests
     }
 
     /// <summary>
+    /// A reading the model asks for beside the turn is asked about too, though this line has no answer to it. It gets a
+    /// no and the turn its yes, and the line goes wrong with the reading named, long before its time is up.
+    /// </summary>
+    [Test]
+    public async Task AReadingAskedAboutBesideTheTurn_GoesWrong_AndIsNamed()
+    {
+        await using var model = await StandInModel.StartAsync();
+        model.AddCalls(EyeCall.Presence, EyeCall.Pan(5));
+        await using var eye = await PretendEye.StartAsync();
+        using var settings = await KeepAsync(eye, model);
+
+        var (verdict, screen) = await RunAsync(eye, [PanToFive], TimeSpan.FromSeconds(30));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(verdict, Is.EqualTo(EvalVerdict.Missed), screen);
+            Assert.That(eye.Camera.Orders, Is.EqualTo(new[] { new AimAngles(5, 0) }));
+            Assert.That(screen, Does.Contain("1 of 1, WRONG: pan to 5"));
+            Assert.That(screen, Does.Contain("It asked to run eye_motion_get_presence, which this line doesn't"));
+            Assert.That(screen, Does.Not.Contain("It never asked to run"));
+        });
+    }
+
+    /// <summary>
     /// A photo nobody asked for is on the real chat's screen, so its line goes wrong, though the camera turned as it
     /// should. What the camera sends here is no picture, so no window opens on the screen of whoever runs this test.
     /// </summary>
@@ -189,7 +213,7 @@ public class TypedRunTests
     [Test]
     public async Task AReplyThatLooksLikeAQuestion_StopsTheRun()
     {
-        const string question = "  ? Run eye_camera_set_pan degrees=5? [y] yes, [a] yes for this chat, [n] no: ";
+        const string question = "  ? Run eye_camera_set_pan degrees=5? [y] yes, [n] no: ";
         await using var model = await StandInModel.StartAsync();
         model.AddWords(question, EyeCall.Pan(6));
         await using var eye = await PretendEye.StartAsync();

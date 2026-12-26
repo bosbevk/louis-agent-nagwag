@@ -37,10 +37,7 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
     written as asked, a part that doesn't fit), don't choose. Send each finding to the agent that owns its domain in
     `/route-specialist-work`'s table, the investigator when none fits (Louis, 2026-12-19), on its own, several side by
     side, whatever the work: a plan, a step, a review (Louis, 2026-12-12: "you should always send it for investigation
-    first automatically"), on a model picked by its difficulty (Louis, 2026-12-13): Sonnet medium for wording, naming or
-    a doc's claim; Opus high, both passed to an owner and none to the investigator, for a design choice, a limit, a
-    state, storage, concurrency, a boundary, hardware or a part; Fable for the graphic designer (Louis, 2026-12-23), for
-    any other agent only on his word, each time; named with why in the line that starts it. Take its pick (Louis,
+    first automatically"), its model and effort picked as *The main session orchestrates* says. Take its pick (Louis,
     2026-12-21: "all findings go to specialists and choose their reconmendation"), and tell Louis after what was found,
     picked and changed; a point left open for him goes back to the owner. No owner's pick approves a hard stop or a
     change to a tool, an agent file or a hook: each goes to him by `/put-a-finding` as its stop says, else with three
@@ -141,10 +138,14 @@ Five more ways of working, in his words:
 - **The main session orchestrates.** It routes the work through `/route-specialist-work` and builds nothing ([record
   0020](adr/0020-each-craft-builds-its-own-files.md)): code, hooks and CI to the software engineer, docs, skills, rules
   and agents to the technical writer, `hardware/` to the mechanical and electronics engineers, drawings to the graphic
-  designer on Fable high; no agent delegates. Pass others Opus high or Sonnet medium, by the plan's *Which model does
-  which work*, else Sonnet for a spelled-out step and Opus for a limit, a state's check, the gate, a driver's
-  protection, storage, concurrency, a boundary or a hard test. A start's description opens with its model and effort, as
-  "Opus high: the judge's trial" (Louis, 2026-12-23). Brief it, check its diff, rerun the touched tests, show the step.
+  designer; no agent delegates. A start's model and effort come from the plan's *Which model does which work*, else the
+  lightest that is enough: Haiku high to find, list, count, check links and names, run tests; Sonnet medium for
+  spelled-out steps, docs, wording, settled findings; Sonnet high for a normal step with thought, a test set, a plain
+  bug; Opus medium in between, no hard choice; Opus high for design, safety, limits, states, heat, hardware, keys,
+  storage, concurrency, races, boundaries, reviews; Fable only on Louis's word, each time, save the graphic designer at
+  high. Wrong work goes one up. Both go on every start and open its description, with why, as "Opus high: the judge's
+  trial" (Louis, 2026-12-23). Nothing enforces this: the session keeps it (Louis, 2026-12-26: "we should make use of
+  sonnet high and haiku high when it is needed"). Brief it, check its diff, rerun the touched tests, show the step.
 - **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
   that says what you are busy with names the skill as it starts, and every reply about work ends with one line
   naming each skill it followed and what for, or "no skill" when none fit.
@@ -158,11 +159,10 @@ Five more ways of working, in his words:
 
 ## Beside the framework
 
-Keep Nagwag self-contained and consistent with the framework. When both load, use Nagwag's local agents
-and its `louis-agent-nagwag:` skills for Nagwag files.
-Protect the next milestone. Record evidence during planned work. Defer extras, preserving safety and correctness.
-Always read [the map](../.claude/rules/repo-map.md) and [design rules](../.claude/rules/design-rules.md).
-Use [the index](../.claude/README.md) for scoped rules.
+Keep Nagwag self-contained and consistent with the framework. When both load, use Nagwag's local agents and its
+`louis-agent-nagwag:` skills for Nagwag files. Protect the next milestone. Record evidence during planned work. Defer
+extras, preserving safety and correctness. Always read [the map](../.claude/rules/repo-map.md) and
+[design rules](../.claude/rules/design-rules.md). Use [the index](../.claude/README.md) for scoped rules.
 
 ## Skills
 
