@@ -35,7 +35,7 @@ public class EyeHealthReaderTests
     private const string NonePretend =
         """
         {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
-        "picturesInWatching":"off"}
+        "picturesInWatching":"off","lastWaking":null}
         """;
 
     /// <summary>Every part of the device service, as the line names them when all of them are pretend.</summary>

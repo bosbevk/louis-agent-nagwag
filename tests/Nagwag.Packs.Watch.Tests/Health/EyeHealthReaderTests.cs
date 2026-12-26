@@ -1,8 +1,10 @@
 using System.Text.Json;
 using ModelContextProtocol;
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -22,7 +24,8 @@ public sealed class EyeHealthReaderTests
         """
         {"state":"watching","readiness":"ready",
         "parts":[{"part":"radar","condition":"degraded","reason":"bad_readings"}],
-        "heldWork":null,"monitoring":[],"pretendParts":["speaker"],"picturesInWatching":"off"}
+        "heldWork":null,"monitoring":[],"pretendParts":["speaker"],"picturesInWatching":"off",
+        "lastWaking":null}
         """;
 
     /// <summary>The health the cases below change is read as it stands, so only their one change is tested.</summary>
@@ -30,8 +33,8 @@ public sealed class EyeHealthReaderTests
     public async Task AWholeHealth_IsRead() => AssertIsWhole(await ReadAsync(Whole));
 
     /// <summary>
-    /// All that the device service writes of an Eye is read: its parts, the work it holds, what it can't see and how
-    /// its picture switch stands.
+    /// All that the device service writes of an Eye is read: its parts, the work it holds, what it can't see, how its
+    /// picture switch stands and what last woke it.
     /// </summary>
     [Test]
     public async Task AllThatTheServiceWrites_IsRead()
@@ -47,8 +50,10 @@ public sealed class EyeHealthReaderTests
             new(MonitoringKind.PresenceSampling, [DevicePart.Radar, DevicePart.HeatSensor]),
             new(MonitoringKind.HealthCheck, [DevicePart.CameraModule])
         ];
+        var waking = new EyeWaking(DeviceEventId.New(), DateTimeOffset.UnixEpoch,
+            [DevicePart.Radar, DevicePart.HeatSensor], IsDriving: true);
         var reply = new HealthReply(OperatingState.Detection, Readiness.Lost, parts, held, faults,
-            [DevicePart.HeadPosition, DevicePart.Speaker], SwitchState.OffWithAMotor);
+            [DevicePart.HeadPosition, DevicePart.Speaker], SwitchState.OffWithAMotor, waking);
         var written = JsonSerializer.Serialize(reply, McpJsonUtilities.DefaultOptions);
 
         var read = await ReadAsync(written);

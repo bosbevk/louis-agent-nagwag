@@ -28,8 +28,9 @@ each with its own wire name. It holds the event flow's two ids, an event's and a
 default, never equal another new one and never stand in for each other or for a Guid, and its two inputs, which refuse a
 default id or a blank area. And it holds that a finished sound is a whole WAV in the one format a speaker plays, its
 header right to the byte, that a WAV with anything else about it isn't read, and that a sound whose end is missing is
-told from an answer that is no sound. Its tests run offline, on NUnit, with
-`dotnet test tests/Nagwag.Devices.Contract.Tests`.
+told from an answer that is no sound. It holds that an event's id travels as its text and nothing else is read as one,
+how the newest event travels in a health, and that an event drives the camera in four states alone. Its tests run
+offline, on NUnit, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
 the contract both keep. The pretend camera starts at home, faces the pan and tilt it was aimed at, both as one, and
@@ -236,12 +237,18 @@ a read over a driver that never answers asks it nothing,
 and the whole service answers its health in Fault, naming the part that took it there and why. A head whose driver
 fails with a path, a host's name and a forged line in its message is read as `camera_operation_failed` alone, with
 none of that text anywhere in the health, and a camera whose health check throws is read still watching, its parts as
-they stood, with only its two parts under `health_check_failed`. `HealthRefresherTests`, beside it, holds that no
-driver is asked before the start signal opens, that the first refresh comes one period after it and each further
-period brings one more, and that a stop ends the wait and the timer cleanly, on `WatchedClock`, a test clock that
-says when a timer is made, over `CountingHealthDriver`. `RegisterHealthCheckTests` holds the readiness read as .NET's
-health and that a read asks no driver, and `HealthOptionsValidatorTests` holds the refresh period within the clock's
-range.
+they stood, with only its two parts under `health_check_failed`. `Health/Waking/` reads the page's newest event, its
+`lastWaking`, through `HealthPage`, a client over a real server in memory, and `PageWaking`, the field as the page wrote
+it. `LastWakingOnThePageTests` drives the whole camera: a walk is on the page with its id, time and sensor, it is null
+before the first event and after a restart, and it has no word that says somebody is there. `WalksOnThePageTests` holds
+which sensors are named, under which id and time, and when the event drives the camera. `PageUnderChangeTests` races
+eight readers against a camera that keeps changing its state, for three seconds, and holds that a page in Verification
+tells of the event that is verified; with one processor core it can't find a mistake. `HealthRefresherTests`, beside
+the resource's tests, holds that no driver is asked before the start signal opens, that the first refresh comes one
+period after it and each further period brings one more, and that a stop ends the wait and the timer cleanly, on
+`WatchedClock`, a test clock that says when a timer is made, over `CountingHealthDriver`. `RegisterHealthCheckTests`
+holds the readiness read as .NET's health and that a read asks no driver, and `HealthOptionsValidatorTests` holds the
+refresh period within the clock's range.
 `Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
 service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance
 in Alert. Each is marked down with the driver's reason, and the next call is refused at the gate, while a picture the
@@ -424,7 +431,9 @@ roles kept apart, and `AlertThroughFaultTests` the causes kept through Fault and
 `FlowReaderTests` holds the reader that opens the event flow again after a loss, one, two, then every four seconds and
 from one again once it opens, on `WatchedClock`: what was sent while the flow was down reaching the queue in
 its order, the outage and its end each logged once, a flow that ends or any failure but a loss stopping it with no wait,
-through its own `ScriptedFlow`, and the service's stop ending it with no further try.
+through its own `ScriptedFlow`, and the service's stop ending it with no further try. `Control/Events/Waking/` holds
+what the ledger tells of the newest event it opened: `NewestEventTests`, when it drives the camera, and
+`EventOpenedLineTests`, the one log line for each opened event.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,
@@ -1182,13 +1191,14 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
-message. Its `HealthReadTests` hold when two reads may be of the same Eye. In `Photos/`, its `TakenPictureTests` hold that
-only the one picture that was taken, whole, is a photo, and that the Eye's words are cut and cleaned. Its `EyePhotoTests`
-hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its
-`EyePhotographerTests` that with no address the Eye is lost. In `Describing/`, its `ReadingWordsTests` hold that the
-person is told a reader couldn't tell whether anybody is in a photo just when the agent is, for every answer the form has
-and for one it hasn't. `EyeConnectionTests`, in `Connection/`, holds that the pack's connection can't be used from
-outside it. `WatchPackTests` holds that no tool is made with a model that is missing.
+message. Its `EyeWakingReadTests` hold the same of the newest event, and that a page with no word on it, or one that
+contradicts itself, is unread. Its `HealthReadTests` hold when two reads may be of the same Eye. In `Photos/`, its
+`TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, and that the Eye's words are cut
+and cleaned. Its `EyePhotoTests` hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large
+and how slow one may be, and its `EyePhotographerTests` that with no address the Eye is lost. In `Describing/`, its
+`ReadingWordsTests` hold that the person is told a reader couldn't tell whether anybody is in a photo just when the agent
+is, for every answer the form has and for one it hasn't. `EyeConnectionTests`, in `Connection/`, holds that the pack's
+connection can't be used from outside it. `WatchPackTests` holds that no tool is made with a model that is missing.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own

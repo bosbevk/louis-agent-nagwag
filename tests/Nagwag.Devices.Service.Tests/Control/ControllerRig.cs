@@ -19,6 +19,7 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
+using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
@@ -97,7 +98,7 @@ internal sealed class ControllerRig : IAsyncDisposable
             .. lights is null ? [] : new HealthRegister.Source[] { new(lights.Driver, [DevicePart.InfraredLights]) }
         ];
         Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        Ledger = new EventLedger(Area, new ClosedRequests(), NullLogger<EventLedger>.Instance);
+        Ledger = new EventLedger(Area, new ClosedRequests(), LastWaking, LedgerLogger);
 
         // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
@@ -190,6 +191,12 @@ internal sealed class ControllerRig : IAsyncDisposable
 
     /// <summary>What the camera knows of its events.</summary>
     public EventLedger Ledger { get; }
+
+    /// <summary>What the ledger logged.</summary>
+    public RecordingLogger<EventLedger> LedgerLogger { get; } = new();
+
+    /// <summary>The newest event the ledger opened, as the health page tells it.</summary>
+    public LastWaking LastWaking { get; } = new();
 
     /// <summary>Each part's health.</summary>
     public HealthRegister Register { get; }
@@ -324,13 +331,14 @@ internal sealed class ControllerRig : IAsyncDisposable
     }
 
     /// <summary>
-    /// Someone is sensed, told to the controller as its sampler would without the clock moving, and the new event
-    /// that wakes the camera is its id.
+    /// Someone is sensed by the radar, told to the controller as its sampler would without the clock moving, and the
+    /// new event that wakes the camera is its id.
     /// </summary>
     public async Task<DeviceEventId> WakeAsync()
     {
         var before = Ledger.Driving;
-        Queue.Write(new ControlInput.Made(StateInput.PresenceSensed(), States.Ticket));
+        var sighting = new Sighting(Clock.GetUtcNow(), [DevicePart.Radar]);
+        Queue.Write(new ControlInput.Sensed(PresenceChange.Sensed, States.Ticket, sighting));
         // The state turns before the ledger lets a visit go or opens the next, so this waits until a new event is
         // there.
         await UntilAsync(() => IsWokenSince(before), "The wake's event");
