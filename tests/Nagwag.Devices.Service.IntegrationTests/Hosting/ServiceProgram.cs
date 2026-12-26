@@ -92,14 +92,6 @@ internal sealed class ServiceProgram : IAsyncDisposable
         _program.BeginErrorReadLine();
     }
 
-    /// <summary>Reads what a program that ended left in its outputs, to their end.</summary>
-    public async Task ReadWhatIsLeftAsync()
-    {
-        Read();
-        using var patience = new CancellationTokenSource(Patience);
-        await _program.WaitForExitAsync(patience.Token);
-    }
-
     /// <summary>
     /// Asks for this path so many times, one after the other, and says how many were answered before one wasn't.
     /// </summary>

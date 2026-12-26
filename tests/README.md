@@ -572,9 +572,11 @@ refusal, such as a port already taken. `Hosting/LogNobodyReadsTests` starts the 
 program, and the log, once read again, says that it dropped lines before it writes the next one. With somebody reading,
 it drops none. It also starts the failing host with its `StuckSensor`, a sensor that is slow to stop and then fails, and
 holds that the program then ends with a code that isn't zero, and that it does so with its errors full and unread too,
-only once that slow stop has run to its end. `ServiceProgram` starts nothing when something already answers on the port,
-since any answer there would pass for its own program's, and the test then fails saying so. A test starts a second copy
-to hold that. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
+only once that slow stop has run to its end. The sensor writes to the service's log as it stops, as a real driver does,
+and the test holds that the full log doesn't keep it waiting. How far the stop came stands in a file of the test's own,
+since on Linux a stuck error output holds a line to the plain output too. `ServiceProgram` starts nothing when something
+already answers on the port, since any answer there would pass for its own program's, and the test then fails saying so.
+A test starts a second copy to hold that. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
 sockets at port 5100, through the project's own `RealCamera` builder, and holds that it listens on the two loopback
 addresses only and that an address beyond them, 127.0.0.2, stops it. `Guards/ReloadTests` holds that a reload of the
 settings never binds. All four bind port 5100 on loopback like the service, so they never run in parallel, and a
