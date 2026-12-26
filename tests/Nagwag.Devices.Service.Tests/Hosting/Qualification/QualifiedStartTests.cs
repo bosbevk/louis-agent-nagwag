@@ -193,6 +193,40 @@ public sealed class QualifiedStartTests
     }
 
     /// <summary>
+    /// A refused start whose inhibit never comes back waits two seconds for it and no longer, then throws its refusal
+    /// with that failure beneath it.
+    /// </summary>
+    [Test]
+    public async Task ARefusedStart_WithAnInhibitThatNeverComesBack_StillThrowsItsRefusal()
+    {
+        var letGo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var lights = new HeldLights(held: false) { InhibitHeldUntil = letGo.Task };
+        await using var service = CompleteCamera.Create(new PretendCamera())
+            .WithInfraredLights(_ => lights)
+            .WithWebHost(web => web.UseTestServer())
+            .Build();
+        try
+        {
+            // The start has a thread of its own, or an inhibit that blocks its caller would block the test.
+            var starting = Task.Run(() => service.StartAsync());
+            var refused = await CaughtAsync(starting.WaitAsync(TimeSpan.FromSeconds(10)));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(refused?.Message,
+                    Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.NoAddressToCheck)));
+                Assert.That(refused?.InnerException?.Message,
+                    Does.StartWith("the lights didn't answer within 00:00:02"));
+                Assert.That(lights.Asked, Is.EqualTo(new[] { "inhibit" }));
+            });
+        }
+        finally
+        {
+            letGo.SetResult();
+        }
+    }
+
+    /// <summary>
     /// A stop during qualification fails the start: the app is stopped first, then the same orderly stop, which
     /// inhibits the lights and waits for the abandoned attempt within its own bound, and the caller hears why.
     /// </summary>

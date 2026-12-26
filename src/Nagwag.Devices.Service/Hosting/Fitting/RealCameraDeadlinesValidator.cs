@@ -37,16 +37,19 @@ internal sealed class RealCameraDeadlinesValidator(IOptions<CameraStillOptions> 
             still.Value.ColdTimeout);
 
     /// <summary>
-    /// Passes a stop's deadline longer than a stuck still takes to be cleaned up, the least a stop can work with.
+    /// Passes a stop's deadline longer than any still may take, since whichever one is under way may need its whole
+    /// time to end.
     /// </summary>
     public ValidateOptionsResult Validate(string? name, OrderlyStopOptions options)
     {
-        // The stop calls the still off at once, so only the clean-up counts, never the still's own time. Longer, never
-        // equal, as for the other deadlines. Every other stop shares this one deadline, so passing is no promise.
-        if (limits.ReapBound < options.Deadline)
+        // Any of the three kinds may be the one under way, so the longest decides. Longer, never equal, as for the
+        // other deadlines.
+        TimeSpan[] timeouts = [still.Value.WarmTimeout, still.Value.ColdTimeout, still.Value.FocusTimeout];
+        var longest = limits.LongestCapture(timeouts.Max());
+        if (longest < options.Deadline)
             return ValidateOptionsResult.Success;
 
-        var outlasts = new StillOutlastsStopHoles(OrderlyStopOptions.DeadlineKey, options.Deadline, limits.ReapBound);
+        var outlasts = new StillOutlastsStopHoles(OrderlyStopOptions.DeadlineKey, options.Deadline, longest);
         return ValidateOptionsResult.Fail(MessageText.Format(SettingsMessage.StillOutlastsStop, outlasts));
     }
 

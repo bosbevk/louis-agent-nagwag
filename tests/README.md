@@ -496,10 +496,12 @@ MCP: refused while the camera watches, and let in once a real sensor's sighting 
 The start and the stop have tests of their own, and some of them take the durable write's fake,
 `Nagwag.Storage.Testing`, for the lights' history. In `Hosting/Qualification/` they hold that each driver proves itself
 within a deadline before the gate opens, and in `Hosting/Stopping/` that the stop darkens the lights first, then ends
-each driver with work of its own, within its deadline. `RealCameraDeadlinesTests`, in `Hosting/Fitting/`, refuses a
-start where one of a real camera's three deadlines doesn't outlast what runs under it. In `Settings/Stills/` they hold
-that each setting of the real camera's still reaches the driver as set, stays within the camera's limits, and that a key
-no setting has is refused.
+each driver with work of its own, within its deadline. Its `SideBySide/` tests hold that the parts are stopped side by
+side, on a clock only the test moves: a photo that runs on, a stop that hangs and one that blocks its thread each take
+no time from the others, and lights that never answer are waited for 2 seconds. `RealCameraDeadlinesTests`, in
+`Hosting/Fitting/`, refuses a start where one of a real camera's three deadlines doesn't outlast what runs under it. In
+`Settings/Stills/` they hold that each setting of the real camera's still reaches the driver as set, stays within the
+camera's limits, and that a key no setting has is refused.
 
 Its `Lights/` tests hold the lights' one turn and their walls.
 `LightsTurnTests`, on `LightsRig`, hold a caller's *on* whose state ended, or ends while it waits, never lit; an *off*
@@ -556,11 +558,14 @@ ends. That program is `Nagwag.Devices.Service.FailingHost`, a test's own, which 
 service's own `CameraComposition`, as the service's real program does, on the pretend devices, but gives it
 `FailingEventFlow`, a board's flow that fails on its first read. The test holds that the program then ends on its own
 with an exit code that isn't zero, and that what it wrote names the flow's failure, so the code can't be another start's
-refusal, such as a port already taken. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
-sockets at port 5100, through the project's own `RealCamera` builder, and holds that it listens on the two loopback
-addresses only and that an address beyond them, 127.0.0.2, stops it. `Guards/ReloadTests` holds that a reload of the
-settings never binds. All three bind port 5100 on loopback like the service, so they never run in parallel, and a
-running copy of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
+refusal, such as a port already taken. `ClosedWindowTests` starts the service's own built program with pretend parts and,
+once it lets a call in, closes its window by sending it `SIGHUP`. It holds that the program ends by itself with exit code
+0 and says that it is shutting down. It runs for real on Linux and macOS, and on Windows it is skipped and says why.
+`Hosting/KestrelTests` starts the service on Kestrel, on real loopback sockets at port 5100, through the project's own
+`RealCamera` builder, and holds that it listens on the two loopback addresses only and that an address beyond them,
+127.0.0.2, stops it. `Guards/ReloadTests` holds that a reload of the settings never binds. These three and
+`ClosedWindowTests` bind port 5100 on loopback like the service, so they never run in parallel, and a running copy of
+the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
 Its `BenchCli/` tests are the bench's command line against a pretend Eye, and none of them asks a real model.
 `BenchReadsTests` asks a running Eye over the real connection, `BenchOrdersTests` holds what becomes of an order once

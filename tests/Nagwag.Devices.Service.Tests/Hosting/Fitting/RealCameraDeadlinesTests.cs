@@ -21,8 +21,8 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
 
 /// <summary>
 /// A real camera's three deadlines each outlast what runs under them, or the start is refused: the capture's a warm
-/// still and one that looks for focus, the qualification's the cold one, and the stop's a stuck still being cleaned
-/// up. A pretend camera is held to none.
+/// still and one that looks for focus, the qualification's the cold one, and the stop's the longest of the three. A
+/// pretend camera is held to none.
 /// </summary>
 public sealed class RealCameraDeadlinesTests
 {
@@ -102,37 +102,62 @@ public sealed class RealCameraDeadlinesTests
         Assert.That(await RefusalOfAStartAsync(RealCamera(argument)), Is.Empty);
 
     /// <summary>
-    /// A cold still longer than the capture's deadline starts, once the qualification has the time for it, since no
-    /// capture is let in before the start's own still has warmed the camera.
+    /// A cold still longer than the capture's deadline starts, once the qualification and the stop have the time for
+    /// it, since no capture is let in before the start's own still has warmed the camera.
     /// </summary>
     [Test]
     public async Task ALongColdStill_LeavesTheCaptureDeadlineAlone()
     {
-        var builder = RealCamera("--CameraStill:ColdTimeout=00:00:12", "--Qualification:Deadline=00:00:15");
+        var builder = RealCamera("--CameraStill:ColdTimeout=00:00:12", "--Qualification:Deadline=00:00:15",
+            "--OrderlyStop:Deadline=00:00:15");
 
         Assert.That(await RefusalOfAStartAsync(builder), Is.Empty);
     }
 
     /// <summary>
-    /// A stop's deadline that only equals the 2 s a stuck still takes to be cleaned up is refused, naming the setting.
+    /// A stop's deadline that only equals the 9 s a still may take, its own 7 and the 2 a stuck one takes to be
+    /// cleaned up, is refused, naming the setting.
     /// </summary>
     [Test]
-    public async Task AStopDeadlineNoLongerThanAStuckStill_StopsTheStart()
+    public async Task AStopDeadlineOfNineSeconds_StopsTheStart()
     {
-        var refusal = await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:02"));
+        var refusal = await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:09"));
 
         Assert.That(refusal.ReplaceLineEndings(" "), Does.Contain(
             """
-            The setting OrderlyStop:Deadline is 00:00:02, and a real camera's stop may need up to 00:00:02 for a stuck
-            still to be cleaned up. The deadline must be longer than that, or a camera still being cleaned up would be
-            reported as a failed stop, so the device service did not start. Raise OrderlyStop:Deadline.
+            The setting OrderlyStop:Deadline is 00:00:09, and a real camera's stop may need up to 00:00:09 for a still
+            under way to end, or to be cleaned up if it is stuck. The deadline must be longer than that, or a camera
+            still being cleaned up would be reported as a failed stop, so the device service did not start. Raise
+            OrderlyStop:Deadline.
             """.ReplaceLineEndings(" ")));
     }
 
     /// <summary>Beside the refusal: a stop's deadline the shortest step longer starts.</summary>
     [Test]
-    public async Task AStopDeadlineJustLongerThanAStuckStill_Starts() =>
-        Assert.That(await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:02.0000001")), Is.Empty);
+    public async Task AStopDeadlineJustOverNineSeconds_Starts() =>
+        Assert.That(await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:09.0000001")), Is.Empty);
+
+    /// <summary>
+    /// The stop waits for whichever still is under way, so the longest of the three kinds decides: 7.5 s for any one of
+    /// them, with the 2 s of the clean-up, reaches a deadline of 9.5 s exactly, and is refused.
+    /// </summary>
+    [TestCase("WarmTimeout")]
+    [TestCase("ColdTimeout")]
+    [TestCase("FocusTimeout")]
+    public async Task AStopDeadline_IsHeldAboveTheLongestStillOfAnyKind(string longest)
+    {
+        // The other two kinds are shorter, so only the one named can bring the refusal.
+        string[] kinds = ["WarmTimeout", "ColdTimeout", "FocusTimeout"];
+        var times = kinds.Select(kind => $"--CameraStill:{kind}=00:00:0{(kind == longest ? "7.5" : "5")}");
+
+        var refusal = await RefusalOfAStartAsync(RealCamera([.. times, "--OrderlyStop:Deadline=00:00:09.5"]));
+
+        Assert.That(refusal.ReplaceLineEndings(" "), Does.Contain(
+            """
+            The setting OrderlyStop:Deadline is 00:00:09.5000000, and a real camera's stop may need up to
+            00:00:09.5000000 for a still under way to end
+            """.ReplaceLineEndings(" ")));
+    }
 
     /// <summary>
     /// A pretend camera, which never takes the time a real still may, starts with every deadline under it.
