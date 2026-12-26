@@ -6,8 +6,6 @@ namespace Nagwag.Rules.Tests.Agents;
 /// </summary>
 public static class AgentRosterCheck
 {
-    private const string ModelHook = ".claude/hooks/agent-model-by-difficulty.sh";
-    private const string ModelSuite = ".claude/hooks/test-agent-model-by-difficulty.sh";
     private const string ReadOnlyGuard = ".claude/hooks/read-only-agents.sh";
     private const string PathGuard = ".claude/hooks/agent-write-paths.sh";
     private const string GitGuard = ".claude/hooks/agent-git-read-only.sh";
@@ -20,23 +18,14 @@ public static class AgentRosterCheck
     {
         List<string> agents = AgentRoster.NamesIn(root, AgentRoster.AgentsFolder, ".md");
         List<string> codex = AgentRoster.NamesIn(root, AgentRoster.CodexFolder, ".toml");
-        List<string> hook = AgentRoster.ShellList(root, ModelHook, "judged");
-        List<string> suite = AgentRoster.ShellList(root, ModelSuite, "owners")
-            .Concat(AgentRoster.ShellList(root, ModelSuite, "reviewers"))
-            .Concat(AgentRoster.ShellList(root, ModelSuite, "designers")).ToList();
         List<string> table = AgentRoster.OwnerRoles(root);
         List<string> owners = agents.Except(NotOwners).ToList();
 
         List<string> problems = [];
-        problems.AddRange(Named(ModelHook, hook, agents));
-        problems.AddRange(Named(ModelSuite, suite, agents));
         problems.AddRange(Named(ReadOnlyGuard, AgentRoster.ShellList(root, ReadOnlyGuard, "judged"), agents));
         problems.AddRange(Named(PathGuard, AgentRoster.ShellList(root, PathGuard, "writers"), agents));
         problems.AddRange(Named(GitGuard, AgentRoster.ShellList(root, GitGuard, "fetchers"), agents));
         problems.AddRange(Named(AgentRoster.OwnersFile, table, agents));
-        problems.AddRange(Missing(ModelHook, hook, agents));
-        problems.AddRange(Missing(ModelSuite, suite, hook.Except([Investigator]).ToList()));
-        problems.AddRange(Unexpected(ModelSuite, suite, hook.Except([Investigator]).ToList()));
         problems.AddRange(Missing(AgentRoster.OwnersFile, table, owners));
         problems.AddRange(Unexpected(AgentRoster.OwnersFile, table, owners));
         problems.AddRange(Missing(AgentRoster.CodexFolder, codex, agents));

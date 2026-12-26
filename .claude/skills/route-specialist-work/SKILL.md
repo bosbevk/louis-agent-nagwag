@@ -29,13 +29,15 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    Give every input file's full path and the time it was last changed, and say whether it is final or still being
    written. Start the one who joins several owners' parts last. Copy a file from another session's scratchpad into this
    one's first.
-   Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:
-   "always pass opus high"); the graphic-designer gets fable with high (Louis, 2026-12-23). The short description
+   Pass every start its model and effort by the rule in `docs/CLAUDE.md`, under *The main session orchestrates*: an
+   owner or builder by how hard the work is, a reviewer opus with high (Louis, 2026-12-21: "always pass opus high"), the
+   graphic-designer fable with high (Louis, 2026-12-23). A light look-up, such as finding or counting, goes to an agent
+   that pins no model, such as Claude Code's `Explore`, since the `investigator`'s file pins Opus at high. Work that
+   comes back wrong goes to a new start one pair up. No hook checks it, so this step does. The short description
    each agent is started with begins with its model and effort, as "Opus high: the judge's trial" or "Fable high: draw
    the parts", since Louis reads it in the list of running agents; the type's own name stays, because the guards know
    it. Every brief's first line names the model and the effort, and why; a reviewer's is
-   "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
-   and the model hook refuses a reviewer started on any other pair.
+   "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")".
    Before you start any formal reviewer, open [check-in.md](../review-the-code/check-in.md), and for a plan
    [starting-the-plan-reviewer.md](../review-a-plan/starting-the-plan-reviewer.md) too, each time and not from memory:
    they list what its brief holds, and a reviewer whose brief lacks it stops at once. A code or boundary review's brief
@@ -104,9 +106,9 @@ the session makes that folder before it starts the agent. The session keeps its 
 ## A new agent
 
 A new agent file is Louis's word, and it brings its name to every list that must hold it, in the same change: its
-Codex pointer, its row in the Owners table and in `.claude/README.md`, `Nagwag.slnx`, the model hook and its suite,
-and, when it writes only in its scratch folder, the path guard's `writers` with both of its suites. The read-only guard
-takes it only when it may run no code. The hooks and their cases are the software engineer's.
+Codex pointer, its row in the Owners table and in `.claude/README.md`, `Nagwag.slnx`, and, when it writes only in its
+scratch folder, the path guard's `writers` with both of its suites. The read-only guard takes it only when it may run no
+code. The hooks and their cases are the software engineer's.
 
 ## Checks
 
