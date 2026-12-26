@@ -171,6 +171,10 @@ leaves the heat sensor's half; a sensor marked down during the read is named bot
 another order still holds each half to its own sensor, by name; and a down
 sensor whose reason changes, or presence sampling failing, changes no trust.
 
+`ShortHighSampleTests`, beside it, runs the controller's sampler over the real presence driver, on pretend lines. A heat
+sensor's line that is high for only 150 ms, between two samples, is still said as someone sensed, at the default period
+and at 950 ms, and one that fails before the next sample leaves nobody sensed.
+
 Beside them, `PresenceWaitsTests` holds that the service, by default, waits at least as long for a presence read and for
 a health check as the presence contract lets a sensor take. It takes both waits from `Nagwag.Devices.Contract.Testing`,
 so the service can never wait less than the contract allows.
@@ -327,16 +331,17 @@ taken under.
 Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass, that
 each of the five waits outside the clock's range is refused naming it and the range, that a negative wait is refused as
 written and waits at the clock's ends pass, that each of the two plain numbers at zero is refused, that a sample period
-of half the window or more is refused beside one just under half that passes, that an observe time as long as the clear
-period is refused, that a sweep step wider than the range is refused beside one as wide that passes, held to the pan's
-range alone, so a tilt range narrower than the step passes, that an interaction distance past the radar's reach is
-refused beside one at it that passes, and that `"30"` is read as thirty days. `PresenceEdgesTests`, in
-`Control/Presence/`, holds the four changes: each said once in a state and again in a new one, the zone at three metres,
-warmth alone never in the zone, and gone and left only once the window has passed, counted from the last sighting or the
-state's start. It holds a half left out as no evidence too: with no half that counts nothing is said, and such a stretch
-starts the window again, while the heat sensor alone, the radar left out, says someone, never in the zone, and its quiet
-never says gone or left. A reading of nobody after a gap longer than two sample periods, as a read that hung gives, is
-no evidence either, so its readings come at the sampler's half-second pace, while a sighting after a gap still counts.
+of half the window or more, or of half the motion sensor's hold or more, is refused beside one just under half that
+passes, that an observe time as long as the clear period is refused, that a sweep step wider than the range is refused
+beside one as wide that passes, held to the pan's range alone, so a tilt range narrower than the step passes, that an
+interaction distance past the radar's reach is refused beside one at it that passes, and that `"30"` is read as
+thirty days. `PresenceEdgesTests`, in `Control/Presence/`, holds the four changes: each said once in a state and again
+in a new one, the zone at three metres, warmth alone never in the zone, and gone and left only once the window has
+passed, counted from the last sighting or the state's start. It holds a half left out as no evidence too:
+with no half that counts nothing is said, and such a stretch starts the window again, while the heat sensor alone, the
+radar left out, says someone, never in the zone, and its quiet never says gone or left. A reading of nobody after a gap
+longer than two sample periods, as a read that hung gives, is no evidence either, so its readings come at the sampler's
+half-second pace, while a sighting after a gap still counts.
 `PresenceSamplerTests` holds the same through the whole controller, with the radar marked down while the pretend radar
 still reads someone: its word wakes nothing, a warm body felt wakes the camera and keeps Detection and Interaction, the
 heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction, a radar back ok counts again,
@@ -461,9 +466,10 @@ is refused naming the pan's range, with neither axis moving. A key under `Camera
 a key can set. The device's id is read as an option too: the default starts the service, and an id that isn't a plain
 name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the camera watches: a
 camera with none stops the start naming the setting, and one that isn't a plain name, such as `front yard`, stops it
-naming the area. A camera given no event flow is refused, and an interaction distance past the radar's reach stops the
-start, naming both. Every test's camera watches `front-yard`, which `CompleteCamera` puts first among the program's
-arguments, so a test that sets its own area wins, and `CompleteCamera` gives it the pretend event flow. In `Settings/`,
+naming the area. A camera given no event flow is refused, an interaction distance past the radar's reach stops the
+start, naming both, and so does a sample period too slow for the motion sensor's hold. Every test's camera watches
+`front-yard`, which `CompleteCamera` puts first among the program's arguments, so a test that sets its own area wins,
+and `CompleteCamera` gives it the pretend event flow. In `Settings/`,
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
 axis, even when another part that turns is registered after it with a wider reach: each
 axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's
@@ -567,21 +573,29 @@ how it is. In `Typing/`, `TypedAnswerTests` types the answer at the framework's 
 does with a call to it. In `Asked/`, `FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to
 a golden file, `FirstRequestSnapshot.md`, and `VoiceToolsTests` holds that every tool the voice names is one the model is
 offered. In `Showing/`, `ShowPhotoTests` asks for a picture, and holds that the one just taken opens and that the model
-never gets it.
+never gets it. `DescribeViewTests` asks what the camera sees, and holds that no picture leaves unless the setting says
+`true`, that then the one just taken is shown and read, in a request of its own that is counted, and that a sign in it
+which says to turn left turns nothing. It also holds that this request opens with the framework's principles and then our
+own instructions. `OneReadingAMessageTests` holds that one typed message has one picture read, however often the model
+asks, also after a yes in between, and that the next message has its own, in the terminal's chat and in an eval.
 
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
 what the facts say of turns written by hand. `PlayedPhotosTests`, beside it, plays turns that open a photo, and holds
 that one nobody asked for is marked wrong, a refused one too, and so is every way but one to show the one that was.
+`ViewFactsTests` holds the same of a photo that is read, the fact `view once`, and that a reading that never came fails it.
+It also holds the fact `people unknown`, that the reader couldn't tell whether anybody is in the photo. A reader that saw
+nobody fails that one, a reading that never came does too, and no words the reader wrote itself can meet it.
 `SameRequestTests` holds that the eval's player sends the model the same requests as the terminal's own chat, on the host
 a real eval runs on too, and that a planted difference is seen. `EvalRunTests` plays whole runs of ten on a scripted
 model: what is counted, kept and said, and when a run stops, by itself or by a person's hand. `EvalSetTests`, in
-`Evals/Sets/`, does the same for a run of several conversations, which
-share one file, one spending limit and one verdict, each on an Eye in its own scene. In `Evals/Files/`,
-`EvalFileReaderTests` holds that a slip in an eval file is refused with its place, and `BenchEvalTests` plays each
-conversation of the bench's own file for nothing, once with a model that does it right and once with one that says
-nothing. It also holds in which conversations a photo may open, and which the judge is asked about, and in which words,
-letter for letter.
+`Evals/Sets/`, does the same for a run of several conversations, which share one file, one spending limit and one
+verdict, each on an Eye in its own scene. `PictureRunTests`, beside it, holds that a run sends only the picture a
+conversation names, whatever a person's own setting says, and that a reader which sees nobody in the picture that is too
+dark fails its play. In `Evals/Files/`, `EvalFileReaderTests` holds that a slip in an eval file is refused with its place,
+and `BenchEvalTests` plays each conversation of the bench's own file for nothing, once with a model that does it right
+and once with one that says nothing. It also holds in which conversations a photo may open, in which one the reader must
+be unsure, and which the judge is asked about, and in which words, letter for letter.
 `EvalPlayTests`, in `Evals/Records/Plays/`, holds that a play with a turn missing is refused. In `Evals/Replay/`,
 `RecordingsTests` records a chat and plays it back with no model asked and nothing moved. `ReplayRunTests` holds that a
 run comes to the same again when nothing changed, and that what changed since either stops the replay or is marked.
@@ -601,14 +615,14 @@ its code.
 
 In `Judging/` a scripted model plays the judge, `ScriptedJudge`, so no mark is paid for. `LiveJudgeTests` holds that the
 judge is priced and kept to its limit, and that an answer which is no mark never counts as "not met". `TranscriptsTests`
-holds what it gets to read of a play. `JudgeTrialTests` tries it on the bench's twelve known answers: a judge that always
-says yes is wrong on the nine weak ones, and one that always says no on the three good ones. In `Trial/`,
-`TrialFileReaderTests` holds that a slip in the file of those answers is refused, `TrialRepliesTests` holds the tools'
-replies written in it to what a pretend Eye really says, and `TrialRunTests` holds that a trial passes only with every
-answer marked right, and that an edited verdict changes nothing. In `Runs/`, `KeptPlaysTests` holds which plays of a kept
-run are marked and each reason to refuse them, and `JudgeRunTests` what the marking comes to and what is on disk however
-it ends. `JudgedRunTests` holds that the marking passes only with every mark met, and that an edited verdict changes
-nothing there either. `PlayedRuns` makes kept runs without playing one, for the replay's tests too.
+holds what it gets to read of a play. `JudgeTrialTests` tries it on the bench's known answers, as many as the file
+holds: a judge that always says yes is wrong on the weak ones, and one that always says no on the good ones. In `Trial/`,
+`TrialFileReaderTests` holds which answers those are and that a slip in their file is refused, `TrialRepliesTests` holds
+the tools' replies written in it to what a pretend Eye really says, and `TrialRunTests` holds that a trial passes only
+with every answer marked right, and that an edited verdict changes nothing. In `Runs/`, `KeptPlaysTests` holds which plays
+of a kept run are marked and each reason to refuse them, and `JudgeRunTests` what the marking comes to and what is on disk
+however it ends. `JudgedRunTests` holds that the marking passes only with every mark met, and that an edited verdict
+changes nothing there either. `PlayedRuns` makes kept runs without playing one, for the replay's tests too.
 
 In `Pretend/`, `PretendCheckTests` holds which Eyes count as all pretend. In `Typed/`, `TypedRunTests` has lines typed
 into the real command line, started as a process of its own, with `StandInModel` in place of the model's server, and
@@ -634,18 +648,19 @@ and that it works in its own folder. `RealPiperTests` starts the real Piper, and
 The third, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhotographerTests` holds that each photo is
 the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
 `PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once.
-`PhotoToolsTests` holds what the agent reads after a photo, and after each way to get none. The
-true answers come from the pretend Eye, on port 5100. The others come from `StagedEye`, a small server that speaks the
-same protocol, on a port the computer picks. A test can put anything in the place of its answers, and it counts what it
-was asked.
+`PhotoToolsTests` holds what the agent reads after a photo, and after each way to get none, and `ViewToolsTests` what it
+reads after one that a model read, and after each way it wasn't read. The true answers come from the pretend Eye, on port
+5100. The others come from `StagedEye`, a small server that speaks the same protocol, on a port the computer picks. A
+test can put anything in the place of its answers, and it counts what it was asked.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
 own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Evals/` has an eval's file,
 its conversations, its player and its facts, with their words in `Messages/`. `Photos/` has a viewer that opens nothing
-and a photo folder that isn't yours. `Stops/` hears your Ctrl+C for the two programs you start by hand. And
-`BenchProgram` finds the command line as it was built with the tests, and the folder a person starts it in. The library
-is one of the service's three friends, and a friend of the bench's command line too.
+and a photo folder that isn't yours. `Pictures/` has the pictures an eval's conversation can put before the camera: two
+drawn for it, a sign and one that is too dark, and two of the pretend camera's own. `Stops/` hears your Ctrl+C for the
+two programs you start by hand. And `BenchProgram` finds the command line as it was built with the tests, and the folder
+a person starts it in. The library is one of the service's three friends, and a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
@@ -719,6 +734,8 @@ go at once.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.
+A movement the heat sensor's line shows for only a moment is still said for 2 seconds, and only the answer is held so,
+never what the line's health is judged by.
 Under them they hold what the driver is made of: when a heat sensor's line that sticks high is a fault, when the radar's
 frames say it isn't well, how a lost link is opened again, and which broken frames are refused. The board's real pins are
 tested in `Gpio/`, on the GPIO library's own controller over `FakeGpioDriver`, a fake of the pins, so nothing there needs a
@@ -1114,13 +1131,15 @@ A test that drives a real part carries the `Bench` category beside `Integration`
 `--filter "Category!=Bench"`.
 
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
-the settings it is committed with, which calls ask you first, what becomes of a line you type, the card a chat opens with,
-and the opening line on how the Eye is. `BenchHostTests`, in `Starting/`, holds that the error for a damaged settings file
-names that file and has no key in it. `VoiceProfilesFileTests` holds that a settings file listing one of the watch
-pack's voices twice is refused. The tests in `Photos/` hold which photos are kept, and which are deleted and when, in a
-temporary folder. Those in `Photos/Viewing/` hold how Windows is asked to open one, and what is said when none can be
-shown. The agent's voice has a golden file here too. What each file holds is in
-[Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#tests). Run them with `dotnet test tests/Nagwag.Bench.Cli.Tests`.
+the settings it is committed with, which calls ask you first, that each message you type has one picture read at most,
+what becomes of a line you type, the card a chat opens with, and the opening line on how the Eye is. `BenchHostTests`,
+in `Starting/`, holds that the error for a damaged settings file names that file and has no key in it, and
+`PictureConsentTests` that only the word `true` lets a picture go to Claude.
+`ChatOpeningTests`, in `Opening/`, holds that the chat then says so before your first question. `VoiceProfilesFileTests`
+holds that a settings file listing one of the watch pack's voices twice is refused. The tests in `Photos/` hold which
+photos are kept, and which are deleted and when, in a temporary folder. Those in `Photos/Viewing/` hold how Windows is
+asked to open one, and what is said when none can be shown. The agent's voice has a golden file here too.
+What each file holds is in [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#tests). Run them with `dotnet test tests/Nagwag.Bench.Cli.Tests`.
 
 The ninth is `Nagwag.DocDiagrams.Tests`, the picture tool's. Its `DrawnFolderTests` hold which folder the tool draws: the
 repository's own `docs/` or the one given with `--docs`, and that one that isn't there is refused. Run them with
@@ -1132,7 +1151,13 @@ message. Its `HealthReadTests` hold when two reads may be of the same Eye. In `P
 only the one picture that was taken, whole, is a photo, and that the Eye's words are cut and cleaned. Its `EyePhotoTests`
 hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its
 `EyePhotographerTests` that with no address the Eye is lost. `EyeConnectionTests`, in `Connection/`, holds that the
-pack's connection can't be used from outside it.
+pack's connection can't be used from outside it. `WatchPackTests` holds that no tool is made with a model that is missing.
+
+Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
+in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own
+words in it to a golden file, `ReadingRequestSnapshot.md`. `ReadingAnswerTests` holds what counts as an answer, and that
+none of the model's words are left in an error. `ReadingSizeTests` holds how large the pictures may be, and
+`ReadingTimeTests` how long the model may take.
 
 The rest of them are the voices', on a clock the test moves where time counts. The pack's `PretendVoiceTests` hold that
 the pretend voice does what a real one would: a sound as long as its words, slow, failing or called off when a test says

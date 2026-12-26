@@ -46,7 +46,7 @@ public sealed class ReplayRun(TextWriter screen, ILlmProvider? standIn = null)
             {
                 while (replay.Stopped is null && replay.Measured < recorded.Plays.Count)
                     replay = await PlayBackAsync(recorded, replay, player, limit, ending);
-            }, stopping);
+            }, stopping: stopping);
         }
         catch (Exception broken)
         {

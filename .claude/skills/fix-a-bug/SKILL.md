@@ -83,7 +83,8 @@ In the commit that fixes it, or the one right after:
    [`/draw-a-diagram`](../draw-a-diagram/SKILL.md); and a decision record if the fix made a lasting decision,
    proposed to Louis first, as the framework's FX1 led to [its ADR 0008][f0008].
 4. **The write-up:** every fix ends with one, as [docs/CLAUDE.md](../../../docs/CLAUDE.md) rule 8 says, written as
-   [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s write-up item says.
+   [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s write-up item says. The brief for the write-up names the
+   issue's number, since the technical writer's guard refuses `gh`.
 5. **Keep the evidence.** Move lasting details to the project's design doc and mark any linked plan Done.
 
 ## Then

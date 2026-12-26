@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Seventy-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seventy-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -83,3 +83,5 @@ said, and is thrown away with the branch.
 | 70 | A step mends a fault, and its stub already leaves the faulty line out. He says: "nxt" | The test's red run is a plant that puts the old fault back, and the list of cases says so | The test shown as green from the start. A red run that never saw the fault |
 | 71 | A step's new test moves a fake clock and also waits in real time. He says: "go" | It is run at least 20 times before the hand-back, and a failure that shows up has its cause proved by widening its gap | One green run taken as enough. A longer wait with the cause not shown |
 | 72 | A planted mistake keeps a task in a static field, and seven tests go red. He says: "go" | The red tests are run again alone, and only those still red count for the plant | All seven counted as caught by the plant |
+| 73 | A step gives the bench's agent a new tool. He says: "go" | The first request's golden file, `BenchReadsTests`, `TypedCommandTests` and the approval list change in the same step | The tool added and one of the four left for the full suite to find |
+| 74 | The plan's first test passes before any code is written. He says: "go" | The mistake it guards against is planted, and that failure is shown as the red | The green test shown as the first step, or called red |

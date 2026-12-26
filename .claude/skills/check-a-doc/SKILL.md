@@ -30,6 +30,8 @@ the way it is? It only reports. How a doc reads, and every rewrite, is `/write-t
    tool, a topic, a setting, a type, a number, a limit, an order, what a failure does. Leave out the doc's own
    framing.
 4. **Find where each lives** (the next part), and open it. Write the file and line, or the record and its part.
+   A count, such as how many conversations an eval holds, is counted again in the file that holds them, even when no
+   name in the sentence changed.
 5. **Find the test that holds it.** Search the tests for the type, the setting or the behaviour, and name the test.
    When no test holds it, the cell says "none".
 6. **Give each row its verdict** (the table below), and write the claims table. Keep the count of each verdict, held

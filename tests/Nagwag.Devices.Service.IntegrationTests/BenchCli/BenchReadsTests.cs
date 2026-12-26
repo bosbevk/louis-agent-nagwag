@@ -19,11 +19,11 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 public class BenchReadsTests
 {
     /// <summary>
-    /// The model is offered the Eye's three reads, its three acts, the photo for the person and the framework's clock,
-    /// and nothing else.
+    /// The model is offered the Eye's three reads, its three acts, the photo for the person, what the camera sees and
+    /// the framework's clock, and nothing else.
     /// </summary>
     [Test]
-    public async Task TheModel_IsOffered_SixOfTheEyesTools_ThePhoto_AndTheClock()
+    public async Task TheModel_IsOffered_SixOfTheEyesTools_ThePhoto_TheView_AndTheClock()
     {
         await using var eye = await PretendEye.StartAsync();
 
@@ -33,7 +33,7 @@ public class BenchReadsTests
 
             var offered = new[]
             {
-                "GetToday", "ShowPhoto", "eye_motion_get_presence", "eye_thermal_get_hotspots",
+                "GetToday", "ShowPhoto", "DescribeView", "eye_motion_get_presence", "eye_thermal_get_hotspots",
                 "eye_camera_capture_frame", "eye_camera_set_pan", "eye_camera_set_tilt", "eye_audio_speak"
             };
             Assert.That(chat.Offered, Is.EquivalentTo(offered));

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
+using Nagwag.Devices.Service.Messages.ControllerSettings.Holes.Sampling;
 
 namespace Nagwag.Devices.Service.Messages.ControllerSettings;
 
@@ -32,6 +33,14 @@ public enum ControllerSettingsMessage
         """)]
     [Holes(typeof(SamplePeriodNotShorterHoles))]
     SamplePeriodNotShorter,
+
+    [Description("""
+        The presence sensors are read every {SamplePeriod}, Controller:PresenceSamplePeriod, and two of those aren't
+        shorter than the {SightingHold} the motion sensor's driver holds a sighting, so a short movement could be
+        missed. So the device service did not start.
+        """)]
+    [Holes(typeof(SamplePeriodPastTheHoldHoles))]
+    SamplePeriodPastTheHold,
 
     [Description("""
         Recovery holds its view for {ObserveTime}, Controller:RecoveryObserveTime, which isn't shorter than its clear

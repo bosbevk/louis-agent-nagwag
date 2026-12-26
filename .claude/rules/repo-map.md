@@ -51,9 +51,9 @@ src/Nagwag.Devices.Emulators   # the pretend camera, the same tools with no hard
                                # and Board/PretendDeviceTree, which fills the port for the kernel's list of the board
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
                                # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors'
-                               # drivers: PresenceSensorDriver and LinesLoop, HeatSensor/ (its watch), Radar/ (its
-                               # watch, Loop/ with the reader loop and reopen backoff, Reports/ with the frame reader
-                               # and its reports), Notes/ (the journal and its notes), and Hardware/, the ports
+                               # drivers: PresenceSensorDriver, LinesLoop and PartOnset, HeatSensor/ (its watch), Radar/
+                               # (its watch, Loop/ with the reader loop and reopen backoff, Reports/ with the frame
+                               # reader and its reports), Notes/ (the journal and its notes), and Hardware/, the ports
                                # ISensorLine, ISensorLines, IRadarConnection and IRadarSerialPort with PresenceLimits,
                                # and in Serial/ SerialRadarPort and its connection, over System.IO.Ports; Gpio/, the one
                                # owner of the board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull,
@@ -83,16 +83,16 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # what the board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread, why
                                # they can't be read; BenchBoard, whether this board is the one a mark names; and
                                # Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
-src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with one tool so far, ShowPhoto, a photo the AI
-                               # never gets; today Connection/, EyeConnection, the pack's own, one connection to an Eye
-                               # with a cap on a reply's size; Health/, EyeHealthReader, with what it brought in
-                               # HealthRead; Photos/, EyePhotographer, which has the Eye take one picture and fetches that
-                               # same one as an EyePhoto, within PhotoLimits, with its Failures/, and in Showing/ the tool,
-                               # PhotoTools, over IPhotoScreen; Speaking/, the voices' start, not used yet: SpokenLanguage,
-                               # and in Voices/ IVoiceProvider, StandInVoice, Profiles/ with the settings' check, Failures/,
-                               # Azure/, Pretend/ and Piper/ (PiperVoice, which starts a Piper for a sentence, one at a
-                               # time, over IPiperChild, which PiperReaper ends, with ProcessPiperChild, the real program,
-                               # and PiperModelFiles, a voice's two files); and Messages/, with PhotoTool/, the AI's words
+src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets the photo)
+                               # and DescribeView; today Connection/, EyeConnection, to one Eye, a reply capped;
+                               # Health/, EyeHealthReader, with HealthRead; Photos/, EyePhotographer, which takes one
+                               # picture and fetches that same one as an EyePhoto, within PhotoLimits, with Failures/,
+                               # Showing/ (PhotoTools, over IPhotoScreen) and Describing/ (ViewTools); Reading/,
+                               # PictureReader, one model call with no tools that fills a Form/; Outside/, outside words
+                               # made screen-safe; Speaking/, voices not used yet: SpokenLanguage and Voices/
+                               # (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/ and Piper/, a
+                               # Piper started for each sentence); Messages/, with PhotoTool/, ViewTool/ and Reader/,
+                               # the models' words
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
@@ -136,9 +136,9 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4) or, given
                                # --docs <folder>, that folder's, as a plan's in the planning repository; its .Tests, the folder it draws
 src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plain words (N1.1); its agent
-                               # (BenchComposition, BenchIdentity) has three reads and a photo for the person, and pan,
+                               # (BenchComposition, BenchIdentity) has three reads, a photo and what it shows, and pan,
                                # tilt and speech that wait for a yes each time, by its own list (Approvals/); Starting/
-                               # reads the settings, Opening/ says which Eye, with the chat's look, Typing/ ends the chat
+                               # reads settings and PictureConsent, Opening/ says which Eye, the look, Typing/ ends the chat
                                # when that changes; Photos/ keeps the chat's photos in a private folder, and its Viewing/
                                # opens one in Windows; words (Messages/), voice, evals and judge's trial (agents/bench/)
 tests/                         # one test project per project in src/ (.IntegrationTests for a process or a socket), and
@@ -146,7 +146,7 @@ tests/                         # one test project per project in src/ (.Integrat
                                # over RepositoryFiles' walk from Nagwag.slnx, past bin, obj and any folder with .git;
                                # the shared libraries Nagwag.Storage.Testing, Nagwag.Testing (golden files and the climb
                                # to the root), Nagwag.Bench.Testing (Eye/, Chat/, Model/, Evals/, Messages/, Photos/, the
-                               # pretend viewer, Stops/, a person's Ctrl+C, and BenchProgram) and
+                               # pretend viewer, Pictures/, Stops/, a person's Ctrl+C, BenchProgram) and
                                # Nagwag.Devices.Contract.Testing (camera and presence contracts); the tests' own programs
                                # FailingHost, ScriptedRpicamStill, Nagwag.Bench.AlertEye, a pretend Eye held in an alert
                                # until Ctrl+C, and Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with

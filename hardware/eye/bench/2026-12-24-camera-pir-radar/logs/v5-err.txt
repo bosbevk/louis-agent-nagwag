@@ -1,0 +1,6 @@
+[0:27:50.132935672] [7374]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0+rpt20261104
+[0:27:50.503487756] [7378]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/vc4/imx708.json
+[0:27:50.520521369] [7378]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc/i2c0mux/i2c@1/imx708@1a' for pipeline handler rpi/vc4
+[0:27:50.520667464] [7378]  INFO RPI vc4.cpp:445 Registered camera /base/soc/i2c0mux/i2c@1/imx708@1a to Unicam device /dev/media2 and ISP device /dev/media0
+[0:27:50.540181817] [7383]  INFO Camera camera.cpp:1216 configuring streams: (0) 2304x1296-YUV420/Rec709 (1) 1920x1080-YUV420/Rec709
+[0:27:50.540980831] [7378]  INFO RPI vc4.cpp:620 Sensor: /base/soc/i2c0mux/i2c@1/imx708@1a - Selected sensor format: 2304x1296-SBGGR10_1X10/RAW - Selected unicam format: 2304x1296-pBAA/RAW

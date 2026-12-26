@@ -261,6 +261,7 @@
     <File Path="docs/learning/N0.4-ship-and-write.md" />
     <File Path="docs/learning/N1.5-see-the-photo-you-ask-for.md" />
     <File Path="docs/learning/N1.6.1-the-chosen-voice-and-its-stand-in.md" />
+    <File Path="docs/learning/N1.9.2-what-do-you-see.md" />
     <File Path="docs/learning/N2.1-the-first-tool.md" />
     <File Path="docs/learning/N2.2.1-the-cameras-night-tools.md" />
     <File Path="docs/learning/N2.2.1.1-states-and-health.md" />
@@ -281,6 +282,7 @@
     <File Path="docs/learning/NCL9-the-motors-tests-wait-on-the-loop.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
     <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />
+    <File Path="docs/learning/NFX8-the-motion-sensor-read-often-enough.md" />
   </Folder>
   <Folder Name="/docs/plans/">
     <File Path="docs/plans/N2-the-device-tools.md" />

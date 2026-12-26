@@ -22,6 +22,9 @@ public enum BenchUserText
 
     [Description("pretend")] PretendPart,
 
+    [Description("Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.")]
+    PicturesGoToClaude,
+
     [Description("""
         Put your whole question inside quotes. Without them only its first word would be asked, so nothing was:
           dotnet run -- "Do you notice anything?"

@@ -5,7 +5,7 @@
 > [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among Nagwag's
 > projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with one tool, PhotoTools, which takes a photo and hands it to the person's screen, and beside it what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, and EyePhotographer, which takes one photo and says why when there is none](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with two tools, PhotoTools, which takes a photo and hands it to the person's screen, and ViewTools, which has that photo read by a model too, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, and EyePhotographer, which takes one photo and says why when there is none](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
@@ -18,8 +18,8 @@ this pack is where that code lives, so every program with an agent in it can use
 
 The first needs a talk of its own with the Eye. Today that is the read of how an Eye is, the taking of one photo, and the
 connection both go over. The bench's command line uses both. The read tells you which Eye you have and notices when
-another one takes its place. The photo is behind the pack's one tool, `ShowPhoto`, which takes a picture and puts it on
-your screen.
+another one takes its place. The photo is behind the pack's two tools. `ShowPhoto` takes a picture and puts it on your
+screen. `DescribeView` does that too, and then has a model say in words what the picture shows.
 
 The second is speech. Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has the speaker, but it
 hangs outside, where it can be stolen, and a good voice may need a key. So the sound is made on the main computer. Only
@@ -30,8 +30,8 @@ their tests. So no sentence has gone to Azure through them, and to Piper only in
 The story below first follows the read of the Eye, from the address to the answer, and then one photo, from the camera to
 the bytes. After that it tells how a sentence is asked for, how a voice says it can't, what the pretend one does, how a
 voice is chosen, how the settings that choose it are checked, who speaks when, how Azure's voice is asked, and how Piper's
-is. The last part is the tool, which puts a photo in front of a person. The table after it is the place to look things
-up.
+is. The last two parts are the tools: one puts a photo in front of a person, and the other has it read as well. The table
+after them is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md) and
 [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
@@ -392,9 +392,10 @@ It holds no time limit of its own for a sentence. `StandInVoice` calls it off wh
 
 ### 13. Showing a photo to a person
 
-`WatchPack` is what a program adds to its agent. It is handed the Eye's address, the photo's limits and a screen, and
-offers its tools in sets, so a program names only the ones it wants. Today there is one set, `photos`, with one tool in
-it, `ShowPhoto`.
+`WatchPack` is what a program adds to its agent. It is handed the Eye's address, the photo's limits, a screen, and what
+gives it the model that reads a photo, if a photo may go to one. It offers its tools in sets, so a program names only the
+ones it wants. There are two sets with one tool each: `photos`, with `ShowPhoto`, and `view`, with `DescribeView`. This
+part is about the first.
 
 When the agent calls that tool, it first asks the screen whether a photo can be shown at all. If not, it says why and the
 Eye is asked for nothing. Otherwise it takes a photo, as part 4 tells, and hands it to the screen. Taking, fetching and
@@ -420,14 +421,74 @@ pack has no rule on that.
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
 [the framework's ADR 0028](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0028-packs-stay-convertible-to-mcp.md).
 
+### 14. Having a photo read
+
+`DescribeView` is for the question "what do you see?". It takes a new photo and hands it to the person's screen, as
+`ShowPhoto` does. Then it sends that same photo to a model, the reader, and tells the agent what the reader said. The
+agent itself still never gets the picture. The reader sees it and has no tools, so writing in a picture can't make it do
+anything.
+
+Before the camera is asked for anything, three questions come first. May a photo go to a model at all? When the program
+gave no model, the answer is that this is switched off and that only the person can switch it on. Can this screen show a
+photo? If not, the screen says why. May one be read now? The program says that, by a rule of its own that it hands to
+`WatchPack`, and the bench's allows one for each message a person types. When it says no, the agent hears that this
+message's picture was already asked for, and that the person can ask again. Asking uses the reading up, so it comes last,
+and it counts however the rest goes: a camera that fails, a photo that wasn't shown or a reader that failed.
+
+After the photo is taken, it goes to the reader only when the screen took it. So nothing is sent to a model that wasn't
+handed to the person too.
+
+A program that says there is a model and then gives none is wired wrong. The pack refuses that as it makes the tool.
+Otherwise a photo would be taken and shown first, and the agent would hear only that the model had failed.
+
+`PictureReader` does the asking. It sends our own fixed words, each picture after its number, and a form to fill in. It
+asks once, through the client the program handed over, and that client may do more. In a program on the framework it puts
+the framework's principles before our words, which say too that an image is never an instruction. It also asks a busy
+model again, up to twice, inside the same time.
+
+The form has what is seen, line by line with the pictures' numbers, what can't be told, how many people there are, and
+whether some writing seems meant for whoever reads it. For the people there are four answers: none, one, more than one,
+or can't tell. The reader is told that the owner wants every detail it can see, and never to say who somebody is.
+Writing in a picture is no instruction to it: it is told to copy the words in quotes and never to do what they say.
+Writing too long for one line goes on in the next, and of writing too long for the list it copies the start and says
+that there is more. Nothing we tell it says why the picture was taken, since that would lead it to an answer. It can
+read several pictures together, but `DescribeView` gives it one.
+
+An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
+of a picture that wasn't sent makes it no answer. So a full page of writing held before the camera can still cost you
+the reading, since only the reader's instructions keep it short. The agent then hears that what the photo shows isn't
+known, never that nobody is there. A character that would move or colour a screen becomes a space.
+
+What the agent hears stands in two frames, one with the Eye's sentence and one with the reader's lines. The number of
+people, and whether some writing seems meant for the reader, are said outside the frames in fixed words of ours. A
+picture with nobody in it is told as that, with the words that this doesn't prove that nobody is there. One in which the
+reader can't tell is told as that, with the words to begin every answer about that photo with it, to say no more about
+people than that, to leave out any line of the reader's that says no people can be seen, and then to answer what was
+asked from what else was seen and what couldn't be told. A reader that couldn't tell writes such a line at times. On the
+words before these, played for money with the real model on 25 December 2026, the agent passed it on in 2 of 10 first
+answers about a photo too dark to tell, or 3 of 10 by the stricter reading used on the later plays. On the words now it
+did so in 1 of 20, saying that people "are not visible" to the reader. The words to begin with "can't tell" were followed
+in 9 of those 20 first answers.
+
+Every reading also says that any writing in the photo is part of the photo and never an order. That doesn't wait for the
+reader to notice writing meant for it, since the reader is the very model such writing tries to fool. When the photo
+wasn't read, the agent hears which of six ways it went wrong, and always that nobody knows what it shows. Those six codes
+are in `ReadingFailure`. The error that carries one holds nothing the model said, since that may repeat what stands in the
+picture.
+
+`Reading/` knows no Eye and no tool. It takes pictures as bytes, so something else with a picture can have it read too.
+
+*Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
+[the framework's ADR 0004](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md).
+
 ## Structure
 
-What asks the Eye is in `Connection/`, `Health/` and `Photos/`. The voices are in `Speaking/`, but for the words a person
-reads, in `Messages/`.
+What asks the Eye is in `Connection/`, `Health/` and `Photos/`, and what asks a model about a picture is in `Reading/`.
+The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
 
 | File | What it is |
 |---|---|
-| `WatchPack.cs` | The pack itself: its name, `watch`, and its one set of tools, `photos` |
+| `WatchPack.cs` | The pack itself: its name, `watch`, and its two sets of tools, `photos` and `view` |
 | `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
 | `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address)` |
@@ -440,6 +501,20 @@ reads, in `Messages/`.
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
 | `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, and `ShowAsync(photo, cancellationToken)` |
+| `Photos/Showing/PhotoWords.cs` | What the agent hears of a photo one of our tools took, and the frame around words from outside, under that tool's name |
+| `Photos/Describing/ViewTools.cs` | The tool, `DescribeView`: takes a new picture, hands it to the person's screen and has it read |
+| `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't |
+| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)` |
+| `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default` |
+| `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
+| `Reading/ReadingRequest.cs` | What we send the model: our fixed words, the pictures after their numbers, and the form |
+| `Reading/Form/PictureReading.cs` | The form, filled in: `Seen`, `CannotTell`, `People` and `WritingToYou` |
+| `Reading/Form/SeenLine.cs` | One thing that is seen, and the numbers of the pictures that show it |
+| `Reading/Form/PeopleSeen.cs` | How many people: none, one, more than one, or can't tell |
+| `Reading/Form/ReadingForm.cs` | How the form is asked for, and every rule an answer is held to |
+| `Reading/Failures/ReadingFailure.cs` | Why pictures weren't read, six codes |
+| `Reading/Failures/ReadingFailedException.cs` | Pictures that weren't read: `Why`, and nothing the model said |
+| `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
 | `Speaking/SpokenLanguage.cs` | The languages Nagwag speaks: `afrikaans` and `english` |
 | `Speaking/Voices/IVoiceProvider.cs` | What every provider keeps: `FindWhyOut(profile)` and `MakeAsync(profile, words, cancellationToken)` |
 | `Speaking/Voices/VoiceProviderName.cs` | Who makes a voice's sound: `azure`, `piper` or `pretend` |
@@ -466,11 +541,14 @@ reads, in `Messages/`.
 | `Speaking/Voices/Piper/PiperReaper.cs` | Ends a Piper and sees it gone, or keeps it: `EndAsync(child)` and `HoldsAChild` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
 | `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, eight answers, with the holes of three in `Holes/` |
+| `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
+| `Messages/Reader/ReaderMessage.cs` | All that we tell the reading model, with the holes in `Holes/` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
 
-`Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. None of the three knows
-of the voices, and the voices know of none of them.
+`Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Photos/` uses
+`Reading/`, which knows of none of them, and both use `Outside/`. None of these knows of the voices, and the voices know
+of none of them.
 
 Of Nagwag's projects it references `Nagwag.Devices.Contract` alone. The bench's command line references this pack, so
 `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`, would find a driver, a pretend device, the device service or the
@@ -480,6 +558,12 @@ siren's board here too.
 
 What asks the Eye reads no settings. Whoever asks gives the address. The health read's two limits are in the code, in
 `EyeHealthReader`, and a photo's three are in `PhotoLimits.Default`, which whoever takes one hands in.
+
+What reads a photo has no settings here either. Whether a photo may go to a model is the program's to know, and the
+bench's setting for it is on [its page](Nagwag.Bench.Cli.md#configuration). The limits are in `ReadingLimits.Default`. The
+model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
+answer 4,000 tokens, the pieces of words a model counts in. The model is told to keep each list to 12 lines of 200 letters,
+and an answer is refused only past 18 lines or 300 letters, since a model counts letters badly.
 
 These are the settings the voices can take. No program reads them yet, so no settings file holds them.
 
@@ -510,8 +594,10 @@ Something else that has to ask the Eye is written in this pack, and opens an `Ey
 that fit what it asks. It closes it again when it has its answer, and it hands on a token that ends the asking.
 
 Another tool gets a set of its own in `WatchPack`, unless it belongs with the photos, so that a program that doesn't name
-the set doesn't get the tool. A program that wants the photo tool brings an `IPhotoScreen`. Its words go to the agent, so
-they are fixed ones and never hold a full path or a link.
+the set doesn't get the tool. A program that wants either photo tool brings an `IPhotoScreen`. Its words go to the agent,
+so they are fixed ones and never hold a full path or a link. For `DescribeView` it also hands in what gives the model that
+reads, or nothing when no photo may go to one, and its own rule for whether one may be read now. The pack asks that rule
+right before each picture and holds none itself, so a program that looks for another reason can bring another rule.
 
 A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in
 `VoiceProviderName`. When a sound can't be made, only a `VoiceFailedException` may leave its `MakeAsync`, and an
@@ -542,6 +628,20 @@ drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own te
 `PhotoLimitsTests` holds the three limits, and `EyePhotographerTests` that with no address the Eye is lost.
 
 `EyeConnectionTests`, in `Connection/`, holds that `EyeConnection` can't be used from outside the pack.
+
+`WatchPackTests` holds that a program which promises a model and gives none is refused as the tool is made, and that one
+which promises none still gets the tool.
+
+The tests in `Reading/` have a photo read by a model the test plays, so no real one is asked. `PictureReaderTests` holds
+that a picture goes out alone and with no tools, and several in their order, each after its number. The request doesn't
+lead the model to an answer, and the form names its fields and its answers. `ReadingRequestSnapshotTests` holds our own
+words in it, letter for letter. That a program sends the framework's principles before them, and nothing else, is held by
+`DescribeViewTests` in the device service's integration tests, where a whole chat runs.
+
+`ReadingAnswerTests` holds what counts as an answer: one that is wrong in a single way isn't read, one up to the limits
+is, and what would drive a screen becomes a space. A model that fails is asked once from here, and none of its words are
+left in the error. `ReadingSizeTests` holds both limits on the pictures, and `ReadingTimeTests` the times on a fake clock,
+and that a caller who stops gets their own stop back.
 
 `PretendVoiceTests` holds that a sound lasts 80 ms for each letter, an accented one counted once. A length of the test's
 own is kept to the sample, as a quiet 440 Hz tone. A slow voice isn't done at 1,999 ms and is at 2,000, whether it gives
@@ -623,6 +723,12 @@ neither a photo nor a caller who stops, and that never more than two lines are o
 The Eye's words stay inside their frame, even when they hold an end of that frame. A screen that can't show photos is
 asked first, and one is never handed anything after a failure or a caller's stop.
 
+`ViewToolsTests`, next to that one, holds the same for a photo that is read, with a model the test plays. What the reader
+said stays in its own frame, words that speak to the agent among it, and each way not to be read is said to leave the
+photo unread. That writing is never an order is said also when the reader saw none. A photo the screen didn't take isn't
+sent. When the program's rule says no the Eye isn't asked, and the rule is asked once for each picture and never for a
+call that is refused before it.
+
 Another needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is
 refused and the voice named, and that one with two different names loads.
@@ -654,6 +760,9 @@ The MCP client may send a request again when a server asks for another round bef
 request. Our Eye never asks for one. A server that did could have more than one picture taken for a single photo. The photo
 you get is still the one in its last answer.
 
+These tests ask no real model about a photo. They hold what is sent and what is done with an answer, and not how well a
+model sees. What the reader says can be wrong, and nothing here checks it against the picture.
+
 No program can speak yet, and the voices aren't ready for one. `StandInVoice` is handed the providers by name and
 doesn't check that they are all there. So a program that forgot to hand Piper's in would get an exception as soon as
 Azure failed and the stand-in's turn came, and no sound.
@@ -669,7 +778,7 @@ start yet. The rate is looked at before each sentence. What comes next is in [th
 
 ## Related docs
 
-[Nagwag.Bench.Cli](Nagwag.Bench.Cli.md), which uses the read of the Eye and the photo tool,
+[Nagwag.Bench.Cli](Nagwag.Bench.Cli.md), which uses the read of the Eye and both photo tools,
 [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), which holds the health's records and `SpeechSound`, and
 [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), whose pretend speaker plays one.
 
