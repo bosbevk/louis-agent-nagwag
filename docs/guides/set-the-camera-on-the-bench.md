@@ -121,6 +121,7 @@ The service stops with an error that carries these words. Fix the setting it nam
 |---|---|
 | `The settings name no area for the camera` | Give `Device:Area` |
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
+| `… not found on the instance of …: 'BenchBoard'` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
 | `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
 | `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
 | `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` or `FocusSettle` also raises the lowest its timeouts may be |
@@ -167,8 +168,10 @@ has the rule.
 With the real camera you don't need it today. Its head has no motor, so that Eye is in Fault, where a picture is already
 allowed.
 
-1. On the Pi, put the switch in the Eye's own file, which only an administrator can change. Do this once, since each run
-   adds the line again:
+1. On the Pi, put the switch in the Eye's own file, which only an administrator can change. It holds the Eye's settings
+   and nothing else. The bench runner's mark has
+   [a file of its own](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark). Do this once,
+   since each run adds the line again:
 
    ```bash
    sudo mkdir -p /etc/nagwag
