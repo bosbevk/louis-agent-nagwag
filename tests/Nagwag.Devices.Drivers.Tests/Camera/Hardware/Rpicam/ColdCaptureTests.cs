@@ -11,8 +11,12 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam;
 /// </summary>
 public sealed class ColdCaptureTests
 {
-    /// <summary>The default settings: 7 s cold and 5 s warm.</summary>
-    private static readonly StillSettings Settings = new();
+    /// <summary>7 s cold and 5 s warm, two that differ, so a camera on the wrong one of them shows.</summary>
+    private static readonly StillSettings Settings = new()
+    {
+        WarmTimeout = TimeSpan.FromSeconds(5),
+        ColdTimeout = TimeSpan.FromSeconds(7)
+    };
 
     /// <summary>The smallest step of the fake clock.</summary>
     private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
@@ -38,15 +42,19 @@ public sealed class ColdCaptureTests
     [TearDown]
     public void DisposeTheCamera() => _camera.Dispose();
 
-    /// <summary>A first capture called off after 1 s leaves the camera cold, so a next of 6 s isn't cut off.</summary>
+    /// <summary>
+    /// A first capture called off after 1 s that then ends badly leaves the camera cold, so a next of 6 s isn't cut
+    /// off.
+    /// </summary>
     [Test]
-    public async Task AfterACancelledFirstCapture_TheNextStillHasTheColdTime()
+    public async Task AfterACancelledFirstCaptureThatEndsBadly_TheNextStillHasTheColdTime()
     {
         using var callOff = new CancellationTokenSource();
         var first = _camera.CaptureStillAsync(PictureRequest.Usual, callOff.Token);
         _clock.Advance(TimeSpan.FromSeconds(1));
         await callOff.CancelAsync();
-        Assert.That(await FakeStillChild.OutcomeOfAsync(first), Is.InstanceOf<OperationCanceledException>());
+        _started.Single().Exit(255, []);
+        Assert.That(await FakeStillChild.OutcomeOfAsync(first), Is.TypeOf<CaptureFailedException>());
 
         var second = _camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None);
         _clock.Advance(TimeSpan.FromSeconds(6));

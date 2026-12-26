@@ -99,8 +99,10 @@ are each refused saying a picture is being taken; and a cancelled picture frees 
 camera held mid-picture is stopped when its state ends, answers an error and keeps nothing. A picture with no ticket
 gets the gate's fixed failure and the camera isn't asked, and one let in under a state since left is refused with none
 taken. Made deaf, behind the real gate, a camera that answers only after the state its call was let in under ended has
-its picture answered "ask again", with no link and nothing kept. A picture is kept stamped with the state and the
-generation of the ticket it was let in under, and the stamp stays when the camera moves on afterwards.
+its picture answered "ask again", with no link and nothing kept. While a photo that was called off still runs, the next
+caller is told that the camera is taking a picture. Once it has ended they get their own, and the one nobody waits for
+is never kept. A picture is kept stamped with the state and the generation of the ticket it was let in under, and the
+stamp stays when the camera moves on afterwards.
 
 Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
@@ -119,7 +121,9 @@ and that a question that breaks is told once and never ends the runner. `TrialIn
 a trial on the whole service, built in memory by `TrialScenario`.
 While one hangs, a picture is refused at the gate, an alert is still heard and the sensors are still read. One that came
 back leaves no picture, event, cause for an alert or light behind. Its clock moves one sample period at a time and waits
-for the sensors' next reading, so no reading is ever made late by the test itself.
+for the sensors' next reading, so no reading is ever made late by the test itself. In `Camera/Endings/`,
+`PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on after its state
+ended.
 
 Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend sensors.
 They hold that each is listed with its title, four hints and an output schema of type object; that a presence reading
@@ -507,10 +511,10 @@ The start and the stop have tests of their own, and some of them take the durabl
 within a deadline before the gate opens, and in `Hosting/Stopping/` that the stop darkens the lights first, then ends
 each driver with work of its own, within its deadline. Its `SideBySide/` tests hold that the parts are stopped side by
 side, on a clock only the test moves: a photo that runs on, a stop that hangs and one that blocks its thread each take
-no time from the others, and lights that never answer are waited for 2 seconds. `RealCameraDeadlinesTests`, in
-`Hosting/Fitting/`, refuses a start where one of a real camera's three deadlines doesn't outlast what runs under it. In
-`Settings/Stills/` they hold that each setting of the real camera's still reaches the driver as set, stays within the
-camera's limits, and that a key no setting has is refused.
+no time from the others, and lights that never answer are waited for 2 seconds, with time left for a photo that hangs.
+`RealCameraDeadlinesTests`, in `Hosting/Fitting/`, refuses a start where one of a real camera's three deadlines doesn't
+outlast what runs under it. In `Settings/Stills/` they hold that each setting of the real camera's still reaches the
+driver as set, stays within the camera's limits, and that a key no setting has is refused.
 
 Its `Lights/` tests hold the lights' one turn and their walls.
 `LightsTurnTests`, on `LightsRig`, hold a caller's *on* whose state ended, or ends while it waits, never lit; an *off*
@@ -764,8 +768,10 @@ deadline is held as a failure too, unless one is held already. A picture reaches
 caller gave, while the start's check, a trial and a scene read always ask for the usual one. Under
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
 child at a time, bounded in time and size, and a picture judged whole or not. They hold what each picture asks the utility
-for, that a search for focus has a longer time of its own, that a distance past the lens's reach starts nothing, and that
-the next usual picture is asked for as always, however one with its own focus ended. In `Output/`, `StillMetadataTests`
+for, that a search for focus has a time of its own, that a distance past the lens's reach starts nothing, and that
+the next usual picture is asked for as always, however one with its own focus ended. In `Endings/` they hold that a photo
+that is called off runs on to its end: its program is killed only when its own time is over, and one that hangs, ends
+badly or won't go is still told as that failure. In `Output/`, `StillMetadataTests`
 holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It
 reads two real texts from the Eye, kept in `Output/Measured/`, and no line that is bad, doubled or cut off ever gives a
 wrong value. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
@@ -847,10 +853,11 @@ tests, the camera's and the presence sensor's hold, file by file, is in
 The seventh is `Nagwag.Devices.Drivers.IntegrationTests`, which runs the camera's adapter against a real child process,
 so its class carries the `Integration` category too. The child is `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which
 plays the utility's scenarios: a still, one with its metadata after it, a failing exit, a camera another process holds,
-no output, junk, too much, a hang and a flood of errors. They hold what a double can't show: that a still bigger than a
-pipe comes back whole, that a flood of errors never stalls it, and that a child past its time or its cap, or called off,
-is killed and really gone. Only the camera's bench cases, told further down, would run the real utility, and they are
-Ignored everywhere but on a bench run. Run them all with `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
+no output, junk, too much, a hang, a flood of errors and a still it writes only when the test says so. They hold what a
+double can't show: that a still bigger than a pipe comes back whole, that a flood of errors never stalls it, that a child
+past its time or its cap is killed and really gone, and that one that is called off finishes by itself. Only the
+camera's bench cases, told further down, would run the real utility, and they are Ignored everywhere but on a bench run.
+Run them all with `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
 This project is also a program of its own, with NUnit's runner inside it, so its built tests can run without
 `dotnet test`. Build it, then start `Nagwag.Devices.Drivers.IntegrationTests` from its `bin/Debug/net11.0` folder:

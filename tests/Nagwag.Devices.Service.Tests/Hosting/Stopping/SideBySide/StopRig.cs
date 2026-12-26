@@ -83,11 +83,11 @@ internal sealed class StopRig : IDisposable
         var start = qualification.RunAsync(CancellationToken.None);
         if (walkAway)
         {
-            await Task.WhenAll(began).WaitAsync(Patience);
+            await Task.WhenAll(began).WaitAsync(Patience).ConfigureAwait(false);
             Clock.Advance(Deadline);
         }
 
-        await start.WaitAsync(Patience);
+        await start.WaitAsync(Patience).ConfigureAwait(false);
 
         var options = Options.Create(new OrderlyStopOptions { Deadline = Deadline });
         return new OrderlyStop(new LightsInhibit(lights, calls, Clock), lights, drivers, qualification, calls, Register,
@@ -101,7 +101,7 @@ internal sealed class StopRig : IDisposable
 
     /// <summary>Whether this came to its end within the patience, without moving the clock.</summary>
     public static async Task<bool> EndsAsync(Task task) =>
-        await Task.WhenAny(task, Task.Delay(Patience)) == task;
+        await Task.WhenAny(task, Task.Delay(Patience)).ConfigureAwait(false) == task;
 
     /// <summary>
     /// Whether these parts' stops ended within the patience, once the device has had a moment to take note of it, so
@@ -109,11 +109,11 @@ internal sealed class StopRig : IDisposable
     /// </summary>
     public static async Task<bool> EndedAndNotedAsync(params Task[] stops)
     {
-        var ended = await EndsAsync(Task.WhenAll(stops));
+        var ended = await EndsAsync(Task.WhenAll(stops)).ConfigureAwait(false);
 
         // The part's stop returns a few steps before the device has it as ended, and nothing tells when it has. A clock
         // moved in between would cut off a stop that had ended.
-        await Task.Delay(Moment);
+        await Task.Delay(Moment).ConfigureAwait(false);
         return ended;
     }
 

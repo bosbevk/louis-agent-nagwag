@@ -546,11 +546,13 @@ the caller hears what the camera is doing, and asks again.
 A caller can give up on a pan halfway. Over stateless HTTP, the client's cancelled call ends its request, and the
 request's end cancels the token the tool passed to the camera. The camera stops where it got to and faces that
 angle. The tool frees it, and the next pan goes ahead as usual. The caller has stopped waiting, so it reads no answer:
-its call ends cancelled. A cancelled picture goes the same way: the token reaches the camera, no picture is kept,
-and the camera is freed for the next job. A camera that ignores its token and hands back a picture anyway, after the
-call or the state it was let in under ended, has its picture dropped too: the tool checks the call's token, joined to
-the state's lease, as soon as the camera answers and while the camera is still held, so the picture is never kept,
-linked or shown. Over a changed state the gate answers "ask again", as part 18 tells.
+its call ends cancelled. A cancelled picture isn't kept either, but a real camera isn't freed at once. A photo that is
+called off runs on to its end, as [the drivers' page](Nagwag.Devices.Drivers.md) tells, by default within 9 seconds of
+its start. Until then the next caller hears "The camera is taking a picture. Ask again once it has taken it.", while
+the Eye's own work, such as its look at how lit the scene is, waits its turn. A camera that ignores its token and hands
+back a picture anyway, after the call or the state it was let in under ended, has its picture dropped too: the tool
+checks the call's token, joined to the state's lease, as soon as the camera answers and while the camera is still held,
+so the picture is never kept, linked or shown. Over a changed state the gate answers "ask again", as part 18 tells.
 
 This is the camera's job, through the contract: the service passes the token on, and a camera honours it. The
 pretend camera turns at once, so it only honours a token already cancelled before it turns. The tests prove a
@@ -1883,7 +1885,7 @@ seconds, each under 10.
 | `CameraStill:Height` | `1296` | The still's height in pixels, from 1 to 2592 |
 | `CameraStill:Quality` | `93` | The JPEG's quality, from 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | The most a still, with its metadata, may weigh before it is stopped as too big, from 64 KiB to 8 MiB |
-| `CameraStill:WarmTimeout` | `00:00:05` | How long a still may take once the camera has given a good one, from 2 seconds more than the settle to 30 seconds |
+| `CameraStill:WarmTimeout` | `00:00:07` | How long a still may take once the camera has given a good one, from 2 seconds more than the settle to 30 seconds |
 | `CameraStill:ColdTimeout` | `00:00:07` | How long a still may take until the camera's first good one, within the same range |
 | `CameraStill:Settle` | `00:00:01` | How long the exposure settles first, in whole milliseconds, from none, which takes the first frame, to 3 seconds |
 | `CameraStill:LensDioptres` | blank | Where the lens is held, in dioptres, from 0, which is infinity, to 10; blank holds it at its own hyperfocal position |
@@ -2045,11 +2047,14 @@ state since left refused with none taken.
 With a deaf `HeldCamera`, which answers only once the test lets it go, behind the real gate, it holds a picture answered
 after the camera left the state its call was let in under answered "ask again", with no link and nothing kept. It holds
 a picture stamped with the state and the generation of the ticket it was let in under, the stamp staying when the camera
-moves on afterwards. `FrameStoreTests` holds the store's limits on a clock the test moves: the twenty-first picture
-pushes out the first, one that would pass 16 MiB pushes out the oldest until it fits, one larger than the whole is
-refused, a picture is found until ten minutes and not at ten, the store holds nothing after ten minutes with nothing
-else asked, and fifty pictures kept at once leave twenty. It holds too that a picture keeps its own stamp until it goes,
-and that the store answers its own part ok. `FrameIdTests` holds that ids differ, are 22 URL-safe characters and read
+moves on afterwards. The deaf camera also plays a photo that is called off and runs on. The next caller hears that the
+camera is taking a picture and no second one is asked for. Once the photo has ended they get their own, and the store
+never holds the one nobody waits for.
+
+`FrameStoreTests` holds the store's limits on a clock the test moves: the twenty-first picture pushes out the
+first, one that would pass 16 MiB pushes out the oldest until it fits, one larger than the whole is refused, a picture
+is found until ten minutes and not at ten, the store holds nothing after ten minutes with nothing else asked, and fifty
+pictures kept at once leave twenty. It holds too that a picture keeps its own stamp until it goes, and that the store answers its own part ok. `FrameIdTests` holds that ids differ, are 22 URL-safe characters and read
 back only from that one text, and `FrameAddressTests` that an address reads back only when it rebuilds to itself, with
 sixteen refusals. `FrameResourceTests` proves first, with a resource of its own, that the SDK lists the template, under
 the name `camera_frame`, and reaches a resource's match and read with the address as sent. Then, on a store whose clock
@@ -2108,8 +2113,12 @@ a trial waits for the job under way, and outside Fault none is taken. The end of
 while its still is taken, and a stop calls one off and ends clean. A trial that never answers frees the camera at its
 deadline and is asked for once. One that breaks is logged and the service runs on, and a camera with nothing to prove
 runs none. A picture and a scene read past their deadline keep the module down after a health check, until the trial
-after the rest comes back. A late still that comes back whole clears it, with no trial owed. A question that breaks is
-told once a streak, and the runner looks on.
+after the rest comes back. A late still that comes back whole proves nothing, and a trial is still owed. A question
+that breaks is told once a streak, and the runner looks on.
+
+`PhotoOfAnEndedStateTests`, in `Camera/Endings/`, uses the same rig for a photo whose state ends while its program runs
+on for 3 seconds. The Eye's own look at how lit the scene is starts only once that program has gone, and until then the
+camera is busy.
 
 `TrialInFaultTests` runs the whole service in memory through `TrialScenario`. A picture past its deadline stays down
 there too, until a trial comes back. With a trial held, a picture
@@ -2298,8 +2307,10 @@ moves, with `ScriptedStop`, a driver whose stop does what the test says. `HeldDa
 before the lights are held dark, and that an inhibit that never comes back is given up on at 2 seconds and not a tick
 sooner, every stop then beginning and only that failure told. `SideBySideStopTests` holds that a photo of the real
 camera's driver that hangs until 9 seconds takes no time from the sensor's stop or the lights', nor does one that ends
-by itself; that a stop that never ends, or blocks its thread, leaves the others to end before the clock moves, its
-failure alone told at the deadline; and that the lights' failure is told first, whichever came first.
+by itself; that such a photo, gone at 9 seconds, still ends in time when the lights never say that they are dark, only
+their failure told and the camera not marked down; that a stop that never ends, or blocks its thread, leaves the others
+to end before the clock moves, its failure alone told at the deadline; and that the lights' failure is told first,
+whichever came first. `StopRigTests` holds that the rig's own waits never need the thread that asked.
 `RealLightsStopTests` runs the same stop over the real lights' driver and the pretend lights' hardware, with a history
 installed in a fake folder, the lights turned on through the driver the service made. It holds that a controller that
 fails with the lights on fails the run with its own failure and leaves them dark, their clean off saved, so a new driver

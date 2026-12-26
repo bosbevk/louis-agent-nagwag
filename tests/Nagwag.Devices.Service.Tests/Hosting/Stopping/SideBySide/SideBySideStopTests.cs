@@ -93,6 +93,55 @@ public sealed class SideBySideStopTests
     }
 
     /// <summary>
+    /// When the lights never say that they are dark, a photo that hangs until it is killed and gone at 9 s still ends
+    /// in time: only the lights' failure is told, and the camera isn't marked down.
+    /// </summary>
+    [Test]
+    public async Task LightsThatNeverGoDark_StillLeaveAHangingPhotoItsTime()
+    {
+        var hardware = new PretendCameraHardware();
+        var driver = new CameraDriver(hardware, new CameraLog(NullLogger<CameraLog>.Instance), _rig.Clock);
+        await driver.QualifyAsync(CancellationToken.None);
+        var held = hardware.HoldPastItsCallOff();
+        var photo = driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
+        await held.Reached.WaitAsync(StopRig.Patience);
+        var camera = new ScriptedStop(_rig.Clock, driver.StopAsync);
+        var sensor = ScriptedStop.AtOnce(_rig.Clock);
+        var lights = new HeldLights(held: false)
+        {
+            InhibitHeldUntil = _letGo.Task,
+            ScriptedAs = ScriptedStop.AtOnce(_rig.Clock)
+        };
+        var stop = await _rig.StopAfterQualifyingAsync(lights, DriversOf(camera, sensor));
+
+        // Two seconds go to the lights that don't answer, and the photo has the other seven of its nine.
+        var stopping = StopRig.Begin(stop);
+        await ControllerRig.UntilAsync(() => lights.Asked.Contains("inhibit"), "The inhibit");
+        _rig.Clock.Advance(TimeSpan.FromSeconds(2));
+        await camera.UnderWay.WaitAsync(StopRig.Patience);
+        _rig.Clock.Advance(TimeSpan.FromSeconds(7));
+        End(held, CameraCause.TimedOut);
+        var ended = await StopRig.EndsAsync(stopping);
+        await Task.WhenAny(photo);
+
+        Assert.That(ended, Is.True, "the run went on after the photo was gone");
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.EndedAfter, Is.EqualTo(TimeSpan.FromSeconds(9)), "the camera's stop");
+            Assert.That(_rig.Log.Lines.Select(line => line.Text), Is.EqualTo(new[]
+            {
+                """
+                The lights' inhibit failed at the stop: TimeoutException: the lights didn't answer within 00:00:02, so
+                nobody can say that they are dark
+                """.ReplaceLineEndings(" ")
+            }));
+            Assert.That(_rig.Register.Parts.Select(health => health.Reason),
+                Has.None.EqualTo(PartReason.DriverTimedOut));
+        });
+        Assert.That(await stopping, Has.Count.EqualTo(1));
+    }
+
+    /// <summary>
     /// A stop of the lights that never ends keeps nobody waiting: the camera and the sensor stop before the clock
     /// moves, and at the deadline only the lights' failure is told.
     /// </summary>

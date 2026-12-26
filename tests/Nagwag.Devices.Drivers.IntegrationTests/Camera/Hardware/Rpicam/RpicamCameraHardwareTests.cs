@@ -11,8 +11,8 @@ namespace Nagwag.Devices.Drivers.IntegrationTests.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// The camera adapter over a real child, the stand-in for the still utility: a still bigger than a pipe comes back
-/// whole while its errors flood, every failure is named by its cause, and a child that writes too much, hangs or is
-/// called off is killed and gone before the capture ends.
+/// whole while its errors flood, every failure is named by its cause, a child that writes too much or hangs is killed
+/// and gone before the capture ends, and one that is called off runs on to its own end.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
@@ -39,14 +39,19 @@ public sealed class RpicamCameraHardwareTests
         new DateTimeOffset(2026, 12, 22, 21, 0, 0, TimeSpan.Zero).AddTicks(1_234_567);
 
     private string _idFile = "";
+    private string _cueFile = "";
     private RpicamScenario _scenario;
 
-    /// <summary>A fresh file for the process ids of the children this test starts.</summary>
+    /// <summary>
+    /// A fresh file for the process ids of the children this test starts, and the name of one that is its cue.
+    /// </summary>
     [SetUp]
-    public void NameTheIdFile()
+    public void NameTheFiles()
     {
         _idFile = Path.Combine(Path.GetTempPath(), $"nagwag-still-{Guid.NewGuid():N}.pid");
+        _cueFile = Path.ChangeExtension(_idFile, "cue");
         Environment.SetEnvironmentVariable(StillScript.IdFileVariable, _idFile);
+        Environment.SetEnvironmentVariable(StillScript.CueFileVariable, _cueFile);
     }
 
     /// <summary>Kills any child a test left running, and fails naming the scenario that left it.</summary>
@@ -55,6 +60,7 @@ public sealed class RpicamCameraHardwareTests
     {
         Environment.SetEnvironmentVariable(StillScript.ScenarioVariable, null);
         Environment.SetEnvironmentVariable(StillScript.IdFileVariable, null);
+        Environment.SetEnvironmentVariable(StillScript.CueFileVariable, null);
         var left = RunningChildren();
         foreach (var child in left)
         {
@@ -63,6 +69,7 @@ public sealed class RpicamCameraHardwareTests
         }
 
         File.Delete(_idFile);
+        File.Delete(_cueFile);
         Assert.That(left, Is.Empty, $"the {_scenario.Wire()} scenario left its child running");
     }
 
@@ -218,19 +225,31 @@ public sealed class RpicamCameraHardwareTests
         });
     }
 
-    /// <summary>A capture called off mid-way throws once its child is gone, and the next capture answers.</summary>
+    /// <summary>
+    /// A capture called off before its child has written anything is read to its end all the same: the child finishes
+    /// by itself, it is gone when the capture ends as cancelled, and the next capture answers.
+    /// </summary>
     [Test]
-    public async Task ACaptureCalledOff_ThrowsOnceItsChildIsGone_AndTheNextAnswers()
+    public async Task ACaptureCalledOff_EndsOnceItsChildHasFinished_AndTheNextAnswers()
     {
-        using var camera = Camera(Roomy, RpicamScenario.Hang);
+        // The next child, on a warm camera, gets room for a slow runner too.
+        var hurriedOnce = Hurried with { WarmTimeout = Roomy.WarmTimeout };
+        using var camera = Camera(hurriedOnce, RpicamScenario.JpegOnCue);
         using var callOff = new CancellationTokenSource();
         var capture = camera.CaptureStillAsync(PictureRequest.Usual, callOff.Token);
         await WaitForTheChildAsync();
 
         await callOff.CancelAsync();
-        Assert.That(async () => await capture.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
-        Assert.That(AnyChildRuns(), Is.False, "the child still runs");
+        await File.WriteAllTextAsync(_cueFile, "");
+        await Task.WhenAny(capture, Task.Delay(Patience));
+        bool finished = (await File.ReadAllLinesAsync(_idFile)).Contains(StillScript.FinishedMark);
 
+        Assert.Multiple(() =>
+        {
+            Assert.That(capture.IsCanceled, Is.True, $"the capture ended as {capture.Status}: {capture.Exception}");
+            Assert.That(finished, Is.True, "the child was ended before it had finished");
+            Assert.That(AnyChildRuns(), Is.False, "the child still runs");
+        });
         Play(RpicamScenario.Jpeg);
         Assert.That((await CaptureAsync(camera)).Jpeg, Is.EqualTo(ScriptedJpeg.Bytes));
     }

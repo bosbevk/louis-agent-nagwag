@@ -6,8 +6,8 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// The camera module through Raspberry Pi's still utility: one child process for each still, bounded in time and in
-/// what it may write, and killed and reaped before a capture ends. A child that can't be reaped is kept, and every
-/// capture fails at once until it is gone, so no second child ever meets the first on the camera.
+/// what it may write, and gone before a capture ends; one called off runs on to its own end or its own time. A child
+/// that can't be reaped is kept, and every capture fails at once until it is gone, so no second child ever meets it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md">the framework's ADR 0004: arguments as data</seealso>
@@ -73,8 +73,12 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         bool captured = false;
         try
         {
-            var still = await RunAsync(request.Focus, arguments, timeout, cancellationToken);
+            var still = await RunAsync(request.Focus, arguments, timeout);
+
+            // It came whole, so the camera is warm, whether or not anyone still waits for it. Only then is the caller
+            // asked about: a failure has already been told as itself, and the picture of one who left goes to nobody.
             captured = true;
+            cancellationToken.ThrowIfCancellationRequested();
             return still;
         }
         finally
@@ -95,14 +99,12 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
     /// <summary>
     /// Runs one child to its end: its still read up to the cap and its errors drained, each apart from the wait for
-    /// its exit, all within the capture's time or the caller's call-off.
+    /// its exit, all within the capture's own time. It never hears of its caller, so nobody who leaves cuts it short.
     /// </summary>
-    private async Task<CameraStill> RunAsync(PictureFocus asked, IReadOnlyList<string> arguments, TimeSpan timeout,
-        CancellationToken cancellationToken)
+    private async Task<CameraStill> RunAsync(PictureFocus asked, IReadOnlyList<string> arguments, TimeSpan timeout)
     {
         // Made before the child, so from its start on nothing can throw without the child being ended.
         using var timer = new CancellationTokenSource(timeout, _clock);
-        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         var child = Start(arguments);
 
         Task<StderrTail>? errors = null;
@@ -111,14 +113,14 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         Exception? unforeseen = null;
         try
         {
-            var output = ReadOutputAsync(child.Output, bounded.Token);
-            errors = StderrTail.DrainAsync(child.Errors, _limits.StderrKeptBytes, bounded.Token);
+            var output = ReadOutputAsync(child.Output, timer.Token);
+            errors = StderrTail.DrainAsync(child.Errors, _limits.StderrKeptBytes, timer.Token);
 
             // Each wait gives up when the time runs out, even where a pipe's own read can't be called off.
-            if (await output.WaitAsync(bounded.Token) is { } written)
+            if (await output.WaitAsync(timer.Token) is { } written)
             {
-                var said = await errors.WaitAsync(bounded.Token);
-                await child.WaitForExitAsync(bounded.Token);
+                var said = await errors.WaitAsync(timer.Token);
+                await child.WaitForExitAsync(timer.Token);
                 ended = (written, said.Text, child.ExitCode);
             }
             else
@@ -126,9 +128,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
                 cause = CameraCause.JpegOversized;
             }
         }
-        catch (OperationCanceledException) when (bounded.IsCancellationRequested)
+        catch (OperationCanceledException) when (timer.IsCancellationRequested)
         {
-            // Out of time or called off before the child ended on its own: it is ended below.
+            // Out of time before the child ended on its own: it is ended below.
         }
         catch (Exception failure)
         {
@@ -137,11 +139,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             unforeseen = failure;
         }
 
-        // A still that ran out of its own time, passed its cap or whose read failed keeps that reason even if its
-        // caller leaves while the child is being ended, so a program that hung is never taken for a caller who gave up.
-        bool failedFirst = timer.IsCancellationRequested || cause != CameraCause.TimedOut;
-        var callOff = failedFirst ? CancellationToken.None : cancellationToken;
-        if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors, callOff);
+        if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors);
 
         child.Dispose();
         return Judge(whole.Written, asked, whole.ExitCode, whole.Said);
@@ -149,15 +147,14 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
     /// <summary>
     /// Ends a child that didn't finish on its own, then throws why: this cause, with the failure underneath if there
-    /// was one, unless the child wouldn't go or this token was called off.
+    /// was one, unless the child wouldn't go.
     /// </summary>
     private async Task<CameraStill> EndEarlyAsync(IStillChild child, CameraCause cause, Exception? unforeseen,
-        Task<StderrTail>? errors, CancellationToken cancellationToken)
+        Task<StderrTail>? errors)
     {
         long since = _clock.GetTimestamp();
         if (!await _reaper.EndAsync(child))
             throw new CaptureFailedException(CameraCause.Unreapable, null, unforeseen);
-        cancellationToken.ThrowIfCancellationRequested();
 
         // A failure nobody foresaw is told itself, since what the utility said doesn't explain it.
         if (unforeseen is not null || errors is null) throw new CaptureFailedException(cause, null, unforeseen);

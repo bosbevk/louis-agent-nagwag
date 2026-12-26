@@ -22,7 +22,7 @@ public sealed record StillSettings
     public int JpegCapBytes { get; init; } = 3 * 1024 * 1024;
 
     /// <summary>How long a capture may take once the camera has given a good still.</summary>
-    public TimeSpan WarmTimeout { get; init; } = TimeSpan.FromSeconds(5);
+    public TimeSpan WarmTimeout { get; init; } = TimeSpan.FromSeconds(7);
 
     /// <summary>
     /// How long a capture may take until the camera's first good still, which pays for loading the camera's stack.

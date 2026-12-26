@@ -77,6 +77,9 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Done once the adapter has killed it.</summary>
     public Task Killed => _killed.Task;
 
+    /// <summary>How many times the adapter has killed it.</summary>
+    public int Kills { get; private set; }
+
     /// <summary>Whether the adapter has let it go.</summary>
     public bool IsDisposed { get; private set; }
 
@@ -145,6 +148,7 @@ internal sealed class FakeStillChild : IStillChild
     public void Kill()
     {
         if (KillFailure is not null) throw KillFailure;
+        Kills++;
         _killed.TrySetResult();
         if (!ShrugsOffKill) End(KilledExit);
     }
