@@ -1,4 +1,5 @@
 using System.Device.Gpio;
+using Nagwag.Devices.Drivers.Board;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Stopping;
 
@@ -110,7 +111,7 @@ public sealed class GpioLines : ISensorLines
     /// <summary>Gives this pin away, once and to one owner.</summary>
     private void Take(int pin, PinMode mode)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(pin);
+        if (!UsablePins.Has(pin)) throw new ArgumentOutOfRangeException(nameof(pin), pin, null);
         lock (_gate)
         {
             // Two owners of one pin would each read or write the other's wire.

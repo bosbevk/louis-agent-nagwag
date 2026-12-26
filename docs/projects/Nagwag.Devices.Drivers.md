@@ -797,9 +797,10 @@ switch. `GpioLines`, in `Gpio/`, is the one owner of all these pins. It reaches 
 own library for a board's GPIO pins, and its `GpioController`. One `GpioLines` holds one controller, which everything on
 its pins shares.
 
-**A pin is given once.** Whoever wants one takes it by its BCM GPIO number, as an input or as an output. A negative number
-is refused, and so is a pin that is already given, whichever way it was taken the first time. Two sensors on one pin would
-each read the other's, and a sensor on the heartbeat's pin would read the heartbeat. Taking a pin opens nothing.
+**A pin is given once.** Whoever wants one takes it by its BCM GPIO number, as an input or as an output. Only GPIO2 to 27
+can be taken, which `UsablePins` holds, and a pin that is already given is refused, whichever way it was taken the first
+time. Pins 0 and 1 are kept for a HAT's memory chip, and the others aren't on the header. Two sensors on one pin would each
+read the other's, and a sensor on the heartbeat's pin would read the heartbeat. Taking a pin opens nothing.
 
 A sensor's line comes from `TakeLine(pin)`, as a `GpioSensorLine`, whose `Read` asks the lines for that pin. `GpioLines`
 fills a small port of its own for this, `ISensorLines`, in `Presence/Hardware/`: `TakeLine(pin)` and `Dispose()`, so
@@ -1894,6 +1895,7 @@ board yet.
 | `Board/SpiChipSelects.cs` | The pins the main SPI bus picks its chips with, as they were when read: `From(tree)`, which never throws; `LeavesFree(pin)`, never yes when they couldn't be read; and `Unread`, why they couldn't |
 | `Board/SpiUnread.cs` | Why nobody can say which pins SPI holds: `no_node`, `no_pin_list`, `broken_pin_list` or `read_failed` |
 | `Board/BenchBoard.cs` | The one board a mark names, by its serial number: `IsThisBoard(tree)`, where whatever can't be read is a no |
+| `Board/UsablePins.cs` | The pins a part of ours may be wired to, GPIO2 to 27: `Has(pin)` |
 | `Board/Hardware/IDeviceTree.cs` | The kernel's list of the board's hardware, as a port: `Top`, `HasNode(node)`, `Read(node, property)`, the bytes as they are, and `ReadText(node, property)`, without the zero byte a text ends with |
 | `Board/Hardware/Proc/ProcDeviceTree.cs` | That port over the folder the Linux kernel shows its list in |
 
@@ -2158,17 +2160,17 @@ that a pin high reads true and one low reads false; that a pin that can't take t
 words, twice, and never read; that an open that throws is thrown as it is, and the next read opens the pin again and
 reads it; that a controller that can't be made is thrown as it is, and the next read makes it; that a read that
 throws is thrown as it is, never a false; that many reads open each pin once, two lines sharing one controller; that
-a pin already given is refused as an argument and a negative one as out of range, while a new pin and pin zero are
-given; that disposing closes every open pin and disposes the driver once, a second dispose doing nothing more; and that
+a pin already given is refused as an argument and one outside GPIO2 to 27 as out of range, while a new pin is given, 2
+and 27 too; that disposing closes every open pin and disposes the driver once, a second dispose doing nothing more; and that
 a read after disposing is refused and asks nothing of the driver. No test makes the board's own controller.
 
 `GpioHeadLinesTests`, beside it, holds the motors' two wires on the same pins. An output is told low before it is made an
-output, each input keeps its own pull, and a pin is refused the second time it is taken, as an input or an output. An input
-and an output first used at the same moment share one controller. A read that hangs delays no tap on another pin, and holds
-the letting go only for its bound, during which every new tap is refused. The controller goes once the read has come back,
-and once only. Each output sets its own pin alone. An output left high is set low as the pins are let go, one that was
-never used isn't touched, and a last write that fails still lets the controller go. After the letting go a tap throws and
-tells the pin nothing.
+output, each input keeps its own pull, and a pin is refused the second time it is taken, as an input or an output. A pin
+outside GPIO2 to 27 is refused both ways. An input and an output first used at the same moment share one controller. A read
+that hangs delays no tap on another pin, and holds the letting go only for its bound, during which every new tap is refused.
+The controller goes once the read has come back, and once only. Each output sets its own pin alone. An output left high is
+set low as the pins are let go, one that was never used isn't touched, and a last write that fails still lets the controller
+go. After the letting go a tap throws and tells the pin nothing.
 
 It holds the tap itself too, on the machine's own fine clock. No two changes of the pin are closer than 10 µs, over a
 hundred taps on one line and over the first tap on each of a hundred new ones. A busy machine can only make a wait longer,
@@ -2289,7 +2291,7 @@ GPIO7, GPIO8 or GPIO0 alone. With one pin alone, GPIO7 is held as well. Each way
 leaves no pin free, and so does an entry that names no pin, wherever it stands in the list. `BenchBoardTests`, beside it,
 holds that a mark fits only its own board. Another number, half of it, one digit more, the same in capitals and a blank one
 are all refused, a number that can't be read fits no mark, and the record's text never shows the mark. Every number in it is
-made up.
+made up. `UsablePinsTests`, beside them, holds that GPIO2 and 27 are usable, and that -1, 0, 1, 28 and 40 aren't.
 `ProcDeviceTreeTests`, in `Board/Hardware/Proc/`, runs the adapter on an ordinary folder laid out as the kernel's is: the
 bytes come back as they are, an empty property isn't a missing one, a missing node isn't a missing property, and a machine
 with no such folder has no nodes. **These samples are assumed too**, from the kernel's source, and none was read from a Pi.

@@ -1,12 +1,14 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
+using Nagwag.Devices.Drivers.Board;
 using Nagwag.Devices.Service.Messages.PresenceWiring;
 using Nagwag.Devices.Service.Messages.PresenceWiring.Holes;
 
 namespace Nagwag.Devices.Service.Presence.Wiring;
 
 /// <summary>
-/// Checks the presence wiring as the service starts: no pin below zero, the two pins different, and a radar port named.
+/// Checks the presence wiring as the service starts: only the board's usable pins, the two pins different, and a radar
+/// port named.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
 public sealed class PresenceWiringOptionsValidator : IValidateOptions<PresenceWiringOptions>
@@ -15,11 +17,11 @@ public sealed class PresenceWiringOptionsValidator : IValidateOptions<PresenceWi
     public ValidateOptionsResult Validate(string? name, PresenceWiringOptions options)
     {
         List<string> refusals = [];
-        if (options.HeatSensorPin < 0)
+        if (!UsablePins.Has(options.HeatSensorPin))
             refusals.Add(HeatSensorPinRefusal(options.HeatSensorPin));
-        if (options.RadarOutPin < 0)
+        if (!UsablePins.Has(options.RadarOutPin))
             refusals.Add(RadarOutPinRefusal(options.RadarOutPin));
-        if (options.HeatSensorPin >= 0 && options.HeatSensorPin == options.RadarOutPin)
+        if (UsablePins.Has(options.HeatSensorPin) && options.HeatSensorPin == options.RadarOutPin)
             refusals.Add(EqualPinsRefusal(options.HeatSensorPin));
         if (string.IsNullOrWhiteSpace(options.RadarPortName))
             refusals.Add(MessageText.Template(PresenceWiringMessage.RadarPortNameBlank));
@@ -30,15 +32,15 @@ public sealed class PresenceWiringOptionsValidator : IValidateOptions<PresenceWi
     /// <summary>Why this heat sensor pin was refused.</summary>
     private static string HeatSensorPinRefusal(int pin)
     {
-        var negative = new HeatSensorPinNegativeHoles(pin);
-        return MessageText.Format(PresenceWiringMessage.HeatSensorPinNegative, negative);
+        var unusable = new HeatSensorPinUnusableHoles(pin);
+        return MessageText.Format(PresenceWiringMessage.HeatSensorPinUnusable, unusable);
     }
 
     /// <summary>Why this radar output pin was refused.</summary>
     private static string RadarOutPinRefusal(int pin)
     {
-        var negative = new RadarOutPinNegativeHoles(pin);
-        return MessageText.Format(PresenceWiringMessage.RadarOutPinNegative, negative);
+        var unusable = new RadarOutPinUnusableHoles(pin);
+        return MessageText.Format(PresenceWiringMessage.RadarOutPinUnusable, unusable);
     }
 
     /// <summary>Why two lines on one pin were refused.</summary>

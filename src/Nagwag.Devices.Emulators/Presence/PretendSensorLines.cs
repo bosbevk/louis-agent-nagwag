@@ -1,10 +1,12 @@
+using Nagwag.Devices.Drivers.Board;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 
 namespace Nagwag.Devices.Emulators.Presence;
 
 /// <summary>
 /// The board's presence lines with no board: a pretend line on each pin, which a test sets, and the same rules the
-/// real lines keep. A pin is given once, a negative pin is refused, and a read after the lines are disposed throws.
+/// real lines keep. A pin is given once, a pin that isn't usable is refused, and a read after the lines are disposed
+/// throws.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the presence driver's lines port: the real driver is built over it unchanged, so who makes the
@@ -62,7 +64,7 @@ public sealed class PretendSensorLines : ISensorLines
     /// <inheritdoc />
     public ISensorLine TakeLine(int pin)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(pin);
+        if (!UsablePins.Has(pin)) throw new ArgumentOutOfRangeException(nameof(pin), pin, null);
         lock (_gate)
         {
             // Two lines on one pin would each read the other's sensor.

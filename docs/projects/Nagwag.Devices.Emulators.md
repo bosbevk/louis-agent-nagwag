@@ -233,9 +233,9 @@ to have read it.
 
 The set of lines is pretended too. The drivers' `ISensorLines` hands out the line on each pin, and
 `PretendSensorLines`, in `Presence/`, fills it with one `PretendSensorLine` a pin, which a test reaches with
-`Line(pin)` whether or not the driver has taken the pin yet. It keeps the board's rules: a negative pin and a pin
-already given are refused, and once the lines are disposed a read throws an `ObjectDisposedException`. `Taken` names
-the pins given in order, `Disposals` counts each dispose, and `ReadsAfterDisposal` counts the reads that came too
+`Line(pin)` whether or not the driver has taken the pin yet. It keeps the board's rules: a pin outside GPIO2 to 27 and
+a pin already given are refused, and once the lines are disposed a read throws an `ObjectDisposedException`. `Taken`
+names the pins given in order, `Disposals` counts each dispose, and `ReadsAfterDisposal` counts the reads that came too
 late, so a test can show that the driver was let go before its lines.
 
 ### 11. The camera's hardware, under the real driver
@@ -357,7 +357,7 @@ This is the place to look things up.
 | `Presence/PretendRadarConnection.cs` | One pretend link, filling `IRadarConnection`: `Send(bytes)`, one send to a read; `FailRead()` and `Close()` after the bytes sent; `IgnoreCancellation()`; `Waiting` and `IsDisposed`; closing it fails a waiting read |
 | `Presence/PretendRadarFrames.cs` | The radar's basic report frame as bytes: `Of(report)` and `Garbled(report)`, its check byte wrong |
 | `Presence/PretendSensorLine.cs` | One output line with no sensor, filling the drivers' `ISensorLine`: low at first; `Set(high)`, `FailReads()`, `HoldReads()`, `LetGo()`, `HeldReads` and `Reads` |
-| `Presence/PretendSensorLines.cs` | The set of lines with no board, filling the drivers' `ISensorLines`: one `PretendSensorLine` a pin through `Line(pin)`; refuses a negative pin and a pin already taken; a read after `Dispose` throws; `Taken`, `Disposals` and `ReadsAfterDisposal` |
+| `Presence/PretendSensorLines.cs` | The set of lines with no board, filling the drivers' `ISensorLines`: one `PretendSensorLine` a pin through `Line(pin)`; refuses a pin outside GPIO2 to 27 and a pin already taken; a read after `Dispose` throws; `Taken`, `Disposals` and `ReadsAfterDisposal` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
 | `Speech/PretendSpeaker.cs` | Words are done at once, a sound takes as long as it lasts on `Clock`; `Said`, a copy of every utterance with its volume, in order; `PlayAsync(sound, volumePercent, cancellationToken)`, one sound at a time and at a volume of 0 to 100, `IsPlaying`, `Played`, a copy of every sound that is over, and `Hold()`, which holds the next one; ok until `Answer(health)`, and failed, an utterance or a sound fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
@@ -530,8 +530,8 @@ so a mount that never answers is named and doesn't hang the run.
 the line's level, and that reads after that pass at once.
 
 `PretendSensorLinesTests`, in `Presence/`, holds that a taken line reads what the test set on its pin, that a pin
-taken twice and a negative pin are refused while a free pin and pin zero are not, that `Taken` keeps the order and
-leaves a refused pin out, that a read after disposal throws and is counted, and that each dispose is counted.
+taken twice and one outside GPIO2 to 27 are refused while a free pin is not, 2 and 27 too, that `Taken` keeps the order
+and leaves a refused pin out, that a read after disposal throws and is counted, and that each dispose is counted.
 
 `PretendRadarFramesTests`, in `Presence/`, reads the pretend radar's frames back with the drivers' own
 `RadarFrameReader`. It holds that two reports built into frames are read back whole and in order with nothing refused,
