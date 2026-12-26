@@ -22,10 +22,16 @@ public static class NullSettingGuard
     /// <summary>The whole key of the first setting at or below this point that holds nothing, or none.</summary>
     private static string? NullUnder(IConfigurationSection section)
     {
-        var children = section.GetChildren().ToList();
-        if (children.Count == 0)
-            return section.Value is null ? section.Path : null;
+        // Each key is asked for its own value first, since a null can stand over what another source put beneath it.
+        if (HoldsNull(section))
+            return section.Path;
 
-        return children.Select(NullUnder).FirstOrDefault(found => found is not null);
+        return section.GetChildren().Select(NullUnder).FirstOrDefault(found => found is not null);
     }
+
+    /// <summary>
+    /// Whether a null stands at this very key; one with no value of its own, or an empty text, holds none.
+    /// </summary>
+    private static bool HoldsNull(IConfigurationSection section) =>
+        section is ConfigurationSection own && own.TryGetValue(null, out var value) && value is null;
 }

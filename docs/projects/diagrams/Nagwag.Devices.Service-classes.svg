@@ -425,7 +425,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M14 5339H231" />
       <text class="cls-member" x="14" y="5357" text-anchor="start">the pretend event flow,</text>
       <text class="cls-member" x="14" y="5371" text-anchor="start">then CameraComposition.Compose,</text>
-      <text class="cls-member" x="14" y="5385" text-anchor="start">Build, RunAsync</text>
+      <text class="cls-member" x="14" y="5385" text-anchor="start">Build, run by DeviceRun</text>
       <rect class="cls-cover" x="317" y="5261" width="336" height="152" rx="14" />
       <rect class="mrq-glass" x="317" y="5261" width="336" height="152" rx="14" />
       <rect class="cls-badge tone-green" x="331" y="5279" width="28" height="28" rx="9" />

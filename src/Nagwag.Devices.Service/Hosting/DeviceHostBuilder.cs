@@ -52,6 +52,9 @@ public sealed class DeviceHostBuilder
     /// <summary>Where MCP is served.</summary>
     private const string McpPath = "/mcp";
 
+    /// <summary>The most lines that may wait for the log.</summary>
+    private const int LongestLogQueue = 2500;
+
     /// <summary>The names this machine answers to, with no port: a request addressed to any other is refused.</summary>
     private static readonly string[] LoopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -265,9 +268,13 @@ public sealed class DeviceHostBuilder
             host.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.StopHost);
 
         // A log nobody reads must never hold a sensor's loop, so a full queue drops the line and says how many. It is
-        // written here, where no setting can change it.
+        // written here, where no setting can change it, and a setting can only make the queue shorter, since one with
+        // no end would fill the memory and drop nothing.
         _web.Services.PostConfigure<ConsoleLoggerOptions>(console =>
-            console.QueueFullMode = ConsoleLoggerQueueFullMode.DropWrite);
+        {
+            console.QueueFullMode = ConsoleLoggerQueueFullMode.DropWrite;
+            console.MaxQueueLength = Math.Min(console.MaxQueueLength, LongestLogQueue);
+        });
 
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();

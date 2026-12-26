@@ -1,11 +1,14 @@
 using System.Reflection;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting.Composition;
+using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Bench;
 
 namespace Nagwag.Devices.Service.Tests.Guards;
@@ -96,6 +99,40 @@ public sealed class NullSettingGuardTests
     public void AnEmptyObject_IsRefused(string key) =>
         Assert.That(RefusalOf(Json(key, "{}")), Is.EqualTo(NothingIn(key)));
 
+    /// <summary>
+    /// A null or an empty object over a section or a group that the service's own file fills is refused too. .NET would
+    /// keep the earlier values and say nothing, so whoever wrote it would believe it changed something.
+    /// </summary>
+    [Test]
+    public void NothingOverWhatTheServicesFileFills_IsRefused(
+        [Values("Composition", "Camera:Pan", "PresenceWiring")] string key, [Values("null", "{}")] string nothing) =>
+        Assert.That(RefusalOf(ShippedSettings().AddJsonStream(Json(key, nothing))), Is.EqualTo(NothingIn(key)));
+
+    /// <summary>
+    /// A null is found with a stray key beneath it too, by the composition and by the builder, so it never puts the
+    /// pretend sensors in place of the real ones an earlier source chose.
+    /// </summary>
+    [TestCase(PresenceDriver, "Real")]
+    [TestCase("Camera:Pan:MinDegrees", "-10")]
+    public void ANullWithAKeyBeneathIt_IsRefused(string key, string earlier)
+    {
+        var builder = CompleteCamera.Create(new PretendCamera());
+
+        var composed = RefusalOf(LaidOn(new ConfigurationBuilder()));
+        LaidOn((IConfigurationBuilder)builder.Configuration);
+
+        Assert.That(composed, Is.EqualTo(NothingIn(key)));
+        var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
+        Assert.That(refused.Message.ReplaceLineEndings(" "), Is.EqualTo(NothingIn(key)));
+        return;
+
+        // Three sources, each over the one before: the value, a null in its place, and a key under that null.
+        IConfigurationBuilder LaidOn(IConfigurationBuilder settings) => settings
+            .AddInMemoryCollection([new(key, earlier)])
+            .AddJsonStream(Json(key, "null"))
+            .AddInMemoryCollection([new($"{key}:Stray", "x")]);
+    }
+
     /// <summary>One null among settings that hold a value is found, and named by its whole key.</summary>
     [Test]
     public void ANullDeepInASection_IsNamedByItsWholeKey()
@@ -125,21 +162,55 @@ public sealed class NullSettingGuardTests
         Assert.That(CompositionOptions.From(settings).Presence, Is.EqualTo(DriverSource.Real));
     }
 
-    /// <summary>
-    /// Sections that aren't there keep their defaults, and the settings the service ships with hold no null.
-    /// </summary>
+    /// <summary>Sections that aren't there keep their defaults.</summary>
     [Test]
-    public void AMissingSection_AndTheServicesOwnSettings_Pass()
+    public void AMissingSection_Passes()
     {
-        // The program's own appsettings.json, which the build puts beside the tests as it does beside the program.
-        var shipped = new ConfigurationBuilder()
-            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
-
         Assert.Multiple(() =>
         {
             Assert.That(RefusalOf(new ConfigurationBuilder()), Is.Null, "with no setting at all");
             Assert.That(RefusalOf(Json("Device:Area", "\"yard\"")), Is.Null, "with one section alone");
-            Assert.That(RefusalOf(shipped), Is.Null, "with the service's own file");
+        });
+    }
+
+    /// <summary>
+    /// The settings the service ships with pass by themselves, with the three that stand there as an empty text for
+    /// somebody to fill elsewhere.
+    /// </summary>
+    [Test]
+    public void TheServicesOwnFile_WithItsEmptyTexts_Passes()
+    {
+        var shipped = ShippedSettings().Build();
+        string[] empty = ["Device:Area", "Lights:HistoryFolder", "CameraStill:LensDioptres"];
+
+        Assert.That(empty.Select(key => shipped[key]), Is.All.EqualTo(string.Empty));
+        Assert.That(RefusalOf(ShippedSettings()), Is.Null);
+    }
+
+    /// <summary>
+    /// A list or a text with nothing in it where a group belongs, and a time written as an object, count as left out:
+    /// neither stops the composition, and the values an earlier source gave stand.
+    /// </summary>
+    [Test]
+    public void AnEmptyGroup_OrATimeAsAnObject_CountsAsLeftOut([Values("[]", "\"\"")] string group)
+    {
+        var later = $$"""{ "Camera": { "Pan": {{group}}, "CaptureDeadline": { "Seconds": 2 } } }""";
+        var settings = new ConfigurationBuilder()
+            .AddInMemoryCollection([new("Camera:Pan:MaxDegrees", "20"), new("Camera:CaptureDeadline", "00:00:08")])
+            .AddJsonStream(Bytes(later))
+            .Build();
+
+        var refusal = RefusalOf(settings);
+        var services = new ServiceCollection().AddSingleton<IConfiguration>(settings);
+        CameraOptions.AddTo(services);
+        using var provider = services.BuildServiceProvider();
+        var camera = provider.GetRequiredService<IOptions<CameraOptions>>().Value;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal, Is.Null);
+            Assert.That(camera.Pan.MaxDegrees, Is.EqualTo(20));
+            Assert.That(camera.CaptureDeadline, Is.EqualTo(TimeSpan.FromSeconds(8)));
         });
     }
 
@@ -191,12 +262,21 @@ public sealed class NullSettingGuardTests
             return isAGroup ? KeysOf(property.PropertyType, key) : [key];
         });
 
+    /// <summary>
+    /// The program's own appsettings.json, which the build puts beside the tests as it does beside the program.
+    /// </summary>
+    private static IConfigurationBuilder ShippedSettings() =>
+        new ConfigurationBuilder().AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
+
+    /// <summary>What the composition says when it refuses the settings these sources give, or nothing.</summary>
+    private static string? RefusalOf(IConfigurationBuilder sources) => RefusalOf(sources.Build());
+
     /// <summary>What the composition says when it refuses these settings, on one line, or nothing.</summary>
-    private static string? RefusalOf(IConfigurationBuilder settings)
+    private static string? RefusalOf(IConfiguration settings)
     {
         try
         {
-            CompositionOptions.From(settings.Build());
+            CompositionOptions.From(settings);
             return null;
         }
         catch (InvalidOperationException refusal)

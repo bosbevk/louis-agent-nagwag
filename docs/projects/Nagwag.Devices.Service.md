@@ -68,10 +68,11 @@ sensor, or, set to `Real`, the real `PresenceSensorDriver` within its provisiona
 container, as the paragraphs further on tell. The composition reads both settings once, through
 `CompositionOptions.From`, from the very settings the builder runs with, bound strictly, so a word that names no driver
 source, a number among them, or a key the section hasn't stops the composition before anything is built, in the
-configuration binder's own words, which name the key. A word left blank, which the binder would quietly take as no word
-at all, stops it too, in the service's own words, which name the setting. So does a null, in these two or in any other
-setting of the service's own, because .NET would read it as the first choice, `Pretend`, even over a `Real` set before
-it. Only the bench's switch is let off: a null there leaves it off, as part 18 tells.
+configuration binder's own words, which name the key. A word left blank stops it too, in the service's own words, which
+name the setting. That check matters most for a word that is there but empty, as a shell can export it. A `DriverSource`
+would quietly read that as its first choice, `Pretend`, even over a `Real` set before it. A null, in these two or in any
+other setting of the service's own, would be read the same way, so it stops the composition as well. Only the bench's
+switch is let off: a null there leaves it off, as part 18 tells.
 
 A real part runs only beside the pretend event flow. When it builds, the builder looks at every driver it was given,
 and refuses one from the drivers' project beside any flow but `PretendEventFlow`, however the parts were given and in
@@ -109,9 +110,12 @@ and once its addresses have passed the loopback check, before any driver is qual
 Information: "The device service is starting with these parts pretend:" and their wire names, or, for a composition
 with none, that it is starting with no part pretend. A device with no composition logs neither. Every device, composed
 or not, then warns once if the bench's picture switch is on, was turned on but opens nothing, or can't be read, as part
-18 tells. The program gives it only the board's flow, then builds and runs what comes back, adding nothing, and so does
-the failing host the integration tests start, with a flow that fails; the two programs differ in that flow alone, so
-neither can drift from the other. Inside it, the service is put together in three moves: `Create` with the device's
+18 tells. The program gives it only the board's flow, then builds what comes back and runs it to its end through
+`DeviceRun`, adding nothing. The failing host the integration tests start does the same with a flow that fails, and
+started that way the two programs differ in that flow alone, so neither can drift from the other. Asked for its
+`StuckSensor`, a sensor that fails to stop, the failing host is another matter: it puts a camera together by hand around
+that sensor, since the composition takes none from a program. That second way can drift from the real program, and no
+test would say so. Inside the composition, the service is put together in three moves: `Create` with the device's
 profile and the program's arguments, a `With` for each part the device has, then `Build`. `WithCamera` takes an
 `ICamera` from the contract, one object that both turns and takes pictures, or a factory that makes a real one's driver.
 `WithPresenceSensor` takes an `IPresenceSensor`, the radar and the heat sensor together, or a factory that makes the
@@ -1265,12 +1269,12 @@ If the sampler fails in the controller's own code, or the flow, the queue or a s
 stopped and the failure ends the controller. A controller that ends this way stops the whole service, so it never
 serves tools under a state that no longer moves: the builder sets the host's `BackgroundServiceExceptionBehavior` to
 `StopHost` itself, after every change a test or a setting made, rather than lean on .NET's default. On .NET 11 the
-service's run then fails with the controller's own failure, instead of ending as if all went well, and the program
-awaits it without catching it, so the process ends on an unhandled exception with an exit code that isn't zero, and
-whatever runs it sees a fault, never a clean stop. When the service
-stops, the controller ends only once the state's work and its timers have. The queue has no bound and is never
-closed, so a write into it is never refused, before the controller reads it, while it does and after it stops, and
-no input is lost on the way in.
+service's run then fails with the controller's own failure, instead of ending as if all went well, and the program ends
+with code 1, so whatever runs it sees a fault, never a clean stop. It ends only once the device's own stop is over and
+its parts are let go. Then it writes the failure to its error output, and waits at most 2 seconds for that, since an
+output nobody reads would hold it for ever. When the service stops, the controller ends only once the state's work and
+its timers have. The queue has no bound and is never closed, so a write into it is never refused, before the controller
+reads it, while it does and after it stops, and no input is lost on the way in.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
@@ -1611,7 +1615,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 
 | File | What it is |
 |---|---|
-| `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it, adding nothing |
+| `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it to its end through `DeviceRun`, adding nothing |
+| `Hosting/DeviceRun.cs` | Runs the built device to its end; a run that fails is written to the error output within 2 seconds, after the device's own stop and the letting go, and ends the program with code 1 |
 | `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend thermal sensor and speaker given to `DeviceHostBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, the board's flow it is handed, and the camera and the presence driver `Composition:Camera` and `Composition:Presence` choose, read once from the builder's own settings: the pretend twin given as it is, or the real `CameraDriver` or `PresenceSensorDriver` through the factory `WithCamera` or `WithPresenceSensor` takes; and the parts those choices leave pretend, eight, six or four, as a `FittedComposition` given to `WithComposition`, never the frame store; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
 | `Hosting/Composition/FittedComposition.cs` | How a device was put together: `PretendParts`, the parts it runs as pretend, each once in the order `DevicePart` names them, a part that isn't one of the contract's refused |
 | `Hosting/Composition/DriverSource.cs` | Whether a part runs on its pretend twin, `Pretend` (wire `pretend`), the default, or its real driver, `Real` (wire `real`), read from a setting by the framework's `SettingChoiceConverter`, so a number or an unknown word is refused |
@@ -1780,11 +1785,20 @@ devices; the contract comes with them.
 setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. `Logging`, `Camera` and
 `Device` are told here, and the others each have a part of their own below. `Logging:LogLevel` sets `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. One thing about the log is no setting. If nobody reads it, a
-queue of lines waits, 2,500 unless a setting says otherwise, and after that new lines are dropped, so a stuck log never
-holds a sensor's loop. Once there is room again, the log says how many it dropped.
+queue of lines waits, and once it is full new lines are dropped, so a stuck log never holds a sensor's loop. The queue
+is 2,500 lines long. `Logging:Console:MaxQueueLength` can make it shorter, never longer, since a queue with no end would
+fill the memory and drop nothing. Once there is room again, the log says how many it dropped. .NET's own words for that
+advise a longer queue, and here that advice does nothing.
 
 A setting of ours that is there but null, or an empty object, stops the start, naming its key, because .NET would read
-it as zero. Only the bench's switch doesn't: it is then off, as its own part below says.
+it as zero. That holds for one setting, a group such as `Camera:Pan` or a whole section, also over a file that filled it
+before, and also when another source put a key beneath the null. Only the bench's switch doesn't: it is then off, as its
+own part below says.
+
+Two slips aren't refused, and each counts as left out, so the value from an earlier file stands, or else the default.
+One is an empty list, `[]`, or an empty text, `""`, where a whole section or a group such as `Camera:Pan` belongs. The
+other is a time written as an object, such as `{ "Seconds": 2 }`. Write a time as text: `"00:00:02"`. The bench's
+switch is stricter here too, as its own part says.
 
 `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the camera's pan range, and `Camera:Tilt:MinDegrees` and
 `Camera:Tilt:MaxDegrees` its tilt range, each -35 and 35, read as `IOptions<CameraOptions>`. They may narrow each axis
@@ -2088,13 +2102,15 @@ camera in Detection. The tools' own tests build their tools over `LonePartCalls`
 to the drivers over a register nothing else reads, and `SensorToolsTests` over its own register. `LoopbackGuardTests`
 checks addresses and settings offline. `NullSettingGuardTests` gives a null to every setting the service's options types
 take, one at a time, and holds that the composition stops, naming its whole key, and that the builder refuses it by
-itself too. A setting left out, an empty text, a null that a later source fills and a null in .NET's own `Logging` go
-on, and so does one in the bench's switches, which are then off. `ReloadTests`, in the integration tests since it binds
-a real socket, writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and holds that it is
-never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`,
-with the `Host` and `Origin` each names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
-They hold that this machine's names and the service's own origins are served, and that every other `Host` gets 400 and
-every other `Origin` 403, with the camera unmoved. The start's two
+itself too. It lays one over what the service's own file fills, and puts a stray key beneath one, and both are refused.
+A setting left out, an empty text, a null that a later source fills and a null in .NET's own `Logging` go on, and so
+does one in the bench's switches, which are then off. The service's own file passes with its three empty texts, and an
+empty group or a time written as an object leaves the earlier values standing. `ReloadTests`, in the integration tests
+since it binds a real socket, writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and
+holds that it is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
+`PanRequest`, with the `Host` and `Origin` each names, to a camera `CameraScenario` has brought to Detection, where a
+pan is allowed. They hold that this machine's names and the service's own origins are served, and that every other
+`Host` gets 400 and every other `Origin` 403, with the camera unmoved. The start's two
 tests sit together in the tests' `Guards/Startup/`, while their classes stay in `Guards/`. `StartupGateTests` hold the
 service's start with `HeldStart` after the server serves and before the address check. They hold that every request then
 gets 503 and never reaches the camera, that the same pan is served once the check passes and the camera has reached
@@ -2651,13 +2667,14 @@ unit tests' run leaves it out, and the check on GitHub runs it in a step of its 
 starts the service's own program and leaves its log unread through 3,000 requests. It holds that each is answered, that
 a stop still ends the program, and that the log, once read again, says it dropped lines before it writes the next one.
 With somebody reading, it drops none. The same tests hold that a driver that fails to stop ends the program with a code
-that isn't zero, through the failing host's `StuckSensor`. `FullLogTests`, in the unit tests, holds that no setting
-changes what a full log does. Beside them, `KestrelTests` starts the service on Kestrel's real loopback sockets at port
-5100 and holds that it listens on the two loopback addresses only, and that an address beyond them stops it, and
-`ReloadTests` holds that a reload of the settings never binds a new address. All of these but `FullLogTests` bind a real
-socket, so they live in the integration tests too, never in parallel, and a copy of the service already running on the
-same machine makes them fail. The `BenchCli/` folder there holds the bench's own tests, which ask a pretend Eye on that
-same port through a scripted model, as [Nagwag.Bench.Cli](Nagwag.Bench.Cli.md#tests) tells.
+that isn't zero, through the failing host's `StuckSensor`, and that it does so with its errors full and unread too, only
+once the sensor's slow stop has run to its end. `FullLogTests`, in the unit tests, holds that no setting changes what a
+full log does or makes its queue longer. Beside them, `KestrelTests` starts the service on Kestrel's real loopback
+sockets at port 5100 and holds that it listens on the two loopback addresses only, and that an address beyond them stops
+it, and `ReloadTests` holds that a reload of the settings never binds a new address. All of these but `FullLogTests`
+bind a real socket, so they live in the integration tests too, never in parallel, and a copy of the service already
+running on the same machine makes them fail. The `BenchCli/` folder there holds the bench's own tests, which ask a
+pretend Eye on that same port through a scripted model, as [Nagwag.Bench.Cli](Nagwag.Bench.Cli.md#tests) tells.
 [The tests' README](../../tests/README.md) says what each holds.
 
 Two golden files hold what the model reads from the service, so none of it changes by accident. A golden file is a

@@ -1,11 +1,12 @@
 using Nagwag.Devices.Service.FailingHost;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Hosting.Stopping;
 
 namespace Nagwag.Devices.Service.IntegrationTests.Hosting;
 
 /// <summary>
-/// The service as a real process whose log nobody reads: it still answers every request and still stops, and once
-/// somebody reads again the log says how many lines it dropped.
+/// The service as a real process whose log nobody reads: it still answers every request and still ends, when it is
+/// stopped and when it fails, and once somebody reads again the log says how many lines it dropped.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
@@ -135,7 +136,44 @@ public sealed class LogNobodyReadsTests
             Assert.That(service.ExitCode, Is.Not.Zero);
             Assert.That(IndexOf(service.Lines, Stopping), Is.Not.EqualTo(-1), "The stop wasn't the one asked for.");
             Assert.That(IndexOf(service.Lines, StuckSensor.Failure), Is.Not.EqualTo(-1));
+
+            // The log tells of the sensor too, but only the program's last words name what the run failed with.
+            Assert.That(IndexOf(service.Lines, nameof(OrderlyStopFailedException)), Is.Not.EqualTo(-1),
+                "The program ended without its last words.");
         });
+    }
+
+    /// <summary>
+    /// With its errors full and nobody reading them, a run that fails still ends the program with a failing code, and
+    /// only once the device's own stop has run to its end.
+    /// </summary>
+    [Test]
+    public async Task AFailureNobodyReads_StillEndsTheProgram_WithAFailingExitCode()
+    {
+        // The last words go to the errors, so the log must fill that output and not the other one.
+        await using var service = await ServiceProgram.StartAsync(
+            typeof(StuckSensor), StuckSensor.Argument, EachRequestLogged, OneOutput);
+        await service.AskAsync(Flood, Many);
+
+        var hasEnded = await service.StopAsync(StopBound);
+
+        Assert.That(hasEnded, Is.True, "The program's last words waited for a log nobody reads.");
+        Assert.That(service.ExitCode, Is.Not.Zero);
+        await service.ReadWhatIsLeftAsync();
+        Assert.That(IndexOf(service.Lines, StuckSensor.Stopped), Is.Not.EqualTo(-1), "The sensor's stop was cut off.");
+    }
+
+    /// <summary>
+    /// A program started beside a copy that already answers is a failed test that says so, never one that passes on the
+    /// other copy's answers.
+    /// </summary>
+    [Test]
+    public async Task ASecondCopy_IsRefused_BeforeItStarts()
+    {
+        await using var first = await ServiceProgram.StartAsync(typeof(DeviceHost));
+
+        Assert.That(async () => await ServiceProgram.StartAsync(typeof(DeviceHost)),
+            Throws.InstanceOf<AssertionException>().With.Message.Contains(ServiceProgram.AlreadyAnswered));
     }
 
     /// <summary>Where the first line that holds these words stands, or -1.</summary>

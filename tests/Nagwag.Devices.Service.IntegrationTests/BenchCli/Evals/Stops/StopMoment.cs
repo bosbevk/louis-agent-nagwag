@@ -6,7 +6,8 @@ using System.Runtime.Versioning;
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
 
 /// <summary>
-/// A person who stops a run while the pretend Eye still starts, a moment when nothing but the Eye's own host is up.
+/// A person who presses the stop key for one program a test started, at whatever moment the test picks, such as while
+/// the pretend Eye still starts and nothing but its own host is up.
 /// </summary>
 internal static class StopMoment
 {

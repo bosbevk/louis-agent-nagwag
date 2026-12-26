@@ -6,8 +6,8 @@ using Nagwag.Devices.Emulators.Presence;
 namespace Nagwag.Devices.Service.FailingHost;
 
 /// <summary>
-/// A presence sensor that reads as the pretend one does and fails when it is stopped, as a driver does that couldn't
-/// leave its hardware stopped.
+/// A presence sensor that reads as the pretend one does, and that is slow to stop and then fails, as a driver does that
+/// couldn't leave its hardware stopped.
 /// </summary>
 public sealed class StuckSensor : IPresenceSensor, IStops
 {
@@ -16,6 +16,18 @@ public sealed class StuckSensor : IPresenceSensor, IStops
 
     /// <summary>The words the stop fails with, which a test looks for in what the program wrote as it ended.</summary>
     public const string Failure = "the failing host's sensor would not stop on purpose";
+
+    /// <summary>
+    /// The words it writes to the plain output once its stop has run to its end, which a test looks for to see that
+    /// nothing cut the stop short.
+    /// </summary>
+    public const string Stopped = "the failing host's sensor took its whole stop";
+
+    /// <summary>
+    /// How long its stop takes: twice what a failed run gives its last words, so an end counted from before the stop
+    /// would come first.
+    /// </summary>
+    private static readonly TimeSpan StopTime = TimeSpan.FromSeconds(4);
 
     private readonly PretendPresenceSensor _sensor = new();
 
@@ -29,7 +41,11 @@ public sealed class StuckSensor : IPresenceSensor, IStops
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         _sensor.CheckHealthAsync(cancellationToken);
 
-    /// <summary>Always fails.</summary>
-    public Task StopAsync(CancellationToken cancellationToken) =>
-        Task.FromException(new InvalidOperationException(Failure));
+    /// <summary>Takes its time, says that it ran to its end, and always fails.</summary>
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await Task.Delay(StopTime, cancellationToken);
+        Console.Out.WriteLine(Stopped);
+        throw new InvalidOperationException(Failure);
+    }
 }

@@ -10,6 +10,10 @@ namespace Nagwag.Devices.Service.IntegrationTests.Hosting;
 /// </summary>
 internal sealed class ServiceProgram : IAsyncDisposable
 {
+    /// <summary>What a test hears when the port is taken before its program starts.</summary>
+    public const string AlreadyAnswered =
+        "Something already answers on port 5100, such as another copy of the service. Close it and run this again.";
+
     /// <summary>How long the program may take to start, and a killed one to go.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
@@ -22,12 +26,7 @@ internal sealed class ServiceProgram : IAsyncDisposable
     private static readonly string[] EveryStart =
         ["--Device:Area=front-yard", "--Composition:Camera=Pretend", "--Composition:Presence=Pretend"];
 
-    private readonly HttpClient _client = new()
-    {
-        BaseAddress = new Uri("http://127.0.0.1:5100/"),
-        Timeout = RequestDeadline
-    };
-
+    private readonly HttpClient _client = ClientOfThePort();
     private readonly Lock _gate = new();
     private readonly List<string> _lines = [];
     private readonly Process _program;
@@ -54,10 +53,15 @@ internal sealed class ServiceProgram : IAsyncDisposable
     }
 
     /// <summary>
-    /// Starts the program built beside the tests, with these arguments first, and waits until it lets requests in.
+    /// Starts the program built beside the tests, with these arguments first, and waits until it lets requests in. It
+    /// starts nothing when something already answers on the port.
     /// </summary>
     public static async Task<ServiceProgram> StartAsync(Type inTheProgram, params string[] args)
     {
+        // Any answer on the port is taken for this program's own from here on, so nobody else may be giving one.
+        using (var beforehand = ClientOfThePort())
+            Assert.That(await StatusOfAsync(beforehand, "start"), Is.Null, AlreadyAnswered);
+
         var path = inTheProgram.Assembly.Location;
         var start = new ProcessStartInfo("dotnet", [path, .. args, .. EveryStart])
         {
@@ -88,13 +92,21 @@ internal sealed class ServiceProgram : IAsyncDisposable
         _program.BeginErrorReadLine();
     }
 
+    /// <summary>Reads what a program that ended left in its outputs, to their end.</summary>
+    public async Task ReadWhatIsLeftAsync()
+    {
+        Read();
+        using var patience = new CancellationTokenSource(Patience);
+        await _program.WaitForExitAsync(patience.Token);
+    }
+
     /// <summary>
     /// Asks for this path so many times, one after the other, and says how many were answered before one wasn't.
     /// </summary>
     public async Task<int> AskAsync(string path, int times)
     {
         for (var answered = 0; answered < times; answered++)
-            if (await StatusOfAsync(path) is null)
+            if (await StatusOfAsync(_client, path) is null)
                 return answered;
 
         return times;
@@ -149,7 +161,7 @@ internal sealed class ServiceProgram : IAsyncDisposable
     private async Task WaitUntilItServesAsync()
     {
         var patience = Stopwatch.StartNew();
-        while (await StatusOfAsync("start") is null or HttpStatusCode.ServiceUnavailable)
+        while (await StatusOfAsync(_client, "start") is null or HttpStatusCode.ServiceUnavailable)
         {
             Assert.That(_program.HasExited, Is.False, "The program ended as it started.");
             Assert.That(patience.Elapsed, Is.LessThan(Patience), "The program never let a request in.");
@@ -157,12 +169,19 @@ internal sealed class ServiceProgram : IAsyncDisposable
         }
     }
 
+    /// <summary>A client that asks whatever listens on the service's port.</summary>
+    private static HttpClient ClientOfThePort() => new()
+    {
+        BaseAddress = new Uri("http://127.0.0.1:5100/"),
+        Timeout = RequestDeadline
+    };
+
     /// <summary>What this path was answered with, or nothing when no answer came.</summary>
-    private async Task<HttpStatusCode?> StatusOfAsync(string path)
+    private static async Task<HttpStatusCode?> StatusOfAsync(HttpClient client, string path)
     {
         try
         {
-            using var reply = await _client.GetAsync(path);
+            using var reply = await client.GetAsync(path);
             return reply.StatusCode;
         }
         catch (Exception failure) when (failure is HttpRequestException or OperationCanceledException)

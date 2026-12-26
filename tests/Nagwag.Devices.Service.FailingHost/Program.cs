@@ -1,5 +1,5 @@
 using Nagwag.Devices.Service.FailingHost;
+using Nagwag.Devices.Service.Hosting;
 
 // Built and run as the service's own program does, on the part the test asked to fail.
-await using var service = FailingComposition.Compose(args).Build();
-await service.RunAsync();
+await DeviceRun.RunToItsEndAsync(FailingComposition.Compose(args).Build());

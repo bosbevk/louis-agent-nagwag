@@ -434,9 +434,11 @@ endpoint for 127.0.0.2 into its settings file while it runs, and holds that the 
 still lists the two loopback addresses, and 127.0.0.2 refuses a connection. `NullSettingGuardTests` holds that a
 setting of the service's own that is there but null, or an empty object, stops the composition, naming its whole key, and
 that the builder refuses a null by itself, for a device put together by hand. It finds each setting through the service's
-options types, so a new one is tried by itself. A setting left out, an empty text, a null that a later source fills and
-a null in .NET's own `Logging` go on. So does a null or an empty object in the bench's switches, and the switch is then
-off.
+options types, so a new one is tried by itself. It is refused over what the service's own file fills too, and with a
+stray key beneath it. A setting left out, an empty text, a null that a later source fills and a null in .NET's own
+`Logging` go on, and so do the settings the service ships with, three of them an empty text. An empty list or text where
+a group belongs, and a time written as an object, count as left out. A null or an empty object in the bench's switches
+goes on as well, and the switch is then off.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
 `Host` and `Origin` each test names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
 They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and
@@ -497,8 +499,8 @@ still the head with no motor keeps the camera in Fault, where a picture is still
 program said on it. `CompositionTests` holds the presence setting, the pretend sensor by default or the real driver, and
 refuses a word or a key the settings don't know. `BenchPathTests` holds how an agent gets a picture from the bench over
 MCP: refused while the camera watches, and let in once a real sensor's sighting has it in Detection. In
-`Hosting/Logging/`, `FullLogTests` holds that a full log drops lines whatever the settings say, and that the log's form
-and time are still settings.
+`Hosting/Logging/`, `FullLogTests` holds that a full log drops lines whatever the settings say, that a setting can
+make its queue shorter but never longer, and that the log's form and time are still settings.
 
 The start and the stop have tests of their own, and some of them take the durable write's fake,
 `Nagwag.Storage.Testing`, for the lights' history. In `Hosting/Qualification/` they hold that each driver proves itself
@@ -568,8 +570,11 @@ with an exit code that isn't zero, and that what it wrote names the flow's failu
 refusal, such as a port already taken. `Hosting/LogNobodyReadsTests` starts the service's own program through
 `ServiceProgram` and leaves its log unread through 3,000 requests. Every request is answered, a stop still ends the
 program, and the log, once read again, says that it dropped lines before it writes the next one. With somebody reading,
-it drops none. It also starts the failing host with its `StuckSensor`, a sensor that fails to stop, and holds that the
-program then ends with a code that isn't zero. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
+it drops none. It also starts the failing host with its `StuckSensor`, a sensor that is slow to stop and then fails, and
+holds that the program then ends with a code that isn't zero, and that it does so with its errors full and unread too,
+only once that slow stop has run to its end. `ServiceProgram` starts nothing when something already answers on the port,
+since any answer there would pass for its own program's, and the test then fails saying so. A test starts a second copy
+to hold that. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
 sockets at port 5100, through the project's own `RealCamera` builder, and holds that it listens on the two loopback
 addresses only and that an address beyond them, 127.0.0.2, stops it. `Guards/ReloadTests` holds that a reload of the
 settings never binds. All four bind port 5100 on loopback like the service, so they never run in parallel, and a

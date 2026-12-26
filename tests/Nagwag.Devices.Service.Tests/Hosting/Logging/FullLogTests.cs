@@ -7,7 +7,8 @@ using Nagwag.Devices.Emulators.Camera;
 namespace Nagwag.Devices.Service.Tests.Hosting.Logging;
 
 /// <summary>
-/// What the service does when its log is full is no setting: it drops the line. How a line looks still is one.
+/// What the service does when its log is full is no setting: it drops the line. How a line looks still is one, and so
+/// is how many lines may wait, up to the service's own number.
 /// </summary>
 public sealed class FullLogTests
 {
@@ -28,6 +29,22 @@ public sealed class FullLogTests
             modes.Add((await OptionsUnderAsync<ConsoleLoggerOptions>(given)).QueueFullMode);
 
         Assert.That(modes, Is.All.EqualTo(ConsoleLoggerQueueFullMode.DropWrite));
+    }
+
+    /// <summary>
+    /// A setting may have fewer lines wait for the log, never more than the service's own 2,500, so a log nobody reads
+    /// never fills the memory.
+    /// </summary>
+    [TestCase("2499", 2499)]
+    [TestCase("2501", 2500)]
+    [TestCase("2147483647", 2500)]
+    public async Task ALongerQueue_IsHeldToTheServicesOwn(string asked, int held)
+    {
+        var length = new KeyValuePair<string, string?>("Logging:Console:MaxQueueLength", asked);
+
+        var log = await OptionsUnderAsync<ConsoleLoggerOptions>(length);
+
+        Assert.That(log.MaxQueueLength, Is.EqualTo(held));
     }
 
     /// <summary>The log's form and the time on each line are still the settings' own.</summary>

@@ -11,7 +11,7 @@
         "members": [
           "the pretend event flow,",
           "then CameraComposition.Compose,",
-          "Build, RunAsync"
+          "Build, run by DeviceRun"
         ]
       },
       {
