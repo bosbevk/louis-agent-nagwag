@@ -62,6 +62,9 @@ with the line to run; Louis runs it himself, as `! git config --local core.hooks
 own command that names that setting is refused. Cherry-pick, revert, `am`, `commit-tree` and `--no-verify` skip
 git's hook, and Claude Code's guard refuses them.
 
+**A commit and a pull request's edit are two separate commands.** The guard reads one command as one text, so it can take
+the commit's co-author line for part of the pull request's body, and then it refuses both.
+
 **It follows the step's check**, and Louis's ok for the step. Both are in
 [`/finish-a-step`](../finish-a-step/SKILL.md).
 

@@ -51,6 +51,10 @@ List each interface, source, expected range, margin and unresolved risk. Separat
   no gap between two marks.
 - For each wire to a part, ask what its current does when the ground wire alone is loose, and which other wire could
   carry it home.
+- When you take parts out one at a time, take out each leg of each transistor too. A gate leg without contact keeps its
+  charge, and a pull-down beside it can't reach it.
+- For every capacitor, name what empties it when each resistor or wire is loose.
+- When a level or a limit moves, search every page for the figures that rested on the old one.
 - When you correct a sentence that Louis's yes rested on, say so to him, even if the pick stands.
 - When a guide takes something off, see that it says how it goes back.
 - When a pin moved, search the older files in `hardware/<device>/electronics/records/decisions/` for that pin, and say

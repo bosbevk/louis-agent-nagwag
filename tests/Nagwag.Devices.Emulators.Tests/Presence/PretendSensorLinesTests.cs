@@ -3,8 +3,8 @@ using Nagwag.Devices.Emulators.Presence;
 namespace Nagwag.Devices.Emulators.Tests.Presence;
 
 /// <summary>
-/// The pretend lines keep the real lines' rules: a pin is given once, a negative pin is refused, a line reads what a
-/// test set, and a read after the lines are gone throws and is counted.
+/// The pretend lines keep the real lines' rules: a pin is given once, a pin that isn't usable is refused, a line reads
+/// what a test set, and a read after the lines are gone throws and is counted.
 /// </summary>
 public sealed class PretendSensorLinesTests
 {
@@ -41,16 +41,21 @@ public sealed class PretendSensorLinesTests
         });
     }
 
-    /// <summary>A negative pin is refused, and pin zero is not.</summary>
+    /// <summary>
+    /// A pin no part of ours may use is refused, as the board's lines refuse it. The first and the last usable one are
+    /// given.
+    /// </summary>
     [Test]
-    public void ANegativePin_IsRefused_AndPinZeroIsNot()
+    public void APinThatIsntUsable_IsRefused([Values(-1, 0, 1, 28, 40)] int pin)
     {
         using var lines = new PretendSensorLines();
 
         Assert.Multiple(() =>
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => lines.TakeLine(-1));
-            Assert.DoesNotThrow(() => lines.TakeLine(0));
+            Assert.That(() => lines.TakeLine(pin),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("pin"));
+            Assert.DoesNotThrow(() => lines.TakeLine(2));
+            Assert.DoesNotThrow(() => lines.TakeLine(27));
         });
     }
 

@@ -76,3 +76,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design starts another maker's program on the main computer | Say what it reports about itself, to whom, and what switches that off in the build that is installed | take the switch from the program's docs alone |
 | A design starts another program for each job | Say from which folder it loads code, what it inherits from us, and what ends it when we crash | name only its path and its arguments |
 | A service's deadline calls off a driver's call | Say how the driver that keeps failures tells it from a caller who left | treat every cancellation as the caller's |
+| A design adds a guard that refuses any setting it can't read | Search the records for "missing or unreadable" before the guard covers every setting, and let through each one a record gives a value | refuse a setting whose unreadable value a record already gives |

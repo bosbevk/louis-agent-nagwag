@@ -1,7 +1,4 @@
-using System.Diagnostics;
-using System.Net;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
 
 namespace Nagwag.Devices.Service.IntegrationTests.Hosting;
 
@@ -11,17 +8,17 @@ namespace Nagwag.Devices.Service.IntegrationTests.Hosting;
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
-public class ClosedWindowTests
+public sealed class ClosedWindowTests
 {
-    /// <summary>The service's own address, which its settings name.</summary>
-    private const string Address = "http://127.0.0.1:5100/mcp";
+    /// <summary>What .NET says once the program is asked to stop.</summary>
+    private const string Stopping = "Application is shutting down...";
 
-    /// <summary>How long the program may take to let a call in, and then to end.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+    /// <summary>How long the program may take to end, well past the ten seconds its own stop is given.</summary>
+    private static readonly TimeSpan StopBound = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// The built service with pretend parts, let in its first call and then told that its window was closed, ends by
-    /// itself with exit code 0 and says that it is shutting down.
+    /// The service, once it lets requests in and is then told that its window was closed, ends by itself with exit code
+    /// 0 and says that it is shutting down.
     /// </summary>
     [Test]
     public async Task AClosedWindow_StopsTheServiceInGoodOrder()
@@ -33,75 +30,18 @@ public class ClosedWindowTests
             return;
         }
 
-        using var program = Process.Start(Service("--Device:Area=front-yard", "--Composition:Camera=Pretend",
-            "--Composition:Presence=Pretend"))!;
-        var errors = program.StandardError.ReadToEndAsync();
-        var output = program.StandardOutput.ReadToEndAsync();
+        // A stop during the start is a failed start, with another exit code, so the window closes only after it.
+        await using var service = await ServiceProgram.StartAsync(typeof(DeviceHost));
+        service.Read();
 
-        using var patience = new CancellationTokenSource(Patience);
-        try
-        {
-            // A stop during the start is a failed start, with another exit code, so the window closes only after it.
-            await UntilACallIsLetInAsync(program, patience.Token);
-            await StopMoment.CloseWindowAsync(program);
-            await program.WaitForExitAsync(patience.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            program.Kill(entireProcessTree: true);
-            Assert.Fail($"The service was not started and stopped within {Patience}: {await output}{await errors}");
-        }
+        var hasEnded = await service.CloseWindowAsync(StopBound);
 
-        var written = $"{await output}{await errors}";
+        var written = string.Join(Environment.NewLine, service.Lines);
+        Assert.That(hasEnded, Is.True, written);
         Assert.Multiple(() =>
         {
-            Assert.That(program.ExitCode, Is.Zero, written);
-            Assert.That(written, Does.Contain("Application is shutting down..."));
+            Assert.That(service.ExitCode, Is.Zero, written);
+            Assert.That(written, Does.Contain(Stopping));
         });
-    }
-
-    /// <summary>Asks the service until its gate no longer turns a call away, or until it has ended.</summary>
-    private static async Task UntilACallIsLetInAsync(Process program, CancellationToken cancellationToken)
-    {
-        using var client = new HttpClient();
-        while (!program.HasExited && !await IsLetInAsync(client, cancellationToken))
-            await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken);
-    }
-
-    /// <summary>
-    /// Whether the service lets a call in now: before its start is over nothing listens, or the gate says 503.
-    /// </summary>
-    private static async Task<bool> IsLetInAsync(HttpClient client, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using var answer = await client.GetAsync(Address, HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
-            return answer.StatusCode != HttpStatusCode.ServiceUnavailable;
-        }
-        catch (HttpRequestException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// The service itself started through dotnet from where it was built beside the tests, with these arguments, its
-    /// output read by the test.
-    /// </summary>
-    private static ProcessStartInfo Service(params string[] args)
-    {
-        var service = typeof(DeviceHost).Assembly.Location;
-        var start = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            WorkingDirectory = Path.GetDirectoryName(service)!
-        };
-        start.ArgumentList.Add(service);
-        foreach (var arg in args)
-            start.ArgumentList.Add(arg);
-        return start;
     }
 }
