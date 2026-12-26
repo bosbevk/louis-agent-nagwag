@@ -416,8 +416,8 @@ seen by hand on a Windows console, since no test here can press the key. At the 
 Ctrl+C ends the chat.
 
 The framework's question also offers `[a]`, a yes for the rest of the chat. This program has no such yes. The framework
-gives a program no way yet to leave `[a]` out of the question, so you still see it there. Type `a` and `TypedLines` hands
-the chat a blank line, which is a no, and tells you so:
+can leave `[a]` out of the question, but this program doesn't ask for that yet, so you still see it there. Type `a` and
+`TypedLines` hands the chat a blank line, which is a no, and tells you so:
 
 ```
 This program asks before every act, so there is no yes for the whole chat.
@@ -1331,8 +1331,8 @@ says more than that it was sent to your screen. No test opens a real viewer eith
 hand.
 
 The look at each typed line leaves three gaps, which section 6 names: the moment before the call, a swap inside one turn,
-and two Eyes with the same pretend parts and picture switch. The framework's question shows `[a]` until the framework
-lets a program leave it out. What comes next is in [the work log](../work-log.md).
+and two Eyes with the same pretend parts and picture switch. The framework's question shows `[a]` until this program asks
+the framework to leave it out. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

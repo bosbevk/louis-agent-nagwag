@@ -272,7 +272,7 @@ public class BenchStartTests
         {
             Assert.That(written, Does.StartWith("=== louis-agent Eye ==="), log);
             Assert.That(written, Does.Contain("A security camera you can talk to. Still being built."));
-            Assert.That(written, Does.Contain("Runs on louis-agent 0.5.1"));
+            Assert.That(written, Does.Contain("Runs on louis-agent 0.6.0"));
             Assert.That(written, Does.Match(@"  Camera   ok   pretend\r?\n"));
             Assert.That(log, Does.Contain("[INFO]"));
             Assert.That(written, Does.Not.Contain("[INFO]"));
