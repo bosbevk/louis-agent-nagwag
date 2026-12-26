@@ -22,10 +22,13 @@ public sealed record CompositionOptions
 
     /// <summary>
     /// The choices these settings make, read strictly: a key under the section that no choice has, a word that names no
-    /// driver source, or one left blank, is refused in words that name the key.
+    /// driver source, or one left blank, is refused in words that name the key. So is a null in any setting of ours.
     /// </summary>
     public static CompositionOptions From(IConfiguration configuration)
     {
+        // The binder reads a null here as the first choice, the pretend driver, with no word to anyone.
+        OwnSettings.RefuseNulls(configuration);
+
         var section = configuration.GetSection(Section);
 
         // The binder takes a blank word as no word and keeps the default, so a setting exported empty by mistake is

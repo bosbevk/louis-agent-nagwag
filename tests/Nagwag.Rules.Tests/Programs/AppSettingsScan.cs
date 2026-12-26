@@ -198,7 +198,7 @@ public static class AppSettingsScan
 
     /// <summary>
     /// The keys below this point that hold a value, each by its full path. A key holding "" is named; one holding null
-    /// or {} is not a key at all, as the binder reads it.
+    /// or {} isn't counted, so the file must give each setting a value.
     /// </summary>
     private static List<string> NamedKeysIn(IConfiguration settings) =>
         settings.AsEnumerable()
