@@ -58,6 +58,7 @@ public sealed class NewestEventTests
     public void IsDriving_IsNo_InAlert_ThoughTheEventsOwnDangerIsTheCause()
     {
         var visit = _drive.Wake();
+        var whileItDrove = _drive.Waking;
 
         _drive.Outcome(visit, OutcomeKind.DangerConfirmed);
 
@@ -65,7 +66,7 @@ public sealed class NewestEventTests
         {
             Assert.That(_drive.State, Is.EqualTo(Alert));
             Assert.That(_drive.Ledger.Causes.Holds(visit), Is.True);
-            AssertIsNoLongerDriving(visit);
+            AssertIsNoLongerDriving(whileItDrove);
         });
     }
 
@@ -73,14 +74,15 @@ public sealed class NewestEventTests
     [Test]
     public void IsDriving_IsNo_InFault()
     {
-        var visit = _drive.Wake();
+        _drive.Wake();
+        var whileItDrove = _drive.Waking;
 
         _drive.Feed(StateInput.RequiredLost(afterFirstCheck: true));
 
         Assert.Multiple(() =>
         {
             Assert.That(_drive.State, Is.EqualTo(Fault));
-            AssertIsNoLongerDriving(visit);
+            AssertIsNoLongerDriving(whileItDrove);
         });
     }
 
@@ -136,10 +138,15 @@ public sealed class NewestEventTests
         });
     }
 
-    /// <summary>Holds that the page still names this event, and says that it doesn't drive the camera.</summary>
-    private void AssertIsNoLongerDriving(DeviceEventId visit) =>
-        Assert.That(_drive.Waking, Is.EqualTo(new EyeWaking(visit, ControllerRig.NineAtNight,
-            _drive.Waking?.NoticedBy ?? [], IsDriving: false)));
+    /// <summary>
+    /// Holds that the page still tells of the event as it did while it drove the camera, but for the yes, which is a no
+    /// now.
+    /// </summary>
+    private void AssertIsNoLongerDriving(EyeWaking? whileItDrove)
+    {
+        Assert.That(whileItDrove?.IsDriving, Is.True);
+        Assert.That(_drive.Waking, Is.EqualTo(whileItDrove! with { IsDriving = false }));
+    }
 
     /// <summary>What was sensed is lost before the board answers, so the camera recovers and the event waits.</summary>
     private void LoseIt() => _drive.Feed(StateInput.PresenceGone(drivingEventAccepted: false));

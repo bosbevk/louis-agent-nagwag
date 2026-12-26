@@ -905,10 +905,13 @@ Anyone outside reads all of this at one address, `nagwag://health`, through MCP'
 serves it, for every device, listed under `health`, the name the contract's `DeviceResource` gives it.
 
 A read starts with the camera's state and the newest event, taken together under one hold of the camera's states, so
-the camera can't change state between the two. The hold is let go before the register is asked, so the camera's states
-never wait for it. Then the register answers its `Report`: the readiness, every part in the inventory's order, the held
-work, if any, and a `MonitoringFault` for each way of watching that fails, each kind in its own order with its parts in
-the inventory's, all taken in one go under the register's lock. Beside them are the parts the device runs as pretend,
+the camera can't change state between the two. Without that hold, a later event could stand beside an earlier state, and
+the page could say `verification` for an event nobody accepted. The hold is let go before the register is asked, so the
+camera's states never wait for it.
+
+Then the register answers its `Report`: the readiness, every part in the inventory's order, the held work, if any, and a
+`MonitoringFault` for each way of watching that fails, each kind in its own order with its parts in the inventory's, all
+taken in one go under the register's lock. Beside them are the parts the device runs as pretend,
 the list the resource was made with: empty for a composition with no pretend part, and empty too for a device put
 together by hand, which is given no composition and so names none, whatever it runs. Then comes how the bench's picture
 switch stands, in `picturesInWatching`, which is what the gate goes by and never what the setting asks for.
@@ -920,8 +923,9 @@ which of `radar` and `heat_sensor` noticed something, the radar first; and `isDr
 The page also names the newest event the Eye opened, and `isDriving` says whether that event is the one moving the Eye
 at the moment you read it. A no doesn't mean that nobody is there, that the area is quiet or that the event is over.
 The Eye may be in Alert or in Fault, where no event drives it, an older event may have its turn, or this one may be
-waiting for its own and read yes again later. To know whether somebody is noticed now, ask `motion_get_presence`, which
-no state refuses but Boot and Tracking.
+waiting for its own and read yes again later. A yes doesn't mean that somebody is still there: with the radar out, a
+quiet motion sensor can't say that they left, so the page can go on saying yes for hours in an empty yard. To know
+whether somebody is noticed now, ask `motion_get_presence`, which no state refuses but Boot and Tracking.
 
 The page is for looking. No alarm and no record of events may rest on it: it holds one event, in memory, and a restart
 empties it.
@@ -2395,8 +2399,17 @@ null before the first event and after a restart, and it has those four words alo
 `ControllerRig`, holds which sensors are named, the radar first, and that a sensor that is down never is. The event
 stays on the page once the camera watches again, and `isDriving` is no there. A walker back within 30 seconds is a new
 event, ten minutes in view is one, and an older event taken up again keeps its id, time and sensor. The time is the
-reading's own, a sighting from a state already over changes nothing, and the page never says yes once the state has
-moved on.
+reading's own, a sighting from a state already over changes nothing, and the page never says yes once the camera is in a
+state no event drives in, though the ledger hasn't heard of it yet. That one is `LastWaking`'s own doing, with or
+without the hold.
+
+`PageUnderChangeTests` holds what the hold is for. Eight readers ask the resource for the page, with no client in
+between, while the camera goes through its states as fast as it can for three seconds, over `LedgerDrive`. Each event
+the camera verifies there is the newest one and the radar's, and each one the motion sensor noticed is lost before
+anybody accepts it. So a page in Verification says yes for a radar's event, and the first one that says anything else
+ends the race and fails the test. It can't fail while the hold is there. Without it, it fails on a computer with two
+cores or more, most often within a second. With one core hardly any change lands in the middle of a read, so the race
+finds nothing there.
 
 `HealthRefresherTests`, beside the resource's tests, holds the refresher over a counting driver,
 `CountingHealthDriver`, on `WatchedClock`, the tests' clock that says when a timer is made on it. Before the signal

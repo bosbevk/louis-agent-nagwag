@@ -69,13 +69,20 @@ The answer is read into the contract's own records, whole or not at all. One wor
 place of a name or a value that is missing, and the whole answer counts as unread. .NET would otherwise fill the gap with
 the first part or state there is, and that would be a guess. So an Eye whose health doesn't say how the picture switch
 stands is unread too, and so is one whose health has no `lastWaking`: build the Eye and the program that asks it from
-the same commit. What the Eye says beside its health is left out.
+the same commit. One of the health's own names written twice leaves it unread as well, where .NET would keep the last
+one, and a second `lastWaking` could hide an event. What the Eye says beside its health is left out.
 
 .NET's reader still misses two things. It lets an empty place in a list through, and it adds up two names written as one.
-So `EyeHealthReader` looks at the lists, the state, the picture switch, the pretend parts and the names of the sensors
-that noticed the newest event itself. One wrong word does get past both: two names that add up to a third one, as
-"watching, detection" is read as `verification`. How ready the Eye is and the work it holds aren't looked at a second
-time either. The device service never writes any of that.
+So `EyeHealthReader` looks at the lists, the state, the picture switch and the pretend parts itself.
+
+It looks at the newest event too, since a page can use only true words and still contradict itself. A presence sensor
+noticed the event, so `noticedBy` holds the radar, the motion sensor or both, each once, and never nothing or another
+part. And `isDriving` says yes only beside Detection, Verification, Tracking or Interaction, the four states an event
+drives in. A page that breaks one of these is unread. A no is read beside any state.
+
+One wrong word does get past all of it: two names that add up to a third one, as "watching, detection" is read as
+`verification`. How ready the Eye is and the work it holds aren't looked at a second time either. The device service
+never writes any of that.
 
 The read never throws. What comes back is a `HealthRead`, and it holds one of two things. Either it has the health, or it
 has the kind of failure, by the name .NET gives it, such as `TimeoutException`. The failure's own message is never kept,
@@ -638,8 +645,10 @@ whole health is read, with all that the device service writes in it, and a secon
 health with one thing wrong, twenty-three cases of it, is unread, and so are the page of an Eye built before it told of
 the picture switch, an answer that is no health and free text with control characters. A failed read gives its kind and
 never its message. `EyeWakingReadTests` holds that the newest event is read whole or not at all, and that a page with no
-word on it, or none on whether it drives, is unread. `HealthReadTests` holds what a read may hold, and when two of them
-may be of the same Eye.
+word on it, or none on whether it drives, is unread. It holds the same of a page that contradicts itself: an event no
+sensor noticed, or a part that is no presence sensor, a sensor or a name written twice, and a yes in each of the five
+states no event drives in. A yes is read in the four others, and a no in all nine. `HealthReadTests` holds what a read
+may hold, and when two of them may be of the same Eye.
 
 `TakenPictureTests`, in `Photos/`, holds what the Eye's two answers about a picture are read as. The right pair gives the
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and

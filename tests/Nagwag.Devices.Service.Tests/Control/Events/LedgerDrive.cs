@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting.Waking;
@@ -20,14 +21,18 @@ internal sealed class LedgerDrive : IDisposable
     /// <summary>The area every event of this camera is made in.</summary>
     public const string Area = "front-yard";
 
-    private readonly CameraStates _states = new(TimeProvider.System);
-
-    /// <summary>A camera in Boot with an empty ledger, over this store of closed requests or a new one.</summary>
-    public LedgerDrive(ClosedRequests? closed = null) =>
-        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), LastWaking, Logger);
+    /// <summary>
+    /// A camera in Boot with an empty ledger, over this store of closed requests or a new one. Its lines are kept in
+    /// <see cref="Logger" /> when the test gives no logger of its own.
+    /// </summary>
+    public LedgerDrive(ClosedRequests? closed = null, ILogger<EventLedger>? logger = null) =>
+        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), LastWaking, logger ?? Logger);
 
     /// <summary>The ledger under test.</summary>
     public EventLedger Ledger { get; }
+
+    /// <summary>The camera's states, which the health page is read under.</summary>
+    public CameraStates States { get; } = new(TimeProvider.System);
 
     /// <summary>The newest event the ledger opened, which it alone writes.</summary>
     public LastWaking LastWaking { get; } = new();
@@ -39,14 +44,15 @@ internal sealed class LedgerDrive : IDisposable
     public RecordingLogger<EventLedger> Logger { get; } = new();
 
     /// <summary>The state the camera is in now.</summary>
-    public OperatingState State => _states.Current;
+    public OperatingState State => States.Current;
 
     /// <summary>
-    /// A camera that has passed Boot and waits in Watching, over this store of closed requests or a new one.
+    /// A camera that has passed Boot and waits in Watching, over this store of closed requests and this logger, or new
+    /// ones.
     /// </summary>
-    public static LedgerDrive Watching(ClosedRequests? closed = null)
+    public static LedgerDrive Watching(ClosedRequests? closed = null, ILogger<EventLedger>? logger = null)
     {
-        var drive = new LedgerDrive(closed);
+        var drive = new LedgerDrive(closed, logger);
         drive.Feed(StateInput.PartsReady(afterFirstCheck: true));
         return drive;
     }
@@ -73,7 +79,7 @@ internal sealed class LedgerDrive : IDisposable
     /// <summary>The flow brings this input, and every input the ledger answers with is fed.</summary>
     public void Read(FlowInput input)
     {
-        foreach (var answer in Ledger.Read(input, _states.Current))
+        foreach (var answer in Ledger.Read(input, States.Current))
             Feed(answer);
     }
 
@@ -83,7 +89,7 @@ internal sealed class LedgerDrive : IDisposable
     /// </summary>
     public void Feed(StateInput input, Sighting? sighting = null)
     {
-        if (!_states.TryChange(input, out var transition))
+        if (!States.TryChange(input, out var transition))
             return;
 
         foreach (var next in Ledger.Follow(input, transition, sighting))
@@ -91,5 +97,5 @@ internal sealed class LedgerDrive : IDisposable
     }
 
     /// <summary>The state's lease goes with the drive.</summary>
-    public void Dispose() => _states.Dispose();
+    public void Dispose() => States.Dispose();
 }

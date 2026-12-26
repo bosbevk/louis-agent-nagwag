@@ -1,4 +1,6 @@
+using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Packs.Watch.Tests.Health;
@@ -68,6 +70,63 @@ public sealed class EyeWakingReadTests
     [TestCase("\"noticedAtUtc\":\"2026-12-07T21:00:00.5Z\",", "", TestName = "UnreadWaking_NoTime")]
     public async Task AnEventWithOneThingWrong_IsUnread(string right, string wrong) =>
         AssertIsUnread(await ReadWithAsync(right, wrong));
+
+    /// <summary>
+    /// A page whose words are all the contract's but which can't be true is unread too: an event no presence sensor
+    /// noticed, and a name or a sensor that stands there twice.
+    /// </summary>
+    [TestCase("[\"radar\",\"heat_sensor\"]", "[]", TestName = "UnreadWaking_NoSensor")]
+    [TestCase("\"radar\"", "\"speaker\"", TestName = "UnreadWaking_APartThatIsNoPresenceSensor")]
+    [TestCase("\"heat_sensor\"", "\"radar\"", TestName = "UnreadWaking_OneSensorTwice")]
+    [TestCase("\"isDriving\":true", "\"isDriving\":false,\"isDriving\":true",
+        TestName = "UnreadWaking_WhetherItDrivesTwice")]
+    [TestCase("\"isDriving\":true", "\"isDriving\":false,\"IsDriving\":true",
+        TestName = "UnreadWaking_WhetherItDrivesTwiceInOtherCapitals")]
+    [TestCase("\"isDriving\":true}", "\"isDriving\":true},\"lastWaking\":null",
+        TestName = "UnreadWaking_AnEventAndThenNone")]
+    [TestCase("\"state\":\"detection\"", "\"state\":\"watching\",\"state\":\"detection\"",
+        TestName = "UnreadWaking_TheStateTwice")]
+    public async Task APageThatCantBeTrue_IsUnread(string right, string wrong) =>
+        AssertIsUnread(await ReadWithAsync(right, wrong));
+
+    /// <summary>
+    /// A no can be true in every state, in Detection too, where the state turns a moment before the event is opened.
+    /// </summary>
+    [Test]
+    public async Task ANo_IsReadInEveryState([Values] OperatingState state)
+    {
+        var page = Whole.Replace("\"detection\"", $"\"{state.Wire()}\"").Replace("true", "false");
+
+        var read = await ReadAsync(page);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(read.Failure, Is.Null);
+            Assert.That(read.Health?.State, Is.EqualTo(state));
+            Assert.That(read.Health?.LastWaking?.IsDriving, Is.False);
+        });
+    }
+
+    /// <summary>A yes beside a state no event drives in can't be true, so only the four others are read.</summary>
+    [TestCase(OperatingState.Boot, false)]
+    [TestCase(OperatingState.Watching, false)]
+    [TestCase(OperatingState.Detection, true)]
+    [TestCase(OperatingState.Verification, true)]
+    [TestCase(OperatingState.Tracking, true)]
+    [TestCase(OperatingState.Interaction, true)]
+    [TestCase(OperatingState.Alert, false)]
+    [TestCase(OperatingState.Recovery, false)]
+    [TestCase(OperatingState.Fault, false)]
+    public async Task AYes_IsReadOnlyWhereAnEventDrives(OperatingState state, bool isRead)
+    {
+        var read = await ReadAsync(Whole.Replace("\"detection\"", $"\"{state.Wire()}\""));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(read.Health?.LastWaking?.IsDriving, Is.EqualTo(isRead ? true : null));
+            Assert.That(read.Failure, Is.EqualTo(isRead ? null : "JsonException"));
+        });
+    }
 
     /// <summary>What the page is read as with this one thing in it changed.</summary>
     private static Task<HealthRead> ReadWithAsync(string right, string wrong)

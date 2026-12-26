@@ -43,6 +43,8 @@ public sealed class HealthResource(
         Description = """
             How the device is doing now: its state, whether it is ready, each part's health and its held work.
             It also says which parts are pretend.
+            lastWaking is the newest event since the device started, or null. Its isDriving says only whether that
+            event steers the camera now. None of this says whether anyone is there: ask motion_get_presence for that.
             """
     };
 
@@ -72,8 +74,8 @@ public sealed class HealthResource(
         OperatingState state;
         EyeWaking? waking;
 
-        // One hold over both reads: the camera can't change its state between them, so an event said to be driving
-        // always stands beside a state it can drive in.
+        // One hold over both reads: the camera can't change its state between them, so a later event, or its yes or no,
+        // never stands beside an earlier state.
         using (states.Hold())
         {
             state = states.Current;

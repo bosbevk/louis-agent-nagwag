@@ -359,11 +359,14 @@ an empty object stands where the whole section of its settings belongs.
 
 The last field is `LastWaking`, an `EyeWaking`, null before the first event the camera opens. The page also names the
 newest event the Eye opened, and `isDriving` says whether that event is the one moving the Eye at the moment you read
-it. A no doesn't mean that nobody is there, that the area is quiet or that the event is over. An `EyeWaking` carries the
-event's `EventId`, `NoticedAtUtc`, when it was noticed, `NoticedBy`, the parts that noticed it, and `IsDriving`. An event
-can drive the camera in four states only: Detection, Verification, Tracking and Interaction. `DrivingStates.Includes`
-says so. The device service answers this record when its health is read, and the same shape is the one a device's health
-takes wherever it goes.
+it. A no doesn't mean that nobody is there, that the area is quiet or that the event is over. A yes doesn't mean that
+somebody is still there: with the radar out, a quiet motion sensor can't say that they left, so the page can go on
+saying yes for hours in an empty yard.
+
+An `EyeWaking` carries the event's `EventId`, `NoticedAtUtc`, when it was noticed, `NoticedBy`, the parts that noticed
+it, and `IsDriving`. An event can drive the camera in four states only: Detection, Verification, Tracking and
+Interaction. `DrivingStates.Includes` says so. The device service answers this record when its health is read, and the
+same shape is the one a device's health takes wherever it goes.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
