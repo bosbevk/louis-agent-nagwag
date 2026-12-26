@@ -138,14 +138,14 @@ Five more ways of working, in his words:
 - **The main session orchestrates.** It routes the work through `/route-specialist-work` and builds nothing ([record
   0020](adr/0020-each-craft-builds-its-own-files.md)): code, hooks and CI to the software engineer, docs, skills, rules
   and agents to the technical writer, `hardware/` to the mechanical and electronics engineers, drawings to the graphic
-  designer; no agent delegates. A start's model and effort come from the plan's *Which model does which work*, else
-  Sonnet at medium for a step whose plan spells out its files and tests, for docs, wording, test tables and folding in
-  settled findings; Opus at medium for work in between, more than spelled out, with no hard choice; Opus at high for a
-  design choice, a limit, a state, storage, concurrency, a race, a boundary, heat, hardware and every review; Fable only
-  on Louis's word, each time, save the graphic designer at high; never Haiku. Both go on every start, whose description
-  opens with them and says why, as "Opus high: the judge's trial" (Louis, 2026-12-23). Work that comes back wrong is
-  redone on Opus at high. Nothing enforces this: the starting session keeps it (Louis, 2026-12-26: "I see veryone runs
-  opus high, we must make it use medium when needed"). Brief it, check its diff, rerun the touched tests, show the step.
+  designer; no agent delegates. A start's model and effort come from the plan's *Which model does which work*, else the
+  lightest that is enough: Haiku high to find, list, count, check links and names, run tests; Sonnet medium for
+  spelled-out steps, docs, wording, settled findings; Sonnet high for a normal step with thought, a test set, a plain
+  bug; Opus medium in between, no hard choice; Opus high for design, safety, limits, states, heat, hardware, keys,
+  storage, concurrency, races, boundaries, reviews; Fable only on Louis's word, each time, save the graphic designer at
+  high. Wrong work goes one up. Both go on every start and open its description, with why, as "Opus high: the judge's
+  trial" (Louis, 2026-12-23). Nothing enforces this: the session keeps it (Louis, 2026-12-26: "we should make use of
+  sonnet high and haiku high when it is needed"). Brief it, check its diff, rerun the touched tests, show the step.
 - **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
   that says what you are busy with names the skill as it starts, and every reply about work ends with one line
   naming each skill it followed and what for, or "no skill" when none fit.

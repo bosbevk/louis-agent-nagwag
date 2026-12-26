@@ -31,7 +31,9 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    one's first.
    Pass every start its model and effort by the rule in `docs/CLAUDE.md`, under *The main session orchestrates*: an
    owner or builder by how hard the work is, a reviewer opus with high (Louis, 2026-12-21: "always pass opus high"), the
-   graphic-designer fable with high (Louis, 2026-12-23). No hook checks it, so this step does. The short description
+   graphic-designer fable with high (Louis, 2026-12-23). A light look-up, such as finding or counting, goes to an agent
+   that pins no model, such as Claude Code's `Explore`, since the `investigator`'s file pins Opus at high. Work that
+   comes back wrong goes to a new start one pair up. No hook checks it, so this step does. The short description
    each agent is started with begins with its model and effort, as "Opus high: the judge's trial" or "Fable high: draw
    the parts", since Louis reads it in the list of running agents; the type's own name stays, because the guards know
    it. Every brief's first line names the model and the effort, and why; a reviewer's is
