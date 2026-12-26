@@ -371,7 +371,7 @@ In a terminal with colours the call stands in a box, and you answer on the line 
 │ waiting for a yes                  │
 │ Run eye_camera_set_pan degrees=10? │
 ╰────────────────────────────────────╯
-  eye_camera_set_pan? [y] yes, [a] yes for this chat, [n] no:
+  eye_camera_set_pan? [y] yes, [n] no:
 ```
 
 A key you pressed before the question stood there is thrown away, so a `y` typed too early answers nothing.
@@ -415,17 +415,11 @@ once you press Enter, and whatever you typed before that Enter, even a `y`, goes
 seen by hand on a Windows console, since no test here can press the key. At the `You:` prompt, with no reply running,
 Ctrl+C ends the chat.
 
-The framework's question also offers `[a]`, a yes for the rest of the chat. This program has no such yes. The framework
-can leave `[a]` out of the question, but this program doesn't ask for that yet, so you still see it there. Type `a` and
-`TypedLines` hands the chat a blank line, which is a no, and tells you so:
-
-```
-This program asks before every act, so there is no yes for the whole chat.
-If it was asking, that counted as a no: order again and answer y.
-```
-
-The same holds for `ForThisChat`, the framework's longer word for it, in any case. Where the chat waits for a question
-instead, an `a` does nothing but bring those two lines.
+The question offers a yes and a no, and nothing else. The framework also knows a yes for the rest of the chat, `a` or
+`ForThisChat`. This program offers none, because `AskBeforeActing` tells the framework to ask about such a call every
+time. Type one of them all the same and it's a no, like any other wrong key. The framework holds that in two places: its
+chat reads it as a no, and its engine refuses such a yes. At the `You:` prompt an `a` is a line like any other, and goes
+to the model.
 
 When the model orders two things in one reply, a pan and a tilt say, you are asked about both before either runs. If
 that is left half answered, neither runs, then or later.
@@ -581,7 +575,7 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Opening/ChatOpening.cs` | All that is said before your first question: which Eye this is, and that a picture may go to Claude when it may |
 | `Opening/OpeningLine.cs` | Makes the line that says which Eye this is, from the read of the Eye's health |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
-| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: turns an `a` into a no, and ends the chat when the Eye changed |
+| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it, and ends the chat when the Eye changed |
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
@@ -684,13 +678,13 @@ one for each health it can have, a pretend camera called pretend, one that isn't
 and no row for a camera nobody knows about. `ChatOpeningTests` holds that a picture may go to Claude is said after the
 opening line when it may, and not at all when it may not.
 
-`AskBeforeActingTests` holds that the three reads, the two photo tools and the clock run and that anything else asks,
-whatever the Eye says of it. `OneReadingAMessageTests`, beside it, holds that a message has one reading, that the next
-one has its own, that of many calls at once one gets it, and that a message nobody numbered has none.
+`AskBeforeActingTests` holds that the three reads, the two photo tools and the clock run and that anything else asks
+every time, whatever the Eye says of it. `OneReadingAMessageTests`, beside it, holds that a message has one reading, that
+the next one has its own, that of many calls at once one gets it, and that a message nobody numbered has none.
 
-`TypedLinesTests` holds what becomes of a typed line: an `a` that counts as a no, the same Eye in another state, an Eye
-with other pretend parts, one that no longer answers, and that the look comes after you typed and not before. A command
-such as `/tools` is looked at in the same way as an order.
+`TypedLinesTests` holds what becomes of a typed line: the same Eye in another state, an Eye with other pretend parts,
+one that no longer answers, and that the look comes after you typed and not before. A command such as `/tools` is looked
+at in the same way as an order.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,
@@ -736,7 +730,8 @@ Four more of the `BenchStartTests` start the program with nothing wrong. One hol
 row, and that no ordinary log line is on the screen while the log file has them. One holds that the last thing it says
 before it asks for a question is which Eye this is. One waits for that question, swaps the Eye for another on the same
 port and types an order, and then does it all again with `/tools`: each time the program ends, no model is asked and no
-tool is listed. The last types an `a`, and holds that the program refuses it and asks again.
+tool is listed. The last lets pictures go to Claude, and holds that the program says so before it asks for a question.
+With a word there that it can't read, it says nothing of it.
 
 `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds
@@ -749,14 +744,17 @@ The acting tools have two files of their own, and both count what reached the pr
 never what an answer claims. `BenchOrdersTests` holds what becomes of one order: nothing before the yes and exactly
 one act after it, nothing after a no, the two refusals, a lost answer, and that "10 left" is counted from where the
 camera faces now. `BenchYesTests` holds how far a yes reaches: over one call, never over the next one or half of a pair.
-It also starts a server that says a turn only reads, and holds that the turn still waits. And it holds what the framework
-does when a rule refuses a turn that already has your yes: the refusal wins, and no order reaches the head. This
-program's own rule never refuses, so `RevocablePolicy` stands in for one that does. The pretend Eye they start rests an
-hour between the steps of its own sweep, so every order its camera gets came from the chat.
+For a pan, a tilt and a sentence alike it holds that the framework's engine refuses a yes for the whole chat, that
+nothing runs then, and that the call still waits for a yes of its own. It also starts a server that says a turn only
+reads, and holds that the turn still waits. And it holds what the framework does when a rule refuses a turn that already
+has your yes: the refusal wins, and no order reaches the head. This program's own rule never refuses, so
+`RevocablePolicy` stands in for one that does. The pretend Eye they start rests an hour between the steps of its own
+sweep, so every order its camera gets came from the chat.
 
 `TypedAnswerTests`, in `BenchCli/Typing/`, types the answer at the framework's own question, through `TypedLines`. It
-holds that `y` and `yes` turn the head once, in capitals too, and that a no, a blank line, `ok`, `yes please`, a number,
-`a` and `ForThisChat` leave it still.
+holds the question to the last letter, that `y` and `yes` turn the head once, in capitals too, and that a no, a blank
+line, `ok`, `yes please`, a number, `a` and `ForThisChat` leave it still. It also holds that the very same turn, ordered
+again after a `y`, an `a` or a `ForThisChat`, is asked about again.
 
 `TypedCommandTests`, beside it, types `/tools` before the chat's first question and again after it. It asks
 `AskBeforeActing` itself where each tool the model was offered belongs, and holds both lists to that, also with an Eye
@@ -915,9 +913,9 @@ there what to answer.
 misspelt fact, a name it doesn't know, a null where something should stand, an id used twice, facts that can't be met
 together, an empty quote, or a criterion that is empty or stands twice in one turn are refused before anything is
 asked, with the place in the file and what is wrong. An answer is a yes or a no to that one call, `approved` or
-`rejected`. A yes for the whole chat is refused, since the same call would then go through again with no question, where
-no check sees it. An id is made of small letters, digits and hyphens, since a run's file is named for it. It can't be
-`all`, which asks for every conversation, or `trial`, which asks for the judge's own trial.
+`rejected`. A yes for the whole chat is refused, since no question here takes one. An id is made of small letters,
+digits and hyphens, since a run's file is named for it. It can't be `all`, which asks for every conversation, or
+`trial`, which asks for the judge's own trial.
 
 `BenchEvalTests` then plays every conversation for nothing: a scripted model that does as the file says must meet every
 fact at a real pretend Eye and is never sent a criterion, and one that says nothing must meet no fact. The same tests
@@ -1320,8 +1318,8 @@ says how well it listens. `BenchVoiceSnapshot.md` holds the voice alone. `FirstR
 request, with the framework's principles before the voice, the settings and the tools.
 
 Most tests answer in your place, by the same way in as the chat uses, and never see the question. Only
-`TypedAnswerTests` and `TypedRunTests` find it on the screen, with the call and its angle. How the rest of it looks is
-the framework's to prove.
+`TypedAnswerTests` and `TypedRunTests` find it on the screen, with the call, its angle and the two answers it offers. They
+see the plain screen, never the box: how that looks is the framework's to prove.
 
 The program can't tell a silent Eye from tools you haven't accepted, since the framework gives it only a sentence. So
 that stop always shows the commands for both, and the reason above them says which you need.
@@ -1331,8 +1329,7 @@ says more than that it was sent to your screen. No test opens a real viewer eith
 hand.
 
 The look at each typed line leaves three gaps, which section 6 names: the moment before the call, a swap inside one turn,
-and two Eyes with the same pretend parts and picture switch. The framework's question shows `[a]` until this program asks
-the framework to leave it out. What comes next is in [the work log](../work-log.md).
+and two Eyes with the same pretend parts and picture switch. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

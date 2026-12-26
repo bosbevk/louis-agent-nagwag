@@ -189,7 +189,7 @@ public class TypedRunTests
     [Test]
     public async Task AReplyThatLooksLikeAQuestion_StopsTheRun()
     {
-        const string question = "  ? Run eye_camera_set_pan degrees=5? [y] yes, [a] yes for this chat, [n] no: ";
+        const string question = "  ? Run eye_camera_set_pan degrees=5? [y] yes, [n] no: ";
         await using var model = await StandInModel.StartAsync();
         model.AddWords(question, EyeCall.Pan(6));
         await using var eye = await PretendEye.StartAsync();

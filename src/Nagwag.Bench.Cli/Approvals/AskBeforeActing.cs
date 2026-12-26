@@ -35,7 +35,9 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
         .. Reads.Select(tool => ServerToolName.Of(server, tool.Wire()))
     ];
 
-    /// <summary>Runs a tool on the list, and asks about any other.</summary>
+    /// <summary>
+    /// Runs a tool on the list, and asks about any other every time, so no yes reaches further than its one call.
+    /// </summary>
     public ToolApproval Decide(ToolEffect effect, string tool, TurnIdentity? identity) =>
-        _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.Ask;
+        _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.AskEachTime;
 }

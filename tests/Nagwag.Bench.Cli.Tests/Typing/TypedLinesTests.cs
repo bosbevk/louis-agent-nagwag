@@ -8,18 +8,11 @@ using Nagwag.Packs.Watch.Health;
 namespace Nagwag.Bench.Cli.Tests.Typing;
 
 /// <summary>
-/// What becomes of each line a person types before the chat gets it: a yes for the whole chat is never one, and nothing
-/// typed after another Eye took over gets through.
+/// What becomes of each line a person types before the chat gets it: it passes as it was typed, and nothing typed after
+/// another Eye took over gets through.
 /// </summary>
 public sealed class TypedLinesTests
 {
-    /// <summary>What is said to a yes for the whole chat.</summary>
-    private const string NoYesForTheChat =
-        """
-        This program asks before every act, so there is no yes for the whole chat.
-        If it was asking, that counted as a no: order again and answer y.
-        """;
-
     /// <summary>A pretend Eye that watches.</summary>
     private static readonly HealthRead Pretend = Eye(OperatingState.Watching, DevicePart.Speaker);
 
@@ -37,31 +30,12 @@ public sealed class TypedLinesTests
     ];
 
     /// <summary>
-    /// Both words the framework takes as a yes for the whole chat, in any case, reach it as a blank line, which is a no
-    /// at a question, and the person is told.
-    /// </summary>
-    [TestCase("a")]
-    [TestCase(" A ")]
-    [TestCase("forthischat")]
-    public void AYesForTheChat_IsNoAnswer_AndIsSaid(string typed)
-    {
-        var notes = new StringWriter();
-        using var lines = Lines(typed, Pretend, () => Pretend, notes);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(lines.ReadLine(), Is.Empty);
-            Assert.That(notes.ToString().TrimEnd(), Is.EqualTo(NoYesForTheChat));
-            Assert.That(lines.HasEnded, Is.False);
-        });
-    }
-
-    /// <summary>
-    /// An Eye that noticed someone, or whose part went wrong, is still the same Eye, for an order and for one of the
-    /// chat's own commands.
+    /// An Eye that noticed someone, or whose part went wrong, is still the same Eye, for an order, for one of the
+    /// chat's own commands and for a letter alone.
     /// </summary>
     [TestCase("pan to 20")]
     [TestCase("/tools")]
+    [TestCase("a")]
     public void TheSameEye_InAnotherState_PassesTheLine(string typed)
     {
         var overheated = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
@@ -150,8 +124,7 @@ public sealed class TypedLinesTests
     public void TheHealthIsRead_AfterTheLineIsTyped()
     {
         var now = Pretend;
-        using var lines = new TypedLines(new SlowTypist(() => now = Real), Pretend, () => Task.FromResult(now),
-            TextWriter.Null);
+        using var lines = new TypedLines(new SlowTypist(() => now = Real), Pretend, () => Task.FromResult(now));
 
         AssertEnds(lines);
     }
@@ -179,8 +152,8 @@ public sealed class TypedLinesTests
         });
 
     /// <summary>These typed lines, before a chat that opened with this Eye, where this one answers now.</summary>
-    private static TypedLines Lines(string typed, HealthRead opening, Func<HealthRead> now, TextWriter? notes = null) =>
-        new(new StringReader(typed), opening, () => Task.FromResult(now()), notes ?? TextWriter.Null);
+    private static TypedLines Lines(string typed, HealthRead opening, Func<HealthRead> now) =>
+        new(new StringReader(typed), opening, () => Task.FromResult(now()));
 
     /// <summary>The health of an Eye in this state with these parts pretend.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>

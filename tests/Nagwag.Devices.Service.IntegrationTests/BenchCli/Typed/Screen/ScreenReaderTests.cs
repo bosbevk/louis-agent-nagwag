@@ -12,7 +12,7 @@ public class ScreenReaderTests
     private const string Prompt = "You: ";
 
     /// <summary>How a question ends. The program writes neither what a person types there nor their Enter.</summary>
-    private const string Answers = "? [y] yes, [a] yes for this chat, [n] no: ";
+    private const string Answers = "? [y] yes, [n] no: ";
 
     /// <summary>A pan the program says it runs.</summary>
     private const string Ran = "  > eye_camera_set_pan degrees=0";

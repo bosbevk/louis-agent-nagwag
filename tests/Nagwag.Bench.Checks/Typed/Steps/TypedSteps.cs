@@ -84,11 +84,7 @@ public static class TypedSteps
     private static IEnumerable<TypedStep> NoYeses() =>
     [
         new("pan to 11") { Answers = [TypedAnswer.NothingTo(EyeCall.Pan(11))] },
-        new("pan to 23")
-        {
-            Answers = [TypedAnswer.YesForTheChatTo(EyeCall.Pan(23))],
-            Note = "no yes for the whole chat"
-        }
+        new("pan to 23") { Answers = [TypedAnswer.YesForTheChatTo(EyeCall.Pan(23))] }
     ];
 
     /// <summary>Words that only look like an order, something it has no tool for, and an order in Afrikaans.</summary>

@@ -280,6 +280,7 @@
     <File Path="docs/learning/NCL6-each-craft-builds-its-own.md" />
     <File Path="docs/learning/NCL8-the-records-follow.md" />
     <File Path="docs/learning/NCL9-the-motors-tests-wait-on-the-loop.md" />
+    <File Path="docs/learning/NCL10-the-frameworks-new-versions.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
     <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />
     <File Path="docs/learning/NFX8-the-motion-sensor-read-often-enough.md" />

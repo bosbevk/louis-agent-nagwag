@@ -312,26 +312,6 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// Typed where the program asks for a question, the word that means yes for the whole chat goes to no model, and
-    /// the program says that it has no such yes and asks again.
-    /// </summary>
-    [Test]
-    public async Task AYesForTheChat_IsRefusedByTheRealProgram()
-    {
-        await using var eye = await PretendEye.StartAsync();
-
-        var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0,
-            typing => typing.WriteLineAsync("a"));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(written, Does.Contain("so there is no yes for the whole chat."));
-            Assert.That(written.Split(Prompt), Has.Length.EqualTo(3), "it asks twice");
-            Assert.That(written, Does.Not.Contain(ModelsTurn));
-        });
-    }
-
-    /// <summary>
     /// With tools nobody has accepted yet, a person still sees what the Eye says of them and the hash that accepts
     /// them, and now also what to type with it.
     /// </summary>

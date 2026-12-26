@@ -19,7 +19,7 @@ public sealed class TypedProgram : IAsyncDisposable
     /// <summary>What a person types to leave the chat.</summary>
     private const string Exit = "exit";
 
-    /// <summary>How long the program may take to leave, to be gone, or to write a note it owes.</summary>
+    /// <summary>How long the program may take to leave, or to be gone.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     /// <summary>
@@ -97,22 +97,6 @@ public sealed class TypedProgram : IAsyncDisposable
         {
             // Its end of the pipe is closed, so it is ending or gone.
         }
-    }
-
-    /// <summary>
-    /// Whether it wrote these words beside the chat, after this many earlier notes. A note is written before the chat
-    /// goes on, but comes by another way, so it is given a moment.
-    /// </summary>
-    public async Task<bool> HasNotedAsync(string words, int after, CancellationToken cancellationToken)
-    {
-        var waited = Stopwatch.StartNew();
-        while (!Notes.Skip(after).Any(note => note.Contains(words, StringComparison.Ordinal)))
-        {
-            if (waited.Elapsed > Patience) return false;
-            await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken);
-        }
-
-        return true;
     }
 
     /// <summary>Leaves the chat as a person does, and gives the program a moment to end by itself.</summary>

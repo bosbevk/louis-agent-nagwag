@@ -13,7 +13,7 @@ public sealed class ScreenReader(TextReader output)
     private const string Prompt = "You: ";
 
     /// <summary>What a question ends with when it waits for its answer.</summary>
-    private const string Answers = "? [y] yes, [a] yes for this chat, [n] no: ";
+    private const string Answers = "? [y] yes, [n] no: ";
 
     /// <summary>What a terminal's colour code starts with. It ends at its first letter.</summary>
     private const char Escape = '\e';
