@@ -44,6 +44,7 @@
     <File Path=".claude/rules/prompts.md" />
     <File Path=".claude/rules/repo-map.md" />
     <File Path=".claude/rules/tests-by-hand.md" />
+    <File Path=".claude/rules/tests-clocks.md" />
     <File Path=".claude/rules/tests.md" />
   </Folder>
   <Folder Name="/.claude/agents/">

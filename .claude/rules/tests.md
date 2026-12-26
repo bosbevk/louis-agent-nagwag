@@ -52,7 +52,6 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **No test in an integration project has `[Retry]`, and a `[Repeat]` there gives only its count.** `[Retry]` drops a
   failed assert once a later try passes, and a `[Repeat]` told not to stop drops a thrown failure. A plain `[Repeat(n)]`
   stops at the first round that isn't a pass. `BenchRepeatTests`, in `tests/Nagwag.Rules.Tests`, holds it.
-- **A test that jumps the time of day uses its clock's `Jump`, never `AdjustTime`,** which moves the steady time too.
 - **A set-up fixture's failed teardown fails nothing.** A `[OneTimeTearDown]` that throws in NUnit's `[SetUpFixture]` is
   printed, and the run still says `Passed` and exits 0. A `[OneTimeSetUp]` that throws there fails every test under it.
 - **No test project references another.** A test project is one that takes `Microsoft.NET.Test.Sdk`.
@@ -68,33 +67,10 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **A device tool is tested on its pretend twin first.** Its tests run against the pretend device first, then the
   real one, and the same tests run against both, on one shared contract
   ([decision record 0001](../../docs/adr/0001-three-standing-rules.md)).
-- **A blocking fake in a timed loop blocks the thread that moves the clock.** `PeriodicTimer` runs the loop's
-  continuation on the thread that fires the timer, and under `FakeTimeProvider` that is the thread calling `Advance`.
-  So a fake that blocks inside the loop blocks that `Advance`. Run it inside `Task.Run`; a second `Advance` from
-  another thread still moves time and returns.
-- **A test judges a jump of the clock by the clock's time**, since one `Advance` over many periods gives a
-  `PeriodicTimer` loop only a few passes. A test that moves a fake clock waits for the code's whole round to end.
-- **A fake that holds a call holds it far longer than any wait in the test**, so nothing passes because the hold ran
-  out. A fake of a chip also does what the sheet says of a call at the wrong moment, or it hides that fault. After a
-  test lets a held call go, it waits for a sign that comes after the last thing the code does with it, never for a fixed
-  time.
-- **A test helper that waits uses `ConfigureAwait(false)` on every await**, held by a test with a counting
-  `SynchronizationContext`, since `Assert.ThrowsAsync` blocks its caller's thread.
-- **Nothing hangs the run.** A shared contract test bounds each call it awaits in real time, and a planted mistake
-  that would hang is swapped for one with the same effect that ends, which the report says.
+- **A test that moves a clock, holds a call or waits for other work** follows
+  [Tests: clocks, races and held calls](tests-clocks.md), which loads with this file.
 - **A test of a child process's output writes more than one pipe's worth** (64 KiB), or a defect that reads only
   after the child exits stays hidden.
-- **A watch judges the time that passed with its last known input before it takes the new one.** A test that
-  crosses a bound says what the last input was.
-- **A log line written after the act is waited for itself, with a bound.** A test that reads a line the code writes
-  a moment after the act it triggers waits for that line, up to a bound, and never reads the log straight after.
-- **A test that asserts a line is absent first waits for the work that would write it to end**, on that work's own
-  task, and its wait changes nothing the work reads.
-- **Where the right outcome is that nothing ends**, such as a call still held, a short real wait is allowed, and the
-  test says what would have ended.
-- **A test that reads what a change of state does waits for that effect**, since the state is set first.
-- **A wait too short for the test's clock is tested on the real one**, with "at least" asserted for every repeat and
-  "at most" only for the middle one of many. A wait that happens once in a test gets many fresh tries.
 - **A test that must hold a message's words writes them out.** `MessageText.Format` on the same member only proves
   which message came and with what holes.
 - **A test of a program that reads user secrets points `APPDATA` at a temporary folder**, as `PersonsSettings` does,
@@ -109,6 +85,9 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **While a step is built**: the tests of what the step touched, and `Nagwag.Rules.Tests` whole.
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) says how, and *Run them* has the commands.
 - **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
+- **One run at a time of any test with a pretend Eye.** `PretendEye`, in `Nagwag.Bench.Testing`, listens on port 5100, the
+  device service's own. So two such runs at once on one computer spoil each other's results, from another checkout or
+  another agent too. A running service, or a tunnel to the Pi on that port, does the same.
 - **An aborted run still prints `Passed!`**: look for `Test Run Aborted`, or compare the count with the last one.
 - **On GitHub**, the check in `.github/workflows/ci.yml` runs on every push to a pull request and every push to
   `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Before the

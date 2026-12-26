@@ -1,0 +1,51 @@
+---
+paths: ["tests/**"]
+---
+
+# Tests: clocks, races and held calls
+
+Loaded with [the tests' rules](tests.md), on a file under `tests/`. It holds how a test moves a clock, waits for other
+work, and holds a call or lets it go. A test that gets one of these wrong fails now and then, though the code is right.
+
+## Moving a clock
+
+- **A test that jumps the time of day uses its clock's `Jump`, never `AdjustTime`,** which moves the steady time too.
+- **A blocking fake in a timed loop blocks the thread that moves the clock.** `PeriodicTimer` runs the loop's
+  continuation on the thread that fires the timer, and under `FakeTimeProvider` that is the thread calling `Advance`.
+  So a fake that blocks inside the loop blocks that `Advance`. Run it inside `Task.Run`; a second `Advance` from
+  another thread still moves time and returns.
+- **A test judges a jump of the clock by the clock's time**, since one `Advance` over many periods gives a
+  `PeriodicTimer` loop only a few passes. A test that moves a fake clock waits for the code's whole round to end.
+- **A test that moves the clock of a whole device waits for its health checks too**, before each next move. A test can
+  move a clock faster than the machine does the work, so it overtakes any deadline on that clock. The device then takes
+  a check that had only just begun for a late one. `DeadlineClock`, in `tests/Nagwag.Testing/Clocks/`, knows which
+  deadlines are still kept: wait until `Runs(…)`, given the device's own `CheckDeadline`, says no.
+- **A watch judges the time that passed with its last known input before it takes the new one.** A test that
+  crosses a bound says what the last input was.
+- **A wait too short for the test's clock is tested on the real one**, with "at least" asserted for every repeat and
+  "at most" only for the middle one of many. A wait that happens once in a test gets many fresh tries.
+
+## Holding a call, and letting it go
+
+- **A fake that holds a call holds it far longer than any wait in the test**, so nothing passes because the hold ran
+  out. A fake of a chip also does what the sheet says of a call at the wrong moment, or it hides that fault. After a
+  test lets a held call go, it waits for a sign that comes after the last thing the code does with it, never for a fixed
+  time.
+- **Nothing hangs the run.** A shared contract test bounds each call it awaits in real time, and a planted mistake
+  that would hang is swapped for one with the same effect that ends, which the report says.
+- **Where the right outcome is that nothing ends**, such as a call still held, a short real wait is allowed, and the
+  test says what would have ended.
+
+## Waiting for what the code did
+
+- **A test helper that waits uses `ConfigureAwait(false)` on every await**, held by a test with a counting
+  `SynchronizationContext`, since `Assert.ThrowsAsync` blocks its caller's thread.
+- **A log line written after the act is waited for itself, with a bound.** A test that reads a line the code writes
+  a moment after the act it triggers waits for that line, up to a bound, and never reads the log straight after.
+- **A test that asserts a line is absent first waits for the work that would write it to end**, on that work's own
+  task, and its wait changes nothing the work reads.
+- **A test that reads what a change of state does waits for that effect**, since the state is set first.
+
+---
+[Docs index](../../docs/README.md) · Related: [the tests' rules](tests.md),
+[the list checked by hand](tests-by-hand.md)
