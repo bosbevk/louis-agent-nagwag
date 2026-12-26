@@ -307,6 +307,15 @@ https://hitano.com.tw/wp-content/uploads/doc/MONO-100V_20250218.pdf. Read 23 Dec
   adjustable version set to 3 V out (section 7.8). The adjustable one is ours. No row is given for 24 V in and 5 V out.
   Read 23 December 2026.
 
+**BusBoard Prototype Systems BB400, Rev 7.** Source:
+https://www.busboard.com/documents/datasheets/BPS-DAT-(BB400)-Datasheet.pdf. Read 24 December 2026. **It isn't our breadboard.** Ours is
+Communica's BMT board, and no maker's sheet was found for it, so BB400 only shows what a board of this kind takes.
+- It takes solid wire of 21 to 26 AWG, 0.4 to 0.7 mm, and is rated 36 V and 2 A. It is 8.5 mm thick.
+
+**The network cable, Communica's CAB04PR UTP SOLID COPPER.** Source:
+http://archive.communica.co.za/Content/Catalog/Documents/D3937925654.pdf. Read by the electronics reviewer on 24 December 2026.
+- Solid bare copper, 24 AWG, 0.511 mm. The sheet gives no voltage rating.
+
 ## The infrared parts, not used
 
 Infrared is dropped. These documents backed the infrared driver now kept in [ir-driver/](../ir-driver/README.md), and
