@@ -47,8 +47,8 @@ a kind you have not written in this session.
 4. **Check it.** Whoever draws it opens the render and reads every name before handing back; an agent that can't render
    it says it has not been looked at. To render one on Louis's Windows machine, give Edge a headless screenshot with
    both paths in full. Make the window as large as the SVG's own `width` and `height`, since a smaller one cuts the
-   picture off. An agent writes the PNG in its own scratchpad folder, never beside the SVG, with that path written out
-   in full and never in a variable, since the path guard refuses one it can't place:
+   picture off. An agent writes the PNG in its own scratchpad folder, made first, never beside the SVG, its path written
+   out in full and never in a variable, since the path guard refuses one it can't place:
    `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=<width>,<height> --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
    To see it as a phone does, 390 px wide, write a small page in your own folder that holds
    `<img src="file:///C:/…/picture.svg" width="390">`, and take that page's screenshot the same way with

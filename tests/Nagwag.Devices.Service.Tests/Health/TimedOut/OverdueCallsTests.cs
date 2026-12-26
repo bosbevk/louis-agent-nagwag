@@ -18,6 +18,8 @@ namespace Nagwag.Devices.Service.Tests.Health.TimedOut;
 /// calls reach the driver again, wherever the time of day jumps meanwhile. Each overdue call is logged once at its
 /// deadline and once at its end.
 /// </summary>
+// An instance for each test: a held call reads the hold only when it runs, which can be after its test has ended.
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public class OverdueCallsTests
 {
     /// <summary>The deadline every test's call is given.</summary>
@@ -271,6 +273,8 @@ public class OverdueCallsTests
                 _overdue.RunAsync(Presence, _ => HeldAnswerAsync(), Deadline, OnCancellation, CancellationToken.None),
             CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         var handedBack = await Task.WhenAny(calling, Task.Delay(Patience)) == calling;
+        // The driver must be blocking its thread as the deadline comes, so the clock moves only once it is there.
+        await UntilAsync(() => _hold.Reached == 1, "The call reaching the driver");
         _clock.Advance(Deadline);
         var thrown = handedBack ? await FailureOfAsync(calling.Result) : null;
 

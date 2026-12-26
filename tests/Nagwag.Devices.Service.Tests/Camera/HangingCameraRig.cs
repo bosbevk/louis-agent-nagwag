@@ -137,8 +137,8 @@ internal sealed class HangingCameraRig : IAsyncDisposable
     public Task StopAsync()
     {
         StoppingDriver[] drivers = [new(Camera, ICamera.Parts)];
-        var stop = new OrderlyStop(new LightsInhibit(null, Calls), null, drivers, Qualification(), Calls, Register,
-            Options.Create(new OrderlyStopOptions()), Clock, NullLogger<OrderlyStop>.Instance);
+        var stop = new OrderlyStop(new LightsInhibit(null, Calls, Clock), null, drivers, Qualification(), Calls,
+            Register, Options.Create(new OrderlyStopOptions()), Clock, NullLogger<OrderlyStop>.Instance);
         return stop.RunAsync();
     }
 

@@ -10,6 +10,12 @@ namespace Nagwag.Testing.Clocks;
 public sealed class DeadlineClock(DateTimeOffset start) : FakeTimeProvider(start)
 {
     private readonly ConcurrentDictionary<Deadline, TimeSpan> _running = [];
+    private readonly ConcurrentDictionary<TimeSpan, int> _set = [];
+
+    /// <summary>
+    /// How often a deadline this long was set, those let go included, so a test can wait for a loop's next pause.
+    /// </summary>
+    public int CountSet(TimeSpan deadline) => _set.GetValueOrDefault(deadline);
 
     /// <summary>Whether a deadline this long is still kept, by a call that hasn't ended.</summary>
     public bool Runs(TimeSpan deadline) => _running.Any(kept => kept.Value == deadline);
@@ -24,6 +30,9 @@ public sealed class DeadlineClock(DateTimeOffset start) : FakeTimeProvider(start
         // Kept until it is let go, whether or not its time has come, since a call may run on past its deadline.
         var deadline = new Deadline(base.CreateTimer(callback, state, dueTime, period), _running);
         _running.TryAdd(deadline, dueTime);
+
+        // Counted last, so a test that sees the count can move the clock and the deadline hears it.
+        _set.AddOrUpdate(dueTime, 1, (_, count) => count + 1);
         return deadline;
     }
 

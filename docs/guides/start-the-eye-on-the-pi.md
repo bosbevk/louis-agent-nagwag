@@ -93,6 +93,11 @@ run only on the Pi bench, under the conditions they name. Then wire it:
    puts in the background, as over `ssh`, ignores SIGINT from its start. So if you started it that way, send it SIGTERM,
    which `kill` does, with the number `pgrep -af Nagwag.Devices.Service` shows.
 
+   Closing the window, or losing the SSH line, stops the Eye the same orderly way. With `tee` the log's last lines are
+   then lost. An Eye you started with `nohup` runs on. If the service crashed, or wouldn't stop, look with
+   `pgrep -af rpicam` before you start it again. If a line comes back, wait 10 seconds and look again. If it is still
+   there, restart the Pi.
+
 Before you pull the Pi's plug, type `sudo shutdown -h now` and wait until the green light stops.
 
 ## Choose the real parts
@@ -114,7 +119,7 @@ Three things in the log tell you:
 
 | Look for | What it means |
 |---|---|
-| `Now listening on: http://127.0.0.1:5100` | It is listening, on the Pi alone |
+| `Now listening on: http://127.0.0.1:5100` | It is listening, on the Pi alone. It answers once its parts are proved, at most 15 seconds later |
 | `The device service is starting with these parts pretend: …` | The parts that are **not** real. With the real PIR and radar, `radar` and `heat_sensor` (the PIR) are missing from it. With the real camera, `camera_module` and `head_position` are |
 | `The radar sent enough good frames in a row` | The real radar is talking |
 

@@ -67,16 +67,28 @@ public static class BenchHost
         // Any failure at all: whichever it is, its words may hold a key.
         catch (Exception refused)
         {
-            throw new DamagedSettingsException(FindQuoted(settings, refused.Message));
+            throw new DamagedSettingsException(FindWrong(settings, refused.Message));
         }
     }
 
-    /// <summary>The names of the settings whose value these words quote.</summary>
-    private static List<string> FindQuoted(IConfiguration settings, string words) =>
-    [
+    /// <summary>
+    /// The names of the settings these words are about: the one they name, or when they name none, each whose value
+    /// they quote.
+    /// </summary>
+    private static List<string> FindWrong(IConfiguration settings, string words)
+    {
         // A section has no value of its own. The framework writes some values in small letters.
-        .. settings.AsEnumerable().Where(setting => setting.Value is { } value &&
-                                                    words.Contains($"'{value}'", StringComparison.OrdinalIgnoreCase))
-            .Select(setting => setting.Key)
-    ];
+        var held = settings.AsEnumerable().Where(setting => setting.Value is not null).ToList();
+        bool Says(string piece) => words.Contains(piece, StringComparison.OrdinalIgnoreCase);
+
+        // .NET says where a value stands. The framework's checks say the name before the value, or what it must be.
+        var named = held.Where(setting =>
+                Says($"at '{setting.Key}'") || Says($"{setting.Key} must ") ||
+                Says($"{ConfigurationPath.GetSectionKey(setting.Key)} '{setting.Value}'"))
+            .ToList();
+
+        // Many settings are blank or hold one same word, so a value alone says little: it is the last resort.
+        var blamed = named.Count > 0 ? named : held.Where(setting => Says($"'{setting.Value}'"));
+        return [.. blamed.Select(setting => setting.Key)];
+    }
 }

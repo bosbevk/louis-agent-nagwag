@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Runtime.Versioning;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
 
 namespace Nagwag.Devices.Service.IntegrationTests.Hosting;
@@ -124,6 +125,20 @@ internal sealed class ServiceProgram : IAsyncDisposable
     public async Task<bool> StopAsync(TimeSpan bound)
     {
         await StopMoment.PressAsync(_program);
+        return await EndsWithinAsync(bound);
+    }
+
+    /// <summary>Closes the program's window, and says whether it ended within this bound.</summary>
+    [UnsupportedOSPlatform("windows")]
+    public async Task<bool> CloseWindowAsync(TimeSpan bound)
+    {
+        await StopMoment.CloseWindowAsync(_program);
+        return await EndsWithinAsync(bound);
+    }
+
+    /// <summary>Whether the program ends by itself within this bound.</summary>
+    private async Task<bool> EndsWithinAsync(TimeSpan bound)
+    {
         using var patience = new CancellationTokenSource(bound);
         try
         {

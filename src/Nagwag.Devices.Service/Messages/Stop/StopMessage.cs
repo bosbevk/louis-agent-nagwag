@@ -5,9 +5,9 @@ using Nagwag.Devices.Service.Messages.Stop.Holes;
 namespace Nagwag.Devices.Service.Messages.Stop;
 
 /// <summary>
-/// What the device says of its own orderly stop: a deadline it can't keep, an inhibit, a stop of the lights or of
-/// another driver that failed, abandoned attempts that never completed in time, and the stop's failure the program
-/// hears.
+/// What the device says of its own orderly stop: a deadline it can't keep, an inhibit that failed or never answered, a
+/// stop of the lights or of another driver that failed, abandoned attempts that never completed in time, and the
+/// stop's failure the program hears.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum StopMessage
@@ -23,6 +23,10 @@ public enum StopMessage
     [Description("The lights' inhibit failed at the stop: {Error}")]
     [Holes(typeof(InhibitFailedHoles))]
     InhibitFailed,
+
+    [Description("the lights didn't answer within {Longest}, so nobody can say that they are dark")]
+    [Holes(typeof(InhibitNeverAnsweredHoles))]
+    InhibitNeverAnswered,
 
     [Description("The lights' stop didn't finish, so their marker stays as it was found: {Error}")]
     [Holes(typeof(LightsStopFailedHoles))]

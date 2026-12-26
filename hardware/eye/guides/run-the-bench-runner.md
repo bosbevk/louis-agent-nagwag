@@ -255,13 +255,13 @@ and wait. **Only the limit decides.** One scene is one start.
 | Two presence cases (P-S1) | under 30 s | 3 minutes |
 | Two camera cases, the stopped still included (P-S2) | under 1 minute | 3 minutes |
 | One scene's eight presence cases | under 1 minute, or up to 2 with a silent radar | 7 minutes |
-| The camera's ten cases | 1 to 3 minutes | 10 minutes |
-| Any other number of cases | not worked out | 60 s, plus 40 s for each presence case and 50 s for each camera case, rounded up to whole minutes |
+| The camera's ten cases | 1 to 3 minutes | 11 minutes |
+| Any other number of cases | not worked out | 60 s, plus 45 s for each presence case and 55 s for each camera case, rounded up to whole minutes |
 
 The normal lengths are estimates, since no start on the Pi has been timed.
 
 Follow it with `journalctl -fu nagwag-eye-runner -o short-iso`. Ctrl+C ends the following, never the runner. A quiet
-screen in the first minute is no hang, and neither is one case's name staying for up to 70 s. If `journalctl` shows
+screen in the first minute is no hang, and neither is one case's name staying for up to 75 s. If `journalctl` shows
 nothing or speaks of permission, put `sudo` in front of it.
 
 To wait for the end, with the start's own limit in place of `7m`:
@@ -364,7 +364,8 @@ below). The order matters, because some of it can only be read while the runner 
 **1. Keep what it looks like now.** Run the commands of steps 2 and 3 above while it is still running. An
 `rpicam-still` listed now is no finding, since the run hasn't ended.
 
-**2. Stop it.**
+**2. Stop it.** For an ordinary stop by hand, wait first, 10 s at most, until `ps -C rpicam-still` lists none, and then
+stop. S9 is the one start that doesn't wait, since it stops during a still on purpose.
 
 ```bash
 sudo systemctl stop nagwag-eye-runner
@@ -422,8 +423,10 @@ it. Those two starts are P-S3 itself. A restart frees the camera whatever the st
 nothing. In S9, P-S3's own command stops the runner before the limit, so begin at step 3 above. That command and what it
 must print are on [the page for a stop during a still][still]. Restart after S9 in two cases only:
 
-- **The stop left something:** a still or a holder is there, or P-S3's two times are more than 2 seconds apart. P-S3 has
-  Failed, and S10 isn't done as its second half.
+- **The stop left something:** a still or a holder is there, or P-S3's two times are more than 2 seconds apart. Here
+  systemd ends the still, not our driver, so the 9 seconds a photo may take after a call-off don't count. P-S3 has
+  Failed, and S10 isn't done as its second half. If `measurements.csv` does end with `vitals ended`, our own clean-up
+  ran after all: that is Inconclusive, and it goes to the embedded engineer.
 - **The stop missed the still:** P-S3's output lists no camera, or the still wasn't the runner's. That is Inconclusive.
   Do S9 once more after the restart, in a new folder, and then S10.
 

@@ -84,12 +84,14 @@ public sealed class DeviceHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// Starts the service and runs it until the program is asked to stop, then runs the device's own orderly stop,
-    /// even when the host's stop rethrows a part that failed. The caller hears the host's failure, and any of the
-    /// stop's beside it, so a stop that didn't finish ends the program with a failure even after a clean host.
+    /// Starts the service and runs it until the program is asked to stop, by Ctrl+C, a closed window or a lost SSH line
+    /// alike, then runs the device's own orderly stop, even when the host's stop rethrows a part that failed. The
+    /// caller hears the host's failure and any of the stop's beside it, so an unfinished stop is always a failed run.
     /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
+        // Listened for until the orderly stop is over, so a window closed halfway through it can't cut it off.
+        using var window = new ClosedWindow(_app.Services.GetRequiredService<IHostApplicationLifetime>());
         await StartAsync(cancellationToken);
         ExceptionDispatchInfo? hostFailure = null;
         try
