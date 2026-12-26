@@ -19,8 +19,8 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Health.TimedOut;
-using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
@@ -99,7 +99,7 @@ internal sealed class ControllerRig : IAsyncDisposable
             .. lights is null ? [] : new HealthRegister.Source[] { new(lights.Driver, [DevicePart.InfraredLights]) }
         ];
         Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        Ledger = new EventLedger(Area, new ClosedRequests(), LastWaking, LedgerLogger);
+        Ledger = new EventLedger(Area, new ClosedRequests(), NewestEvent, LedgerLogger);
 
         // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
@@ -197,7 +197,7 @@ internal sealed class ControllerRig : IAsyncDisposable
     public RecordingLogger<EventLedger> LedgerLogger { get; } = new();
 
     /// <summary>The newest event the ledger opened, as the health page tells it.</summary>
-    public LastWaking LastWaking { get; } = new();
+    public NewestEvent NewestEvent { get; } = new();
 
     /// <summary>Each part's health.</summary>
     public HealthRegister Register { get; }

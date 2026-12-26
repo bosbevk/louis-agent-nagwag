@@ -132,7 +132,7 @@ public sealed class WaitingEventTests
         _drive.Outcome(noticed, OutcomeKind.Accepted);
         var onItsTurn = Newest();
 
-        var waiting = new NewestEvent(noticed, later, "HeatSensor", IsDriving: false, Driving: null);
+        var waiting = new NewestAsRead(noticed, later, "HeatSensor", IsDriving: false, Driving: null);
         Assert.Multiple(() =>
         {
             Assert.That(noticed, Is.Not.EqualTo(before));
@@ -167,12 +167,12 @@ public sealed class WaitingEventTests
     }
 
     /// <summary>What the page tells of the newest event now, and what the ledger itself holds as driving.</summary>
-    private NewestEvent? Newest() => _drive.Waking is { } waking
-        ? new NewestEvent(waking.EventId, waking.NoticedAtUtc, string.Join(", ", waking.NoticedBy), waking.IsDriving,
-            _drive.Ledger.Driving)
+    private NewestAsRead? Newest() => _drive.Newest is { } noticed
+        ? new NewestAsRead(noticed.EventId, noticed.NoticedAtUtc, string.Join(", ", noticed.NoticedBy),
+            noticed.IsDriving, _drive.Ledger.Driving)
         : null;
 
     /// <summary>The newest event as the page tells it, beside the event the ledger holds as driving.</summary>
-    private sealed record NewestEvent(
+    private sealed record NewestAsRead(
         DeviceEventId EventId, DateTimeOffset NoticedAtUtc, string NoticedBy, bool IsDriving, DeviceEventId? Driving);
 }

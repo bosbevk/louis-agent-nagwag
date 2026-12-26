@@ -332,14 +332,14 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="1298" text-anchor="start">HeldWork?, Monitoring</text>
       <text class="cls-member" x="14" y="1312" text-anchor="start">PretendParts: DevicePart list</text>
       <text class="cls-member" x="14" y="1326" text-anchor="start">PicturesInWatching: SwitchState</text>
-      <text class="cls-member" x="14" y="1340" text-anchor="start">LastWaking: EyeWaking?</text>
+      <text class="cls-member" x="14" y="1340" text-anchor="start">NewestEvent: NoticedEvent?</text>
       <text class="cls-member" x="14" y="1354" text-anchor="start">one snapshot of the whole device</text>
       <rect class="cls-cover" x="432" y="417" width="315" height="138" rx="14" />
       <rect class="mrq-glass" x="432" y="417" width="315" height="138" rx="14" />
       <rect class="mrq-edge" x="456" y="416.5" width="267" height="1.6" rx="0" />
       <rect class="cls-badge tone-teal" x="446" y="435" width="28" height="28" rx="9" />
       <text class="cls-mark" x="460" y="453.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="484" y="445" text-anchor="start">EyeWaking</text>
+      <text class="pic-name" x="484" y="445" text-anchor="start">NoticedEvent</text>
       <text class="pic-note" x="484" y="461" text-anchor="start">record</text>
       <path class="cls-divide" d="M446 481H733" />
       <text class="cls-member" x="446" y="499" text-anchor="start">EventId: DeviceEventId</text>
@@ -511,6 +511,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">and the PretendParts, the parts the device runs as pretend, so whoever reads it knows which answers came from no real hardware. Then it says how the bench's picture switch stands, in PicturesInWatching, a SwitchState, and last</tspan>
   </text>
   <text class="notes" x="38" y="2019">
-    <tspan class="note-rest">the newest event the camera opened, in LastWaking, an EyeWaking, or none before the first.</tspan>
+    <tspan class="note-rest">the newest event the camera opened, in NewestEvent, a NoticedEvent, or none before the first.</tspan>
   </text>
 </svg>

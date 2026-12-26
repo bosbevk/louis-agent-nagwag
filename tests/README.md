@@ -241,9 +241,9 @@ a read over a driver that never answers asks it nothing,
 and the whole service answers its health in Fault, naming the part that took it there and why. A head whose driver
 fails with a path, a host's name and a forged line in its message is read as `camera_operation_failed` alone, with
 none of that text anywhere in the health, and a camera whose health check throws is read still watching, its parts as
-they stood, with only its two parts under `health_check_failed`. `Health/Waking/` reads the page's newest event, its
-`lastWaking`, through `HealthPage`, a client over a real server in memory, and `PageWaking`, the field as the page wrote
-it. `LastWakingOnThePageTests` drives the whole camera: a walk is on the page with its id, time and sensor, it is null
+they stood, with only its two parts under `health_check_failed`. `Health/Noticed/` reads the page's newest event, its
+`newestEvent`, through `HealthPage`, a client over a real server in memory, and `PageEvent`, the field as the page wrote
+it. `NewestEventOnThePageTests` drives the whole camera: a walk is on the page with its id, time and sensor, it is null
 before the first event and after a restart, and it has no word that says somebody is there. `WalksOnThePageTests` holds
 which sensors are named, under which id and time, and when the event drives the camera. `PageUnderChangeTests` races
 eight readers against a camera that keeps changing its state, Fault among them, for three seconds, and holds that a page
@@ -441,7 +441,7 @@ roles kept apart, and `AlertThroughFaultTests` the causes kept through Fault and
 `FlowReaderTests` holds the reader that opens the event flow again after a loss, one, two, then every four seconds and
 from one again once it opens, on `WatchedClock`: what was sent while the flow was down reaching the queue in
 its order, the outage and its end each logged once, a flow that ends or any failure but a loss stopping it with no wait,
-through its own `ScriptedFlow`, and the service's stop ending it with no further try. `Control/Events/Waking/` holds
+through its own `ScriptedFlow`, and the service's stop ending it with no further try. `Control/Events/Opened/` holds
 what the ledger tells of the newest event it opened: `NewestEventTests`, when it drives the camera, and
 `EventOpenedLineTests`, the one log line for each opened event. `Control/Events/InFault/` holds what a camera in Fault
 writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new movement and one for somebody
@@ -1222,7 +1222,7 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
-message. Its `EyeWakingReadTests` hold the same of the newest event, and that a page with no word on it, or one that
+message. Its `NoticedEventReadTests` hold the same of the newest event, and that a page with no word on it, or one that
 contradicts itself, is unread. Its `HealthReadTests` hold when two reads may be of the same Eye. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, and that the Eye's words are cut
 and cleaned. Its `EyePhotoTests` hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large

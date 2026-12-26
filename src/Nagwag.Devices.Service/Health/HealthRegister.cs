@@ -2,8 +2,8 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reasons;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.Monitoring;
@@ -107,9 +107,9 @@ public sealed class HealthRegister
     /// switch stands and the newest event the camera opened. Nothing is asked of a driver.
     /// </summary>
     public HealthReply Report(OperatingState state, IReadOnlyList<DevicePart> pretendParts, SwitchState pictures,
-        EyeWaking? lastWaking) =>
+        NoticedEvent? newestEvent) =>
         Locked(() => new HealthReply(state, _known.Readiness, _known.All, _heldWork, _monitoring.Faults(),
-            pretendParts, pictures, lastWaking));
+            pretendParts, pictures, newestEvent));
 
     /// <summary>
     /// Whether a need is met now, by any one of its parts being ok; when it isn't, each of its parts as it stands,

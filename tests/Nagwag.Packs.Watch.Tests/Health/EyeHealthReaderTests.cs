@@ -3,8 +3,8 @@ using ModelContextProtocol;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -25,7 +25,7 @@ public sealed class EyeHealthReaderTests
         {"state":"watching","readiness":"ready",
         "parts":[{"part":"radar","condition":"degraded","reason":"bad_readings"}],
         "heldWork":null,"monitoring":[],"pretendParts":["speaker"],"picturesInWatching":"off",
-        "lastWaking":null}
+        "newestEvent":null}
         """;
 
     /// <summary>The health the cases below change is read as it stands, so only their one change is tested.</summary>
@@ -50,10 +50,10 @@ public sealed class EyeHealthReaderTests
             new(MonitoringKind.PresenceSampling, [DevicePart.Radar, DevicePart.HeatSensor]),
             new(MonitoringKind.HealthCheck, [DevicePart.CameraModule])
         ];
-        var waking = new EyeWaking(DeviceEventId.New(), DateTimeOffset.UnixEpoch,
+        var noticed = new NoticedEvent(DeviceEventId.New(), DateTimeOffset.UnixEpoch,
             [DevicePart.Radar, DevicePart.HeatSensor], IsDriving: true);
         var reply = new HealthReply(OperatingState.Detection, Readiness.Lost, parts, held, faults,
-            [DevicePart.HeadPosition, DevicePart.Speaker], SwitchState.OffWithAMotor, waking);
+            [DevicePart.HeadPosition, DevicePart.Speaker], SwitchState.OffWithAMotor, noticed);
         var written = JsonSerializer.Serialize(reply, McpJsonUtilities.DefaultOptions);
 
         var read = await ReadAsync(written);

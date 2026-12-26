@@ -67,7 +67,7 @@ public sealed class KeptStateTests
         drive.Feed(StateInput.RequiredLost(afterFirstCheck: true));
         drive.Outcome(visit, OutcomeKind.Accepted);
         var lines = drive.Logger.Lines.Count;
-        var newest = drive.Waking;
+        var newest = drive.Newest;
 
         // A sighting comes with it here, so a ledger that would open an event has all it needs to.
         var sighting = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar]);
@@ -77,7 +77,7 @@ public sealed class KeptStateTests
         {
             Assert.That(answered, Is.Empty);
             Assert.That(drive.Logger.Lines, Has.Count.EqualTo(lines));
-            Assert.That(drive.Waking, Is.EqualTo(newest));
+            Assert.That(drive.Newest, Is.EqualTo(newest));
             Assert.That(drive.Ledger.Driving, Is.Null);
             Assert.That(drive.Ledger.Find(visit)?.IsEligible, Is.True, "It still waits for its turn.");
         });

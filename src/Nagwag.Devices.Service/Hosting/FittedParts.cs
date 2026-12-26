@@ -19,9 +19,9 @@ using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Health.TimedOut;
-using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.Hosting.Fitting;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
@@ -205,9 +205,9 @@ internal sealed class FittedParts
         services.AddSingleton<OverdueCalls>();
         services.AddSingleton(provider => new PartCalls(provider.GetRequiredService<HealthRegister>(),
             provider.GetRequiredService<OverdueCalls>(), FittedCamera.ProvingIn(provider)));
-        services.AddSingleton<LastWaking>();
+        services.AddSingleton<NewestEvent>();
         services.AddSingleton(provider => new HealthResource(provider.GetRequiredService<HealthRegister>(),
-            provider.GetRequiredService<CameraStates>(), provider.GetRequiredService<LastWaking>(), pretendParts,
+            provider.GetRequiredService<CameraStates>(), provider.GetRequiredService<NewestEvent>(), pretendParts,
             provider.GetRequiredService<PictureSwitch>().State));
         services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);
 

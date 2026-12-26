@@ -14,7 +14,7 @@ using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Control.Events;
 using static Nagwag.Devices.Contract.State.OperatingState;
 
-namespace Nagwag.Devices.Service.Tests.Health.Waking;
+namespace Nagwag.Devices.Service.Tests.Health.Noticed;
 
 /// <summary>
 /// The health page, read by many at once while the camera changes its state as fast as it can: what the page tells of
@@ -58,7 +58,7 @@ public sealed class PageUnderChangeTests
         await using var rig = new ControllerRig();
         using var camera = LedgerDrive.Watching(logger: NullLogger<EventLedger>.Instance);
         var reading = new Reading(
-            new HealthResource(rig.Register, camera.States, camera.LastWaking, [], SwitchState.Off));
+            new HealthResource(rig.Register, camera.States, camera.NewestEvent, [], SwitchState.Off));
 
         // Each reader has a thread of its own, since the pool hands out only a few at first.
         var readers = Enumerable.Range(0, Readers)
@@ -107,12 +107,12 @@ public sealed class PageUnderChangeTests
     /// <summary>What the readers saw between them, until they are told to end.</summary>
     private sealed class Reading(HealthResource health)
     {
-        private volatile PageWaking? _wrong;
+        private volatile PageEvent? _wrong;
         private volatile bool _hasBegun;
         private volatile bool _isOver;
 
         /// <summary>What a page in Verification told that belongs to another state, or nothing.</summary>
-        public PageWaking? Wrong => _wrong;
+        public PageEvent? Wrong => _wrong;
 
         /// <summary>Whether a page was read in Verification at all.</summary>
         public bool HasBegun => _hasBegun;
@@ -130,9 +130,9 @@ public sealed class PageUnderChangeTests
                     continue;
 
                 _hasBegun = true;
-                var waking = PageWaking.ReadFrom(page);
-                if (waking is not { IsDriving: true, NoticedBy: "radar" })
-                    _wrong = waking ?? new PageWaking(null, null, "nobody", IsDriving: false);
+                var newest = PageEvent.ReadFrom(page);
+                if (newest is not { IsDriving: true, NoticedBy: "radar" })
+                    _wrong = newest ?? new PageEvent(null, null, "nobody", IsDriving: false);
             }
         }
 

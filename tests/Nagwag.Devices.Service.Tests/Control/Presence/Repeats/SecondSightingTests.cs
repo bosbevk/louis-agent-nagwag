@@ -99,7 +99,7 @@ public sealed class SecondSightingTests
     private Situation SituationNow()
     {
         var state = _rig.States.Current;
-        return new Situation(state, _rig.Ledger.Driving, _rig.LastWaking.In(state)?.EventId);
+        return new Situation(state, _rig.Ledger.Driving, _rig.NewestEvent.In(state)?.EventId);
     }
 
     /// <summary>The line of somebody the motion sensor felt in this state, with the radar out.</summary>

@@ -4,13 +4,13 @@ using Nagwag.Devices.Service.Tests.State;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
-namespace Nagwag.Devices.Service.Tests.Health.Waking;
+namespace Nagwag.Devices.Service.Tests.Health.Noticed;
 
 /// <summary>
 /// The whole camera, as it is served, tells on its health page what noticed something last and when, and never that
 /// somebody is there.
 /// </summary>
-public sealed class LastWakingOnThePageTests
+public sealed class NewestEventOnThePageTests
 {
     /// <summary>When a scenario's clock stands after its first sample: half a second past nine at night.</summary>
     private const string FirstSample = "2026-12-07T21:00:00.5Z";
@@ -40,10 +40,10 @@ public sealed class LastWakingOnThePageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(first, Is.EqualTo(new PageWaking(first?.EventId, FirstSample, "radar", IsDriving: true)));
+            Assert.That(first, Is.EqualTo(new PageEvent(first?.EventId, FirstSample, "radar", IsDriving: true)));
             Assert.That(Guid.TryParse(first?.EventId, out var id) && id != Guid.Empty, Is.True, first?.EventId);
             Assert.That(second, Is.EqualTo(
-                new PageWaking(second?.EventId, "2026-12-07T21:00:46Z", "heat_sensor", IsDriving: true)));
+                new PageEvent(second?.EventId, "2026-12-07T21:00:46Z", "heat_sensor", IsDriving: true)));
             Assert.That(second?.EventId, Is.Not.EqualTo(first?.EventId));
         });
     }
@@ -56,7 +56,7 @@ public sealed class LastWakingOnThePageTests
     public async Task BeforeAnyEvent_AndAfterARestart_ItIsEmpty()
     {
         JsonElement before;
-        PageWaking? walked;
+        PageEvent? walked;
         await using (var scenario = new CameraScenario())
         {
             await scenario.StartWatchingAsync();
@@ -73,9 +73,9 @@ public sealed class LastWakingOnThePageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(WakingKindIn(before), Is.EqualTo(JsonValueKind.Null));
+            Assert.That(EventKindIn(before), Is.EqualTo(JsonValueKind.Null));
             Assert.That(walked, Is.Not.Null, "There was something for the restart to forget.");
-            Assert.That(WakingKindIn(after), Is.EqualTo(JsonValueKind.Null));
+            Assert.That(EventKindIn(after), Is.EqualTo(JsonValueKind.Null));
         });
     }
 
@@ -91,17 +91,17 @@ public sealed class LastWakingOnThePageTests
         await using var page = new HealthPage(scenario.Client);
         await page.UntilAnotherAsync(before: null);
 
-        var waking = (await page.ReadAsync()).GetProperty("lastWaking");
+        var newest = (await page.ReadAsync()).GetProperty("newestEvent");
 
-        string[] words = waking.ValueKind == JsonValueKind.Object
-            ? [.. waking.EnumerateObject().Select(word => word.Name)]
+        string[] words = newest.ValueKind == JsonValueKind.Object
+            ? [.. newest.EnumerateObject().Select(word => word.Name)]
             : [];
         Assert.That(words, Is.EqualTo(new[] { "eventId", "noticedAtUtc", "noticedBy", "isDriving" }));
     }
 
     /// <summary>What the page writes for the newest event: a null is a word, and leaving it out is none.</summary>
-    private static JsonValueKind WakingKindIn(JsonElement page) =>
-        page.TryGetProperty("lastWaking", out var waking) ? waking.ValueKind : JsonValueKind.Undefined;
+    private static JsonValueKind EventKindIn(JsonElement page) =>
+        page.TryGetProperty("newestEvent", out var newest) ? newest.ValueKind : JsonValueKind.Undefined;
 
     /// <summary>The motion sensor feels something and the radar doesn't.</summary>
     private static PresenceReading Warmth => new(new RadarReading(false, 0), new HeatReading(true));

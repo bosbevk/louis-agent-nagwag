@@ -5,11 +5,11 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
-using Nagwag.Devices.Service.Health.Waking;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Health.Reporting;
@@ -23,7 +23,7 @@ namespace Nagwag.Devices.Service.Health.Reporting;
 public sealed class HealthResource(
     HealthRegister register,
     CameraStates states,
-    LastWaking lastWaking,
+    NewestEvent newestEvent,
     IReadOnlyList<DevicePart> pretendParts,
     SwitchState pictures) : McpServerResource
 {
@@ -43,8 +43,9 @@ public sealed class HealthResource(
         Description = """
             How the device is doing now: its state, whether it is ready, each part's health and its held work.
             It also says which parts are pretend.
-            lastWaking is the newest event since the device started, or null. Its isDriving says only whether that
-            event steers the camera now. None of this says whether anyone is there: ask motion_get_presence for that.
+            newestEvent is the last event the device opened since it started, or null. Its isDriving says only whether
+            that event steers the camera now. None of this says whether anyone is there: ask motion_get_presence for
+            that.
             """
     };
 
@@ -72,17 +73,17 @@ public sealed class HealthResource(
     private HealthReply ReportNow()
     {
         OperatingState state;
-        EyeWaking? waking;
+        NoticedEvent? newest;
 
         // One hold over both reads: the camera can't change its state between them, so a later event, or its yes or no,
         // never stands beside an earlier state.
         using (states.Hold())
         {
             state = states.Current;
-            waking = lastWaking.In(state);
+            newest = newestEvent.In(state);
         }
 
         // The hold is let go first, so the camera's states never wait for the register.
-        return register.Report(state, pretendParts, pictures, waking);
+        return register.Report(state, pretendParts, pictures, newest);
     }
 }

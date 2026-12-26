@@ -370,7 +370,7 @@ public class HealthRefreshTests
     /// <summary>Each way of watching this register holds as failing now, as its kind and its parts in words.</summary>
     private static string[] UnseenIn(HealthRegister register) =>
     [
-        .. register.Report(OperatingState.Watching, [], SwitchState.Off, lastWaking: null).Monitoring
+        .. register.Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 

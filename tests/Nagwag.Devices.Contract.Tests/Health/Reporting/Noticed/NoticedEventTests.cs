@@ -2,12 +2,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 
-namespace Nagwag.Devices.Contract.Tests.Health.Reporting.Waking;
+namespace Nagwag.Devices.Contract.Tests.Health.Reporting.Noticed;
 
 /// <summary>How the newest event travels: four words, and none of them says that somebody is there.</summary>
-public sealed class EyeWakingTests
+public sealed class NoticedEventTests
 {
     /// <summary>
     /// The id as its text, the time in UTC with a Z whatever offset it came with, the sensors by their wire names in
@@ -22,9 +22,10 @@ public sealed class EyeWakingTests
         };
         var id = DeviceEventId.New();
         var elevenInPretoria = new DateTimeOffset(2026, 12, 7, 23, 0, 0, TimeSpan.FromHours(2));
-        var waking = new EyeWaking(id, elevenInPretoria, [DevicePart.Radar, DevicePart.HeatSensor], IsDriving: true);
+        var noticed = new NoticedEvent(
+            id, elevenInPretoria, [DevicePart.Radar, DevicePart.HeatSensor], IsDriving: true);
 
-        var json = JsonSerializer.Serialize(waking, options);
+        var json = JsonSerializer.Serialize(noticed, options);
 
         const string rest = "\"noticedAtUtc\":\"2026-12-07T21:00:00Z\",\"noticedBy\":[\"radar\",\"heat_sensor\"]";
         Assert.That(json, Is.EqualTo($"{{\"eventId\":\"{id}\",{rest},\"isDriving\":true}}"));

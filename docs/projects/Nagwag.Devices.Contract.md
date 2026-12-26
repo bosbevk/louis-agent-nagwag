@@ -357,13 +357,13 @@ what its settings ask for, so `on` means a caller may take a picture while the c
 it may not. `off_unreadable` covers two cases: the setting's own word is neither true nor false, or a value, a null or
 an empty object stands where the whole section of its settings belongs.
 
-The last field is `LastWaking`, an `EyeWaking`, null before the first event the camera opens. The page also names the
+The last field is `NewestEvent`, a `NoticedEvent`, null before the first event the camera opens. The page also names the
 newest event the Eye opened, and `isDriving` says whether that event is the one moving the Eye at the moment you read
 it. A no doesn't mean that nobody is there, that the area is quiet or that the event is over. A yes doesn't mean that
 somebody is still there: with the radar out, a quiet motion sensor can't say that they left, so the page can go on
 saying yes for hours in an empty yard.
 
-An `EyeWaking` carries the event's `EventId`, `NoticedAtUtc`, when it was noticed, `NoticedBy`, the parts that noticed
+A `NoticedEvent` carries the event's `EventId`, `NoticedAtUtc`, when it was noticed, `NoticedBy`, the parts that noticed
 it, and `IsDriving`. An event can drive the camera in four states only: Detection, Verification, Tracking and
 Interaction. `DrivingStates.Includes` says so. The device service answers this record when its health is read, and the
 same shape is the one a device's health takes wherever it goes.
@@ -482,8 +482,8 @@ This is the place to look things up.
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, a second code `Beside` it and the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one, a reason that isn't a driver's and a second that can't stand beside the first |
 | `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, how the bench's picture switch stands, in `PicturesInWatching`, and the newest event the camera opened, in `LastWaking`, none before the first; and `Address`, `nagwag://health`, the one address every device serves it at |
-| `Health/Reporting/Waking/EyeWaking.cs` | The newest event the Eye opened: `EventId`, `NoticedAtUtc`, written with a `Z`, `NoticedBy`, the parts that noticed it, and `IsDriving`, whether it drives the camera at the moment of the read |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, how the bench's picture switch stands, in `PicturesInWatching`, and the newest event the camera opened, in `NewestEvent`, none before the first; and `Address`, `nagwag://health`, the one address every device serves it at |
+| `Health/Reporting/Noticed/NoticedEvent.cs` | The newest event the Eye opened: `EventId`, `NoticedAtUtc`, written with a `Z`, `NoticedBy`, the parts that noticed it, and `IsDriving`, whether it drives the camera at the moment of the read |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
@@ -591,8 +591,9 @@ it, holds that held work's failure travels as `camera_operation_failed` or `cont
 two are all there are. `MonitoringFaultTests`, beside them, holds that a way of watching travels as
 `presence_sampling_failed` or `health_check_failed`, the two there are, that a fault keeps its kind and its parts, and
 that a kind or a part that isn't a code is refused. `SwitchStateTests`, in `Switches/` there, holds a bench switch's
-five states, each with its own name, and that one nobody set is off. `EyeWakingTests`, in `Waking/` there, holds how the
-newest event travels: its id as text, its time in UTC with a `Z`, the sensors by their wire names and a yes or no.
+five states, each with its own name, and that one nobody set is off. `NoticedEventTests`, in `Noticed/` there, holds
+how the newest event travels: its id as text, its time in UTC with a `Z`, the sensors by their wire names and a yes or
+no.
 `OperatingStateTests`, in `State/`, holds that the states are Rev L's nine, in its order, each with the name written on
 it, and `DrivingStatesTests`, beside it, that an event drives in four of them and no other.
 

@@ -6,7 +6,7 @@ using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.State;
 using static Nagwag.Devices.Contract.State.OperatingState;
 
-namespace Nagwag.Devices.Service.Tests.Control.Events.Waking;
+namespace Nagwag.Devices.Service.Tests.Control.Events.Opened;
 
 /// <summary>
 /// Each event the camera opens is one line on the log, for a person counting what woke it: the id, the state it was

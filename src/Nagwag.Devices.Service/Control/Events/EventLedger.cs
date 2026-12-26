@@ -1,10 +1,10 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Events;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Health;
-using Nagwag.Devices.Service.Health.Waking;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Messages.Events;
 using Nagwag.Devices.Service.Messages.Events.Holes;
 using Nagwag.Devices.Service.State;
@@ -24,7 +24,7 @@ namespace Nagwag.Devices.Service.Control.Events;
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class EventLedger(
-    string area, ClosedRequests closed, LastWaking lastWaking, ILogger<EventLedger> logger)
+    string area, ClosedRequests closed, NewestEvent newestEvent, ILogger<EventLedger> logger)
 {
     private readonly Dictionary<DeviceEventId, EventRecord> _records = [];
     private long _opened;
@@ -173,8 +173,8 @@ public sealed class EventLedger(
         var record = new EventRecord(DeviceEventId.New(), area, _opened++);
         _records.Add(record.Id, record);
 
-        var waking = new EyeWaking(record.Id, sighting.NoticedAtUtc, sighting.NoticedBy, IsDriving: false);
-        lastWaking.Open(waking);
+        var noticed = new NoticedEvent(record.Id, sighting.NoticedAtUtc, sighting.NoticedBy, IsDriving: false);
+        newestEvent.Open(noticed);
         if (DrivingStates.Includes(transition.To))
             Drive(record.Id);
 
@@ -188,7 +188,7 @@ public sealed class EventLedger(
     private void Drive(DeviceEventId? driving)
     {
         Driving = driving;
-        lastWaking.Drive(driving);
+        newestEvent.Drive(driving);
     }
 
     /// <summary>The oldest eligible event takes its turn, and its outcomes are fed again in their order.</summary>

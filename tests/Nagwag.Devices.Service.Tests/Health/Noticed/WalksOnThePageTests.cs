@@ -8,7 +8,7 @@ using Nagwag.Devices.Service.Tests.Control;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
-namespace Nagwag.Devices.Service.Tests.Health.Waking;
+namespace Nagwag.Devices.Service.Tests.Health.Noticed;
 
 /// <summary>
 /// What the health page tells of the newest event while the controller lives through walks, waits and late readings:
@@ -51,9 +51,9 @@ public sealed class WalksOnThePageTests
 
         _rig.Presence.Sense(Noticed(byRadar, byMotion));
         await _rig.PassTimeAsync(TimeSpan.FromMilliseconds(500));
-        var waking = await _page.UntilAnotherAsync(before: null);
+        var newest = await _page.UntilAnotherAsync(before: null);
 
-        Assert.That(waking?.NoticedBy, Is.EqualTo(named));
+        Assert.That(newest?.NoticedBy, Is.EqualTo(named));
     }
 
     /// <summary>
@@ -67,9 +67,9 @@ public sealed class WalksOnThePageTests
 
         _rig.Presence.Sense(Noticed(byRadar: true, byMotion: true));
         await _rig.PassTimeAsync(TimeSpan.FromMilliseconds(500));
-        var waking = await _page.UntilAnotherAsync(before: null);
+        var newest = await _page.UntilAnotherAsync(before: null);
 
-        Assert.That(waking?.NoticedBy, Is.EqualTo("heat_sensor"));
+        Assert.That(newest?.NoticedBy, Is.EqualTo("heat_sensor"));
     }
 
     /// <summary>
@@ -85,14 +85,14 @@ public sealed class WalksOnThePageTests
         var inDetection = await _page.UntilAnotherAsync(before: null);
 
         await _rig.SenseUntilAsync(Nobody(), Recovery);
-        var inRecovery = await _page.ReadWakingAsync();
+        var inRecovery = await _page.ReadEventAsync();
         await _rig.PassTimeUntilAsync(Watching, TimeSpan.FromSeconds(60));
-        var watchingAgain = await _page.ReadWakingAsync();
+        var watchingAgain = await _page.ReadEventAsync();
 
         Assert.Multiple(() =>
         {
             Assert.That(inDetection, Is.EqualTo(
-                new PageWaking(inDetection?.EventId, FirstSample, "radar", IsDriving: true)));
+                new PageEvent(inDetection?.EventId, FirstSample, "radar", IsDriving: true)));
             Assert.That(inRecovery, Is.EqualTo(inDetection! with { IsDriving = false }));
             Assert.That(watchingAgain, Is.EqualTo(inDetection with { IsDriving = false }));
         });
@@ -138,7 +138,7 @@ public sealed class WalksOnThePageTests
                 await Task.Yield();
         }
 
-        var tenMinutesOn = await _page.ReadWakingAsync();
+        var tenMinutesOn = await _page.ReadEventAsync();
         Assert.Multiple(() =>
         {
             Assert.That(atFirst, Is.Not.Null);
@@ -160,7 +160,7 @@ public sealed class WalksOnThePageTests
         await _rig.PassTimeUntilAsync(Watching, TimeSpan.FromSeconds(60));
 
         await _rig.AcceptAsync(visit);
-        var takenUp = await _page.UntilAsync(waking => waking is { IsDriving: true });
+        var takenUp = await _page.UntilAsync(newest => newest is { IsDriving: true });
 
         Assert.Multiple(() =>
         {
@@ -185,14 +185,14 @@ public sealed class WalksOnThePageTests
         await _rig.PassTimeAsync(TimeSpan.FromMilliseconds(500));
         await ControllerRig.UntilAsync(IsSensed, "The radar's word");
         await _rig.PassTimeAsync(TimeSpan.FromSeconds(3));
-        var whileHeld = await _page.ReadWakingAsync();
+        var whileHeld = await _page.ReadEventAsync();
         gate.Set();
-        var waking = await _page.UntilAnotherAsync(before: null);
+        var newest = await _page.UntilAnotherAsync(before: null);
 
         Assert.Multiple(() =>
         {
             Assert.That(whileHeld, Is.Null, "The controller was held, so it took nothing yet.");
-            Assert.That(waking?.NoticedAtUtc, Is.EqualTo(FirstSample));
+            Assert.That(newest?.NoticedAtUtc, Is.EqualTo(FirstSample));
         });
     }
 
@@ -208,7 +208,7 @@ public sealed class WalksOnThePageTests
         var visit = await _rig.VerifyAsync();
         _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.NotConfirmed));
         await _rig.UntilAsync(Recovery);
-        var before = await _page.ReadWakingAsync();
+        var before = await _page.ReadEventAsync();
         var lines = _rig.LedgerLogger.Lines.Count;
 
         var late = new Sighting(_rig.Clock.GetUtcNow(), [DevicePart.HeatSensor]);
@@ -216,7 +216,7 @@ public sealed class WalksOnThePageTests
         await ControllerRig.UntilAsync(() => _rig.Logger.Lines.Any(line => line.Text.Contains(Dropped)) ||
             _rig.States.Current == Detection, "The controller's word on the late reading");
 
-        var after = await _page.ReadWakingAsync();
+        var after = await _page.ReadEventAsync();
         Assert.Multiple(() =>
         {
             Assert.That(before?.EventId, Is.EqualTo(visit.ToString()));
@@ -246,13 +246,13 @@ public sealed class WalksOnThePageTests
         var stillDriving = _rig.Ledger.Driving;
         gate.Set();
 
-        var waking = PageWaking.ReadFrom(page);
+        var newest = PageEvent.ReadFrom(page);
         Assert.Multiple(() =>
         {
             Assert.That(stillDriving, Is.EqualTo(visit), "The ledger hasn't heard of the change yet.");
             Assert.That(page.GetProperty("state").GetString(), Is.EqualTo(Recovery.Wire()));
-            Assert.That(waking?.EventId, Is.EqualTo(visit.ToString()));
-            Assert.That(waking?.IsDriving, Is.False);
+            Assert.That(newest?.EventId, Is.EqualTo(visit.ToString()));
+            Assert.That(newest?.IsDriving, Is.False);
         });
     }
 

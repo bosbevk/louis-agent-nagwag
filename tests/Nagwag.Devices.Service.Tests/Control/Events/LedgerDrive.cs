@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Presence;
-using Nagwag.Devices.Service.Health.Waking;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -26,7 +26,7 @@ internal sealed class LedgerDrive : IDisposable
     /// <see cref="Logger" /> when the test gives no logger of its own.
     /// </summary>
     public LedgerDrive(ClosedRequests? closed = null, ILogger<EventLedger>? logger = null) =>
-        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), LastWaking, logger ?? Logger);
+        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), NewestEvent, logger ?? Logger);
 
     /// <summary>The ledger under test.</summary>
     public EventLedger Ledger { get; }
@@ -35,10 +35,10 @@ internal sealed class LedgerDrive : IDisposable
     public CameraStates States { get; } = new(TimeProvider.System);
 
     /// <summary>The newest event the ledger opened, which it alone writes.</summary>
-    public LastWaking LastWaking { get; } = new();
+    public NewestEvent NewestEvent { get; } = new();
 
     /// <summary>The newest event, as a reader of the health page gets it in the state the camera is in now.</summary>
-    public EyeWaking? Waking => LastWaking.In(State);
+    public NoticedEvent? Newest => NewestEvent.In(State);
 
     /// <summary>What the ledger logged.</summary>
     public RecordingLogger<EventLedger> Logger { get; } = new();
