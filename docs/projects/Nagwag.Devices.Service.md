@@ -1453,13 +1453,12 @@ off without being named. A driver that lives anywhere else counts as pretend. Th
 exception, since it answers for its head and has no motor to turn it. A motor that is wired up with no driver fitted
 can't be seen from here, and the service never turns it. In every other case the switch is off, and its state, the
 contract's `SwitchState`, says why. A setting that is neither true nor false, or is empty, is off too, and never stops
-the start. So is one value where the whole `Bench` section belongs, such as `"Bench": "false"`, even when another file
-says `true`. A `null` or an empty `{}` there is no such value, so a `true` from an earlier file still counts. When the
-switch is on, `CallGates`, which puts both gates in front of the MCP server, gives the tool gate a copy of the camera's
-permissions, `WithPicturesInWatching()`, with that one cell open, and nothing else in the service asks for one. The
-table itself never changes, and the gate stays the one place that decides. The code can't tell the Pi's bench from a
-laptop: a service of pretend parts anywhere takes the switch too. Neither the health nor the start's log says yet that
-it is on.
+the start. So is anything but switches where the whole `Bench` section belongs, such as `"Bench": "false"`, `null` or an
+empty `{}`, in any file, even when another file says `true`. When the switch is on, `CallGates`, which puts both gates
+in front of the MCP server, gives the tool gate a copy of the camera's permissions, `WithPicturesInWatching()`, with
+that one cell open, and nothing else in the service asks for one. The table itself never changes, and the gate stays
+the one place that decides. The code can't tell the Pi's bench from a laptop: a service of pretend parts anywhere takes
+the switch too. Neither the health nor the start's log says yet that it is on.
 
 A call the state doesn't allow is answered by the gate itself, marked `isError`, with words that name the tool and
 the state, and its tool never runs. So a caller's pan while the camera sweeps in Watching is refused, and the sweep
@@ -1624,7 +1623,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/Stills/CameraStillOptions.cs` | The real camera's working numbers from the `CameraStill` settings, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, each the driver's own `StillSettings` default unless set, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
-| `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `False` by default; `From(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value where the whole section does, read as no text |
+| `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `False` by default; `From(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every wait the service itself times is checked against it as the service starts, while the still's three times under `CameraStill` are held to the camera's own limits |
@@ -1835,10 +1834,10 @@ blank stops it as well, in words that name the setting; leaving the setting out 
 The `Bench` section holds the bench's one switch, `PicturesInWatching`, which lets a caller take a picture while the
 camera watches, as part 18 tells. It is read once, as the service is built. `true`, in any case and with spaces around
 it or not, turns it on, and `false`, or no setting, leaves it off. Anything else, such as `1`, `yes` or a blank, leaves
-it off as unreadable, and so does one value in place of the whole section. The service still starts. A key the section
-hasn't stops the start, naming it, so a misspelt switch is noticed. The one time it isn't is when one value stands in
-place of the whole section too, or a list or an object with something in it where the word belongs, and then the switch
-is off anyway.
+it off as unreadable, and so does one value, a `null` or an empty `{}` in place of the whole section, in any file. The
+service still starts. A key the section hasn't stops the start, naming it, so a misspelt switch is noticed. The one time
+it isn't is when one of those stands in place of the whole section too, or a list or an object with something in it
+where the word belongs, and then the switch is off anyway.
 
 | Setting | Default | What it is |
 |---|---|---|
@@ -2464,7 +2463,8 @@ only in Verification, the camera's always-allowed list holding only the *off*, i
 the *off*, and an action put on the always-allowed list let in in every state. It holds that the copy with pictures let
 in in Watching differs in exactly one cell and keeps both lists, and that nobody can add an action to `Pictures`.
 `PictureSwitchTests` holds how the switch's setting is read: each word, no setting, a null, a list or an object, one
-value where the whole section belongs, a real motor, another flow, and a key nobody knows.
+value, a null or an empty object where the whole section belongs, before and after a file that says `true`, a later file
+that doesn't name the section, the program's own file, a real motor, another flow, and a key nobody knows.
 `PicturesInWatchingTests` holds the switch on the whole service, over MCP: a picture refused with it off and taken with
 it on, the four other actions refused both ways, off beside `OpenFlow`, a flow that isn't the pretend one, on with the
 real camera, read once, a real motion sensor's sighting stopping a picture under way, somebody sensed stopping one too

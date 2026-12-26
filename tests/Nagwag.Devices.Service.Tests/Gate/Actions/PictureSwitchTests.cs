@@ -14,6 +14,9 @@ public class PictureSwitchTests
     /// <summary>The switch's own key.</summary>
     private const string Key = "Bench:PicturesInWatching";
 
+    /// <summary>A settings file that turns the switch on.</summary>
+    private const string TurnedOn = """{ "Bench": { "PicturesInWatching": true } }""";
+
     /// <summary>Each word, on a device with the pretend flow and no real motor.</summary>
     [TestCase("true", SwitchState.On)]
     [TestCase("True", SwitchState.On)]
@@ -82,6 +85,44 @@ public class PictureSwitchTests
     }
 
     /// <summary>
+    /// A null or an empty object where the whole section belongs is off as unreadable in any of the files, whichever
+    /// of them says true and whatever comes after it.
+    /// </summary>
+    [TestCase(TurnedOn, """{ "Bench": null }""")]
+    [TestCase(TurnedOn, """{ "Bench": {} }""")]
+    [TestCase("""{ "Bench": null }""", TurnedOn)]
+    [TestCase("""{ "Bench": {} }""", TurnedOn)]
+    [TestCase("""{ "Bench": null }""")]
+    [TestCase("""{ "Bench": {} }""")]
+    [TestCase(TurnedOn, """{ "Bench": "false" }""", """{ "Bench": {} }""")]
+    public void AnEmptySection_InAnyFile_IsOff(params string[] files) =>
+        AssertStands(PictureSwitch.From(Files(files), flowIsPretend: true, hasARealMotor: false),
+            SwitchState.OffUnreadable);
+
+    /// <summary>A later file that doesn't name the section takes nothing away.</summary>
+    [Test]
+    public void AFileWithoutTheSection_LeavesItOn()
+    {
+        var settings = Files(TurnedOn, """{ "Device": { "Area": "front-yard" } }""");
+
+        AssertStands(PictureSwitch.From(settings, flowIsPretend: true, hasARealMotor: false), SwitchState.On);
+    }
+
+    /// <summary>The program's own settings file leaves it off, and a file over it that says true turns it on.</summary>
+    [Test]
+    public void TheProgramsOwnFile_LeavesItOff_UntilAFileOverItSaysTrue()
+    {
+        // The build puts the program's appsettings.json beside the tests as it does beside the program.
+        var shipped = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
+
+        var alone = PictureSwitch.From(Files(shipped), flowIsPretend: true, hasARealMotor: false);
+        var turnedOn = PictureSwitch.From(Files(shipped, TurnedOn), flowIsPretend: true, hasARealMotor: false);
+
+        AssertStands(alone, SwitchState.Off);
+        AssertStands(turnedOn, SwitchState.On);
+    }
+
+    /// <summary>
     /// Turned on, it stays off with a real motor and beside any flow but the pretend one, naming the motor first.
     /// </summary>
     [TestCase(true, true, SwitchState.OffWithAMotor)]
@@ -116,6 +157,19 @@ public class PictureSwitchTests
     {
         var words = new Dictionary<string, string?> { [Key] = word };
         return new ConfigurationBuilder().AddInMemoryCollection(words).Build();
+    }
+
+    /// <summary>
+    /// The settings of these files, each over the one before. Each is a source of its own, since settings chained in
+    /// from others lose a null.
+    /// </summary>
+    private static IConfiguration Files(params string[] files)
+    {
+        var builder = new ConfigurationBuilder();
+        foreach (var file in files)
+            builder.AddJsonStream(Json(file));
+
+        return builder.Build();
     }
 
     /// <summary>This JSON as a file's bytes.</summary>
