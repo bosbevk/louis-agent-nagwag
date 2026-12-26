@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Presence;
@@ -128,6 +129,6 @@ public class OverdueSampleTests
 
     /// <summary>The faults of presence sampling the register holds now.</summary>
     private IEnumerable<MonitoringFault> SamplingFaults() =>
-        _rig.Register.Report(_rig.States.Current, []).Monitoring
+        _rig.Register.Report(_rig.States.Current, [], SwitchState.Off).Monitoring
             .Where(fault => fault.Monitor == MonitoringKind.PresenceSampling);
 }

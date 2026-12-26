@@ -30,13 +30,14 @@ public sealed record HealthRead
     public static HealthRead Unread(Exception failure) => new(null, failure.GetType().Name);
 
     /// <summary>
-    /// Whether this may be the Eye of an earlier read: both name the same pretend parts, or neither could be read. An
-    /// Eye changes its state and its parts' conditions by itself, so those tell nothing.
+    /// Whether this may be the Eye of an earlier read: both name the same pretend parts and the same picture switch, or
+    /// neither could be read. An Eye changes its state and its parts' conditions by itself, so those tell nothing.
     /// </summary>
     public bool IsSameEyeAs(HealthRead earlier) => (Health, earlier.Health) switch
     {
         (null, null) => true,
-        ({ } now, { } then) => now.PretendParts.SequenceEqual(then.PretendParts),
+        ({ } now, { } then) => now.PicturesInWatching == then.PicturesInWatching &&
+                               now.PretendParts.SequenceEqual(then.PretendParts),
         _ => false
     };
 }

@@ -280,6 +280,11 @@ fitted or not monitored isn't named there. The plain pretend Eye, started with t
 does name one: "infrared_lights (protection_lockout)". Its settings name no folder for the lights' protection history,
 and with that history missing it keeps its lights locked out.
 
+An Eye whose [picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on says
+one thing more, right after its state: "Its photo switch is on, so you can ask for a photo while it watches." With the
+switch off, for whatever reason, the line doesn't mention it. When somebody turned it on and it still opens nothing, or
+when it can't be read, the Eye's own log says why.
+
 An Eye can also lose sight of a part. Its last word on the radar may be that all is well, while the watching that should
 notice a fault has itself stopped working. So the parts it can't see come last, each with the watching that fails: "It
 can't see: radar (presence_sampling_failed)."
@@ -300,15 +305,17 @@ seconds, follows no redirect, and gives up on a reply over 16 KB, where a true o
 framework writes any character that doesn't show as its number.
 
 The line and the camera's row are true for the moment the chat opened, and neither changes when the Eye does. But you
-count on one part of it for as long as you chat: which parts are pretend. Close the pretend Eye, open the tunnel, and the
-same address answers with a real camera, while your screen still says that an order does nothing real. So the program
-looks again each time you type something, before the chat gets it. That holds for a question, an order and a `y` alike,
-and for a command such as `/tools`, whose list would be of the Eye that is gone. `TypedLines` does it. It stands between
-the terminal and the framework's chat, which reads every line of yours through it.
+count on two things in it for as long as you chat: which parts are pretend, and the picture switch. Close the pretend
+Eye, open the tunnel, and the same address answers with a real camera, while your screen still says that an order does
+nothing real. So the program looks again each time you type something, before the chat gets it. That holds for a
+question, an order and a `y` alike, and for a command such as `/tools`, whose list would be of the Eye that is gone.
+`TypedLines` does it. It stands between the terminal and the framework's chat, which reads every line of yours through
+it.
 
-It compares the list of pretend parts and nothing else, since an Eye changes its state and its parts' health by itself.
-If the list is another one, or can't be read any more, what you typed goes nowhere and the program ends with exit code
-1:
+It compares the list of pretend parts and the picture switch, which an Eye reads only as it starts, and nothing else,
+since an Eye changes its state and its parts' health by itself. If either is another one, or can't be read any more,
+what you typed goes nowhere and the program ends with exit code 1. So a chat also ends when you turn the switch and
+start the same Eye again:
 
 ```
 This chat is over: the Eye no longer answers as it did when the chat opened.
@@ -321,7 +328,8 @@ it orders nothing and is a no to a question. With an Eye that has stopped answer
 
 Three things get past this look, and it helps to know them. The Eye can be swapped in the moment between the look and
 the call. It can be swapped inside one turn, while the model is still calling tools and you type nothing. And two Eyes
-with the same pretend parts look the same, so a pretend Eye swapped for another pretend one isn't noticed.
+with the same pretend parts and the same picture switch look the same, so a pretend Eye swapped for another pretend one
+isn't noticed.
 
 *Decided in:* [the framework's ADR 0041](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md).
 
@@ -334,9 +342,11 @@ it. That tool is one of the six on the program's own list, `AskBeforeActing`: th
 the framework's clock run without stopping to ask you. The answer goes back to the model, which tells you what each
 sensor noticed.
 
-The Eye still decides. While it is only watching it refuses a picture, and the model reads the Eye's own words:
-"camera_capture_frame isn't allowed while the camera is in Watching, so nothing was asked." Once a sensor has noticed
-someone and the Eye is in Detection, the same question brings a picture. The bench has no say in that.
+The Eye still decides. While it is only watching it refuses a picture, unless
+[the Eye's picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, and
+the model reads the Eye's own words: "camera_capture_frame isn't allowed while the camera is in Watching, so nothing was
+asked." Once a sensor has noticed someone and the Eye is in Detection, the same question brings a picture. The bench has
+no say in that.
 
 If the Eye goes away in the middle of a chat, a read comes back as a call that was not run, and never as a reading.
 The program waits up to 30 seconds for an answer, the framework's own limit. A picture may take the Eye 10 seconds, so
@@ -465,11 +475,11 @@ and where the camera faced, inside the frame the framework puts around words fro
 things, and not what is in the picture.
 
 A photo opens only on Windows. On any other computer the tool says so before it asks the Eye for anything, and it does the
-same when the folder for photos can't be used. The Eye still has the last word: while it only watches it refuses, and
-the model hears why. When the photo was taken but your viewer doesn't open, the photo stays where it is, and the answer
-names the folder as `%LOCALAPPDATA%\Nagwag\bench-photos`, never by the full path, which has your name in it. When the
-photo can't be saved, the answer says that it was taken but not opened. These words are in `BenchToolMessage`, and the
-ones that hold for any program are the pack's.
+same when the folder for photos can't be used. The Eye still has the last word: while it only watches it refuses, unless
+its picture switch is on, and the model hears why. When the photo was taken but your viewer doesn't open, the photo
+stays where it is, and the answer names the folder as `%LOCALAPPDATA%\Nagwag\bench-photos`, never by the full path, which
+has your name in it. When the photo can't be saved, the answer says that it was taken but not opened. These words are in
+`BenchToolMessage`, and the ones that hold for any program are the pack's.
 
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md).
 
@@ -667,8 +677,8 @@ is committed as off.
 capitals, and names it. It is here for the voices in [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md). This program uses that
 pack to read how the Eye is, and not for its voices yet.
 
-`OpeningLineTests` holds the opening line for each kind of read: what is pretend, what isn't ok, what the Eye can't see,
-and a read that failed. What an answer of the Eye's is read as is held in
+`OpeningLineTests` holds the opening line for each kind of read: what is pretend, the photo switch only when it is on,
+what isn't ok, what the Eye can't see, and a read that failed. What an answer of the Eye's is read as is held in
 [the watch pack's own tests](Nagwag.Packs.Watch.md#tests). `ChatLookTests` holds the card's words and the camera's row:
 one for each health it can have, a pretend camera called pretend, one that isn't fitted or watched never called real,
 and no row for a camera nobody knows about. `ChatOpeningTests` holds that a picture may go to Claude is said after the
@@ -732,6 +742,8 @@ tool is listed. The last types an `a`, and holds that the program refuses it and
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds
 free text, from one that never answers, and from an address where nothing is. It also holds that an Eye that was given up
 on isn't asked any more, and that the tests' own Eye is pretend even in a terminal that still chooses the real drivers.
+`PhotoSwitchSaidTests`, beside it, starts an Eye with its picture switch on and holds that its start's log, its health
+page and the opening line each say so. With the switch off the page says `off`, and the log and the line say nothing.
 
 The acting tools have two files of their own, and both count what reached the pretend camera and the pretend speaker,
 never what an answer claims. `BenchOrdersTests` holds what becomes of one order: nothing before the yes and exactly
@@ -1319,8 +1331,8 @@ says more than that it was sent to your screen. No test opens a real viewer eith
 hand.
 
 The look at each typed line leaves three gaps, which section 6 names: the moment before the call, a swap inside one turn,
-and two Eyes with the same pretend parts. The framework's question shows `[a]` until the framework lets a program leave
-it out. What comes next is in [the work log](../work-log.md).
+and two Eyes with the same pretend parts and picture switch. The framework's question shows `[a]` until the framework
+lets a program leave it out. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

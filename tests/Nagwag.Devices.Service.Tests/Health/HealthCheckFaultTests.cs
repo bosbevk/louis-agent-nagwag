@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Health;
@@ -221,7 +222,7 @@ public class HealthCheckFaultTests
     /// <summary>Each way of watching this register holds as failing now, as its kind and its parts in words.</summary>
     private static string[] UnseenIn(HealthRegister register) =>
     [
-        .. register.Report(OperatingState.Watching, []).Monitoring
+        .. register.Report(OperatingState.Watching, [], SwitchState.Off).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 }

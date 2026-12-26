@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: each part's health",
-  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason, one of the twelve PartReason codes, never a driver's words. When that reason would hide something else, such as a lost position, a second code stands beside it. A driver throws PartFailedException, naming the part and the codes, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health, and the PretendParts, the parts the device runs as pretend, so whoever reads it knows which answers came from no real hardware.",
+  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason, one of the twelve PartReason codes, never a driver's words. When that reason would hide something else, such as a lost position, a second code stands beside it. A driver throws PartFailedException, naming the part and the codes, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health, and the PretendParts, the parts the device runs as pretend, so whoever reads it knows which answers came from no real hardware. Last it says how the bench's picture switch stands, in PicturesInWatching, a SwitchState.",
   "classes": {
     "types": [
       {
@@ -118,6 +118,7 @@
           "+Readiness, Parts",
           "+HeldWork?, Monitoring",
           "+PretendParts: DevicePart list",
+          "+PicturesInWatching: SwitchState",
           "  one snapshot of the whole device"
         ]
       },

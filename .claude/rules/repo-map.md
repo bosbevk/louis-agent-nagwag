@@ -28,7 +28,7 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # part's health, and in Health/Reporting/ the device's whole HealthReply, with its
                                # Readiness, its HeldWork, whose WorkFailure is a code, its Monitoring, each a
                                # MonitoringFault of a MonitoringKind and the parts it can't see, and its PretendParts,
-                               # the parts it runs as pretend; State/, the camera's nine OperatingStates; and Events/,
+                               # and SwitchState, in Switches/; State/, the camera's nine OperatingStates; and Events/,
                                # the board's event flow, IEventFlow, opened before it is read, of FlowInput, on two
                                # ids, DeviceEventId and AlertRequestId, that never mix, and in Events/Failures/
                                # FlowLostException, the one loss a reader tries again; Qualification/, IQualifies, a
@@ -104,10 +104,10 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # Composition:Camera and Composition:Presence each pick the real or pretend driver
                                # (Hosting/Composition/: DriverSource, CompositionOptions, FittedComposition), each
                                # part's fitting, the camera's, the lights' and the sensors', the container's real
-                               # drivers and RealCameraDeadlinesValidator (Hosting/Fitting/), with the start's
+                               # drivers, CallGates and RealCameraDeadlinesValidator (Hosting/Fitting/), with the start's
                                # qualification (Hosting/Qualification/), the orderly stop, ending each StoppingDriver,
                                # an IStops, the real CameraDriver too, after the lights (Hosting/Stopping/), guards
-                               # (Guards/), settings (Settings/, the real camera's stills in Settings/Stills/), health
+                               # (Guards/), settings (Settings/, the real camera's Stills/, the bench's Bench/), health
                                # (Health/), state (State/), controller (Control/), with its own lights
                                # (Control/Lights/), one camera job at a time (Camera/, with the real driver's
                                # CameraInputs and CameraLog, words in Messages/Camera/, and CameraTrials, a failed

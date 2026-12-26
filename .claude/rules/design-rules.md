@@ -128,7 +128,7 @@ join this list when Louis picks what the app and the wall display show.
   picture, a direction saying where to look and never who is there, and once a picture has found a person only a
   picture ends the visit, never a quiet sensor, and too dark, no answer or a camera that can't turn is not out of
   sight; on the Pi bench, with a pretend event flow, a switch only Louis sets lets a caller turn, take a picture, speak
-  and light in Watching too, until N2.4; the switch isn't built yet: [record 0017][n0017].
+  and light in Watching too, until N2.4; only a picture's own switch is built, off with a real motor: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and
