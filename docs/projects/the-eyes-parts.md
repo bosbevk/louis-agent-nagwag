@@ -83,7 +83,9 @@ doesn't fit the ReSpeaker's 2-pin socket. The Eye uses one box, and how it is jo
 | A second ADS1115 (not bought) | reads back each light's latch and 24 V switch | [I2C 0x49][i2c]; [the ball light on AIN0 and AIN1, the top light on AIN2 and AIN3][ain] | none yet | none | none | [sheets][ds-b]; no wiring guide yet | no driver |
 
 The Pi, the supplies, the converter, the cables and the resistors need no driver, so they have no row. They are in
-[the parts list](../../hardware/eye/electronics/parts.md) and [the order list][order].
+[the parts list](../../hardware/eye/electronics/parts.md) and [the order list][order]. The Pi's chip has a
+thermometer in it, which needs no wire. `PiTemperatureReader` reads that over `IPiThermometer`, filled by `SysfsPiThermometer`,
+with `PretendPiThermometer` as its pretend twin. The device doesn't use it yet, and it isn't proved on a Pi.
 
 ---
 [Docs index](../README.md) · Related: [The drivers](Nagwag.Devices.Drivers.md) · [The pretend devices](Nagwag.Devices.Emulators.md) · [The device service](Nagwag.Devices.Service.md) · [Projects](README.md)
