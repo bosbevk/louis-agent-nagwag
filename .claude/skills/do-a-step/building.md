@@ -36,6 +36,11 @@ refuses, then `dotnet test <the dll> --filter …`. Each container has its own p
 script stops a program it started in the background with TERM, since bash starts it with Ctrl+C ignored. A test that
 needs a tool the image lacks isn't covered.
 
+That copy is enough only for tests that start the device service. A test that starts the bench's command line finds it
+by climbing to the folder that holds `Nagwag.slnx`, so also copy `src/Nagwag.Bench.Cli/bin/Debug/net11.0` and
+`src/Nagwag.Bench.Cli/appsettings.json`, and put the test project's output at its own repository path too, each at its
+own path under that folder.
+
 ## The last build
 
 The step's last clean build comes after the formatter's changes are settled. A change after it makes the built copies

@@ -351,12 +351,19 @@ by its wire name in the order `DevicePart` names them. A device with no pretend 
 never by leaving the list out, so whoever reads it never has to guess whether the device's answers came from real
 hardware. The list says only what the device was told when it was put together: in the device service that is the
 composition every program builds through, so a composed device's empty list says nothing is pretend, while a device a
-test puts together by hand is told of no pretend part and names none, even over pretend parts. Last, the record says how
+test puts together by hand is told of no pretend part and names none, even over pretend parts. Then the record says how
 the bench's picture switch stands, in `PicturesInWatching`, a `SwitchState`. It says what holds on the device and not
 what its settings ask for, so `on` means a caller may take a picture while the camera watches, and each other word means
 it may not. `off_unreadable` covers two cases: the setting's own word is neither true nor false, or a value, a null or
-an empty object stands where the whole section of its settings belongs. The device service answers this record when its
-health is read, and the same shape is the one a device's health takes wherever it goes.
+an empty object stands where the whole section of its settings belongs.
+
+The last field is `LastWaking`, an `EyeWaking`, null before the first event the camera opens. The page also names the
+newest event the Eye opened, and `isDriving` says whether that event is the one moving the Eye at the moment you read
+it. A no doesn't mean that nobody is there, that the area is quiet or that the event is over. An `EyeWaking` carries the
+event's `EventId`, `NoticedAtUtc`, when it was noticed, `NoticedBy`, the parts that noticed it, and `IsDriving`. An event
+can drive the camera in four states only: Detection, Verification, Tracking and Interaction. `DrivingStates.Includes`
+says so. The device service answers this record when its health is read, and the same shape is the one a device's health
+takes wherever it goes.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
@@ -396,8 +403,9 @@ An event's id and a request's id are both a random Guid inside, but they are two
 `AlertRequestId`. Neither converts to the other or to a Guid, so the compiler refuses a request's id where an event's
 is wanted. C# can always make a default one of a value type, so each id answers `IsValid`, and a default id is never
 valid. Both inputs refuse a default id, naming `EventId` or `RequestId`, and an outcome refuses a blank area, naming
-`Area`. Each kind travels by a name written on it, such as `danger_confirmed` and `clear`. Turning an id or an input
-into the bytes of a message comes with the board's side, so nothing here reads one from text yet.
+`Area`. Each kind travels by a name written on it, such as `danger_confirmed` and `clear`. An event's id has a JSON
+form, its Guid's text with the dashes, and nothing else is read as one. The empty id is refused both ways, so no id that
+names no event is sent or read. An alert request's id and the two inputs have no JSON form of their own.
 
 A flow has a connection to the board, and the contract says how its reader learns of it. The reader calls
 `OpenAsync` first, which ends only once the flow is connected and its subscription accepted, and only then reads.
@@ -471,7 +479,8 @@ This is the place to look things up.
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, a second code `Beside` it and the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one, a reason that isn't a driver's and a second that can't stand beside the first |
 | `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, and how the bench's picture switch stands, in `PicturesInWatching`; and `Address`, `nagwag://health`, the one address every device serves it at |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, how the bench's picture switch stands, in `PicturesInWatching`, and the newest event the camera opened, in `LastWaking`, none before the first; and `Address`, `nagwag://health`, the one address every device serves it at |
+| `Health/Reporting/Waking/EyeWaking.cs` | The newest event the Eye opened: `EventId`, `NoticedAtUtc`, written with a `Z`, `NoticedBy`, the parts that noticed it, and `IsDriving`, whether it drives the camera at the moment of the read |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
@@ -479,12 +488,13 @@ This is the place to look things up.
 | `Health/Reporting/MonitoringFault.cs` | A way of watching that fails now, its `Monitor` and the `Parts` it can't see, refusing anything but the contract's codes |
 | `Health/Reporting/Switches/SwitchState.cs` | How a switch of the bench stands: `Off`, `On`, `OffWithAMotor`, `OffBesideThisFlow` or `OffUnreadable`, each with the name it travels by; only `On` opens anything, and `HealthReply` carries it for the picture switch |
 | `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
+| `State/DrivingStates.cs` | The four states an event can drive the camera in, `Detection`, `Verification`, `Tracking` and `Interaction`: `Includes(state)` |
 | `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `OpenAsync(cancellationToken)`, which ends once connected and subscribed, then `ReadAllAsync(cancellationToken)`, in the order they came |
 | `Events/Failures/FlowLostException.cs` | The flow's sign that its connection was lost or couldn't be made, the one failure a reader opens the flow again after; it may carry the transport's own failure inside |
 | `Events/FlowInput.cs` | One input, a closed set of two: `EventOutcome` with `EventId`, `Area` and `Kind`, and `AlertControl` with `RequestId` and `Kind`; a default id or a blank area is refused |
 | `Events/OutcomeKind.cs` | `Accepted`, `Confirmed`, `NotConfirmed`, `DangerConfirmed` and `Finished`, each with the name it travels by |
 | `Events/AlertControlKind.cs` | `Request` and `Clear`, each with the name it travels by |
-| `Events/DeviceEventId.cs` | An event's id, made by the camera: `New()`, `IsValid` and its Guid's text; no conversion |
+| `Events/DeviceEventId.cs` | An event's id, made by the camera: `New()`, `IsValid` and its Guid's text; no conversion. In JSON it is that text, dashes and all, never the empty id |
 | `Events/AlertRequestId.cs` | An alert request's id, made by the board: `New()`, `IsValid` and its Guid's text; no conversion |
 
 ## Configuration
@@ -578,12 +588,16 @@ it, holds that held work's failure travels as `camera_operation_failed` or `cont
 two are all there are. `MonitoringFaultTests`, beside them, holds that a way of watching travels as
 `presence_sampling_failed` or `health_check_failed`, the two there are, that a fault keeps its kind and its parts, and
 that a kind or a part that isn't a code is refused. `SwitchStateTests`, in `Switches/` there, holds a bench switch's
-five states, each with its own name, and that one nobody set is off. `OperatingStateTests`, in
-`State/`, holds that the states are Rev L's nine, in its order, each with the name written on it.
+five states, each with its own name, and that one nobody set is off. `EyeWakingTests`, in `Waking/` there, holds how the
+newest event travels: its id as text, its time in UTC with a `Z`, the sensors by their wire names and a yes or no.
+`OperatingStateTests`, in `State/`, holds that the states are Rev L's nine, in its order, each with the name written on
+it, and `DrivingStatesTests`, beside it, that an event drives in four of them and no other.
 
-`EventIdsTests`, in `Events/`, holds that a new id of either kind is valid and never equal to another, that a default
-one isn't valid, that an id equals its copy and finds its entry as a dictionary's key, and that its text is a Guid's.
-It holds, for each kind, that there is no conversion and no public constructor from a Guid, and that neither kind can
+`EventIdJsonTests`, in `Events/`, holds that an event's id travels as its text and comes back the same, that what is no
+id, the empty one among them, is refused, and that a default id is never written. `EventIdsTests`, in `Events/`, holds
+that a new id of either kind is valid and never equal to another, that a default one isn't valid, that an id equals its
+copy and finds its entry as a dictionary's key, and that its text is a Guid's. It holds, for each kind, that there is
+no conversion and no public constructor from a Guid, and that neither kind can
 stand in for the other. `FlowInputTests` holds that an outcome and a control keep what they were given, that a default
 id or a blank area is refused, naming it, and that the input is exactly two sealed kinds with no public constructor.
 It holds that the outcomes are five and the controls two, each with the name written on it.
