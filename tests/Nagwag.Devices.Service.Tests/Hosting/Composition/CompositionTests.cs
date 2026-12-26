@@ -42,6 +42,12 @@ public class CompositionTests
     /// <summary>The environment variable a shell sets the presence driver with.</summary>
     private const string PresenceVariable = "Composition__Presence";
 
+    /// <summary>The variable the bench runner reads its board's mark from.</summary>
+    private const string MarkVariable = "Composition__BenchBoard";
+
+    /// <summary>A made-up number in the shape of a Pi's serial number.</summary>
+    private const string MadeUpMark = "00000000c0ffee42";
+
     /// <summary>Where the wiring's own defaults put the two lines.</summary>
     private static readonly PresenceWiringOptions Wiring = new();
 
@@ -153,6 +159,34 @@ public class CompositionTests
             CameraComposition.Compose(CompleteCamera.Arguments([argument]), new PretendEventFlow()));
 
         Assert.That(refusal?.Message, Does.Contain(key));
+    }
+
+    /// <summary>
+    /// The bench runner's mark in the environment, as a settings file loaded for the Eye would leave it, stops the
+    /// composition. The refusal names the key and never shows the number.
+    /// </summary>
+    [Test]
+    public void TheBenchRunnersMark_StopsTheEye_NamingTheKey_NeverTheMark()
+    {
+        var left = Environment.GetEnvironmentVariable(MarkVariable);
+        Environment.SetEnvironmentVariable(MarkVariable, MadeUpMark);
+        try
+        {
+            var refusal = Assert.Throws<InvalidOperationException>(() =>
+                CameraComposition.Compose(CompleteCamera.Arguments([]), new PretendEventFlow()));
+
+            // Asked as a yes or no, so a failure never prints the number it found.
+            var shown = refusal?.ToString().Contains(MadeUpMark, StringComparison.OrdinalIgnoreCase);
+            Assert.Multiple(() =>
+            {
+                Assert.That(refusal?.Message, Does.Contain("BenchBoard"));
+                Assert.That(shown, Is.False, "the refusal shows the mark's number");
+            });
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(MarkVariable, left);
+        }
     }
 
     /// <summary>
