@@ -249,7 +249,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="crd-name" x="293.5" y="227" text-anchor="start">The two timers</text>
       <text class="pic-text" x="247.5" y="262" text-anchor="start">The two halves of a</text>
       <text class="pic-text" x="247.5" y="280" text-anchor="start">74HCT4538. Each runs 0.33 to</text>
-      <text class="pic-text" x="247.5" y="298" text-anchor="start">0.80 s after the last tap,</text>
+      <text class="pic-text" x="247.5" y="298" text-anchor="start">0.82 s after the last tap,</text>
       <text class="pic-text" x="247.5" y="316" text-anchor="start">and the first to end cuts</text>
       <text class="pic-text" x="247.5" y="334" text-anchor="start">the power.</text>
       <rect class="mrq-glass" x="459" y="186" width="207.5" height="181" rx="14" />

@@ -16,11 +16,11 @@ list.
 | | PiShop | Make | Takealot | Communica | Rabtron | DIYElectronics | Total |
 |---|---|---|---|---|---|---|---|
 | Order now | R59.90 | R638.10 | | | | | **R698.00** |
-| The motors' bench, next | R0.00 | | R97.00 | R368.21 | | | **R465.21** |
+| The motors' bench, next | R0.00 | | R97.00 | R369.88 | | | **R466.88** |
 | Order later | R1853.92 | | | R122.02 | R213.75 | R0.00 | **R2189.69** |
 | Small parts for the boards, later | | | | R345.93 | | | **R345.93** |
 | Tools, only if he has none | R108.79 | | | | | | **R108.79** |
-| **All of it** | R2022.61 | R638.10 | R97.00 | R836.16 | R213.75 | R0.00 | **R3807.62** |
+| **All of it** | R2022.61 | R638.10 | R97.00 | R837.83 | R213.75 | R0.00 | **R3809.29** |
 
 **This is what isn't known to be bought yet.** Each amount adds up the rows of that section whose pick is that shop, without the
 rows marked as ordered or bought.
@@ -35,7 +35,7 @@ diyelectronics and takealot". This is what is known now, shop by shop:
   through the session on his computer: "the thermal pad must still be ordered". So it isn't bought, he orders it himself, and it counts above.
 - **Communica.** Nothing there is ordered, 26 December 2026: Louis said so, through the session on his computer. **That is every part of the
   motors' switch, the cable for its links too.** It is also the plug adapter, the crocodile-clip leads, the two 10 A leads, and the
-  probes' resistors and wire. [The list to order from](#the-communica-list-kept-for-louis) has R362.06 of parts he must have, and
+  probes' resistors and wire. [The list to order from](#the-communica-list-kept-for-louis) has R363.73 of parts he must have, and
   R99.27 that is nice to have. He places that order himself. Without the switch's parts it can't be
   built, and no motor may turn on the bench before the switch works.
 - **Make and Rabtron.** He didn't name them, so no row with one of them as its pick is known to be bought.
@@ -67,7 +67,7 @@ diyelectronics and takealot". This is what is known now, shop by shop:
 - **The second analogue reader:** read on PiShop's own page on 23 December 2026.
 - **Communica, read again on 23 December 2026** by the session on Louis's computer, from the shop's own search feed: every row of the
   motors' switch and the short ties, at the same prices and "available". The feed comes to R170.65 for them, against R170.68 for the same
-  rows here, which is only rounding.
+  rows as they stood here that day, which is only rounding.
 - **The rows added to Communica's list on 24 December 2026:** read by the session on Louis's computer on 23 or 24 December, with VAT, all
   shown as available.
 - **Every part on [the Communica list](#the-communica-list-kept-for-louis), read again on 26 December 2026,** between 17:27 and 17:33, by the
@@ -160,7 +160,7 @@ and the bench waits for the SER0047s instead.
 ## The motors' bench, next
 
 This is what the head's two SER0047s still need before they may move on [the bench motor kit](bench-motor-kit.md). **None
-of it is bought, and that is what holds the bench up.** Communica's part is R368.21. The motors' switch is R162.97 of it, with
+of it is bought, and that is what holds the bench up.** Communica's part is R369.88. The motors' switch is R164.64 of it, with
 the R10.29 of cable for its links, and without that the switch can't be built. No motor may turn on the bench before it works. The rest
 is the plug adapter, the crocodile-clip leads, the two 10 A leads, the short ties, and the probes' resistors and wire.
 
@@ -218,7 +218,7 @@ the plug adapter and 1 of the spare camera cable. The first 28 rows match
 | BC327-40 | 2 | R1.24 | Q3, which lifts the gate, and a spare |
 | BZX83C12V | 2 | R1.27 | D1, 12 V, holds the gate inside its limit, and a spare |
 | BZX79C5V6 | 2 | R1.27 | D2, 5.6 V, holds the motors' rail, and a spare |
-| 1N4007F | 2 | R0.92 | D4 and D5, which empty the timing capacitors safely. **Both are used** |
+| 1N4007F | 3 | R1.38 | D4 and D5, which empty the timing capacitors safely, and a spare |
 | 1UF 100VP | 2 | R25.88 | C3 and C6, the timing. **Both are used, and both must say J.** A spare is under the nice ones below |
 | 0,47UF 63VPB5-SIE | 2 | R6.90 | C4, 470 nF, slows the turn-on, and a spare |
 | X7R0104K52T | 2 | R4.26 | C2, 100 nF, at the timer's supply, and a spare |
@@ -226,13 +226,13 @@ the plug adapter and 1 of the spare camera cable. The first 28 rows match
 | 100UF 25VR | 2 | R2.08 | C1, at the timer's supply, and a spare |
 | 470UF 16VR | 2 | R3.10 | C5, across the motors' 5 V, and a spare |
 | MFR25F-750K | 3 | R1.21 | R3 and R4, which set the time, and a spare |
-| MFR25F-100K | 4 | R1.61 | R8, R10 and R11, and a spare |
-| MFR25F-47K | 2 | R0.81 | R9 and R16. **Both are used** |
+| MFR25F-100K | 2 | R0.81 | R8, and a spare |
+| MFR25F-47K | 6 | R2.42 | R9, R10, R11, R16 and R18, and a spare |
 | MFR25F-10K | 5 | R2.01 | R2, R6, R7, R12 and R13. All five are used |
 | MFR25F-2K2 | 2 | R0.81 | R1, and a spare |
 | MFR25F-1K0 | 5 | R2.01 | not in the switch: two at the angle reader, two in the motors' signal wires, one in the radar's TX. All five are used |
 | MFR25F-470R | 4 | R1.61 | R5 and R15, and two spares |
-| MFR25F-220R | 2 | R0.81 | R14, and a spare |
+| MFR25F-220R | 3 | R1.21 | R14 and R17, and a spare |
 | MFR25F-1M0 | 3 | R1.21 | two hold the angle reader's inputs, and a spare |
 | L-53ID | 2 | R3.91 | D3, the red LED, and a spare |
 | CZM5,08-3E | 6 | R36.23 | three for the switch (Q1, R7 and J4), two for the motors' probes, and a spare |
@@ -240,21 +240,21 @@ the plug adapter and 1 of the spare camera cable. The first 28 rows match
 | BMT BREADBOARD 8,3X5,5CM 400TP | 1 | R15.00 | the switch's own breadboard |
 | SHR 3,2 BLK | 1 m | R11.10 | heat-shrink over the bare legs of Q1 and R7 |
 | CBTSS25100BLK | 1 pack of 100 | R18.00 | the short ties |
-| *The 28 rows above* | | *R201.58* | |
+| *The 28 rows above* | | *R203.25* | |
 | [CRBT C2002P](https://www.communica.co.za/products/crbt-c2002p) | 1 | R42.38 | the plug adapter, from the 24 V pack's European plug to a South African socket. [Try it by hand first](#the-benchs-parts) |
 | [AR4 CROC SET L](https://www.communica.co.za/products/ar4-croc-set-l) | 1 set of 10 | R21.00 | ordinary crocodile-clip leads, **for reading volts only** |
 | [CAB04PR UTP SOLID COPPER](https://www.communica.co.za/products/cab04pr-utp-solid-copper) | 1 m | R10.29 | network cable, for the switch's 20 cut links and its two folded wires |
 | [MFR25F-4K7](https://www.communica.co.za/products/mfr25f-4k7) | 2 | R0.81 | 4.7 kΩ for the probes' data wire, and a spare |
 | [HKD 1M SILICONE CROC-BANANA RED](https://www.communica.co.za/products/hkd-1m-silicone-croc-banana-red) | 1 | R43.00 | the red 10 A lead, **for the motors' current,** CR-1 and CR-2. **Never on mains:** it is made for 30 V AC or 60 V DC at most. Look first that [his meter takes a 4 mm plug](#look-for-these-at-home-first) |
 | [HKD 1M SILICONE CROC-BANANA BLK](https://www.communica.co.za/products/hkd-1m-silicone-croc-banana-blk) | 1 | R43.00 | the black one, never on mains either |
-| **What he must have, before delivery** | | **R362.06** | |
+| **What he must have, before delivery** | | **R363.73** | |
 | CAB01,22MRD, CAB01,22MYL and CAB01,22MBK | 5 m of each | R37.05 | *nice to have:* red, yellow and black wire for the probes' leads. Nothing needs it until the probes are here |
 | [BMT RIBBON JUMPER 40W M/F 15CM](https://www.communica.co.za/products/bmt-ribbon-jumper-40w-m-f-15cm) | 1 strip of 40 | R23.00 | *nice to have:* pin to socket, 150 mm. The jumpers he ordered are 10 cm |
 | [RASPBERRY PI 5B CAM CABLE 200MM](https://www.communica.co.za/products/raspberry-pi-5b-cam-cable-200mm) | 1 | R26.28 | *nice to have:* a spare camera cable, in case the one he has fails. He also has [a spare ribbon](#what-he-already-has-so-dont-order-it), whose kind isn't read yet. Its page says it goes from 22 to 15 pins. Only 1 was left on 26 December |
 | 1UF 100VP | 1 more | R12.94 | *nice to have:* the spare for C3 and C6 |
-| **All of it, before delivery** | | **R461.33** | |
+| **All of it, before delivery** | | **R463.00** | |
 
-The first 28 rows are more than the R170.68 the totals count for them, because of R8.17 for four spare capacitors, R4.02 for the 10 kΩ and
+The first 28 rows are more than the R172.35 the totals count for them, because of R8.17 for four spare capacitors, R4.02 for the 10 kΩ and
 1 kΩ resistors, R11.10 for the heat-shrink and R7.59 for the speaker's terminals, which the totals count under
 ["Order later"](#order-later-and-what-each-waits-for). The 2c left is rounding.
 
@@ -283,7 +283,7 @@ The heat-shrink is 3.2 mm wide and shrinks to 1.6 mm, so it can stay loose on a 
 | **Before CR-1:** two test leads made for 10 A, silicone, 1 m, with a crocodile clip at one end and a 4 mm plug at the other | 2, one red and one black | the meter in the motors' own 5 V, for their current at rest and for a small push (CR-1 and CR-2 in N7.7.5's plan). Two stuck motors can pull 1.76 A until the plug is out. **Never on mains:** the red one is made for 30 V AC or 60 V DC at most. **Without them no motor is joined.** [His meter must take the plugs](#look-for-these-at-home-first) | none found with clips. The nearest has probe tips https://www.takealot.com/x/PLID52289685 | Communica, HKD 1M SILICONE CROC-BANANA, https://www.communica.co.za/products/hkd-1m-silicone-croc-banana-red and https://www.communica.co.za/products/hkd-1m-silicone-croc-banana-blk , or five colours in one set, R205.00 https://www.communica.co.za/products/hkd-5x1m-silicone-croc-to-banana ; DIYElectronics, a pair, not read https://www.diyelectronics.co.za/store/connectors-wiring/619-croc-clip-to-banana-plug-test-lead-pair.html | **Communica**, R86.00 for the two. The older code, which began with CMU, is sold out | 27 red and 9 black, 26 December. The red one's page gives 15 A and the black one's 10 A |
 
 **The switch's parts may be bought on Louis's word, and those from Communica aren't bought.** The electronics reviewer found
-[the circuit](motor-switch/README.md) sound, and passed its revision C for building. Revision D uses the same parts from this same list,
+[the circuit](motor-switch/README.md) sound, and passed its revision C for building. This list is for revision D,
 and he hasn't passed it yet. **So the parts may be ordered, and nothing is built before his yes.**
 [Its time](records/decisions/n7.7-h1-switch.md#two-timers-in-place-of-one-revision-d) fits decision record 0004
 now: Louis said "yes, one second is fine" on 23 December 2026. So the 750 kΩ resistors below stay, and the 620 kΩ that stood here
@@ -298,14 +298,14 @@ among them, and turning one waits for his word that day.
 | BC327-40 | 1 + 1 spare | lifts the gate | only in a kit, R430, its contents not read https://www.takealot.com/x/PLID102382056 | Communica https://www.communica.co.za/products/bc327-40 | **Communica**, R1.24 | available |
 | 12 V zener, BZX83C12V | 1 + 1 spare | holds the gate inside its limit | none found | Communica https://www.communica.co.za/products/bzx83c12v ; no second shop | **Communica**, R1.27 | available |
 | 5.6 V zener, BZX79C5V6 | 1 + 1 spare | holds the motors' rail | none found | Communica https://www.communica.co.za/products/bzx79c5v6 ; no second shop | **Communica**, R1.27 | available |
-| 1N4007F | 2 | empty the timing capacitors safely | not searched | Communica https://www.communica.co.za/products/1n4007f | **Communica**, R0.92 | available |
+| 1N4007F | 2 + 1 spare | empty the timing capacitors safely | not searched | Communica https://www.communica.co.za/products/1n4007f | **Communica**, R1.38 | available |
 | 1 µF 100 V film, 5 mm legs, 5% (J) | 2 | the timing | none here | Communica https://www.communica.co.za/products/1uf-100vp ; no second shop | **Communica**, R25.88 | available |
 | 470 nF 63 V film, 5 mm legs | 1 | slows the turn-on | none found | Communica https://www.communica.co.za/products/0-47uf-63vpb5-sie ; no second shop | **Communica**, R3.45 | available |
 | 100 nF | 1 | the timer's supply | none found | Communica https://www.communica.co.za/products/x7r0104k52t ; no second shop | **Communica**, R2.13 | available |
 | 1 nF, X7R0102K15 | 1 + 1 spare | keeps noise off the heartbeat wire | none in local stock but a kit of 500, 10 to 680 pF, R280, which has no 1 nF https://www.takealot.com/x/PLID101350402 | Communica https://www.communica.co.za/products/x7r0102k15 ; no second shop | **Communica**, R3.06 | available |
 | 100 µF 25 V | 1 | the timer's supply | none found | Communica https://www.communica.co.za/products/100uf-25vr ; no second shop | **Communica**, R1.04 | available |
 | 470 µF 16 V | 1 | across the motors' 5 V, now required | R109, JHB https://www.takealot.com/x/PLID90431558 | Communica https://www.communica.co.za/products/470uf-16vr | **Communica**, R1.55 | available |
-| 1% resistors: 750 kΩ × 3, 100 kΩ × 4, 47 kΩ × 2, 2.2 kΩ × 2, 470 Ω × 4, 220 Ω × 2, 1 MΩ × 3 | 20 | the switch, with spares; the 1 MΩ hold the angle inputs | a kit of 600, R159, its values not listed https://www.takealot.com/x/PLID102789749 | Communica, one page each: https://www.communica.co.za/products/mfr25f-750k and `-100k`, `-47k`, `-2k2`, `-470r`, `-220r`, `-1m0`. PiShop's packs of 10 are R4.90, without the 750 kΩ and 1 MΩ | **Communica**, R8.05 | available |
+| 1% resistors: 750 kΩ × 3, 100 kΩ × 2, 47 kΩ × 6, 2.2 kΩ × 2, 470 Ω × 4, 220 Ω × 3, 1 MΩ × 3 | 23 | the switch, with spares; the 1 MΩ hold the angle inputs | a kit of 600, R159, its values not listed https://www.takealot.com/x/PLID102789749 | Communica, one page each: https://www.communica.co.za/products/mfr25f-750k and `-100k`, `-47k`, `-2k2`, `-470r`, `-220r`, `-1m0`. PiShop's packs of 10 are R4.90, without the 750 kΩ and 1 MΩ | **Communica**, R9.26 | available |
 | Red LED, 5 mm, L-53ID | 1 + 1 spare | shows the switched 5 V | none read | Communica https://www.communica.co.za/products/l-53id ; PiShop, 10 mixed, R6.90 https://www.pishop.co.za/store/mixed-5mm-diffused-led-10-pcs | **Communica**, R3.91 | available |
 | Screw terminal, 3-way, 5.08 mm, CZM5,08-3E | 5 + 1 spare | three hold the switch, the 24 V resistor and the switched 5 V, off the breadboard; two join [the probes](bench-motor-kit.md#joining-the-two-probes) | not searched | Communica https://www.communica.co.za/products/czm5-08-3e | **Communica**, R36.23 | "In stock" |
 | Network cable, solid bare copper, 24 AWG, CAB04PR UTP SOLID COPPER | 1 m | [the switch's 20 cut links](motor-switch/README.md#cut-the-links) and its two folded wires in the screws. Five more links are jumper wires. **One is tried in the board first** | none proven by the metre. Some of its rolls are copper-clad aluminium, which isn't this. If the cable is loose in the board, 840 ready-bent links, R249, CPT https://www.takealot.com/x/PLID104193110 | Communica https://www.communica.co.za/products/cab04pr-utp-solid-copper ; if the cable is loose, PiShop's 140 ready-bent links, R59.90, 18 on 22 December, but not before January https://www.pishop.co.za/store/breadboard-jumper-wire-kit-140pcs | **Communica**, R10.29 | available, 23 or 24 December |

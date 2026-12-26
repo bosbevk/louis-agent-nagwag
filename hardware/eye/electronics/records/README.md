@@ -62,10 +62,10 @@ public and each document's copyright is its maker's.
 ## Reviews
 
 [The review of N7.5.2's E1](reviews/n7.5.2-e1-review.md), the PIR and the radar on the bench Pi, is kept word for word
-(22 December 2026). `motor-switch-reva-erc.rpt`, `motor-switch-revb-erc.rpt` and `motor-switch-revc-erc.rpt` are KiCad's
-rules checks on revisions A, B and C of [the motors' switch](../motor-switch/README.md). The electronics reviewer has read
-revision A, and [the decision file](decisions/n7.7-h1-switch.md#the-first-review-answered) answers him. He has passed revision B
-for building, and for power with no motor joined, and by his word that holds for revision C.
+(22 December 2026). `motor-switch-reva-erc.rpt`, `motor-switch-revb-erc.rpt`, `motor-switch-revc-erc.rpt` and
+`motor-switch-revd-erc.rpt` are KiCad's rules checks on revisions A to D of [the motors' switch](../motor-switch/README.md). The electronics
+reviewer has read revision A, and [the decision file](decisions/n7.7-h1-switch.md#the-first-review-answered) answers him. He has passed revision B
+for building, and for power with no motor joined, and by his word that holds for revision C. He hasn't passed revision D yet.
 
 [His review of the shared pins](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/reviews/electronics/the-eyes-shared-pins-review-1.md),
 23 December 2026, is kept with the plans. [The decision file](decisions/the-eyes-shared-pins.md) and [the pins](../pins.md) hold his

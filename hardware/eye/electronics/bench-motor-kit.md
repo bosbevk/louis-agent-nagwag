@@ -45,7 +45,7 @@ Stage 1 needs the adapter and the crocodile-clip leads.
 and [14 longer cable ties](order-list.md#the-long-ties-round-the-motors-clips), 2.5 mm wide and at least 150 mm long.
 
 > **The switch can't be built yet, and no motor may turn on this bench before it works.** Nothing from Communica is ordered (Louis, 26
-> December 2026). Its part of [the bench's list](order-list.md#the-benchs-parts), R368.21, is every part of the switch, the cable for its links
+> December 2026). Its part of [the bench's list](order-list.md#the-benchs-parts), R369.88, is every part of the switch, the cable for its links
 > among them, the short cable ties, the plug adapter, both kinds of test leads, and the probes' resistors and wire. The thermal pad at
 > Takealot isn't bought either, and Louis still has to order it. Of all these, stage 1 needs the plug adapter, the crocodile-clip leads
 > and, in its step 3, the 470 µF capacitor.
@@ -151,11 +151,16 @@ is revision D, which he hasn't passed yet, so don't build it before he has.**
 among them, and powering or turning one waits for Louis's word that day.
 
 **Its time fits [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions).** The record says
-that the switch opens by itself within one second of the last edge, and as a rule in about half a second. The drawn circuit takes
-about 0.6 s in the middle and 0.96 s at the extremes. Louis said on 23 December 2026: "yes, one second is fine". That is no yes
-to powering a motor. A loose timing part no longer makes it slower, because the chip holds two timers and the first to run out opens the
-switch. [The pick](records/decisions/n7.7-h1-switch.md#two-timers-in-place-of-one-revision-d) has the sums, and
+that the switch opens by itself within one second of the last edge, and as a rule in about half a second. By sum the drawn circuit takes
+about 0.55 s in the middle, and at most 0.89 s at −40 to 85 °C. With any one resistor, capacitor or diode loose it is at most 0.94 s
+there, and under 0.8 s in a room. One case isn't proved: R2 loose while the Pi loses its power. Louis said on 23 December 2026: "yes, one second is fine". That is no yes
+to powering a motor. [The pick](records/decisions/n7.7-h1-switch.md#the-second-draft-pairs-at-the-gate-and-the-drain) has the sums, and
 [what a jam does in that time](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8).
+
+**A few faults can still keep the motors on,** such as a leg of the timer chip without contact, a shorted transistor, or something else that
+makes edges on the tap line. So somebody stands at the plug whenever the motors have power, with nothing else to do. [The switch's
+page](motor-switch/README.md) lists them at its top. On every day with motors joined,
+[two legs of the chip are read by meter](motor-switch/README.md#the-first-thing-on-a-day-with-motors-two-legs) before the 24 V first goes in.
 
 The switch's page has every hole, every wire and the checks. Once it is
 built, the converter's OUT+ moves from the red rail to the switch, so the red rail, and the 470 µF on it, is fed only

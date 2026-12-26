@@ -7,7 +7,7 @@
       { "cards": [ { "id": "top", "icon": "shield", "title": "The motors' switch", "look": "highlight", "text": "Cuts the motors' 5 V about half a second after the driver's taps stop." } ] },
       { "cards": [
         { "id": "c0", "icon": "terminal", "title": "The heartbeat", "text": "One rising edge on GPIO8 for each completed pass. A steady line does nothing." },
-        { "id": "c1", "icon": "clock", "title": "The two timers", "text": "The two halves of a 74HCT4538. Each runs 0.33 to 0.80 s after the last tap, and the first to end cuts the power." },
+        { "id": "c1", "icon": "clock", "title": "The two timers", "text": "The two halves of a 74HCT4538. Each runs 0.33 to 0.82 s after the last tap, and the first to end cuts the power." },
         { "id": "c2", "icon": "settings", "title": "The gate and the switch", "text": "An IRFZ44 in the motors' plus, its gate lifted from the 24 V through 10 kilohm." },
         { "id": "c3", "icon": "checks", "title": "The read-back", "text": "GPIO25 reads the switched 5 V, and an LED shows it for the filmed plug test." }
       ] }
