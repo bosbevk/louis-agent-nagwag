@@ -17,7 +17,8 @@ Six stops come first.
    or the tool it comes from, its docs, and for a device the maker's data sheet, since someone may have met it
    before. What you find is a lead, and the test still proves it. For a test that fails now and then, plant the cause
    you suspect and see the test go red before you mend it. If it still passes, the guess is wrong, however well it
-   fits (NFX7). The record says how it was found, with the link.
+   fits (NFX7). Plant it again after the mend: if it still breaks something, a second fault stood behind the first, as
+   NFX7's stop key showed. The record says how it was found, with the link.
 4. **Never rewrite pushed history to move a fix.** If its first commits went onto the wrong branch, ask Louis where
    it goes from here.
 5. **A fix that can reach the siren, a relay or the armed state waits for its boundary review**, on the same push

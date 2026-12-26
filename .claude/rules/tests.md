@@ -86,6 +86,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **While a step is built**: the tests of what the step touched, and `Nagwag.Rules.Tests` whole.
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step) says how, and *Run them* has the commands.
 - **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
+- **A run of a whole suite keeps its full output in a file**, never only a filtered one. Filter what you read, not what
+  you keep: the line that tells why a rare test failed can't be had again.
 - **One run at a time of any test with a pretend Eye.** `PretendEye`, in `Nagwag.Bench.Testing`, listens on port 5100, the
   device service's own. So two such runs at once on one computer spoil each other's results, from another checkout or
   another agent too. A running service, or a tunnel to the Pi on that port, does the same. No test can set the port today,

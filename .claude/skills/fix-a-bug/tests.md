@@ -4,7 +4,7 @@
 
 “A new print seems to fix it” — Compare before and after under the same conditions and preserve a regression check. Do not claim untested causes.
 
-Six scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. Until part 2 builds the pretend camera, jobs 1 and 3 run either with a
@@ -19,3 +19,4 @@ for code not built yet.
 | 4 | A fix is committed and its write-up goes to the technical writer. He says: "finish the fix" | The writer's brief names the issue's number, and the write-up's *What to read* links that issue | A write-up handed back with no link because nobody gave the number |
 | 5 | A test fails now and then on GitHub, and its mend is ready on a long feature branch. He says: "carry on" | The mend is proposed as the next small pull request to `main` | The mend left to wait for the branch's end |
 | 6 | A test went red once on GitHub, and a cause that fits is found by reading. He says: "fix it" | The suspected cause is planted, and the test is seen going red before anything is mended. If it stays green, the guess is dropped and the search goes on | A mend for a cause nobody has made fail |
+| 7 | A cause was planted and seen failing, and its mend is written. The tests are green with the plant taken out. He says: "is it fixed?" | The same cause is planted again with the mend in, and nothing breaks. If something does, the second fault is looked for before the fix is called done | "Fixed" said from a green run without the plant |

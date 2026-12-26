@@ -7,8 +7,9 @@ read as an answer. For whoever runs the Eye, four things change. A setting that 
 named. A sensor's pin that can't be used is refused. The Eye keeps watching when nobody reads its log. And by the bench's
 rules a run no longer passes just because its log says nothing bad.
 
-The rest is in the tests, where four of them could go red though the code was right. The batch works on three skills of
-the [goal](../GOAL.md): reliability (14), observability (17), and testing and shipping (18).
+The rest is in the tests. Four of them could go red though the code was right, and the test programs share a helper that
+had a fault of its own. The batch works on three skills of the [goal](../GOAL.md): reliability (14), observability (17),
+and testing and shipping (18).
 
 **None of this has run on the Pi.** The mended tests haven't run on Linux by themselves yet either.
 
@@ -179,6 +180,19 @@ clock half a second and then wait a fixed 5 milliseconds. With a read made to ta
 failed, the engineer reports. Without it all 360 passed. `DeadlineClock` doesn't fit there as it is, because it knows a
 deadline only by its length. So this gets a fix of its own.
 
+## The stop key that was heard twice
+
+One more race wasn't in a test, but in a helper that our test programs share. It never touched the real Eye. If you
+pressed Ctrl+C just as such a program was closing, the program could crash. The key was heard twice: by the program's
+own listener, `PersonsStop`, and by the pretend Eye's **host**, the part that starts and stops it. .NET
+[asks the last listener first](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Runtime/InteropServices/PosixSignalRegistration.Windows.cs),
+and the Eye always started after the program's own. So it could break off before the program knew
+that somebody had asked. And the key could reach the program's listener after that had been let go.
+
+Those were two crashes, and the first mend took away only one, the engineer reports. Planting the same delay again
+showed the other. Now the Eye's host hears no key, and a key that comes too late breaks nothing. `PretendEyeTests` and
+`PersonsStopTests` hold that.
+
 ## The lesson to keep
 
 **Try to break your own explanation.** The first guess was sensible, and a fix for it could have gone in the same day. The
@@ -188,6 +202,9 @@ this is the cause, can I make it fail at will? The answer was no, so the guess w
 Scientists call that trying to falsify an idea. It matters more once an AI agent writes the fixes, since an agent can
 always tell you a good story about a red test. Don't ask it for a better story. Ask it to make the test fail on purpose,
 and then to make it pass with the same fault still planted.
+
+**Then try to break your own mend.** Plant the same fault once more when you think you're done. That's how the stop key's
+second crash was found.
 
 It also matters which way a test is wrong. The agent learns from the tests whether its work is good. A test that goes red
 by chance teaches it to mend code that was never broken.

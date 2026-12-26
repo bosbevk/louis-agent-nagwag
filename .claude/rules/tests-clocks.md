@@ -5,7 +5,8 @@ paths: ["tests/**"]
 # Tests: clocks, races and held calls
 
 Loaded with [the tests' rules](tests.md), on a file under `tests/`. It holds how a test moves a clock, waits for other
-work, and holds a call or lets it go. A test that gets one of these wrong fails now and then, though the code is right.
+work, holds a call or lets it go, and hears a stop key. A test that gets one of these wrong fails now and then, though
+the code is right.
 
 ## Moving a clock
 
@@ -47,6 +48,14 @@ work, and holds a call or lets it go. A test that gets one of these wrong fails 
 - **A test that asserts a line is absent first waits for the work that would write it to end**, on that work's own
   task, and its wait changes nothing the work reads.
 - **A test that reads what a change of state does waits for that effect**, since the state is set first.
+
+## Hearing a stop key
+
+- **A stop key reaches every host and listener in the program, the last one started first**, and disposing a listener
+  waits for no key already on its way. So a program of the tests' own has one listener, `PersonsStop`, and a late key
+  breaks nothing in it, which `PersonsStopTests` holds.
+- **A pretend Eye's host hears no key.** `KeylessLifetime` sees to that, held by `ItsHost_LeavesTheStopKeyToTheProgram`
+  in `PretendEyeTests`. The agent's own host, in an eval, still hears one while a play runs.
 
 ---
 [Docs index](../../docs/README.md) · Related: [the tests' rules](tests.md),
