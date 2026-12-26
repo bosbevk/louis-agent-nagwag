@@ -16,6 +16,9 @@ internal sealed class StandInStill : IDisposable
 
     private readonly string _idFile = Path.Combine(Path.GetTempPath(), $"nagwag-still-{Guid.NewGuid():N}.pid");
 
+    /// <summary>The stand-ins of this test, which begins as this is made.</summary>
+    private readonly StandInChildren _children = new(TimeProvider.System.GetUtcNow());
+
     /// <summary>Every stand-in started from now on plays this scenario.</summary>
     public StandInStill(RpicamScenario scenario)
     {
@@ -31,7 +34,8 @@ internal sealed class StandInStill : IDisposable
 
     /// <summary>
     /// Where the same stand-in stands under another name, for a test whose system must know it by that one. It stays
-    /// in the build's output, since Windows doesn't delete a program that has only just ended.
+    /// in the build's output, since Windows doesn't delete a program that has only just ended. Letting a stand-in go
+    /// never ends one under another name, so the test that starts it ends it itself.
     /// </summary>
     public static string CopyAs(string name)
     {
@@ -39,6 +43,21 @@ internal sealed class StandInStill : IDisposable
         string copy = LauncherOf(name);
         if (!File.Exists(copy)) File.Copy(ProgramFile, copy);
         return copy;
+    }
+
+    /// <summary>
+    /// A hung stand-in a test starts and ends for itself, as its own program or through dotnet, which the system then
+    /// knows by dotnet's name. It writes its number nowhere.
+    /// </summary>
+    public static Process StartUnlisted(bool hasItsName)
+    {
+        var start = hasItsName
+            ? new ProcessStartInfo(ProgramFile)
+            : new ProcessStartInfo("dotnet", [typeof(StillScript).Assembly.Location]);
+        start.RedirectStandardError = true;
+        start.Environment.Remove(StillScript.IdFileVariable);
+        start.Environment[StillScript.ScenarioVariable] = RpicamScenario.Hang.Wire();
+        return Process.Start(start)!;
     }
 
     /// <summary>Waits until one was started and wrote down its number, and gives it.</summary>
@@ -54,21 +73,25 @@ internal sealed class StandInStill : IDisposable
         return Ids()[0];
     }
 
+    /// <summary>
+    /// The stand-in of this test with this number while it still runs, or none when the number was never written down,
+    /// or the program that has it now doesn't fit by its name or its start.
+    /// </summary>
+    public Process? FindRunning(int id) => Ids().Contains(id)
+        ? _children.FindRunning(id, new DateTimeOffset(File.GetLastWriteTimeUtc(_idFile)))
+        : null;
+
     /// <summary>Forgets the scenario, and ends each stand-in of this test that still runs.</summary>
     public void Dispose()
     {
         Environment.SetEnvironmentVariable(StillScript.ScenarioVariable, null);
         Environment.SetEnvironmentVariable(StillScript.IdFileVariable, null);
 
-        // Found by name as well as by number, since the system may have given the number to another program by now.
-        foreach (var running in Process.GetProcessesByName(Name))
+        foreach (int id in Ids())
         {
-            using (running)
-            {
-                if (!Ids().Contains(running.Id)) continue;
-                running.Kill();
-                running.WaitForExit(Patience);
-            }
+            using var running = FindRunning(id);
+            running?.Kill();
+            running?.WaitForExit(Patience);
         }
 
         File.Delete(_idFile);

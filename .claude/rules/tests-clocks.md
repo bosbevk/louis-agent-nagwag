@@ -36,6 +36,9 @@ the code is right.
   out. A fake of a chip also does what the sheet says of a call at the wrong moment, or it hides that fault. After a
   test lets a held call go, it waits for a sign that comes after the last thing the code does with it, never for a fixed
   time.
+- **A class whose held calls read the hold from a field takes an instance for each test**
+  (`[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]`), since a call can begin after its test has ended, and then reads
+  the next test's hold.
 - **Nothing hangs the run.** A shared contract test bounds each call it awaits in real time, and a planted mistake
   that would hang is swapped for one with the same effect that ends, which the report says.
 - **Where the right outcome is that nothing ends**, such as a call still held, a short real wait is allowed, and the

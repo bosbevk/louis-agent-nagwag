@@ -702,7 +702,9 @@ the service doesn't bother it.
 
 The second is Piper's voice over a real program. `PiperProcessTests` starts the camera's stand-in in Piper's place, and
 holds that it goes when it is called off, that only a short list of our environment and no open pipe of ours reaches it,
-and that it works in its own folder. `RealPiperTests` starts the real Piper, and only when you ask for it by its name.
+and that it works in its own folder. It also holds that a program which got the stand-in's number afterwards, or has
+another name, is never ended in its place. `RealPiperTests` starts the real Piper, and only when you ask for it by its
+name.
 
 The third, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhotographerTests` holds that each photo is
 the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
@@ -884,8 +886,9 @@ no output, junk, too much, a hang, a flood of errors and a still it writes only 
 double can't show: that a still bigger than a pipe comes back whole, that a flood of errors never stalls it, that a child
 past its time or its cap is killed and really gone, and that one that is called off finishes by itself. They also hold
 that the look before a photo finds a camera program that really runs, and on Linux alone that the child has a session of
-its own, which keeps a terminal's Ctrl+C from it. Only the
-camera's bench cases, told further down, would run the real utility, and they are Ignored everywhere but on a bench run.
+its own, which keeps a terminal's Ctrl+C from it. And they hold that a test ends only a stand-in it started itself, told
+by its number, its name and its start. Only the camera's bench cases, told further down, would run the real utility, and
+they are Ignored everywhere but on a bench run.
 Run them all with `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
 
 This project is also a program of its own, with NUnit's runner inside it, so its built tests can run without

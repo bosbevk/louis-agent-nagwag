@@ -6,6 +6,7 @@ parent part with no code of its own has no file of its own: its row links its ch
 
 | Part | Write-up | Skills |
 |---|---|---|
+| NFX13 | [The camera's tests end only their own child](NFX13-only-their-own-child.md): a pretend child that told its exit code while it still ran, a test that alone catches an adapter that doesn't wait, and a program ended only when its name and its start fit as well as its number | 14, 18 |
 | NCL11 and NFX12 | [Every setting in its place](NFX12-every-setting-in-its-place.md): every setting of the chat but a secret in one file you can read, a test that records what the chat asks for, a copied default that may not hold back a newer one, the bench runner's mark moved out of the Eye's file, and nothing run on the Pi | 14, 15, 18 |
 | NFX10 | [A photo is never cut short](NFX10-a-photo-is-never-cut-short.md): a camera that only a restart freed and the likely, unproved cause, a photo that runs to its own end when its caller leaves, parts that stop side by side, a look for another camera program before each photo, deadlines checked at the start, and none of it run on the real camera yet | 14, 18 |
 | NCL10 | [The framework's new versions](NCL10-the-frameworks-new-versions.md): the chat on the framework's newest packages, a question about an act that offers a yes and a no and no longer a yes for the whole chat, a head that stood still at each spelling of that yes tried, and no chat with a real model yet | 16 |
