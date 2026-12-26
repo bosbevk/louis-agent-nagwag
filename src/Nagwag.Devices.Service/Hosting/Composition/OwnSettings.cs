@@ -15,12 +15,13 @@ using Nagwag.Devices.Service.Settings.Stills;
 namespace Nagwag.Devices.Service.Hosting.Composition;
 
 /// <summary>The settings that are the service's own, and what is refused of them before anything is built.</summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
 internal static class OwnSettings
 {
     /// <summary>
-    /// Every section the service reads as its own. .NET's sections, such as the log's, are left out, since .NET says
-    /// what a null means there.
+    /// Every section of the service's own where a null stops the start. .NET says what a null means in its own, such as
+    /// the log's, and the bench's switches say it themselves: one nobody can read is off.
     /// </summary>
     private static readonly string[] Sections =
     [
@@ -37,7 +38,7 @@ internal static class OwnSettings
         QualificationOptions.Section
     ];
 
-    /// <summary>Refuses any setting of ours that is there but holds nothing, naming its key.</summary>
+    /// <summary>Refuses any setting in these sections that is there but holds nothing, naming its key.</summary>
     public static void RefuseNulls(IConfiguration configuration)
     {
         if (!NullSettingGuard.TryFindNull(configuration, Sections, out var key))

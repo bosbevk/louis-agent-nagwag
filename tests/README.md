@@ -433,7 +433,8 @@ endpoint for 127.0.0.2 into its settings file while it runs, and holds that the 
 still lists the two loopback addresses, and 127.0.0.2 refuses a connection. `NullSettingGuardTests` holds that a
 setting of the service's own that is there but null, or an empty object, stops the composition, naming its whole key. It
 finds each setting through the service's options types, so a new one is tried by itself. A setting left out, an empty
-text, a null that a later source fills and a null in .NET's own `Logging` go on.
+text, a null that a later source fills and a null in .NET's own `Logging` go on. So does a null or an empty object in
+the bench's switches, and the switch is then off.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
 `Host` and `Origin` each test names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
 They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and

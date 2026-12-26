@@ -1,14 +1,17 @@
 using System.Reflection;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting.Composition;
+using Nagwag.Devices.Service.Settings.Bench;
 
 namespace Nagwag.Devices.Service.Tests.Guards;
 
 /// <summary>
 /// A setting of the service's own that is there but holds nothing stops the composition in words that name its whole
-/// key. A setting left out, one that is an empty text, and .NET's own settings go on as they are.
+/// key. A setting left out, one that is an empty text, the bench's switches and .NET's own settings go on as they are.
 /// </summary>
 public sealed class NullSettingGuardTests
 {
@@ -19,25 +22,44 @@ public sealed class NullSettingGuardTests
     private const string PresenceDriver = "Composition:Presence";
 
     /// <summary>
-    /// Each setting that any options type of the service takes is refused when it is null. A new type is found by
-    /// itself, so it fails here until its section is one of the service's own.
+    /// Each setting that any options type of the service takes, but the bench's switches, is refused when it is null. A
+    /// new type is found by itself, so it fails here until its section is one of the service's own.
     /// </summary>
     [TestCaseSource(nameof(EveryKeyOfOurs))]
     public void EverySettingOfOurs_GivenNull_StopsTheComposition_NamingIt(string key) =>
         Assert.That(RefusalOf(Json(key, "null")), Is.EqualTo(NothingIn(key)));
 
     /// <summary>
-    /// The settings tried above come from every section there is, one deep inside its section among them, so none is
-    /// passed over unseen.
+    /// The settings tried above come from every section there is but the bench's, one deep inside its section among
+    /// them, so none is passed over unseen.
     /// </summary>
     [Test]
-    public void TheSettingsTried_ComeFromEverySection()
+    public void TheSettingsTried_ComeFromEverySectionButTheBenchs()
     {
         var keys = EveryKeyOfOurs().ToList();
 
         Assert.That(keys, Is.SupersetOf(new[] { "PresenceWiring:HeatSensorPin", "Camera:Pan:MinDegrees" }));
-        Assert.That(keys.Select(key => key.Split(':')[0]).Distinct(),
+        Assert.That(keys.Select(key => key.Split(':')[0]).Distinct().Append("Bench"),
             Is.EquivalentTo(OptionsTypes().Select(SectionOf)));
+    }
+
+    /// <summary>
+    /// A bench switch, or its whole section, that holds nothing stops no composition. It is one nobody can read, so it
+    /// is off.
+    /// </summary>
+    [Test]
+    public void ABenchSwitchThatHoldsNothing_Passes_AndIsOff(
+        [Values("Bench", "Bench:PicturesInWatching")] string key, [Values("null", "{}")] string nothing)
+    {
+        var settings = new ConfigurationBuilder().AddJsonStream(Json(key, nothing)).Build();
+
+        var pictures = PictureSwitch.ReadFrom(settings, flowIsPretend: true, hasARealMotor: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RefusalOf(Json(key, nothing)), Is.Null);
+            Assert.That(pictures.State, Is.EqualTo(SwitchState.OffUnreadable));
+        });
     }
 
     /// <summary>A null over the real driver an earlier source chose never puts the pretend one in its place.</summary>
@@ -100,7 +122,7 @@ public sealed class NullSettingGuardTests
         Assert.Multiple(() =>
         {
             Assert.That(RefusalOf(new ConfigurationBuilder()), Is.Null, "with no setting at all");
-            Assert.That(RefusalOf(Json("Device:Area", "\"yard\"")), Is.Null, "with one section of the eleven");
+            Assert.That(RefusalOf(Json("Device:Area", "\"yard\"")), Is.Null, "with one section alone");
             Assert.That(RefusalOf(shipped), Is.Null, "with the service's own file");
         });
     }
@@ -127,9 +149,14 @@ public sealed class NullSettingGuardTests
         Assert.That((answer, key), Is.EqualTo((isFound, found)));
     }
 
-    /// <summary>The whole key of every setting the service's options types take, a group's own one by one.</summary>
+    /// <summary>
+    /// The whole key of every setting the service's options types take, a group's own one by one, but the bench's
+    /// switches: one of those that nobody can read is off, and stops nothing.
+    /// </summary>
     private static IEnumerable<string> EveryKeyOfOurs() =>
-        OptionsTypes().SelectMany(type => KeysOf(type, SectionOf(type)!));
+        OptionsTypes()
+            .Where(type => type != typeof(BenchOptions))
+            .SelectMany(type => KeysOf(type, SectionOf(type)!));
 
     /// <summary>Every type of the service that names a section of the settings.</summary>
     private static IEnumerable<Type> OptionsTypes() =>
