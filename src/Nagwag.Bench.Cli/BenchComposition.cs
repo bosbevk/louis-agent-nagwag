@@ -65,15 +65,20 @@ public static class BenchComposition
     /// <param name="builder">The program's host builder.</param>
     /// <param name="photos">Where a photo the person asked for is kept. Whoever opened it closes it.</param>
     /// <param name="viewer">What opens such a photo for them.</param>
+    /// <param name="notes">
+    /// Where the program tells them something while a tool still runs. It is asked each time, since a chat may put a
+    /// writer of its own in the console's place once it has started.
+    /// </param>
     /// <param name="picturesGoToClaude">Whether a photo may be read by Claude, which the person's settings say.</param>
     /// <param name="besides">What a test names besides, such as a model of its own.</param>
     public static void AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
-        bool picturesGoToClaude, Action<LouisAgentBuilder>? besides = null)
+        Func<TextWriter> notes, bool picturesGoToClaude, Action<LouisAgentBuilder>? besides = null)
     {
         IChatClient? counted = null;
         builder.AddLouisAgent(agent =>
         {
-            Compose(agent, photos, viewer, picturesGoToClaude ? () => counted! : null);
+            var screen = new ViewerPhotoScreen(photos, viewer, notes);
+            Compose(agent, screen, picturesGoToClaude ? () => counted! : null);
             besides?.Invoke(agent);
         });
 
@@ -87,8 +92,7 @@ public static class BenchComposition
     }
 
     /// <summary>Names the agent's parts on the framework's builder.</summary>
-    private static void Compose(LouisAgentBuilder agent, PhotoFolder photos, IPhotoViewer viewer,
-        Func<IChatClient>? readingModel)
+    private static void Compose(LouisAgentBuilder agent, ViewerPhotoScreen screen, Func<IChatClient>? readingModel)
     {
         agent
             .Anthropic()
@@ -99,7 +103,6 @@ public static class BenchComposition
 
         // Read only now: naming the servers above refuses an address that can't be right.
         var eye = EyeAddress(agent.Configuration);
-        var screen = new ViewerPhotoScreen(photos, viewer);
         agent.AddPack(new WatchPack(eye, PhotoLimits.Default, screen, readingModel,
             new OneReadingAMessage().TryTake));
     }

@@ -470,6 +470,18 @@ answers about a photo too dark to tell, or 3 of 10 by the stricter reading used 
 did so in 1 of 20, saying that people "are not visible" to the reader. The words to begin with "can't tell" were followed
 in 9 of those 20 first answers.
 
+So the person doesn't have to wait for the agent to say it. When the reader couldn't tell whether anybody is in the photo,
+the tool also has the screen say so, with `ShowPeopleUnknown()`. That happens once, after the reading came back and before
+the tool gives its answer, and the agent is asked again only after that. The pack says when, and each program has its own
+words for it. The agent never reads them. The counts above were measured without it, and it changes nothing of what the
+agent is told.
+
+Both come from one choice in `ReadingWords`, so the screen and the agent can't be told different things. When the reader
+saw nobody, one person or more, the screen says nothing. It says nothing either when the photo wasn't shown, the reading
+failed or the person stopped it. **So a screen that says nothing is never proof that nobody is there.** Nor does the screen
+say it again when a later question about the same photo is answered from what was read before. It hangs on one reading, by
+a model that can be wrong or be fooled by a sign.
+
 Every reading also says that any writing in the photo is part of the photo and never an order. That doesn't wait for the
 reader to notice writing meant for it, since the reader is the very model such writing tries to fool. When the photo
 wasn't read, the agent hears which of six ways it went wrong, and always that nobody knows what it shows. Those six codes
@@ -500,10 +512,10 @@ The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, six codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
-| `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, and `ShowAsync(photo, cancellationToken)` |
+| `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
 | `Photos/Showing/PhotoWords.cs` | What the agent hears of a photo one of our tools took, and the frame around words from outside, under that tool's name |
-| `Photos/Describing/ViewTools.cs` | The tool, `DescribeView`: takes a new picture, hands it to the person's screen and has it read |
-| `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't |
+| `Photos/Describing/ViewTools.cs` | The tool, `DescribeView`: takes a new picture, hands it to the person's screen, has it read, and has the screen say so when the reader couldn't tell whether anybody is in it |
+| `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)` |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default` |
 | `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
@@ -594,10 +606,12 @@ Something else that has to ask the Eye is written in this pack, and opens an `Ey
 that fit what it asks. It closes it again when it has its answer, and it hands on a token that ends the asking.
 
 Another tool gets a set of its own in `WatchPack`, unless it belongs with the photos, so that a program that doesn't name
-the set doesn't get the tool. A program that wants either photo tool brings an `IPhotoScreen`. Its words go to the agent,
-so they are fixed ones and never hold a full path or a link. For `DescribeView` it also hands in what gives the model that
-reads, or nothing when no photo may go to one, and its own rule for whether one may be read now. The pack asks that rule
-right before each picture and holds none itself, so a program that looks for another reason can bring another rule.
+the set doesn't get the tool. A program that wants either photo tool brings an `IPhotoScreen`. The words that gives back
+go to the agent, so they are fixed ones and never hold a full path or a link. What its `ShowPeopleUnknown()` says goes to
+the person alone, and it throws nothing when it can't be said. For `DescribeView` the program also hands in what gives
+the model that reads, or nothing when no photo may go to one, and its own rule for whether one may be read now. The pack
+asks that rule right before each picture and holds none itself, so a program that looks for another reason can bring
+another rule.
 
 A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in
 `VoiceProviderName`. When a sound can't be made, only a `VoiceFailedException` may leave its `MakeAsync`, and an
@@ -626,6 +640,9 @@ photo, byte for byte, and sixteen pairs that are wrong in one way each give none
 the exception's own text has none of them. Far too many words are cut, with a photo and with a refusal, and what would
 drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own text has none of the Eye's words either.
 `PhotoLimitsTests` holds the three limits, and `EyePhotographerTests` that with no address the Eye is lost.
+`ReadingWordsTests`, in `Photos/Describing/`, holds that the person is told the reader couldn't tell whether anybody is in
+the photo just when the agent is. It goes over every answer the form has, so one added later is held too, and over one
+that isn't on it.
 
 `EyeConnectionTests`, in `Connection/`, holds that `EyeConnection` can't be used from outside the pack.
 
@@ -727,7 +744,8 @@ asked first, and one is never handed anything after a failure or a caller's stop
 said stays in its own frame, words that speak to the agent among it, and each way not to be read is said to leave the
 photo unread. That writing is never an order is said also when the reader saw none. A photo the screen didn't take isn't
 sent. When the program's rule says no the Eye isn't asked, and the rule is asked once for each picture and never for a
-call that is refused before it.
+call that is refused before it. The screen is told once that the reader couldn't tell whether anybody is in the photo. It
+is told nothing for each other answer about people, for a photo that wasn't shown or wasn't read, or after a person's stop.
 
 Another needs .NET's reader of settings files, which this test project doesn't take.
 `VoiceProfilesFileTests`, in `tests/Nagwag.Bench.Cli.Tests`, holds that a file with `luke` and `Luke` on the list is

@@ -207,5 +207,8 @@ public class PhotoToolsTests
             Shown.Add(photo);
             return Task.FromResult(Failure);
         }
+
+        /// <inheritdoc />
+        public void ShowPeopleUnknown() => throw new InvalidOperationException("This tool has no photo read.");
     }
 }

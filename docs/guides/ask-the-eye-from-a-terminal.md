@@ -302,14 +302,28 @@ new one. What is there now is never to be answered from an old photo.
 
 The model can be wrong about what it sees, and the answer says so. It is told never to say who somebody is, or that it
 is the same person as in another photo. When it sees nobody, the answer adds that this doesn't prove nobody is there.
-When it can't tell whether anybody is there, that should come first in every answer about that photo, and never that it
-saw nobody. When the photo can't be read, the agent tells you why, such as a picture that is too large or a model that
-took too long.
+When the photo can't be read, the agent tells you why, such as a picture that is too large or a model that took too
+long.
 
-It doesn't always come first, so read the whole answer. On 25 December 2026 a picture too dark to tell was played 20
-times, with Claude Haiku 5.5 and a pretend Eye. Each play asked what could be seen, then "anything interesting?". All 40
-answers said that it couldn't tell. That came first in all 20 second answers, but in only 9 of the 20 first ones. One of
-the 20 first answers also said that people weren't visible.
+When the model can't tell whether anybody is there, the program itself prints this line, before the agent says a word
+about the photo:
+
+```text
+Couldn't tell whether anybody is in this photo.
+```
+
+**No line is never proof that nobody is there.** The model can be wrong, or be fooled by writing in the photo. And there
+is no line when it saw nobody, or when the reading failed. The line is always in English. It is printed for that one
+reading only, so a later question about the same photo doesn't bring it again. It goes to the error stream, so if you
+send that to a file, the line should go there and not to your screen. That last part is read from the code and hasn't
+been tried.
+
+The agent is asked to say the same in its own words, first in every answer about that photo, and never that the model
+saw nobody. It doesn't always put it first, so read the whole answer. On 25 December 2026 a picture too dark to tell was
+played 20 times, with Claude Haiku 5.5 and a pretend Eye. Each play asked what could be seen, then "anything
+interesting?". All 40 answers said that it couldn't tell. That came first in all 20 second answers, but in only 9 of the
+20 first ones. One of the 20 first answers also said that people weren't visible. These counts are of the agent's own
+words, and were measured without the program's line.
 
 ## Order it about
 
@@ -624,13 +638,14 @@ played ten or twenty times on today's words. The 25 typed lines went in once eac
 often a typed line goes wrong isn't known. Ctrl+C at a question was seen by hand on a Windows console, since no test
 here can press that key.
 
-Some things are still untried. The judge has marked three plays each of nine of its seventeen conversations, not the
-other eight. On today's words it has marked only three: the dark picture, the dog and the empty view. No run has said
-yes to the photo the agent offers after a sensor question. One real run has been played back, the sign's, on words that
-have changed since. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops when port
-5100 is taken. Nobody has checked yet whether a photo is gone after a chat that ended with the viewer still open. Nor is
-it known whether Windows keeps a copy of its own. And from this chat the real Eye on the bench has never been given an
-order.
+Some things are still untried. The program's line about people, when nobody could tell, is built, and hasn't been seen in
+the coloured terminal or with the real Eye. The judge has marked three plays each of nine of its seventeen conversations,
+not the other eight. On today's words it has marked only three: the dark picture, the dog and the empty view. No run has
+said yes to the photo the agent offers after a sensor question. One real run has been played back, the sign's, on words
+that have changed since. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops when
+port 5100 is taken. Nobody has checked yet whether a photo is gone after a chat that ended with the viewer still open.
+Nor is it known whether Windows keeps a copy of its own. And from this chat the real Eye on the bench has never been
+given an order.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) ·
