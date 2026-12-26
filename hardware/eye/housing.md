@@ -264,8 +264,21 @@ page itself refused to load that day, so the height is not confirmed at its sour
 against 220 by 220 and an assumed 250 mm of height. No piece is larger than 202 mm in any direction, so each fits a
 220 mm cube whichever way it lies.
 
-Every ASA piece prints with a 0.4 mm nozzle, 0.2 mm layers, 3 walls and 20 per cent infill. The screw holes were judged
-at that setting.
+Every ASA piece prints with the same settings, and the screw holes were judged at them:
+
+| Setting | Value |
+|---|---|
+| Nozzle, layer | 0.4 mm, 0.2 mm |
+| Walls and infill | 3 walls, 20 per cent |
+| Filament | "Flashforge ASA Basic", the maker's own profile in the slicer. Not "Generic ASA", which leaves the bed at 60 °C on a textured plate |
+| Nozzle and bed temperature | 260 °C, and 105 °C whichever plate is on |
+| Fans | 20 per cent at most, everywhere. The profile leaves "overhang and bridge fan" and "support interface fan" at 80, so turn both down to 20 |
+| The printer | door and lid closed, its filter on, and the room aired, since ASA gives off fumes |
+| The plate | glue on it, and the bed warmed for 15 minutes first |
+
+The fan, the glue, the warming and the air come from Flashforge's own ABS and ASA guide. The same guide puts the bed at 90
+to 100 °C, a little under its own profile's 105. We keep the profile's, which is also what Prusa's page gives for the first
+layer.
 
 A fit test may be printed in PLA, from the same files, since it is cheaper. Every size here is for ASA, and there is no
 second set for PLA. A PLA print shows whether the parts line up, clear each other and come apart again. It doesn't show
@@ -283,17 +296,14 @@ weight; the checker has no figure for PETG, so their weight in PETG is not worke
 The ball's ten printed pieces, which the checker counts from draft 0.15 on, add about 7 hours and 88 g.
 
 The checker's hours are an estimate from volume, and they are well above a slicer's. For the front shell the plate
-picture below says 6.2 h. The pieces changed in draft 0.15, in the version without inserts, and the screw test piece
-were sliced on 26 December 2026 with Flash Studio Desktop 2.4.2 and its own profile for the Adventurer 5M Pro with ASA,
-at the settings above:
+picture below says 6.2 h. The ball's front half, in the version without inserts, and the screw test piece were sliced on 26 December
+2026 with Flash Studio Desktop 2.4.2, at the settings above:
 
-| Sliced piece | Without supports | With supports |
+| Sliced piece | Weight | Time |
 |---|---|---|
-| Front shell | 106.05 g, 2 h 58 min | 138.01 g, 4 h 27 min |
-| Ball's front half | 41.42 g, 1 h 25 min | 42.39 g, 1 h 29 min |
-| Camera carrier | — | 2.76 g, 8 min 47 s |
-| Screw test piece, no brim | 4.72 g, 18 min 28 s | — |
-| Its strip, no brim | 0.74 g, 2 min 47 s | — |
+| Ball's front half, supports on, "on build plate only", no brim yet | 41.00 g | 1 h 28 min |
+| Screw test piece, with its 5 mm brim | 4.68 g | 19 min 32 s |
+| Its strip, with its 5 mm brim | 0.72 g | 3 min 20 s |
 
 The supports in the table below are judgements from the shapes, and no print has shown them yet.
 
@@ -301,7 +311,7 @@ The supports in the table below are judgements from the shapes, and no print has
 
 | Piece | Lies on | Supports |
 |---|---|---|
-| Front and back shells | standing, 202 tall, seam faces vertical | under the horizontal posts, up to 39 long; the speaker slots' 30° roofs bridge (S8) |
+| Front and back shells | standing, 202 tall, seam faces vertical | under the horizontal posts, up to 39 long, but **kept out of the sideways screw holes**: block them there, since a scrap left in a 2.2 mm hole stops its screw; the speaker slots' 30° roofs bridge (S8) |
 | Cap | its top | none |
 | Turning end | its top ring | in the pin bores and the side caps' pockets (S6) |
 | Turning plate | flat, the boss up | none |
@@ -319,8 +329,8 @@ The supports in the table below are judgements from the shapes, and no print has
 | Plug strip, the U round the joint board's plugs | one open end, the U standing up | none; the window in its back bridges 20.4 |
 | Joint carrier | its plate, the two posts up | none |
 | Lens sleeve | one end | none |
-| Ball's front half | its flat front face: turned 180° about X from how the file is saved, so the open back and the three posts point up | none |
-| Camera carrier | as saved, the pocket on the bed | on, inside the pocket, whose ceiling spans 24.6 mm; clean that ceiling flat after, since the camera's board seats on it |
+| Ball's front half | its flat front face: turned 180° about X from how the file is saved, so the open back and the three posts point up. A 5 mm brim, on the outside only | **on, "on build plate only", at 30°**; see [below](#the-balls-front-half-and-the-cameras-carrier) |
+| Camera carrier | as saved, the pocket on the bed | **on**, and only inside the pocket; see [below](#the-balls-front-half-and-the-cameras-carrier) |
 | [Screw test piece](screw-test-piece/README.md) | as saved | none |
 | Radar's bench stand, in ASA | standing on its foot, so the coupon's layers run as the shell's window does | its two posts, 7.4 across, then stand out sideways as short horizontal cylinders and may need a touch of support |
 | PIR holder | its flat back face, the two bosses up | none |
@@ -328,6 +338,34 @@ The supports in the table below are judgements from the shapes, and no print has
 | Bench stands for the Pi, the light board and the power board, in PETG | the four feet | under the plate, 6 above the bed, between the feet; the posts stand up from it |
 | Ball's bench stand, in PETG | its base | none; the arms are solid, with the sphere cut out |
 | Turning bench stand, in PETG, 183 tall with its tie post | its legs' ring | under the ring whichever way it lies; the tie post stands straight up from the ring and needs none; not split |
+
+### The ball's front half and the camera's carrier
+
+**The ball's front half.** Each of its two windows sits in a round recess in the flat face, 24.6 mm across. The half
+prints on that face, so the recess is open to the bed and the ledge the window rests on starts in the air, 2.0 mm up. The
+ledge is 1.7 mm wide round the camera's window and 1.5 round the light's. So both recesses get support. When it is off,
+scrape both ledges clean and flat, and try each window in its recess before any glue goes near it: a window that rocks on
+a scrap lets water in.
+
+The slicer also puts a thin support outside, 50 to 57 mm from the middle on one side, up to about 19 mm. It holds up the
+roof of the 3 mm drain hole. That hole is small enough to print without help, so the support isn't wanted: block it
+there, or if it was printed, break it off and see that the hole is open right through. Inside, by the two holes for the
+pins, a short edge hangs 1.7 mm on one side and 3.2 on the other. Nothing holds those up, since the wall is under them and
+not the bed, so they may droop a little. Trim them if they do.
+
+It gets a brim because its first layer is 92 mm across, and Flashforge's guide gives a brim as one answer to ASA pulling
+off the plate as it cools. If that face lifts, neither window lies flat. The brim goes on the outside only, so none grows
+into the recesses. Trim it off with care, since its edge is the edge people see.
+
+**The camera's carrier.** It lies as it is saved, its pocket open to the bed. The pocket's ceiling is 3.5 mm up and spans
+24.6 mm, so support stands under it, all of it inside the pocket and none anywhere else. In the slicer's preview, before
+printing, look for three things. The support fills the pocket and ends under its ceiling, round the opening in the middle.
+The two holes in the ears and the two for the cover's screws are empty from top to bottom. And nothing stands outside the
+piece. In the version with inserts the cover's two holes are closed at the top, over 3.2 mm, and the slicer may want to
+fill them: block them, since that small a roof prints by itself. The support comes out the way the camera goes in, through
+the pocket's open side. Then scrape the ceiling flat, because the camera's board seats against it.
+
+None of this has been printed yet.
 
 The other outdoor materials are TPU for the gland, whose life in UV is unverified; sticky acrylic felt about 1 mm
 thick, in two layers, since no 2 mm felt is in local stock; closed-cell foam for the microphone seals; neutral-cure
@@ -432,7 +470,7 @@ pieces.
 | Pi standoffs x4 | upright | 2.45 | 4.3, for a male end 6 long | 1.4 | 1.8 |
 | Closing the ball x3 | upright | 2.45 | 4.2 | 1.1 | 1.8 |
 | Camera carrier x2 | upright | 2.45 | 4.7 | 0.8 | 2.5 |
-| Camera cover x2 | upright | 2.45 | 3.6 | 0.2 | 2.0; 0.6 behind the hole's end |
+| Camera cover x2 | upright | 2.45 | COVER_THREAD | goes right through | 2.0 |
 | Thermal holder x4 | upright | 2.45 | 3.3 | 1.0 | 2.5 |
 | Air sensor x1 | upright | 2.45 | 4.9 | 0.6 | 2.5 |
 | Cable comb x1 | upright | 2.45 | 4.7 | 0.8 | 2.5 |

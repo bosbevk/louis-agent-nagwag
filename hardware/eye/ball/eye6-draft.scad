@@ -82,7 +82,6 @@ module fork3b() color("slategray") difference(){ d=R-44; union(){ translate([0,0
 module b6(i){ if(i==0) b6_front(); if(i==1) b6_back(); if(i==2) metal6(); if(i==3) b6_light(); if(i==4) b6_cam(); if(i==5) b_win(); if(i==6) in_ball_motor() cradle(); if(i==7) in_ball_motor() motor(); if(i==8) probe_clip6(); if(i==9) probe6();
   if(i==12) hat6_mock(); if(i==13) hat6_carrier(); if(i==14) bb_mock(); if(i==15) bb_carrier(); if(i==16) comb(); if(i==17) head_blank(); if(i==18){ ab_mock(); ab_holder(); } if(i==10) fork6(); if(i==11) arm_cover();
   if(i==22) translate([0,yB,0]) pan_plate(); if(i==23) translate([0,yB,0]) keeper(); if(i==24) translate([0,yB,0]) strap(); if(i==25) translate([0,yB,0]) sc15(); }
-if(part=="p6") b6(item);
 if(part=="cam_carrier") cam3_carrier(); if(part=="cam_cover") cam_cover(); if(part=="air_holder") ab_holder();                    // the printed holders on their own: items 4 and 18 draw them round their boards
 /* ================= the body: 150 x 120 x 92. Front wall: PIR, radar, speaker. Middle: power board, turning motor. Lid: light board, Pi with sensors' board and microphones ================= */
 pPIR=[-45,14,91]; pTK=[20,20,84.3]; pSP=[0,28.3,29]; pLB=[-26,86,60]; pPB=[-20,31,80]; tk_e=[[-28.4,0],[28.4,0]]; lb_e=[[0,-50.6],[0,50.6]];
@@ -130,7 +129,7 @@ module lid6() difference(){ union(){ color("lightslategray") translate([0,0,H/2]
   translate([pLB[0],Dp-1.4,pLB[2]]) fwd() ears(lb_e) cylinder(d=ins_d,h=9); for(y=[-22,22]) translate([xs-13,Dp-7,zs+y]) rotate([-90,0,0]) cylinder(d=ins_d,h=5.6);
   for(x=[-W/2+pin,W/2-pin],z=[pin,H-pin]) translate([x,Dp-wall-1,z]) rotate([-90,0,0]) cylinder(d=2.9,h=9); }
 module b6b(i){ if(i==20) body6(); if(i==21) lid6(); if(i==26) at(pPIR){pir_mock();pir_carrier();} if(i==27) on_tk(){rad_board();rad_hold();} if(i==28) at(pSP){sp_mock();sp_carrier();} if(i==29) st6(); if(i==30) lb6(); if(i==31) pb6(); if(i==32){clamp(0);clamp(1);} if(i==34) mute6(); if(i==35) blank(); if(i==37) mount(); }
-if(part=="p6") b6b(item);
+if(part=="p6"){ b6(item); b6b(item); }          // one line for both, so no name answers twice: tools/ex.sh refuses a name that does
 /* ================= pictures, from the exported solids ================= */
 module Y(i,c=BL) color(c) import(str("../work/b6/",i,".stl"),convexity=10);
 later=true;                                                                                 // the thermal sensor comes last; its place and holder are there from the start
