@@ -32,6 +32,13 @@ internal static class ReadingWords
         return MessageText.Format(ViewToolMessage.Read, read);
     }
 
+    /// <summary>
+    /// Whether the AI is told of this reading that the reader couldn't tell if anybody is in the photo. Whoever tells
+    /// the person asks it here, so the two never hear different things.
+    /// </summary>
+    public static bool LeavesPeopleUnknown(PictureReading reading) =>
+        MessageOf(reading.People) == ViewToolMessage.PeopleUnknown;
+
     /// <summary>Why a photo wasn't read, always with that nobody knows what it shows.</summary>
     public static string TellFailure(ReadingFailure why) => MessageText.Format(why switch
     {

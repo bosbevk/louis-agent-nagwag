@@ -62,6 +62,24 @@ public class ViewToolsTests
         });
     }
 
+    /// <summary>
+    /// A person is told by their own screen, once and before the tool gives its answer, when the reader can't tell
+    /// whether anybody is in the photo. Any other answer about people leaves the screen quiet.
+    /// </summary>
+    [TestCase("none", 0)]
+    [TestCase("one", 0)]
+    [TestCase("more_than_one", 0)]
+    [TestCase("cannot_tell", 1)]
+    public async Task ThePerson_IsToldOnce_WhenTheReaderCantTell(string people, int times)
+    {
+        var model = new ScriptedModel();
+        model.AddWords(Form("A gate.", people));
+
+        var (_, screen) = await AskAsync(model);
+
+        Assert.That(screen.SaidUnknown, Is.EqualTo(times));
+    }
+
     /// <summary>A list with nothing in it isn't named, so no empty heading passes for an answer.</summary>
     [Test]
     public async Task AnEmptyList_IsntNamed()
@@ -97,8 +115,9 @@ public class ViewToolsTests
     }
 
     /// <summary>
-    /// Each way in which a photo isn't read has its own sentence, after that the photo was shown. Each ends in that
-    /// nobody knows what it shows, and the reader is asked no second time.
+    /// Each way in which a photo isn't read has its own sentence, after that the photo was shown, and ends in that
+    /// nobody knows what it shows. The reader is asked no second time, and the person's screen says nothing of people,
+    /// since no reader said it couldn't tell.
     /// </summary>
     [TestCase(ReadingFailure.TooBig, "It is too large to send, so it wasn't sent.")]
     [TestCase(ReadingFailure.TimedOut, "The model that reads photos took too long.")]
@@ -121,6 +140,7 @@ public class ViewToolsTests
             Assert.That(read, Does.EndWith($"\nThe photo wasn't read. {because} What it shows isn't known."));
             Assert.That(read, Does.Not.Contain(Reader));
             Assert.That(screen.Shown, Has.Count.EqualTo(1));
+            Assert.That(screen.SaidUnknown, Is.Zero);
             Assert.That(model.Requests.All, Has.Count.EqualTo(why == ReadingFailure.TooBig ? 0 : 1));
         });
     }
@@ -150,6 +170,7 @@ public class ViewToolsTests
         {
             Assert.That(read, Does.StartWith("It stayed dark. The Eye says of it:\n<outside-text "));
             Assert.That(read, Does.EndWith("\nSo it wasn't sent to be read either, and what it shows isn't known."));
+            Assert.That(dark.SaidUnknown, Is.Zero);
             Assert.That(model.Requests.All, Is.Empty);
         });
     }
@@ -255,7 +276,9 @@ public class ViewToolsTests
         Assert.That(taken, Is.EqualTo(1));
     }
 
-    /// <summary>A person who stops while the photo is read gets their own stop back, never a sentence.</summary>
+    /// <summary>
+    /// A person who stops while the photo is read gets their own stop back, never a sentence, and none on their screen.
+    /// </summary>
     [Test]
     public async Task APersonsStop_ComesBackAsOne()
     {
@@ -269,9 +292,11 @@ public class ViewToolsTests
                 return new HttpRequestException();
             }
         };
+        var screen = new KeptScreen();
 
-        Assert.That(async () => await ToolsOf(eye, new KeptScreen(), model).DescribeView(leaving.Token),
+        Assert.That(async () => await ToolsOf(eye, screen, model).DescribeView(leaving.Token),
             Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(screen.SaidUnknown, Is.Zero);
     }
 
     /// <summary>A model that fails to read a photo in this way.</summary>
@@ -333,6 +358,9 @@ public class ViewToolsTests
         /// <summary>Every photo it was given.</summary>
         public List<EyePhoto> Shown { get; } = [];
 
+        /// <summary>How often it was to say that the reader couldn't tell whether anybody is in the photo.</summary>
+        public int SaidUnknown { get; private set; }
+
         /// <summary>Why it can't show photos, or none when it can.</summary>
         public string? Reason { get; init; }
 
@@ -348,5 +376,8 @@ public class ViewToolsTests
             Shown.Add(photo);
             return Task.FromResult(Failure);
         }
+
+        /// <inheritdoc />
+        public void ShowPeopleUnknown() => SaidUnknown++;
     }
 }

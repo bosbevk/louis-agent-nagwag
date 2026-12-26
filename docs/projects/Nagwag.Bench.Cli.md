@@ -165,7 +165,9 @@ stricter reading used on the later plays.
 On the words now, that happened in 1 of 20 plays. The first answer said it couldn't tell whether anybody was in the
 photo, and also that people "are not visible to it". The agent didn't always begin with "can't tell" either. It came
 first in only 9 of 20 first answers about the dark photo. [*Limits and plans*](#limits-and-plans) says what came first
-in the others.
+in the others. That is why the program now also tells you itself, before the agent answers, as
+[section 12](#12-what-the-camera-sees) says. All these counts are of the agent's own words, and were measured before the
+program did that.
 
 When the other model sees nobody, the tool's answer says that this doesn't prove nobody is there. The agent is told that
 if it says the model saw nobody, it says so of that photo only, and never that nobody is there. The voice also gives
@@ -500,6 +502,30 @@ as in section 10. Then that one picture goes to Claude, who fills in a small for
 the form's words. How that works, and what it does with an answer it can't use, is in
 [the watch pack](Nagwag.Packs.Watch.md#14-having-a-photo-read).
 
+Sometimes Claude can't tell whether anybody is in the photo, because it is too dark for example. Then the program itself
+prints one line, always the same and always in English:
+
+```
+Couldn't tell whether anybody is in this photo.
+```
+
+You read it before the agent says a word about the photo, because the tool prints it before it gives its answer, and only
+then is the agent asked again. The agent is asked to tell you the same in its own words, and it doesn't always put that
+first. It never gets the program's line.
+
+**No line is never proof that nobody is there.** The line comes only when Claude answers that it can't tell. Claude can be
+wrong about that, and writing held before the camera can fool it. When Claude saw nobody you get no line either, and the
+agent is told that this doesn't prove nobody is there. There is no line when the photo couldn't be shown, when the reading
+failed or when you stopped it. And it is printed for that one reading only. Ask something else about the same photo
+later and the agent answers from what it was told before, with no new reading, so the line doesn't come again.
+
+The line goes to the error stream, the second way a program can write to your terminal. `ViewerPhotoScreen` looks up
+which stream that is each time it writes, since the chat can put one of its own there while it runs. So if you send the
+error stream to a file, the line should go there and not to your screen, and if you send only the answer to a file, the
+line should stay out of it. Both are read from the code and haven't been tried. When the error stream can't be written
+to, only the line is lost: the agent still gets the reading and answers you. The line has been seen in tests with a
+pretend Eye and a scripted model, and not yet in the coloured terminal or with the real Eye.
+
 This is off until you switch it on, since a picture of your yard then leaves your computer. The setting is
 `Pictures:GoToClaude`, and only the word `true` turns it on. A setting that is missing, or that holds anything else, is
 a no, and the program starts all the same. `PictureConsent` reads it once, at the start. No tool can change it, so the
@@ -549,11 +575,11 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
-| `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the photo tool: whether a photo can be shown here, then keeping it and handing it to the viewer |
+| `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, and the line that says nobody could tell whether anybody is in it |
 | `Photos/Viewing/IPhotoViewer.cs` | What opens a picture: `CanOpen` and `TryOpen(photo)`, so a test can stand in for it |
 | `Photos/Viewing/WindowsPhotoViewer.cs` | The program Windows opens a picture with; on any other system it opens nothing |
 | `Messages/BenchToolMessage.cs` | What the AI reads when this computer can't show a photo |
-| `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, or why something you typed didn't count |
+| `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, why something you typed didn't count, or that a photo doesn't show whether anybody is in it |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and Nagwag's own pack |
@@ -665,9 +691,11 @@ holds, and the two about a file that lets in others.
 
 `ViewerPhotoScreenTests`, in `Photos/Viewing/`, holds what is said when a photo can't be shown: not on Windows, no place
 for it, a folder that isn't private, a photo that couldn't be saved, which never reaches the viewer, and a viewer that
-doesn't open, where the photo stays and its folder is named without your name in it. `WindowsPhotoViewerTests` holds that
-Windows is given the file as it stands, whatever its path holds, and that a file that is gone is a no and not an error.
-No test opens your viewer. The one that takes the no asks Windows for a file that isn't there.
+doesn't open, where the photo stays and its folder is named without your name in it. It holds the line about people too,
+letter for letter and once, on the stream of that moment, and that a stream that is closed or broken, or a write that
+Windows refuses, costs only that line. `WindowsPhotoViewerTests` holds that Windows is given the file as it stands,
+whatever its path holds, and that a file that is gone is a no and not an error. No test opens your viewer. The one that
+takes the no asks Windows for a file that isn't there.
 
 The way to the Eye is tested in `BenchCli/`, a folder of the device service's integration tests, since they already
 start a service on port 5100. `BenchReadsTests` starts a pretend Eye and has a scripted model, one that makes the call
@@ -740,7 +768,8 @@ for your photo folder. Both are in `tests/Nagwag.Bench.Testing/Photos/`.
 sent. When it is, the one picture the Eye took opens on the screen, and that same one goes out once, in a request of its
 own with no tools, which stands in the ledger with its cost. That request opens with the framework's principles, then our
 instructions, and nothing else stands there. The chat's agent never gets the picture. One picture holds a sign that says
-to turn left, and nothing turns.
+to turn left, and nothing turns. In the terminal's own chat a reader that can't tell brings the program's line once, above
+the agent's answer, and no model is sent it. A second question with no new reading brings no second line.
 
 Another `OneReadingAMessageTests`, in the same folder, has a model look twice in one message: one look after the other,
 two in one reply, and one again after your yes to a turn. Each time one picture is taken, shown and read, and the second
@@ -962,8 +991,9 @@ key while the program's Eye still starts: Ctrl+Break on Windows, where a test ca
 `PersonsSettings` stands in for your user secrets and your photo folder there, so none of them touches yours.
 `PictureRunTests`, also in `Sets/`, holds that a conversation with a picture sends that one once, though your setting is
 off, and one without sends none, though it is on. It also plays the dark conversation with a reader that says it sees
-nobody, and holds that this play misses. `PretendCheckTests`, in `BenchCli/Pretend/`, holds which Eyes the check lets
-through.
+nobody, and holds that this play misses. With a reader that can't tell, it holds that the program's own line about people
+is printed nowhere: not on the console, not on its error stream and not among the run's own lines. `PretendCheckTests`, in
+`BenchCli/Pretend/`, holds which Eyes the check lets through.
 
 ### The model that judges the words
 
@@ -1254,6 +1284,13 @@ answers had no bar for their order, though the tool asks the agent to begin with
 What was seen came first in 4. In the other 7 it was the time, the place, "sent to your screen" or who read the photo.
 The judge met all it marked. It marks only the answer that has a criterion, here the second one, so it didn't see the
 miss in a first answer.
+
+These plays are of the agent alone. They were played before the program printed its own line about people, which section
+12 tells of. An eval still says nothing of that line: `LiveBench` has it written nowhere, since nobody sits at those chats,
+and `PictureRunTests` holds that. The line comes first whatever the agent says, but it takes no wrong sentence out of the
+agent's answer. An answer that says people weren't visible would still say so, under it. No test starts the whole program
+with such a photo, since that would open your own viewer, so that `Program` hands the line the console's error stream is
+seen only by reading it.
 
 Reading the answers found a smaller fault. On the words now, in 2 of the 20 first answers about the dark picture the
 agent said that there is no writing in the photo. In a third it said that the reading "contained no writing", which can
