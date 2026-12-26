@@ -135,16 +135,16 @@ public sealed class CameraLogTests
     }
 
     /// <summary>
-    /// A still that couldn't be read says its program was stopped, with the failure nobody foresaw on the same line.
+    /// A still that couldn't be read says its program is gone, with the failure nobody foresaw on the same line.
     /// </summary>
     [Test]
-    public void AStillThatCouldntBeRead_SaysItsProgramWasStopped_AndWhy()
+    public void AStillThatCouldntBeRead_SaysItsProgramIsGone_AndWhy()
     {
         var unforeseen = new NotSupportedException("no such read");
         var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.ReadFailed, null, unforeseen)));
 
         const string words =
-            "A still failed: something went wrong while it was read, so the program that takes it was stopped.";
+            "A still failed: something went wrong while it was read. The program that takes it is gone.";
         Assert.That(lines,
             Is.EqualTo(new[] { (LogLevel.Warning, $"{words} The failure: NotSupportedException: no such read") }));
     }

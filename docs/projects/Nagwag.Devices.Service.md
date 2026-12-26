@@ -1895,6 +1895,9 @@ start, naming it. The section is bound strictly too, so a misspelt key stops the
 pretend camera too, each number is checked by the limits the camera's driver holds in code, and one outside stops the
 start with words that name its key. Only a real camera, under `Composition:Camera=Real`, takes a still with them.
 
+Among those limits, each of a still's three times must be at least 4 seconds longer than its settle, or than its search
+for focus. A shorter one would kill a healthy photo at work, and such a kill may leave the camera stuck.
+
 A real camera brings one check more, `RealCameraDeadlinesValidator`. A still that runs out of time is killed, and the
 killed program may take 2 seconds more to be gone, so the service's own deadline must be longer than the two together,
 or a working camera would be marked down. `Camera:CaptureDeadline` is held above `CameraStill:WarmTimeout` plus those 2
@@ -1927,12 +1930,12 @@ for a capture and for the stop, each under 10, and 14 for the start, under 15.
 | `CameraStill:Height` | `1296` | The still's height in pixels, from 1 to 2592 |
 | `CameraStill:Quality` | `93` | The JPEG's quality, from 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | The most a still, with its metadata, may weigh before it is stopped as too big, from 64 KiB to 8 MiB |
-| `CameraStill:WarmTimeout` | `00:00:07` | How long a still may take once the camera has given a good one, from 2 seconds more than the settle to 30 seconds |
+| `CameraStill:WarmTimeout` | `00:00:07` | How long a still may take once the camera has given a good one, from 4 seconds more than the settle to 30 seconds |
 | `CameraStill:ColdTimeout` | `00:00:07` | How long a still may take until the camera's first good one, within the same range |
 | `CameraStill:Settle` | `00:00:01` | How long the exposure settles first, in whole milliseconds, from none, which takes the first frame, to 3 seconds |
 | `CameraStill:LensDioptres` | blank | Where the lens is held, in dioptres, from 0, which is infinity, to 10; blank holds it at its own hyperfocal position |
 | `CameraStill:FocusSettle` | `00:00:03` | How long a still that looks for focus may search, in whole milliseconds, from 1 millisecond to 3 seconds; none is refused, since nothing would be found |
-| `CameraStill:FocusTimeout` | `00:00:07` | How long a still that looks for focus may take, from 2 seconds more than its search to 30 seconds |
+| `CameraStill:FocusTimeout` | `00:00:07` | How long a still that looks for focus may take, from 4 seconds more than its search to 30 seconds |
 
 The `Composition` section chooses, for each driver, whether its part runs on the pretend twin or the real driver. It
 holds two choices today, `Camera`, for the camera's module and its head, and `Presence`, for the radar and the heat

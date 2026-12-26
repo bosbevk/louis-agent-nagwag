@@ -143,9 +143,11 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         }
         catch (Exception failure)
         {
-            // Nobody foresaw this one, so the child may still run: it is ended below like any other.
+            // Nobody foresaw this one, and the child may still be starting the camera, where a kill can leave it stuck.
+            // So it runs on to its own end or its own time, and only then is it ended below.
             cause = CameraCause.ReadFailed;
             unforeseen = failure;
+            await WaitForItsOwnEndAsync(child, timer.Token);
         }
 
         if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors);
@@ -154,9 +156,24 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         return Judge(whole.Written, asked, whole.ExitCode, whole.Said);
     }
 
+    /// <summary>Waits until this child has ended by itself or its time is over, whichever comes first.</summary>
+    private static async Task WaitForItsOwnEndAsync(IStillChild child, CancellationToken itsTime)
+    {
+        try
+        {
+            await child.WaitForExitAsync(itsTime);
+        }
+        catch (Exception)
+        {
+            // Its time is over, or nobody can say whether it has ended: then the rest of its time goes by.
+            var over = Task.Delay(Timeout.InfiniteTimeSpan, itsTime);
+            await over.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
     /// <summary>
-    /// Ends a child that didn't finish on its own, then throws why: this cause, with the failure underneath if there
-    /// was one, unless the child wouldn't go.
+    /// Ends a child that ran out of time or of room, or that nobody could read, then throws why: this cause, with the
+    /// failure underneath if there was one, unless the child wouldn't go.
     /// </summary>
     private async Task<CameraStill> EndEarlyAsync(IStillChild child, CameraCause cause, Exception? unforeseen,
         Task<StderrTail>? errors)

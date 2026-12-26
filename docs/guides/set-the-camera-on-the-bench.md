@@ -85,14 +85,17 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:Quality` | `93` | 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | 65536 to 8388608 bytes |
 | `CameraStill:Settle` | `00:00:01` | none to 3 seconds, in whole milliseconds |
-| `CameraStill:WarmTimeout` | `00:00:07` | the settle plus 2 seconds, to 30 seconds |
-| `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 2 seconds, to 30 seconds |
+| `CameraStill:WarmTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
+| `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
 | `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
 | `CameraStill:FocusSettle` | `00:00:03` | 1 millisecond to 3 seconds, in whole milliseconds |
-| `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 2 seconds, to 30 seconds |
+| `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 4 seconds, to 30 seconds |
 
 `FocusSettle` and `FocusTimeout` are for a still that looks for focus, which nothing can ask for yet. For every other
 still, `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
+
+The 4 seconds are there so that a healthy photo is never killed at work. With the search at its 3 seconds,
+`FocusTimeout` already stands at its lowest, so shorten `FocusSettle` before you lower it.
 
 ## The three deadlines
 
@@ -234,7 +237,7 @@ which checks who is asking, takes the switch out again.
 |---|---|---|
 | `couldn't start` | `hardware_fault` | Is `/usr/bin/rpicam-still` there and runnable? The line also says this when the Eye couldn't look for running programs, and ends with why |
 | `ended with a failure` | `hardware_fault` | What the program said, at the end of the same line |
-| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program was stopped, so the next trial may work |
+| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program is gone, so the next trial may work |
 | `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera. When the Eye found a camera program running, the line ends with its number and name |
 | `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused at least until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |

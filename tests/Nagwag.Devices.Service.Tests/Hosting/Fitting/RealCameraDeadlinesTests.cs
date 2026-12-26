@@ -164,11 +164,13 @@ public sealed class RealCameraDeadlinesTests
     [TestCase("FocusTimeout")]
     public async Task AStopDeadline_IsHeldAboveTheLongestStillOfAnyKind(string longest)
     {
-        // The other two kinds are shorter, so only the one named can bring the refusal.
+        // The other two kinds are shorter, so only the one named can bring the refusal. A search of 1 s lets a still
+        // that looks for focus be as short as the others.
         string[] kinds = ["WarmTimeout", "ColdTimeout", "FocusTimeout"];
         var times = kinds.Select(kind => $"--CameraStill:{kind}=00:00:0{(kind == longest ? "7.5" : "5")}");
 
-        var refusal = await RefusalOfAStartAsync(RealCamera([.. times, "--OrderlyStop:Deadline=00:00:09.5"]));
+        var refusal = await RefusalOfAStartAsync(RealCamera(
+            [.. times, "--CameraStill:FocusSettle=00:00:01", "--OrderlyStop:Deadline=00:00:09.5"]));
 
         Assert.That(refusal.ReplaceLineEndings(" "), Does.Contain(
             """

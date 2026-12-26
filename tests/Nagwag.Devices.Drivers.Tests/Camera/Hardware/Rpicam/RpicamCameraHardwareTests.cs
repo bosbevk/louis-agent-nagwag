@@ -486,12 +486,15 @@ public sealed class RpicamCameraHardwareTests
     }
 
     /// <summary>
-    /// Fails this capture's read with its child shrugging off the kill, and sees the child killed, never left running.
+    /// Fails this capture's read with its child shrugging off the kill, lets the child's own time go by, and sees the
+    /// child killed, never left running.
     /// </summary>
-    private static async Task FailWithItsChildStuckAsync(Task capture, FakeStillChild child, Exception failure)
+    private async Task FailWithItsChildStuckAsync(Task capture, FakeStillChild child, Exception failure)
     {
         child.ShrugsOffKill = true;
         child.FailOutput(failure);
+        await FakeStillChild.OutcomeOfAsync(child.EndAwaited);
+        _clock.Advance(Settings.ColdTimeout);
         await FakeStillChild.OutcomeOfAsync(Task.WhenAny(capture, child.Killed));
         Assert.That(child.Killed.IsCompleted, Is.True, "the capture ended with its child still running");
     }

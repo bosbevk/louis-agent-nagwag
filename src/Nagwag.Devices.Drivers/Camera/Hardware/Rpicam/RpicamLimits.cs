@@ -33,13 +33,14 @@ public sealed record RpicamLimits
     // its EXIF and a thumbnail, so none whole is under 1 KiB. A pipe holds 64 KiB and the errors that matter come
     // last, so the last 16 KiB is kept. A killed child frees the camera when it ends, and one stuck in the kernel past
     // 2 s is a module fault. A healthy photo on the Eye took up to 4.1 s, so a program left over from before our own
-    // started has 5 s to finish. A capture needs at least 2 s beyond its settle and never more than 30 s, a settle is
-    // at most 3 s, the search for focus too, and the lens focuses from 10 cm, 10 dioptres, to infinity.
+    // started has 5 s to finish. A kill in a healthy photo may leave the camera stuck, and the slowest of 14 took 4.1 s
+    // with a settle of 1 s, so a capture gets at least 4 s beyond its settle or its search, and never more than 30 s.
+    // A settle is at most 3 s, the search for focus too, and the lens focuses from 10 cm, 10 dioptres, to infinity.
     public static RpicamLimits Provisional { get; } = new(
         jpegCeilingBytes: 8 * 1024 * 1024, smallestJpegBytes: 1024, stderrKeptBytes: 16 * 1024,
         reapBound: TimeSpan.FromSeconds(2), leftoverWait: TimeSpan.FromSeconds(5),
         largestWidth: 4608, largestHeight: 2592,
-        smallestJpegCapBytes: 64 * 1024, timeoutMargin: TimeSpan.FromSeconds(2),
+        smallestJpegCapBytes: 64 * 1024, timeoutMargin: TimeSpan.FromSeconds(4),
         longestTimeout: TimeSpan.FromSeconds(30),
         longestSettle: TimeSpan.FromMilliseconds(3000), nearestLensDioptres: 10);
 
@@ -108,7 +109,7 @@ public sealed record RpicamLimits
     /// <summary>The lowest a still's working cap may be set.</summary>
     public int SmallestJpegCapBytes { get; }
 
-    /// <summary>How much longer than its settle a capture must at least be allowed.</summary>
+    /// <summary>How much longer than its settle, or its search for focus, a capture must at least be allowed.</summary>
     public TimeSpan TimeoutMargin { get; }
 
     /// <summary>The longest a capture may be allowed, warm, cold or looking for focus.</summary>

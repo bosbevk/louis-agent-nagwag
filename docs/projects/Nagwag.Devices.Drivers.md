@@ -918,6 +918,13 @@ killed child may take to go, so whoever waits for a still can set a deadline lon
 says the same of the first one since our program started, which may have that wait before it. Both sets of numbers are
 provisional until the bench measures the Camera Module 3.
 
+One of those limits is a floor under each photo's time: 4 seconds more than the exposure's settle, or than the search for
+focus. No setting goes under it, since a time too short would kill a healthy photo, and that kill may leave the camera
+stuck. The slowest of 14 photos measured on the Eye took 4.1 seconds with a settle of 1, so the rest of it took 3.1. A
+usual photo gets at least 5 seconds that way, and one that looks for focus 7, which is the time it has by default. With
+no settle at all the floor is 4 seconds. That is under those 4.1 on purpose, as that photo leaves the settle's second
+out, though nobody has measured one without it.
+
 Before every photo, and before the camera is opened, the Eye looks whether a camera program is running already, whoever
 started it. If one is, or if it can't look, it starts nothing. Two camera programs at once can leave the camera stuck, and
 one can be there without our doing: somebody took a photo by hand, or our own program was killed and its camera program
@@ -952,10 +959,15 @@ the camera is busy. The reason is the camera itself: a kill while its program is
 stuck in the kernel, and then only a restart of the Pi frees the camera. By default that takes at most 9 seconds, the
 photo's 7 and the 2 a killed child may take to go, counted from when the photo began.
 
-Whatever else goes wrong while a still is read, a failure nobody foresaw too, ends the same way: the child is killed
-first, and only then does the capture fail. It fails as `ReadFailed`, with the real failure underneath, so a child is
-never left running with nobody to end it. If that child won't go, the cause is unreapable instead, with the same
-failure underneath. A start that throws anything at all is a start failure.
+Reading a still can also fail in a way nobody foresaw. The child isn't killed at once then either, since it may still be
+starting the camera. It runs on until it ends by itself or its own time is over, and only then is it killed. If even the
+wait for its end fails, the rest of its time goes by first. The capture fails once the child is gone, as `ReadFailed`,
+with the real failure underneath, so a child is never left running with nobody to end it. Until then the camera is busy,
+by default for at most the same 9 seconds. The full 7 are likely, since nobody reads the photo any more and a child that
+can't write it out doesn't end. If that child won't go, the cause is unreapable instead, with the same failure underneath.
+A start that throws anything at all is a start failure.
+
+So only one thing still ends a child before its time: a still past its cap. The child is writing its photo by then.
 
 A photo that was called off can still go wrong before its program is gone. It may hang, end badly or pass its cap. Then
 it is that failure, whenever its caller left, so a camera that is broken is never taken for a caller who gave up. A
@@ -2308,7 +2320,7 @@ doubled line costs its own value alone, and that a text cut at any byte never gi
 that found nothing is among them yet. The adapter's own file holds that a whole still with a header and a thumbnail comes
 back whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
 refused as invalid, with and without metadata after it. It also holds that a failure nobody foresaw while a still is
-read has its child killed and reaped before the camera is freed, and is unreapable when the child won't go. That
+read has its child ended and reaped before the camera is freed, and is unreapable when the child won't go. That
 failure, and a still past its own time or its cap, stay what they are when the caller leaves while the child is being
 ended. A child stopped at its time or its cap carries what it had said, its errors waited for no longer than the reap
 bound. And it holds that the port says it holds a child from the reap bound until that child is seen gone, with no
@@ -2322,6 +2334,10 @@ is killed at its own time and not a tick sooner, and is told as timed out. One t
 that no kill ends is unreapable, with no second program started beside it. A first photo that came whole has warmed the
 camera, though nobody waited for it. With the numbers the program ships, a usual photo that comes at 6.9 seconds is
 taken, and one that hangs is killed at 7.
+`UnforeseenFailureTests`, beside it, holds what becomes of a photo whose reading fails in a way nobody foresaw. Its
+program isn't killed a tick before its own 7 seconds, when only the wait for its end fails too, and until then the caller
+waits and a second photo is refused. A program that ends by itself ends the photo then, and the next one is taken.
+`RpicamLimitsTests` holds the floor under a photo's time as plain numbers, a photo with no settle among them.
 The look at other camera programs is tested in `Running/`, on a camera whose looks the test answers, `LookingCamera`.
 `LaterLookTests` holds that a photo beside another camera program is refused at once, with that program's number and
 name, and starts nothing. A program whose name only sounds like one holds nothing back. A look that fails refuses its own

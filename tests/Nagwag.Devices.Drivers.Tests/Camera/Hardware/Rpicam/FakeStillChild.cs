@@ -19,6 +19,7 @@ internal sealed class FakeStillChild : IStillChild
     private readonly ScriptedPipe _errors = new();
     private readonly TaskCompletionSource _exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _killed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _endAwaited = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>A child started with these arguments.</summary>
     private FakeStillChild(IReadOnlyList<string> arguments) => Arguments = arguments;
@@ -77,6 +78,9 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Done once the adapter has killed it.</summary>
     public Task Killed => _killed.Task;
 
+    /// <summary>Done once the adapter waits for its end, so what became of its output is known by then.</summary>
+    public Task EndAwaited => _endAwaited.Task;
+
     /// <summary>How many times the adapter has killed it.</summary>
     public int Kills { get; private set; }
 
@@ -132,6 +136,13 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Makes the next read of its output fail with this, though the child still runs.</summary>
     public void FailOutput(Exception failure) => _output.Fail(failure);
 
+    /// <summary>Closes its output and its errors, though it still runs.</summary>
+    public void CloseItsPipes()
+    {
+        _output.Close();
+        _errors.Close();
+    }
+
     /// <summary>Writes this still and these errors, closes both and ends with this code.</summary>
     public void Exit(int exitCode, byte[] output, string errors = "")
     {
@@ -141,8 +152,11 @@ internal sealed class FakeStillChild : IStillChild
     }
 
     /// <inheritdoc />
-    public Task WaitForExitAsync(CancellationToken cancellationToken) =>
-        WaitFailure is null ? _exited.Task.WaitAsync(cancellationToken) : Task.FromException(WaitFailure);
+    public Task WaitForExitAsync(CancellationToken cancellationToken)
+    {
+        _endAwaited.TrySetResult();
+        return WaitFailure is null ? _exited.Task.WaitAsync(cancellationToken) : Task.FromException(WaitFailure);
+    }
 
     /// <inheritdoc />
     public void Kill()

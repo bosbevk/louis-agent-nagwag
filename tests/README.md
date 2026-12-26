@@ -783,7 +783,9 @@ child at a time, bounded in time and size, and a picture judged whole or not. Th
 for, that a search for focus has a time of its own, that a distance past the lens's reach starts nothing, and that
 the next usual picture is asked for as always, however one with its own focus ended. In `Endings/` they hold that a photo
 that is called off runs on to its end: its program is killed only when its own time is over, and one that hangs, ends
-badly or won't go is still told as that failure. In `Running/` they hold the look at other camera programs that comes
+badly or won't go is still told as that failure. They hold the same of a photo that nobody could read: its program ends
+by itself or at its own time, never at once. And no setting gives a photo less than 4 seconds beyond its settle or its
+search. In `Running/` they hold the look at other camera programs that comes
 before each photo: beside one nothing is started, the first photo waits up to five seconds for it to end, and a look that
 fails counts as "can't tell". In `Output/`, `StillMetadataTests`
 holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It

@@ -57,6 +57,11 @@ and without it the signal is a kill.
 A usual photo on a warm camera now has 7 seconds, as the first one does, where it had 5. Too short may kill a healthy
 photo, while too long costs 2 seconds more, and only when a photo hangs.
 
+The review found two ways the early kill could still come back. A setting could give a photo as little as 2 seconds,
+so the code now refuses anything under 4 seconds beyond the time the camera takes to settle or to find focus. And a
+failure nobody foresaw while the photo was read still killed the program at once. Now that program, too, runs to its
+own end or its own time first.
+
 ## Never two camera programs
 
 The third commit is about programs that our service didn't start, or has forgotten. Suppose the service crashed and you
