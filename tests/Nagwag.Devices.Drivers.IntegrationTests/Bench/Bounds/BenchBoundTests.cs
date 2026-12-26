@@ -475,7 +475,7 @@ public sealed class BenchBoundTests
     }
 
     /// <summary>Whether the source behind this token has been let go.</summary>
-    private static bool IsLetGo(CancellationToken token)
+    internal static bool IsLetGo(CancellationToken token)
     {
         try
         {
@@ -516,7 +516,7 @@ public sealed class BenchBoundTests
     }
 
     /// <summary>Waits until something is so, and fails by its name when it never is.</summary>
-    private static async Task UntilAsync(Func<bool> isSo, string what)
+    internal static async Task UntilAsync(Func<bool> isSo, string what)
     {
         long startedAt = TimeProvider.System.GetTimestamp();
         while (!isSo() && TimeProvider.System.GetElapsedTime(startedAt) < Patience)

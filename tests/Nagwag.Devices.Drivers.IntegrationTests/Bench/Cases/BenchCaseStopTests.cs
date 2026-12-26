@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Health.Reasons;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
 using NUnit.Framework.Interfaces;
+using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds.BenchBoundTests;
 using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases.HolderReads;
 using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Cases.HolderReadsTests;
 using static Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes.PlantedProcesses;
@@ -45,6 +46,9 @@ public sealed class BenchCaseStopTests
     /// <summary>What a call that hangs waits for, deaf to its token.</summary>
     private TaskCompletionSource _held = null!;
 
+    /// <summary>The token of the call that hangs, once the call has begun.</summary>
+    private TaskCompletionSource<CancellationToken> _given = null!;
+
     /// <summary>Whose call hasn't ended once the rig has stopped.</summary>
     public enum LateCall
     {
@@ -83,6 +87,7 @@ public sealed class BenchCaseStopTests
     {
         _scene = new BenchCaseScene();
         _held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _given = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     /// <summary>Lets go of whatever still hangs.</summary>
@@ -191,7 +196,14 @@ public sealed class BenchCaseStopTests
 
         _scene.Rig.HasCallsRunning = () => false;
         _held.SetResult();
-        await Task.Delay(Moment);
+
+        // A late call is off the count before its token is let go. The rig's own answer has changed already.
+        if (call != LateCall.OfTheCheck)
+        {
+            var given = await _given.Task.WaitAsync(WaitedClock.Patience);
+            await UntilAsync(() => IsLetGo(given), "the late call is no longer counted");
+        }
+
         _scene.Clock.Advance(Tick);
 
         // A qualification or a check that hung still fails its case, and only that.
@@ -377,12 +389,19 @@ public sealed class BenchCaseStopTests
     {
         if (call == LateCall.OfTheCheck) _scene.Rig.HasCallsRunning = () => true;
         if (call == LateCall.Unknown) _scene.Rig.HasCallsRunning = () => throw new IOException();
-        if (call == LateCall.Qualification) _scene.Rig.Qualify = _ => _held.Task;
+        if (call == LateCall.Qualification) _scene.Rig.Qualify = HangAsync;
 
-        var running = _scene.StartAsync<CameraRig>(call == LateCall.Check ? _ => _held.Task : null);
+        var running = _scene.StartAsync<CameraRig>(call == LateCall.Check ? HangAsync : null);
         if (call == LateCall.Qualification) await _scene.Clock.LetPassAsync(CameraRig.QualifyDeadline);
         if (call == LateCall.Check) await _scene.Clock.LetPassAsync(CameraRig.WholeCheckDeadline);
         return running;
+    }
+
+    /// <summary>A call that goes on until the test lets it go, deaf to its token.</summary>
+    private Task HangAsync(CancellationToken token)
+    {
+        _given.TrySetResult(token);
+        return _held.Task;
     }
 
     /// <summary>Starts a case whose look at the holders at this moment does this as it comes to the nodes.</summary>
