@@ -1596,11 +1596,19 @@ Everything so far is code looking after the motors, and code can hang. So the mo
 opens by itself when it hears nothing for a while. What it listens for is an edge, one rise of a wire. The driver has to
 keep making them, and a driver that is stuck can't.
 
-The switch is a small circuit of our own. Each edge on GPIO8 starts a timer chip again, a 74HCT4538E, and while that timer
-runs a transistor, an IRFZ44, lets the motors have their 5 V. GPIO25 reads that 5 V back, halved. By the drawing's sums the
-switch opens about 0.6 s after the last edge, and after 0.92 s at the extremes. **It isn't built yet, and nothing of it has
-been measured,** so all that follows has run only on the pretend switch, and the two real wires only over a fake of the
-pins. [The switch's page][sw] has every part, and the checks it must pass before a motor is joined.
+The switch is a small circuit of our own. Each edge on GPIO8 starts two timers again, the two halves of one chip, a
+74HCT4538E. While both run, a transistor, an IRFZ44, lets the motors have their 5 V, and the first timer to run out takes
+it away. So one timer that runs too long can't keep the motors on. GPIO25 reads that 5 V back, halved.
+
+By the drawing's sums the 5 V is gone about 0.55 s after the last edge, and after at most 0.89 s from −40 to 85 °C. With
+any one resistor, capacitor or diode loose it takes at most 0.94 s, and with one certain link loose 0.96 s. One case isn't
+proved: the resistor R2 loose while the Pi loses its power. **The switch isn't built yet, and nothing of it has been
+measured,** so all that follows has run only on the pretend switch, and the two real wires only over a fake of the pins.
+[The switch's page][sw] has every part, what the switch can't protect against, and the checks it must pass before a motor
+is joined.
+
+After a stop, one timer holds the other off until it runs itself. So the power may come at the first edge or only at the
+second, about 50 ms later. Both fit in the 0.2 s the driver gives the switch, counted from the first edge.
 
 `IHeartbeatLine`, in `Motors/Hardware/Supply/`, is that wire as a port, with one call, `MakeEdge()`: one call, one rising
 edge. The loop makes one as the last thing each whole pass does to the hardware, so about every 50 ms. Only while a start
@@ -1639,6 +1647,10 @@ waiting goes on. A switch that opens sooner than 0.35 s after its last edge, `Sh
 open between two edges. The time is taken once the look has come back, so a slow look can make it read too long and never
 too short. A switch that holds for those 0.35 s is never refused for a slow look. But a pause can hide a switch that opens
 too soon, for that one start: a pause in that very look, just before it, or inside the last edge's own call.
+
+By the drawing's sums that 0.35 s could refuse a good switch too, but only near −40 or 85 °C, where the power could go up
+to 10 ms sooner. In a room it takes over 0.41 s. A refused start sends the motors no pulse, so that is the safe way to be
+wrong.
 
 When the power doesn't come, doesn't go or doesn't come back in its time, when it goes too soon, or when either wire
 throws, the check has failed. That is a `hardware_fault` of the head and of the motors' supply, `servo_supply`, until a new
