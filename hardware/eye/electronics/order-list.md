@@ -283,8 +283,8 @@ The heat-shrink is 3.2 mm wide and shrinks to 1.6 mm, so it can stay loose on a 
 | **Before CR-1:** two test leads made for 10 A, silicone, 1 m, with a crocodile clip at one end and a 4 mm plug at the other | 2, one red and one black | the meter in the motors' own 5 V, for their current at rest and for a small push (CR-1 and CR-2 in N7.7.5's plan). Two stuck motors can pull 1.76 A until the plug is out. **Never on mains:** the red one is made for 30 V AC or 60 V DC at most. **Without them no motor is joined.** [His meter must take the plugs](#look-for-these-at-home-first) | none found with clips. The nearest has probe tips https://www.takealot.com/x/PLID52289685 | Communica, HKD 1M SILICONE CROC-BANANA, https://www.communica.co.za/products/hkd-1m-silicone-croc-banana-red and https://www.communica.co.za/products/hkd-1m-silicone-croc-banana-blk , or five colours in one set, R205.00 https://www.communica.co.za/products/hkd-5x1m-silicone-croc-to-banana ; DIYElectronics, a pair, not read https://www.diyelectronics.co.za/store/connectors-wiring/619-croc-clip-to-banana-plug-test-lead-pair.html | **Communica**, R86.00 for the two. The older code, which began with CMU, is sold out | 27 red and 9 black, 26 December. The red one's page gives 15 A and the black one's 10 A |
 
 **The switch's parts may be bought on Louis's word, and those from Communica aren't bought.** The electronics reviewer found
-[the circuit](motor-switch/README.md) sound, and passed its revision C for building. This list is for revision D,
-and he hasn't passed it yet. **So the parts may be ordered, and nothing is built before his yes.**
+[the circuit](motor-switch/README.md) sound, and passed its revision D for building, and for power with no motor joined. **The parts may be
+ordered on Louis's word.**
 [Its time](records/decisions/n7.7-h1-switch.md#two-timers-in-place-of-one-revision-d) fits decision record 0004
 now: Louis said "yes, one second is fine" on 23 December 2026. So the 750 kΩ resistors below stay, and the 620 kΩ that stood here
 as an option isn't needed. His yes is no yes to powering a motor. No motor is joined until C1 to C7 have passed, C2a and C6a

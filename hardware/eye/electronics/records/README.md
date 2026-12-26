@@ -26,7 +26,7 @@ sources read that day. Each pick was taken under Louis's standing rule that a fi
 | [n7-5-pull-up-pick.md](decisions/n7-5-pull-up-pick.md) | N7.5: GPIO23 and GPIO24 open with the Pi's pull-up, and how the bench proves it by behaviour (21 December 2026) |
 | [n7.5.2-e1.md](decisions/n7.5.2-e1.md) | N7.5.2: whether N7.5's step 1 must run first and how without a scope (E1), the motors' warmth, current and cut (M1), and GPIO12, GPIO13 and the I²C bus (M4) (22 December 2026) |
 | [n7.7-s2-s4.md](decisions/n7.7-s2-s4.md) | N7.7: proving the motors' cut opens (S2), fixing the probes (S4), the switch without solder (S5) and DFRobot's 50 °C, and the divider that freezes the angle for H5 (22 December 2026) |
-| [n7.7-h1-switch.md](decisions/n7.7-h1-switch.md) | N7.7: the motors' switch drawn (H1), revision C after its reviews: an N-MOSFET in the plus lifted from the 24 V, how long it stays closed and the bands a person judges by, and 45 °C on the probes for the first runs (22 December 2026). Its one second was approved by Louis on 23 December 2026 |
+| [n7.7-h1-switch.md](decisions/n7.7-h1-switch.md) | N7.7: the motors' switch drawn (H1), revision D after its reviews: an N-MOSFET in the plus lifted from the 24 V, how long it stays closed and the bands a person judges by, and 45 °C on the probes for the first runs (22 December 2026). Its one second was approved by Louis on 23 December 2026 |
 | [n7.7-genuine-probes.md](decisions/n7.7-genuine-probes.md) | N7.7: the motors' two probes are the maker's own bare DS18B20+, not steel ones whose chip nobody can name, and how each gets its lead (24 December 2026) |
 | [the-eyes-shared-pins.md](decisions/the-eyes-shared-pins.md) | GPIO8 and GPIO25 are the motors' switch's for good, the lights' read-backs go to a second ADS1115 at 0x49, and the top light's command takes GPIO6 (23 December 2026) |
 | [pir-hot-plug-and-time-zero.md](decisions/pir-hot-plug-and-time-zero.md) | The PIR's 5 V put back by hand on the running Pi for S-B1 and S-B3, why S-B1 uses the pull-down, and a divider from the two 330 Ω that makes time zero a logged edge on GPIO16 (22 December 2026) |
@@ -65,7 +65,7 @@ public and each document's copyright is its maker's.
 (22 December 2026). `motor-switch-reva-erc.rpt`, `motor-switch-revb-erc.rpt`, `motor-switch-revc-erc.rpt` and
 `motor-switch-revd-erc.rpt` are KiCad's rules checks on revisions A to D of [the motors' switch](../motor-switch/README.md). The electronics
 reviewer has read revision A, and [the decision file](decisions/n7.7-h1-switch.md#the-first-review-answered) answers him. He has passed revision B
-for building, and for power with no motor joined, and by his word that holds for revision C. He hasn't passed revision D yet.
+for building, and for power with no motor joined, and by his word that holds for revision C. He has passed revision D for building, and for power with no motor joined.
 
 [His review of the shared pins](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/reviews/electronics/the-eyes-shared-pins-review-1.md),
 23 December 2026, is kept with the plans. [The decision file](decisions/the-eyes-shared-pins.md) and [the pins](../pins.md) hold his

@@ -145,8 +145,8 @@ For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the
 
 [The motors' switch](motor-switch/README.md) is a small circuit of plug-in parts on a breadboard of its own. A timer chip,
 restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line through 10 kΩ
-over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. The electronics reviewer passed revision C for building. **This
-is revision D, which he hasn't passed yet, so don't build it before he has.**
+over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. The electronics reviewer passed revision D for building, and for
+power with no motor joined.
 [Its parts from Communica aren't bought yet](#the-parts). No motor is joined until C1 to C7 have passed, C2a and C6a
 among them, and powering or turning one waits for Louis's word that day.
 
@@ -157,7 +157,7 @@ there, and under 0.8 s in a room. One case isn't proved: R2 loose while the Pi l
 to powering a motor. [The pick](records/decisions/n7.7-h1-switch.md#the-second-draft-pairs-at-the-gate-and-the-drain) has the sums, and
 [what a jam does in that time](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8).
 
-**A few faults can still keep the motors on,** such as a leg of the timer chip without contact, a shorted transistor, or something else that
+**A few faults can still keep the motors on,** such as a leg of the timer chip without contact, Q1's gate leg or Q2's middle leg without contact, a shorted transistor, or something else that
 makes edges on the tap line. So somebody stands at the plug whenever the motors have power, with nothing else to do. [The switch's
 page](motor-switch/README.md) lists them at its top. On every day with motors joined,
 [two legs of the chip are read by meter](motor-switch/README.md#the-first-thing-on-a-day-with-motors-two-legs) before the 24 V first goes in.

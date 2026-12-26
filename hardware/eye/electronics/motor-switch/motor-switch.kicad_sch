@@ -7,8 +7,8 @@
 	(title_block
 		(title "Nagwag Eye: the motors' heartbeat switch (H1), bench")
 		(date "2026-12-26")
-		(rev "D draft 2")
-		(comment 1 "Revision D, second draft. Not passed yet. Not built or measured")
+		(rev "D")
+		(comment 1 "Revision D, passed for building. Not built or measured")
 	)
 	(lib_symbols
 		(symbol "4xxx:4538"
@@ -3830,13 +3830,13 @@
 		(instances (project "motor-switch" (path "/da5f771a-7b0c-5448-bae2-4160e5b2d515" (reference "#PWR18") (unit 1))))
 	)
 	(no_connect (at 281.94 175.26) (uuid "b19d6ef5-1382-50b5-97dc-35deeebc3b53"))
-	(text "HEARTBEAT: one rising edge from GPIO8 at the end of each completed pass of the head's driver's loop. A steady level, high or low, does nothing.\nBoth halves of the timer run about 0.51 s after the last edge (0.33 to 0.80 s over parts and -40 to 85 C), and the first to end opens the switch, then the gate and the motors' 5 V fall in about 0.03 s with the motors on.\nR10 and R11, R14 and R17, R9 and R18 are pairs: with either one of a pair loose, the switch still opens within one second.\nThe switch is in the plus line, never in the ground. The 24 V reaches this circuit only through R7, which sits in the converter's own IN+ screw.\nQ1 and R10 sit in a three-way screw terminal, off the breadboard, so if the gate's wire comes off, R10 alone turns Q1 off.\nHalf B holds half A in reset, so a loose timing part, or a floating input, on either half leaves the other one to open the switch. The first edge lets half A go. The second closes the switch at the latest." (exclude_from_sim no) (at 30.48 25.4 0) (effects (font (size 2 2)) (justify left top)) (uuid "e798a2df-5761-530e-bbea-01491950d1c0"))
+	(text "HEARTBEAT: one rising edge from GPIO8 at the end of each completed pass of the head's driver's loop. A steady level, high or low, does nothing.\nBoth halves of the timer run about 0.51 s after the last edge (0.33 to 0.82 s over parts and -40 to 85 C), and the first to end opens the switch, then the gate and the motors' 5 V fall in about 0.03 s with the motors on.\nR10 and R11, R14 and R17, R9 and R18 are pairs: with either one of a pair loose, the switch still opens within one second.\nThe switch is in the plus line, never in the ground. The 24 V reaches this circuit only through R7, which sits in the converter's own IN+ screw.\nQ1 and R10 sit in a three-way screw terminal, off the breadboard, so if the gate's wire comes off, R10 alone turns Q1 off.\nHalf B holds half A in reset, so a loose timing part, or a floating input, on either half leaves the other one to open the switch. The first edge lets half A go. The second closes the switch at the latest." (exclude_from_sim no) (at 30.48 25.4 0) (effects (font (size 2 2)) (justify left top)) (uuid "e798a2df-5761-530e-bbea-01491950d1c0"))
 	(text "Half A" (exclude_from_sim no) (at 99.06 58.42 0) (effects (font (size 2.5 2.5)) (justify left top)) (uuid "1bf2efcf-c875-5b81-b44a-321d778c2931"))
 	(text "The gate, lifted from the limited 24 V" (exclude_from_sim no) (at 152.4 53.34 0) (effects (font (size 2.5 2.5)) (justify left top)) (uuid "33767349-c76a-5076-8fda-973dd404fd7e"))
 	(text "The switch and its read-back" (exclude_from_sim no) (at 218.44 76.2 0) (effects (font (size 2.5 2.5)) (justify left top)) (uuid "fcc6a2a4-00ae-5bf2-9442-9a33e6bdb1e2"))
 	(text "Off-board wires" (exclude_from_sim no) (at 30.48 147.32 0) (effects (font (size 2.5 2.5)) (justify left top)) (uuid "613caed1-c5bf-5912-ad97-7c0948a8adff"))
 	(text "The timer's supply, and its half B" (exclude_from_sim no) (at 170.18 144.78 0) (effects (font (size 2.5 2.5)) (justify left top)) (uuid "5afcdb89-a159-5f69-906a-715a63b8ce3f"))
-	(text "REVISION D, second draft: revision C with the timer's second half in use, and pairs at the gate and the drain. Not passed yet. Not built or measured. A clean rules check is not a measurement." (exclude_from_sim no) (at 30.48 210.82 0) (effects (font (size 2 2)) (justify left top)) (uuid "eaac3eae-6d3c-5e60-bc76-fbba7b30510a"))
+	(text "REVISION D: revision C with the timer's second half in use. Passed for building, and for power with no motor joined. Not built or measured. A clean rules check is not a measurement." (exclude_from_sim no) (at 30.48 210.82 0) (effects (font (size 2 2)) (justify left top)) (uuid "eaac3eae-6d3c-5e60-bc76-fbba7b30510a"))
 	(symbol (lib_id "Device:C") (at 90.17 114.3 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "db5abdb8-2ebc-57a1-bff5-033e74abaeb2")
 		(property "Reference" "C10" (at 82.55 123.19 0) (effects (font (size 1.27 1.27)) (justify left)))
 		(property "Value" "1nF" (at 82.55 125.73 0) (effects (font (size 1.27 1.27)) (justify left)))

@@ -7,10 +7,9 @@
 
 ![The motors' switch at a glance: the heartbeat, the timer, the gate, the switch and its read-back](diagrams/motor-switch-overview.svg)
 
-> **Revision D. The electronics reviewer hasn't passed it yet, so don't build it before he has.** It is revision C, which he passed, with
-> the second half of the timer chip in use too. After his yes it may be built, and powered with no motor joined. **No motor is joined
-> until C1 to C7 have passed, C2a and C6a among them, and powering or turning one waits for Louis's word that day.** Nothing here has
-> been built or measured.
+> **Revision D. The electronics reviewer passed it on 26 December 2026 for building, and for power with no motor joined. No motor is joined
+> until C1 to C7 have passed, C2a and C6a among them, and powering or turning one waits for Louis's word that day.** Nothing here has been
+> built or measured.
 >
 > **Its time fits [decision record 0004](../../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions),** which says
 > that the switch opens by itself within one second of the last edge, and as a rule in about half a second. By sum the drawn circuit takes
@@ -22,7 +21,8 @@
 >
 > - the timer chip's ground leg, leg 8, or its supply leg, leg 16, without contact in the board
 > - the chip's output, leg 6, stuck high, or left 9 touching left 10
-> - Q1, Q2 or Q3 shorted, or metal between two pins under Q1's terminal
+> - Q1, Q2 or Q3 shorted, two of their legs touching, or metal between two pins under Q1's terminal
+> - Q1's gate leg without contact in its screw, or Q2's middle leg without contact in the board: the gate then keeps its charge
 > - something else that makes edges on the tap line, such as SPI
 > - both timing resistors loose at once, or both R9 and R18
 > - R2 loose, and then the Pi loses its power. It most likely opens, but that isn't proved. The reading before every 24 V finds a loose R2
@@ -209,9 +209,9 @@ of a second screw terminal. Slip heat-shrink over R7 and its bare leg. This is w
 each end and fold it flat in half, so 6 mm goes in the screw. Folded, it is thick enough for the screw to grip. All the copper goes under
 the leaf, the small metal plate that the screw presses down. **No bare copper may show outside the terminal.** Tighten, then tug each
 wire in that screw by itself. Copper settles under a screw. So after C6's hour, with all power off, tighten every screw once more and tug
-every wire again.
+every wire and Q1's three legs again.
 
-**Every time one of these screws is opened again, for the meter in CR-1 and CR-2 too, tug all its wires again, the folded one first.** If
+**Every time one of these screws is opened again, for the meter in CR-1 and CR-2 too, tug all its wires again, the folded one first, and Q1's leg if it holds one.** If
 the wire between J4's two ways comes loose, the motors are dead while the LED stays lit, and they can jerk when it touches again. So a
 motor that should turn and doesn't, while the LED is lit, means: pull the plug, then look here.
 
@@ -384,7 +384,7 @@ for a loose leg or one in the wrong row, and read again. Still wrong: stop and a
    - Pack out. **Take the jumper from left red to left 21 away**, and the jumper from OUT− to left blue.
 10. **Now join the wires that leave the board,** the ones in the table under *Off the breadboard*, but not the Pi's four and not
     R7's wire to right 26. Build the motors' board with C5. **Its stripe is on blue. Look, and let a second person look, before any power:**
-    the wrong way round it can burst. Then Q1 with R10, J4 and R7 in their screws. Tug every wire. Then read:
+    the wrong way round it can burst. Then Q1 with R10, J4 and R7 in their screws. Tug every wire, and each of Q1's three legs. Then read:
 
     | Between | Must read |
     |---|---|
@@ -490,7 +490,7 @@ can read up to 0.05 s long.
 | | The switch itself | What the note can say |
 |---|---|---|
 | Good board, motors joined | 0.41 to 0.69 s | 0.41 to 0.74 s |
-| Good board, no motor | 0.43 to 0.73 s | 0.43 to 0.78 s |
+| Good board, no motor | 0.41 to 0.73 s | 0.41 to 0.78 s |
 
 Outside the band is a fail, even under 1.0 s, and it isn't tried again to get a better one. Stop, and ask. **No power at all** is what a
 loose C3 or C6, or a loose jumper from right 11, looks like. **A loose R3 or R4 doesn't show in this note,** because the other half still

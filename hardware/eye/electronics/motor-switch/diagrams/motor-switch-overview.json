@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "The motors' switch at a glance",
-  "caption": "The head's driver taps GPIO8 at the end of each pass. Each tap restarts two timers, and only while both run do the motors have power. Revision D waits for its review, and isn't built or measured.",
+  "caption": "The head's driver taps GPIO8 at the end of each pass. Each tap restarts two timers, and only while both run do the motors have power. Revision D has passed its review for building, and isn't built or measured.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "shield", "title": "The motors' switch", "look": "highlight", "text": "Cuts the motors' 5 V about half a second after the driver's taps stop." } ] },
