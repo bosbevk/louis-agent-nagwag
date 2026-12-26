@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "component",
   "title": "The switched 5 V and the gate, each on its own line",
-  "caption": "Each line is a path of its own: J4's first way feeds both its second way and the switch board. Q1's S and G screws also hold R10 between them.",
+  "caption": "Each line is a path of its own: J4's first way feeds both its second way and the switch board. Q1's S to J4, and J4's first way to its second, are one folded solid wire each. Q1's S and G screws also hold R10 between them.",
   "flow": {
     "direction": "right",
     "nodes": [
@@ -60,7 +60,7 @@
       {
         "from": "r0c0",
         "to": "r0c1",
-        "word": "one link"
+        "word": "folded wire"
       },
       {
         "from": "r0c1",

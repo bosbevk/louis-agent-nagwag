@@ -35,31 +35,36 @@ place in this kit's wiring: they are never joined to the rails or to a Pi pin. T
 prices. The prices and stock below were read on each shop's own page on 22 December 2026 unless a row says otherwise.
 
 The plug adapter below isn't on those order pages. It is on
-[the PiShop list kept for Louis](order-list.md#the-pishop-list-kept-for-louis), and so are the
-crocodile-clip leads, the box of breadboard links and the 4.7 kΩ resistors. That list is not ordered, 24 December 2026. Stage 1 needs
-the adapter and the crocodile-clip leads. The two temperature probes came off the list, because the motors need
-[the maker's own chip](order-list.md#the-motors-two-probes-only-the-makers-own), and no shop is confirmed to have it.
+[the Communica list kept for Louis](order-list.md#the-communica-list-kept-for-louis), and so are the ordinary crocodile-clip leads, the
+network cable for the switch's links, the two leads made for 10 A, and the 4.7 kΩ resistors and the wire for the probes. That list is a proposal, and it
+isn't ordered (Louis, 26 December 2026).
+Stage 1 needs the adapter and the crocodile-clip leads.
 
-> **The switch can't be built yet, and no motor may turn on this bench before it works.** Louis named the shops he bought from as
-> "PiShop and diyelectronics and takealot". Communica isn't one of them, so its part of
-> [the bench's list](order-list.md#the-benchs-parts), R170.68, isn't bought: every part of the switch but its box of links, and the
-> short cable ties. The box of links is PiShop's, and not ordered, 24 December 2026. The thermal pad at Takealot isn't bought either, and Louis still has to order it. Stage 1 needs none of these but the 470 µF capacitor in its
-> step 3.
+**Three things aren't on that list, and the bench still needs them:** the two temperature probes, because the motors need
+[the maker's own chip](order-list.md#the-motors-two-probes-only-the-makers-own), and no shop is confirmed to have it; the thermal pad;
+and [14 longer cable ties](order-list.md#the-long-ties-round-the-motors-clips), 2.5 mm wide and at least 150 mm long.
+
+> **The switch can't be built yet, and no motor may turn on this bench before it works.** Nothing from Communica is ordered (Louis, 26
+> December 2026). Its part of [the bench's list](order-list.md#the-benchs-parts), R369.88, is every part of the switch, the cable for its links
+> among them, the short cable ties, the plug adapter, both kinds of test leads, and the probes' resistors and wire. The thermal pad at
+> Takealot isn't bought either, and Louis still has to order it. Of all these, stage 1 needs the plug adapter, the crocodile-clip leads
+> and, in its step 3, the 470 µF capacitor.
 
 | Part | Qty | Takealot | Other shop | Pick, price with VAT | Stock |
 |---|---|---|---|---|---|
 | Motor with angle feedback, SER0047 | 2 | none that reports its angle | DIYElectronics https://www.diyelectronics.co.za/store/servos/3219-dfrobot-9g-metal-servo-with-analog-feedback-180-15kg.html | **DIYElectronics**, R284.00 for both | ordered, and shipped on 22 December 2026 |
 | Angle reader, ADS1115 | 1 | overseas only https://www.takealot.com/x/PLID102732581 | Make R68.00, 21 in Durban https://make.net.za/product/ads1115-adc-module-16-bit/ | **PiShop**, R48.90 https://www.pishop.co.za/store/4-channels-ads1115-adc-module | 40 |
 | 24 V 1.5 A pack | 1 | 2.5 A, R473, DBN and JHB https://www.takealot.com/x/PLID102727192 | PiShop https://www.pishop.co.za/store/power-supply-power-adapter-24v--15a-dc-jack-output-od-55mm-id-21mm-available-in-eu-plug | **PiShop**, R189.90 | 4 |
-| Euro to SA plug adapter | 1 | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop https://www.pishop.co.za/store/euro-adapter-plugtop | **PiShop**, R10.90 | 73. Not ordered, 24 December 2026 |
+| Euro to SA plug adapter, CRBT C2002P | 1 | R94 for two, CPT, DBN and JHB https://www.takealot.com/x/PLID66380123 | PiShop, R10.90, but not before January https://www.pishop.co.za/store/euro-adapter-plugtop | **Communica**, R42.38 https://www.communica.co.za/products/crbt-c2002p | 20 on 26 December. Not ordered |
 | 24 V to 5 V converter with screw terminals and a voltmeter, LM2596S | 1 | https://www.takealot.com/x/PLID97549182 | PiShop's fixed 5 V buck, R162.90, stops at 27 V in, not picked https://www.pishop.co.za/store/5v-25a-buck-converter-65-27vdc-input | **Takealot**, R128.00 | JHB |
 | Socket for the pack's 5.5 × 2.1 plug, on red and black wire tails, pack of 10 | 1 | https://www.takealot.com/x/PLID68092032 | Communica, one for R5.98 https://www.communica.co.za/products/cctv-adpt-mj077 | **Takealot**, R89.00 | CPT, JHB |
 | Breadboard, 830 points | 1 | R89, CPT and DBN https://www.takealot.com/x/PLID72549016 | PiShop https://www.pishop.co.za/store/830-point-solderless-breadboard | **PiShop**, R19.90 | 98 |
 | Jumper wires, 40 each male-male, male-female, female-female | 1 | Zepkvor 20 cm, R169, CPT and JHB https://www.takealot.com/x/PLID103507424 | PiShop https://www.pishop.co.za/store/120pcs-20cm-color-breadboard-jumper-cable-wire-kit | **PiShop**, R79.90 (its page says both 10 and 20 cm) | 72 |
-| **Total** | | | | **R850.50** | |
+| **Total** | | | | **R881.98** | |
 
-The table leaves out what stage 2 adds: the switch's parts, the two temperature probes, the thermal pad and the cable
-ties. They are priced in [the order list](order-list.md#the-motors-bench-next), which also says which of them are bought. A 470 µF 16 V goes across
+The table leaves out the ordinary crocodile-clip leads, and what stage 2 adds: the switch's parts, the two temperature probes, the
+thermal pad, the cable ties and the two 10 A leads. They are in [the order list](order-list.md#the-motors-bench-next), which also gives the
+prices it could read and says which of them are bought. A 470 µF 16 V goes across
 the motors' 5 V, and it is required now, since the switch's timing counts on it.
 
 Two 1 kΩ resistors guard the angle reader's inputs. They are required once the angle wires are joined in stage 2, since
@@ -95,7 +100,7 @@ Turned that slowly, a motor makes about 0.3 V by calculation, too little to harm
 
 ### Stage 1: the supply alone, with today's parts
 
-This stage joins no motor to anything, so it needs no switch. It does need a multimeter and two crocodile-clip leads, which
+This stage joins no motor to anything, so it needs no switch. It does need a multimeter and two ordinary crocodile-clip leads, which
 are on [the order list](order-list.md). Without them, stop here. **No hand holds a meter's tip while the pack is in the wall.**
 
 1. **Find the pack's plus, with the converter not joined.** The label on the pack should show the plug's centre as plus: that is
@@ -103,7 +108,10 @@ are on [the order list](order-list.md). Without them, stop here. **No hand holds
    the socket's two wires to the table by their insulation, the bare ends free and well apart. **With the pack still out of the
    wall,** clip one lead from the red wire to the meter's red tip, and the other from the black wire to its black tip. Pull the
    boots over the metal and tape every clip down. Set the meter to DC volts, on a range above 24 V, with the red lead in the
-   volts socket. Hands off, and only then the pack goes into the wall through the adapter. It must read about **+24 V**. A minus
+   volts socket. **Try the pack in the plug adapter first, with nothing in the wall.** It must go fully home, with no metal showing, and must
+   not wobble. If it does, don't use it. Hands off, and only then the pack goes into the wall through the adapter. **From here on, "out of
+   the wall" means: pull the pack out of the adapter, and leave the adapter where it is.** The Pi's supply never goes in the adapter's
+   second socket, or one pull would take both away. The meter must read about **+24 V**. A minus
    sign means the colours are swapped, so mark which wire is really plus. Never trust the colour alone. If it reads anything but
    about 24 V, either way round, take the pack out of the wall and stop. Take the pack out of the wall, then pull its round plug
    out of the socket. The display falls to 0. Only then take the clips off.
@@ -137,17 +145,22 @@ For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the
 
 [The motors' switch](motor-switch/README.md) is a small circuit of plug-in parts on a breadboard of its own. A timer chip,
 restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line through 10 kΩ
-over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the circuit sound. The
-electronics reviewer has passed it for building, and for power with no motor joined.
+over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. The electronics reviewer passed revision D for building, and for
+power with no motor joined.
 [Its parts from Communica aren't bought yet](#the-parts). No motor is joined until C1 to C7 have passed, C2a and C6a
 among them, and powering or turning one waits for Louis's word that day.
 
 **Its time fits [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions).** The record says
-that the switch opens by itself within one second of the last edge, and as a rule in about half a second. The drawn circuit takes
-about 0.6 s in the middle and 0.92 s at the extremes. Louis said on 23 December 2026: "yes, one second is fine". That is no yes
-to powering a motor. It also holds only for a healthy board: one loose timing resistor can take the opening to about one and a
-half seconds, and only the next start shows that. [The pick](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) has
-the sums and what a jam does in that time.
+that the switch opens by itself within one second of the last edge, and as a rule in about half a second. By sum the drawn circuit takes
+about 0.55 s in the middle, and at most 0.89 s at −40 to 85 °C. With any one resistor, capacitor or diode loose it is at most 0.94 s
+there, and under 0.8 s in a room. One case isn't proved: R2 loose while the Pi loses its power. Louis said on 23 December 2026: "yes, one second is fine". That is no yes
+to powering a motor. [The pick](records/decisions/n7.7-h1-switch.md#the-second-draft-pairs-at-the-gate-and-the-drain) has the sums, and
+[what a jam does in that time](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8).
+
+**A few faults can still keep the motors on,** such as a leg of the timer chip without contact, Q1's gate leg or Q2's middle leg without contact, a shorted transistor, or something else that
+makes edges on the tap line. So somebody stands at the plug whenever the motors have power, with nothing else to do. [The switch's
+page](motor-switch/README.md) lists them at its top. On every day with motors joined,
+[two legs of the chip are read by meter](motor-switch/README.md#the-first-thing-on-a-day-with-motors-two-legs) before the 24 V first goes in.
 
 The switch's page has every hole, every wire and the checks. Once it is
 built, the converter's OUT+ moves from the red rail to the switch, so the red rail, and the 470 µF on it, is fed only
@@ -187,8 +200,16 @@ after the LED has come on for good. **For the rest of that start, at 0.15 A or m
 0.00 doesn't show that the motors are well.** They may have no power at all. CR-1's steps say how to tell. This is case CR-1 of
 [N7.7.5's plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/N7.7.5-verification.md), which has the steps,
 the other marks and the order of the cases. It also has a check of each motor's black wire on the meter's diode mark, done
-before CR-1 with all power off. CR-1 needs the crocodile-clip leads and a meter with a 10 A socket. **Without either, no motor
-is joined.**
+before CR-1 with all power off.
+
+**CR-1 never uses the ordinary crocodile-clip leads.** They are for volts, where almost no current flows. Here the motors' own current
+goes through the leads. It is usually under 0.15 A, but two stuck motors can pull 1.76 A until the plug is out. So CR-1, and later the
+small push, CR-2, need two leads made for 10 A, one red and one black. Each has a crocodile clip at one end and a 4 mm plug at the other,
+which goes straight into the meter in place of the meter's own lead. The meter needs a 10 A socket that takes that plug. The meter goes
+*in* the plus wire, between J4's jumper and the red rail's. **Never put it from red to blue:** on amps that is a short circuit. **Never
+use these leads on mains:** the red one is made for 30 V AC or 60 V DC at most. **Without the
+two 10 A leads, the socket, or the ordinary leads for volts, no motor is joined.** The 10 A leads are on
+[the Communica list](order-list.md#the-communica-list-kept-for-louis).
 
 **No run that powers a motor starts when either probe's room reading is over 30 °C, or
 [26 °C until the bare probe's offset is measured](#until-the-probes-offset-is-measured),** in this stage and the next.
@@ -247,7 +268,7 @@ joints.
 ### Joining the two probes
 
 With the leads made, this needs no soldering. It takes two 3-way screw terminals, one for each probe, a small screwdriver, and one
-4.7 kΩ resistor, from [its own pack](order-list.md#the-benchs-parts). The Pi is off and unplugged, and the 24 V pack is out of the wall.
+4.7 kΩ resistor, [one of the two on the list](order-list.md#the-benchs-parts). The Pi is off and unplugged, and the 24 V pack is out of the wall.
 
 The rows below are on the motors' board, the big breadboard. **Do the two paragraphs "Look at the colours first" and "The screws"
 before you join anything.** Pick two free rows away from the angle reader, one for 3.3 V and one for data. **Never use the red
@@ -287,7 +308,9 @@ own pins stick out underneath: cover them with tape, and keep these two terminal
 
 Pin 34's jumper must be joined to the blue rail for that last row. **It proves that the jumper really sits on a ground pin of the
 Pi, so touch pin 39 itself, never the jumper.** No beep: look at the jumper's place on the Pi first. If that is right, the blue rail
-may be split halfway: join its two halves with a link. **Don't plug the Pi in until it beeps.**
+may be split halfway: join its two halves with two jumpers side by side, since the motors' current comes back along it. **The red rail is
+then probably split at the same place, so join its halves the same way.** Tug all four, and beep each rail from end to end. **Don't plug
+the Pi in until it beeps.**
 
 **Where the meter's tips go:** they don't fit the breadboard's holes. For the 3.3 V row and the data row, touch the two bare legs of
 the 4.7 kΩ resistor, one in each.
@@ -392,8 +415,18 @@ This stage starts only once stage 2's switch passes. It moves the two signal wir
    switch's LED dark within 1 second of that, and only then take the 24 V out.
    [The switch's page](motor-switch/README.md#ending-every-run) has the times, and says when to pull at once.
 
-**With a signal wire on the Pi, the 24 V is in for at most 5 minutes, added up, before a rest.** Holding counts, and a new start
-carries the count on. A case that can't finish in the time left isn't begun. Then stop as every run ends, and read both probes by
+**With a signal wire on the Pi, the motors may have power for at most 5 minutes, added up, before a rest.** This limits their heat.
+Holding counts, and a new start carries the count on.
+
+**A start script keeps the count. It isn't in this repository, and it has been tried off the Pi only. Until it has passed on the Pi, no
+signal wire goes on the Pi.** It counts from 10 s before the first key, and at 5 minutes it stops the service by itself. The pack comes
+out some seconds later, once the LED is dark. That is fine, because the motors had no power in the first 20 s counted.
+
+**The person at the plug has a clock too:** a phone timer of 5 minutes and 10 seconds, started at the first key. It is paused only while
+the pack is out between CR-2's weights. **When it rings, or when the laptop's ticks stop, pull the 24 V.** The script forgets its count
+when the Pi restarts, and 10 minutes after the last start. So the rest below decides when a new stretch may begin, never the script.
+
+A case that can't finish in the time left isn't begun. Then stop as every run ends, and read both probes by
 hand at once and again 3 minutes after the stop. **The run is over if either probe is 10 °C or more over its room reading at once,
 or 5 °C or more at 3 minutes.** Nothing then starts until the electronics engineer has seen the readings. If neither is, rest at
 least 10 minutes, and until each probe is within 2 °C of its room reading. That rest sets both counts back to zero, the 5 minutes
