@@ -288,7 +288,10 @@ public class BenchStartTests
     public async Task WhenAnotherEyeTookItsPlace_TheProgram_Ends_BeforeAnyModelIsAsked(string typed)
     {
         const string nonePretend =
-            """{"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}""";
+            """
+            {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
+            "picturesInWatching":"off"}
+            """;
         await using var eye = await PretendEye.StartAsync();
         await using var another = new AnsweringEye(nonePretend, port: 5100);
 

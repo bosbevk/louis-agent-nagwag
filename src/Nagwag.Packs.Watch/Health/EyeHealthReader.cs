@@ -60,13 +60,15 @@ public static class EyeHealthReader
     }
 
     /// <summary>
-    /// Whether the lists have no hole in them, and the state and each pretend part are ones the contract knows.
+    /// Whether the lists have no hole in them, and the state, the picture switch and each pretend part are ones the
+    /// contract knows.
     /// </summary>
     private static bool IsWhole(HealthReply health)
     {
         // The strict options miss these: an empty place in a list, and two names in one text, which .NET adds up. Two
         // that add up to a third name still pass, and readiness and the held work aren't looked at here.
         return Enum.IsDefined(health.State)
+            && Enum.IsDefined(health.PicturesInWatching)
             && health.PretendParts.All(Enum.IsDefined)
             && health.Parts.All(part => part is not null)
             && health.Monitoring.All(fault => fault is not null);

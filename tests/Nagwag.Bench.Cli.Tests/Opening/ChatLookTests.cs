@@ -2,6 +2,7 @@ using LouisAgent.Cli.Looks;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -75,7 +76,7 @@ public sealed class ChatLookTests
     {
         var unseen = new MonitoringFault(MonitoringKind.HealthCheck, [DevicePart.CameraModule]);
         var health = new HealthReply(OperatingState.Watching, Readiness.Ready,
-            [PartHealth.Ok(DevicePart.CameraModule)], null, [unseen], []);
+            [PartHealth.Ok(DevicePart.CameraModule)], null, [unseen], [], SwitchState.Off);
 
         Assert.Multiple(() =>
         {
@@ -91,7 +92,8 @@ public sealed class ChatLookTests
     /// <summary>A read of an Eye with these parts, and these of them pretend.</summary>
     private static HealthRead Read(IReadOnlyList<DevicePart> pretend, params IReadOnlyList<PartHealth> parts)
     {
-        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, null, [], pretend);
+        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, null, [], pretend,
+            SwitchState.Off);
         return HealthRead.Of(health);
     }
 }

@@ -67,12 +67,14 @@ asking ends too, so an Eye that was given up on isn't asked any more.
 
 The answer is read into the contract's own records, whole or not at all. One word the contract doesn't know, a number in
 place of a name or a value that is missing, and the whole answer counts as unread. .NET would otherwise fill the gap with
-the first part or state there is, and that would be a guess. What the Eye says beside its health is left out.
+the first part or state there is, and that would be a guess. So an Eye built before its health said how the picture
+switch stands is unread too: build the Eye and the program that asks it from the same commit. What the Eye says beside
+its health is left out.
 
 .NET's reader still misses two things. It lets an empty place in a list through, and it adds up two names written as one.
-So `EyeHealthReader` looks at the lists, the state and the pretend parts itself. One wrong word does get past both: two
-names that add up to a third one, as "watching, detection" is read as `verification`. How ready the Eye is and the work
-it holds aren't looked at a second time either. The device service never writes any of that.
+So `EyeHealthReader` looks at the lists, the state, the picture switch and the pretend parts itself. One wrong word does
+get past both: two names that add up to a third one, as "watching, detection" is read as `verification`. How ready the
+Eye is and the work it holds aren't looked at a second time either. The device service never writes any of that.
 
 The read never throws. What comes back is a `HealthRead`, and it holds one of two things. Either it has the health, or it
 has the kind of failure, by the name .NET gives it, such as `TimeoutException`. The failure's own message is never kept,
@@ -86,11 +88,12 @@ does that.
 ### 3. Is it still the same Eye
 
 The same address can answer with another Eye a minute later. So a `HealthRead` can be held against an earlier one, with
-`IsSameEyeAs`. It compares which parts are pretend and nothing else, since an Eye changes its state and its parts' health
-by itself. Two reads that both failed count as the same, because they tell nothing new. When only one of them failed, it
-isn't the same.
+`IsSameEyeAs`. It compares which parts are pretend and how the picture switch stands, since an Eye reads both only as it
+starts. It compares nothing else, since an Eye changes its state and its parts' health by itself. Two reads that both
+failed count as the same, because they tell nothing new. When only one of them failed, it isn't the same.
 
-Two Eyes with the same pretend parts look the same to it, so it can't tell one pretend Eye from another.
+Two Eyes with the same pretend parts and the same switch look the same to it, so it can't tell one pretend Eye from
+another.
 
 ### 4. Taking a photo
 
@@ -631,9 +634,9 @@ No device's project may take this pack, straight or through another, since a voi
 
 `tests/Nagwag.Packs.Watch.Tests` holds them, offline. `EyeHealthReaderTests` holds what an Eye's answer is read as. A
 whole health is read, with all that the device service writes in it, and a second reason beside a part's first too. A
-health with one thing wrong, nineteen cases of it, is unread, and so are an answer that is no health and free text with
-control characters. A failed read gives its kind and never its message. `HealthReadTests` holds what a read may hold, and
-when two of them may be of the same Eye.
+health with one thing wrong, twenty-three cases of it, is unread, and so are the page of an Eye built before it told of
+the picture switch, an answer that is no health and free text with control characters. A failed read gives its kind and
+never its message. `HealthReadTests` holds what a read may hold, and when two of them may be of the same Eye.
 
 `TakenPictureTests`, in `Photos/`, holds what the Eye's two answers about a picture are read as. The right pair gives the
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and

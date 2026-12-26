@@ -105,14 +105,16 @@ its list down to the health resource as a plain value, never through the contain
 with no composition given, runs no part as pretend as far as its health says. The built host gets the composition too,
 and once its addresses have passed the loopback check, before any driver is qualified, it tells whoever runs it at
 Information: "The device service is starting with these parts pretend:" and their wire names, or, for a composition
-with none, that it is starting with no part pretend. A device with no composition logs neither. The program gives
-it only the board's flow, then builds and runs what comes back, adding nothing, and so does the failing host the
-integration tests start, with a flow that fails; the two programs differ in that flow alone, so neither can drift from
-the other. Inside it, the service is put together in three moves: `Create` with the device's profile and the program's
-arguments, a `With` for each part the device has, then `Build`. `WithCamera` takes an `ICamera` from the contract, one
-object that both turns and takes pictures, or a factory that makes a real one's driver. `WithPresenceSensor` takes an
-`IPresenceSensor`, the radar and the heat sensor together, or a factory that makes the real driver for them. This part
-tells of both factories further on. `WithThermalSensor` takes an `IThermalSensor`, and `WithSpeaker` an `ISpeaker`.
+with none, that it is starting with no part pretend. A device with no composition logs neither. Every device, composed
+or not, then warns once if the bench's picture switch is on, was turned on but opens nothing, or can't be read, as part
+18 tells. The program gives it only the board's flow, then builds and runs what comes back, adding nothing, and so does
+the failing host the integration tests start, with a flow that fails; the two programs differ in that flow alone, so
+neither can drift from the other. Inside it, the service is put together in three moves: `Create` with the device's
+profile and the program's arguments, a `With` for each part the device has, then `Build`. `WithCamera` takes an
+`ICamera` from the contract, one object that both turns and takes pictures, or a factory that makes a real one's driver.
+`WithPresenceSensor` takes an `IPresenceSensor`, the radar and the heat sensor together, or a factory that makes the
+real driver for them. This part tells of both factories further on. `WithThermalSensor` takes an `IThermalSensor`, and
+`WithSpeaker` an `ISpeaker`.
 
 The builder keeps the order the service is put together in, and hands each part to `FittedParts`, which holds the
 parts fitted to this device and knows what each one brings: its tools, its settings, its store and its health. So
@@ -899,9 +901,10 @@ register for its `Report` in the camera's state now: the state, the readiness, e
 the held work, if any, and a `MonitoringFault` for each way of watching that fails, each kind in its own order with
 its parts in the inventory's, all taken in one go under the register's lock, and beside them the parts the device
 runs as pretend, the list the resource was made with: empty for a composition with no pretend part, and empty too for
-a device put together by hand, which is given no composition and so names none, whatever it runs. That's the
-contract's `HealthReply`, and the resource writes it as one JSON text, `application/json`, with the MCP SDK's own
-JSON settings, so every state, part, condition and code is written by its wire name, such as `camera_module`,
+a device put together by hand, which is given no composition and so names none, whatever it runs. Last comes how the
+bench's picture switch stands, in `picturesInWatching`, which is what the gate goes by and never what the setting asks
+for. That's the contract's `HealthReply`, and the resource writes it as one JSON text, `application/json`, with the MCP
+SDK's own JSON settings, so every state, part, condition and code is written by its wire name, such as `camera_module`,
 `not_fitted`, `camera_operation_failed` and `presence_sampling_failed`. When a part's `reason`
 would hide a second one, that one is in its `beside`. A read only reports what the register holds. It asks no driver, so
 reading the health never reaches the hardware. The read gate lets it through in every state, Fault above all, as part 18
@@ -1432,12 +1435,44 @@ twice, and reaches beyond the device.
 
 The gate asks `CallPermissions` whether that state allows that action. Its answers are the table of [decision record
 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), a row for each action. A pan and a tilt are allowed in
-Detection, Tracking and Alert. A picture is allowed in every state but Boot and Watching. A presence reading is allowed
-in every state but Boot and Tracking. The thermal reading is allowed in Watching, Verification, Tracking, Interaction,
-Alert and Fault, and the speaker only in Interaction and Alert. The lights' *on* is allowed only in Verification. A cell
-the table leaves empty is refused. `CallPermissions` also keeps a list of actions let in whatever the state and whatever
-their parts, for an action such as a stop. The camera's list holds one, the lights' *off*, since it can only darken. So
-in Boot nothing is let in but that.
+Detection, Tracking and Alert. A picture is allowed in every state but Boot and Watching, and in Watching too under the
+bench's switch below. A presence reading is allowed in every state but Boot and Tracking. The thermal reading is allowed
+in Watching, Verification, Tracking, Interaction, Alert and Fault, and the speaker only in Interaction and Alert. The
+lights' *on* is allowed only in Verification. A cell the table leaves empty is refused. `CallPermissions` also keeps a
+list of actions let in whatever the state and whatever their parts, for an action such as a stop. The camera's list
+holds one, the lights' *off*, since it can only darken. So in Boot nothing is let in but that.
+
+On the bench a person often wants a picture of a quiet room, where the camera is watching and the table refuses it. One
+switch opens that single cell. While it is on, a caller, the AI too, may take a picture in Watching. A pan, a tilt,
+speech and the lights' *on* stay refused there, and so does a picture in Boot. The camera keeps watching meanwhile:
+somebody noticed takes it to Detection as always, a picture still running is stopped, and its caller is told to ask
+again. A picture that fails takes the camera to Fault, as in any other state. The switch is
+`Bench:PicturesInWatching` in the device's settings, so whoever starts the service or writes its settings files can set
+it. No tool and no caller can, and the tool list is the same whether it is on or off.
+
+`PictureSwitch` decides whether it is on, once, as the service is built, so a setting that changes while the service
+runs changes nothing. It is on only when the setting says `true`, beside the pretend event flow and with no real motor.
+Any driver in the drivers' project that answers for the head counts as a real motor, so a new one there keeps the switch
+off without being named. A driver that lives anywhere else counts as pretend. The real camera's driver is the one
+exception, since it answers for its head and has no motor to turn it. A motor that is wired up with no driver fitted
+can't be seen from here, and the service never turns it. In every other case the switch is off, and its state, the
+contract's `SwitchState`, says why. A setting that is neither true nor false, or is empty, is off as unreadable, and the
+service still starts. So it is with one value, such as `"Bench": "false"`, a `null`, or an empty `{}` or `[]` where the
+whole `Bench` section belongs, in any file, even when another file says `true`. A list with something in it there stops
+the start, as a key the section hasn't does. When the switch is on, `CallGates`, which puts both gates
+in front of the MCP server, gives the tool gate a copy of the camera's permissions, `WithPicturesInWatching()`, with
+that one cell open, and nothing else in the service asks for one. The table itself never changes, and the gate stays
+the one place that decides. The code can't tell the Pi's bench from a laptop: a service of pretend parts anywhere takes
+the switch too. Three of record 0017's conditions are kept by hand: on the Pi bench, in the Eye's own file, set only by
+Louis.
+
+So the service says how the switch stands, in two places, and both go by the same `PictureSwitch` as the gate. The
+health at `nagwag://health` always says it: `off`, `on`, `off_with_a_motor`, `off_beside_this_flow` or `off_unreadable`.
+The start's log warns of it once, before any driver is qualified: "Bench:PicturesInWatching is on: any caller, the AI
+too, may take a picture while the camera watches, until it is turned off and the service restarted." A switch that is
+turned on but opens nothing, or that can't be read, gets a warning too, with the reason, so nobody looks for a picture
+that never comes. A switch that is simply off isn't mentioned in the log. The tool list never tells of it, so what a
+caller may do still shows only in the gate's answer and in the health.
 
 A call the state doesn't allow is answered by the gate itself, marked `isError`, with words that name the tool and
 the state, and its tool never runs. So a caller's pan while the camera sweeps in Watching is refused, and the sweep
@@ -1570,7 +1605,7 @@ the resources it guards.
 
 This is the place to look things up. Older write-ups call `DeviceHost` by its earlier name, `DeviceService`.
 
-![Nagwag.Devices.Service, its types: the program, the camera's composition, which makes the lights' driver from the lights' inputs the builder gives it, and the real camera's and presence drivers from theirs, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store with each picture's stamp, the address and the frame resource, and the message enums, and the tool gate the builder makes, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, and settles a call that throws, logging in its own words and making the one fixed failure, which every tool reads, and the read gate, which lets a picture be read in every state and answers anything else with the SDK's own not-found](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the camera's composition, which makes the lights' driver from the lights' inputs the builder gives it, and the real camera's and presence drivers from theirs, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the loopback guard, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store with each picture's stamp, the address and the frame resource, and the message enums, and the call gates the builder uses, which ask the picture switch and make the tool gate, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, and settles a call that throws, logging in its own words and making the one fixed failure, which every tool reads, and the read gate, which lets a picture be read in every state and answers anything else with the SDK's own not-found](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -1579,11 +1614,12 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Composition/FittedComposition.cs` | How a device was put together: `PretendParts`, the parts it runs as pretend, each once in the order `DevicePart` names them, a part that isn't one of the contract's refused |
 | `Hosting/Composition/DriverSource.cs` | Whether a part runs on its pretend twin, `Pretend` (wire `pretend`), the default, or its real driver, `Real` (wire `real`), read from a setting by the framework's `SettingChoiceConverter`, so a number or an unknown word is refused |
 | `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Camera` and `Presence`; `From(configuration)` binds it strictly, so an unknown key or word, or a blank word, stops the composition, naming the key |
-| `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, which `CameraComposition` reads its choices from: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, the tool gate as MCP's filter on every tool call, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
-| `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
-| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
+| `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, which `CameraComposition` reads its choices from: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, both gates by `CallGates`, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, the `CameraDriver` alone let off, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
+| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, warns of the bench's picture switch when it is on, was turned on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range, its still's numbers and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, the head's turns, the sweep, Recovery's return, the ongoing work, the sampler and the controller, and `CameraTrials`, handed the camera when `ProvingIn` finds it is an `IProvesAgain`, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource`; and, for a camera the container makes, what its driver is made with, `InputsIn`: the board's `RpicamCameraHardware` unless a test gave its own, the `CameraLog` and the clock, with the check of its three deadlines |
+| `Hosting/Fitting/CallGates.cs` | Puts the tool gate as MCP's filter on every tool call and the read gate as its filter on every resource read, and picks the permissions the tool gate decides by: `CallPermissions.Camera`, or its copy with a picture let in in Watching when `PictureSwitch` is on for these settings and parts; it registers that switch, so the health and the start's log go by the same one |
 | `Hosting/Fitting/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than its warm still may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than that last time alone, `RpicamLimits.ReapBound`, or the start is refused naming it |
 | `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the real driver's `PresenceLimits` and the `PresenceWiring` settings and their check as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
@@ -1601,6 +1637,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/Stills/CameraStillOptions.cs` | The real camera's working numbers from the `CameraStill` settings, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, each the driver's own `StillSettings` default unless set, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
+| `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `False` by default; `From(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every wait the service itself times is checked against it as the service starts, while the still's three times under `CameraStill` are held to the camera's own limits |
@@ -1633,7 +1670,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateToolMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/Actions/DeviceAction.cs` | What a call does once its arguments are read: one action for each tool whose name says it all, and the lights' on and off |
 | `Gate/Actions/ToolActions.cs` | `TryResolve(tool, arguments)`, the call's action, or why it can't be read as one: each tool of one action that action, the lights' tool its *on* or *off* from exactly one argument, `output`, exactly `on` or `off`, anything else refused as `ArgumentRefused`; and `For(output)`, the lights' action for an output |
-| `Gate/Actions/CallPermissions.cs` | What each state lets a caller do, action by action, by record 0017's table, a cell it leaves empty refused, the lights' on only in Verification; `AlwaysAllowed`, the actions let in whatever the state and their parts, the lights' off for `Camera`; `LeaseBound`, the actions a change of state cuts off, every action but the off for `Camera`; and `Allows(state, action)` |
+| `Gate/Actions/CallPermissions.cs` | What each state lets a caller do, action by action, by record 0017's table, a cell it leaves empty refused, the lights' on only in Verification; `AlwaysAllowed`, the actions let in whatever the state and their parts, the lights' off for `Camera`; `LeaseBound`, the actions a change of state cuts off, every action but the off for `Camera`; `Pictures`, the actions that take a picture; `WithPicturesInWatching()`, a copy that lets those in in Watching too and nothing else; and `Allows(state, action)` |
+| `Gate/Actions/PictureSwitch.cs` | The bench's switch for a picture in Watching, as it stands on this device: `From(configuration, flowIsPretend, hasARealMotor)`, its `State`, the contract's `SwitchState`, and `IsOn` |
 | `Gate/Actions/ActionNeeds.cs` | `For(action)`, what each action needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan or a tilt the head's position, presence the radar or the heat sensor, the thermal reading its sensor, the speaker its own and the lights' on the lights; the off nothing. The controller asks the lights' on's needs too, before its own on |
 | `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture, the health and the lights' reading in every state; anything else answered by `ResourceNotFound` and logged as a warning; a read that fails logged at Warning by its part's code or cleaned, and left as `ReadFailedException`, a cancelled one as the caller's cancellation |
 | `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
@@ -1681,7 +1719,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, and `ReadinessOf`, the readiness the parts as they stand give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state, pretendParts)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock, with the pretend parts it is given beside them; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state, pretendParts, pictures)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock, with the pretend parts and the picture switch's state it is given beside them; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
 | `Health/Parts/` | `KnownParts`, the register's memory of each part, its health, its version, whether it answered and whether it is held, with `Apply(answers, asked, holding)` answering each `PartChange`; and `PartChange`, a part's health before and after, whose `IsWorthALine` leaves out a part's first ok |
 | `Health/TimedOut/TimedOutParts.cs` | The parts whose driver missed its qualification's deadline, `Hold(part)` and `Holds(part)`, never lifted, and `HealthOf(part)`, unavailable as `driver_timed_out` |
 | `Health/TimedOut/CallerRelease.cs` | When a caller that cancels is let go of a call with a deadline: `OnCancellation`, at once, for presence and health, or `WhenTheCallEnds`, once the driver's call ends, its deadline at most, for the camera's callers, which hold the camera for the call |
@@ -1693,11 +1731,11 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, 30 seconds by default, and how long one driver's check may take, 5 seconds by default, from the `Health` settings |
 | `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period and the check's deadline as the service starts: each a wait within `WaitLimits`, each refused on its own |
 | `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
-| `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, with the pretend parts it was made with, as one JSON text written with the MCP SDK's settings; a read asks no driver |
+| `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the register's `Report` in the camera's state now, with the pretend parts and the picture switch's state it was made with, as one JSON text written with the MCP SDK's settings; a read asks no driver |
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException`; and, given a deadline and a `CallerRelease`, runs it through `OverdueCalls`, a call that misses it or is refused told to the camera's driver when it is an `IProvesAgain`, then marking each of its parts down as `driver_timed_out` until a later check answers |
 | `Health/Failures/` | `FaultOwnership`, whether a call's fault was for one of its parts, `OwnedByCall` or `NotInCall`; `MisnamedPartFaultException`, a driver's fault for a part not in the call, its message naming both, the fault inside it for the log alone; and `DriverTimedOutException`, a `TimeoutException` naming the parts of a call that missed its deadline or was refused while an earlier one ran past its own |
 | `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, a check that answers for the wrong parts, naming them, a check that answers only with its own part's fault, naming the parts it left unseen, at its level, and a check that answers again |
-| `Messages/Start/DeviceServiceStartMessage.cs` | What the service tells whoever runs it as it starts, `PartsPretend` naming its pretend parts or `NoPartsPretend`, and why it didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, real parts beside a flow that isn't the pretend one, naming them, a blank word for the camera's or presence's driver, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
+| `Messages/Start/DeviceServiceStartMessage.cs` | What the service tells whoever runs it as it starts, `PartsPretend` naming its pretend parts or `NoPartsPretend`, a warning for each way the bench's picture switch can stand but plain off, and why it didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, real parts beside a flow that isn't the pretend one, naming them, a blank word for the camera's or presence's driver, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles`, `AddressNotLoopbackHoles`, and `PartsPretendHoles` and `RealPartsWithoutPretendFlowHoles`, each its parts' wire names joined |
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, a still's setting outside the camera's own limits, naming its key, a deadline a real camera's still may outlast, naming both keys, a stop's deadline a stuck still may outlast, naming its key, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles`; and in `Holes/Stills/`, `StillSettingOutsideLimitsHoles`, the key, and `StillOutlastsDeadlineHoles` and `StillOutlastsStopHoles`, what a deadline and a stop's deadline too short are refused with |
@@ -1733,7 +1771,7 @@ devices; the contract comes with them.
 
 ## Configuration
 
-`appsettings.json` holds twelve sections: `Logging`, .NET's own, and one for each of the eleven options types, each
+`appsettings.json` holds thirteen sections: `Logging`, .NET's own, and one for each of the twelve options types, each
 setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. `Logging`, `Camera` and
 `Device` are told here, and the others each have a part of their own below. `Logging:LogLevel` sets `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the
@@ -1806,6 +1844,18 @@ blank stops it as well, in words that name the setting; leaving the setting out 
 |---|---|---|
 | `Composition:Camera` | `Pretend` | The driver the camera's module and its head run on: `Pretend`, the pretend camera, or `Real`, the real driver over the board's own camera, with the numbers `CameraStill` gives |
 | `Composition:Presence` | `Pretend` | The driver the radar and the heat sensor run on: `Pretend`, the pretend presence sensor, or `Real`, the real driver over the lines and the port `PresenceWiring` names |
+
+The `Bench` section holds the bench's one switch, `PicturesInWatching`, which lets a caller take a picture while the
+camera watches, as part 18 tells. It is read once, as the service is built. `true`, in any case and with spaces around
+it or not, turns it on, and `false`, or no setting, leaves it off. Anything else, such as `1`, `yes` or a blank, leaves
+it off as unreadable, and so does one value, a `null`, or an empty `{}` or `[]` in place of the whole section, in any
+file. The service still starts, and its log and its health say so. A key the section hasn't stops the start, naming it,
+so a misspelt switch is noticed. The one time it isn't is when one of those stands in place of the whole section too,
+or a list or an object with something in it where the word belongs, and then the switch is off anyway.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Bench:PicturesInWatching` | `False` | Whether a caller may take a picture in Watching; it opens nothing beside an event flow that isn't the pretend one, or with a real driver that answers for the head, the real camera's own let off |
 
 The `Controller` section holds the seven numbers the camera's controller runs by, read as
 `IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7
@@ -2050,9 +2100,9 @@ sensor's hold, under the pretend sensor. It holds that the service refreshes its
 one `HealthRefresher` and offers the register as its one health check, named `register`, and that a refresh period of
 nothing stops the start, naming it and the range. Every test's camera watches `front-yard`, which `CompleteCamera` puts
 first among the arguments, so a test that sets an area of its own wins, and `CompleteCamera` gives it the pretend event
-flow. It puts `--Composition:Camera=Pretend` and `--Composition:Presence=Pretend` there too, so a test that names a real
-driver still wins, while a `Composition__Camera` or `Composition__Presence` a shell on the bench left in the environment
-never does, since the command line outranks it.
+flow. It puts `--Composition:Camera=Pretend`, `--Composition:Presence=Pretend` and `--Bench:PicturesInWatching=False`
+there too, so a test that names a real driver or turns the switch on still wins, while the same settings a shell on the
+bench left in the environment never do, since the command line outranks it.
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on
 that axis, even beside another part that turns further, registered after the camera, and that each refusal names its
 axis and that axis's keys, a tilt's never the pan's. It holds a head that can't turn too: the shipped ranges pass on
@@ -2253,8 +2303,8 @@ and every part in the inventory's order by its wire name, an ok camera module wi
 sensor not fitted, `not_fitted`, and microphones not monitored, `no_driver`, among them, and no held work. Held work is
 read with its state and its code, `controller_work_failed`. The pretend parts it was made with are read as given, each
 by its wire name, an empty list is written as `[]`, never left out, and the readiness and every part read the same
-with a list as without one. `no_response`, `bad_readings`, `position_lost`,
-`overheated` and `hardware_fault` are each read as their own code. No
+with a list as without one. Each way the picture switch can stand is read by its wire name too. `no_response`,
+`bad_readings`, `position_lost`, `overheated` and `hardware_fault` are each read as their own code. No
 way of watching fails until one does, and then it is read as `presence_sampling_failed` with its parts, `radar` and
 `heat_sensor`. A read over a driver whose check never answers asks it nothing, and reads waiting, the module not checked
 yet. And the whole service, through `CameraScenario`, answers its health in Fault: the state, lost, and the camera
@@ -2424,17 +2474,33 @@ refused. `LightsGateTests` holds the lights' *off* let in in every state whateve
 Verification, and refused there while the lights aren't ok. `CallPermissionsTests` holds every cell, nine states by
 every action, allowed exactly when record 0017's table says so, the lights' *off* let in in all nine states and the *on*
 only in Verification, the camera's always-allowed list holding only the *off*, its lease-bound actions every action but
-the *off*, and an action put on the always-allowed list let in in every state. `ActionNeedsTests` holds that every
-action but the *off* has its needs, that each action needs exactly its own parts, written out in the test, and that no
-need names a part no driver answers for. `AdmittedCallTests` holds that an admitted call carries the action it was let
-in for, and that anything else under its key is no action. `OnlyTheGateJudgesTests` reads the service's compiled code
-and finds `CallPermissions.Allows` and `ToolActions.TryResolve` called from `ToolGate` alone, an async method and a
-lambda charged to their outer type, an expression tree of either counted as a use too. It shows its scan catches one
-of each, the tree in the tests' `Gate/CaughtCases/` folder, and passes over a tree that reads a field. A method reached
-only by its name in a string is beyond what a reading of instructions can see. `AlwaysAllowedTests` puts the gate in front
-of a probe tool, in Boot with the thermal sensor not checked yet, and holds that the tool on the always-allowed list is
-let in all the same, and refused off it. A name only like the probe's, in capitals, as its member's name or with spaces
-around it, is refused as no tool and never reaches it, though the probe is always allowed. Over this in-memory transport
+the *off*, and an action put on the always-allowed list let in in every state. It holds that the copy with pictures let
+in in Watching differs in exactly one cell and keeps both lists, and that nobody can add an action to `Pictures`.
+`PictureSwitchTests` holds how the switch's setting is read: each word, no setting, a null, a list or an object, one
+value, a null or an empty object where the whole section belongs, before and after a file that says `true`, a later file
+that doesn't name the section, the program's own file, a real motor, another flow, and a key nobody knows.
+`PicturesInWatchingTests` holds the switch on the whole service, over MCP: a picture refused with it off and taken with
+it on, the four other actions refused both ways, off beside `OpenFlow`, a flow that isn't the pretend one, on with the
+real camera, read once, a real motion sensor's sighting stopping a picture under way, somebody sensed stopping one too
+while the sweep's next turn waits behind it, a failed picture bringing Fault, and the camera watching again and woken by
+somebody sensed once its module answers. `PictureSwitchSaidTests` holds that the whole service says what holds: off, on,
+off beside `OpenFlow`, and unreadable by its word, by one value for its whole section, and by a `null` or an empty `{}`
+for that section in either of two settings files the program's own builder reads. In each the health, the host's own
+warnings and the gate's permissions agree. The warning comes before any driver is qualified. Each way it can stand has
+its own warning,
+the one for a real motor read from `DeviceHost.WarningOf` alone, since no whole device has a real motor yet.
+`ActionNeedsTests` holds that every action but the *off* has its needs, that each action needs exactly its own parts,
+written out in the test, and that no need names a part no driver answers for. `AdmittedCallTests` holds that an admitted
+call carries the action it was let in for, and that anything else under its key is no action.
+`OnlyTheGateJudgesTests` reads the service's compiled code and finds `CallPermissions.Allows` and
+`ToolActions.TryResolve` called from `ToolGate` alone, and `WithPicturesInWatching` from `CallGates` alone, an async
+method and a lambda charged to their outer type, an expression tree of any of them counted as a use too. It shows
+its scan catches one of each, the tree in the tests' `Gate/CaughtCases/` folder, and passes over a tree that reads a
+field. A method reached only by its name in a string is beyond what a reading of instructions can see.
+`AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with the thermal sensor not checked yet, and holds
+that the tool on the always-allowed list is let in all the same, and refused off it. A name only like the probe's, in
+capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it, though the probe is
+always allowed. Over this in-memory transport
 no `Mcp-Name` header stands in front, so the gate is the first to read the name; over HTTP the SDK refuses a name with
 spaces around it before the gate, since the header it mirrors the name into can't keep them. Over a `BrokenActionList`,
 an always-allowed list that fails whenever it is asked, the gate's deciding fails, and the call is answered with the
@@ -2518,6 +2584,10 @@ Real presence is refused the same way naming its two parts, and both together na
 the pretend one before the build is let through, and so are pretend parts with the lights' driver beside them.
 `DriverPlacementTests`, in `Nagwag.Rules.Tests`, holds what the rule rests on: where a part's driver may live, and that
 the lights' hardware is pretend.
+`FittedMotorTests`, in `Hosting/Fitting/`, holds when a device counts as having a real motor: with the head's driver, and
+with any other of the drivers' project that answers for the head, but not with the real camera, a pretend one, or a real
+driver that doesn't answer for the head. It holds too that a device with the real camera and the real presence sensors
+has none.
 `BenchPathTests` holds how an agent gets a picture on the bench: under real presence with the radar never heard, a
 capture over MCP is refused in Watching for its state, and once the heat sensor senses someone the camera is in
 Detection and the same capture answers a `nagwag://` address. Every one of these that starts real presence gives the
@@ -2567,7 +2637,8 @@ tests' `Messages/`, holds every `*ToolMessage` enum's template, each keyed by it
 as the source writes them, to `ToolMessageSnapshot.json`. `DeviceListingSnapshotTests`, in `Hosting/`, starts the
 camera as its program composes it, lights and all, and holds what a real client lists to `DeviceListingSnapshot.json`.
 That is every tool in order with its title, description, schemas and four hints, and every resource and template with
-its title, address, MIME type and description. It pairs with `DeviceHostBuilderTests`' camera with no lights, which
+its title, address, MIME type and description. The same camera with the bench's picture switch on lists the very same,
+so no caller learns of the switch there. It pairs with `DeviceHostBuilderTests`' camera with no lights, which
 lists six tools. A failed match names the first line that differs. A change made on purpose writes the files again
 with `LOUIS_UPDATE_GOLDEN=1`, which on CI fails and writes nothing, as
 [Regenerate a golden file](../guides/regenerate-a-golden-file.md) says.
@@ -2578,13 +2649,15 @@ It offers seven tools, for one camera, one presence sensor, one thermal sensor, 
 only the pretend parts stand behind them, but for the camera, which `Composition:Camera=Real` runs on its real driver,
 and the radar and the heat sensor, which `Composition:Presence=Real` runs on theirs. Both run over the board's own
 hardware only on the Pi bench; the unit tests run them over the pretend camera hardware, lines and radar port. The real
-camera's head has no motor, so it takes pictures but never turns. The speech limits are picked to be safe, not measured
-on a real speaker, and the 16 MiB for twenty pictures isn't measured on a real camera's pictures either: part 7
-measures both on the real device. It checks no token and speaks no HTTPS, so it keeps to the loopback address and its
-port is fixed. Its pictures live in memory only, so a restart loses them, and pictures kept on disk wait for N2.5's
-rules on who may keep them and for how long. A reading's record reaches a client as structured content, but no agent
-reads it yet, since no code of Nagwag's uses the framework's MCP client. Its one profile is the camera's, so a
-device of another kind, such as the wall disc with only its speaker, can't be built until its own profile is written.
+camera's head has no motor, so it takes pictures but never turns. The bench's picture switch is for the time before
+N2.4, by decision record 0017, and the health and the start's log say how it stands. The speech limits are
+picked to be safe, not measured on a real speaker, and the 16 MiB for twenty pictures isn't measured on a real camera's
+pictures either: part 7 measures both on the real device. It checks no token and speaks no HTTPS, so it keeps to the
+loopback address and its port is fixed. Its pictures live in memory only, so a restart loses them, and pictures
+kept on disk wait for N2.5's rules on who may keep them and for how long. A reading's record reaches a
+client as structured content, but no agent reads it yet, since no code of Nagwag's uses the framework's MCP
+client. Its one profile is the camera's, so a device of another kind, such as the wall disc with only
+its speaker, can't be built until its own profile is written.
 Nothing outside runs the health check yet, since the service has no health endpoint, and nothing reads its held work
 yet. Held work stays held until the state changes, and the controller's take isn't first in line, as part 17 tells. A
 picture's stamp keeps the state and the generation it was taken under, but not yet which event it belongs to: N2.5 reads

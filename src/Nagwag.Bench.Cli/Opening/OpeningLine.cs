@@ -4,13 +4,15 @@ using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Opening;
 
 /// <summary>
-/// The one line that tells a person which Eye the chat is with: its pretend parts, its state, what isn't ok and what it
-/// can't see. Only the contract's own words are ever shown, never a text the Eye wrote.
+/// The one line that tells a person which Eye the chat is with: its pretend parts, its state, whether its photo switch
+/// is on, what isn't ok and what it can't see. Only the contract's own words are ever shown, never a text the Eye
+/// wrote.
 /// </summary>
 public static class OpeningLine
 {
@@ -19,12 +21,13 @@ public static class OpeningLine
         opening.Health is { } health ? Describe(health) : DescribeUnread(opening.Failure!);
 
     /// <summary>
-    /// The line for this health: what is pretend and the state, then what isn't ok and what the Eye can't see, if
-    /// anything.
+    /// The line for this health: what is pretend and the state, then whether a photo may be asked for while the Eye
+    /// watches, what isn't ok and what the Eye can't see, if anything.
     /// </summary>
     private static string Describe(HealthReply health)
     {
-        string?[] said = [DescribePretend(health), DescribeNotOk(health), DescribeUnseen(health)];
+        string?[] said =
+            [DescribePretend(health), DescribePhotos(health), DescribeNotOk(health), DescribeUnseen(health)];
         return string.Join(' ', said.Where(line => line is not null));
     }
 
@@ -48,6 +51,12 @@ public static class OpeningLine
         var pretend = new PretendPartsHoles(string.Join(", ", health.PretendParts.Select(part => part.Wire())), state);
         return MessageText.Format(BenchUserText.PretendParts, pretend);
     }
+
+    /// <summary>
+    /// That the Eye takes a photo while it watches too, when its switch for that is on; nothing in any other case.
+    /// </summary>
+    private static string? DescribePhotos(HealthReply health) =>
+        health.PicturesInWatching == SwitchState.On ? MessageText.Template(BenchUserText.PhotosWhileWatching) : null;
 
     /// <summary>The parts that are worse than they should be, each with its reason; nothing when none is.</summary>
     private static string? DescribeNotOk(HealthReply health)

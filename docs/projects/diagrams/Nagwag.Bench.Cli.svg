@@ -285,8 +285,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name quiet" x="356" y="404" text-anchor="start">OpeningLine</text>
       <text class="pic-text" x="326" y="430" text-anchor="start">Which Eye this is: its pretend parts,</text>
-      <text class="pic-text" x="326" y="447" text-anchor="start">its state, what isn't ok and what it</text>
-      <text class="pic-text" x="326" y="464" text-anchor="start">can't see.</text>
+      <text class="pic-text" x="326" y="447" text-anchor="start">its state, a photo switch that is on,</text>
+      <text class="pic-text" x="326" y="464" text-anchor="start">what isn't ok and what it can't see.</text>
       <rect class="crd-quiet" x="612" y="370" width="284" height="132" rx="14" />
       <g class="crd-icon quiet" transform="translate(632 390) scale(0.75)">
         <path d="M8 9h8" />

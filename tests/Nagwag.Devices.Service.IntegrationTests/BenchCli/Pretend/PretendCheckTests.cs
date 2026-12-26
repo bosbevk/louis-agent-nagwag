@@ -23,7 +23,7 @@ public class PretendCheckTests
         "parts":[{"part":"speaker","condition":"ok","reason":null},
         {"part":"head_position","condition":"not_monitored","reason":"no_driver"}],
         "heldWork":null,"monitoring":[],"pretendParts":["camera_module","radar","heat_sensor","thermal_sensor",
-        "infrared_lights","speaker","board_link"]}
+        "infrared_lights","speaker","board_link"],"picturesInWatching":"off"}
         """;
 
     /// <summary>The same with its head pretend too, so nothing in it is real.</summary>
@@ -32,7 +32,7 @@ public class PretendCheckTests
         "parts":[{"part":"speaker","condition":"ok","reason":null},
         {"part":"head_position","condition":"not_monitored","reason":"no_driver"}],
         "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
-        "thermal_sensor","infrared_lights","speaker","board_link"]}
+        "thermal_sensor","infrared_lights","speaker","board_link"],"picturesInWatching":"off"}
         """;
 
     /// <summary>
@@ -45,7 +45,7 @@ public class PretendCheckTests
         {"part":"servo_supply","condition":"not_monitored","reason":"no_driver"},
         {"part":"microphones","condition":"ok","reason":null}],
         "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
-        "thermal_sensor","infrared_lights","speaker","board_link"]}
+        "thermal_sensor","infrared_lights","speaker","board_link"],"picturesInWatching":"off"}
         """;
 
     /// <summary>The same with a real supply for its motors, one that is failing.</summary>
@@ -54,12 +54,13 @@ public class PretendCheckTests
         "parts":[{"part":"speaker","condition":"ok","reason":null},
         {"part":"servo_supply","condition":"unavailable","reason":"not_checked_yet"}],
         "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
-        "thermal_sensor","infrared_lights","speaker","board_link"]}
+        "thermal_sensor","infrared_lights","speaker","board_link"],"picturesInWatching":"off"}
         """;
 
     /// <summary>What says nothing of its parts at all, which proves none of them pretend.</summary>
     private const string EmptyHealth = """
-        {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}
+        {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
+        "picturesInWatching":"off"}
         """;
 
     /// <summary>What has something real in it, or doesn't say, is refused, and the refusal names where it is.</summary>

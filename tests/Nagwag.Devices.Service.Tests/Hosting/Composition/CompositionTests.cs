@@ -342,11 +342,12 @@ public class CompositionTests
     }
 
     /// <summary>
-    /// The camera composed with real presence, over these pretend lines and port in place of the board's, so no test
-    /// starts it over real pins or a real serial port.
+    /// The camera composed with real presence and these arguments, over these pretend lines and port in place of the
+    /// board's, so no test starts it over real pins or a real serial port.
     /// </summary>
-    internal static DeviceHostBuilder RealPresence(PretendSensorLines lines, PretendRadarPort port) =>
-        CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument]), new PretendEventFlow())
+    internal static DeviceHostBuilder RealPresence(
+        PretendSensorLines lines, PretendRadarPort port, params string[] args) =>
+        CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument, .. args]), new PretendEventFlow())
             .WithPresenceLines(() => lines)
             .WithRadarPort(_ => port);
 

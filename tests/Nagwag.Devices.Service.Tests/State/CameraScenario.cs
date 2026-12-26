@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -114,6 +115,9 @@ internal sealed class CameraScenario : IAsyncDisposable
 
     /// <summary>The work that holds the service's start before its address check.</summary>
     public HeldStart Held { get; } = new();
+
+    /// <summary>The settings the service runs with, which a test may change while it runs.</summary>
+    public IConfiguration Settings => _service.Services.GetRequiredService<IConfiguration>();
 
     /// <summary>The camera's state, as the service keeps it.</summary>
     public CameraStates States => _service.Services.GetRequiredService<CameraStates>();

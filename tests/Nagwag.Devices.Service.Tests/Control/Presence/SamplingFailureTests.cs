@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
@@ -204,5 +205,6 @@ public class SamplingFailureTests
     }
 
     /// <summary>Each way of watching that fails now, as the register reports it.</summary>
-    private IReadOnlyList<MonitoringFault> Monitoring() => _rig.Register.Report(_rig.States.Current, []).Monitoring;
+    private IReadOnlyList<MonitoringFault> Monitoring() =>
+        _rig.Register.Report(_rig.States.Current, [], SwitchState.Off).Monitoring;
 }

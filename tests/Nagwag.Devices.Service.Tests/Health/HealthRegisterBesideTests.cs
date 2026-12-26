@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -53,7 +54,7 @@ public class HealthRegisterBesideTests
             _register.MarkDown(CameraParts, failed);
         }
 
-        var reported = _register.Report(OperatingState.Fault, []).Parts;
+        var reported = _register.Report(OperatingState.Fault, [], SwitchState.Off).Parts;
         var both = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.ProtectionLockout,
             PartReason.PositionLost);
         Assert.That(reported.Single(health => health.Part is DevicePart.HeadPosition), Is.EqualTo(both));

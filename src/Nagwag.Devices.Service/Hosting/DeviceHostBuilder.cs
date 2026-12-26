@@ -3,7 +3,6 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Lights;
@@ -18,11 +17,10 @@ using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.Hardware.Serial;
 using Nagwag.Devices.Service.Camera;
-using Nagwag.Devices.Service.Gate;
-using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting.Composition;
+using Nagwag.Devices.Service.Hosting.Fitting;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
@@ -282,16 +280,8 @@ public sealed class DeviceHostBuilder
         // a device put together by hand has none.
         _parts.Register(_web.Services, _profile, _composition?.PretendParts ?? []);
 
-        // Every tool call passes the gate first, which lets in only what the camera's state allows, under its ticket.
-        _web.Services.AddSingleton(CallPermissions.Camera);
-        _web.Services.AddSingleton<ToolGate>();
-        _web.Services.AddOptions<McpServerOptions>()
-            .Configure<ToolGate>((server, gate) => server.Filters.Request.CallToolFilters.Add(gate.Guard));
-
-        // Every resource read passes the read gate, which lets in only a resource it has a rule for.
-        _web.Services.AddSingleton<ReadGate>();
-        _web.Services.AddOptions<McpServerOptions>()
-            .Configure<ReadGate>((server, gate) => server.Filters.Request.ReadResourceFilters.Add(gate.Guard));
+        // Every tool call and every resource read passes a gate first, set by the parts the builder ends with.
+        CallGates.Register(_web.Services, _web.Configuration, _parts);
 
         // A request must be addressed to this machine by name, and one with no Host or an empty one is refused too.
         // The list is in code, and ASP.NET Core reads the AllowedHosts setting only when it is empty.

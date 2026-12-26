@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
@@ -66,7 +67,7 @@ public sealed class TimedOutPartsTests
         {
             Assert.That(held, Is.True);
             Assert.That(HealthOf(DevicePart.InfraredLights), Is.EqualTo(TimedOut));
-            Assert.That(_register.Report(OperatingState.Watching, []).Parts, Has.Member(TimedOut));
+            Assert.That(_register.Report(OperatingState.Watching, [], SwitchState.Off).Parts, Has.Member(TimedOut));
             Assert.That(need.Failing, Is.EqualTo(new[] { TimedOut }));
             Assert.That(report.Readiness, Is.EqualTo(Readiness.Ready));
             Assert.That(_lights.Asked, Is.Zero);
