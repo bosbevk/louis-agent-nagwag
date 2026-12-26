@@ -14,6 +14,8 @@ A pick that changes how a call ends reaches every sum that uses the call's time.
 A pick for a child that has no page yet goes under the parent's *Approved during the build*, by the step it belongs to,
 and its check goes in the parent's Verification.
 
+A step that moves to another plan takes its rows, files, docs and pictures with it, named in both plans.
+
 Save a copy of a page before a pick replaces what the page stands on, so the way back is still there. A way back that the
 plan names stands whole in the planning repository, never only in a scratchpad, which a cleanup can clear, and the plan
 says whether it was reviewed.

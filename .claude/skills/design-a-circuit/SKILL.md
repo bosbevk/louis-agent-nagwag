@@ -40,6 +40,8 @@ The electronics engineer drafts a circuit proposal for the approved part.
    For a part plugged in live, estimate the inrush with its ringing, and weigh a series resistor before reaching for a switch.
    An eye-exposure sum uses the brightest sheet figure, the coldest night and the top of the current range, never a
    typical figure set against a limit. A reach sum uses the sheet's minimum.
+   A stand-in load is worked out for the driver's current: its ohms, its volts and its watts.
+   Try a light first by holding a weaker one closer, since lux falls with the distance squared.
    Give each housing part its heat budget, at rest and at worst, with the sun counted separately.
 5. Compare alternatives against fit, heat, serviceability and available evidence. Identify mechanical constraints
    and firmware assumptions for the other specialists. Send unresolved decisions to the orchestrator.

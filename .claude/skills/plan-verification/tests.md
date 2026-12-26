@@ -54,3 +54,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | The harm is a sentence that says nobody is there | Have somebody read every play | rest on the count of passes |
 | A check says that a request carries no tracing header | Name what would make it be sent, a program that is tracing, and set that up in the check | pass it in a program that never traces |
 | A runner's loop makes three calls and needs a test for one that breaks | Break each of the three | break one and call the loop covered |
+| A row asks something of a type that is new in this step, and it would pass against `main` | Mark it Red, judged against the step before, and put a lower bound beside its upper one | judge it green or red against `main` |

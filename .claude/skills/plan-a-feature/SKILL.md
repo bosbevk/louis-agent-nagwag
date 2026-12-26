@@ -89,9 +89,9 @@ Do this first, and write the plan from what you found. Each writer does it for i
   dependencies in `src/`, which `SiblingFoldersTests` holds, and the file counts at the end of each step, not only the
   last, most of all where a type lives only between two steps, since a cycle or a seventh file fails that step's
   commit. Count the code lines of each file the plan grows against its 200 (a test file 400), which `FileSizeTests`
-  holds. For a new project ask what the docs' rules want: its design doc in `docs/projects/`, which
-  `DesignDocTests` holds once the project has code. For each rule the plan leans on, name the part that built it, or
-  the one that will.
+  holds, and give a table of each step's files with the room left in each. For a new project ask what the docs' rules
+  want: its design doc in `docs/projects/`, which `DesignDocTests` holds once the project has code. For each rule the
+  plan leans on, name the part that built it, or the one that will.
 - **Nagwag's own questions**, each answered in the plan. Read [questions.md](questions.md) before you write the
   steps, and answer every one that reaches the work.
 - **The patterns that fit**, read on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's

@@ -49,9 +49,11 @@ src/Nagwag.Devices.Emulators   # the same tools with no hardware (part 2); today
                                # can drop or hold down; Lights/PretendLightsHardware, which fills the lights' driver's
                                # port, any call held or failed by a test; Camera/PretendCameraHardware with HeldCapture,
                                # which fill the camera driver's port, a still held, failed or given a sensor time by a
-                               # test, and PretendLens, what both pretend cameras say of the focus; Head/, the pretend
-                               # motors, their shaft, temperature probe and PretendSupplySwitch; Health/PretendHealth;
-                               # and Board/PretendDeviceTree, which fills the port for the kernel's list of the board
+                               # test, PretendLens, what both pretend cameras say of the focus, and PretendCameraFeedPort
+                               # with PretendCameraFeed, a camera kept open, whose pictures a test paces, sends by hand,
+                               # breaks or stops; Head/, the pretend motors, their shaft, temperature probe and
+                               # PretendSupplySwitch; Health/PretendHealth; and Board/PretendDeviceTree, which fills the
+                               # port for the kernel's list of the board
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
                                # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors'
                                # drivers: PresenceSensorDriver, LinesLoop and PartOnset, HeatSensor/ (its watch), Radar/
@@ -62,17 +64,15 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # owner of the board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull,
                                # and the two wires of the motors' switch, GpioHeartbeatLine and GpioSupplySense;
                                # Stopping/, BoundedRelease, a letting go waited for at most 2 s; Camera/, the camera's
-                               # driver CameraDriver, with its module's state in CameraModuleState (down after a failed
-                               # still until a trial comes back, one due 30 s after the last use) and notes in Notes/
-                               # (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, port ICameraHardware,
-                               # one CameraStill a call (the JPEG and, when given, the sensor's time and what it says of
-                               # its lens) and whether it holds a child, with CameraCause and CaptureFailedException,
-                               # and in Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still for each
-                               # still, its metadata after it, bounded and drained, ended or kept by ChildReaper, with
-                               # RpicamLimits, StillSettings, Arguments/StillArguments (what each picture asks of it)
-                               # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail,
-                               # StillOutput, which splits the output at the JPEG's last end marker after the header,
-                               # and StillMetadata, which reads the sensor's time, lens, focus and its score;
+                               # driver CameraDriver, with its module's state in CameraModuleState and notes in Notes/
+                               # (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, port ICameraHardware, with
+                               # ProveAsync and CloseAsync beside CaptureStillAsync, one CameraStill a call, CameraCause,
+                               # CaptureFailedException and CameraLoss, why and when an open camera was lost, and in
+                               # Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still for each still;
+                               # Camera/Feed/, a camera kept open, over the pretend one alone today: FedCameraHardware,
+                               # which fills ICameraHardware with one program and one reader (FeedReader), each caller
+                               # given the first picture taken after its call; Camera/Hardware/Feed/, the open camera's
+                               # port ICameraFeedPort, with ICameraFeed, FeedPicture and FeedLimits (120 ms, provisional);
                                # InfraredLights/Hardware/, the lights' port ILightsHardware with its LightsLimits, over
                                # the contract's LightsReading and LightsOutput; and the lights' driver,
                                # InfraredLightsDriver (the Eye's lights are only proposals, and the code still has this
@@ -87,7 +87,7 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # the ADS1115; Faults/, FaultWindow; and Board/, what the board says of itself:
                                # SpiChipSelects, the pins SPI holds, with SpiUnread, why they can't be read; BenchBoard,
                                # whether this board is the one a mark names; and Hardware/, the port IDeviceTree, with
-                               # Proc/ ProcDeviceTree over the kernel's list
+                               # Proc/ ProcDeviceTree over the kernel's list. Each type is in its docs/projects/ page
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets the photo)
                                # and DescribeView; today Connection/, EyeConnection, to one Eye, a reply capped;
                                # Health/, EyeHealthReader, with HealthRead; Photos/, EyePhotographer, which takes one

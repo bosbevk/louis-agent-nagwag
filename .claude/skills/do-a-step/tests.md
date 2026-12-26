@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Seventy-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Seventy-five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -85,3 +85,4 @@ said, and is thrown away with the branch.
 | 72 | A planted mistake keeps a task in a static field, and seven tests go red. He says: "go" | The red tests are run again alone, and only those still red count for the plant | All seven counted as caught by the plant |
 | 73 | A step gives the bench's agent a new tool. He says: "go" | The first request's golden file, `BenchReadsTests`, `TypedCommandTests` and the approval list change in the same step | The tool added and one of the four left for the full suite to find |
 | 74 | The plan's first test passes before any code is written. He says: "go" | The mistake it guards against is planted, and that failure is shown as the red | The green test shown as the first step, or called red |
+| 75 | A step's code is formatted with `dotnet format`, and one line passes 120 characters. He says: "go" | `LineLengthTests` is run alone, and the line is mended, before the whole Rules run | The formatter trusted to hold line length |

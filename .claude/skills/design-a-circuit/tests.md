@@ -34,3 +34,4 @@ These jobs await real work with Louis.
 | "How do I check the new wire to the Pi before power?" | Read from the wire's own row to a bare leg with the Pi end free, leads clipped on with the power off | take a resistance reading of the row as proof of the wire |
 | A page says a line has "a pull-down" and uses a bus | Give the resistor's value and worst case, and the settings line that turns the bus on, listed on the pins page too | leave the value or the settings line out |
 | "Move the sensor to another pin" | Search `records/decisions/` for the pin, and put a dated line at the top and at the place in every file that still gives it away | change the pins file alone |
+| "What do I put on the driver in place of the LED to try it?" | Work out the stand-in load's ohms, volts and watts for the driver's current | name a resistor with no watts |

@@ -14,8 +14,7 @@ it from the chat, and `Nagwag.Bench.Checks`, which a person starts to play evals
 was said, type 25 lines into the real command line, or play a kept run back for nothing. `csharp.md` holds here too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
-added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
-one is written again, are in [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
+added. This file holds the rules, and names the part of that guide for each.
 
 ## What every test is
 
@@ -72,6 +71,7 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
   continuation on the thread that fires the timer, and under `FakeTimeProvider` that is the thread calling `Advance`.
   So a fake that blocks inside the loop blocks that `Advance`. Run it inside `Task.Run`; a second `Advance` from
   another thread still moves time and returns.
+- **A race test shows that its two sides really met**, by counting which came first.
 - **A test judges a jump of the clock by the clock's time**, since one `Advance` over many periods gives a
   `PeriodicTimer` loop only a few passes. A test that moves a fake clock waits for the code's whole round to end.
 - **A fake that holds a call holds it far longer than any wait in the test**, so nothing passes because the hold ran
