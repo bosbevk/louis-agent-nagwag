@@ -584,12 +584,13 @@ running copy of the service makes them fail. Run them with `dotnet test tests/Na
 
 Its `BenchCli/` tests are the bench's command line against a pretend Eye, and none of them asks a real model.
 `BenchReadsTests` asks a running Eye over the real connection, `BenchOrdersTests` holds what becomes of an order once
-you've answered, and `BenchYesTests` how far a yes reaches. It reaches one call and no other, and a call the program's
-rule refuses by the time it would run doesn't run, whatever you answered. `BenchStartTests` starts the built program as
-a process of its own, and holds what it says with something missing or nothing missing. In `Starting/`,
-`DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on user secrets damaged by hand or with a key
-kept under another setting's name, and holds that neither prints a key. In `Opening/`, `EyeHealthReaderTests` asks an Eye
-how it is. In `Typing/`, `TypedAnswerTests` types the answer at the framework's own question. `TypedCommandTests` types
+you've answered, and `BenchYesTests` how far a yes reaches. It reaches one call and no other, a yes for the whole chat is
+refused and the call still waits, and a call the program's rule refuses by the time it would run doesn't run, whatever
+you answered. `BenchStartTests` starts the built program as a process of its own, and holds what it says with something
+missing or nothing missing. In `Starting/`, `DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on
+user secrets damaged by hand or with a key kept under another setting's name, and holds that neither prints a key. In
+`Opening/`, `EyeHealthReaderTests` asks an Eye how it is. In `Typing/`, `TypedAnswerTests` types the answer at the
+framework's own question, and holds that the same turn ordered again is asked about again. `TypedCommandTests` types
 `/tools` and `/help`, which no model is asked about, and holds that each tool is listed under what the program really
 does with a call to it. In `Asked/`, `FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to
 a golden file, `FirstRequestSnapshot.md`, and `VoiceToolsTests` holds that every tool the voice names is one the model is

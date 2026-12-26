@@ -139,12 +139,6 @@ public enum BenchUserText
     PeopleUnknown,
 
     [Description("""
-        This program asks before every act, so there is no yes for the whole chat.
-        If it was asking, that counted as a no: order again and answer y.
-        """)]
-    NoYesForTheChat,
-
-    [Description("""
         This chat is over: the Eye no longer answers as it did when the chat opened.
         It was closed, or another one took its place. What you just typed was not run.
         Start the program again, and it says which Eye you have.

@@ -12,7 +12,7 @@ public class ScreenReaderTests
     private const string Prompt = "You: ";
 
     /// <summary>How a question ends. The program writes neither what a person types there nor their Enter.</summary>
-    private const string Answers = "? [y] yes, [a] yes for this chat, [n] no: ";
+    private const string Answers = "? [y] yes, [n] no: ";
 
     /// <summary>A pan the program says it runs.</summary>
     private const string Ran = "  > eye_camera_set_pan degrees=0";
@@ -87,6 +87,20 @@ public class ScreenReaderTests
                 Is.EqualTo(new[] { "eye_camera_set_pan degrees=0", "eye_camera_set_tilt degrees=0" }));
             Assert.That(turn.Tools, Is.EqualTo(new[] { "eye_camera_set_pan", "eye_camera_set_tilt" }));
         });
+    }
+
+    /// <summary>
+    /// The question about a reading beside a turn offers one answer more, and is handed over just the same.
+    /// </summary>
+    [Test]
+    public async Task AReadingsQuestionBesideATurns_IsHandedOverToo()
+    {
+        const string reading = "  ? Run eye_motion_get_presence ? [y] yes, [a] yes for this chat, [n] no: ";
+        List<string> answered = [];
+
+        await ReadAsync($"\nAssistant: {reading}  ? Run speak a=1{Answers}", answered);
+
+        Assert.That(answered, Is.EqualTo(new[] { "eye_motion_get_presence", "speak a=1" }));
     }
 
     /// <summary>Colours in the middle of a prompt, a question or a word hide none of them.</summary>

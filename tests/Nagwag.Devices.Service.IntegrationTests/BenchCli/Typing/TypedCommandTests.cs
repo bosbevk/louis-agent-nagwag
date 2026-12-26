@@ -94,7 +94,7 @@ public class TypedCommandTests
     private static string HeadingOf(string tool) =>
         BenchChat.Rule.Decide(SaidToOnlyRead, tool, identity: null) switch
         {
-            ToolApproval.Ask => "Needs your yes before it runs:",
+            ToolApproval.AskEachTime => "Needs your yes before it runs:",
             ToolApproval.Run => "Doesn't need your yes:",
             _ => "Never runs in this chat, since the program refuses it:"
         };

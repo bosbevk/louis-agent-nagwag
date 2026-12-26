@@ -69,9 +69,6 @@ public enum TypedUserText
     [Description("It ended without a word.")]
     NothingSaid,
 
-    [Description("The program never told the person what it should.")]
-    NotNoted,
-
     [Description("Passed: all {Lines} lines went right.")]
     [Holes(typeof(AllRightHoles))]
     AllRight,
