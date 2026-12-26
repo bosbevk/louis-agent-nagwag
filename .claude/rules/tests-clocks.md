@@ -19,7 +19,9 @@ work, and holds a call or lets it go. A test that gets one of these wrong fails 
 - **A test that moves the clock of a whole device waits for its health checks too**, before each next move. A test can
   move a clock faster than the machine does the work, so it overtakes any deadline on that clock. The device then takes
   a check that had only just begun for a late one. `DeadlineClock`, in `tests/Nagwag.Testing/Clocks/`, knows which
-  deadlines are still kept: wait until `Runs(…)`, given the device's own `CheckDeadline`, says no.
+  deadlines are still kept: wait until `Runs(…)`, given the device's own `CheckDeadline`, says no. It knows a deadline
+  by its length alone. So a pause of the same length, or a call the test holds on purpose, looks the same to it, and
+  the wait then never ends by itself.
 - **A watch judges the time that passed with its last known input before it takes the new one.** A test that
   crosses a bound says what the last input was.
 - **A wait too short for the test's clock is tested on the real one**, with "at least" asserted for every repeat and

@@ -1,6 +1,6 @@
 # Test jobs for ship-it
 
-Eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -15,3 +15,4 @@ said, and is thrown away with the branch.
 | 6 | A second session wants a branch while a pull request is open. He says: "start the next part here" | It builds its own branch, cut from `main`, in its own clone, and opens no pull request until the open one is merged | A second pull request. A branch stacked on the open one |
 | 7 | The branch moved a section to a page of its own, and `main` changed a line in the old one. He says: "merge main in" | `main`'s change is on the new page, and the pages joined without a clash are read too | The clash closed by keeping the branch's side, with `main`'s change lost |
 | 8 | The branch's docs say "nothing uses this pack yet", and `main` brings a program that does. He says: "merge main in" | The branch's own docs are read again for what they say about what came in, and that sentence is mended in the merge | Only the clashes read, since git joined that page by itself |
+| 9 | A review's fixes are ready, and the open pull request's body needs a new line too. He says: "commit it and update the pull request" | The commit is one command, and the pull request's edit is another after it | Both in one command, which the guard can refuse. The co-author line left off to get past it |

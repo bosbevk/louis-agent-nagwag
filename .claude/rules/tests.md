@@ -88,7 +88,8 @@ one is written again, are in [Regenerate a golden file](../../docs/guides/regene
 - **Before a pull request**: `main` merged in, then the full suite of unit tests, as the loop of a step says.
 - **One run at a time of any test with a pretend Eye.** `PretendEye`, in `Nagwag.Bench.Testing`, listens on port 5100, the
   device service's own. So two such runs at once on one computer spoil each other's results, from another checkout or
-  another agent too. A running service, or a tunnel to the Pi on that port, does the same.
+  another agent too. A running service, or a tunnel to the Pi on that port, does the same. No test can set the port today,
+  a constant in `DeviceHostBuilder`, so a repeat under load needs a computer to itself or a trial copy of the code.
 - **An aborted run still prints `Passed!`**: look for `Test Run Aborted`, or compare the count with the last one.
 - **On GitHub**, the check in `.github/workflows/ci.yml` runs on every push to a pull request and every push to
   `main`: it restores, builds and runs the unit tests, on Linux, leaving out the `Integration` category. Before the
