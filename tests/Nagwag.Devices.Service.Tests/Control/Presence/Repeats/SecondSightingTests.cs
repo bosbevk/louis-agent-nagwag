@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Events;
@@ -9,7 +8,6 @@ using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes.Presence;
-using Nagwag.Devices.Service.State;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
@@ -21,24 +19,16 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence.Repeats;
 /// </summary>
 public sealed class SecondSightingTests
 {
-    /// <summary>How many readings, half a second apart, lie between two movements three minutes apart.</summary>
-    private const int QuietReadings = 359;
-
-    /// <summary>How long the test waits, in real time, for a reading.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
-    /// <summary>What an input made in a state already over leaves on the controller's log.</summary>
-    private const string Dropped = "was made in the camera's state";
+    /// <summary>The quiet between two movements three minutes apart, a reading every half second.</summary>
+    private static readonly TimeSpan Quiet = TimeSpan.FromSeconds(179.5);
 
     private ControllerRig _rig = null!;
-    private StateTicket _over = null!;
 
-    /// <summary>A camera that watches, and the ticket of the state it left to get there.</summary>
+    /// <summary>A camera that watches.</summary>
     [SetUp]
     public async Task SetUp()
     {
         _rig = new ControllerRig();
-        _over = _rig.States.Ticket;
         await _rig.StartWatchingAsync();
     }
 
@@ -59,17 +49,16 @@ public sealed class SecondSightingTests
     {
         await ReachAsync(state);
         _rig.Register.MarkDown(DevicePart.Radar, PartReason.NoResponse);
-        await SettleAsync();
+        await _rig.SettleAsync();
         var before = SituationNow();
         var lines = _rig.SamplerLogger.Lines.Count;
 
-        await ReadAsync(Motion(felt: true));
+        await _rig.ReadOnceAsync(Motion(felt: true));
         await UntilAsync(() => _rig.SamplerLogger.Lines.Count > lines, "The first movement's line");
-        for (var quiet = 0; quiet < QuietReadings; quiet++)
-            await ReadAsync(Motion(felt: false));
-        await ReadAsync(Motion(felt: true));
+        await _rig.ReadForAsync(Motion(felt: false), Quiet);
+        await _rig.ReadOnceAsync(Motion(felt: true));
         await UntilAsync(() => _rig.SamplerLogger.Lines.Count > lines + 1, "The second movement's line");
-        await SettleAsync();
+        await _rig.SettleAsync();
 
         var said = _rig.SamplerLogger.Lines.Skip(lines).Select(line => line.Text);
         Assert.Multiple(() =>
@@ -105,36 +94,6 @@ public sealed class SecondSightingTests
         _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, outcome));
         await _rig.UntilAsync(state);
     }
-
-    /// <summary>Lets one sample period pass, in which the sensors read this, and waits for that reading.</summary>
-    private async Task ReadAsync(PresenceReading reading)
-    {
-        _rig.Presence.Sense(reading);
-        var read = _rig.Presence.Reads.Reached;
-        _rig.Clock.Advance(TimeSpan.FromMilliseconds(500));
-
-        // It yields instead of sleeping, since three minutes are hundreds of readings.
-        var waited = Stopwatch.StartNew();
-        while (_rig.Presence.Reads.Reached == read)
-        {
-            Assert.That(waited.Elapsed, Is.LessThan(Patience), "The next reading never came.");
-            await Task.Yield();
-        }
-    }
-
-    /// <summary>
-    /// Waits until the controller has taken everything queued so far: it says on its log that it drops this input, and
-    /// it takes them in order.
-    /// </summary>
-    private async Task SettleAsync()
-    {
-        var dropped = DroppedInputs();
-        _rig.Queue.Write(new ControlInput.Made(StateInput.PartsReady(afterFirstCheck: true), _over));
-        await UntilAsync(() => DroppedInputs() > dropped, "The controller's word on the late input");
-    }
-
-    /// <summary>How many inputs from a state already over the controller has dropped.</summary>
-    private int DroppedInputs() => _rig.Logger.Lines.Count(line => line.Text.Contains(Dropped));
 
     /// <summary>Where the camera stands now.</summary>
     private Situation SituationNow()

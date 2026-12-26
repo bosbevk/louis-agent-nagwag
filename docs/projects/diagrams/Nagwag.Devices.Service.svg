@@ -359,7 +359,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M14 14l3 -3l3 3" />
       </g>
       <text class="crd-name quiet" x="50" y="690" text-anchor="start">Its states</text>
-      <text class="pic-text" x="20" y="716" text-anchor="start">Nine, changed only by the twenty-four</text>
+      <text class="pic-text" x="20" y="716" text-anchor="start">Nine, changed only by the twenty-five</text>
       <text class="pic-text" x="20" y="733" text-anchor="start">rows of one table, with a generation and</text>
       <text class="pic-text" x="20" y="750" text-anchor="start">a lease.</text>
       <rect class="crd-quiet" x="306" y="656" width="284" height="108" rx="14" />

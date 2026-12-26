@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the event ledger",
-  "caption": "EventLedger reads what the event flow brings, in the state the camera is in, and follows each change the table makes, answering the StateInputs to feed the table next. It keeps a record of each event it opened, the one event that drives, and the alert's causes with their focus, and it is handed the store of closed requests, which today lives in memory. It opens an event from the Sighting of the reading that woke the camera, logs it in one line, and alone writes LastWaking, the newest event the health page tells of.",
+  "caption": "EventLedger reads what the event flow brings, in the state the camera is in, and follows each row the table takes, answering the StateInputs to feed the table next. It keeps a record of each event it opened, the one event that drives, and the alert's causes with their focus, and it is handed the store of closed requests, which today lives in memory. It opens an event from the Sighting of the reading that woke the camera, or that noticed somebody in Fault, where the event waits and drives nothing. It logs it in one line, and alone writes LastWaking, the newest event the health page tells of.",
   "classes": {
     "types": [
       {

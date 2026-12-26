@@ -14,7 +14,7 @@ namespace Nagwag.Devices.Service.Control.Events;
 
 /// <summary>
 /// What the camera knows of its events: the one that drives it, the others still open, and the alert's causes. It
-/// reads what the event flow brings and follows each change of state, and answers with the inputs the transition
+/// reads what the event flow brings and follows each row the transition table takes, and answers with the inputs the
 /// table is fed next, so the table stays the only thing that changes the state.
 /// </summary>
 /// <remarks>
@@ -53,13 +53,14 @@ public sealed class EventLedger(
     };
 
     /// <summary>
-    /// Follows a change of state: a wake opens a new event from the sighting that made it, a promotion hands the oldest
-    /// eligible one its turn, and back in Watching an eligible event is offered. A row that keeps the state changes
-    /// nothing here.
+    /// Follows each row the table takes: a wake opens a new event from the sighting that made it, a promotion hands the
+    /// oldest eligible one its turn, and back in Watching an eligible event is offered. Of the rows that keep the
+    /// state, only somebody noticed in Fault opens an event, and none gives an input back.
     /// </summary>
     public IReadOnlyList<StateInput> Follow(StateInput input, Transition transition, Sighting? sighting)
     {
-        if (transition.From == transition.To)
+        var isNoticedInFault = (transition.To, input.Kind) is (Fault, InputKind.PresenceSensed);
+        if (transition.From == transition.To && !isNoticedInFault)
             return [];
 
         // An event drives only inside the driving states, and stops as soon as the camera leaves them.
@@ -68,7 +69,7 @@ public sealed class EventLedger(
 
         return (transition.To, input.Kind) switch
         {
-            (Detection, InputKind.PresenceSensed) => Open(sighting, transition.From),
+            (Detection or Fault, InputKind.PresenceSensed) => Open(sighting, transition),
             (Detection, InputKind.PendingWaiting) => Promote(),
             (Watching, _) => InWatching(),
             _ => []
@@ -161,12 +162,12 @@ public sealed class EventLedger(
     }
 
     /// <summary>
-    /// A wake opens a new event in the camera's area from the sighting that made it, in the state it was noticed in,
-    /// and it drives the camera. It is one line on the log, written here and nowhere else.
+    /// Somebody noticed opens a new event in the camera's area, which drives the camera it woke and waits in Fault. It
+    /// is one line on the log, written here and nowhere else.
     /// </summary>
-    private IReadOnlyList<StateInput> Open(Sighting? sighting, OperatingState noticedIn)
+    private IReadOnlyList<StateInput> Open(Sighting? sighting, Transition transition)
     {
-        // Only a sensor's reading wakes the camera, so a wake that brings no sighting is a fault in our own code.
+        // Only a sensor's reading notices somebody, so an event with no sighting is a fault in our own code.
         ArgumentNullException.ThrowIfNull(sighting);
 
         var record = new EventRecord(DeviceEventId.New(), area, _opened++);
@@ -174,9 +175,11 @@ public sealed class EventLedger(
 
         var waking = new EyeWaking(record.Id, sighting.NoticedAtUtc, sighting.NoticedBy, IsDriving: false);
         lastWaking.Open(waking);
-        Drive(record.Id);
+        if (DrivingStates.Includes(transition.To))
+            Drive(record.Id);
 
-        var opened = new EventOpenedHoles(record.Id.ToString(), noticedIn, HealthLines.Named(sighting.NoticedBy));
+        var opened = new EventOpenedHoles(
+            record.Id.ToString(), transition.From, HealthLines.Named(sighting.NoticedBy));
         logger.LogInformation("{Opened}", MessageText.Format(EventLedgerMessage.EventOpened, opened));
         return [];
     }

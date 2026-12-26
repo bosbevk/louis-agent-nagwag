@@ -923,7 +923,8 @@ which of `radar` and `heat_sensor` noticed something, the radar first; and `isDr
 The page also names the newest event the Eye opened, and `isDriving` says whether that event is the one moving the Eye
 at the moment you read it. A no doesn't mean that nobody is there, that the area is quiet or that the event is over.
 The Eye may be in Alert or in Fault, where no event drives it, an older event may have its turn, or this one may be
-waiting for its own and read yes again later. A yes doesn't mean that somebody is still there: with the radar out, a
+waiting for its own and read yes later. An event noticed in Fault is on the page like any other, and its first word is
+always a no. A yes doesn't mean that somebody is still there: with the radar out, a
 quiet motion sensor can't say that they left, so the page can go on saying yes for hours in an empty yard. To know
 whether somebody is noticed now, ask `motion_get_presence`, which no state refuses but Boot and Tracking.
 
@@ -962,9 +963,9 @@ health endpoint and no publisher, and .NET runs a check only when one of those a
 ![The camera's nine states and the transitions between them, each arrow named with its input: Boot to Watching or Fault, Watching to Detection, Detection to Verification or Recovery, Verification to Tracking or Recovery, Tracking to Interaction or Recovery, Alert from every state but Boot and Fault on danger or an alert request, Alert to Recovery, Recovery to Watching or Detection, every state but Boot and Fault to Fault, and Fault to Boot; the rows that keep the state are named in its caption](diagrams/Nagwag.Devices.Service-states.svg)
 
 The camera is always in one of the contract's nine states, and one table says what moves it from one to another,
-`TransitionTable`. It has twenty-four rows. Each names the states it leaves, one kind of input, a guard on that input,
-and the state it enters, with Rev L's words beside it in the code. So "a candidate confirmed in Verification" is row
-7: `Confirmed`, for the event that drives the camera, enters Tracking.
+`TransitionTable`. It has twenty-five rows. Each names the states it leaves, one kind of input, a guard on that input,
+and the state it enters, with Rev L's words above it in the code, or ours where Rev L has none. So "a candidate
+confirmed in Verification" is row 7: `Confirmed`, for the event that drives the camera, enters Tracking.
 
 An input is a `StateInput`: what happened, one of eighteen kinds of `InputKind`, and the one fact its row's guard
 reads. Each kind is made by its own method, so an input can't be sent without its fact: `Accepted` says whether it's
@@ -973,11 +974,12 @@ state the camera is in now. Whoever sends the input knows the fact; the table on
 recorded outcome is sent again as the same kind it was, so it takes the same row.
 
 `TryFind` looks up the row an input takes from a state, and answers it as a `Transition`: the row's number, the
-state left and the state entered. Five rows keep the state on purpose. In Alert, a new danger or request joins the
+state left and the state entered. Six rows keep the state on purpose. In Alert, a new danger or request joins the
 others, and a cleared cause that leaves another keeps the alert. In Watching and Recovery, a failure or a retry of the
 state's own work leaves the state as it is. In Boot and Fault, a danger, a request or a clear changes the alert's
-causes and never the state. An input with no row for the state, or one whose guard isn't met, finds nothing, and the
-state stays where it is: the table never picks a destination of its own.
+causes and never the state. And in Fault alone, somebody noticed is written down as an event that waits, as part 15
+tells, while the camera stays in Fault. An input with no row for the state, or one whose guard isn't met, finds
+nothing, and the state stays where it is: the table never picks a destination of its own.
 
 Boot is careful. Its parts are ready, or its required part lost, only after its own first check, so a part that
 hasn't answered yet during Boot is never read as a failure. Every other state but Fault goes to Fault the moment a
@@ -1054,7 +1056,7 @@ each making their own, so one camera has one turn.
 
 The siren's board answers about the events the camera makes, and can ask for Alert and clear it, all on one flow.
 `EventLedger` is where the camera keeps what it knows of all that. It never changes the state itself. It reads each
-input the flow brings with the state the camera is in, and follows each change the table makes, and every time it
+input the flow brings with the state the camera is in, and follows each row the table takes, and every time it
 answers with the inputs to feed the table next. So the table stays the only thing that moves the camera.
 
 An event is opened before anything can refer to it. When someone is sensed and the camera wakes into Detection, the
@@ -1064,19 +1066,26 @@ never made, or one naming another area than its event's, is logged as a correlat
 duplicate is ignored, an outcome late for a finished event changes nothing, and a `Confirmed` with no `Accepted`
 before it is an invalid sequence, logged and never written.
 
-The ledger also keeps the health page's newest event, and nobody else writes it. As it opens an event it hands
-`LastWaking` the event's id with the time and the sensors of the reading that woke the camera. Each time the driving
-event changes, it tells `LastWaking` that too. And it writes one information line for each event it opens, "The camera
-opened event {EventId} in {State}, noticed by {NoticedBy}.", where the state is the one it was noticed in. An event
-that takes its turn later was opened long before, so its turn writes no second line.
+In Fault, movement doesn't wake the Eye, but it is written down as an event that waits. Once the Eye is back, such an
+event takes its turn only if the event flow has accepted it. That is row 25, the one row that keeps the state and still
+opens an event, and only the ledger's `Follow` knows so. The event drives nothing in Fault, nor in the Boot after it, so
+opening it turns, lights and sounds nothing. What the board says of it meanwhile is written on its record like any other
+outcome, and a danger confirmed for it takes the camera to Alert once it is back. When the camera fails while somebody
+is there, that one visit has two events: the one from before the fault, and one noticed in it.
+
+The ledger also keeps the health page's newest event, and nobody else writes it. As it opens an event, in Fault too, it
+hands `LastWaking` the event's id with the time and the sensors of the reading that noticed somebody. Each time the
+driving event changes, it tells `LastWaking` that too. And it writes one information line for each event it opens, "The
+camera opened event {EventId} in {State}, noticed by {NoticedBy}.", where the state is the one it was noticed in. An
+event that takes its turn later was opened long before, so its turn writes no second line.
 
 One event drives at a time, and only while the camera is in Detection, Verification, Tracking or Interaction. The
-moment it leaves them, Recovery and Alert included, nothing drives, and a wake there opens a new event. The others wait
-as pending events. One earns a turn when an `Accepted` is written for it, or a `Confirmed` after one, while it isn't
-driving; a `NotConfirmed` alone never does, and `Finished` takes any turn away. On every entry into Watching the oldest
-event that earned a turn, by the order its record was opened, is offered, and at once if one earns it while the camera
-waits there. Taking the turn uses it up. Then the ledger feeds the event's written outcomes through the table again,
-in their order, each as the kind it was. That's the idea of Event Sourcing: an event accepted and confirmed while
+moment it leaves them, Recovery and Alert included, nothing drives, and a wake in Recovery opens a new event. The others
+wait as pending events. One earns a turn when an `Accepted` is written for it, or a `Confirmed` after one, while it
+isn't driving; a `NotConfirmed` alone never does, and `Finished` takes any turn away. On every entry into Watching the
+oldest event that earned a turn, by the order its record was opened, is offered, and at once if one earns it while the
+camera waits there. Taking the turn uses it up. Then the ledger feeds the event's written outcomes through the table
+again, in their order, each as the kind it was. That's the idea of Event Sourcing: an event accepted and confirmed while
 another drove goes on to Tracking, instead of waiting in Detection for outcomes that already came.
 
 The alert's causes are in `AlertCauses`: one for each event whose danger was confirmed, and one for each authorised
@@ -1119,11 +1128,13 @@ reader. The event flow's outcomes and controls are put on it as they come. So ar
 the register's changes of readiness, and what the controller's own work makes, such as Boot's answer. Nothing else
 changes the state. The controller takes each input to its end before it reads the next. It feeds the input to the
 table. An input with no row is logged, at information, as "has no row", and changes nothing. A row that keeps the
-state goes to the state's own work, as part 17 tells, and ends there. A real change first forgets any held work and
-waits for the old state's work to end, since the change has already stopped it. Then the ledger follows, and its
-answers are fed first. Then the new state's entry runs, and after it the new state's work, unless a follow-up already
-moved the camera on, so a state the camera only passed through never acts. That's the Event-Driven Consumer from
-Enterprise Integration Patterns, with a single reader, so two changes can never interleave.
+state goes to the ledger, which opens an event when somebody was noticed in Fault, and then to the state's own work, as
+part 17 tells. It ends there: the state isn't entered anew, so what runs in it, such as a failed camera's trial, isn't
+called off. A real change first forgets any held work and waits for the old state's work to end, since the change has
+already stopped it. Then the ledger follows, and its answers are fed first. Then the new state's entry runs, and after
+it the new state's work, unless a follow-up already moved the camera on, so a state the camera only passed through never
+acts. That's the Event-Driven Consumer from Enterprise Integration Patterns, with a single reader, so two changes can
+never interleave.
 
 The board's outcomes and controls reach the queue through `FlowReader`, which opens the flow before it reads it. The
 contract's `OpenAsync` ends only once the flow is connected and its subscription accepted, and a read before that is
@@ -1152,8 +1163,8 @@ Fault is still kept, as part 15 tells.
 A change the presence sensors made also carries a `Sighting`: when that reading was taken and which sensors noticed
 something in it. A reading has no time of its own, so the sampler takes it just after the read. A sensor left out of
 the reading is never named, whatever it said. The sighting travels with the input to the ledger, which opens an event
-from it on a wake. Only a sensor's reading wakes the camera, so a wake that brings no sighting is a fault in our own
-code, and the ledger refuses it at once. A sighting on a dropped input is dropped with it.
+from it on a wake, and in Fault. Only a sensor's reading notices somebody, so an event to open with no sighting is a
+fault in our own code, and the ledger refuses it at once. A sighting on a dropped input is dropped with it.
 
 A change of readiness only ever arrives as a queued input; the register never changes the state itself. Lost gives
 `RequiredLost`, which takes the camera to Fault from any state but Fault itself, and ready again gives
@@ -1292,8 +1303,11 @@ however soon it comes. Otherwise a visitor could go unsaid because their last si
 that somebody who is in view when the clock is set back is said once more. In the zone, gone and left are not said again
 for it.
 
-Outside Watching and Recovery the table has no row for someone sensed. So hearing it again there writes its lines on the
-log and changes nothing: the state stays, and so do the event that drives the camera and the newest event.
+Each state does its own thing with it. Watching and Recovery wake into Detection. Fault stays Fault, and each time it is
+heard there opens an event of its own, which waits, as part 15 tells. So a camera that stands in Fault for hours still
+has an event for each new visit it noticed. The other states have no row for someone sensed. Hearing it again there
+writes its lines on the log and changes nothing: the state stays, and so do the event that drives the camera and the
+newest event.
 
 What presence says only moves the camera's own states. It never finishes an event or ends the alert: an event is
 finished only by the board's outcome, and the alert's causes are released only by the board, as part 15 tells. So
@@ -1705,7 +1719,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Guards/OriginGuard.cs` | A middleware on every request that reaches it, ahead of everything mapped, which is `/mcp` alone today: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceHost` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
-| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow through `FlowReader` and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
+| `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow through `FlowReader` and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state goes to the ledger too, then rests, holds or runs again the state's work, and enters nothing anew; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a part's fault or a missed deadline, which its call marked down, only stops the work, and a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
@@ -1737,10 +1751,10 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture, the health and the lights' reading in every state; anything else answered by `ResourceNotFound` and logged as a warning; a read that fails logged at Warning by its part's code or cleaned, and left as `ReadFailedException`, a cancelled one as the caller's cancellation |
 | `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under, and its action, read by `ActionOf`, from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TicketFor`, which every tool asks first, marks the call as begun before it looks, then gives the ticket or throws the device's own defect, naming the tool; `HasBegun` tells the gate whether the tool began |
-| `State/TransitionTable.cs` | The twenty-four rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
+| `State/TransitionTable.cs` | The twenty-five rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
 | `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
 | `State/StateInput.cs` | One thing that happened, with the one fact its row's guard reads, made by a method for each kind |
-| `Control/Events/EventLedger.cs` | What the camera knows of its events: it opens an event on a wake from the reading's `Sighting`, reads each outcome and control the flow brings, follows each change of state, and answers the inputs the table is fed next; it alone writes `LastWaking`, and it logs each opened event once; `Driving`, `DrivingAccepted`, `Causes` and `Find(id)` |
+| `Control/Events/EventLedger.cs` | What the camera knows of its events: it opens an event from the reading's `Sighting`, one that drives on a wake and one that waits in Fault, reads each outcome and control the flow brings, follows each row the table takes, and answers the inputs the table is fed next; it alone writes `LastWaking`, and it logs each opened event once; `Driving`, `DrivingAccepted`, `Causes` and `Find(id)` |
 | `Control/Events/EventRecord.cs` | One event: its id, area and opening order, its outcomes in order, whether it is finished and whether it earned a turn, and `TakeTurn()` |
 | `Control/Events/AlertCauses.cs` | The open reasons to be in Alert, one per danger and one per request, with the oldest danger left as the focus |
 | `Control/Events/ClosedRequests.cs` | The requests the board has cleared, handed to the ledger so a late request can't open Alert; in memory today |
@@ -2423,11 +2437,11 @@ without the hold.
 
 `PageUnderChangeTests` holds what the hold is for. Eight readers ask the resource for the page, with no client in
 between, while the camera goes through its states as fast as it can for three seconds, over `LedgerDrive`. Each event
-the camera verifies there is the newest one and the radar's, and each one the motion sensor noticed is lost before
-anybody accepts it. So a page in Verification says yes for a radar's event, and the first one that says anything else
-ends the race and fails the test. It can't fail while the hold is there. Without it, it fails on a computer with two
-cores or more, most often within a second. With one core hardly any change lands in the middle of a read, so the race
-finds nothing there.
+the camera verifies there is the newest one and the radar's, and nobody accepts one the motion sensor noticed: it is
+lost first, or was noticed in Fault and only waits. So a page in Verification says yes for a radar's event, and the
+first one that says anything else ends the race and fails the test. It can't fail while the hold is there. Without it,
+it fails on a computer with two cores or more, most often within a second. With one core hardly any change lands in the
+middle of a read, so the race finds nothing there.
 
 `HealthRefresherTests`, beside the resource's tests, holds the refresher over a counting driver,
 `CountingHealthDriver`, on `WatchedClock`, the tests' clock that says when a timer is made on it. Before the signal
@@ -2438,17 +2452,17 @@ after. `RegisterHealthCheckTests` holds waiting read as degraded, ready as healt
 reading the check again and again asks no driver and leaves every part as it was. `HealthOptionsValidatorTests` holds
 the default and both ends of the clock passing, and a period of nothing, below nothing, half a millisecond or a
 millisecond past the longest refused, naming `Health:RefreshPeriod` and the range. `TransitionTableTests`, in `State/`,
-holds each of the twenty-four rows with its guard met, entering the state the row names, written out in the test rather
+holds each of the twenty-five rows with its guard met, entering the state the row names, written out in the test rather
 than read from the table. Beside them, each guarded row with its guard unmet finds nothing, a required part not yet
-answered in Boot among them, and so do fifteen inputs that have no row in their state, such as presence in Boot or in
-Fault, or `AlertStanding` anywhere but Watching. `CameraStatesTests`, beside it, holds `CameraStates`. A new one is in
+answered in Boot among them, and so do fourteen inputs that have no row in their state, such as presence in Boot, or
+`AlertStanding` anywhere but Watching. `CameraStatesTests`, beside it, holds `CameraStates`. A new one is in
 Boot at generation 1 with a live lease, and a change moves the state, counts the next generation and ends the old lease.
 An input with no row changes nothing, and a row that keeps the state keeps its generation, its lease and its ticket
 current. An ended lease, let go, still cancels what it is joined to. A ticket is current until the state changes, and
 fifty asking to leave Boot at once make one change. A ticket says its state, and when that state began, on the clock
 `CameraStates` is given. The `Control/Events/` tests drive `CameraStates` and the ledger together, through
-`LedgerDrive`, as the controller will: an input that moves the state is followed by the ledger, and whatever it answers
-is fed next, in order. `EventLedgerTests` holds every row of the correlation table: a wake opens an event that drives,
+`LedgerDrive`, as the controller does: the ledger follows each row an input takes, and whatever it answers is fed next,
+in order. `EventLedgerTests` holds every row of the correlation table: a wake opens an event that drives,
 the driving event's outcomes move the camera and are written in order, and a duplicate, a late outcome, an unknown event
 and another area change nothing, the last two logged. It holds the causes: a danger goes to Alert from Watching too, a
 second adds its cause beside the first, `Finished` releases only its own, and the last cause ended leaves through
@@ -2459,13 +2473,27 @@ ledger says whether the driving event was accepted. In `Control/Events/Waking/`,
 ledger tells of the newest event: it drives in Detection, Verification, Tracking and Interaction, even once finished,
 never in Alert or Fault, and not while an older event has its turn. A wake with no sighting is refused.
 `EventOpenedLineTests` holds the one information line for each opened event, its state and sensors, none for a later
-turn, and one alone for somebody who stands there a minute. `EventPromotionTests` holds the turns: a wake in Recovery
-opens a new event, an `Accepted` earns a turn in Recovery or at once in Watching, an event accepted and confirmed while another
-drove reaches Tracking, a `NotConfirmed` is fed again in order, the oldest goes first, a turn is taken once, and a
-`NotConfirmed` alone, an invalid `Confirmed` or `Finished` earn none. `AlertCausesTests` holds the focus and the three
-roles apart, and `AlertThroughFaultTests` the causes across Fault: a danger in Fault and a request in Boot are kept and
-restore Alert, a closed request stays out, one of two causes ended leaves the other to restore Alert, the only cause
-ended leaves Watching, and an open cause beats an eligible event. `FlowReaderTests`, beside them, holds the reader over
+turn, and one alone for somebody who stands there a minute.
+
+`Control/Events/InFault/` holds what a camera in Fault writes down. `MovementInFaultTests` goes through the whole
+controller, over `ControllerRig`: six movements four minutes apart are six events with six ids, each noticed in Fault,
+and Fault is never left; a movement calls off no work that runs under Fault's ticket; somebody who stands there a minute
+is one event; and a camera that fails while somebody is there has two. `WaitingEventTests`, over `LedgerDrive`, holds
+that such an event doesn't drive, by the ledger's own word and the page's, in Fault, in Boot or back in Watching, until
+it is accepted and takes its turn. Of three, only the accepted one does. A danger for one is kept and brings Alert once
+the camera is back, and a movement in Watching or Recovery still opens one that drives. `KeptStateTests` takes every
+other row that keeps the state from the table, and holds that the ledger answers no input to it, opens no event and
+writes no line, even with an accepted event waiting. `NothingActsInFaultTests` serves the whole camera: somebody noticed
+in Fault turns no head and reaches neither the lights nor the speaker, and a caller's pan, tilt, speech and light are
+refused for Fault as before. `OpenedEvents` reads the events back from the log for them.
+
+`EventPromotionTests` holds the turns: a wake in Recovery opens a new event, an `Accepted` earns a turn in Recovery or at
+once in Watching, an event accepted and confirmed while another drove reaches Tracking, a `NotConfirmed` is fed again in
+order, the oldest goes first, a turn is taken once, and a `NotConfirmed` alone, an invalid `Confirmed` or `Finished`
+earn none. `AlertCausesTests` holds the focus and the three roles apart, and `AlertThroughFaultTests` the causes across
+Fault: a danger in Fault and a request in Boot are kept and restore Alert, a closed request stays out, one of two causes
+ended leaves the other to restore Alert, the only cause ended leaves Watching, and an open cause beats an eligible
+event. `FlowReaderTests`, beside them, holds the reader over
 the pretend flow on `WatchedClock`, which says each time a timer is made, so a test moves the clock only once the reader
 waits. A flow held down is tried again exactly one, two, then four seconds after each failure, and four after that, not
 a moment before. A dropped connection is opened again a second later and the reading goes on, an open flow starts the

@@ -43,7 +43,9 @@ public sealed class PageUnderChangeTests
     /// <summary>An event the radar noticed, which the board always accepts, so the camera verifies it.</summary>
     private static readonly Sighting Verified = new(ControllerRig.NineAtNight, [DevicePart.Radar]);
 
-    /// <summary>An event the motion sensor noticed, which is always lost before anybody accepts it.</summary>
+    /// <summary>
+    /// An event the motion sensor noticed, which nobody ever accepts: it is lost first, or was noticed in Fault.
+    /// </summary>
     private static readonly Sighting Lost = new(ControllerRig.NineAtNight, [DevicePart.HeatSensor]);
 
     /// <summary>
@@ -66,7 +68,7 @@ public sealed class PageUnderChangeTests
         {
             var time = Stopwatch.StartNew();
             while (reading.Wrong is null && (time.Elapsed < RaceTime || !reading.HasBegun) && time.Elapsed < Patience)
-                LiveThroughTwoEvents(camera);
+                LiveThroughThreeEvents(camera);
         }
         finally
         {
@@ -81,8 +83,11 @@ public sealed class PageUnderChangeTests
         });
     }
 
-    /// <summary>One event the camera verifies and lets go, and one it loses before it could.</summary>
-    private static void LiveThroughTwoEvents(LedgerDrive camera)
+    /// <summary>
+    /// One event the camera verifies and lets go, one it loses before it could, and one it notices in Fault, which
+    /// waits as the newest until the camera is back and wakes again.
+    /// </summary>
+    private static void LiveThroughThreeEvents(LedgerDrive camera)
     {
         camera.Feed(StateInput.PresenceSensed(), Verified);
         var visit = camera.Ledger.Driving!.Value;
@@ -92,6 +97,11 @@ public sealed class PageUnderChangeTests
 
         camera.Feed(StateInput.PresenceSensed(), Lost);
         camera.Feed(StateInput.PresenceGone(drivingEventAccepted: false));
+
+        camera.Feed(StateInput.RequiredLost(afterFirstCheck: true));
+        camera.Feed(StateInput.PresenceSensed(), Lost);
+        camera.Feed(StateInput.FaultCleared());
+        camera.Feed(StateInput.PartsReady(afterFirstCheck: true));
     }
 
     /// <summary>What the readers saw between them, until they are told to end.</summary>

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -311,6 +312,44 @@ internal sealed class ControllerRig : IAsyncDisposable
             await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
         }
     }
+
+    /// <summary>
+    /// The sensors read this for this long, a sample period at a time, each reading waited for before the next.
+    /// </summary>
+    public async Task ReadForAsync(PresenceReading reading, TimeSpan time)
+    {
+        for (var passed = TimeSpan.Zero; passed < time; passed += Tick)
+            await ReadOnceAsync(reading);
+    }
+
+    /// <summary>One sample period passes, in which the sensors read this, and that reading is waited for.</summary>
+    public async Task ReadOnceAsync(PresenceReading reading)
+    {
+        Presence.Sense(reading);
+        var read = Presence.Reads.Reached;
+        Clock.Advance(Tick);
+
+        // It yields instead of sleeping, since some minutes are hundreds of readings.
+        var waited = Stopwatch.StartNew();
+        while (Presence.Reads.Reached == read)
+        {
+            Assert.That(waited.Elapsed, Is.LessThan(Patience), "The next reading never came.");
+            await Task.Yield();
+        }
+    }
+
+    /// <summary>Waits until the controller has taken everything queued so far, without the clock moving.</summary>
+    public async Task SettleAsync()
+    {
+        // No state has this generation, so the controller drops the input and says so, once it has taken all before it.
+        var dropped = DroppedInputs();
+        var neverCurrent = States.Ticket with { Generation = 0 };
+        Queue.Write(new ControlInput.Made(StateInput.PartsReady(afterFirstCheck: true), neverCurrent));
+        await UntilAsync(() => DroppedInputs() > dropped, "The controller's word on the late input");
+    }
+
+    /// <summary>How many inputs the controller has dropped as made in another state.</summary>
+    private int DroppedInputs() => Logger.Lines.Count(line => line.Text.Contains("was made in the camera's state"));
 
     /// <summary>The sensors read this from now on, and time passes until the camera reaches this state.</summary>
     public Task<TimeSpan> SenseUntilAsync(PresenceReading reading, OperatingState state)

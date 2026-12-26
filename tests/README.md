@@ -242,32 +242,31 @@ they stood, with only its two parts under `health_check_failed`. `Health/Waking/
 it. `LastWakingOnThePageTests` drives the whole camera: a walk is on the page with its id, time and sensor, it is null
 before the first event and after a restart, and it has no word that says somebody is there. `WalksOnThePageTests` holds
 which sensors are named, under which id and time, and when the event drives the camera. `PageUnderChangeTests` races
-eight readers against a camera that keeps changing its state, for three seconds, and holds that a page in Verification
-tells of the event that is verified; with one processor core it can't find a mistake. `HealthRefresherTests`, beside
-the resource's tests, holds that no driver is asked before the start signal opens, that the first refresh comes one
-period after it and each further period brings one more, and that a stop ends the wait and the timer cleanly, on
-`WatchedClock`, a test clock that says when a timer is made, over `CountingHealthDriver`. `RegisterHealthCheckTests`
-holds the readiness read as .NET's health and that a read asks no driver, and `HealthOptionsValidatorTests` holds the
-refresh period within the clock's range.
+eight readers against a camera that keeps changing its state, Fault among them, for three seconds, and holds that a page
+in Verification tells of the event that is verified; with one processor core it can't find a mistake.
+`HealthRefresherTests`, beside the resource's tests, holds that no driver is asked before the start signal opens, that
+the first refresh comes one period after it and each further period brings one more, and that a stop ends the wait and
+the timer cleanly, on `WatchedClock`, a test clock that says when a timer is made, over `CountingHealthDriver`.
+`RegisterHealthCheckTests` holds the readiness read as .NET's health and that a read asks no driver, and
+`HealthOptionsValidatorTests` holds the refresh period within the clock's range.
 `Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
 service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance
 in Alert. Each is marked down with the driver's reason, and the next call is refused at the gate, while a picture the
 caller cancels marks nothing down.
 
-Its `State/` tests hold what changes the camera's state. `TransitionTableTests` holds each of the table's twenty-four
+Its `State/` tests hold what changes the camera's state. `TransitionTableTests` holds each of the table's twenty-five
 rows with its guard met, entering the state the test writes out, never one read from the table. Each guarded row with
-its guard unmet finds nothing, a required part not yet answered in Boot among them, and so do fifteen inputs no row
-takes from their state, such as presence in Boot or in Fault, a fault cleared in Watching, or `AlertStanding`
-anywhere but Watching. `CameraStatesTests` holds the state the camera is in. It starts in Boot at generation 1, and
-a change moves it, counts the next generation and ends the old lease, while an input with no row changes nothing. A
-row that keeps the state keeps its generation, its lease and its ticket current. An ended lease, let go, still
-cancels what it is joined to, fifty asking to leave Boot at once make one change, and a ticket says its state and
-when that state began. `CameraStartTests` drives the camera as its builder puts it together, through
-`CameraScenario`, served in memory with the pretend event flow, on a clock the test moves, its start held by
-`HeldStart`. It holds that nothing is checked while the address check is held, that Boot's check brings Watching once it
-passes, that nothing is checked or moved when it fails, and that the controller then ends cleanly. `CameraScenario` can
-also start a camera in Watching, in Detection or in Alert, the three states a test reaches with no event of its own, with
-a client connected.
+its guard unmet finds nothing, a required part not yet answered in Boot among them, and so do fourteen inputs no row
+takes from their state, such as presence in Boot, a fault cleared in Watching, or `AlertStanding` anywhere but Watching.
+`CameraStatesTests` holds the state the camera is in. It starts in Boot at generation 1, and a change moves it, counts
+the next generation and ends the old lease, while an input with no row changes nothing. A row that keeps the state keeps
+its generation, its lease and its ticket current. An ended lease, let go, still cancels what it is joined to, fifty
+asking to leave Boot at once make one change, and a ticket says its state and when that state began.
+`CameraStartTests` drives the camera as its builder puts it together, through `CameraScenario`, served in memory with
+the pretend event flow, on a clock the test moves, its start held by `HeldStart`. It holds that nothing is checked while
+the address check is held, that Boot's check brings Watching once it passes, that nothing is checked or moved when it
+fails, and that the controller then ends cleanly. `CameraScenario` can also start a camera in Watching, in Detection or
+in Alert, the three states a test reaches with no event of its own, with a client connected.
 
 Its `Gate/` tests hold the gate. `CallPermissionsTests` holds each cell, nine states by every action, allowed exactly
 when decision record 0017's table says so; the lights' *off* in all nine states and the *on* only in Verification; that
@@ -440,7 +439,12 @@ from one again once it opens, on `WatchedClock`: what was sent while the flow wa
 its order, the outage and its end each logged once, a flow that ends or any failure but a loss stopping it with no wait,
 through its own `ScriptedFlow`, and the service's stop ending it with no further try. `Control/Events/Waking/` holds
 what the ledger tells of the newest event it opened: `NewestEventTests`, when it drives the camera, and
-`EventOpenedLineTests`, the one log line for each opened event.
+`EventOpenedLineTests`, the one log line for each opened event. `Control/Events/InFault/` holds what a camera in Fault
+writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new movement and one for somebody
+who stands there, with Fault never left and its work never called off. `WaitingEventTests` holds that such an event
+drives nothing until it is accepted and has its turn, and `KeptStateTests` that no other row that keeps the state opens
+one. `NothingActsInFaultTests` serves the whole camera and holds that a movement in Fault turns, lights and says
+nothing. `OpenedEvents` reads the events back from the log.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,
