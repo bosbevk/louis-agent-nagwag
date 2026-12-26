@@ -26,10 +26,17 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
 
+## A builder who only drafts
+
+A builder briefed to draft, and to write nothing in the checkout, still sees red and green. It tries them in a scratch
+copy of `src`, `tests` and the root build files, without `bin` or `obj`. It puts its drafts over that copy, and takes the
+copy away at the end.
+
 ## Running a built integration test on Linux
 
 A step that changes how a program starts, stops or writes its output is run on Linux too before it is pushed. With
-Docker Desktop running, copy the test project's `bin/Debug/net11.0` into a folder in the scratchpad. Put `Nagwag.slnx`
+Docker Desktop running, copy the test project's `bin/Debug/net11.0` into a folder in the scratchpad. Copy it with
+`tar -C <out> -cf - . | tar -C <folder> -xf -`, and list the folder before starting the container. Put `Nagwag.slnx`
 one level up from the copy. Mount that in `mcr.microsoft.com/dotnet/sdk:11.0`, with `--rm` and a `timeout`; in Git Bash
 set `MSYS_NO_PATHCONV=1`. Inside, `unset ASPNETCORE_HTTP_PORTS`, which the image sets and the service's address guard
 refuses, then `dotnet test <the dll> --filter …`. Each container has its own port 5100, so several run side by side. A
@@ -40,6 +47,15 @@ That copy is enough only for tests that start the device service. A test that st
 by climbing to the folder that holds `Nagwag.slnx`, so also copy `src/Nagwag.Bench.Cli/bin/Debug/net11.0` and
 `src/Nagwag.Bench.Cli/appsettings.json`, and put the test project's output at its own repository path too, each at its
 own path under that folder.
+
+A Windows build holds no Linux launcher for `ScriptedRpicamStill`, the stand-in for the camera's still utility, so the
+camera adapter's integration tests fail in that copy. Publish
+`tests/Nagwag.Devices.Drivers.ScriptedRpicamStill` with `-r linux-x64 --self-contained false` and `-o` naming a folder
+in the scratchpad. Take the stand-in's `.exe` out of the copy, and copy the published launcher, the file with no ending,
+into it.
+
+When a test races, run the container with `--cpuset-cpus 0-3`. It stands in for GitHub's small runner, which has
+[4 CPUs for a public repository](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
 ## The last build
 

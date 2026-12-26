@@ -2362,11 +2362,18 @@ tests see the child killed and gone, which a double can't show, and each fails n
 started is still running after it. In `Running/`, `CameraProgramsTests` holds the real look at the machine's own list. It
 finds a stand-in the test started, until that one has ended, and two photos right after each other both come. The camera
 as the device makes it is refused beside a stand-in with a camera program's name. `OwnSessionTests` holds that the child
-leads a session and a group of its own. It reads them where only Linux tells them, so it is skipped on Windows and says
-so. No test has run the real utility yet, so its words for a held camera, its timings, and
-the order of the still and its metadata on the pipe are proved only on the bench. The two real texts do show that its
-metadata names `FrameWallClock`, and in nanoseconds. `ScriptedRpicamStill` also stands in for Piper, the program that makes speech,
-in [the watch pack's tests](Nagwag.Packs.Watch.md#tests).
+leads a session and a group of its own, and that a test still knows it as its own. It reads the session and the group
+where only Linux tells them, so it is skipped on Windows and says so.
+
+A test ends only a stand-in it started itself. The number the stand-in wrote down isn't enough, since a system gives a
+number out again once its owner has ended. The program must also have the stand-in's name, and have started after the
+test began and no later than the number was written. `StandInChildren`, in `Running/`, holds that rule in one place, and
+`StandInChildrenTests` holds it to account, with real programs that don't fit left running.
+
+No test has run the real utility yet, so its words for a held camera, its timings, and the order of the still and its
+metadata on the pipe are proved only on the bench. The two real texts do show that its metadata names `FrameWallClock`,
+and in nanoseconds. `ScriptedRpicamStill` also stands in for Piper, the program that makes speech, in
+[the watch pack's tests](Nagwag.Packs.Watch.md#tests).
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
 `CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw.

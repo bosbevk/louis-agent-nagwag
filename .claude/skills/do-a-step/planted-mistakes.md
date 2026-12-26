@@ -81,6 +81,10 @@ local zone away from UTC before a test that says a time is UTC.
 When a step moves work to another thread, run the tests once with every such call made late, longer than the tests' own
 short waits. One such run finds what twenty plain runs find by luck.
 
+A race test is measured before it goes in: with the lock out it goes red in nearly every run, and with it in never, on
+Windows and on Linux with 4, 2 and 1 cores ([building.md](building.md#running-a-built-integration-test-on-linux)). First
+look for the sign that needs the fewest changes between the two reads. Say on the page where it finds nothing.
+
 A git read is the only command in its Bash call, since the git guard refuses a chain after it.
 
 ## Tests that start a real program
