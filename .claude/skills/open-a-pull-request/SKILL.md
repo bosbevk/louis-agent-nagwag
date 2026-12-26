@@ -34,7 +34,7 @@ the work means before it says how. Four stops come first.
 
 Before the body is sent, grep the tree for every name it puts in code marks: a class, file or test it names must
 exist.
-Before the first review, check that the write-up has [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s items 3 and 10.
+Before the review, check that the write-up has [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s items 3 and 10.
 
 ## The title
 
@@ -66,8 +66,8 @@ heading. Leave out a section that has nothing to say, never write "n/a".
 5. **Records.** Which of Nagwag's decision records the change keeps or touches, by number and linked, and the
    framework's ADRs as "the framework's ADR 00xx". A record it changes or adds, with Louis's yes.
 6. **Boundary.** Whether the change can reach the siren, a relay or the armed state, or a tool, a key, a token, a
-   fetch, a process or an approval. If it can, its boundary review by
-   [`/review-a-boundary`](../review-a-boundary/SKILL.md) runs on the same push as the code review, and this says
+   fetch, a process or an approval. If it can, its one review is
+   [`/review-a-boundary`](../review-a-boundary/SKILL.md)'s, code questions included, on the last push, and this says
    so. If it can't, one line says what it touches instead.
 7. **Bench.** A hardware part only: what the bench showed, and each way the device differed from its pretend twin,
    in the words the bench step wrote down ([decision record 0001][n0001]). "No differences" only with that record.
@@ -102,8 +102,8 @@ time on it, and never write that line or one like it yourself. The commits carry
 - **The check on GitHub runs on every push.** *Tests* says whether it passed, and what was checked by hand beside it.
 - **The body changes with the branch.** A commit pushed after review gets its line in *What changed* and *Tests*,
   in the same pull request.
-- **The code review and the merge** follow the hard stops: Louis is asked whether
-  [`/review-the-code`](../review-the-code/SKILL.md) runs on the last push, and he merges, unless he says "merge".
+- **The review and the merge** follow the hard stops: Louis is asked whether the change's one review runs on the
+  last push, and he merges, unless he says "merge".
 
 ## Checks before it is shown
 
@@ -134,7 +134,7 @@ bold.
 
 ## References
 
-- [docs/CLAUDE.md](../../../docs/CLAUDE.md), the hard stops: the push, the merge, the code review, the boundary
+- [docs/CLAUDE.md](../../../docs/CLAUDE.md), the hard stops: the push, the merge, the review, the boundary
   review, and who is named in a pull request
 - [The goal's skill map](../../../docs/GOAL.md), for the *Skill* line, and [the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag)
   for the ids

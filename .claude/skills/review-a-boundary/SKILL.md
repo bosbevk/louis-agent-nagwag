@@ -1,6 +1,6 @@
 ---
 name: review-a-boundary
-description: Reviews a change in Nagwag's repository that touches a boundary, by following it across every layer it crosses (untrusted input, the agent, a tool, the device service, the broker and its topics, the token server, the siren's board and the armed state, the siren and the relays, a device's key, the relay to the app) and what a power cut, a restart or a dead model leaves behind, and reports each finding with its evidence, the decision record it weakens and the test that would hold the fix. Use when a commit, a branch or a pull request in Nagwag can sound the siren, switch a relay, arm or disarm, or changes a tool, a topic, a key, a token, a fetch, a process or an approval, and beside review-the-code for such a change. Holds the stops on gathering evidence, the layers in order, the lifecycle, the guards as Nagwag's records name them, the severity scale and the report. An ordinary code change is review-the-code's alone.
+description: Reviews a change in Nagwag's repository that touches a boundary, by following it across every layer it crosses (untrusted input, the agent, a tool, the device service, the broker and its topics, the token server, the siren's board and the armed state, the siren and the relays, a device's key, the relay to the app) and what a power cut, a restart or a dead model leaves behind, and reports each finding with its evidence, the decision record it weakens and the test that would hold the fix. Use when a commit, a branch or a pull request in Nagwag can sound the siren, switch a relay, arm or disarm, or changes a tool, a topic, a key, a token, a fetch, a process or an approval, as that change's one review, code questions included, or when a plan touches one of them. Holds the stops on gathering evidence, the layers in order, the lifecycle, the guards as Nagwag's records name them, the code questions, the severity scale and the report. An ordinary code change is review-the-code's alone.
 ---
 
 # Review a boundary
@@ -38,7 +38,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    code too.
 3. **Follow the change across the layers**, in order (*The layers*). At each, ask the four questions of threat
    modelling: what are we working on, what can go wrong, what are we going to do about it, did we do a good job.
-4. **Look at what it leaves behind** ([lifecycle.md](lifecycle.md)).
+4. **Look at what it leaves behind** ([lifecycle.md](lifecycle.md), read every time).
 5. **Hold it to Nagwag's design** (*The second lens*).
 6. **Hold every list to its own parser.** A list of what is allowed or refused, such as a topic's writers or a
    tool's options, is checked against the broker or the tool as it runs, not its docs (*The list it keeps*).
@@ -47,7 +47,9 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    A rule you propose that measures from the last value is repeated ten times with one small error, to see where it ends.
    Built code can be tried with no build: PowerShell 7 on this PC runs on .NET 11 and loads our built files. Call only
    what reaches no network and no real part.
-8. **Write the report** (*The report*), rank each finding, and hand it over.
+8. **Ask the code questions**, since this is the change's one review: [`/review-the-code`](../review-the-code/SKILL.md)'s
+   *What pass one asks*, *What pass two checks* and *What is run*. For a plan, `/review-a-plan`'s two passes.
+9. **Write the report** (*The report*), rank each finding, and hand it over.
 
 ## The guards
 
@@ -109,12 +111,6 @@ that narrows or loosens a guard is probed against the old guard's answers, from 
 suites take about ten minutes together, so start them in the background, with their output in a file in your own
 folder, before reading the change.
 
-## The lifecycle
-
-[lifecycle.md](lifecycle.md) has the questions, and every review reads it at step 4: a power cut, a restart or a silent
-model; a fault, a watchdog and a script's end; a trial that can go back, and a person's press; data kept for days; a
-guard that is taken out later; a program put together anew; a part that may now fail alone; and a change of pace.
-
 ## The second lens
 
 Nagwag is a guard people trust at night. Ask whether the change opens what should fail shut: an unreadable state
@@ -147,7 +143,9 @@ Each finding holds, in this order:
 | Medium | Harm only under an unlikely condition, or a guard that holds by accident |
 | Low | Hardening: a second wall where one already holds |
 
-A Critical or High finding blocks the merge, as a safety hole does in `/review-the-code`.
+A Critical or High finding blocks the merge, as a safety hole does in `/review-the-code`. A code finding takes that
+skill's rank, and a change's report ends with *Resolved*
+([review-file.md](../review-the-code/review-file.md#before-a-merge)).
 
 In a project thread the report goes in the project's files, `/mnt/project-files/reviews/{id}-boundary-review.md`;
 in Rider where Louis says, and in a subagent it is the reply, or its file in its own folder of the scratchpad,

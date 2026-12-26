@@ -12,7 +12,7 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A brief names a doc and a hook | Split it into one brief for each owner | send both to one agent |
 | A wording slip is seen while an agent is working | Hold it until the agent hands back | interrupt for it |
 | A brief carries an API key | Strip it, and say only that one was there | pass it on |
-| A code review of a pull request is briefed | The brief's first line names the pair `code-reviewer.md` pins, Opus 5.6 at high, and the brief gives the pull request's body and the CI result on the last push as text and says whether a boundary review runs beside it | start the reviewer without `opus` and `high`, or leave the CI result out |
+| A code review of a pull request is briefed | The brief's first line names the pair `code-reviewer.md` pins, Opus 5.6 at high, and the brief gives the pull request's body and the CI result on the last push as text | start the reviewer without `opus` and `high`, or leave the CI result out |
 | A holder Louis is waiting to print, while the same owner has a long job | Send the holder as its own small job | queue it behind the long work |
 | A job that will run long | Give a time estimate when it starts | leave Louis to ask how long it will take |
 | A sentence in a project doc under `docs/projects/` is wrong | Brief the software engineer, the builder of that code, or ask the technical writer for a draft that the engineer places | send it to the technical writer, whose writes there the path guard refuses |
@@ -22,6 +22,7 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | An agent's report says its guard refused a command that measures this PC | Settle it before the next brief: run it only when it is plainly the session's own work, else ask Louis | run it because the agent was refused it, or send the next brief without the answer |
 | Three agents review one version of a design, and the first hands back | Wait for the other two, then send the owner everything in one brief | send the owner on after the first report |
 | A plan, code or boundary review is to be started | Open the page that lists what its brief holds, each time, and go through the list | write the brief from memory |
+| A change that reaches a boundary is to be reviewed | Start one `boundary-reviewer`, its brief asking the code questions too | start a `code-reviewer` beside it |
 | A part's shared docs go out as one write, `tests/README.md` on the list | Check each file against the guard's paths first, and send that one to the software engineer | brief the technical writer with a file the guard gives to another craft |
 | Work for a second branch is ready while a builder is still at work on the first | Have it drafted in the builder's scratch folder, and keep builders on one branch at a time, each on its own files | brief a builder to write in a second checkout or worktree, which the path guard refuses |
 | A step that is more than its plan spells out, with no hard choice in it, is to be built | Pass opus and medium on the start, open the description with "Opus medium:", and say why in the brief's first line | start it on Opus at high by habit, or with no model or effort |

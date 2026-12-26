@@ -7,6 +7,13 @@ When the plan is this thread's own or was filed by it, start the [plan reviewer]
 works in a worktree of its own and replies with the review file's text for the thread to save. It is started
 [like the code reviewer](../review-the-code/check-in.md), with `opus` and `high` passed on the start.
 
+## A plan that touches a boundary
+
+Start `boundary-reviewer` instead, as the plan's one review. Its brief holds the list below, names [the skill](SKILL.md)
+and [what-pass-two-asks.md](what-pass-two-asks.md) for it to read, and asks the plan's questions beside its own. It
+writes its file in its own scratchpad folder, so give the whole path. It has no worktree, so it reads the code at the
+commit with `git show <hash>:<path>`.
+
 ## What the brief holds
 
 Go through this list before every start, a second review's too. The reviewer stops at once, with no review, when the
