@@ -212,7 +212,8 @@ picture too, since the Eye can't tell who is asking.
 
 The Eye keeps watching all the while. When somebody is noticed it wakes as always, the picture is stopped, and whoever
 asked is told to ask again. A picture that fails takes the Eye to Fault, as in any other state. In Fault, movement
-doesn't wake it. That lasts until every part it needs works again and it is back to watching.
+doesn't wake it, but it is written down as an event that waits, with a line in the log. That lasts until every part it
+needs works again and it is back to watching.
 
 | The switch is | When |
 |---|---|

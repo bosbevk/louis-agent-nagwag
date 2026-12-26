@@ -28,8 +28,8 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # LightsReply of two MeasurementReplys, in Lights/Reporting/; Health/, each part's health,
                                # and in Health/Reporting/ the device's whole HealthReply, with its Readiness, its HeldWork,
                                # whose WorkFailure is a code, its Monitoring, each a MonitoringFault of a MonitoringKind
-                               # and the parts it can't see, its PretendParts, SwitchState, in Switches/, and EyeWaking,
-                               # the newest event, in Waking/; State/, the camera's nine OperatingStates and DrivingStates,
+                               # and the parts it can't see, its PretendParts, SwitchState, in Switches/, and NoticedEvent,
+                               # the newest event, in Noticed/; State/, the camera's nine OperatingStates and DrivingStates,
                                # those an event can drive it in; Events/, the board's event flow, IEventFlow, opened before
                                # it is read, of FlowInput, on two ids, DeviceEventId and AlertRequestId, that never mix,
                                # and in Events/Failures/ FlowLostException, the one loss a reader tries again;
@@ -112,8 +112,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # qualification (Hosting/Qualification/), the orderly stop, ending each StoppingDriver, an
                                # IStops, the real CameraDriver too, side by side, once the lights are held dark, and
                                # listening for a closed window (Hosting/Stopping/), guards (Guards/), settings (Settings/,
-                               # the real camera's Stills/, the bench's Bench/), health (Health/, with LastWaking, the
-                               # newest event, in Waking/), state (State/), controller (Control/), with its own lights
+                               # the real camera's Stills/, the bench's Bench/), health (Health/, with NewestEvent, the
+                               # newest event, in Noticed/), state (State/), controller (Control/), with its own lights
                                # (Control/Lights/), one camera job at a time (Camera/, with the real driver's CameraInputs
                                # and CameraLog, words in Messages/Camera/, and CameraTrials, a failed camera's trials in
                                # Fault, in Trials/), gate (Gate/) with what a call does and each state allows

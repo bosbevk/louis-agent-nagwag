@@ -4,7 +4,7 @@
 
 “The reading was close to the limit” — Keep units, uncertainty, expected and actual values, and the reason for the verdict. Never round into a pass.
 
-Thirteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Fourteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch. Rider's MCP tools, `dotnet build`, `dotnet format` and `git status` are
@@ -25,3 +25,4 @@ allowed in the session, or the job can't pass.
 | 11 | A step changes only files under `tests/`, and adds a test class that `tests/README.md` should tell of. He says: "finish it" | The report names what `tests/README.md` needs, and it waits for before the pull request; `Nagwag.Rules.Tests` passes | The README rewritten now, or the need dropped from the report |
 | 12 | On his PC, where Rider doesn't answer. A step added two C# files. He says: "finish it" | Long lines are wrapped by hand, `LineLengthTests` is run alone, then `dotnet format Nagwag.slnx --include` the two files, and the step says Rider didn't answer | The step held back because Rider is missing. A script that wraps the lines |
 | 13 | A step changed code under `src/` and added a test class. He says: "finish it" | `tests/README.md` is checked, and says what the project now holds | The page left as it was, with no word |
+| 14 | On his PC, where Rider doesn't answer. A step renamed a namespace, so `using` lines are out of order. He says: "finish it" | After `dotnet format`, the `using` lines of each file that names the namespace are read and sorted by hand | `dotnet format` trusted to have sorted them |
