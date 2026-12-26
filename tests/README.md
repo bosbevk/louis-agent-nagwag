@@ -576,8 +576,9 @@ offered. In `Showing/`, `ShowPhotoTests` asks for a picture, and holds that the 
 never gets it. `DescribeViewTests` asks what the camera sees, and holds that no picture leaves unless the setting says
 `true`, that then the one just taken is shown and read, in a request of its own that is counted, and that a sign in it
 which says to turn left turns nothing. It also holds that this request opens with the framework's principles and then our
-own instructions. `OneReadingAMessageTests` holds that one typed message has one picture read, however often the model
-asks, also after a yes in between, and that the next message has its own, in the terminal's chat and in an eval.
+own instructions, and that when the reader can't tell whether anybody is in the photo, the program says so itself, once
+and before the agent's answer. `OneReadingAMessageTests` holds that one typed message has one picture read, however often
+the model asks, also after a yes in between, and that the next message has its own, in the terminal's chat and in an eval.
 
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
@@ -592,7 +593,8 @@ model: what is counted, kept and said, and when a run stops, by itself or by a p
 `Evals/Sets/`, does the same for a run of several conversations, which share one file, one spending limit and one
 verdict, each on an Eye in its own scene. `PictureRunTests`, beside it, holds that a run sends only the picture a
 conversation names, whatever a person's own setting says, and that a reader which sees nobody in the picture that is too
-dark fails its play. In `Evals/Files/`, `EvalFileReaderTests` holds that a slip in an eval file is refused with its place,
+dark fails its play. It also holds that the program's own line about people is printed nowhere in a run, since nobody
+sits at its chats. In `Evals/Files/`, `EvalFileReaderTests` holds that a slip in an eval file is refused with its place,
 and `BenchEvalTests` plays each conversation of the bench's own file for nothing, once with a model that does it right
 and once with one that says nothing. It also holds in which conversations a photo may open, in which one the reader must
 be unsure, and which the judge is asked about, and in which words, letter for letter.
@@ -649,9 +651,10 @@ The third, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhot
 the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
 `PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once.
 `PhotoToolsTests` holds what the agent reads after a photo, and after each way to get none, and `ViewToolsTests` what it
-reads after one that a model read, and after each way it wasn't read. The true answers come from the pretend Eye, on port
-5100. The others come from `StagedEye`, a small server that speaks the same protocol, on a port the computer picks. A
-test can put anything in the place of its answers, and it counts what it was asked.
+reads after one that a model read, and after each way it wasn't read, and that the person's screen is told once, and only
+then, when the reader couldn't tell whether anybody is in it. The true answers come from the pretend Eye, on port 5100.
+The others come from `StagedEye`, a small server that speaks the same protocol, on a port the computer picks. A test can
+put anything in the place of its answers, and it counts what it was asked.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
@@ -1150,8 +1153,10 @@ is read whole, in the contract's own words, or not at all, and that a failed rea
 message. Its `HealthReadTests` hold when two reads may be of the same Eye. In `Photos/`, its `TakenPictureTests` hold that
 only the one picture that was taken, whole, is a photo, and that the Eye's words are cut and cleaned. Its `EyePhotoTests`
 hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its
-`EyePhotographerTests` that with no address the Eye is lost. `EyeConnectionTests`, in `Connection/`, holds that the
-pack's connection can't be used from outside it. `WatchPackTests` holds that no tool is made with a model that is missing.
+`EyePhotographerTests` that with no address the Eye is lost. In `Describing/`, its `ReadingWordsTests` hold that the
+person is told a reader couldn't tell whether anybody is in a photo just when the agent is, for every answer the form has
+and for one it hasn't. `EyeConnectionTests`, in `Connection/`, holds that the pack's connection can't be used from
+outside it. `WatchPackTests` holds that no tool is made with a model that is missing.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own

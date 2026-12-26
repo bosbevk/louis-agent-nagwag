@@ -640,6 +640,9 @@ photo, byte for byte, and sixteen pairs that are wrong in one way each give none
 the exception's own text has none of them. Far too many words are cut, with a photo and with a refusal, and what would
 drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own text has none of the Eye's words either.
 `PhotoLimitsTests` holds the three limits, and `EyePhotographerTests` that with no address the Eye is lost.
+`ReadingWordsTests`, in `Photos/Describing/`, holds that the person is told the reader couldn't tell whether anybody is in
+the photo just when the agent is. It goes over every answer the form has, so one added later is held too, and over one
+that isn't on it.
 
 `EyeConnectionTests`, in `Connection/`, holds that `EyeConnection` can't be used from outside the pack.
 

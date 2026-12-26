@@ -125,8 +125,8 @@ public sealed class BenchChat
 
     /// <summary>
     /// The person sits at the terminal's own chat, with this model, types these lines one after another and leaves.
-    /// Gives back what the chat wrote on its output, with the program's own notes to him where they came. The rest of
-    /// the error stream, such as the log, isn't in it.
+    /// Gives back what the chat wrote on its output, with the program's own notes to him where they came, and nothing
+    /// else of the error stream, such as the log.
     /// </summary>
     public static Task<string> TypeAsync(ScriptedModel model, params IReadOnlyList<string> typed) =>
         TypeAsync(model, [], photos: null, typed);
@@ -163,9 +163,8 @@ public sealed class BenchChat
 
     /// <summary>
     /// Runs a host with this model and these settings laid over the committed ones, in a folder of its own that goes
-    /// afterwards. The bench's own rule says what waits for a yes, unless another is given, and its photos go with it
-    /// too, unless whoever runs it has a place for them. What the program would tell the person is written to these
-    /// notes, or nowhere.
+    /// afterwards. Unless they are given here, the bench's own rule says what waits for a yes, the photos go with the
+    /// folder, and what the program would tell the person is written nowhere.
     /// </summary>
     private static async Task RunHostAsync(ScriptedModel model, Dictionary<string, string?> settings,
         Func<IHost, Task> run, IApprovalPolicy? policy = null, PretendPhotos? photos = null, TextWriter? notes = null)

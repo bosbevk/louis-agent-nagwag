@@ -17,7 +17,8 @@ public interface IPhotoScreen
 
     /// <summary>
     /// Tells the person, in the program's own words, that whoever read the photo couldn't tell whether anybody is in
-    /// it. The AI never gets those words, and a screen that can't be written to loses them without an error.
+    /// it. The AI never gets those words, and a screen that can't say them throws nothing, whatever went wrong, since
+    /// the reading would be lost with it.
     /// </summary>
     void ShowPeopleUnknown();
 }

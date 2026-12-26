@@ -155,6 +155,18 @@ public sealed class ViewerPhotoScreenTests
         });
     }
 
+    /// <summary>
+    /// Windows can refuse a write to the console with an error that is no I/O error, and that costs only the line too.
+    /// </summary>
+    [Test]
+    public void NotesThatWindowsRefuses_CostOnlyTheLine()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => throw new UnauthorizedAccessException());
+
+        Assert.That(screen.ShowPeopleUnknown, Throws.Nothing);
+    }
+
     /// <summary>What the console's stream is once nobody reads it any more: every write fails.</summary>
     private sealed class TornStream : MemoryStream
     {

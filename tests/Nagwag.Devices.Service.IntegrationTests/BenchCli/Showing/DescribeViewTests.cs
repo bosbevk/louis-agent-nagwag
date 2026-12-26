@@ -185,7 +185,7 @@ public class DescribeViewTests
     /// <summary>
     /// When the reader can't tell whether anybody is in the photo, the person at the terminal reads that from the
     /// program itself, before the agent's first word about it. It comes for that reading alone, so a later question
-    /// about the photo, which has nothing read again, brings no second line. No model is sent the line.
+    /// about the photo, which has nothing read again, brings no second line.
     /// </summary>
     [Test]
     public async Task AReaderThatCantTell_IsToldByTheProgram_BeforeTheAgentAnswers()

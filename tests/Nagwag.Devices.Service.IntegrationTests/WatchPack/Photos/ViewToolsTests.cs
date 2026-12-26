@@ -115,8 +115,8 @@ public class ViewToolsTests
     }
 
     /// <summary>
-    /// Each way in which a photo isn't read has its own sentence, after that the photo was shown. Each ends in that
-    /// nobody knows what it shows, and the reader is asked no second time. The person's screen says nothing of people,
+    /// Each way in which a photo isn't read has its own sentence, after that the photo was shown, and ends in that
+    /// nobody knows what it shows. The reader is asked no second time, and the person's screen says nothing of people,
     /// since no reader said it couldn't tell.
     /// </summary>
     [TestCase(ReadingFailure.TooBig, "It is too large to send, so it wasn't sent.")]

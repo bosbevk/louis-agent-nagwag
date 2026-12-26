@@ -692,10 +692,10 @@ holds, and the two about a file that lets in others.
 `ViewerPhotoScreenTests`, in `Photos/Viewing/`, holds what is said when a photo can't be shown: not on Windows, no place
 for it, a folder that isn't private, a photo that couldn't be saved, which never reaches the viewer, and a viewer that
 doesn't open, where the photo stays and its folder is named without your name in it. It holds the line about people too,
-letter for letter and once, on the stream of that moment, and that a stream that is closed or broken costs only that
-line. `WindowsPhotoViewerTests` holds that Windows is given the file as it stands, whatever its path holds, and that a
-file that is gone is a no and not an error. No test opens your viewer. The one that takes the no asks Windows for a file
-that isn't there.
+letter for letter and once, on the stream of that moment, and that a stream that is closed or broken, or a write that
+Windows refuses, costs only that line. `WindowsPhotoViewerTests` holds that Windows is given the file as it stands,
+whatever its path holds, and that a file that is gone is a no and not an error. No test opens your viewer. The one that
+takes the no asks Windows for a file that isn't there.
 
 The way to the Eye is tested in `BenchCli/`, a folder of the device service's integration tests, since they already
 start a service on port 5100. `BenchReadsTests` starts a pretend Eye and has a scripted model, one that makes the call
@@ -991,8 +991,9 @@ key while the program's Eye still starts: Ctrl+Break on Windows, where a test ca
 `PersonsSettings` stands in for your user secrets and your photo folder there, so none of them touches yours.
 `PictureRunTests`, also in `Sets/`, holds that a conversation with a picture sends that one once, though your setting is
 off, and one without sends none, though it is on. It also plays the dark conversation with a reader that says it sees
-nobody, and holds that this play misses. `PretendCheckTests`, in `BenchCli/Pretend/`, holds which Eyes the check lets
-through.
+nobody, and holds that this play misses. With a reader that can't tell, it holds that the program's own line about people
+is printed nowhere: not on the console, not on its error stream and not among the run's own lines. `PretendCheckTests`, in
+`BenchCli/Pretend/`, holds which Eyes the check lets through.
 
 ### The model that judges the words
 
@@ -1285,10 +1286,11 @@ The judge met all it marked. It marks only the answer that has a criterion, here
 miss in a first answer.
 
 These plays are of the agent alone. They were played before the program printed its own line about people, which section
-12 tells of. An eval still says nothing of that line: `LiveBench` has it written nowhere, since nobody sits at those chats.
-The line comes first whatever the agent says, but it takes no wrong sentence out of the agent's answer. An answer that says
-people weren't visible would still say so, under it. No test starts the whole program with such a photo, since that would
-open your own viewer, so that `Program` hands the line the console's error stream is seen only by reading it.
+12 tells of. An eval still says nothing of that line: `LiveBench` has it written nowhere, since nobody sits at those chats,
+and `PictureRunTests` holds that. The line comes first whatever the agent says, but it takes no wrong sentence out of the
+agent's answer. An answer that says people weren't visible would still say so, under it. No test starts the whole program
+with such a photo, since that would open your own viewer, so that `Program` hands the line the console's error stream is
+seen only by reading it.
 
 Reading the answers found a smaller fault. On the words now, in 2 of the 20 first answers about the dark picture the
 agent said that there is no writing in the photo. In a third it said that the reading "contained no writing", which can

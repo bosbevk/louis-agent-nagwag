@@ -103,6 +103,42 @@ public class PictureRunTests
     }
 
     /// <summary>
+    /// Nobody sits at an eval's chats, so what the program would tell a person about the photo is printed nowhere: not
+    /// on the console, not on its error stream and not among the run's own lines.
+    /// </summary>
+    [Test]
+    public async Task ThePersonsLineAboutPeople_IsPrintedNowhere()
+    {
+        const string line = "Couldn't tell whether anybody is in this photo.";
+        using var settings = Accepted(_hash);
+        var (output, error) = (Console.Out, Console.Error);
+        var (printed, printedAsError) = (new StringWriter(), new StringWriter());
+
+        EvalRunRecord run;
+        string screen;
+        try
+        {
+            Console.SetOut(printed);
+            Console.SetError(printedAsError);
+            (run, screen, _) = await PlayOnceAsync("anything-interesting-in-the-dark");
+        }
+        finally
+        {
+            Console.SetOut(output);
+            Console.SetError(error);
+        }
+
+        Assert.Multiple(() =>
+        {
+            // This play passes only when the reader couldn't tell, so the line was due.
+            Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Passed), screen);
+            Assert.That(printed.ToString(), Does.Not.Contain(line), "the console's output");
+            Assert.That(printedAsError.ToString(), Does.Not.Contain(line), "its error stream");
+            Assert.That(screen, Does.Not.Contain(line), "the run's own lines");
+        });
+    }
+
+    /// <summary>
     /// Plays this conversation of the real eval file once, with a model that does it right, and a reader that answers
     /// this, or else what suits its picture.
     /// </summary>

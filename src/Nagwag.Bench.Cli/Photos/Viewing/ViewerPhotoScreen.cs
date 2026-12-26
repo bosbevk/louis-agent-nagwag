@@ -8,6 +8,7 @@ namespace Nagwag.Bench.Cli.Photos.Viewing;
 
 /// <summary>
 /// Shows a photo to the person at the terminal: it is kept in the photo folder, and their own picture viewer opens it.
+/// When whoever read the photo couldn't tell whether anybody is in it, it writes them one line that says so.
 /// </summary>
 /// <remarks>
 /// Adapter (Gang of Four): the tool in the watch pack knows only that there is a screen, so a web page can show the
@@ -34,13 +35,15 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     /// <inheritdoc />
     public void ShowPeopleUnknown()
     {
+        // Put together first, so a fault in our own words isn't hidden below.
+        var line = MessageText.Format(BenchUserText.PeopleUnknown);
         try
         {
-            notes().WriteLine(MessageText.Format(BenchUserText.PeopleUnknown));
+            notes().WriteLine(line);
         }
-        catch (Exception unwritten) when (unwritten is IOException or ObjectDisposedException)
+        catch (Exception)
         {
-            // Nobody reads these notes any more. The AI still hears the same of the photo, so only this line is lost.
+            // Whatever kept it from being written, the AI still hears the same of the photo, so only this line is lost.
         }
     }
 
