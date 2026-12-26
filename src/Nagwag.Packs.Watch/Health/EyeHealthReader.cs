@@ -60,8 +60,8 @@ public static class EyeHealthReader
     }
 
     /// <summary>
-    /// Whether the lists have no hole in them, and the state, the picture switch and each pretend part are ones the
-    /// contract knows.
+    /// Whether the lists have no hole in them, and the state, the picture switch, each pretend part and each sensor
+    /// that noticed the newest event are ones the contract knows.
     /// </summary>
     private static bool IsWhole(HealthReply health)
     {
@@ -71,7 +71,8 @@ public static class EyeHealthReader
             && Enum.IsDefined(health.PicturesInWatching)
             && health.PretendParts.All(Enum.IsDefined)
             && health.Parts.All(part => part is not null)
-            && health.Monitoring.All(fault => fault is not null);
+            && health.Monitoring.All(fault => fault is not null)
+            && (health.LastWaking is null || health.LastWaking.NoticedBy.All(Enum.IsDefined));
     }
 
     /// <summary>

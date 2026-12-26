@@ -6,19 +6,24 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Health.Reporting.Waking;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Health.Reporting;
 
 /// <summary>
 /// Serves how the device is doing at nagwag://health, through MCP's resources/read: the camera's state and its health
-/// register, as they stand when it is read, the parts the device runs as pretend, and how the bench's picture switch
-/// stands, which is what holds and not what its setting says. Reading it asks no driver.
+/// register, as they stand when it is read, the parts the device runs as pretend, how the bench's picture switch
+/// stands, which is what holds and not what its setting says, and the newest event the camera opened. Reading it asks
+/// no driver.
 /// </summary>
 public sealed class HealthResource(
     HealthRegister register,
     CameraStates states,
+    LastWaking lastWaking,
     IReadOnlyList<DevicePart> pretendParts,
     SwitchState pictures) : McpServerResource
 {
@@ -51,7 +56,7 @@ public sealed class HealthResource(
     public override ValueTask<ReadResourceResult> ReadAsync(
         RequestContext<ReadResourceRequestParams> request, CancellationToken cancellationToken = default)
     {
-        var reply = register.Report(states.Current, pretendParts, pictures);
+        var reply = ReportNow();
         var health = new TextResourceContents
         {
             Uri = Address,
@@ -59,5 +64,23 @@ public sealed class HealthResource(
             Text = JsonSerializer.Serialize(reply, McpJsonUtilities.DefaultOptions)
         };
         return ValueTask.FromResult(new ReadResourceResult { Contents = [health] });
+    }
+
+    /// <summary>The state and the newest event as they stand together, beside the register's own report.</summary>
+    private HealthReply ReportNow()
+    {
+        OperatingState state;
+        EyeWaking? waking;
+
+        // One hold over both reads: the camera can't change its state between them, so an event said to be driving
+        // always stands beside a state it can drive in.
+        using (states.Hold())
+        {
+            state = states.Current;
+            waking = lastWaking.In(state);
+        }
+
+        // The hold is let go first, so the camera's states never wait for the register.
+        return register.Report(state, pretendParts, pictures, waking);
     }
 }

@@ -66,7 +66,7 @@ public sealed class TypedLinesTests
     {
         var overheated = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
         var health = new HealthReply(OperatingState.Detection, Readiness.Lost, [overheated], null, [],
-            [DevicePart.Speaker], SwitchState.Off);
+            [DevicePart.Speaker], SwitchState.Off, LastWaking: null);
         using var lines = Lines(typed, Pretend, () => HealthRead.Of(health));
 
         Assert.Multiple(() =>
@@ -184,7 +184,8 @@ public sealed class TypedLinesTests
 
     /// <summary>The health of an Eye in this state with these parts pretend.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>
-        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend, SwitchState.Off));
+        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend, SwitchState.Off,
+            LastWaking: null));
 
     /// <summary>Someone whose Eye is swapped while they type.</summary>
     private sealed class SlowTypist(Action whileTyping) : TextReader

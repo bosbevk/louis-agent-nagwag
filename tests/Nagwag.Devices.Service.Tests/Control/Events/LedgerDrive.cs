@@ -1,6 +1,10 @@
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Events;
+using Nagwag.Devices.Service.Control.Presence;
+using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -20,10 +24,16 @@ internal sealed class LedgerDrive : IDisposable
 
     /// <summary>A camera in Boot with an empty ledger, over this store of closed requests or a new one.</summary>
     public LedgerDrive(ClosedRequests? closed = null) =>
-        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), Logger);
+        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), LastWaking, Logger);
 
     /// <summary>The ledger under test.</summary>
     public EventLedger Ledger { get; }
+
+    /// <summary>The newest event the ledger opened, which it alone writes.</summary>
+    public LastWaking LastWaking { get; } = new();
+
+    /// <summary>The newest event, as a reader of the health page gets it in the state the camera is in now.</summary>
+    public EyeWaking? Waking => LastWaking.In(State);
 
     /// <summary>What the ledger logged.</summary>
     public RecordingLogger<EventLedger> Logger { get; } = new();
@@ -41,10 +51,13 @@ internal sealed class LedgerDrive : IDisposable
         return drive;
     }
 
-    /// <summary>Someone is sensed, and the new event that wakes the camera is its id.</summary>
-    public DeviceEventId Wake()
+    /// <summary>
+    /// Someone is sensed, by the radar at nine at night when the test doesn't say, and the new event that wakes the
+    /// camera is its id.
+    /// </summary>
+    public DeviceEventId Wake(Sighting? sighting = null)
     {
-        Feed(StateInput.PresenceSensed());
+        Feed(StateInput.PresenceSensed(), sighting ?? new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar]));
 
         Assert.That(Ledger.Driving, Is.Not.Null, "The wake opened no driving event.");
         return Ledger.Driving!.Value;
@@ -65,15 +78,15 @@ internal sealed class LedgerDrive : IDisposable
     }
 
     /// <summary>
-    /// Feeds an input to the table. When it changes the state, the ledger follows the change, and whatever it answers
-    /// is fed next, before anything else.
+    /// Feeds an input to the table, with the sighting that made it, if one did. When it changes the state, the ledger
+    /// follows the change, and whatever it answers is fed next, before anything else.
     /// </summary>
-    public void Feed(StateInput input)
+    public void Feed(StateInput input, Sighting? sighting = null)
     {
         if (!_states.TryChange(input, out var transition))
             return;
 
-        foreach (var next in Ledger.Follow(input, transition))
+        foreach (var next in Ledger.Follow(input, transition, sighting))
             Feed(next);
     }
 
