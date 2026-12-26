@@ -1,6 +1,7 @@
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 
@@ -57,6 +58,61 @@ public class BenchYesTests
             var written = await chat.CallAsync(EyeCall.Presence);
             Assert.That(written.Read, Does.Contain("\"radar\":{\"detected\":true"));
             Assert.That(eye.Camera.Orders, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// He says yes to a turn that waited, and the program's rule refuses it by the time it would run, whether that
+    /// changed before his yes or just after. The refusal wins: the head gets no order, the model reads that the turn
+    /// wasn't run, and nobody is asked again.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task AYesToWhatIsRefusedByThen_TurnsNothing(bool saysYesFirst)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        await eye.NoticeSomeoneAsync();
+        var policy = new RevocablePolicy();
+
+        await BenchChat.RunAsync(policy, async chat =>
+        {
+            var ordered = await chat.CallAsync(EyeCall.Pan(10));
+            Assert.That(ordered.Asked, Has.Count.EqualTo(1));
+
+            // Revoked before his yes or right after it, and either way before the chat goes on to run the turn.
+            if (!saysYesFirst) policy.Revoke();
+            chat.Answer(ApprovalChoice.Approved, ordered.Asked[0]);
+            policy.Revoke();
+            var answered = await chat.GoOnAsync();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(eye.Camera.Orders, Is.Empty);
+                Assert.That(eye.Camera.Aim, Is.EqualTo(new AimAngles(0, 0)));
+                Assert.That(policy.Refused, Does.Contain("eye_camera_set_pan"));
+                Assert.That(answered.Read, Does.Contain("'eye_camera_set_pan' was NOT run"));
+                Assert.That(answered.Asked, Is.Empty);
+            });
+        });
+    }
+
+    /// <summary>The same yes under the same rule, still as it was when he was asked, turns the head once.</summary>
+    [Test]
+    public async Task AYesToWhatIsStillAllowed_TurnsTheHeadOnce()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        await eye.NoticeSomeoneAsync();
+        var policy = new RevocablePolicy();
+
+        await BenchChat.RunAsync(policy, async chat =>
+        {
+            var ordered = await chat.CallAsync(EyeCall.Pan(10));
+            Assert.That(eye.Camera.Orders, Is.Empty);
+
+            await chat.AnswerAsync(ApprovalChoice.Approved, ordered);
+
+            Assert.That(eye.Camera.Orders, Is.EqualTo(new[] { new AimAngles(10, 0) }));
+            Assert.That(policy.Refused, Is.Empty);
         });
     }
 

@@ -187,6 +187,9 @@ row. A wire that came off a sensor's own pin is always measured again.
     Everybody leaves the room for the first row, because the radar sees whoever sits at the bench. Pull the plug each time a
     wire is moved, and lift it as step 21 says. Leave both pins on `ip pu`. **Never use `pinctrl set` on 14 or 15**, and
     never set any of these pins as an output.
+
+    Keep anything that moves by itself away from the radar, such as a 3D printer or a fan: the radar can take it for a
+    person.
 20. Wait out the settling time the plan gives, then start the service. Good frames from the radar prove TX is right.
 21. For the plan's cases that lift TX or an OUT, pull the plug first. Lift the wire's **breadboard end** at the
     **sensor's side** of its resistor, and park it in row 3 or row 7, never beside row 12 or 17. Lift one wire at a time. Before

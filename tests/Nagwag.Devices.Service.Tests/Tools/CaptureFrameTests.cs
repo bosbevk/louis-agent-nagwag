@@ -6,6 +6,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
@@ -116,6 +117,18 @@ public class CaptureFrameTests
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.FrameTaken, taken)));
             Assert.That(TextOf(result), Does.Contain("2026-12-06T21:30:05Z").And.Contain("20"));
         });
+    }
+
+    /// <summary>The tool asks for the camera's usual picture, with no focus of its own.</summary>
+    [Test]
+    public async Task APicture_IsAskedForAsTheUsualOne()
+    {
+        var camera = new PretendCamera();
+        await using var mcp = await ServedAsync(camera);
+
+        await CaptureAsync(mcp.Client);
+
+        Assert.That(camera.Requests.Single(), Is.SameAs(PictureRequest.Usual));
     }
 
     /// <summary>

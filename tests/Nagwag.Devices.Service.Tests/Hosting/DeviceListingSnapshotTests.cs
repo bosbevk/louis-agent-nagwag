@@ -43,6 +43,20 @@ public class DeviceListingSnapshotTests
         Golden.Match(GoldenFile, listing);
     }
 
+    /// <summary>
+    /// With the bench's picture switch on the device lists the very same, so no caller is told of the switch and no
+    /// tool can set it.
+    /// </summary>
+    [Test]
+    public async Task WithThePictureSwitchOn_ItListsTheSame()
+    {
+        var off = await SnapshotAsync();
+
+        var on = await SnapshotAsync("--Bench:PicturesInWatching=True");
+
+        Assert.That(on, Is.EqualTo(off));
+    }
+
     /// <summary>Two services built alike list the same text, so nothing in it depends on the run.</summary>
     [Test]
     public async Task TheListing_IsTheSameOnEveryBuild()
@@ -55,12 +69,12 @@ public class DeviceListingSnapshotTests
     }
 
     /// <summary>
-    /// The camera composed as its program composes it, lights and all, served in memory, and everything it lists, as
-    /// the golden file holds it.
+    /// The camera composed as its program composes it, lights and all, with these arguments, served in memory, and
+    /// everything it lists, as the golden file holds it.
     /// </summary>
-    private static async Task<string> SnapshotAsync()
+    private static async Task<string> SnapshotAsync(params string[] args)
     {
-        await using var service = CameraComposition.Compose(CompleteCamera.Arguments([]), new PretendEventFlow())
+        await using var service = CameraComposition.Compose(CompleteCamera.Arguments(args), new PretendEventFlow())
             .WithWebHost(web => web.UseTestServer())
             .Build();
         var server = InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);

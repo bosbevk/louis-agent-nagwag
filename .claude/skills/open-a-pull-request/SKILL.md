@@ -11,7 +11,7 @@ the work means before it says how. Four stops come first.
 1. **Only on Louis's word.** Opening one pushes the branch, and a push needs his yes, each time
    ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 2. **`main` is merged in, and the branch is checked, first.** Louis, 2026-11-13: "before doing a PR main must be
-   merged and full suite unit tests passes". The checks by hand of tests.md's list stand beside the suite
+   merged and full suite unit tests passes". The checks by hand of tests-by-hand.md's list stand beside the suite
    (*Before it opens*).
 3. **One pull request at a time.** The last one is merged before this one opens. So look first, with
    `gh pr list --state open`, and tell Louis of any that is open before anything is pushed.
@@ -24,14 +24,17 @@ the work means before it says how. Four stops come first.
 ## Before it opens
 
 1. `git fetch origin main`, then `git merge origin/main`, the merge authored as Louis like every commit.
-2. `dotnet build Nagwag.slnx`, which must end with no error.
-3. When the branch touched a picture, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
+2. What the steps held back under the lighter rule ([`/finish-a-step`](../finish-a-step/SKILL.md), step 3) is written
+   and committed now, so the tests below and the review read it.
+3. `dotnet build Nagwag.slnx`, which must end with no error.
+4. When the branch touched a picture, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn".
-4. The full suite of unit tests, and it must pass; and the checks by hand of each step, as
+5. The full suite of unit tests, and it must pass; and the checks by hand of each step, as
    [the list in tests.md](../../rules/tests.md#what-is-still-checked-by-hand) lists them.
 
 Before the body is sent, grep the tree for every name it puts in code marks: a class, file or test it names must
 exist.
+Before the first review, check that the write-up has [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s items 3 and 10.
 
 ## The title
 
@@ -71,7 +74,7 @@ heading. Leave out a section that has nothing to say, never write "n/a".
 8. **What to look at closely.** The one or two places a review should slow down: a rule bent, a choice made on the
    way, a risk.
 9. **Tests.** Which were seen failing first and for what reason, then passing. The checks by
-   hand of tests.md's list beside them, and what each found, and that the build passed with `main` merged in. What was
+   hand of tests-by-hand.md's list beside them, and what each found, and that the build passed with `main` merged in. What was
    checked by eye, and where.
 10. **Not checked.** What could not be checked, and why, plainly. Never left out to look done.
 11. **Skill.** The [GOAL.md](../../../docs/GOAL.md) skill it moves, by number and name, such as *Skill 18, testing

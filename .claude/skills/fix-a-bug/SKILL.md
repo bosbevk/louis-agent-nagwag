@@ -69,6 +69,8 @@ open. A fault in something nothing has run gets no id yet. Either way, send it t
 **A failure seen only where it broke**, in the checks on GitHub or on the bench, is reproduced there, or in
 something shaped like it, before it is fixed. A fix is never pushed only to see whether the checks turn green.
 
+**Plants that hit different rows may share a run.** Name each plant's row before the run.
+
 ## Finishing a fix
 
 In the commit that fixes it, or the one right after:
@@ -81,13 +83,14 @@ In the commit that fixes it, or the one right after:
    [`/draw-a-diagram`](../draw-a-diagram/SKILL.md); and a decision record if the fix made a lasting decision,
    proposed to Louis first, as the framework's FX1 led to [its ADR 0008][f0008].
 4. **The write-up:** every fix ends with one, as [docs/CLAUDE.md](../../../docs/CLAUDE.md) rule 8 says, written as
-   [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s write-up item says.
+   [`/finish-a-feature`](../finish-a-feature/SKILL.md)'s write-up item says. The brief for the write-up names the
+   issue's number, since the technical writer's guard refuses `gh`.
 5. **Keep the evidence.** Move lasting details to the project's design doc and mark any linked plan Done.
 
 ## Then
 
 [`/ship-it`](../ship-it/SKILL.md) ships the fix: `main` is merged in, and the full suite of unit tests passes, with
-the checks by hand of tests.md's list beside it, before the pull request.
+the checks by hand of tests-by-hand.md's list beside it, before the pull request.
 
 ## An example
 

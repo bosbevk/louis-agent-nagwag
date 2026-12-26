@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "N7.7.1 at a glance",
+  "caption": "The driver that turns the Eye's head, built over pretend motors, probes and a pretend switch. No real motor has turned.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "settings",
+            "title": "HeadDriver",
+            "look": "highlight",
+            "text": "Turns the head, and protects both motors whoever asks."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "stall",
+            "icon": "shield",
+            "title": "Stall and warmth",
+            "text": "A motor that stops following, or gets too warm, is let go."
+          },
+          {
+            "id": "lost",
+            "icon": "search",
+            "title": "Lost position",
+            "text": "With no angle to trust, both motors are let go."
+          },
+          {
+            "id": "switch",
+            "icon": "clock",
+            "title": "Dead man's switch",
+            "text": "The motors' power stays on only while the loop says so."
+          },
+          {
+            "id": "loop",
+            "icon": "chip",
+            "title": "One loop",
+            "text": "One thread alone tells the motors anything."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "stall" },
+      { "from": "top", "to": "lost" },
+      { "from": "top", "to": "switch" },
+      { "from": "top", "to": "loop" }
+    ]
+  }
+}

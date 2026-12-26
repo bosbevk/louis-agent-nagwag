@@ -7,13 +7,14 @@ using Nagwag.Devices.Drivers.Presence.Notes;
 using Nagwag.Devices.Drivers.Presence.Radar;
 using Nagwag.Devices.Drivers.Presence.Radar.Reports;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
+using Nagwag.Devices.Drivers.Tests.Presence.Hardware;
 using Nagwag.Devices.Emulators.Presence;
 
 namespace Nagwag.Devices.Drivers.Tests.Presence;
 
 /// <summary>
 /// The driver's loop over the two lines: both read once a period and no sooner, a line that can't be read leaving
-/// only its own part unknown, and a journal that throws never ending it.
+/// only its own part unknown and noted now and then, never at every spell, and a journal that throws never ending it.
 /// </summary>
 public sealed class LinesLoopTests
 {
@@ -21,12 +22,11 @@ public sealed class LinesLoopTests
     private static readonly TimeSpan Period = TimeSpan.FromMilliseconds(500);
     private static readonly RadarReport Nobody = new(RadarTargetState.None, 0, 0, 0, 0, 0);
 
-    private static readonly PresenceLimits Limits = new(Period, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), 3,
-        TimeSpan.FromHours(24), TimeSpan.FromSeconds(2), 5, 3, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(5),
-        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(6));
+    private static readonly PresenceLimits Limits = SampleLimits.Limits(linesPeriod: Period);
 
     private CancellationTokenSource _stopping = null!;
     private BenchClock _clock = null!;
+    private long _start;
     private PretendSensorLine _pir = null!;
     private PretendSensorLine _radarOut = null!;
     private RecordingPresenceJournal _journal = null!;
@@ -40,6 +40,7 @@ public sealed class LinesLoopTests
     {
         _stopping = new CancellationTokenSource();
         _clock = new BenchClock(new DateTimeOffset(2026, 12, 21, 22, 0, 0, TimeSpan.Zero));
+        _start = _clock.GetTimestamp();
         _pir = new PretendSensorLine();
         _radarOut = new PretendSensorLine();
         _journal = new RecordingPresenceJournal();
@@ -122,25 +123,24 @@ public sealed class LinesLoopTests
 
     /// <summary>
     /// Each line's spell of failed reads is noted once, for its own part, with the failure behind it; a good read then
-    /// a new failure is a new spell.
+    /// a new failure is a new spell, noted again once a minute has passed since the last.
     /// </summary>
     [Test]
-    public async Task EachSpellALineCantBeRead_IsNotedOnce_WithItsFailure()
+    public void EachSpellALineCantBeRead_IsNotedOnce_WithItsFailure()
     {
+        var loop = MakeTheLoop();
         _pir.FailReads();
         _radarOut.FailReads();
-        Start();
-        for (var read = 1; read <= 3; read++)
-            await AdvanceAndReadAsync(read);
+        foreach (var at in new[] { 0, 0.5, 1 })
+            ReadAt(loop, at);
 
         _pir.Set(false);
         _radarOut.Set(false);
-        await AdvanceAndReadAsync(4);
+        ReadAt(loop, 1.5);
         _pir.FailReads();
         _radarOut.FailReads();
-        await AdvanceAndReadAsync(5);
-        // The loop notes a read's changes before its next read, so the sixth read, failed too, has seen the fifth's.
-        await AdvanceAndReadAsync(6);
+        ReadAt(loop, 60);
+        ReadAt(loop, 60.5);
 
         Assert.That(_journal.Notes.Select(note => (note.Part, note.Cause, note.Failure is IOException)),
             Is.EqualTo(new[]
@@ -150,6 +150,60 @@ public sealed class LinesLoopTests
                 (DevicePart.HeatSensor, PresenceCause.HeatSensorLineUnreadable, true),
                 (DevicePart.Radar, PresenceCause.RadarLineUnreadable, true)
             }));
+    }
+
+    /// <summary>
+    /// A line whose every other read fails, read ten times a second for just under three minutes, is noted at once and
+    /// then only once a minute, whichever line it is.
+    /// </summary>
+    [TestCase(DevicePart.HeatSensor)]
+    [TestCase(DevicePart.Radar)]
+    public void ALineFailingEveryOtherRead_IsNotedOnceAMinute(DevicePart part)
+    {
+        var loop = MakeTheLoop();
+        var line = part == DevicePart.HeatSensor ? _pir : _radarOut;
+        List<double> notedAt = [];
+
+        for (var read = 0; read < 1800; read++)
+        {
+            if (read % 2 == 0) line.FailReads();
+            else line.Set(false);
+            ReadAt(loop, read / 10.0);
+            if (_journal.Notes.Count > notedAt.Count) notedAt.Add(read / 10.0);
+        }
+
+        Assert.That((notedAt, _journal.Notes.Select(note => note.Part).Distinct()),
+            Is.EqualTo((new[] { 0.0, 60, 120 }, new[] { part })));
+    }
+
+    /// <summary>
+    /// One line's note holds back neither the other line's nor a fault's: within a minute of the heat sensor's failed
+    /// read, the radar's is noted, and the heat sensor's stuck line both times it sticks.
+    /// </summary>
+    [Test]
+    public void AnUnreadableNote_HoldsBackNoOtherNote()
+    {
+        var loop = MakeTheLoop();
+        _pir.FailReads();
+        ReadAt(loop, 0);
+        _radarOut.FailReads();
+        _pir.Set(true);
+        ReadAt(loop, 1);
+        ReadAt(loop, 11.5);
+
+        // A check shows the fault, the line's lows clear it, and it sticks again.
+        _heat.Report(_clock.GetTimestamp());
+        _pir.Set(false);
+        ReadAt(loop, 12);
+        ReadAt(loop, 42);
+        _pir.Set(true);
+        ReadAt(loop, 52.5);
+
+        Assert.That(_journal.Causes, Is.EqualTo(new[]
+        {
+            PresenceCause.HeatSensorLineUnreadable, PresenceCause.RadarLineUnreadable,
+            PresenceCause.HeatSensorStuckHigh, PresenceCause.HeatSensorRecovered, PresenceCause.HeatSensorStuckHigh
+        }));
     }
 
     /// <summary>A journal that throws never ends the loop: the fault is kept, and the lines are read after.</summary>
@@ -170,10 +224,16 @@ public sealed class LinesLoopTests
     }
 
     /// <summary>Starts the loop, which has made its timer by the time this returns.</summary>
-    private void Start()
+    private void Start() => _running = MakeTheLoop().RunAsync(_stopping.Token);
+
+    /// <summary>The loop over the two lines, which reads nothing until it is told.</summary>
+    private LinesLoop MakeTheLoop() => new(_pir, _radarOut, _heat, _radar, Limits, _journal, _clock);
+
+    /// <summary>Moves the clock to that many seconds from the start, and has the loop read both lines there.</summary>
+    private void ReadAt(LinesLoop loop, double seconds)
     {
-        var loop = new LinesLoop(_pir, _radarOut, _heat, _radar, Limits, _journal, _clock);
-        _running = loop.RunAsync(_stopping.Token);
+        _clock.Advance(TimeSpan.FromSeconds(seconds) - _clock.GetElapsedTime(_start));
+        loop.ReadOnce();
     }
 
     /// <summary>Moves the clock a period, and waits for the reads to reach that count.</summary>

@@ -18,13 +18,13 @@ public enum RpicamScenario
     /// <summary>Writes nothing and exits cleanly.</summary>
     [WireName("no_output")] NoOutput,
 
-    /// <summary>Writes without end, and once the reader goes it sleeps until it is killed.</summary>
+    /// <summary>Writes without end, and hangs once the reader goes.</summary>
     [WireName("oversized")] Oversized,
 
     /// <summary>Writes the JPEG's length of bytes without its start and end markers, and exits cleanly.</summary>
     [WireName("not_jpeg")] NotJpeg,
 
-    /// <summary>Writes an error and no still, then sleeps until it is killed.</summary>
+    /// <summary>Writes an error and no still, then hangs.</summary>
     [WireName("hang")] Hang,
 
     /// <summary>Writes far more errors than a pipe holds, then a whole JPEG, and exits cleanly.</summary>

@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Packs;
 using Microsoft.Extensions.FileProviders;
+using Nagwag.Packs.Watch;
 
 namespace Nagwag.Bench.Cli.Identity;
 
@@ -24,6 +25,8 @@ internal sealed class BenchIdentity : IAgentIdentity
     /// <inheritdoc />
     public IFileProvider Prompts => SharedPrompts;
 
-    /// <summary>None: the Eye serves its tools over MCP, and no pack holds them.</summary>
-    public IReadOnlyList<string> Packs => [];
+    /// <summary>
+    /// The watch pack, which shows a photo. The Eye serves its tools over MCP, and no pack holds those.
+    /// </summary>
+    public IReadOnlyList<string> Packs => [WatchPack.PackName];
 }

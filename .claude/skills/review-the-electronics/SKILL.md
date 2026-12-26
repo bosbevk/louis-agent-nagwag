@@ -13,7 +13,7 @@ Review a circuit or a board revision. Record the result in the existing part wri
 ## Steps
 
 1. Read the exact revision’s maker data sheets, errata and reference drawings online. Record document revisions.
-2. Trace each supply and interface on the schematic. Compare predicted peak demand, tolerance, temperature and protection with documented operating limits. Show assumptions and units.
+2. Trace each supply and interface on the schematic. Compare predicted peak demand, tolerance, temperature and protection with documented operating limits. Show assumptions and units. For a shared bus, add up every user's time on it against each user's deadline, and count the pull-ups from each board's schematic.
 3. Run the electrical rules check with `kicad-cli sch erc` when source files exist, its `--output` a file in the reviewer's own scratchpad folder, `<scratchpad>/agents/electronics-reviewer/`. `kicad-cli` writes beside its input, so first check that `git rev-parse HEAD` is the reviewed commit and `git status --porcelain -- <project folder>` is empty, copy each file of the project, from `git ls-files -- <project folder>`, with its own `cat <path> > <own folder>/<path>`, keeping the layout (the root and child sheets, the `.kicad_pro` with the same base name, any project `sym-lib-table` and `.kicad_sym`), run it on the copy, check the same again with `cmp` for each file after, and name that commit in the review. The guard refuses an input outside that folder. Explain each exception and name the physical measurement still needed.
 
 ## A light source
@@ -47,10 +47,16 @@ List each interface, source, expected range, margin and unresolved risk. Separat
 - Read a pasted check against the step before it, so its heading and its rows agree on what is already joined.
 - When a test is done near water or mains, check what the person touches first if it goes wrong.
 - Try each new mark on the fault it is for and on a healthy part, and give the room on both sides. Test each stop mark
-  against the most a healthy part may draw, plus the meter's own step.
+  against the most a healthy part may draw, plus the meter's own step. Every possible reading of a check has a row, with
+  no gap between two marks.
+- For each wire to a part, ask what its current does when the ground wire alone is loose, and which other wire could
+  carry it home.
 - When you correct a sentence that Louis's yes rested on, say so to him, even if the pick stands.
 - When a guide takes something off, see that it says how it goes back.
-- For each expected result in a list of steps, ask whether it would still appear if that step had failed.
+- When a pin moved, search the older files in `hardware/<device>/electronics/records/decisions/` for that pin, and say
+  which still give it to another part.
+- For each expected result and pass mark, ask whether it would still appear if the step had failed: the part dead, the
+  fuse blown or the lead off.
 
 End the review with a table of which check depends on which part: one row for each check, naming the part it rests on, such as a resistor, a regulator or a connector. When a part is swapped, the rows that name it are reopened and no others are assumed still true.
 

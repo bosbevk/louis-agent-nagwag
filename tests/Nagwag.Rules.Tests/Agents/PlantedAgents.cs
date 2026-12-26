@@ -30,6 +30,9 @@ public sealed class PlantedAgents
     /// <summary>The hook's suite's reviewers.</summary>
     public List<string> SuiteReviewers { get; } = ["code-reviewer", "plan-reviewer", "mechanical-reviewer"];
 
+    /// <summary>The hook's suite's designers.</summary>
+    public List<string> SuiteDesigners { get; } = [];
+
     /// <summary>The read-only guard's list.</summary>
     public List<string> ReadOnly { get; } = ["investigator", "product-manager", "mechanical-reviewer"];
 
@@ -50,7 +53,7 @@ public sealed class PlantedAgents
 
         Put(root, ".claude/hooks/agent-model-by-difficulty.sh", List("judged", Hook));
         Put(root, ".claude/hooks/test-agent-model-by-difficulty.sh",
-            List("owners", SuiteOwners) + List("reviewers", SuiteReviewers));
+            List("owners", SuiteOwners) + List("reviewers", SuiteReviewers) + List("designers", SuiteDesigners));
         Put(root, ".claude/hooks/read-only-agents.sh", List("judged", ReadOnly));
         Put(root, ".claude/hooks/agent-write-paths.sh", List("writers", Writers));
         Put(root, ".claude/hooks/agent-git-read-only.sh", List("fetchers", Fetchers));

@@ -1,0 +1,70 @@
+{
+  "kind": "cards",
+  "title": "NFX8 at a glance",
+  "caption": "The motion sensor's wire may be high for only a moment: the driver looks often, remembers for a while, and is asked in time.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "clock",
+            "title": "NFX8, the motion sensor read often enough",
+            "look": "highlight",
+            "text": "One small fix. Skills 14 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "pace",
+            "icon": "search",
+            "title": "Looked at more often",
+            "text": "Ten times a second, where it was twice."
+          },
+          {
+            "id": "hold",
+            "icon": "user",
+            "title": "Held for 2 seconds",
+            "text": "Only the answer that someone is there."
+          },
+          {
+            "id": "health",
+            "icon": "chip",
+            "title": "Health goes by the wire",
+            "text": "Stuck or unread is never hidden by the hold."
+          },
+          {
+            "id": "refuse",
+            "icon": "shield",
+            "title": "Too slow won't start",
+            "text": "The service must ask more than once a second."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "loose",
+            "icon": "branch",
+            "title": "A loose wire is found",
+            "text": "A low counts only once it has lasted a second."
+          },
+          {
+            "id": "failed",
+            "icon": "message",
+            "title": "A failed read is told once",
+            "text": "Then not again until a health check shows the sensor ok."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "pace" },
+      { "from": "top", "to": "hold" },
+      { "from": "top", "to": "health" },
+      { "from": "top", "to": "refuse" }
+    ]
+  }
+}

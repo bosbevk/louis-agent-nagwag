@@ -5,7 +5,7 @@
 > keeps this contract is the pretend devices, [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), and the real
 > drivers, [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md).
 
-![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker and the one kind of finished sound, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -70,10 +70,11 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 ### 3. A mount that aims on two axes, shared by whatever turns
 
-`IAimMount` is what a mount that turns on two axes offers: the pretend one now, and later a real one's driver. It
-lives in `Aim/`, apart from the camera, because turning is a physical capability, not a camera's identity. A camera
-has such a mount, and so may another device, without pretending to be a camera. It turns left and right, the pan, and
-down and up, the tilt, and it is always aimed at both together, so it is never told half a move.
+`IAimMount` is what a mount that turns on two axes offers: the pretend camera, and the driver of the real head, which
+has run only over pretend motors so far. It lives in `Aim/`, apart from the camera, because turning is a physical
+capability, not a camera's identity. A camera has such a mount, and so may another device, without pretending to be a
+camera. It turns left and right, the pan, and down and up, the tilt, and it is always aimed at both together, so it is
+never told half a move.
 
 It tells you `Aim`, where it last stopped, as an `AimAngles`. Its driver keeps that in memory, so reading it never
 asks the hardware and answers at once, even while a move is under way. A pan's 0 is the straight ahead the mount was
@@ -85,13 +86,14 @@ it can move on each axis at all, as an `AimReach`. And `AimAtAsync` moves both a
 However the aim ends, turned, refused, cancelled or failed, it ends only once the motor has stopped and `Aim` says
 where it stopped. That matters because the device service lets the next job in as soon as this one ends: a driver
 that reported a cancellation while its motor still moved would let two moves overlap. A driver that can't say where
-the head stopped throws the head's `PartFailedException` with the reason `PositionLost`, and its health answers
-`PositionLost` until it knows again. Until then it refuses every aim with that same failure, whoever asks, and
-neither axis moves, so a move the device service let in before it marked the head down can't turn a head nobody can
-place. The pretend camera's tests hold it, and part 7 runs them on the real head. A mount refuses to move past its
-own reach on either axis itself, whoever asks, and then neither axis moves. The device service asks its own ranges
-from the settings, one for each axis, before it asks the camera. When it starts, it checks each against the mount's
-reach on that axis, so it never widens what the camera can do. That a device's limits live in the device is
+the head stopped throws the head's `PartFailedException` with the reason `PositionLost`. Until it knows again, its
+health and every refusal say so, as the reason or beside a worse one. It refuses every aim with what its health says,
+whoever asks, and neither axis moves, so a move the device service let in before it marked the head down can't turn a
+head nobody can place. The same tests hold it on the pretend camera and on the real head's driver over
+pretend motors, and part 7 runs them on the real head. A mount refuses to move past its own reach on either axis itself,
+whoever asks, and then neither axis moves. The device service asks its own ranges from the settings, one for each axis,
+before it asks the camera. When it starts, it checks each against the mount's reach on that axis, so it never widens
+what the camera can do. That a device's limits live in the device is
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
 ### 4. A camera that takes pictures, and a picture that is its own
@@ -102,15 +104,47 @@ taken, the way an aim completes only once the motor has stopped. `ReadSceneLight
 one frame, while the caller waits, and answers a `SceneLight`: dark, light, or unknown. A frame it can't judge answers
 unknown, never an exception; only a module that can't give a frame fails, as a capture does.
 
+Whoever asks for a picture hands over a `PictureRequest`, in `Camera/Pictures/`. It says what that one picture is asked
+for with, so nothing it asks carries over to the next. Today it asks for one thing, where the picture is to be sharp. A
+request that says nothing of that is the camera's usual picture, `PictureRequest.Usual`. A scene read takes no request.
+
+Where a picture is to be sharp is a `PictureFocus`, and there are three ways to say it. `Held` leaves the lens where the
+camera always holds it, and that is the usual one. `Automatic` lets the camera look for focus by itself, over a
+`FocusRange` and at a `FocusSpeed`. It may name a `Window`, the part of the view to focus on. `AtDistance` sends the lens
+to one place, in dioptres. A dioptre is one divided by the metres, so 0 is far away, 2 is half a metre and 10 is 10 cm.
+The three are a closed set, so a search that is also given a distance can't be written down.
+
+The window is a `ViewArea`, four shares from 0 to 1 of all the camera sees: its left and top edges, its width and its
+height. It lies wholly inside the view, and may touch its edges. Each side is at least a hundredth of the view, since a
+thinner one could round to nothing, which a camera may take as its whole view. An area that breaks either rule, or that
+holds a number that isn't finite, can't be made, and the refusal names the number that's wrong.
+
+How near a lens may be sent is the camera's to say. `ICamera.Limits` answers its `PictureLimits`, in `Settings/`, which
+hold a `LensReach`: from 0 to the nearest place the lens may go. `Allows` tells whether a whole request keeps within them.
+The Eye's own reach is 10 dioptres, in `PictureLimits.Provisional`, until the bench has measured it. A camera refuses a
+request past its limits by itself, whatever was checked before it was asked, as
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) has it.
+
 Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
 sensor: `ICamera.Parts` is the camera module and the head's position, in that order, as a list no reader can change.
 The service's fitting and the camera's shared tests ask it rather than writing the pair out.
 
-The picture comes back as a `CameraFrame`: the JPEG's bytes and `TakenAtUtc`, the moment it was taken. A real
-driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
+The picture comes back as a `CameraFrame`: the JPEG's bytes, `TakenAtUtc`, the moment it was taken, and its `Reading`. A
+real driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
 array of its own when it's built, and hands them out only as read-only memory, `Jpeg`. The driver may reuse its
 buffer the moment `CaptureAsync` returns, and the picture kept is still the one that was taken. A frame of no bytes
 can't be made: the constructor refuses it, naming `Jpeg`.
+
+The reading is a `PictureReading`, in `Reported/`: what the camera says of how it took that one picture. It holds where
+the lens was sent, in dioptres, what came of focus, and the camera's own focus score. A camera that says nothing of the
+lens or the score leaves them out. The lens may read nearer than a caller may ask for, since a search is the camera's own.
+A lens distance that is negative or isn't finite is refused, and so is a negative score.
+
+What came of focus is a `FocusResult`. `Held` says that the lens was held at one place, its usual one or a distance it
+was sent to. `Found` says that the camera found focus, and `NotFound` that it looked and found none in time, so the
+picture may not be sharp. `NotSaid` says that it told nothing that can be read. Found is the camera's own word and no
+proof that the picture is sharp: a thing nearer or farther than the range it searched can read as found too. The score is
+no proof either. A higher one is sharper only between pictures of the same scene and framing.
 
 ### 5. Two readings that say whether someone is there
 
@@ -173,6 +207,31 @@ one cut off: a driver that went quiet and then returned normally would make a cu
 and how often, isn't the speaker's to hold: the contract holds no speech limits, and the device service is where
 they go, by [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
+Beside it sits `SpeechSound`, one finished sound a speaker can play. It's always a whole WAV, a sound file with a short
+header in front of its samples, of 16-bit mono at 22,050 samples a second. There is no other kind, so whoever holds one
+never has to check its format. You get one in three ways. `FromSamples` takes bare samples and writes the WAV's 44-byte
+header for them, and refuses none at all, or a last sample cut in half, with an `ArgumentOutOfRangeException`.
+`TryFromSamples` does the same for samples from outside, and answers no in place of that error. `TryRead` takes a WAV
+from outside and answers no to anything else: another rate, stereo, 8-bit, no sample at all, or a header that promises
+more or fewer bytes than follow it. It works out the one header that is right for that many bytes and compares all 44,
+so a good WAV with anything extra in its header is refused too. Each way the sound keeps a copy of its own, and
+`Duration` says how long it plays, worked out from its samples: 44,100 bytes of them are one second.
+
+`IsCutShort` answers something else: whether these bytes are the start of a WAV whose end is missing. They are when there
+are fewer of them than a header has, or fewer than the header's own size promises. Bytes that don't start as a WAV does,
+such as a web page, aren't cut short: they were never a sound. Azure's voice in the watch pack asks it, to tell a sound
+that broke off from a bad one.
+
+`FindPromisedBytes` needs only the start of a sound. When the first 44 bytes are the one header that is right for the
+number of samples it gives, it answers how many bytes the whole sound has, the header with them. Otherwise it gives
+none: for fewer bytes than a header has, for no samples or half a one, for another format and for anything that is no
+WAV. `TryRead` asks the same thing, and takes a WAV only when that is exactly how many bytes it was given. Azure's voice
+asks it too, to tell a sound that is too long from an answer that is no sound at all.
+
+How long a sound may be isn't the type's to say. That's a limit, and it belongs to the device that plays it. In
+[Nagwag.Packs.Watch](Nagwag.Packs.Watch.md) the pretend voice, Azure's and Piper's each make one. Only the pretend
+speaker plays one: `ISpeaker` still takes text.
+
 The camera's 940 nm lights are different: they can overheat or draw too much current and hurt themselves, so their
 limits live in the driver that switches them, by the same record. `IInfraredLights`, in `Lights/`, switches them on with
 `TurnOnAsync`, which throws with nothing lit when the driver's protection refuses, and off with `TurnOffAsync`, which
@@ -186,10 +245,26 @@ the start, through `IQualifies` in `Qualification/`: a qualification whose token
 driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor its
 limits; they stay with the driver.
 
+A driver's part can also fail after that good start. One that then stays down until it has shown it works again says so
+through `IProvesAgain`, in the same folder. `IsTrialDue` answers at once whether a trial may be taken now, and starts
+nothing. It has to be asked regularly, whatever the device's state. A part still held counts as in use only when this is
+asked, and its rest then starts again. `TakeTrialAsync` takes one trial and hands nothing back. One that comes back lets
+the part work again, one that fails throws as the part's fault, and with none due it does nothing.
+
+The driver knows when a trial may come, and whoever asks for it picks a moment when it disturbs nobody. That is a
+circuit breaker's half-open try: a part is never let back in because time went by, only because one bounded try came
+back. The real camera's driver is the one that owes trials.
+
+A breaker counts a timeout as a failure too, and only the device knows of one. Its deadline ends a call's token, and to
+the driver that looks just like a caller who gave up. So the device says it with `KeepTimeout`, naming the call's parts.
+It answers at once, starts nothing and never throws.
+
 Some drivers have work of their own the stop must end, such as the real presence sensor's loops, which watch its radar
-and its heat sensor the whole time, or a still the real camera has in flight. Such a driver says so through `IStops`, in `Stopping/`, and its one method, `StopAsync`, ends that
-work and walks away when its token ends, even from hardware that hangs; a second stop does nothing more. The device
-service stops every driver that says so when the device stops, whether or not the driver proved itself at the start.
+and its heat sensor the whole time, or a still the real camera has in flight. Such a driver says so through `IStops`, in
+`Stopping/`, and its one method, `StopAsync`, ends that work. It fails when it couldn't leave its hardware stopped, so
+whoever stops the device hears of it, and it walks away when its token ends, even from hardware that hangs. A second stop
+does no new work. The device service stops every driver that says so when the device stops, whether or not the driver
+proved itself at the start.
 
 The lights' values do live here, beside their interface, since the device service reads them too. `LightsOutput` is
 `Off` or `On`, travelling as `off` and `on`. `LightsReading` holds the current and the board's temperature, each a
@@ -218,7 +293,7 @@ its head's position, and the presence sensor for its radar and its heat sensor a
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IAimMount, IPresenceSensor, IThermalSensor, ISpeaker and IInfraredLights inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition and a PartReason code, and PartFailedException names a DevicePart and a PartReason; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IAimMount, IPresenceSensor, IThermalSensor, ISpeaker and IInfraredLights inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition, a PartReason code and, beside it, a second one it would hide, and PartFailedException names a DevicePart and the same two codes; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -244,13 +319,20 @@ that is a number that isn't one of them as well, naming `part` or `condition`, s
 name to travel by. Every part, every condition and every reason travels by a name of its own, marked with
 `[WireName]`, such as `head_position`, `not_monitored` and `no_response`.
 
+One reason can hide another. Say the head's motors are locked out, and then nobody knows where the head stands either.
+The worst is said first, so the reason stays `protection_lockout`, and a health may give a second one beside it, in
+`Beside`: here `position_lost`. So whoever reads the health hears both. Most of the time there is none.
+`PartReasonOwnership.MayStandBeside` holds what may stand there. There must be a first reason, the second must say
+something else, and it must be a driver's own to give. The constructor refuses any other, naming `beside`.
+
 When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part, why as a
 `PartReason`, and, if it likes, its own words as a detail, such as "no frame for two seconds". The reason becomes
 the part's health, and a driver speaks only of its own hardware, so a reason that isn't one of a driver's seven is
-refused, one of the register's five as much as a number that is no reason, naming `reason`. The part is named in
-the device's log, so a number that isn't one of the parts is refused too, naming `part`. A health can still hold any
-of the twelve, since the register gives its own five. The detail goes only to the device's
-own log: it never enters the exception's message, the part's health or anything the device sends. It
+refused, one of the register's five as much as a number that is no reason, naming `reason`. It may give a second
+reason beside the first, by the same rule as a health, and `PartHealth.Of` makes the part's health of both. The part
+is named in the device's log, so a number that isn't one of the parts is refused too, naming `part`. A health can
+still hold any of the twelve as its first reason, since the register gives its own five. The detail goes only to the
+device's own log: it never enters the exception's message, the part's health or anything the device sends. It
 throws it for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a
 refused argument for a fault.
 
@@ -269,8 +351,12 @@ by its wire name in the order `DevicePart` names them. A device with no pretend 
 never by leaving the list out, so whoever reads it never has to guess whether the device's answers came from real
 hardware. The list says only what the device was told when it was put together: in the device service that is the
 composition every program builds through, so a composed device's empty list says nothing is pretend, while a device a
-test puts together by hand is told of no pretend part and names none, even over pretend parts. The device service
-answers this record when its health is read, and the same shape is the one a device's health takes wherever it goes.
+test puts together by hand is told of no pretend part and names none, even over pretend parts. Last, the record says how
+the bench's picture switch stands, in `PicturesInWatching`, a `SwitchState`. It says what holds on the device and not
+what its settings ask for, so `on` means a caller may take a picture while the camera watches, and each other word means
+it may not. `off_unreadable` covers two cases: the setting's own word is neither true nor false, or a value, a null or
+an empty object stands where the whole section of its settings belongs. The device service answers this record when its
+health is read, and the same shape is the one a device's health takes wherever it goes.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
@@ -332,7 +418,7 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, IInfraredLights with the LightsSample it answers, its LightsReading and the LightsReply that carries it, SceneLight, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange, PictureRequest with its PictureFocus and ViewArea, PictureLimits with its LensReach, CameraFrame with its PictureReading, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, the finished SpeechSound, IInfraredLights with the LightsSample it answers, its LightsReading and the LightsReply that carries it, SceneLight, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -342,10 +428,19 @@ This is the place to look things up.
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
-| `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `CaptureAsync(cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, which every refusal then says until it knows again, with its health through `IReportsHealth` |
+| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `Limits`, the `PictureLimits` it keeps by itself, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/Pictures/PictureRequest.cs` | What one picture is asked for with, for that picture alone: `Focus`, a `PictureFocus`, held unless set, and `Usual`, the camera's own usual picture |
+| `Camera/Pictures/PictureFocus.cs` | Where one picture is to be sharp, one of three: `Held`, `Automatic(Range, Speed)` with an optional `Window`, or `AtDistance(LensDioptres)` |
+| `Camera/Pictures/FocusRange.cs` | How near and far a search for focus looks: `Normal`, `Macro` or `Full` |
+| `Camera/Pictures/FocusSpeed.cs` | How fast a search moves the lens: `Normal` or `Fast` |
+| `Camera/Pictures/ViewArea.cs` | A part of the whole view, as shares of it: `Left`, `Top`, `Width` and `Height`, wholly inside it, with no side under `ShortestSide`, 0.01 |
+| `Camera/Pictures/LensReach.cs` | How near a lens may be sent, `NearestDioptres`, which answers `Allows(lensDioptres)`, from 0 to there |
+| `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `Provisional`, the Eye's own, 10 dioptres until the bench |
+| `Camera/Pictures/Reported/PictureReading.cs` | What the camera says of how it took one picture: `LensDioptres`, `Focus`, a `FocusResult`, and `FocusScore`, none for what it left out; `NotSaid`, the reading that says nothing |
+| `Camera/Pictures/Reported/FocusResult.cs` | What came of focus, in the camera's own word: `Held`, `Found`, `NotFound` or `NotSaid` |
 | `Camera/SceneLight.cs` | How lit the scene is, as one frame shows it: `Dark`, `Light` or `Unknown` |
-| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
+| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
@@ -356,6 +451,7 @@ This is the place to look things up.
 | `Thermal/ThermalGrid.cs` | The sensor's grid: `Columns`, 32, and `Rows`, 24 |
 | `Thermal/ThermalReading.cs` | What a tool answers for the hotspots: `Hotspots`, the list in the order found, empty when nothing is warm |
 | `Speech/ISpeaker.cs` | The speaker: `SpeakAsync(text, volumePercent, cancellationToken)`, done once playback has stopped, and its health through `IReportsHealth` |
+| `Speech/SpeechSound.cs` | One finished sound, a whole WAV of 16-bit mono at 22,050 Hz: `Wav`, its own copy, read-only, `Duration`, `FromSamples(samples)`, which writes the header, `TryFromSamples(samples, out sound)`, which answers no where that one throws, `TryRead(wav, out sound)`, which takes only this one format, `FindPromisedBytes(wav)`, how many bytes its header says it has in all, `IsCutShort(wav)`, whether its end is missing, and the format's numbers, `SampleRate`, `BytesPerSample`, `BytesPerSecond` and `HeaderBytes` |
 | `Lights/IInfraredLights.cs` | The 940 nm lights behind a driver that protects them: `TurnOnAsync`, which throws with nothing lit when protection refuses, `TurnOffAsync`, `ReadOutputAsync`, the output as read back, `ReadLatest`, the latest trusted reading from memory, `AssertInhibit()`, which holds them dark until the program ends, `StopAsync`, the orderly stop, and their health through `IReportsHealth` |
 | `Lights/LightsOutput.cs` | `Off` or `On`, as switched or read back, travelling as `off` and `on` |
 | `Lights/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
@@ -365,21 +461,23 @@ This is the place to look things up.
 | `Lights/Reporting/LightsReply.cs` | The lights' reading on the wire: `CurrentAmps`, `BoardCelsius` and `ReadAtUtc`; `Of(sample)` |
 | `Time/UtcTimeConverter.cs` | Writes a time as UTC with a `Z`, and reads back only a time written that way |
 | `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
-| `Stopping/IStops.cs` | A driver with work of its own the device's stop must end: `StopAsync(cancellationToken)`, which walks away when its token ends, a second stop doing nothing more |
+| `Qualification/IProvesAgain.cs` | A driver whose part stays down after a failure until a trial comes back: `IsTrialDue`, at once and starting nothing, to be asked in every state; `TakeTrialAsync(cancellationToken)`, one trial that hands nothing back, and nothing at all when none is due; and `KeepTimeout(parts)`, told that a call for these parts missed its deadline |
+| `Stopping/IStops.cs` | A driver with work of its own the device's stop must end: `StopAsync(cancellationToken)`, which fails when the hardware couldn't be left stopped and walks away when its token ends, a second stop doing no new work |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
-| `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok; `Ok(part)` |
+| `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok, and `Beside`, a second one the first would hide, none unless given; `Ok(part)`, and `Of(failed)`, the health a driver's fault leaves |
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
 | `Health/PartReason.cs` | Why a part isn't ok, twelve codes: `NotCheckedYet`, `NotFitted`, `NotMonitored`, `NoDriver`, `NoResponse`, `BadReadings`, `PositionLost`, `Overheated`, `HardwareFault`, `OverCurrent`, `ProtectionLockout` and `DriverTimedOut`, each with the name it travels by |
-| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one and a reason that isn't a driver's |
-| `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, and `IsDrivers(reason)`, which is no for a number that is no reason |
+| `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, a second code `Beside` it and the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one, a reason that isn't a driver's and a second that can't stand beside the first |
+| `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts`; and `Address`, `nagwag://health`, the one address every device serves it at |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, and how the bench's picture switch stands, in `PicturesInWatching`; and `Address`, `nagwag://health`, the one address every device serves it at |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
 | `Health/Reporting/MonitoringKind.cs` | A way the device watches its parts: `PresenceSampling` or `HealthCheck`, each with the name it travels by when it fails |
 | `Health/Reporting/MonitoringFault.cs` | A way of watching that fails now, its `Monitor` and the `Parts` it can't see, refusing anything but the contract's codes |
+| `Health/Reporting/Switches/SwitchState.cs` | How a switch of the bench stands: `Off`, `On`, `OffWithAMotor`, `OffBesideThisFlow` or `OffUnreadable`, each with the name it travels by; only `On` opens anything, and `HealthReply` carries it for the picture switch |
 | `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
 | `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `OpenAsync(cancellationToken)`, which ends once connected and subscribed, then `ReadAllAsync(cancellationToken)`, in the order they came |
 | `Events/Failures/FlowLostException.cs` | The flow's sign that its connection was lost or couldn't be made, the one failure a reader opens the flow again after; it may carry the transport's own failure inside |
@@ -429,10 +527,21 @@ travels as `pan` and the tilt as `tilt`.
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `CameraPartsTests`
 holds that a camera's parts are the camera module and the head's position, in that order, and that no reader can
-change them. `HotspotTests`
-holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a column or
-a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It also
-holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
+change them.
+
+What a picture is asked for with is tested in `Camera/Pictures/`. `PictureRequestTests` holds that a request that sets
+nothing holds the lens. `ViewAreaTests` holds that an area at each edge, the whole view and one of a hundredth each way
+are kept. It holds that one past any of the four edges, one with a side of 0.009, 0 or below, and one with a number that
+isn't finite anywhere are refused, naming the number that's wrong. `LensReachTests` holds that both ends of a reach are
+allowed, that a distance past either end or one that isn't finite is not, and that a reach to no real distance can't be
+made. `PictureLimitsTests` holds that a lens sent to a distance is held to the reach, that a held lens and a search
+always pass, and that the Eye's own lens reaches 10 dioptres and no nearer. `PictureReadingTests` holds that a lens nearer
+than a caller may ask for is kept, that a camera may leave the lens and the score out, and that a lens distance that is
+negative or isn't finite, and a negative score, are refused by name.
+
+`HotspotTests` holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a
+column or a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It
+also holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
 `RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
 are refused, naming `Metres`. It holds that someone sensed with no distance is kept, that nobody with no distance is
 refused, naming `Metres`, and that no distance is written in the JSON as `null`, never 0, and reads back as it was.
@@ -442,6 +551,15 @@ the one it expects rests on.
 `PresenceSensorPartsTests` holds that a presence sensor's parts are the radar and the heat sensor, in that order, and
 that no reader can change them.
 
+`SpeechSoundTests`, in `Speech/`, holds that one second of samples gets exactly the 44 header bytes the test writes out
+by hand, and lasts one second. It holds that a good WAV reads as the bytes it was, whatever happens to the sender's
+array afterwards, and that nine wrong ones aren't read, each wrong in one thing only: nothing at all, a header with no
+sample, half a sample at the end, a sample more promised than sent, one more sent than promised, 24,000 Hz, stereo,
+8-bit, and one that doesn't start with `RIFF`. It holds that a sound of no samples, or of half a one, can't be made, from
+outside or by us, and that good samples from outside make the same sound. And it holds that seven sounds with their end
+missing are told from six answers that are all there, a web page and a sound of another rate among them. The start of a
+sound says how many bytes the whole has, and six starts with one thing wrong say nothing.
+
 `PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
 exactly the camera's thirteen, and that the reasons are exactly the twelve codes, each by its wire name, in order. It
 holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, that each is refused
@@ -450,14 +568,17 @@ that isn't one is refused naming `part` or `condition`. It holds that every part
 every condition has a wire name of its own, and that `PartFailedException` names the part, the reason and the
 driver's words it was given, the camera module and the speaker, and keeps those words out of its message. It holds
 that the fault refuses a number that isn't a code and each of the register's reasons, naming `reason`, keeps
-each of a driver's, and refuses a part that isn't one, naming `part`. `PartReasonOwnershipTests`, in
+each of a driver's, and refuses a part that isn't one, naming `part`. For both it holds that a second reason is kept
+beside the first, that there is none unless one is given, and that one that says the first again, the register's own and a
+number that isn't a code are refused, naming `beside`. An ok part takes none. `PartReasonOwnershipTests`, in
 `Health/Reasons/`, holds the owner of each of the twelve, that every reason there is has one, and that a number that
 is no reason has none and is no driver's. `ReadinessTests`, in `Health/Reporting/`, holds that a
 readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `WorkFailureTests`, beside
 it, holds that held work's failure travels as `camera_operation_failed` or `controller_work_failed`, and that those
 two are all there are. `MonitoringFaultTests`, beside them, holds that a way of watching travels as
 `presence_sampling_failed` or `health_check_failed`, the two there are, that a fault keeps its kind and its parts, and
-that a kind or a part that isn't a code is refused. `OperatingStateTests`, in
+that a kind or a part that isn't a code is refused. `SwitchStateTests`, in `Switches/` there, holds a bench switch's
+five states, each with its own name, and that one nobody set is off. `OperatingStateTests`, in
 `State/`, holds that the states are Rev L's nine, in its order, each with the name written on it.
 
 `EventIdsTests`, in `Events/`, holds that a new id of either kind is valid and never equal to another, that a default
@@ -481,11 +602,12 @@ eighteen, such as listening, aren't named here yet. The name the agent will see 
 such as `gate_camera_capture_frame`. Whether the longest device name and the longest tool name still fit 64 together
 isn't checked here, since the prefix is made by the framework's side of part 1.
 
-The head's contract is held by the pretend camera alone. What a real head does at power-on, whether it drifts while
+The head's contract is held by the pretend camera and by the head's real driver, `HeadDriver`, which has run only over
+pretend motors and which the device service doesn't make yet. What a real head does at power-on, whether it drifts while
 unpowered, and what reading its position costs on its bus aren't known: part 7 measures them on the bench, with its
 startup check of home and the limits. A tilt is positive up and negative down on every head. Where a mount is fitted
-the other way round, its real driver turns the axis over itself, and that setting comes with the driver in part 7.
-What comes next is in [the work log](../work-log.md).
+the other way round, its real driver turns the axis over itself, through that axis's calibration, whose volts and pulse
+may each rise or fall as the angle rises. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

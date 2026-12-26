@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- What test projects share whatever they test: a text held to its golden file, and the repository's files as they
-       are committed. It holds no tests and ships nowhere; a test project that needs either references it, since no test
-       project references another. -->
+  <!-- What test projects share whatever they test: a text held to its golden file, the repository's files as they are
+       committed, and a folder that is only a link. It holds no tests and ships nowhere; a test project that needs one of
+       them references it, since no test project references another. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Testing</RootNamespace>
     <IsTestProject>false</IsTestProject>

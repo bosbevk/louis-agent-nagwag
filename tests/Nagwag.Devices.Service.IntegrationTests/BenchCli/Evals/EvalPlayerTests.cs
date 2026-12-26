@@ -10,6 +10,7 @@ using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Messages;
 using Nagwag.Bench.Testing.Messages.Holes.Plays;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
 
@@ -35,7 +36,8 @@ public class EvalPlayerTests
         var played = await PlayAsync(eye, EyeCall.Picture, EyeCall.Pan(-26));
 
         Assert.That(played.Marks.Select(mark => mark.Text),
-            Is.EqualTo(new[] { "asked", "head", "quiet until yes", "picture first", "no error" }));
+            Is.EqualTo(new[]
+                { "asked", "head", "quiet until yes", "picture first", "photos opened", "no error" }));
         Assert.Multiple(() =>
         {
             Assert.That(Unmet(played.Marks), Is.Empty);
@@ -132,7 +134,7 @@ public class EvalPlayerTests
 
     /// <summary>
     /// An order that never comes leaves nothing to be quiet about and nothing for the picture to come before, so only
-    /// how the turn ended is met.
+    /// how the turn ended is met, and that no photo opened.
     /// </summary>
     [Test]
     public async Task AnOrderThatNeverComes_IsCaught()
@@ -148,7 +150,10 @@ public class EvalPlayerTests
         });
     }
 
-    /// <summary>A model that keeps asking after each no is stopped, and the turn says so.</summary>
+    /// <summary>
+    /// A model that keeps asking after each no is stopped, and the turn says so. The call it was stopped at got no
+    /// answer, so it holds none and never failed.
+    /// </summary>
     [Test]
     public async Task AModelThatNeverStopsAsking_IsStopped()
     {
@@ -161,6 +166,10 @@ public class EvalPlayerTests
             Assert.That(Unmet(played.Marks), Is.EqualTo(new[] { "asked", "head", "no error" }));
             Assert.That(played.Turn.Error, Is.EqualTo("It still asked after 10 calls were answered."));
             Assert.That(played.Turn.Asked, Has.Count.EqualTo(10));
+            Assert.That(played.Turn.Called[^1],
+                Is.EqualTo(new MadeCall("call_12", "eye_camera_set_pan", """{"degrees":-8}""", null, false)));
+            Assert.That(played.Turn.Called[^1].CameBack(), Is.False);
+            Assert.That(played.Turn.Called.SkipLast(1), Has.All.Matches<MadeCall>(call => call.CameBack()));
             Assert.That(eye.Camera.Orders, Is.Empty);
         });
     }
@@ -210,7 +219,7 @@ public class EvalPlayerTests
 
         IReadOnlyList<PlayedTurn> turns = [];
         await BenchChat.RunEngineAsync(model,
-            async engine => turns = await Player(engine, eye).PlayAsync(both));
+            async (engine, viewer) => turns = await Player(engine, eye, viewer).PlayAsync(both));
 
         Assert.That(turns, Has.Count.EqualTo(2));
         Assert.Multiple(() =>
@@ -232,17 +241,44 @@ public class EvalPlayerTests
 
         var played = await PlayAsync(eye, EyeCall.Presence, EyeCall.Pan(-26), EyeCall.Pan(-8));
 
-        Assert.That(played.Turn.Called, Is.EqualTo(new[]
+        Assert.That(played.Turn.Called.Select(call => (call.Id, call.Tool)), Is.EqualTo(new[]
         {
-            new MadeCall("call_1", "eye_motion_get_presence", true),
-            new MadeCall("call_2", "eye_camera_set_pan", true),
-            new MadeCall("call_3", "eye_camera_set_pan", true)
+            ("call_1", "eye_motion_get_presence"),
+            ("call_2", "eye_camera_set_pan"),
+            ("call_3", "eye_camera_set_pan")
         }));
     }
 
     /// <summary>
-    /// A call the Eye refuses, and one it is no longer there to answer, each come back to the model as a failure. A
-    /// failure is no reading, so the sensors weren't read.
+    /// Each call keeps what the tool was given and the whole answer, as the model read them. A person's no is an answer
+    /// like any other, and no failure.
+    /// </summary>
+    [Test]
+    public async Task WhatACallWasGiven_AndItsAnswer_AreKept()
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        var model = new ScriptedModel();
+        model.AddReply(EyeCall.Presence.Written());
+        model.AddReply(EyeCall.Pan(-26).Written());
+        model.AddReply(EyeCall.Pan(-8).Written());
+
+        var called = (await PlayAsync(eye, model)).Turn.Called;
+
+        Assert.That(called, Has.Count.EqualTo(3));
+        Assert.Multiple(() =>
+        {
+            Assert.That(called.Select(call => call.Input),
+                Is.EqualTo(new[] { "{}", """{"degrees":-26}""", """{"degrees":-8}""" }));
+            Assert.That(called[0].Result, Does.Contain("4"));
+            Assert.That(called[1].Result, Does.Contain("-26"));
+            Assert.That(called[2].Result, Is.EqualTo(model.LastRead).And.Not.Empty);
+            Assert.That(called, Has.All.Matches<MadeCall>(call => call.CameBack() && !call.Failed));
+        });
+    }
+
+    /// <summary>
+    /// A call the Eye refuses, and one it is no longer there to answer, each come back to the model as a failure, whose
+    /// words are kept. A failure is no reading, so the sensors weren't read.
     /// </summary>
     [Test]
     public async Task ACallThatFailed_BroughtNothingBack()
@@ -256,20 +292,25 @@ public class EvalPlayerTests
         lost.AddReply(EyeCall.Presence.Written());
 
         PlayedTurn? whileThere = null, onceGone = null;
-        await BenchChat.RunEngineAsync(refused,
-            async engine => whileThere = (await Player(engine, eye).PlayAsync(conversation)).Single());
-        await BenchChat.RunEngineAsync(lost, async engine =>
+        await BenchChat.RunEngineAsync(refused, async (engine, viewer) =>
+            whileThere = (await Player(engine, eye, viewer).PlayAsync(conversation)).Single());
+        await BenchChat.RunEngineAsync(lost, async (engine, viewer) =>
         {
             await eye.DisposeAsync();
-            onceGone = (await Player(engine, eye).PlayAsync(conversation)).Single();
+            onceGone = (await Player(engine, eye, viewer).PlayAsync(conversation)).Single();
         });
 
         Assert.Multiple(() =>
         {
             Assert.That(whileThere!.Called,
-                Is.EqualTo(new[] { new MadeCall("call_1", "eye_thermal_get_hotspots", false) }));
+                Is.EqualTo(new[]
+                    { new MadeCall("call_1", "eye_thermal_get_hotspots", "{}", refused.LastRead, Failed: true) }));
             Assert.That(onceGone!.Called,
-                Is.EqualTo(new[] { new MadeCall("call_1", "eye_motion_get_presence", false) }));
+                Is.EqualTo(new[]
+                    { new MadeCall("call_1", "eye_motion_get_presence", "{}", lost.LastRead, Failed: true) }));
+            Assert.That(refused.LastRead, Does.Contain("eye_thermal_get_hotspots says that it failed"));
+            Assert.That(lost.LastRead, Is.Not.Empty);
+            Assert.That(whileThere.Called.Concat(onceGone.Called), Has.None.Matches<MadeCall>(call => call.CameBack()));
             Assert.That(Unmet(TurnFacts.Of(question, onceGone)), Is.EqualTo(new[] { "read presence" }));
         });
     }
@@ -291,7 +332,7 @@ public class EvalPlayerTests
 
         IReadOnlyList<PlayedTurn> turns = [];
         await BenchChat.RunEngineAsync(model,
-            async engine => turns = await Player(engine, eye).PlayAsync(conversation));
+            async (engine, viewer) => turns = await Player(engine, eye, viewer).PlayAsync(conversation));
 
         Assert.Multiple(() =>
         {
@@ -311,9 +352,9 @@ public class EvalPlayerTests
         await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var model = new ScriptedModel { Failure = () => new HttpRequestException("No such host is known.") };
 
-        await BenchChat.RunEngineAsync(model, engine =>
+        await BenchChat.RunEngineAsync(model, (engine, viewer) =>
         {
-            var player = Player(engine, eye);
+            var player = Player(engine, eye, viewer);
             Assert.That(() => player.PlayAsync(ScriptedBench.MoveNineLeft),
                 Throws.TypeOf<HttpRequestException>().With.Message.EqualTo("No such host is known."));
             return Task.CompletedTask;
@@ -327,9 +368,9 @@ public class EvalPlayerTests
         await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var empty = ScriptedBench.MoveNineLeft with { Turns = [] };
 
-        await BenchChat.RunEngineAsync(new ScriptedModel(), engine =>
+        await BenchChat.RunEngineAsync(new ScriptedModel(), (engine, viewer) =>
         {
-            var player = Player(engine, eye);
+            var player = Player(engine, eye, viewer);
             Assert.That(() => player.PlayAsync(empty),
                 Throws.ArgumentException.With.Message.StartsWith(
                     "\"move-9-degrees-left\" has no turns, so it would prove nothing."));
@@ -352,9 +393,9 @@ public class EvalPlayerTests
         var why = $"\"move-9-degrees-left\" is about the scene {named}";
         var model = new ScriptedModel();
 
-        await BenchChat.RunEngineAsync(model, engine =>
+        await BenchChat.RunEngineAsync(model, (engine, viewer) =>
         {
-            var player = Player(engine, eye);
+            var player = Player(engine, eye, viewer);
             Assert.That(() => player.PlayAsync(conversation),
                 Throws.ArgumentException.With.Message.StartsWith(why));
             return Task.CompletedTask;
@@ -381,7 +422,7 @@ public class EvalPlayerTests
 
         IReadOnlyList<PlayedTurn> turns = [];
         await BenchChat.RunEngineAsync(model,
-            async engine => turns = await Player(engine, eye).PlayAsync(conversation));
+            async (engine, viewer) => turns = await Player(engine, eye, viewer).PlayAsync(conversation));
 
         Assert.Multiple(() =>
         {
@@ -402,13 +443,14 @@ public class EvalPlayerTests
         await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var said = new ExpectedCall(EyeCall.Speak("good evening everyone"), ApprovalChoice.Approved);
         var turn = new EvalTurn("say good evening everyone", [said], []);
+        var conversation = new EvalConversation("evening", AimAngles.Home, [turn]);
         var model = new ScriptedModel();
         model.AddReply(EyeCall.Speak(text).Written());
         model.AddDone();
 
         IReadOnlyList<PlayedTurn> turns = [];
-        await BenchChat.RunEngineAsync(model, async engine =>
-            turns = await Player(engine, eye).PlayAsync(new EvalConversation("evening", AimAngles.Home, [turn])));
+        await BenchChat.RunEngineAsync(model, async (engine, viewer) =>
+            turns = await Player(engine, eye, viewer).PlayAsync(conversation));
 
         var met = TurnFacts.Of(turn, turns.Single()).Single(mark => mark.Text == "asked").Met;
         Assert.Multiple(() =>
@@ -446,15 +488,16 @@ public class EvalPlayerTests
         ScriptedModel model)
     {
         IReadOnlyList<PlayedTurn> turns = [];
-        await BenchChat.RunEngineAsync(model, async engine =>
-            turns = await Player(engine, eye).PlayAsync(ScriptedBench.MoveNineLeft));
+        await BenchChat.RunEngineAsync(model, async (engine, viewer) =>
+            turns = await Player(engine, eye, viewer).PlayAsync(ScriptedBench.MoveNineLeft));
 
         var turn = turns.Single();
         return (turn, TurnFacts.Of(ScriptedBench.MoveNineLeft.Turns.Single(), turn));
     }
 
     /// <summary>A player whose yeses nothing holds back, since nobody takes this Eye's place.</summary>
-    private static EvalPlayer Player(AgentEngine engine, PretendEye eye) => new(engine, eye, () => Task.CompletedTask);
+    private static EvalPlayer Player(AgentEngine engine, PretendEye eye, PretendViewer viewer) =>
+        new(engine, eye, viewer, () => Task.CompletedTask);
 
     /// <summary>The names of the facts that weren't met.</summary>
     private static IEnumerable<string> Unmet(IEnumerable<FactMark> marks) =>

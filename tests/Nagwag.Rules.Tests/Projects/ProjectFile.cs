@@ -51,15 +51,19 @@ public sealed class ProjectFile
         _project.Descendants("OutputType").Select(element => element.Value.Trim()).FirstOrDefault();
 
     /// <summary>The names of the packages the project takes.</summary>
-    public IEnumerable<string> PackageNames() => IncludedBy("PackageReference");
+    public IEnumerable<string> PackageNames() => IncludedBy(_project, "PackageReference");
 
     /// <summary>The full paths of the projects it references, whichever slashes each was written with.</summary>
     public IEnumerable<string> ReferencedPaths() =>
-        IncludedBy("ProjectReference")
+        IncludedBy(_project, "ProjectReference")
             .Select(include => Path.GetFullPath(Path.Combine(Folder, include.Replace('\\', '/'))));
 
     /// <summary>Whether the project is a test project, which it is by taking the test SDK.</summary>
-    public bool IsTestProject() => PackageNames().Contains(TestSdk, StringComparer.OrdinalIgnoreCase);
+    public bool IsTestProject() => IsTestProject(_project);
+
+    /// <summary>The same question of a project file that is already parsed.</summary>
+    public static bool IsTestProject(XElement project) =>
+        IncludedBy(project, "PackageReference").Contains(TestSdk, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether the project file sets IsTestProject to false.</summary>
     public bool SetsIsTestProjectToFalse() =>
@@ -70,8 +74,8 @@ public sealed class ProjectFile
     /// What the items of this name include, each part of a list on its own. MSBuild ignores the case of an item's and
     /// an attribute's name, so this does too.
     /// </summary>
-    private IEnumerable<string> IncludedBy(string item) =>
-        _project.Descendants()
+    private static IEnumerable<string> IncludedBy(XElement project, string item) =>
+        project.Descendants()
             .Where(element => IsNamed(element.Name, item))
             .SelectMany(element => element.Attributes())
             .Where(attribute => IsNamed(attribute.Name, "Include"))

@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Nagwag.Devices.Emulators\Nagwag.Devices.Emulators.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Devices.Service\Nagwag.Devices.Service.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.DocDiagrams\Nagwag.DocDiagrams.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 

@@ -55,7 +55,7 @@
             "id": "speaker",
             "icon": "message",
             "title": "ISpeaker",
-            "text": "Says an utterance, and answers once it is silent."
+            "text": "Says an utterance, and answers once it is silent. Beside it, SpeechSound, one finished sound."
           },
           {
             "id": "lights",

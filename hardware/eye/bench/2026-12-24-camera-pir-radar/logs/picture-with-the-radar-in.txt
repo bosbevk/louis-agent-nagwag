@@ -1,0 +1,6 @@
+2026-12-24T14:27:35.202Z camera programs before 0
+2026-12-24T14:27:35.255Z presence {"radar": {"detected": true, "metres": 0}, "heat": {"detected": false}, "leftOut": [], "unseen": [], "changedDuringRead": []}
+2026-12-24T14:27:42.023Z capture 2.2 s isError None null
+2026-12-24T14:27:42.572Z fetched 516585 bytes, jpeg True
+2026-12-24T14:27:42.572Z camera programs after 0
+2026-12-24T14:27:42.624Z throttled=0x0

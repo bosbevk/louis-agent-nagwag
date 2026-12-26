@@ -6,11 +6,11 @@
 |---|---|---|
 | Parts (`N`) | 9 | 34 |
 | Fixes (`NFX`) | 1 | 0 |
-| Cleanups (`NCL`) | 0 | 3 |
+| Cleanups (`NCL`) | 0 | 4 |
 
 A child (`N0.1`) counts as its own row. "Open" is the table below, one row per item.
 
-## Open (37)
+## Open (38)
 
 The parts are in the plan's order, and the phase says when each is built. The dates are the plan's estimates from
 Louis's picks of 5 December 2026, one reviewed step a day and a bench demo on 28 February, which put the seven nights
@@ -58,6 +58,7 @@ on the bench, is proposed and waits for Louis's yes, so it has no row yet.
 | NCL2 | Move out to the framework: what each part's write-up lists under *For the framework*, such as the in-memory MCP test helper, moved as released packages | After Nagwag is done, last of all |
 | NCL1 | `write-a-skill`'s trial: a path rule loads once per session, so each kind of file is read in a session where its rule hasn't loaded | With the next change to `write-a-skill` |
 | [NCL8](learning/NCL8-the-records-follow.md) | The records and pages follow the Eye without infrared: the approved words in seven records, what is left of infrared in `hardware/eye`, and the spotlight out of the front page and the architecture | Now |
+| [NCL9](learning/NCL9-the-motors-tests-wait-on-the-loop.md) | The motors' tests wait on the loop's own signs and not on time, so the drivers' tests take 30 seconds on the laptop where they took 7 minutes 48 | Now |
 
 ## Done
 

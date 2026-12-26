@@ -1,0 +1,32 @@
+# Figures from the session's own notes of 24 December 2026, taken over for this record.
+# They are notes and not a machine's log. Where a log here holds the same figure, the README names the log instead.
+# Times are UTC, to the minute the note was made. What isn't a condition of the run is left out.
+
+11:17  Louis checked the motion sensor's wires with a meter, power off. He said they were right and gave no numbers.
+11:24  Pi: throttled 0x0, 36.5 C, Debian 13 (trixie), aarch64. No camera found.
+11:32  Camera found after its ribbon was reseated: imx708, the standard lens. A test picture of 2304x1296 is sharp.
+11:35  Photos of the motion sensor's wires agree with the drawing.
+11:39  GPIO23, read by hand: two waves at the motion sensor seen, high for about 2 s each.
+       Kernel 6.18.65+rpt-rpi-v8, rpicam-apps 1.15.0.
+11:40  Nagwag's first start, with its log not kept here. First picture over MCP: 2.5 s, 550240 bytes, fetched whole.
+       No rpicam-still left running afterwards.
+11:49  Presence read through Nagwag beside GPIO23: true from 11:47:42.7 to 11:47:45.2, the line high for about 2.4 s.
+11:56  A throwaway window that asks Nagwag for presence: 7 times noticed and 3 pictures since 11:49.
+12:07  V5, live video beside stills, 60 s: 119 stills, longest gap 533 ms, 887 video frames of 1920x1080.
+       Highest 51.5 C, throttled 0x0, lowest MemAvailable 144112 kB, lowest CmaFree 708 kB.
+       Nagwag was still running beside it.
+12:0x  V6, the live video on Louis's screen: he said "video is working".
+12:17  V7, the same for 599 s: 1199 stills, longest gap 600 ms. Video frames not counted: they went to the screen.
+       Highest 61.2 C, throttled 0x0, lowest MemAvailable 130400 kB, lowest CmaFree 176 kB.
+12:46  Serial port turned on for the radar (enable_uart=1, and console=serial0,115200 taken out), then a restart.
+       Before it, Nagwag ended about 3 s after SIGTERM. SIGINT did nothing, as it was started in the background.
+13:50  Photos of the radar's wiring: every wire in the right hole, pins 10 and 18 right, the radar's RX left empty.
+       Both signal wires were already on the Pi. The meter test of the radar's OUT and TX was asked for.
+14:0x  Louis read 1.1 on the meter's 2k dial between Pi pins 4 and 6, power off. The only number given for the radar.
+       He left out the volts test, and the Pi was powered with both signal wires on it.
+14:04  The radar's port read by hand, before Nagwag: 256000 baud, 80 frames and 1842 bytes in 8 s. A still target at
+       about 297 to 300 cm, then short movements at about 30 cm. GPIO24 follows the radar. throttled 0x0.
+14:05  Nagwag started with the camera, the motion sensor and the radar real.
+14:29  Until 14:30:08: nobody in the radar's room, a person about 4 to 6 m away in the next one, by Louis's word.
+14:29  A 3D printer was at work right beside the radar, by Louis's word, given later that day. Since when isn't known.
+14:3x  The radar was moved away from the printer, by Louis's word, after 14:30:08 and before 14:31:51.

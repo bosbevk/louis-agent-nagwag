@@ -13,9 +13,9 @@ namespace Nagwag.Devices.Service.Camera;
 /// Balking: a job goes ahead only when the camera is free, and is refused at once otherwise, never queued. A motor
 /// must never be told two things at once, a picture taken mid-turn shows neither angle, and a caller that waited in
 /// a queue would act on a moment that has passed. Refused, it hears what the camera is doing and asks again. The
-/// controller's own job instead waits, Guarded Suspension: its move must happen once the caller's ends, and it takes
-/// the camera only while its ticket is current. A short job can win the camera between a free and the controller's
-/// next try, so the controller isn't served first.
+/// controller's own job and a failed camera's trial instead wait, Guarded Suspension: each must happen once the
+/// caller's ends, and takes the camera only while its ticket is current. A short job can win the camera between a free
+/// and their next try, so neither is served first.
 /// </remarks>
 public sealed class CameraWork(CameraStates states)
 {
@@ -46,9 +46,9 @@ public sealed class CameraWork(CameraStates states)
     }
 
     /// <summary>
-    /// Takes the camera for the controller's own job under its ticket, waiting while a caller's job runs, and hands
-    /// back the token joined to the ticket's lease. A state that changes, or a service that stops, ends the wait as
-    /// cancelled, and the camera is then never taken.
+    /// Takes the camera for the controller's own job or a failed camera's trial, under its ticket, waiting while
+    /// another job runs, and hands back the token joined to the ticket's lease. A state that changes, or a service that
+    /// stops, ends the wait as cancelled, and the camera is then never taken.
     /// </summary>
     public async Task<CancellationTokenSource> TakeWhenFreeAsync(
         CameraJob job, StateTicket ticket, CancellationToken callToken)

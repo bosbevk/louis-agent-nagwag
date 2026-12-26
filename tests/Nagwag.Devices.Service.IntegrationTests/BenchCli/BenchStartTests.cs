@@ -53,7 +53,7 @@ public class BenchStartTests
     private const string AcceptTheTools = "dotnet user-secrets set \"McpServers:Servers:eye:Hash\" \"<the hash>\"";
 
     /// <summary>The settings a machine may hold for a real run, by how their variables start.</summary>
-    private static readonly string[] SettingPrefixes = ["Agent__", "Llm__", "McpServers__"];
+    private static readonly string[] SettingPrefixes = ["Agent__", "Llm__", "McpServers__", "Pictures__"];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
@@ -83,6 +83,7 @@ public class BenchStartTests
         Assert.Multiple(() =>
         {
             Assert.That(written, Does.Contain($"There is no appsettings.json in {_folder},"));
+            Assert.That(written, Does.Contain("cd src/Nagwag.Bench.Cli"));
             Assert.That(written, Does.Not.Contain("ApiKey"));
             Assert.That(written, Does.Not.Contain("Anthropic key"));
         });
@@ -170,6 +171,30 @@ public class BenchStartTests
     }
 
     /// <summary>
+    /// A photo an earlier chat left behind is cleaned up at every start, even one that stops for a missing key. One
+    /// that another chat still holds open stays.
+    /// </summary>
+    [Test]
+    public async Task WithNoKey_TheProgram_StillClearsThePhotosLeftBehind()
+    {
+        const string left = "photo-20261223T201500Z-0123456789abcdef.jpg";
+        const string held = "photo-20261223T201500Z-00000000000000aa.jpg";
+        var photos = Directory.CreateDirectory(Path.Combine(_folder, "data", "Nagwag", "bench-photos")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(photos, left), "left behind");
+        await File.WriteAllTextAsync(Path.Combine(photos, held), "still looked at");
+
+        string written;
+        await using (new FileStream(Path.Combine(photos, held), FileMode.Open, FileAccess.Read, FileShare.Read))
+            written = await RunToItsStopAsync(Bench());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain($"dotnet user-secrets set \"{KeySetting}\""));
+            Assert.That(Directory.GetFiles(photos).Select(Path.GetFileName), Is.EqualTo(new[] { held }));
+        });
+    }
+
+    /// <summary>
     /// With nothing at the Eye's address the program says so, and how to start an Eye or reach one. A program that
     /// didn't ask for the Eye's tools by name would open a chat without them instead, and end well once its input
     /// closed.
@@ -212,14 +237,61 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// The Eye goes while the program waits for a line, and another takes its port. What is typed then goes to nobody,
-    /// the model included: the program says that the Eye changed, and ends.
+    /// With the setting on that lets a picture go to Claude, the program says so before it asks for a question. With a
+    /// word in it that it can't read, it starts as usual and says nothing of it, since it is off then.
+    /// </summary>
+    [TestCase("true", true)]
+    [TestCase("treu", false)]
+    public async Task ThatAPictureMayGoToClaude_IsSaid_BeforeItAsks(string held, bool said)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var start = await BenchWithTheEyeAcceptedAsync();
+        start.Environment["Pictures__GoToClaude"] = held;
+
+        var written = await RunToItsEndAsync(start, exitCode: 0);
+
+        const string line =
+            "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.";
+        Assert.That(written.Split(Prompt)[0].Contains(line), Is.EqualTo(said), written);
+    }
+
+    /// <summary>
+    /// The chat opens under the name people know it by, with what it is for, what it runs on, and how the Eye's camera
+    /// is. The ordinary lines of the log stay off the screen and in the run's file.
     /// </summary>
     [Test]
-    public async Task WhenAnotherEyeTookItsPlace_TheProgram_Ends_BeforeAnyModelIsAsked()
+    public async Task TheChat_OpensUnderItsName_WithTheCamerasRow_AndNoOrdinaryLogLine()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0);
+
+        var log = await File.ReadAllTextAsync(
+            Directory.GetFiles(Path.Combine(_folder, "logs"), "*.log", SearchOption.AllDirectories).Single());
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.StartWith("=== louis-agent Eye ==="), log);
+            Assert.That(written, Does.Contain("A security camera you can talk to. Still being built."));
+            Assert.That(written, Does.Contain("Runs on louis-agent 0.5.1"));
+            Assert.That(written, Does.Match(@"  Camera   ok   pretend\r?\n"));
+            Assert.That(log, Does.Contain("[INFO]"));
+            Assert.That(written, Does.Not.Contain("[INFO]"));
+        });
+    }
+
+    /// <summary>
+    /// The Eye goes while the program waits for a line, and another takes its port. What is typed then goes to nobody,
+    /// the model included: the program says that the Eye changed, and ends. A command lists no tools of the old Eye.
+    /// </summary>
+    [TestCase("pan to 20")]
+    [TestCase("/tools")]
+    public async Task WhenAnotherEyeTookItsPlace_TheProgram_Ends_BeforeAnyModelIsAsked(string typed)
     {
         const string nonePretend =
-            """{"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}""";
+            """
+            {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
+            "picturesInWatching":"off"}
+            """;
         await using var eye = await PretendEye.StartAsync();
         await using var another = new AnsweringEye(nonePretend, port: 5100);
 
@@ -227,7 +299,7 @@ public class BenchStartTests
         {
             await eye.DisposeAsync();
             await another.StartAsync();
-            await typing.WriteLineAsync("pan to 20");
+            await typing.WriteLineAsync(typed);
         });
 
         Assert.Multiple(() =>
@@ -235,6 +307,7 @@ public class BenchStartTests
             Assert.That(written, Does.Contain("This chat is over: the Eye no longer answers as it did"));
             Assert.That(written, Does.Contain("What you just typed was not run."));
             Assert.That(written, Does.Not.Contain(ModelsTurn));
+            Assert.That(written, Does.Not.Contain("before it runs:"));
         });
     }
 
@@ -358,8 +431,8 @@ public class BenchStartTests
 
     /// <summary>
     /// The program started from its own folder with nothing at the Eye's address, nothing at the model's and no key,
-    /// outside Development so it reads nobody's secrets, and with none of the settings this machine may hold for a
-    /// real run.
+    /// outside Development so it reads nobody's secrets, away from the person's own photos, and with none of the
+    /// settings this machine may hold for a real run.
     /// </summary>
     private ProcessStartInfo Bench()
     {
@@ -381,6 +454,8 @@ public class BenchStartTests
 
         var nowhere = $"http://127.0.0.1:{FreePort()}/mcp";
         start.Environment["DOTNET_ENVIRONMENT"] = "Production";
+        // The photos go to the test's own folder too, never to the person's.
+        start.Environment["LOCALAPPDATA"] = Path.Combine(_folder, "data");
         start.Environment["Agent__LogDirectory"] = Path.Combine(_folder, "logs");
         // The exchange rates' address and the model's are the closed one too, so the program asks nothing of the
         // network, not even when a line gets through that shouldn't.

@@ -3,8 +3,9 @@ using static Nagwag.Rules.Tests.Projects.Packages.PackagesTests;
 namespace Nagwag.Rules.Tests.Projects.Packages;
 
 /// <summary>
-/// Holds each build file to the few elements, items, attributes and properties Nagwag's own files use, every project
-/// reference to one of our projects in src/ or tests/, and the repository to no committed binary.
+/// Holds each build file to the few elements, items, attributes and properties Nagwag's own files use, its usings to
+/// NUnit's, every project reference to one of our projects in src/ or tests/, and the repository to no committed
+/// binary.
 /// </summary>
 public sealed class BuildFileAllowListTests
 {
@@ -12,6 +13,8 @@ public sealed class BuildFileAllowListTests
     private const string NotOurs = "is not a project in src/ or tests/";
     private const string HardwareTool = "hardware/eye/tools/checker/check.csproj";
     private const string BenchCli = "src/Nagwag.Bench.Cli/Nagwag.Bench.Cli.csproj";
+    private const string IntegrationTests = "tests/A.IntegrationTests/A.IntegrationTests.csproj";
+    private const string Runner = "EnableNUnitRunner";
 
     private string _base = "";
 
@@ -140,6 +143,63 @@ public sealed class BuildFileAllowListTests
         Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the property {name} is not allowed" }));
     }
 
+    /// <summary>An integration test project may run its tests itself, as a program with NUnit's own runner.</summary>
+    [Test]
+    public void AnIntegrationTestProjectsOwnRunner_Passes()
+    {
+        PlantAGoodTree();
+        Plant(IntegrationTests, TestProjectSetting(IntegrationTests, Runner));
+
+        Assert.That(FindProblems(_base), Is.Empty);
+    }
+
+    /// <summary>
+    /// NUnit's runner is named in every other build file: the one every project shares, a unit test project, one in
+    /// src/ whatever its name, and one with a longer ending.
+    /// </summary>
+    [Test]
+    [TestCase(BuildPropsPath, Runner)]
+    [TestCase("tests/A.Tests/A.Tests.csproj", Runner)]
+    [TestCase("tests/A.Tests/A.Tests.csproj", "enablenunitrunner")]
+    [TestCase("src/A/A.csproj", Runner)]
+    [TestCase("src/A.IntegrationTests/A.IntegrationTests.csproj", Runner)]
+    [TestCase("tests/A.IntegrationTests.Testing/A.IntegrationTests.Testing.csproj", Runner)]
+    public void TheRunnerAnywhereElse_IsNamed(string path, string name)
+    {
+        PlantAGoodTree();
+        Plant(path, TestProjectSetting(path, name));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the property {name} is not allowed" }));
+    }
+
+    /// <summary>A project that takes no test SDK is no test project, so the runner is named in it too.</summary>
+    [Test]
+    public void TheRunnerWithoutTheTestSdk_IsNamed()
+    {
+        PlantAGoodTree();
+        Plant(IntegrationTests, ProjectFile($"<PropertyGroup><{Runner}>true</{Runner}></PropertyGroup>"));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[] { $"{IntegrationTests}: the property {Runner} is not allowed" }));
+    }
+
+    /// <summary>
+    /// The switch that takes dotnet test off VSTest is named in every build file, an integration test project's too.
+    /// </summary>
+    [Test]
+    [TestCase(BuildPropsPath)]
+    [TestCase("tests/A.Tests/A.Tests.csproj")]
+    [TestCase("src/A/A.csproj")]
+    [TestCase(IntegrationTests)]
+    public void TheSwitchOffVSTest_IsNamedEverywhere(string path)
+    {
+        PlantAGoodTree();
+        Plant(path, TestProjectSetting(path, "TestingPlatformDotnetTestSupport"));
+
+        Assert.That(FindProblems(_base),
+            Is.EqualTo(new[] { $"{path}: the property TestingPlatformDotnetTestSupport is not allowed" }));
+    }
+
     /// <summary>An item the allow-list doesn't hold in that file is named, and not read further.</summary>
     [Test]
     [TestCase(Project, "<Reference Include=\"lib/x.dll\" />", "Reference")]
@@ -162,8 +222,9 @@ public sealed class BuildFileAllowListTests
     [Test]
     [TestCase(Project, "<ItemGroup><PackageReference Include=\"Other\" PrivateAssets=\"all\" /></ItemGroup>",
         "PrivateAssets", "PackageReference")]
-    [TestCase(Project, "<ItemGroup Label=\"x\"><Using Include=\"X\" /></ItemGroup>", "Label", "ItemGroup")]
-    [TestCase(Project, "<ItemGroup><Using Include=\"X\" Alias=\"Y\" /></ItemGroup>", "Alias", "Using")]
+    [TestCase(Project, "<ItemGroup Label=\"x\"><Using Include=\"NUnit.Framework\" /></ItemGroup>", "Label",
+        "ItemGroup")]
+    [TestCase(Project, "<ItemGroup><Using Include=\"NUnit.Framework\" Alias=\"Y\" /></ItemGroup>", "Alias", "Using")]
     [TestCase(Project, "<ItemGroup><None Update=\"x.txt\" Link=\"y.txt\" /></ItemGroup>", "Link", "None")]
     [TestCase(Project, "<ItemGroup><None Include=\"x\" /></ItemGroup>", "Include", "None")]
     [TestCase(Project, "<ItemGroup><EmbeddedResource Update=\"x.md\" /></ItemGroup>", "Update", "EmbeddedResource")]
@@ -189,7 +250,8 @@ public sealed class BuildFileAllowListTests
         "the item PackageReference holds the element <PrivateAssets>")]
     [TestCase(Project, "<ItemGroup><PackageReference Include=\"O\"><Version>1</Version></PackageReference></ItemGroup>",
         "the item PackageReference holds the element <Version>")]
-    [TestCase(Project, "<ItemGroup><Using Include=\"O\"><versionoverride>1</versionoverride></Using></ItemGroup>",
+    [TestCase(Project,
+        "<ItemGroup><Using Include=\"NUnit.Framework\"><versionoverride>1</versionoverride></Using></ItemGroup>",
         "the item Using holds the element <versionoverride>")]
     [TestCase(PackageListPath,
         "<ItemGroup><PackageVersion Include=\"NUnit\"><version>$(V)</version></PackageVersion></ItemGroup>",
@@ -202,6 +264,24 @@ public sealed class BuildFileAllowListTests
         Plant(path, BuildFile(path, body));
 
         Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: {fault}" }));
+    }
+
+    /// <summary>
+    /// A using a build file gives a whole project is named unless it is NUnit's, part by part, in every build file and
+    /// whatever the item's case, one read from a property too.
+    /// </summary>
+    [Test]
+    [TestCase(Project, "<Using Include=\"System.Device.Pwm\" />", "Using System.Device.Pwm")]
+    [TestCase(Project, "<Using Include=\"NUnit.Framework; System.IO.Ports\" />", "Using System.IO.Ports")]
+    [TestCase(BuildPropsPath, "<Using Include=\"System.Device.Gpio\" />", "Using System.Device.Gpio")]
+    [TestCase(Project, "<using include=\"Nagwag.A.B\" />", "using Nagwag.A.B")]
+    [TestCase(Project, "<Using Include=\"$(Namespace)\" />", "Using $(Namespace)")]
+    public void AUsingOtherThanNUnits_IsNamed(string path, string item, string named)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, $"<ItemGroup>{item}</ItemGroup>"));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the {named} is not NUnit.Framework" }));
     }
 
     /// <summary>A condition is named in every build file, not only in the list.</summary>
@@ -377,6 +457,14 @@ public sealed class BuildFileAllowListTests
     /// <summary>The build file at this path, naming this store of secrets.</summary>
     private static string Secrets(string path, string store) =>
         BuildFile(path, $"<PropertyGroup><UserSecretsId>{store}</UserSecretsId></PropertyGroup>");
+
+    /// <summary>The build file at this path, taking the test SDK and turning this property on.</summary>
+    private static string TestProjectSetting(string path, string property) =>
+        BuildFile(path,
+            $"""
+            <PropertyGroup><{property}>true</{property}></PropertyGroup>
+            <ItemGroup><PackageReference Include="Microsoft.NET.Test.Sdk" /></ItemGroup>
+            """);
 
     /// <summary>A project whose one project reference, by this item name, includes this.</summary>
     private static string References(string include, string item = Item) =>

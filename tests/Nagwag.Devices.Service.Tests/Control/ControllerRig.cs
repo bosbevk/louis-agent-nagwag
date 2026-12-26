@@ -102,7 +102,7 @@ internal sealed class ControllerRig : IAsyncDisposable
         // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
         Overdue = new OverdueCalls(Clock, OverdueLogger);
-        var calls = new PartCalls(Register, Overdue);
+        var calls = new PartCalls(Register, Overdue, camera: null);
         var range = Options.Create(new CameraOptions());
         var head = new HeadTurns(camera, Work, calls, range);
         var sweep = new Sweep(head, options, Clock);
@@ -144,7 +144,7 @@ internal sealed class ControllerRig : IAsyncDisposable
     /// </summary>
     public ControllerLights LightsOutsideTheController()
     {
-        var calls = new PartCalls(Register, Overdue);
+        var calls = new PartCalls(Register, Overdue, camera: null);
         var scenes = new SceneReads(Camera, Work, calls, Options.Create(new CameraOptions()), ScenesLogger);
         return new ControllerLights(Turn!, scenes, Register, LightsLogger);
     }

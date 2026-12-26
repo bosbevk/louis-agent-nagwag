@@ -3,6 +3,7 @@
   "profiles": {
     "Nagwag.Bench.Cli": {
       "commandName": "Project",
+      "workingDirectory": "$(ProjectDir)",
       "environmentVariables": {
         "DOTNET_ENVIRONMENT": "Development"
       }

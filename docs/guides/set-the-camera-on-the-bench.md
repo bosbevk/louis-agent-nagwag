@@ -1,18 +1,27 @@
 # Set the camera's settings on the bench
 
-> **How-to.** Choose which camera driver the device service runs, tune the real camera's stills, and check which
-> camera is running. **Elsewhere:** every setting and what checks it, in
+> **How-to.** Choose the camera's driver, tune the real camera's stills, check which camera is running, and allow a
+> picture while the Eye watches. **Elsewhere:** every setting and what checks it, in
 > [the device service's *Configuration*](../projects/Nagwag.Devices.Service.md#configuration); who may run a real
 > camera and where, in [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions).
 
-![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, CameraStill holds the still's numbers, three deadlines sit above what they wait for, and the log and nagwag://health say which camera is running](diagrams/set-the-camera-on-the-bench.svg)
+![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, CameraStill holds the still's numbers, three deadlines sit above what they wait for, and the log and nagwag://health say which camera is running; a switch, off by default, lets a caller take a picture while the Eye watches](diagrams/set-the-camera-on-the-bench.svg)
 
 The device service runs the pretend camera unless a setting asks for the real one. Before you ask, read
 [decision record 0004's exceptions](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions): they say who may
 run a real camera, and where.
 
-No run of the service with the real camera has been made yet, so no still has been taken through it. What this guide
-says about a real camera comes from the code and its tests.
+The real camera has taken pictures through the service on a Pi Zero 2 W, on an open bench. A capture answered in 2.5
+seconds, and the whole picture was read back by its `nagwag://` address. With the real PIR and radar chosen beside it,
+pictures also came through the chat. The radar wasn't wired, so it read `no_response`.
+
+Know two things before you rely on it. The camera and its driver can look for focus, but no tool, chat or person can
+ask them to yet. So every picture you get holds the lens in one place, and things closer than about half a metre come
+out blurred. And a program that a shell without job control puts in the background, as over `ssh`, ignores SIGINT
+from its start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background.
+
+Holding a failed camera down and trying it again has not run on the Pi. What this guide says about that, and about the
+refusals and failures below, comes from the code and its tests.
 
 ## Before you start
 
@@ -41,7 +50,7 @@ nothing for you to set.
    `--CameraStill:Settle=00:00:02`. A time is written as hours, minutes and seconds. A bare number is read as days.
 3. Start it and read what it says. If it stops, find the words under [*If it won't start*](#if-it-wont-start).
 4. Check [which camera is running](#see-which-camera-is-running).
-5. Stop it with Ctrl+C.
+5. Stop it with Ctrl+C in its own window. If you started it in the background, send it SIGTERM instead.
 
 ### Give a setting in the environment instead
 
@@ -58,7 +67,7 @@ An argument on the command line wins over the environment, and both win over `ap
 left over in your shell still counts, so look before a run:
 
 ```bash
-env | grep -E '^(Composition|CameraStill|Camera|Qualification|OrderlyStop|Device)__'
+env | grep -E '^(Composition|CameraStill|Camera|Qualification|OrderlyStop|Device|Bench)__'
 ```
 
 ## The still's numbers
@@ -76,8 +85,11 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:WarmTimeout` | `00:00:05` | the settle plus 2 seconds, to 30 seconds |
 | `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 2 seconds, to 30 seconds |
 | `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
+| `CameraStill:FocusSettle` | `00:00:03` | 1 millisecond to 3 seconds, in whole milliseconds |
+| `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 2 seconds, to 30 seconds |
 
-`ColdTimeout` is for every still until the first good one, and `WarmTimeout` for those after it.
+`FocusSettle` and `FocusTimeout` are for a still that looks for focus, which nothing can ask for yet. For every other
+still, `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
 
 ## The three deadlines
 
@@ -87,7 +99,7 @@ longer than those 2 seconds alone. Equal isn't enough.
 
 | Deadline | Default | Must be longer than |
 |---|---|---|
-| `Camera:CaptureDeadline` | `00:00:10` | `CameraStill:WarmTimeout` plus 2 seconds |
+| `Camera:CaptureDeadline` | `00:00:10` | the longer of `CameraStill:WarmTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
 | `Qualification:Deadline` | `00:00:10` | `CameraStill:ColdTimeout` plus 2 seconds |
 | `OrderlyStop:Deadline` | `00:00:10` | 2 seconds, what a stuck still may take to be cleaned up |
 
@@ -103,7 +115,7 @@ The service stops with an error that carries these words. Fix the setting it nam
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
 | `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
 | `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
-| `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` also raises the lowest either timeout may be |
+| `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` or `FocusSettle` also raises the lowest its timeouts may be |
 | `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
 | `The setting OrderlyStop:Deadline is …, and a real camera's stop may need up to …` | Raise `OrderlyStop:Deadline` |
 | `The camera's wait Camera:CaptureDeadline is …, and a wait must be from …` | Give a time longer than zero and no longer than about 49 days |
@@ -135,25 +147,102 @@ The answer's quotes arrive written as `\u0022`. Look at `pretendParts`: a real c
 there's no motor, and the `state` to be `fault`. A picture may still be asked for in that state, and a turn is
 refused.
 
+## Allow a picture while the Eye watches
+
+An Eye that is watching refuses a picture. For a photo of a quiet room, one switch opens that, and only Louis sets it:
+`Bench:PicturesInWatching`. It is off until it's turned on, and it is for the Pi's bench alone. The code can't tell the Pi
+from another computer, so leave it off everywhere else.
+[Decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md#a-pictures-own-switch-amended-2026-12-24)
+has the rule.
+
+With the real camera you don't need it today. Its head has no motor, so that Eye is in Fault, where a picture is already
+allowed.
+
+1. On the Pi, put the switch in the Eye's own file, which only an administrator can change. Do this once, since each run
+   adds the line again:
+
+   ```bash
+   sudo mkdir -p /etc/nagwag
+   echo 'Bench__PicturesInWatching=true' | sudo tee -a /etc/nagwag/eye.env
+   ```
+
+2. In the window you start the Eye from, load the file. The Eye doesn't read it by itself:
+
+   ```bash
+   set -a; . /etc/nagwag/eye.env; set +a
+   ```
+
+3. Start the Eye there, and leave the switch out of the start line, since the start line wins over the file. The Eye reads
+   the switch once, at its start.
+4. Wait until its `state` is `watching`, as [`nagwag://health`](#see-which-camera-is-running) shows, and ask for a picture.
+
+**The Eye says how the switch stands.** `nagwag://health` always has it, in `picturesInWatching`: `on` or `off`,
+`off_with_a_motor` or `off_beside_this_flow` when it says `true` but opens nothing, and `off_unreadable` when it can't be
+read, as the table below says. At its start the Eye's log warns once in every case but `off`: that it is on, or why it
+opens nothing. The bench's chat mentions it only when it is on, in its opening line: "Its photo switch is on, so you can
+ask for a photo while it watches."
+
+Start the Eye and the chat from the same commit. A chat newer than its Eye can't read that Eye's health at all, and says
+it couldn't read which parts are pretend. If the Eye comes back with its switch standing differently while a chat is
+open, the chat ends at your next line, so start it again.
+
+With the switch off, the answer to your picture says that `camera_capture_frame isn't allowed while the camera is in
+Watching`. A pretend Eye also turns its head while it watches, so it may say that it is still turning. Then ask again.
+
+To turn it off, change `true` to `false` in the file, load it again and start the Eye again. Don't just take the line out:
+the window you loaded it in still remembers the old value.
+
+### What the switch doesn't open
+
+It opens a picture in Watching and nothing else. A turn, a tilt, a sentence and turning the light on are still refused
+there. So is a picture while the Eye is starting up. No tool can set the switch. While it is on, the AI may take that
+picture too, since the Eye can't tell who is asking.
+
+The Eye keeps watching all the while. When somebody is noticed it wakes as always, the picture is stopped, and whoever
+asked is told to ask again. A picture that fails takes the Eye to Fault, as in any other state. In Fault, movement
+doesn't wake it. That lasts until every part it needs works again and it is back to watching.
+
+| The switch is | When |
+|---|---|
+| On | The file says `true`, in any capitals, and nothing below is so |
+| Off | It says `false`, or there is no such setting |
+| Off | It says anything else, such as `yes`, `1` or a blank. The Eye still starts |
+| Off | Any settings file has `Bench` as `null`, `{}` or a single value, even if another says `true`. Take that entry out |
+| Off, whatever the file says | A real motor is fitted, or the event flow isn't the pretend one |
+
+The Eye sees only a motor it runs itself, so one that another program runs, such as the bench runner, doesn't turn the
+switch off. No program of ours runs a real motor today.
+
+A misspelt name, such as `Bench__PictureInWatching`, stops the start, and the refusal quotes it.
+
+This switch hasn't been tried on the Pi. What stands here comes from the code and its tests. The commit that lands N2.4,
+which checks who is asking, takes the switch out again.
+
 ## If a still fails
 
-`camera_module` then reads `unavailable`, and the log has a line that starts `A still failed:`.
+`camera_module` then reads `unavailable`, and the log has a line that starts `A still failed:`. A picture that misses
+`Camera:CaptureDeadline` has a line that starts `The call to camera_module missed its deadline` instead. Its reason is
+`driver_timed_out`. Once the late still has ended, it is `no_response` from the next health check on.
 
 | The log says | The module's reason | Where to look |
 |---|---|---|
 | `couldn't start` | `hardware_fault` | Is `/usr/bin/rpicam-still` there and runnable? |
 | `ended with a failure` | `hardware_fault` | What the program said, at the end of the same line |
-| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program was stopped, so the next still may work |
+| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program was stopped, so the next trial may work |
 | `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera |
-| `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused until it's gone. If reading the still failed first, that failure is at the end of the same line |
+| `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused at least until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
-| `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout` or `WarmTimeout`, and the deadline above it |
+| `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout`, `WarmTimeout` or `FocusTimeout`, and the deadline above it |
 
 If the first still at the start fails, the module stays down until you start the service again. After a good start, a
-failed still holds it down for 30 seconds, and then the next request may try again. The one exception then is a program
-that couldn't be ended. The module stays down until that program is gone and the 30 seconds are over, however long
-that takes, and then reads ok by itself.
+failed still, or one past its deadline, holds the camera down until it proves itself. About every 30 seconds it tries a
+picture by itself, and throws it away. The service tries only while it is in Fault. With a real camera it always is
+today, since the camera's head has no motor yet.
+
+**Pull the motors' 24 V plug before you touch the camera or its cable.** The Eye tries the camera by itself, and the
+head may turn when it works again. Before the cable goes in or out, stop the service, shut the Pi down and take its
+power away too. The next start tries the camera again.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) ·

@@ -25,11 +25,12 @@ internal static class CompleteCamera
     private const string AreaArgument = "--Device:Area=front-yard";
 
     /// <summary>
-    /// The pretend drivers, named on every test's command line, which outranks the environment, so a setting a shell on
-    /// the bench left behind never puts a test's device on the board's own camera, pins or port.
+    /// The pretend drivers and the bench's picture switch off, named on every test's command line, which outranks the
+    /// environment, so a setting a shell on the bench left behind never puts a test's device on the board's own camera,
+    /// pins or port, nor lets a picture in where a test expects it refused.
     /// </summary>
     private static readonly string[] PretendArguments =
-        ["--Composition:Camera=Pretend", "--Composition:Presence=Pretend"];
+        ["--Composition:Camera=Pretend", "--Composition:Presence=Pretend", "--Bench:PicturesInWatching=False"];
 
     /// <summary>
     /// A builder for the camera's profile, with these arguments, given this camera and the other parts.
@@ -48,8 +49,8 @@ internal static class CompleteCamera
             flow);
 
     /// <summary>
-    /// The program's arguments with the test's area and the pretend drivers first, so an argument of the test's own
-    /// that sets any of them wins.
+    /// The program's arguments with the test's area, the pretend drivers and the switch first, so an argument of the
+    /// test's own that sets any of them wins.
     /// </summary>
     public static string[] Arguments(string[] args) => [AreaArgument, .. PretendArguments, .. args];
 

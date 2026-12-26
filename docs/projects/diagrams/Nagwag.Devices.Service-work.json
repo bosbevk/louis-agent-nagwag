@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the controller's own work",
-  "caption": "CameraController starts the work of each state it enters through OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn under the state's lease. A failure with no part at fault is logged with DiagnosticText's clean word of why and queued as WorkFailed with the state's ticket, and WorkFailures picks its code by where it came from; WorkRetries says how long the work rests, and after the fourth failure the controller keeps the held work, the state and the code, on the HealthRegister. Both works turn the head only through HeadTurns, which takes the camera through CameraWork with the state's ticket, waiting for a caller's job, and asks the camera through PartCalls, so a head's fault marks it down, and any other failure of the driver's is thrown as HeadTurnFailedException.",
+  "caption": "CameraController starts the work of each state it enters through OngoingWork, which runs Watching's Sweep or Recovery's RecoveryReturn under the state's lease. A failure with no part at fault is logged with DiagnosticText's clean word of why and queued as WorkFailed with the state's ticket, and WorkFailures picks its code by where it came from; WorkRetries says how long the work rests, and after the fourth failure the controller keeps the held work, the state and the code, on the HealthRegister. Both works turn the head only through HeadTurns, which takes the camera through CameraWork with the state's ticket, waiting for a caller's job, and asks the camera through PartCalls, so a head's fault marks it down, and any other failure of the driver's is thrown as HeadTurnFailedException. Beside the controller, CameraTrials tries a failed camera again in Fault. It takes the camera through CameraWork with Fault's ticket, asks the driver through PartCalls, and has the HealthRegister refreshed once a trial has come back.",
   "classes": {
     "types": [
       {
@@ -128,6 +128,16 @@
         "members": [
           "+InnerException: the driver's own"
         ]
+      },
+      {
+        "id": "trials",
+        "name": "CameraTrials",
+        "kind": "class",
+        "members": [
+          "a look a second: is a trial due?",
+          "  only in Fault, under its ticket",
+          "came back: one refresh of the health"
+        ]
       }
     ],
     "relations": [
@@ -143,7 +153,10 @@
       { "from": "register", "to": "held", "kind": "holds" },
       { "from": "ongoing", "to": "failures", "kind": "uses" },
       { "from": "ongoing", "to": "diagnostic", "kind": "uses" },
-      { "from": "head", "to": "headfailed", "kind": "creates" }
+      { "from": "head", "to": "headfailed", "kind": "creates" },
+      { "from": "trials", "to": "work", "kind": "uses" },
+      { "from": "trials", "to": "calls", "kind": "uses" },
+      { "from": "trials", "to": "register", "kind": "uses" }
     ]
   }
 }

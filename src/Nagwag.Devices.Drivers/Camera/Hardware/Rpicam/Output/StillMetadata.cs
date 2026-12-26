@@ -1,0 +1,94 @@
+using System.Globalization;
+using System.Text;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+
+namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
+
+/// <summary>
+/// The text the still utility writes after a picture, one name and value a line: when it was taken, where the lens was
+/// and what came of its focus. A value that is missing or can't be read is not said, never a failure.
+/// </summary>
+internal sealed class StillMetadata
+{
+    /// <summary>The start of the line that names when the sensor's first row was exposed.</summary>
+    private const string WallClockKey = "FrameWallClock=";
+
+    /// <summary>The start of the line that names where the lens was, in dioptres.</summary>
+    private const string LensKey = "LensPosition=";
+
+    /// <summary>The start of the line that names what the focus was doing as the picture was taken.</summary>
+    private const string FocusKey = "AfState=";
+
+    /// <summary>The start of the line that names the camera's score of the focus.</summary>
+    private const string ScoreKey = "FocusFoM=";
+
+    /// <summary>The focus state of a lens that wasn't searching.</summary>
+    private const string Idle = "0";
+
+    /// <summary>The focus state of a search that hadn't ended yet.</summary>
+    private const string Searching = "1";
+
+    /// <summary>The focus state of a search that ended in focus.</summary>
+    private const string InFocus = "2";
+
+    /// <summary>The focus state of a search that ended without.</summary>
+    private const string Failed = "3";
+
+    /// <summary>The highest byte plain ASCII text holds.</summary>
+    private const byte HighestAscii = 0x7F;
+
+    private readonly string[] _lines;
+
+    /// <summary>The metadata in these bytes, which says nothing when they aren't plain ASCII.</summary>
+    public StillMetadata(ReadOnlySpan<byte> text) =>
+        _lines = text.ContainsAnyInRange((byte)(HighestAscii + 1), byte.MaxValue)
+            ? []
+            : Encoding.ASCII.GetString(text).Split('\n');
+
+    /// <summary>When the sensor's first row was exposed, in UTC, or none when the text doesn't say.</summary>
+    // The line names it in nanoseconds since 1970.
+    public DateTimeOffset? SensorTimeUtc =>
+        long.TryParse(ValueOf(WallClockKey), NumberStyles.None, CultureInfo.InvariantCulture, out long since)
+            ? DateTimeOffset.UnixEpoch.AddTicks(since / TimeSpan.NanosecondsPerTick)
+            : null;
+
+    /// <summary>What the camera says of its lens, read beside the focus this picture was asked for with.</summary>
+    public PictureReading ReadingFor(PictureFocus asked) => new(LensDioptres(), FocusAfter(asked), FocusScore());
+
+    /// <summary>Where the lens was, or none. It may hold digits and one dot, so a sign or a comma is none.</summary>
+    private double? LensDioptres()
+    {
+        // The word "nan" reads as a number whatever is allowed, and too many digits read as infinity.
+        bool isNumber = double.TryParse(ValueOf(LensKey), NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture, out double dioptres);
+        return isNumber && double.IsFinite(dioptres) ? dioptres : null;
+    }
+
+    /// <summary>
+    /// What came of the focus. The camera says "not searching" of every held lens, and of a search that never began, so
+    /// its state alone can't tell the two apart.
+    /// </summary>
+    private FocusResult FocusAfter(PictureFocus asked) => (asked, ValueOf(FocusKey)) switch
+    {
+        (PictureFocus.Automatic, InFocus) => FocusResult.Found,
+        (PictureFocus.Automatic, Searching or Failed) => FocusResult.NotFound,
+        (PictureFocus.Held or PictureFocus.AtDistance, Idle) => FocusResult.Held,
+        _ => FocusResult.NotSaid
+    };
+
+    /// <summary>The camera's score of the focus, or none; a score below nothing is none.</summary>
+    private int? FocusScore() =>
+        int.TryParse(ValueOf(ScoreKey), NumberStyles.None, CultureInfo.InvariantCulture, out int score) ? score : null;
+
+    /// <summary>
+    /// What stands on the line that starts like this, or none when there isn't exactly one, or it has no line end.
+    /// </summary>
+    private string? ValueOf(string key)
+    {
+        // Each line ends with a line end, so what follows the last one was cut off: half of 12.5 would read as 1.
+        string[] named = [.. _lines.Where(line => line.StartsWith(key, StringComparison.Ordinal))];
+        bool isCutOff = _lines is [.., var last] && last.StartsWith(key, StringComparison.Ordinal);
+        return named is [var only] && !isCutOff ? only[key.Length..] : null;
+    }
+}

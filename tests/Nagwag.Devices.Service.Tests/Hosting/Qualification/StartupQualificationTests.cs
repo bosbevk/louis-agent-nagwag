@@ -190,7 +190,8 @@ public sealed class StartupQualificationTests
         if (speaker is not null)
             drivers.Add(new QualifyingDriver(speaker, [DevicePart.Speaker]));
         var options = Options.Create(new QualificationOptions { Deadline = Deadline });
-        var calls = new PartCalls(_register, new OverdueCalls(_time, NullLogger<OverdueCalls>.Instance));
+        var overdue = new OverdueCalls(_time, NullLogger<OverdueCalls>.Instance);
+        var calls = new PartCalls(_register, overdue, camera: null);
         return new StartupQualification(drivers, calls, _register, options, _time, _log);
     }
 

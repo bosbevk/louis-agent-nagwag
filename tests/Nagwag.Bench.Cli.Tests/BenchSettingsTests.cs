@@ -3,6 +3,7 @@ using LouisAgent.Choices;
 using LouisAgent.Core.Config.Choices;
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Config.ToolSearch;
+using LouisAgent.Core.Logging;
 using LouisAgent.Core.Mcp;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
@@ -116,10 +117,25 @@ public sealed class BenchSettingsTests
     }
 
     /// <summary>
-    /// The launch profile names the environment, which lets a developer's own secrets in, and sets no more.
+    /// The screen is the chat's, so only warnings and errors of the log reach it, and all of the log is kept in files.
     /// </summary>
     [Test]
-    public void TheLaunchProfile_SetsTheEnvironmentAlone()
+    public void TheLog_LeavesTheScreenToTheChat_AndIsKept()
+    {
+        var agent = CoreSettingsBinding.From(Settings).Agent;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(agent.ConsoleLog, Is.EqualTo(ConsoleLogMode.Warnings));
+            Assert.That(agent.LogDirectory, Is.EqualTo("../../logs"));
+        });
+    }
+
+    /// <summary>
+    /// The one variable the launch profile sets is the environment's name, which lets a developer's own secrets in.
+    /// </summary>
+    [Test]
+    public void TheLaunchProfile_SetsNoVariable_ButTheEnvironment()
     {
         var launch = new ConfigurationBuilder()
             .AddJsonFile(PathOf("Properties/launchSettings.json"), optional: true).Build();

@@ -259,7 +259,8 @@ public class OngoingWorkTests
     {
         var range = Options.Create(new CameraOptions());
         var options = Options.Create(new ControllerOptions());
-        var head = new HeadTurns(rig.Camera, rig.Work, new PartCalls(rig.Register, rig.Overdue), range);
+        var calls = new PartCalls(rig.Register, rig.Overdue, camera: null);
+        var head = new HeadTurns(rig.Camera, rig.Work, calls, range);
         var sweep = new Sweep(head, options, rig.Clock);
         var recoveryReturn = new RecoveryReturn(head, options, rig.Clock);
         return new OngoingWork(sweep, recoveryReturn, rig.Queue, rig.Clock, rig.WorkLogger);

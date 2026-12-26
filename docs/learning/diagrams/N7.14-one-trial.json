@@ -1,0 +1,29 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "One look of the trials' runner",
+  "caption": "The runner looks once a second. A trial that fails leaves the camera down, and the 30 seconds start again.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "look", "label": "Look, once\na second", "icon": "clock", "tone": "green", "shape": "terminal" },
+      { "id": "due", "label": "A trial due?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "fault", "label": "In Fault?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "take", "label": "Wait for the camera,\ntake one picture", "icon": "search", "tone": "green" },
+      { "id": "back", "label": "Came back?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "health", "label": "Check the health:\ncallers are let in", "icon": "checks", "tone": "green", "shape": "terminal" },
+      { "id": "next", "label": "Nothing now:\nlook again", "icon": "clock", "tone": "green", "shape": "terminal" },
+      { "id": "down", "label": "Stays down,\nrests 30 s", "icon": "shield", "tone": "green", "shape": "terminal" }
+    ],
+    "edges": [
+      { "from": "look", "to": "due" },
+      { "from": "due", "to": "fault", "word": "yes" },
+      { "from": "fault", "to": "take", "word": "yes" },
+      { "from": "take", "to": "back" },
+      { "from": "back", "to": "health", "word": "yes" },
+      { "from": "due", "to": "next", "word": "no" },
+      { "from": "fault", "to": "next", "word": "no" },
+      { "from": "back", "to": "down", "word": "no" }
+    ]
+  }
+}

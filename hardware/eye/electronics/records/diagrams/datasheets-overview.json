@@ -1,17 +1,18 @@
 {
   "kind": "cards",
   "title": "The data sheets at a glance",
-  "caption": "Every maker's document the Eye's electronics were checked against, in four groups, each with its source, the day it was read and the figures relied on, never the document's own text.",
+  "caption": "Every maker's document the Eye's electronics were checked against, in five groups, each with its source, the day it was read and the figures relied on, never the document's own text.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "Data sheets", "look": "highlight", "text": "Reference: title, maker, revision, source, date read, and the figures with their pages." } ] },
       { "cards": [
         { "id": "c0", "icon": "search", "title": "Sensors and radars", "text": "LD2410C, LD2450 and the HC-SR501: pins, levels, supply and draw." },
         { "id": "c1", "icon": "info", "title": "The Pi and its bus", "text": "GPIO levels, PWM and UART overlays, the sound board, INA219 and ADS1115." },
+        { "id": "c4", "icon": "tag", "title": "Probes and terminals", "text": "The DS18B20, the thermal board and the CZM screw terminals." },
         { "id": "c2", "icon": "tag", "title": "The motors", "text": "SER0047: supply, stall current, pulses and its 50 °C limit. And the motors' switch, its chips and MOSFETs." },
         { "id": "c3", "icon": "shield", "title": "Infrared, not used", "text": "The infrared driver's chips, regulators and emitters, kept for the record." }
       ] }
     ],
-    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c4" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
   }
 }

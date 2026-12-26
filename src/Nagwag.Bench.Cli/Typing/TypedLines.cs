@@ -1,6 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
-using Nagwag.Bench.Cli.Opening;
+using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Typing;
 

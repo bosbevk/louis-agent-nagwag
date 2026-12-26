@@ -1,0 +1,23 @@
+{
+  "kind": "sequence",
+  "title": "The race",
+  "caption": "The first fast rig asked whether any turn was in hand. One aim is waiting behind another.",
+  "sequence": {
+    "participants": [
+      { "id": "R", "icon": "checks", "tone": "blue", "label": "The test rig" },
+      { "id": "F", "icon": "user", "tone": "blue", "label": "The first caller" },
+      { "id": "D", "icon": "chip", "tone": "green", "label": "The driver and its loop" },
+      { "id": "S", "icon": "user", "tone": "blue", "label": "The second caller" }
+    ],
+    "steps": [
+      { "step": "message", "from": "R", "to": "D", "text": "one more pass" },
+      { "step": "message", "from": "D", "to": "D", "text": "the pass ends the first turn" },
+      { "step": "message", "from": "D", "to": "S", "text": "lets the second aim in" },
+      { "step": "message", "from": "S", "to": "D", "text": "asks for its turn" },
+      { "step": "message", "from": "R", "to": "D", "text": "is a turn in hand?" },
+      { "step": "reply", "from": "D", "to": "R", "text": "yes, but it is the second one" },
+      { "step": "message", "from": "R", "to": "D", "text": "one pass too many" },
+      { "step": "reply", "from": "D", "to": "F", "text": "only now: your turn is over" }
+    ]
+  }
+}

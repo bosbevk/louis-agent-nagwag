@@ -17,7 +17,8 @@ check-in turn and no reading of `/tasks`.
    the pull request's body and its CI result on the last push, with its commit, since the reviewer's guard refuses
    `gh`, and says whether a boundary review runs beside it. For a reviewer that writes a review
    file, the code and the boundary reviewer, it names the file's whole path, in that reviewer's own scratchpad folder,
-   since the path guard refuses it anywhere else.
+   since the path guard refuses it anywhere else. For a plan review it holds the list in
+   [starting-the-plan-reviewer.md](../review-a-plan/starting-the-plan-reviewer.md), the code's full commit hash among it.
 2. **The reviewer accepts that line as its check.** It reads no `/tasks`, and the model hook refuses any reviewer
    start but Opus at high. It still stops, with no review and not even a first look, if the brief lacks that line or
    names any other pair. Its report's first line names the pair as the brief gave it.

@@ -497,7 +497,8 @@ public class SensorToolsTests
     /// </summary>
     private static SensorTools ToolsOver(IPresenceSensor presence, IThermalSensor thermal, HealthRegister register) =>
         new(presence, thermal, new PresenceEvidence(register),
-            new PartCalls(register, new OverdueCalls(new FakeTimeProvider(), NullLogger<OverdueCalls>.Instance)),
+            new PartCalls(register, new OverdueCalls(new FakeTimeProvider(), NullLogger<OverdueCalls>.Instance),
+                camera: null),
             Options.Create(new PresenceOptions()));
 
     /// <summary>

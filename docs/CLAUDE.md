@@ -14,7 +14,6 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
 3. **Plan first.** Save Louis's approved plan in the private nagwag/docs folder before step 1 and link it to the Nagwag task.
    Keep the model and effort for each kind of work. Record changes under *Approved during the build*.
    Move lasting decisions into approved records, project docs or write-ups and mark the plan Done.
-
 4. **Explain every change** in plain words, the way a friend would: what it means first, then what changed, why this
    design and not the alternatives, and what to look at closely; say what a term means the first time; name code only
    where Louis needs to find it. This holds for every explanation: a step, a finding, a review, an answer.
@@ -33,19 +32,19 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
    Use [GitHub Issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) for live status. Read the linked plan.
    Git holds [projects/](projects/README.md) (how each project works), [architecture/](architecture/README.md) (how
    the whole is laid out) and [adr/](adr/README.md) (why). Update them rather than duplicating them.
-10. **Send every finding to its owner, and take its pick.** When a step turns up a choice the plan or the brief
-    doesn't settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that
-    can't be written as asked, a part that doesn't fit), don't choose. Send each finding to the agent that owns its
-    domain in `/route-specialist-work`'s table, the investigator when none fits (Louis, 2026-12-19), on its own,
-    several side by side, whatever the work: a plan, a step, a review (Louis, 2026-12-12: "you should always send
-    it for investigation first automatically"), on a model picked by its difficulty (Louis, 2026-12-13): Sonnet
-    medium for wording, naming or a doc's claim; Opus high, both passed to an owner and none to the investigator,
-    for a design choice, a limit, a state, storage, concurrency, a boundary, hardware or a part; Fable only on his
-    word; named with why in the line that starts it. Take its pick (Louis, 2026-12-21: "all findings go to
-    specialists and choose their reconmendation"), and tell Louis after what was found, picked and changed; a point
-    left open for him goes back to the owner. No owner's pick approves a hard stop or a change to a tool, an agent
-    file or a hook: each goes to him by `/put-a-finding` as its stop says, else with three options, and waits. A
-    mechanical call (a local variable's name, a test's wording) is not a finding.
+10. **Send every finding to its owner, and take its pick.** When a step turns up a choice the plan or the brief doesn't
+    settle (a design point, a rule that clashes with the brief, a layout or naming question, a test that can't be
+    written as asked, a part that doesn't fit), don't choose. Send each finding to the agent that owns its domain in
+    `/route-specialist-work`'s table, the investigator when none fits (Louis, 2026-12-19), on its own, several side by
+    side, whatever the work: a plan, a step, a review (Louis, 2026-12-12: "you should always send it for investigation
+    first automatically"), on a model picked by its difficulty (Louis, 2026-12-13): Sonnet medium for wording, naming or
+    a doc's claim; Opus high, both passed to an owner and none to the investigator, for a design choice, a limit, a
+    state, storage, concurrency, a boundary, hardware or a part; Fable for the graphic designer (Louis, 2026-12-23), for
+    any other agent only on his word, each time; named with why in the line that starts it. Take its pick (Louis,
+    2026-12-21: "all findings go to specialists and choose their reconmendation"), and tell Louis after what was found,
+    picked and changed; a point left open for him goes back to the owner. No owner's pick approves a hard stop or a
+    change to a tool, an agent file or a hook: each goes to him by `/put-a-finding` as its stop says, else with three
+    options, and waits. A mechanical call (a local variable's name, a test's wording) is not a finding.
 11. **Look up the pattern, then weigh three options.** A design choice is never the session's call and never the
     first pattern that comes to mind: its owner looks up the patterns that fit and weighs three options, each naming
     its pattern in plain words, with the sources and its pick, taken as rule 10 says.
@@ -68,9 +67,10 @@ before such a number, so a number is never read as one of Nagwag's own.
 One step is one commit. These waits hold whether or not a skill is loaded.
 
 1. **Do it**, with `/do-a-step`. The test comes first and is seen failing for the expected reason, then the code. For a device
-   tool, the pretend twin's test comes before the real device's. A docs-only or configuration-only step has no
-   test first.
-2. **Finish it**, with `/finish-a-step`. Test what the step touches, bring the docs and pictures along, and format the commit's C# files.
+   tool, the pretend twin's test comes before the real device's. A docs-only or configuration-only step has no test first.
+2. **Finish it**, with `/finish-a-step`. Test what the step touches, bring the docs and pictures along, and format the
+   commit's C# files. A step whose code is all under `tests/` leaves the shared docs and rules to one write before the
+   pull request (Louis, 2026-12-23: "yes lighter rule"); camera, motor, siren and safety work never does.
 3. **Show it, and wait.** The files it changes, the commit message and the explanation, with the test failing
    before the code and passing after. No commit before Louis's ok.
 4. **Commit it on its own**, test and code together, and stop (rule 5). Never push without asking (rule 7).
@@ -138,12 +138,13 @@ Five more ways of working, in his words:
   that lives outside the repo (a tool, a board, a sensor, a law, a shop's stock and price) is read at its source on
   the web that day, and the source is named. Nothing is said from memory. What could not be confirmed is said plainly.
 - **Say what you are busy with.** Louis, 2026-11-08: "i need to always see what you are busy with?". One plain line before every batch of work.
-- **The main session orchestrates.** It routes the work through `/route-specialist-work` and builds nothing ([decision
-  record 0020](adr/0020-each-craft-builds-its-own-files.md)): each step goes to its craft's builder, code, hooks and CI
-  to the software engineer, docs, skills, rules and agents to the technical writer, `hardware/` to the mechanical and
-  electronics engineers, and no agent delegates. Pass Opus high or Sonnet medium, by the plan's *Which model does which
-  work*, else Sonnet for a step it spells out and Opus for a limit, a state's check, the gate, a driver's protection,
-  storage, concurrency, a boundary or a hard test. Brief it, check its diff, rerun the touched tests, show the step.
+- **The main session orchestrates.** It routes the work through `/route-specialist-work` and builds nothing ([record
+  0020](adr/0020-each-craft-builds-its-own-files.md)): code, hooks and CI to the software engineer, docs, skills, rules
+  and agents to the technical writer, `hardware/` to the mechanical and electronics engineers, drawings to the graphic
+  designer on Fable high; no agent delegates. Pass others Opus high or Sonnet medium, by the plan's *Which model does
+  which work*, else Sonnet for a spelled-out step and Opus for a limit, a state's check, the gate, a driver's
+  protection, storage, concurrency, a boundary or a hard test. A start's description opens with its model and effort, as
+  "Opus high: the judge's trial" (Louis, 2026-12-23). Brief it, check its diff, rerun the touched tests, show the step.
 - **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
   that says what you are busy with names the skill as it starts, and every reply about work ends with one line
   naming each skill it followed and what for, or "no skill" when none fit.
@@ -159,7 +160,6 @@ Five more ways of working, in his words:
 
 Keep Nagwag self-contained and consistent with the framework. When both load, use Nagwag's local agents
 and its `louis-agent-nagwag:` skills for Nagwag files.
-
 Protect the next milestone. Record evidence during planned work. Defer extras, preserving safety and correctness.
 Always read [the map](../.claude/rules/repo-map.md) and [design rules](../.claude/rules/design-rules.md).
 Use [the index](../.claude/README.md) for scoped rules.

@@ -96,6 +96,39 @@ public class PartHealthTests
         Assert.That(refusal.ParamName, Is.EqualTo("reason"));
     }
 
+    /// <summary>A second reason is kept beside the first, and nothing stands there unless one is given.</summary>
+    [Test]
+    public void ASecondReason_IsKeptBesideTheFirst()
+    {
+        var lost = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.ProtectionLockout,
+            PartReason.PositionLost);
+        var steady = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.ProtectionLockout);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((lost.Reason, lost.Beside),
+                Is.EqualTo((PartReason.ProtectionLockout, PartReason.PositionLost)));
+            Assert.That(steady.Beside, Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// A second reason is refused beside none, when it only says the first again, when it is the register's own to
+    /// give, and when it isn't one of the codes, naming the second reason as what's wrong.
+    /// </summary>
+    [TestCase(PartCondition.Ok, null, PartReason.PositionLost)]
+    [TestCase(PartCondition.Unavailable, PartReason.PositionLost, PartReason.PositionLost)]
+    [TestCase(PartCondition.Unavailable, PartReason.HardwareFault, PartReason.NotCheckedYet)]
+    [TestCase(PartCondition.Unavailable, PartReason.HardwareFault, (PartReason)99)]
+    public void ASecondReason_ThatCantStandThere_IsRefused(PartCondition condition, PartReason? reason,
+        PartReason beside)
+    {
+        var refusal = Assert.Throws<ArgumentException>(() =>
+            _ = new PartHealth(DevicePart.HeadPosition, condition, reason, beside));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("beside"));
+    }
+
     /// <summary>
     /// A number that isn't one of the conditions, or isn't one of the parts, is refused the same way, naming which,
     /// so a health never holds what has no name to travel by.
@@ -180,6 +213,36 @@ public class PartHealthTests
     [TestCase(PartReason.HardwareFault)]
     public void APartFailed_WithADriversReason_IsKept(PartReason reason) =>
         Assert.That(new PartFailedException(DevicePart.Radar, reason).Reason, Is.EqualTo(reason));
+
+    /// <summary>A driver's second reason is kept beside its first, and there is none unless it gives one.</summary>
+    [Test]
+    public void APartFailed_WithASecondReason_KeepsBoth()
+    {
+        var both = new PartFailedException(DevicePart.HeadPosition, PartReason.ProtectionLockout,
+            beside: PartReason.PositionLost);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((both.Reason, both.Beside),
+                Is.EqualTo((PartReason.ProtectionLockout, PartReason.PositionLost)));
+            Assert.That(new PartFailedException(DevicePart.HeadPosition, PartReason.HardwareFault).Beside, Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// A driver's second reason keeps a health's rule: one that only says the first again, the register's own or one
+    /// that isn't a code is refused, naming the second reason.
+    /// </summary>
+    [TestCase(PartReason.HardwareFault)]
+    [TestCase(PartReason.NotCheckedYet)]
+    [TestCase((PartReason)99)]
+    public void APartFailed_WithASecondReasonThatCantStandThere_IsRefused(PartReason beside)
+    {
+        var refusal = Assert.Throws<ArgumentException>(() =>
+            _ = new PartFailedException(DevicePart.HeadPosition, PartReason.HardwareFault, beside: beside));
+
+        Assert.That(refusal.ParamName, Is.EqualTo("beside"));
+    }
 
     /// <summary>A number that isn't one of the parts is refused, naming the part, as a health's is.</summary>
     [Test]

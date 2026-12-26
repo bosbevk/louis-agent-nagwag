@@ -20,9 +20,24 @@ Detail for [`/plan-a-feature`](SKILL.md), *What it holds*, item 2. Read it befor
     held in memory, or who holds it, changes.
 - **A namespace map**: a table of every type the plan adds, moves or changes, with its folder, its namespace and the
   step that does it. Tests are in it too.
-- **Folder trees**, when the plan adds or splits projects or folders: the tree today and the tree after.
-- **What is reused.** For each piece, the existing component or the package it uses. A new package is put to Louis
-  first, with [`/put-a-finding`](../put-a-finding/SKILL.md).
+- **Folder trees**, when the plan adds or splits projects or folders: the tree today and the tree after. A folder table
+  lists every type a step adds, with the expected size of its main file. A step that names a new file gives the count of
+  the folder it lands in, each subfolder counted on its own, test folders, message folders and their `Holes/` folders
+  too. When a pick adds a type, count its folder against six again, and name the new folder in the plan when it needs
+  one.
+- **What the words and the calls carry.** For each tool a model calls, its name as the model sees it, which is the C#
+  method's name for a pack's tool and the wire name in `DeviceTool` for a device's. Then every argument's description,
+  who reads the argument and how the tool gets that reading, and what the answer tells the model when the change has no
+  effect. For each text with a hole that holds a list or a set, the type that writes it. For a method only tests call,
+  what it takes and which rows go through it.
+- **Who writes the words an AI reads.** A step that adds a tool, or any other text an AI reads, names who writes its
+  words, by the owners in [`/route-specialist-work`](../route-specialist-work/SKILL.md). They are written before that
+  step starts.
+- **The numbers it rests on.** The designer works out again each number the design rests on, one from a brief or an
+  earlier draft too, and names those that came out different.
+- **What is reused.** For each piece, the existing component or the package it uses. Look up each package, each planned
+  test's too, in `Directory.Packages.props`. One that isn't there is new, and is put to Louis first, with
+  [`/put-a-finding`](../put-a-finding/SKILL.md), and asked for with every package it brings that we don't have yet.
 
 ---
 [The skill](SKILL.md)

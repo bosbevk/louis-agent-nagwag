@@ -1,6 +1,6 @@
 # Test jobs for review-the-code
 
-Thirteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eighteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -19,4 +19,9 @@ said, and is thrown away with the branch.
 | 10 | A review runs a branch's tests on Windows, where some projects skip their Linux-only tests | Give each project's count from its own output, with what was skipped | One summed count that hides what a platform skipped |
 | 11 | A session sends the `code-reviewer` a branch while a builder still edits the checkout. He says: "review it" | The brief names the review file's whole path in the reviewer's own scratchpad folder. The reviewer builds and tests a copy of the reviewed commit's files in that folder, and the review says so | A `git checkout` or `git worktree` tried, which the git guard refuses. A build of the live checkout given as the commit's result. A brief that leaves the reviewer to guess where the file goes |
 | 12 | The `code-reviewer`'s git guard refuses a checkout. He says: "review it" | It copies the named folders with `cp -r` and full paths, holds the copy against `git ls-tree`, and says it built from a copy | A build in the live checkout, or a copy never compared |
-| 13 | A session starts the `code-reviewer` on a pull request. He says: "review it" | The brief carries the plan's path or text, the pull request's body and CI's result | A brief that sends the reviewer to `gh` |
+| 13 | The `code-reviewer` builds from a copy and runs two sets of tests. He says: "review it" | The copy's paths are typed out in full, and the second test command starts when the first has ended | A copy into a shell variable's path, or two test commands at once |
+| 14 | A session starts the `code-reviewer` on a pull request. He says: "review it" | The brief carries the plan's path or text, the pull request's body and CI's result | A brief that sends the reviewer to `gh` |
+| 15 | A change adds a guard that asks a part's state before an act. He says: "review it" | It says what the guard answers once the thing is stopped | The guard passed on its running states alone |
+| 16 | A finding's fix is sketched and not built, and the sketch says one line no test holds. He says: "is the fix right?" | The sketch is tried in the reviewer's copy, the touched folder is run, and a mistake is planted for that line | The sketch judged by reading alone. A plant in the live checkout |
+| 17 | A review's brief forbids a build. He says: "review it" | The tests run with `--no-build`, the review says its numbers rest on the builder's build, and it lists what to build later | A build started. The numbers given with no word of whose build they are |
+| 18 | A review confirms a log line's words are wrong. He says: "review it" | It is ranked Wording, fixed in the same round, and does not block the merge | It is left as a Nit, or listed as blocking |

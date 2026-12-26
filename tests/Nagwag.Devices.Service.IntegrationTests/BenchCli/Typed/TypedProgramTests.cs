@@ -14,6 +14,9 @@ public class TypedProgramTests
     /// <summary>The Eye it is handed.</summary>
     private static readonly Uri Eye = new("http://127.0.0.1:5100/mcp");
 
+    /// <summary>Where it is told that the person's programs keep their files. No test here starts it.</summary>
+    private static readonly string PersonsData = Path.Combine(Path.GetTempPath(), "a-persons-files");
+
     /// <summary>
     /// .NET reads a setting from a variable with two underscores or with a colon between its parts, in any case. An
     /// Eye's address written in any of these ways is gone, and only the one it was handed is left.
@@ -28,7 +31,7 @@ public class TypedProgramTests
         Environment.SetEnvironmentVariable(name, "http://127.0.0.1:1/mcp");
         try
         {
-            var start = TypedProgram.Prepare(Eye);
+            var start = TypedProgram.Prepare(Eye, PersonsData);
 
             const string setting = "McpServers:Servers:eye:Address";
             var addresses = start.Environment.Where(kept =>
@@ -43,12 +46,13 @@ public class TypedProgramTests
 
     /// <summary>
     /// It is the built program, started in the folder that holds its settings. The user secrets with the key are read
-    /// only in Development, and that and the Eye's address are all that differs from the terminal it is started in.
+    /// only in Development, and that, the Eye's address and where its photos go are all that differs from the terminal
+    /// it is started in.
     /// </summary>
     [Test]
     public void TheProgram_IsStartedAsAPersonStartsIt()
     {
-        var start = TypedProgram.Prepare(Eye);
+        var start = TypedProgram.Prepare(Eye, PersonsData);
 
         var changed = start.Environment
             .Where(set => set.Value != Environment.GetEnvironmentVariable(set.Key))
@@ -58,9 +62,11 @@ public class TypedProgramTests
             Assert.That(start.ArgumentList, Is.EqualTo(new[] { BenchProgram.Assembly }));
             Assert.That(start.WorkingDirectory, Is.EqualTo(BenchProgram.Folder));
             Assert.That(start.Environment["DOTNET_ENVIRONMENT"], Is.EqualTo("Development"));
+            Assert.That(start.Environment["LOCALAPPDATA"], Is.EqualTo(PersonsData), "never the person's own photos");
             Assert.That(changed, Is.SubsetOf(new[]
             {
                 ("DOTNET_ENVIRONMENT", "Development"),
+                ("LOCALAPPDATA", PersonsData),
                 ("McpServers__Servers__eye__Address", Eye.ToString())
             }));
         });

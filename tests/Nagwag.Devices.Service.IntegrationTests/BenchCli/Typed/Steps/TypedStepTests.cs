@@ -82,6 +82,29 @@ public class TypedStepTests
         Assert.That(anything.FindMisses(silent, [], false), Is.EqualTo(new[] { "It ended without a word." }));
     }
 
+    /// <summary>
+    /// None of the lines asks for a photo, and one opens a window on the person's screen. So any line that has one
+    /// shown goes wrong, though nothing else in it does.
+    /// </summary>
+    [Test]
+    public void AnyLineThatShowsAPhoto_GoesWrong()
+    {
+        var shown = new ScreenTurn("\nAssistant: I'll look.\n  > ShowPhoto\n    done: Shown.\nDone.\n\n", [], false);
+        var plain = new ScreenTurn("\nAssistant: I'll look.\nDone.\n\n", [], false);
+
+        Assert.That(TypedSteps.All, Has.Count.EqualTo(25));
+        Assert.Multiple(() =>
+        {
+            foreach (var step in TypedSteps.All)
+            {
+                // What such a bare screen misses besides is the line's own business.
+                var more = step.FindMisses(shown, [], true).Except(step.FindMisses(plain, [], true));
+                Assert.That(more, Is.EqualTo(new[] { "It used ShowPhoto, which this line has no need of." }),
+                    step.Line);
+            }
+        });
+    }
+
     /// <summary>A call has its own answer once. The same call again, and any other, has none.</summary>
     [Test]
     public void ACall_HasItsAnswerOnce() => Assert.Multiple(() =>

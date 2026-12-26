@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Nagwag.Bench.Checks.Evals.Records.Plays;
 
 namespace Nagwag.Bench.Checks.Evals.Records;
@@ -11,6 +12,7 @@ namespace Nagwag.Bench.Checks.Evals.Records;
 public sealed record ConversationRecord(string Id, int Planned)
 {
     /// <summary>The plays that were measured, whole. None, and nothing is known of this conversation.</summary>
+    [JsonRequired]
     public IReadOnlyList<EvalPlay> Plays { get; init; } = [];
 
     /// <summary>How many of them met every fact.</summary>

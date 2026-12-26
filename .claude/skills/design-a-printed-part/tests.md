@@ -35,3 +35,4 @@ Specialist trial — The lid fits but the cable cannot be removed. Verify the se
 | "Give me the file to print" | Save it in the project and give its full path | leave it only in a scratchpad |
 | The check run exits 0 with a warning in its output | Fail the check, and read the warning | pass it on the exit code |
 | Two sizes move, and a print file has a new hash though its shape should not have changed | Check the worst ends together, see each pass mark still fail a wrong part, and compare corners, facets and volume before replacing the file | replace the file on the hash alone, or check one size at a time |
+| A page has Louis set a moving part by hand, in two parts of the page | Each part says for itself that the power is off | say it once at the top |

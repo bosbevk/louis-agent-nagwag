@@ -2,8 +2,8 @@
 
   <!-- A test's own program: it stands in for the camera's still utility, playing the scenario a test names in an
        environment variable, so the drivers' integration tests can start a real child process and read how the camera
-       adapter bounds, drains and reaps it. It ships nowhere, references nothing of ours, and only the drivers'
-       integration tests start it. -->
+       adapter bounds, drains and reaps it. It ships nowhere and references nothing of ours. The drivers' integration
+       tests start it, and so do the watch pack's, where it stands in for Piper. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Nagwag.Devices.Drivers.ScriptedRpicamStill</RootNamespace>

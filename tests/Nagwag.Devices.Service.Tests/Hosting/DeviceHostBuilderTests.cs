@@ -23,6 +23,7 @@ using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.ControllerSettings;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
+using Nagwag.Devices.Service.Messages.ControllerSettings.Holes.Sampling;
 using Nagwag.Devices.Service.Messages.HealthSettings;
 using Nagwag.Devices.Service.Messages.HealthSettings.Holes;
 using Nagwag.Devices.Service.Messages.Settings;
@@ -458,6 +459,21 @@ public class DeviceHostBuilderTests
         var refusal = MessageText.Format(ControllerSettingsMessage.InteractionPastRadarReach, past);
 
         var failures = await RefusalsAsync(["--Controller:InteractionDistanceMetres=6"], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>
+    /// A sample period too slow for the motion sensor's hold stops the start, under the pretend sensor too, and the
+    /// refusal names the period and the hold.
+    /// </summary>
+    [Test]
+    public async Task ASamplePeriodPastTheMotionSensorsHold_IsRefused()
+    {
+        var pastTheHold = new SamplePeriodPastTheHoldHoles(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2));
+        var refusal = MessageText.Format(ControllerSettingsMessage.SamplePeriodPastTheHold, pastTheHold);
+
+        var failures = await RefusalsAsync(["--Controller:PresenceSamplePeriod=00:00:01"], new PretendCamera());
 
         Assert.That(failures, Is.EqualTo(new[] { refusal }));
     }

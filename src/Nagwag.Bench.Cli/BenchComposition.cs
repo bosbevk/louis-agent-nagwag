@@ -1,29 +1,40 @@
+using LouisAgent.Core.Agent.Catalog;
 using LouisAgent.Core.Anthropic;
 using LouisAgent.Core.Config;
 using LouisAgent.Core.Config.Settings;
+using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Hosting.Builder;
 using LouisAgent.Core.Mcp;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Identity;
+using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Viewing;
+using Nagwag.Packs.Watch;
+using Nagwag.Packs.Watch.Photos;
 
 namespace Nagwag.Bench.Cli;
 
 /// <summary>
-/// The bench's agent, put together once: Claude, a chat in the terminal, the Eye's tools over MCP, what waits for a
-/// yes, and who the agent is. The program and its tests both build from here.
+/// The bench's agent, put together once: Claude, a chat in the terminal, the Eye's tools over MCP, the photo for the
+/// person, what waits for a yes, and who the agent is. The program and its tests both build from here.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: a host composes through one builder</seealso>
 public static class BenchComposition
 {
     /// <summary>What the settings call the Eye's server, and so what its toolset is called too.</summary>
-    private const string Eye = "eye";
+    public const string Eye = "eye";
 
     /// <summary>
-    /// The toolsets the agent is given, by name: the Eye's alone. A program that names none gives its agent every
-    /// toolset the framework has, one that runs scripts among them.
+    /// The toolsets the agent is given, by name: the Eye's, the one that shows the person a photo, and the one that
+    /// says what the camera sees. A program that names none gives its agent every toolset the framework has, one that
+    /// runs scripts among them.
     /// </summary>
-    public static IReadOnlyList<string> Toolsets { get; } = [Eye];
+    public static IReadOnlyList<string> Toolsets { get; } = [Eye, WatchPack.Photos, WatchPack.View];
 
     /// <summary>Whether the settings choose a model. With none there is no profile to take a key from.</summary>
     public static bool HasModel(IConfiguration settings) => CoreSettingsBinding.From(settings).Llm.Profile.Length > 0;
@@ -50,11 +61,49 @@ public static class BenchComposition
             ? new Uri(address)
             : null;
 
-    /// <summary>Names the agent's parts on the framework's builder, which reads the settings as it is called.</summary>
-    public static void Compose(LouisAgentBuilder agent) => agent
-        .Anthropic()
-        .Console()
-        .AddMcpServers()
-        .Approvals(new AskBeforeActing(Eye))
-        .AddIdentity<BenchIdentity>();
+    /// <summary>Adds the agent to this program, which reads the settings as it is called.</summary>
+    /// <param name="builder">The program's host builder.</param>
+    /// <param name="photos">Where a photo the person asked for is kept. Whoever opened it closes it.</param>
+    /// <param name="viewer">What opens such a photo for them.</param>
+    /// <param name="notes">
+    /// Where the program tells them something while a tool still runs. It is asked each time, since a chat may put a
+    /// writer of its own in the console's place once it has started.
+    /// </param>
+    /// <param name="picturesGoToClaude">Whether a photo may be read by Claude, which the person's settings say.</param>
+    /// <param name="besides">What a test names besides, such as a model of its own.</param>
+    public static void AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
+        Func<TextWriter> notes, bool picturesGoToClaude, Action<LouisAgentBuilder>? besides = null)
+    {
+        IChatClient? counted = null;
+        builder.AddLouisAgent(agent =>
+        {
+            var screen = new ViewerPhotoScreen(photos, viewer, notes);
+            Compose(agent, screen, picturesGoToClaude ? () => counted! : null);
+            besides?.Invoke(agent);
+        });
+
+        // The framework's builder hands a pack no model, and its host does: the chat's own, with each request counted
+        // and priced as the chat's are. So the framework's own host is taken out, and this one is put in its place.
+        builder.Services.Replace(ServiceDescriptor.Singleton(services => AgentHost.Build(models =>
+        {
+            counted = models.Instance;
+            return services.GetRequiredService<AgentCatalog>();
+        }, services.GetRequiredService<HostServices>(), services.GetRequiredService<CoreSettings>())));
+    }
+
+    /// <summary>Names the agent's parts on the framework's builder.</summary>
+    private static void Compose(LouisAgentBuilder agent, ViewerPhotoScreen screen, Func<IChatClient>? readingModel)
+    {
+        agent
+            .Anthropic()
+            .Console()
+            .AddMcpServers()
+            .Approvals(new AskBeforeActing(Eye))
+            .AddIdentity<BenchIdentity>();
+
+        // Read only now: naming the servers above refuses an address that can't be right.
+        var eye = EyeAddress(agent.Configuration);
+        agent.AddPack(new WatchPack(eye, PhotoLimits.Default, screen, readingModel,
+            new OneReadingAMessage().TryTake));
+    }
 }

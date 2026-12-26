@@ -27,6 +27,11 @@ with the line "Model and effort: Opus 5.6 at high effort, passed on the start (L
 high")", which is your check: you read no `/tasks`. Your review's first line records that pair as the brief gave it.
 The hook is why that line is the check. A brief without it, or one that names any other pair: stop and say so.
 
+Independently check “Use earlier prints” in design-a-printed-part. Search the bench cases, including failed
+attempts in successful runs. Cite the relevant cases in your review or state where you looked and found none.
+Raise a finding if the builder missed a relevant failure, repeated it without a reason and retest plan, left
+reported results out of the record, or extended a fit claim beyond the tested setup. Report gaps without editing.
+
 The two preloaded skills are the builder's procedures. You review against the results of design-a-printed-part's
 steps that read the maker's drawings and filament guidance and that name the dimensions in the OpenSCAD model, as
 acceptance criteria: every size has a sourced link and date or is marked for measurement; each mating

@@ -17,18 +17,31 @@ public sealed class BenchVoiceSnapshotTests
 
     /// <summary>The voice the agent gets matches the golden file, or it is written again on purpose.</summary>
     [Test]
-    public void TheVoiceTheAgentGets_MatchesTheGoldenFile() => Golden.Match(GoldenFile, ReadVoice());
+    public void TheVoiceTheAgentGets_MatchesTheGoldenFile()
+    {
+        var (path, text) = ReadVoiceFile();
 
-    /// <summary>The identity's default voice, built into the program, as the framework gives it to the model.</summary>
-    private static string ReadVoice()
+        // The header is for the framework's loader, and the model never reads it.
+        Golden.Match(GoldenFile, PromptHeaders.Split(path, text).Body);
+    }
+
+    /// <summary>
+    /// The voice fits any program that has a person and the Eye's tools, so neither its words nor its header say that
+    /// the person sits at a terminal.
+    /// </summary>
+    [Test]
+    public void TheVoice_NamesNoTerminal() =>
+        Assert.That(ReadVoiceFile().Text, Does.Not.Contain("terminal").IgnoreCase);
+
+    /// <summary>The identity's default voice, built into the program, with its header and where it was found.</summary>
+    private static (string Path, string Text) ReadVoiceFile()
     {
         var identity = new BenchIdentity();
         string path = RoleCatalog.FileName(identity.DefaultVoice, RoleLevel.Agent);
         var file = identity.Prompts.GetFileInfo(path);
         Assert.That(file.Exists, Is.True, $"The program holds no voice at {path}.");
 
-        // The header is for the framework's loader, and the model never reads it.
         using var reader = new StreamReader(file.CreateReadStream());
-        return PromptHeaders.Split(path, reader.ReadToEnd()).Body;
+        return (path, reader.ReadToEnd());
     }
 }

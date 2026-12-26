@@ -1,12 +1,16 @@
 using LouisAgent.Core.Agent;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Nagwag.Bench.Checks.Evals;
+using Nagwag.Bench.Checks.Evals.Records;
+using Nagwag.Bench.Checks.Evals.Replay;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Judging.Runs;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
@@ -84,8 +88,12 @@ public class SameRequestTests
         var model = Scripted();
         var script = new EvalConversation("the script", AimAngles.Home, [Pan, Tilt, Speak]);
 
-        await new LiveBench(new ScriptedProvider(model)).RunAsync(eye,
-            (player, _, stopping) => player.PlayAsync(script, stopping));
+        await new LiveBench(new ScriptedProvider(model)).RunAsync(eye, async (player, _, stopping) =>
+        {
+            // Recorded, as every play of a run is: that may change nothing of what is sent.
+            using var recording = Recordings.Record(EvalRunRecord.Of([script], PlayedRuns.Noon), script.Id, 1);
+            await player.PlayAsync(script, stopping);
+        });
 
         AssertPlayedOut(eye);
         Assert.That(_typed.FindDifferences(model.Requests), Is.Empty);
@@ -178,14 +186,14 @@ public class SameRequestTests
     /// stopped, and what the model was sent.
     /// </summary>
     private static async Task<(PretendEye Eye, KeptRequests Played)> PlayAsync(
-        Func<ScriptedModel, Func<AgentEngine, Task>, Task> runEngine, params EvalTurn[] turns)
+        Func<ScriptedModel, Func<AgentEngine, PretendViewer, Task>, Task> runEngine, params EvalTurn[] turns)
     {
         await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         var model = Scripted();
         var conversation = new EvalConversation("the script", AimAngles.Home, turns);
 
-        await runEngine(model,
-            engine => new EvalPlayer(engine, eye, () => Task.CompletedTask).PlayAsync(conversation));
+        await runEngine(model, (engine, viewer) =>
+            new EvalPlayer(engine, eye, viewer, () => Task.CompletedTask).PlayAsync(conversation));
 
         return (eye, model.Requests);
     }

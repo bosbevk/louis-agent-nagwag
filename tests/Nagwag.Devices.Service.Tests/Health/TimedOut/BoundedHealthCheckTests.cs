@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
@@ -158,6 +159,8 @@ public class BoundedHealthCheckTests
         await _register.RefreshAsync(CancellationToken.None);
         _presence.Checks.Hold();
         var refresh = _register.RefreshAsync(CancellationToken.None);
+        // The check runs on a thread of its own, so the clock moves only once it has reached the driver.
+        await UntilAsync(() => _presence.Checks.Reached == 2, "The held check");
         await PastTheDeadlineAsync();
         await refresh.WaitAsync(Patience);
     }
@@ -176,7 +179,7 @@ public class BoundedHealthCheckTests
     /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
     private string[] Unseen() =>
     [
-        .. _register.Report(OperatingState.Watching, []).Monitoring
+        .. _register.Report(OperatingState.Watching, [], SwitchState.Off).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 

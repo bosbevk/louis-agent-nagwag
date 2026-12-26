@@ -5,7 +5,7 @@
 > in `.claude/rules/tests.md` and `.claude/rules/prompts.md`; what every test holds, in
 > [the tests' README](../../tests/README.md).
 
-![Regenerate a golden file at a glance: three golden files, the tools' texts, the device's listing and the bench's voice, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
+![Regenerate a golden file at a glance: four golden files, the tools' texts, the device's listing, the bench's voice and the chat's first request, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
 
 A golden file is a copy of some text, committed in the repository, that a test makes again on every run and compares
 with the copy. Nagwag keeps what the model reads this way. The model acts on a tool's words, its hints, its schema
@@ -13,15 +13,17 @@ and the answers it gives, and on what its voice tells it, so none of them should
 change, the test goes red. When you meant the change, you write the file again. The diff of that file then shows
 you, and whoever reviews the step, what will now be different.
 
-## The three golden files
+## The four golden files
 
-Two live in the device service's tests and one in the bench's command line's, each beside the test that holds it.
+Two live in the device service's tests, one in its integration tests and one in the bench's command line's. Each stands
+beside the test that holds it.
 
 | Golden | Test | What it pins |
 |---|---|---|
 | `tests/Nagwag.Devices.Service.Tests/Messages/ToolMessageSnapshot.json` | `ToolMessageSnapshotTests` | Every `*ToolMessage` enum's template, the words the tools answer the model with |
 | `tests/Nagwag.Devices.Service.Tests/Hosting/DeviceListingSnapshot.json` | `DeviceListingSnapshotTests` | Everything a complete pretend camera with its lights fitted lists: its tools, its resources and its resource templates |
 | `tests/Nagwag.Bench.Cli.Tests/Identity/BenchVoiceSnapshot.md` | `BenchVoiceSnapshotTests` | The bench agent's voice, `agents/bench/voice.md`, without its header |
+| `tests/Nagwag.Devices.Service.IntegrationTests/BenchCli/Asked/FirstRequestSnapshot.md` | `FirstRequestSnapshotTests` | All the bench's model is sent with a chat's first line |
 
 The message golden finds its enums by their name. It takes every enum in the service whose name ends `ToolMessage`,
 with a `Messages` part somewhere in its namespace. So a new tool's texts are pinned the moment they exist.
@@ -40,10 +42,19 @@ tools, `nagwag://infrared` and `nagwag://health`, and the `camera_frame` templat
 The voice's test reads the voice out of the built assembly. It takes the header off with the framework's own header
 reader, since the header is for the framework and the model never reads it. What's left is the golden, as Markdown.
 
-The service's two files are indented JSON. All three are written with `\n` line ends, one at the very end, and UTF-8
-with no byte order mark. A `\n` inside a pinned tool text is the raw string's own line break, and the model is sent it
-just as it's written. A test finds its golden by climbing from where the tests run to the folder that holds
-`Nagwag.slnx`, so the path in the table is the path it reads.
+The first request's test types one line into the bench's own chat, on a pretend Eye. A scripted model stands in for the
+real one and keeps what it is sent. The golden holds all of that: the framework's principles and the agent's voice, the
+settings, the tools with their words, and the line itself. So a new version of the framework that asks the model in
+another way shows here too. When this file changes, the bench's recordings from before no longer fit, and only a new run
+with the real model makes new ones.
+
+Two golden files can hold the same words. A change to the voice moves the voice's file and the first request's. A change
+to what one of the Eye's six tools the bench's agent has says of itself moves the listing's and the first request's.
+
+The service's own two files are indented JSON, and the other two are Markdown. All four are written with `\n` line ends,
+one at the very end, and UTF-8 with no byte order mark. A `\n` inside a pinned tool text is the raw string's own line
+break, and the model is sent it just as it's written. A test finds its golden by climbing from where the tests run to
+the folder that holds `Nagwag.slnx`, so the path in the table is the path it reads.
 
 ## When a golden test fails
 
@@ -62,15 +73,17 @@ golden again, as below.
 1. Make the change you meant, such as a new word in a tool's `[Description]`, in a `*ToolMessage` template or in the
    bench's voice.
 2. Run the golden tests of what you changed with `LOUIS_UPDATE_GOLDEN=1`. In Git Bash or on Linux, the first line is
-   for the service's tool words and the second for the bench's voice:
+   for the service's tool words, the second for the bench's voice and the third for the first request. The third starts
+   a pretend Eye, so port 5100 has to be free:
 
    ```bash
    LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.Tests --filter "ToolMessageSnapshotTests|DeviceListingSnapshotTests"
    LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Bench.Cli.Tests --filter "BenchVoiceSnapshotTests"
+   LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter "FirstRequestSnapshotTests"
    ```
 
    In PowerShell, set the variable and clear it after the run, in a `finally`, so it's cleared even when the run
-   fails. For the bench's voice, put its project and filter in place of the service's:
+   fails. For the other two, put their project and filter in place of the service's:
 
    ```powershell
    $env:LOUIS_UPDATE_GOLDEN = '1'
@@ -106,7 +119,8 @@ golden tests, and from their folders the projects whose goldens a run may write:
 git grep -l "Golden.Match" -- '*.cs'
 ```
 
-Today it names the three in the table above: two in the device service's tests and one in the bench's command line's.
+Today it names the four in the table above: two in the device service's tests, one in its integration tests and one in
+the bench's command line's.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [The tests](../../tests/README.md) ·

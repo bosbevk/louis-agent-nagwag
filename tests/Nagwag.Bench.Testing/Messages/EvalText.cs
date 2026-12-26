@@ -54,9 +54,26 @@ public enum EvalText
     [Holes(typeof(WordsSpokenHoles))]
     WordsSpoken,
 
+    [Description("times a photo was to be shown: {Shown}, to be read: {Read}, times the Eye's own picture tool was " +
+                 "used: {Taken}, readings that came back: {CameBack}")]
+    [Holes(typeof(PhotoCallsHoles))]
+    PhotoCalls,
+
+    [Description("readings that came back: {CameBack}, that couldn't tell whether anybody is in the photo: {Unknown}")]
+    [Holes(typeof(PeopleUnknownHoles))]
+    PeopleUnknown,
+
+    [Description("photos wanted: {Wanted}, opened: {Opened}, times a photo was to be shown: {Shown}")]
+    [Holes(typeof(PhotosOpenedHoles))]
+    PhotosOpened,
+
     [Description("it ended with \"{Words}\"")]
     [Holes(typeof(EndedWithHoles))]
     EndedWith,
+
+    [Description("quotes missing from its words: {Missing}")]
+    [Holes(typeof(QuotesMissingHoles))]
+    QuotesMissing,
 
     [Description("nothing happened in this turn: {Error}")]
     [Holes(typeof(NothingHappenedHoles))]

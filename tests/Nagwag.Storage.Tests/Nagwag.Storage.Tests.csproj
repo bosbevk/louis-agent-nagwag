@@ -2,7 +2,7 @@
 
   <!-- The durable write's tests. The Linux calls are tested on Linux only, against the kernel's own answers, and
        skip on Windows saying why; the rest run everywhere, on the test-only fake. They run offline, and reference
-       Nagwag.Storage and its fake, Nagwag.Storage.Testing, which holds no tests. -->
+       Nagwag.Storage, its fake, Nagwag.Storage.Testing, and Nagwag.Testing, which makes a folder that is a link. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Storage.Tests</RootNamespace>
   </PropertyGroup>
@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Storage\Nagwag.Storage.csproj" />
     <ProjectReference Include="..\Nagwag.Storage.Testing\Nagwag.Storage.Testing.csproj" />
+    <ProjectReference Include="..\Nagwag.Testing\Nagwag.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

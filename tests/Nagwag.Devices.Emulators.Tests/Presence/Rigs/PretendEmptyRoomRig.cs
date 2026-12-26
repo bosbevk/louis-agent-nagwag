@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Testing.Presence.Rigs;
 using Nagwag.Devices.Emulators.Presence;
 
 namespace Nagwag.Devices.Emulators.Tests.Presence.Rigs;

@@ -140,6 +140,19 @@ public sealed class RpicamLimitsTests
             at with { LensDioptres = Limits.NearestLensDioptres }, nameof(StillSettings.LensDioptres));
         yield return Edge(at with { LensDioptres = double.NaN }, at with { LensDioptres = null },
             nameof(StillSettings.LensDioptres));
+
+        // A search with no time finds nothing, so none is refused here, though the exposure's own settle may be none.
+        var searched = at.FocusSettle + Limits.TimeoutMargin;
+        yield return Edge(at with { FocusSettle = TimeSpan.Zero },
+            at with { FocusSettle = TimeSpan.FromMilliseconds(1) }, nameof(StillSettings.FocusSettle));
+        yield return Edge(at with { FocusSettle = Limits.LongestSettle + TimeSpan.FromMilliseconds(1) },
+            at with { FocusSettle = Limits.LongestSettle }, nameof(StillSettings.FocusSettle));
+        yield return Edge(at with { FocusSettle = TimeSpan.FromMilliseconds(1.5) },
+            at with { FocusSettle = TimeSpan.FromMilliseconds(2) }, nameof(StillSettings.FocusSettle));
+        yield return Edge(at with { FocusTimeout = searched - TimeSpan.FromTicks(1) },
+            at with { FocusTimeout = searched }, nameof(StillSettings.FocusTimeout));
+        yield return Edge(at with { FocusTimeout = Limits.LongestTimeout + TimeSpan.FromTicks(1) },
+            at with { FocusTimeout = Limits.LongestTimeout }, nameof(StillSettings.FocusTimeout));
     }
 
     /// <summary>One case: a setting outside, the same at its edge, and the name the first is refused by.</summary>

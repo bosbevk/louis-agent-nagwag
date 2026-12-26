@@ -40,7 +40,7 @@ public sealed record EyeCall(DeviceTool Tool, Dictionary<string, object?>? Argum
     /// one.
     /// </summary>
     public FunctionCallContent Written() =>
-        new("", ServerToolName.Of(BenchComposition.Toolsets.Single(), Tool.Wire()), Arguments);
+        new("", ServerToolName.Of(BenchComposition.Eye, Tool.Wire()), Arguments);
 
     /// <summary>
     /// Where a camera that faces here ends when the Eye does this call; none when the call turns nothing.

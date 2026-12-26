@@ -16,29 +16,42 @@ kept in [its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-an
 
 ## The whole Eye on one page
 
-This is a pin and power plan, not a drawn circuit. The Pi, the motion sensor and the radar are already
-here, and the camera, the sound, the motors, their angle reader and converter, and the 24 V pack are
+This is a pin and power plan, not a drawn circuit. The Pi, the motion sensor and the LD2410C radar are already
+here, and the camera, the sound, the motors, their angle reader and converter, the LD2450 radar and the 24 V pack are
 [ordered](order-list.md#ordered-for-the-bench). The rest is only proposed, in [the order list](order-list.md). Pins are
 given as GPIO numbers. "Not found" means no maker's figure was found, so it is measured on the bench.
 
-| Part | Powered from | Most it draws | Pins on the Pi |
-| --- | --- | --- | --- |
-| Pi Zero 2 W | its own 5 V micro-USB pack | the maker asks for a 5 V 2.5 A supply; the label on Louis's reads 5.1 V, 2.5 A (his reading, 23 December 2026) | |
-| Camera Module 3, standard | the Pi, through the ribbon | 250 mA typical, by [Raspberry Pi's hardware page](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html), which names no version; its most isn't given | the camera socket |
-| HC-SR501 motion sensor | the Pi's 5 V | under 0.05 mA, by the shop | GPIO23 |
-| LD2410C radar | the Pi's 5 V | about 80 mA on average, by the shop | GPIO24 for its output; GPIO14 and 15 planned for its serial line, of which [only TX is joined, once checked](#pir-and-radar-pin-plan) |
-| Thermal camera, 80 by 62 | the Pi's 5 V | 61 mA | GPIO7, 9, 10 and 11 for its data, GPIO2 and 3, reset on GPIO16, ready on GPIO5 |
-| Microphone board and speaker | the Pi's 5 V | not found | GPIO18 to 21 for sound, GPIO2 and 3, its button on GPIO17, its own lamps on GPIO10 and 11 |
-| White light, one 3 W LED on its driver | the 24 V pack | not worked out again for one LED | command on GPIO27, heartbeat on GPIO22, inhibit on GPIO26, the switch's read-back on GPIO6, the latch's read-back on GPIO25 |
-| Current sensor, in the light driver's minus wire | the Pi's 3.3 V | about 1 mA | GPIO2 and 3, address 0x41 |
-| Two temperature probes, one on the LED plate and one beside the camera | the Pi's 3.3 V | about 1.5 mA each | GPIO4, shared, each by its own number |
-| Two motors | the 24 V pack, through their own 5 V converter | 0.8 A each when stuck at 4.8 V, about 1.76 A for both at 5 V | GPIO12 and 13 |
-| Motor angle reader | the Pi's 3.3 V | under 1 mA | GPIO2 and 3, address 0x48 |
+The second column says where a part belongs: on the bench as [the pins](pins.md#the-40-pin-header) plan it today, in the finished
+Eye, or both.
 
-**No two parts want the same pin**, except where sharing is meant to work. GPIO2 and 3 are one shared line where each
-part answers to its own address: 0x40 for the thermal camera, 0x41 for the current sensor and 0x48 for the angle reader.
-The microphone board has an address there too, which is read off the board first. No GPIO pin stays free: GPIO8 is kept for
-the top light's command, later, and on the bench it is planned for the motors' switch, as [the pins](pins.md) show.
+| Part | Bench or finished Eye | Powered from | Most it draws | Pins on the Pi |
+| --- | --- | --- | --- | --- |
+| Pi Zero 2 W | both | its own 5 V micro-USB pack | the maker asks for a 5 V 2.5 A supply; the label on Louis's reads 5.1 V, 2.5 A (his reading, 23 December 2026) | |
+| Camera Module 3, standard | both | the Pi, through the ribbon | 250 mA typical, by [Raspberry Pi's hardware page](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html), which names no version; its most isn't given | the camera socket |
+| HC-SR501 motion sensor | both | the Pi's 5 V | 65 mA as the worst case. [Its sheet](records/datasheets.md#the-motion-sensor-and-the-radars) contradicts itself: 65 mA on one page, under 0.05 mA at rest on the next | GPIO23 |
+| LD2410C radar | **bench only** | the Pi's 5 V | 79 mA on average, by its manual, from a supply that can give over 200 mA | GPIO24 for its output; GPIO14 and 15 planned for its serial line, of which [only TX is joined, once checked](#pir-and-radar-pin-plan) |
+| LD2450 radar, in the LD2410C's place | **finished Eye** | the Pi's 5 V | 120 mA on average, by its manual, from a supply that can give over 200 mA | GPIO14 and 15 for its serial line. It has no output wire |
+| Thermal camera, 80 by 62 | finished Eye | the Pi's 5 V | 61 mA | GPIO7, 9, 10 and 11 for its data, GPIO2 and 3, address 0x40, reset on GPIO16, ready on GPIO5 |
+| Microphone board and speaker | finished Eye; on the bench not wired yet | the Pi's 5 V | not found | GPIO18 to 21 for sound, GPIO2 and 3, address 0x1A if it is version 1, its button on GPIO17, its own lamps on GPIO10 and 11 |
+| Mute switch, 8011PCB-SH | finished Eye | the Pi's 3.3 V, through 10 kΩ | 0.33 mA, by calculation | none: [its read-back](pins.md#the-mutes-read-back) goes to the first analogue reader, 0x48 |
+| Ball light, one 3 W white LED on its driver | finished Eye | the 24 V pack | not worked out again for one LED | command on GPIO27, heartbeat on GPIO22, inhibit on GPIO26; its two read-backs on the second analogue reader |
+| Ball light's current sensor, in the driver's minus wire | finished Eye | the Pi's 3.3 V | about 1 mA | GPIO2 and 3, address 0x41 |
+| Second analogue reader, for both lights' read-backs | finished Eye, with the ball light | the Pi's 3.3 V, [never 5 V](pins.md#what-the-lights-drawings-must-hold) | under 1 mA | GPIO2 and 3, address 0x49 |
+| Two temperature probes, one on the LED plate and one beside the camera | finished Eye | the Pi's 3.3 V | at most 1.5 mA each | GPIO4, shared, each by its own number |
+| Body temperature probe, beside the turning motor | finished Eye, once the LD2410C is gone | the Pi's 3.3 V | at most 1.5 mA | GPIO24 |
+| Two temperature probes, one on each motor's case | both; [their place in the finished Eye](pins.md#what-is-still-open-on-these-pins) isn't drawn | the Pi's 3.3 V | at most 1.5 mA each | GPIO4; the turning motor's moves to GPIO24 once the LD2410C is gone |
+| Two motors | both | the 24 V pack, through their own 5 V converter | 0.8 A each when stuck at 4.8 V, about 1.76 A for both at 5 V | GPIO12 and 13 |
+| Motor angle reader, the first analogue reader | both | the Pi's 3.3 V | under 1 mA | GPIO2 and 3, address 0x48 |
+| [Motors' switch](motor-switch/README.md) | both; not drawn for the finished Eye yet | the motors' 5 V converter, and the 24 V through 10 kΩ | about 0.04 A, by calculation | GPIO8 for its heartbeat, GPIO25 for its sense |
+| Top light | finished Eye, the last thing added | the 24 V pack | not worked out: it isn't drawn | command on GPIO6; the ball light's heartbeat and inhibit, GPIO22 and 26; its two read-backs on the second analogue reader |
+| Top light's current sensor | finished Eye, with the top light | the Pi's 3.3 V | about 1 mA | GPIO2 and 3, address 0x44 |
+
+**No two parts want the same pin at the same time**, except where sharing is meant to work. GPIO24 changes hands: the LD2410C has it
+on the bench, and the body's temperature line in the finished Eye. GPIO2 and 3 are one shared line where each
+part answers to its own address: 0x1A for the microphone board if it is version 1 (version 2 answers at 0x18), 0x40 for the thermal
+camera, 0x41 and 0x44 for the lights' current sensors, 0x48 for the angle reader and 0x49 for the second reader. No GPIO pin
+stays free. GPIO8 and GPIO25 belong to the motors' switch, on the bench and in the finished Eye,
+and GPIO6 is kept for the top light's command, later, as [the pins](pins.md) show.
 
 Two things are still to be checked. The microphone board's own little lamps sit on the thermal camera's data line and
 may flicker while it is read. And that board offers GPIO12 and 13 on a spare plug, so nothing goes into that plug once
@@ -48,8 +61,8 @@ the motors use them.
 The replaced four-LED light took about 0.45 A and two stuck motors take about 0.5 A, together about 0.95 A, under the
 ordered pack's 1.5 A. The motors' figure is 1.76 A at 5 V through a converter about 80% efficient. TI's LM2596 sheet gives
 that 80% as typical, at 12 V in and 3 A, not at our 24 V. One LED on the same driver takes less than four. Their grounds meet at one point, and no
-5 V from the converter ever joins the Pi's 5 V. The Pi's own pack has to carry the camera, the sound, the thermal camera
-and the radar at once, and that sum isn't known until the bench measures it at start-up and at its busiest.
+5 V from the converter ever joins the Pi's 5 V. The Pi's own pack has to carry the camera, the sound, the thermal camera,
+the motion sensor and the radar at once, and that sum isn't known until the bench measures it at start-up and at its busiest.
 
 **The white light's circuit isn't drawn yet.** It stays unpowered until it has passed
 [the electrical review](#electrical-review-before-integration).
@@ -170,7 +183,7 @@ cutoff, the heat and the brightness for people's eyes. Then the bench works on a
 each result down. It shows the light dark through start-up, a stopped heartbeat, a broken wire, the Pi's power lost, an
 overvoltage and a plate at 60 °C, and dark still after each of those ends, until a new command.
 
-**The pins.** The light uses GPIO4, 6, 22, 25, 26 and 27, and GPIO2 and 3 for its current sensor. None of them is GPIO18,
+**The pins.** The light uses GPIO4, 22, 26 and 27, and GPIO2 and 3 for its current sensor and its read-backs. None of them is GPIO18,
 which stays reserved for the [ReSpeaker](https://wiki.seeedstudio.com/ReSpeaker_2_Mics_Pi_HAT/)'s I²S bit clock. Check
 its [schematic](https://cdn.robotshop.com/media/S/See/RB-See-944/pdf/seeedstudio-respeaker-2-mics-pi-hat-schematics.pdf)
 against the actual board revision and enabled overlays. None of them is GPIO23 or GPIO24 either, the PIR's and the
@@ -240,6 +253,6 @@ draws marked above as not found, and everything about the white light, are open 
 
 For the first casing, the hole patterns, the camera stack, the star pad extents, the acrylic's transmission and shop, the ReSpeaker's mounting holes and stack height, the speaker's size and the ASA nozzle are in [its archived assembly doc](../archive/infrared-prototype/ir-ring-kit-and-assembly.md#not-verified).
 
-Sources for the one-page table: the shop and maker pages linked in [the parts list](parts.md); Waveshare's and Seeed's pages for their boards' pins; TI's sheets for the INA219 (SBOS448G) and the ADS1115 (SBAS444E). The temperature probes' draw is a usual figure, since its sheet couldn't be opened. For the rest: [the infrared illuminator](ir-driver/README.md) and the data sheets it links; RS product pages and the ILS PowerStar and Mean Well LDD datasheets linked above, for the held ring; the Mean Well LDD-L spec, the ReSpeaker wiki and schematic, the Raspberry Pi Zero 2 W brief and reduced schematics, and the HLK radar page, all linked above; PiShop product pages (the DS18B20 probe's included); Communica search feed.
+Sources for the one-page table: the shop and maker pages linked in [the parts list](parts.md); Waveshare's and Seeed's pages for their boards' pins; TI's sheets for the INA219 (SBOS448G) and the ADS1115 (SBAS444E). The temperature probes' 1.5 mA is the most their sheet gives, read from an old copy, as [the data sheets page](records/datasheets.md#the-temperature-probes-the-thermal-board-and-the-screw-terminals) says. For the rest: [the infrared illuminator](ir-driver/README.md) and the data sheets it links; RS product pages and the ILS PowerStar and Mean Well LDD datasheets linked above, for the held ring; the Mean Well LDD-L spec, the ReSpeaker wiki and schematic, the Raspberry Pi Zero 2 W brief and reduced schematics, and the HLK radar page, all linked above; PiShop product pages (the DS18B20 probe's included); Communica search feed.
 
 [Docs index](../../../docs/README.md) · Related: [electrical parts](parts.md), [the unused infrared illuminator](ir-driver/README.md), [the housing](../housing.md), [the first casing's archived assembly](../archive/infrared-prototype/ir-ring-kit-and-assembly.md), [the guides](../guides/README.md)

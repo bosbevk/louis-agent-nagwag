@@ -84,9 +84,12 @@ A comment that tells the code again makes a file slower to read, and goes stale 
 
 **Inside a method, explain the steps:** a step a reader can't follow at a glance (building a request, a `try` that
 hides a failure path, a trick such as `using var _`, a rule the code enforces) gets one plain `//` line above it: what
-it does and why, like a person. Obvious lines (`_busy = true;`) stay bare. **Steps that belong together sit together,
-with one blank line between groups**, like paragraphs: each group does one job and carries its comment line on top
-when it needs one; a test's arrange, act and assert are three groups. From the framework's `NotesPanel.AddAsync`:
+it does and why, like a person. Obvious lines (`_busy = true;`) stay bare. **For a member with no body** the line goes
+above the constant it explains, or at the top of the type. It never goes above the member's `///`, nor after its `=>`,
+where the formatter complains on Windows. Inside a list or an initializer it may stand above the line it explains, and
+for a plain property it can be part of the summary. **Steps that belong together sit together, with one blank line
+between groups**, like paragraphs: each group does one job and carries its comment line on top when it needs one; a
+test's arrange, act and assert are three groups. From the framework's `NotesPanel.AddAsync`:
 
 ```csharp
 // Post it to this run's notes. The run id is escaped because it goes into the web address.

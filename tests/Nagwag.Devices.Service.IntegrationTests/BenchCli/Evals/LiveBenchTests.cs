@@ -2,12 +2,15 @@ using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Pretend;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Pretend;
+using Nagwag.Testing;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
 
@@ -34,13 +37,13 @@ public class LiveBenchTests
             [PersonsSettings.KeySetting] = PersonsSettings.StandInKey
         }))
         {
-            Assert.That(LiveBench.CreateBuilder().Configuration[PersonsSettings.KeySetting],
+            Assert.That(EvalsSettings.CreateBuilder().Configuration[PersonsSettings.KeySetting],
                 Is.EqualTo(PersonsSettings.StandInKey));
-            Assert.That(new LiveBench().FindWhatIsMissing(), Is.Null);
+            Assert.That(EvalsSettings.FindWhatIsMissing(), Is.Null);
         }
 
         using (var _ = new PersonsSettings([]))
-            Assert.That(new LiveBench().FindWhatIsMissing(), Does.Contain(PersonsSettings.KeySetting));
+            Assert.That(EvalsSettings.FindWhatIsMissing(), Does.Contain(PersonsSettings.KeySetting));
     }
 
     /// <summary>
@@ -55,7 +58,7 @@ public class LiveBenchTests
         try
         {
             using (var _ = new PersonsSettings([]))
-                Assert.That(LiveBench.CreateBuilder().Configuration["Llm:Profiles:anthropic:Model"],
+                Assert.That(EvalsSettings.CreateBuilder().Configuration["Llm:Profiles:anthropic:Model"],
                     Is.EqualTo("claude-haiku-5-5"));
 
             Assert.That(Environment.GetEnvironmentVariable(name), Is.EqualTo("a-model-of-this-machine"));
@@ -72,13 +75,32 @@ public class LiveBenchTests
     {
         using var settings = new PersonsSettings([]);
 
-        var builder = LiveBench.CreateBuilder();
+        var builder = EvalsSettings.CreateBuilder();
 
         Assert.Multiple(() =>
         {
             Assert.That(builder.Environment.ContentRootPath.TrimEnd(Path.DirectorySeparatorChar),
                 Is.EqualTo(BenchProgram.Folder));
             Assert.That(builder.Configuration["Llm:Profiles:anthropic:Model"], Is.EqualTo("claude-haiku-5-5"));
+        });
+    }
+
+    /// <summary>
+    /// With the logs' folder left blank the runs and their recordings still go to the repository's own logs, which git
+    /// leaves out, and never beside the committed settings.
+    /// </summary>
+    [TestCase("")]
+    [TestCase("  ")]
+    public void ABlankLogsFolder_StillKeepsTheRunsAmongTheLogs(string blank)
+    {
+        using var settings = new PersonsSettings(new Dictionary<string, string?> { ["Agent:LogDirectory"] = blank });
+        var evals = RepositoryFolder.PathOf(Path.Combine("logs", "evals"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(EvalsSettings.Folder, Is.EqualTo(evals));
+            Assert.That(EvalsSettings.CreateBuilder().Configuration["Agent:ReplayDirectory"],
+                Is.EqualTo(Path.Combine(evals, "recordings")));
         });
     }
 
@@ -157,6 +179,27 @@ public class LiveBenchTests
             Assert.That(model.Requests.All, Has.Count.EqualTo(1), "It got as far as the order.");
             Assert.That(other.Calls, Is.Empty);
         });
+    }
+
+    /// <summary>
+    /// A photo the agent shows opens in the viewer the player looks at, so a paid run counts it too.
+    /// </summary>
+    [Test]
+    public async Task APhotoThatOpens_IsCounted()
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        using var settings = new PersonsSettings(new Dictionary<string, string?>
+        {
+            [PersonsSettings.HashSetting] = await PersonsSettings.HashOfAsync(eye)
+        });
+        var model = new ScriptedModel();
+        model.AddReply(PhotoCall.Written());
+        IReadOnlyList<PlayedTurn> played = [];
+
+        await Scripted(model).RunAsync(eye, async (player, _, stopping) =>
+            played = await player.PlayAsync(ScriptedBench.Find("take-a-picture"), stopping));
+
+        Assert.That(played.Select(turn => turn.Photos), Is.EqualTo(new[] { 1 }));
     }
 
     /// <summary>

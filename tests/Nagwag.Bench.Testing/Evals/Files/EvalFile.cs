@@ -7,6 +7,9 @@ public sealed record EvalFile(IReadOnlyList<EvalConversation> Conversations)
     /// <summary>What a person types for every conversation at once, so none of them has it as its id.</summary>
     public const string All = "all";
 
+    /// <summary>What a person types for the judge's own trial, so no conversation has it as its id either.</summary>
+    public const string Trial = "trial";
+
     /// <summary>The conversation with this id, or none.</summary>
     public EvalConversation? Find(string id) => Conversations.FirstOrDefault(conversation => conversation.Id == id);
 }

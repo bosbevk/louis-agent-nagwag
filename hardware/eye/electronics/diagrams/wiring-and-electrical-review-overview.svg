@@ -248,8 +248,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M10 21v-2" />
       </g>
       <text class="crd-name" x="64" y="227" text-anchor="start">The whole Eye</text>
-      <text class="pic-text" x="18" y="262" text-anchor="start">Every part, its supply, its</text>
-      <text class="pic-text" x="18" y="280" text-anchor="start">draw and its pins.</text>
+      <text class="pic-text" x="18" y="262" text-anchor="start">Every part, bench or</text>
+      <text class="pic-text" x="18" y="280" text-anchor="start">finished Eye, its supply,</text>
+      <text class="pic-text" x="18" y="298" text-anchor="start">its draw and its pins.</text>
       <rect class="mrq-glass" x="229.5" y="186" width="207.5" height="142" rx="14" />
       <rect class="mrq-edge" x="257.5" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="247.5" y="204" width="34" height="34" rx="10" />

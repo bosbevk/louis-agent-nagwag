@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "N7.6 at a glance",
+  "caption": "The program that runs the real drivers' tests on the Pi, built and tried over pretend parts. Nothing has run on a Pi yet.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "play",
+            "title": "The bench runner",
+            "look": "highlight",
+            "text": "Runs a real part against the checks its pretend twin passes."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "contract",
+            "icon": "checks",
+            "title": "One contract",
+            "text": "The same checks for the twin and the real part."
+          },
+          {
+            "id": "gate",
+            "icon": "shield",
+            "title": "A shut gate",
+            "text": "Opens only for a word, a mark and a covered part."
+          },
+          {
+            "id": "case",
+            "icon": "clock",
+            "title": "A bounded case",
+            "text": "Driver calls have deadlines, and each ends in a verdict."
+          },
+          {
+            "id": "evidence",
+            "icon": "file",
+            "title": "Written evidence",
+            "text": "Readings in one file, where a gap shows."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "contract" },
+      { "from": "top", "to": "gate" },
+      { "from": "top", "to": "case" },
+      { "from": "top", "to": "evidence" }
+    ]
+  }
+}

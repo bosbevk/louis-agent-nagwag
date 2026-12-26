@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Storage at a glance",
-  "caption": "Durable state storage: DurableWriter replaces a file through the port, on Linux or on the test-only fake.",
+  "caption": "Durable state storage: DurableWriter replaces a file through the port, on Linux or on the test-only fake. PrivateFolder, apart from it, closes a folder to others.",
   "cards": {
     "rows": [
       {
@@ -22,6 +22,12 @@
             "icon": "file",
             "title": "DurableWriter",
             "text": "Replace(target, content): temporary file, sync, rename, folder sync, each failure a ReplaceFailedException naming its stage."
+          },
+          {
+            "id": "private",
+            "icon": "folder",
+            "title": "PrivateFolder",
+            "text": "Make(path): a folder closed to all but its own person, on Windows and Linux, or a FolderNotPrivateException naming what is open."
           }
         ]
       },
@@ -64,6 +70,10 @@
       {
         "from": "top",
         "to": "writer"
+      },
+      {
+        "from": "top",
+        "to": "private"
       },
       {
         "from": "writer",

@@ -27,7 +27,9 @@ exec 3>&2 2>"$errors"
 pairs_words='Give it no model and no effort, for its own Opus 5.6 at high, or model "sonnet" with effort "medium".'
 owner_pairs_words='Give it model "opus" with effort "high", or model "sonnet" with effort "medium", since its own file pins neither.'
 reviewer_pairs_words='Give it model "opus" with effort "high", since the session'"'"'s effort can beat its own file'"'"'s pin.'
+designer_pairs_words='Give it no model and no effort, for its own Fable at high, or model "fable" with effort "high".'
 fable_words="Fable runs only on Louis's word, and Louis starts it himself."
+designer_fable_words="Fable at high is all it runs on, by Louis's word."
 
 # The domain owners of route-specialist-work's table, the four builders among them, whose own files pin no model and
 # no effort.
@@ -36,6 +38,9 @@ technical-writer electronics-engineer mechanical-engineer embedded-engineer fiel
 
 # The five reviewers, whose own files pin Opus 5.6 at high, a pin the session's effort can beat.
 reviewers="code-reviewer boundary-reviewer plan-reviewer mechanical-reviewer electronics-reviewer"
+
+# The graphic designer, whose own file pins Fable at high, the one agent a session may start on Fable.
+designers="graphic-designer"
 
 # A start as Claude Code hands it over: the session's own effort at the top, then the Agent tool's input. A field
 # given as - is left out.
@@ -51,13 +56,14 @@ start() {
 # Fable and the reason.
 judge() {
     local want="$1" reason="$2" input="$3" shown="$4" who="$5" pairs="$6" count="${7:-one of two pairs}" got err
+    local on_fable="${8:-$fable_words}"
     total=$((total + 1))
     err=$(printf '%s' "$input" | bash "$hook" 2>&1 >/dev/null)
     got=$?
     if [ "$got" != "$want" ] || {
         [ "$want" = 2 ] && { [[ "$err" != *"Refused: the $who starts on $count only"* ]] ||
             [[ "$err" != *"(.claude/hooks/agent-model-by-difficulty.sh)"* ]] ||
-            [[ "$err" != *"$pairs"* ]] || [[ "$err" != *"$fable_words"* ]] || [[ "$err" != *"$reason"* ]]; }
+            [[ "$err" != *"$pairs"* ]] || [[ "$err" != *"$on_fable"* ]] || [[ "$err" != *"$reason"* ]]; }
     }; then
         echo "WRONG: wanted $want, got $got: $shown ($err)"
         wrong=$((wrong + 1))
@@ -78,6 +84,13 @@ reviewer() {
     judge "$1" "${5:-}" "$(start "$2" "$3" "$4")" "subagent $2, model $3, effort $4" "${2,,}" "$reviewer_pairs_words" \
         "one pair"
 }
+
+# The same for the graphic designer, whose refusal says that Fable at high is all it runs on.
+designer_judged() {
+    judge "$1" "$2" "$3" "$4" graphic-designer "$designer_pairs_words" "one of two pairs" "$designer_fable_words"
+}
+designer() { designer_judged "$1" "${5:-}" "$(start "$2" "$3" "$4")" "subagent $2, model $3, effort $4"; }
+designer_raw() { designer_judged "$1" "${3:-}" "$2" "$2"; }
 
 # The two pairs the investigator starts on: its own Opus 5.6 at high, and Sonnet at medium.
 expect 0 investigator - -
@@ -227,6 +240,43 @@ judge 2 'this start gives no model and an effort that isn'"'"'t a name' \
     '{"tool_name":"Agent","tool_input":{"subagent_type":"mechanical-reviewer","effort":null}}' \
     'mechanical-reviewer, an effort of null' mechanical-reviewer "$reviewer_pairs_words" "one pair"
 
+# The graphic designer starts on Fable at high alone, by its own file's pin or passed on the call, and in any case of
+# its name.
+for name in $designers Graphic-Designer; do
+    designer 0 "$name" - -
+    designer 0 "$name" fable high
+    designer 2 "$name" opus high 'this start gives model "opus" and effort "high"'
+    designer 2 "$name" sonnet medium 'this start gives model "sonnet" and effort "medium"'
+    designer 2 "$name" haiku low 'this start gives model "haiku" and effort "low"'
+    designer 2 "$name" haiku - 'this start gives model "haiku" and no effort'
+    designer 2 "$name" fable - 'this start gives model "fable" and no effort'
+    designer 2 "$name" fable medium 'this start gives model "fable" and effort "medium"'
+    designer 2 "$name" fable xhigh 'this start gives model "fable" and effort "xhigh"'
+    designer 2 "$name" fable max 'this start gives model "fable" and effort "max"'
+    designer 2 "$name" - high 'this start gives no model and effort "high"'
+    designer 2 "$name" Fable high 'this start gives model "Fable" and effort "high"'
+    designer 2 "$name" fable High 'this start gives model "fable" and effort "High"'
+    designer 2 "$name" claude-fable-5-1 high 'this start gives model "claude-fable-5-1" and effort "high"'
+    designer 2 "$name" inherit high 'this start gives model "inherit" and effort "high"'
+done
+designer_raw 2 '{"tool_name":"Agent","tool_input":{"subagent_type":"graphic-designer","model":"opus","prompt":"Use \"model\":\"fable\",\"effort\":\"high\"."}}' \
+    'this start gives model "opus" and no effort'
+designer_raw 2 '{"tool_name":"Agent","tool_input":{"subagent_type":"graphic-designer","model":"fable","effort":"high","model":"fable"}}' \
+    'this start gives the model twice and effort "high"'
+designer_raw 2 '{"tool_name":"Agent","tool_input":{"subagent_type":"graphic-designer","model":"fable","effort":null}}' \
+    'this start gives model "fable" and an effort that isn'"'"'t a name'
+designer_raw 2 '{"tool_name":"Agent","tool_input":{"subagent_type":"graphic-designer","model":"fable"' \
+    "this check can't read the start"
+
+# Fable stays refused for every other agent this hook judges, also when a prompt names the graphic designer. The
+# reviewers' and the investigator's cases are above.
+for name in $owners; do
+    owner 2 "$name" fable high 'this start gives model "fable" and effort "high"'
+    owner 2 "$name" fable - 'this start gives model "fable" and no effort'
+done
+owner_raw 2 technical-writer '{"tool_name":"Agent","tool_input":{"subagent_type":"technical-writer","model":"fable","effort":"high","prompt":"As \"subagent_type\":\"graphic-designer\"."}}' \
+    'this start gives model "fable" and effort "high"'
+
 # Haiku is refused for every agent this hook judges, with its effort or without.
 expect 2 investigator haiku medium 'this start gives model "haiku" and effort "medium"'
 for name in $owners; do
@@ -247,6 +297,7 @@ expect 0 software-engineering - -
 expect 0 ai-engineer-x haiku low
 expect 0 code-reviewer-x fable -
 expect 0 reviewer opus high
+expect 0 graphic-designer-x opus high
 raw 0 '{"tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"opus","prompt":"Ask \"subagent_type\":\"investigator\" later."}}'
 raw 0 '{"agent_type":"investigator","tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"opus"}}'
 raw 0 '{"agent_type":"code-reviewer","tool_name":"Agent","tool_input":{"subagent_type":"Explore","model":"haiku"}}'
@@ -269,6 +320,7 @@ reviewer 2 code-reviewer opus high 'and this check failed to run'
 reviewer 2 code-reviewer haiku - 'and this check failed to run'
 owner 2 product-manager opus high 'and this check failed to run'
 expect 2 investigator - - 'and this check failed to run'
+designer 2 graphic-designer fable high 'and this check failed to run'
 expect 0 Explore haiku low
 unset BASH_ENV
 reviewer 0 code-reviewer opus high

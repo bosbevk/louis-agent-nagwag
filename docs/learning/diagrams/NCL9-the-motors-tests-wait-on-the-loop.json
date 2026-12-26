@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "NCL9 at a glance",
+  "caption": "The motors' tests stop resting for set times and wait for the driver to say it is done. The motors are told the same things as before.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "clock",
+            "title": "Wait on the loop",
+            "look": "highlight",
+            "text": "The drivers' tests went from 7 m 48 s to 30 s on the laptop."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "sign",
+            "icon": "message",
+            "title": "A sign, not a time",
+            "text": "The rig waits for what the loop says it has done."
+          },
+          {
+            "id": "own",
+            "icon": "tag",
+            "title": "Its own sign",
+            "text": "Each call listens for the end of its own turn."
+          },
+          {
+            "id": "rest",
+            "icon": "clock",
+            "title": "Rest, then move",
+            "text": "Each new pass waits for the loop and the reader to rest."
+          },
+          {
+            "id": "proof",
+            "icon": "search",
+            "title": "Prove the race",
+            "text": "Widen the gap first, then count the repeats."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "sign" },
+      { "from": "top", "to": "own" },
+      { "from": "top", "to": "rest" },
+      { "from": "top", "to": "proof" }
+    ]
+  }
+}

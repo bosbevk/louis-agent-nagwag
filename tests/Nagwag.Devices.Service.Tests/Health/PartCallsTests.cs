@@ -4,6 +4,7 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
@@ -70,7 +71,7 @@ public class PartCallsTests
         _clock = new FakeTimeProvider();
         _overdueLog = new RecordingLogger<OverdueCalls>();
         _overdue = new OverdueCalls(_clock, _overdueLog);
-        _calls = new PartCalls(_register, _overdue);
+        _calls = new PartCalls(_register, _overdue, camera: null);
         _hold = new DriverHold();
     }
 
@@ -136,6 +137,52 @@ public class PartCallsTests
             Assert.That(refused, Is.TypeOf<DriverTimedOutException>());
             Assert.That(ReasonOf(DevicePart.Radar), Is.EqualTo(PartReason.DriverTimedOut));
             Assert.That(ReasonOf(DevicePart.HeatSensor), Is.EqualTo(PartReason.DriverTimedOut));
+        });
+    }
+
+    /// <summary>
+    /// The camera hears of a missed deadline before its part is marked down, so a health check that comes after the
+    /// mark finds a driver that knows already.
+    /// </summary>
+    [Test]
+    public async Task ACallPastItsDeadline_IsToldBeforeItsPartIsMarked()
+    {
+        var camera = new ToldCamera(() => ReasonOf(DevicePart.CameraModule));
+        var calls = new PartCalls(_register, _overdue, camera);
+        _hold.Hold();
+        var capture = calls.RunAsync(Capture, _ => _hold.PassAsync(), Deadline, CallerRelease.WhenTheCallEnds,
+            CancellationToken.None);
+        _clock.Advance(Deadline);
+        var failure = await FailureOfAsync(capture);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure, Is.TypeOf<DriverTimedOutException>());
+            Assert.That(camera.HeldWhenTold, Is.EqualTo(new PartReason?[] { PartReason.NotCheckedYet }));
+            Assert.That(camera.PartsTold, Is.EqualTo(Capture));
+            Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo(PartReason.DriverTimedOut));
+        });
+    }
+
+    /// <summary>
+    /// The camera hears nothing of a call its caller gave up on, since that says nothing about the camera.
+    /// </summary>
+    [Test]
+    public async Task ACallItsCallerGaveUpOn_IsNotTold([Values] CallerRelease release)
+    {
+        var camera = new ToldCamera(() => ReasonOf(DevicePart.CameraModule));
+        var calls = new PartCalls(_register, _overdue, camera);
+        using var leaving = new CancellationTokenSource();
+        var capture = calls.RunAsync(Capture, token => Task.Delay(Timeout.Infinite, token), Deadline, release,
+            leaving.Token);
+        await leaving.CancelAsync();
+        var failure = await FailureOfAsync(capture);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(camera.PartsTold, Is.Empty);
+            Assert.That(ReasonOf(DevicePart.CameraModule), Is.EqualTo(PartReason.NotCheckedYet));
         });
     }
 
@@ -414,6 +461,32 @@ public class PartCallsTests
             if (patience.IsCancellationRequested)
                 Assert.Fail($"{what} never came.");
             await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// A camera that owes no trial and only listens: each part it was told of, and how the register held its module
+    /// just then.
+    /// </summary>
+    private sealed class ToldCamera(Func<PartReason?> held) : IProvesAgain
+    {
+        /// <summary>Every part it was told missed a deadline, in order.</summary>
+        public List<DevicePart> PartsTold { get; } = [];
+
+        /// <summary>Why the register held the module as it did, each time it was told.</summary>
+        public List<PartReason?> HeldWhenTold { get; } = [];
+
+        /// <summary>Never.</summary>
+        public bool IsTrialDue => false;
+
+        /// <summary>Does nothing, since none is due.</summary>
+        public Task TakeTrialAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        /// <summary>Keeps what it was told, and what the register held.</summary>
+        public void KeepTimeout(IReadOnlyList<DevicePart> parts)
+        {
+            HeldWhenTold.Add(held());
+            PartsTold.AddRange(parts);
         }
     }
 }

@@ -64,6 +64,24 @@ public enum DeviceServiceStartMessage
     NoPartsPretend,
 
     [Description("""
+        Bench:PicturesInWatching is on: any caller, the AI too, may take a picture while the camera watches, until it is
+        turned off and the service restarted.
+        """)]
+    PicturesInWatchingOn,
+
+    [Description("Bench:PicturesInWatching is on, but a real motor is fitted, so it opens nothing.")]
+    PicturesInWatchingWithAMotor,
+
+    [Description("Bench:PicturesInWatching is on, but the event flow isn't the pretend one, so it opens nothing.")]
+    PicturesInWatchingBesideThisFlow,
+
+    [Description("""
+        Bench:PicturesInWatching can't be read as true or false, or a setting gives a value, a null or an empty object
+        where the whole Bench section belongs, so it counts as off.
+        """)]
+    PicturesInWatchingUnreadable,
+
+    [Description("""
         The device service was given real drivers for these parts: {Parts}, with an event flow that isn't the pretend
         one. Until N2.2.1.8, a real part runs only beside the pretend flow, where nothing it says, or fails to say,
         reaches a house, so it did not start.

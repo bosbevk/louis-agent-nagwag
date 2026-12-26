@@ -1,0 +1,117 @@
+# AN EXCERPT, for a reader. The whole log is beside it, in camera-pir.log.gz.
+# The whole log has 15992 lines. This keeps 111 of them, unchanged and in order, and leaves out 15881:
+#   10302 'tools/call' lines, called or completed (the one that times each picture is kept)
+#   5142 lines '"motion_get_presence" completed. IsError = False.'
+#   383 lines of the radar's serial link being opened again (the first seven and the last are kept)
+#   54 'tools/list' and 'server/discover' lines
+2026-12-24T11:41:16.576Z info: Microsoft.Hosting.Lifetime[14] Now listening on: http://127.0.0.1:5100
+2026-12-24T11:41:16.846Z info: Microsoft.Hosting.Lifetime[14] Now listening on: http://[::1]:5100
+2026-12-24T11:41:16.869Z info: Microsoft.Hosting.Lifetime[0] Application started. Press Ctrl+C to shut down.
+2026-12-24T11:41:16.882Z info: Microsoft.Hosting.Lifetime[0] Hosting environment: Production
+2026-12-24T11:41:16.883Z info: Microsoft.Hosting.Lifetime[0] Content root path: /home/nagwag-eye/nagwag-eye-5d731c66
+2026-12-24T11:41:17.130Z info: Nagwag.Devices.Service.Hosting.DeviceHost[0] The device service is starting with these parts pretend: thermal_sensor, infrared_lights, speaker, board_link.
+2026-12-24T11:41:17.205Z warn: Nagwag.Devices.Service.Camera.CameraLog[0] The camera's head has no motor, so it stays at home and refuses every move. The ranges under Camera:Pan and Camera:Tilt aren't used.
+2026-12-24T11:41:17.419Z fail: Nagwag.Devices.Service.Lights.ProtectionLog[0] The lights are locked out: their protection history is missing, unreadable or damaged.
+2026-12-24T11:41:17.781Z info: Nagwag.Devices.Service.Presence.PresenceLog[0] The radar's serial link was lost and is opened again: no fault of its own. The failure: UnauthorizedAccessException: Access to the port '/dev/serial0' is denied.
+2026-12-24T11:41:18.298Z info: Nagwag.Devices.Service.Presence.PresenceLog[0] The radar's serial link was lost and is opened again: no fault of its own. The failure: UnauthorizedAccessException: Access to the port '/dev/serial0' is denied.
+2026-12-24T11:41:19.302Z info: Nagwag.Devices.Service.Presence.PresenceLog[0] The radar's serial link was lost and is opened again: no fault of its own. The failure: UnauthorizedAccessException: Access to the port '/dev/serial0' is denied.
+2026-12-24T11:41:19.880Z warn: Nagwag.Devices.Service.Health.HealthRegister[0] head_position's driver now answers unavailable, because hardware_fault.
+2026-12-24T11:41:19.916Z warn: Nagwag.Devices.Service.Health.HealthRegister[0] radar's driver now answers unavailable, because no_response.
+2026-12-24T11:41:19.916Z warn: Nagwag.Devices.Service.Health.HealthRegister[0] infrared_lights's driver now answers unavailable, because protection_lockout.
+2026-12-24T11:41:21.305Z info: Nagwag.Devices.Service.Presence.PresenceLog[0] The radar's serial link was lost and is opened again: no fault of its own. The failure: UnauthorizedAccessException: Access to the port '/dev/serial0' is denied.
+2026-12-24T11:41:25.308Z info: Nagwag.Devices.Service.Presence.PresenceLog[0] The radar's serial link was lost and is opened again: no fault of its own. The failure: UnauthorizedAccessException: Access to the port '/dev/serial0' is denied.
+2026-12-24T11:41:33.313Z info: Nagwag.Devices.Service.Presence.PresenceLog[0] The radar's serial link was lost and is opened again: no fault of its own. The failure: UnauthorizedAccessException: Access to the port '/dev/serial0' is denied.
+2026-12-24T11:41:43.316Z info: Nagwag.Devices.Service.Presence.PresenceLog[0] The radar's serial link was lost and is opened again: no fault of its own. The failure: UnauthorizedAccessException: Access to the port '/dev/serial0' is denied.
+2026-12-24T11:44:10.905Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:44:11.206Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://health" completed.
+2026-12-24T11:44:11.215Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler completed in 309.5678ms.
+2026-12-24T11:44:14.681Z info: ModelContextProtocol.Server.McpServer[2065726448] "thermal_get_hotspots" completed. IsError = False.
+2026-12-24T11:44:24.247Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:44:24.248Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://health" completed.
+2026-12-24T11:44:24.249Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler completed in 2.1418ms.
+2026-12-24T11:44:33.646Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:44:33.646Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://health" completed.
+2026-12-24T11:44:33.648Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler completed in 1.7781ms.
+2026-12-24T11:44:38.439Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T11:44:38.444Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'tools/call' request handler completed in 1913.7787ms.
+2026-12-24T11:44:38.458Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:44:38.499Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/2wrtPnmvgo9u3QkyK_xeuA" completed.
+2026-12-24T11:44:38.691Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler completed in 232.7798ms.
+2026-12-24T11:46:32.975Z info: Nagwag.Devices.Service.Control.CameraController[0] The camera in Fault has no row for PresenceSensed, so its state stays as it is.
+2026-12-24T11:46:33.124Z info: Nagwag.Devices.Service.Control.Presence.PresenceSampler[0] Presence changed in Fault: sensed, with the radar not_counted and the heat sensor seen.
+2026-12-24T11:46:45.952Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:46:45.953Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://health" completed.
+2026-12-24T11:46:45.955Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler completed in 3.1731ms.
+2026-12-24T11:46:47.054Z info: ModelContextProtocol.Server.McpServer[2065726448] "thermal_get_hotspots" completed. IsError = False.
+2026-12-24T11:46:59.980Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:46:59.980Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://health" completed.
+2026-12-24T11:46:59.982Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0), Client (Nagwag.Bench.Cli 1.0.0.0) method 'resources/read' request handler completed in 1.7195ms.
+2026-12-24T11:49:14.770Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T11:49:14.772Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 2225.1217ms.
+2026-12-24T11:49:14.788Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:49:14.789Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/Q--QVdtaoP1VyC2egV6TcA" completed.
+2026-12-24T11:49:14.961Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 173.2366ms.
+2026-12-24T11:50:59.343Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T11:50:59.344Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1921.3787ms.
+2026-12-24T11:50:59.472Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:50:59.473Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/Mk3srp_5lhLizK4pzko_dg" completed.
+2026-12-24T11:50:59.550Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 77.6462ms.
+2026-12-24T11:51:14.505Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T11:51:14.506Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1743.4327ms.
+2026-12-24T11:51:14.573Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:51:14.574Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/kdX0uf4rQJTc6srOd7-qwQ" completed.
+2026-12-24T11:51:14.641Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 67.1884ms.
+2026-12-24T11:51:53.679Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T11:51:53.680Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1755.3802ms.
+2026-12-24T11:51:53.731Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:51:53.731Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/wPCkJgdxxKdgHXcIjfVmWw" completed.
+2026-12-24T11:51:53.799Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 68.3471ms.
+2026-12-24T11:52:47.361Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T11:52:47.361Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1715.8418ms.
+2026-12-24T11:52:47.427Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:52:47.428Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/JcU1FQjim2UMcWdZfpbJAg" completed.
+2026-12-24T11:52:47.501Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 74.497ms.
+2026-12-24T11:54:19.287Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T11:54:19.288Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1686.7304ms.
+2026-12-24T11:54:19.355Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:54:19.356Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/lW0W2WwAITX652lXs6BkCA" completed.
+2026-12-24T11:54:19.430Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 75.1235ms.
+2026-12-24T11:55:38.171Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T11:55:38.171Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1714.3576ms.
+2026-12-24T11:55:38.185Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T11:55:38.186Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/_Yeb1P1Q0KfqAs_np9-qOg" completed.
+2026-12-24T11:55:38.258Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 72.5068ms.
+2026-12-24T12:00:18.489Z info: ModelContextProtocol.Server.McpServer[2103773711] Server (Nagwag.Devices.Service 1.0.0.0) message processing canceled.
+2026-12-24T12:02:46.524Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T12:02:46.526Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 4083.5909ms.
+2026-12-24T12:02:46.549Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T12:02:46.559Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/cM77TcGukCegjfuhF8PZZw" completed.
+2026-12-24T12:02:46.691Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 141.0298ms.
+2026-12-24T12:17:23.793Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T12:17:23.793Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1853.3727ms.
+2026-12-24T12:17:23.864Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T12:17:23.865Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/r5XggmUwm7gz9AvIzGlBvg" completed.
+2026-12-24T12:17:23.943Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 78.2646ms.
+2026-12-24T12:17:40.330Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T12:17:40.331Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1734.1715ms.
+2026-12-24T12:17:40.343Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T12:17:40.344Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/8eWfMHxXeVqTSdCDuemihA" completed.
+2026-12-24T12:17:40.417Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 73.7181ms.
+2026-12-24T12:18:22.172Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T12:18:22.173Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1737.3773ms.
+2026-12-24T12:18:22.186Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T12:18:22.186Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/KJp3FvVeJU0suHDvsHcwqw" completed.
+2026-12-24T12:18:22.247Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 61.0692ms.
+2026-12-24T12:21:53.475Z info: ModelContextProtocol.Server.McpServer[2103773711] Server (Nagwag.Devices.Service 1.0.0.0) message processing canceled.
+2026-12-24T12:25:09.976Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T12:25:09.976Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1686.6143ms.
+2026-12-24T12:25:10.041Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T12:25:10.042Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/GqeVlmOi4n26OQk3c46-aA" completed.
+2026-12-24T12:25:10.111Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 69.6123ms.
+2026-12-24T12:26:51.409Z info: ModelContextProtocol.Server.McpServer[2065726448] "camera_capture_frame" completed. IsError = False.
+2026-12-24T12:26:51.409Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'tools/call' request handler completed in 1692.5898ms.
+2026-12-24T12:26:51.479Z info: ModelContextProtocol.Server.McpServer[570385771] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler called.
+2026-12-24T12:26:51.479Z info: ModelContextProtocol.Server.McpServer[2070680514] ReadResource "nagwag://camera/camera/frames/R_Z5ozbT0jpjLCMpgx7ogA" completed.
+2026-12-24T12:26:51.551Z info: ModelContextProtocol.Server.McpServer[1867955179] Server (Nagwag.Devices.Service 1.0.0.0) method 'resources/read' request handler completed in 72.1821ms.
+2026-12-24T12:45:43.672Z info: Nagwag.Devices.Service.Presence.PresenceLog[0] The radar's serial link was lost and is opened again: no fault of its own. The failure: UnauthorizedAccessException: Access to the port '/dev/serial0' is denied.
+2026-12-24T12:45:52.280Z info: Microsoft.Hosting.Lifetime[0] Application is shutting down...

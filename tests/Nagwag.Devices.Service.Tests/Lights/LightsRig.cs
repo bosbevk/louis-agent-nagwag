@@ -87,7 +87,8 @@ internal sealed class LightsRig : IAsyncDisposable
             new ProtectionLog(_factory.CreateLogger<ProtectionLog>()), Clock);
         Register = new HealthRegister(DeviceProfile.Camera, [new HealthRegister.Source(Driver, Lights)],
             _factory.CreateLogger<HealthRegister>());
-        _calls = new PartCalls(Register, new OverdueCalls(Clock, _factory.CreateLogger<OverdueCalls>()));
+        var overdue = new OverdueCalls(Clock, _factory.CreateLogger<OverdueCalls>());
+        _calls = new PartCalls(Register, overdue, camera: null);
         Turn = new LightsTurn(Driver, _calls, States, _factory.CreateLogger<LightsTurn>());
     }
 

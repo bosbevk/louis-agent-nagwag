@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "Run the bench runner at a glance",
+  "caption": "The drivers' tests run on the Pi as a program: get it there, start it once for each scene, tear it down and keep what may be kept.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "terminal", "title": "Run the bench runner", "look": "highlight", "text": "The drivers' tests on the Eye's real parts." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "Ready", "text": "Published, copied, Pi checked and marked." },
+        { "id": "c1", "icon": "play", "title": "One start", "text": "A new folder, one command, a time limit." },
+        { "id": "c2", "icon": "checks", "title": "The end", "text": "Teardown, then the total and the last row." },
+        { "id": "c3", "icon": "shield", "title": "Keep", "text": "Filtered logs, readings, no picture." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

@@ -1,11 +1,15 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using ModelContextProtocol.Protocol;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Devices.Service.IntegrationTests.WatchPack.Photos;
+using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 
@@ -29,7 +33,10 @@ public class EyeHealthReaderTests
 
     /// <summary>A true health of an Eye with nothing pretend, as it travels.</summary>
     private const string NonePretend =
-        """{"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}""";
+        """
+        {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
+        "picturesInWatching":"off"}
+        """;
 
     /// <summary>Every part of the device service, as the line names them when all of them are pretend.</summary>
     private const string EveryPart =
@@ -132,6 +139,29 @@ public class EyeHealthReaderTests
     }
 
     /// <summary>
+    /// An Eye may say that its answer is still to come. Once it has been given up on, nothing more is asked of it.
+    /// </summary>
+    [Test]
+    public async Task AnEyeGivenUpOn_IsAskedNothingMore()
+    {
+        await using var eye = await StagedEye.StartAsync([]);
+        eye.Stage(RequestMethods.ResourcesRead, PromiseAsync);
+        eye.Stage(HttpMethods.Get, PromiseAsync);
+
+        var opening = await ReadLineAsync(eye.Address).WaitAsync(TimeSpan.FromSeconds(30));
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        var asked = eye.Heard;
+        await Task.Delay(TimeSpan.FromSeconds(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opening, Does.Match(Unread));
+            Assert.That(eye.CountOf(HttpMethods.Get), Is.GreaterThan(1), "the answer was waited for");
+            Assert.That(eye.Heard, Is.EqualTo(asked), "it is still being asked");
+        });
+    }
+
+    /// <summary>
     /// With nothing at the address it is said too, with the kind of failure. The chat never opens then, but an Eye that
     /// starts a moment later could still open one, and nobody would have said which Eye it is.
     /// </summary>
@@ -149,10 +179,19 @@ public class EyeHealthReaderTests
         Assert.That(opening, Does.Match(Unread).And.Contain("(HttpRequestException)"));
     }
 
+    /// <summary>Says that the answer is still to come, and gives none.</summary>
+    private static async Task PromiseAsync(HttpContext context, RequestDelegate next)
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(20), context.RequestAborted);
+        context.Response.ContentType = "text/event-stream";
+        await context.Response.WriteAsync("id: 1\nretry: 0\ndata:\n\n");
+    }
+
     /// <summary>The Eye's address in the settings the program is committed with.</summary>
     private static Uri? CommittedAddress() => BenchComposition.EyeAddress(
         new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build());
 
     /// <summary>What the person is told of the Eye at this address.</summary>
-    private static async Task<string> ReadLineAsync(Uri? address) => (await EyeHealthReader.ReadAsync(address)).Line;
+    private static async Task<string> ReadLineAsync(Uri? address) =>
+        OpeningLine.Of(await EyeHealthReader.ReadAsync(address));
 }

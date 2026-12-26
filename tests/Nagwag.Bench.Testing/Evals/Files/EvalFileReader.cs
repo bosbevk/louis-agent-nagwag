@@ -11,9 +11,6 @@ namespace Nagwag.Bench.Testing.Evals.Files;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0134-an-eval-is-one-file-of-conversations.md">the framework's ADR 0134: an eval is one file of conversations</seealso>
 public static class EvalFileReader
 {
-    /// <summary>What the serializer puts between its reason and the place, which a fault here tells first.</summary>
-    private const string BeforeThePlace = " Path: ";
-
     /// <summary>Where the bench's own eval is, in the command line's folder, beside the voice it measures.</summary>
     private static readonly string BenchFile = Path.Combine("agents", "bench", "bench.eval.json");
 
@@ -40,9 +37,7 @@ public static class EvalFileReader
         }
         catch (JsonException wrong)
         {
-            // Its lines count from zero, a person's from one.
-            var fault = new FaultOfShapeHoles(wrong.Path ?? "$", (wrong.LineNumber ?? 0) + 1,
-                wrong.Message.Split(BeforeThePlace)[0]);
+            var fault = FaultOfShapeHoles.Of(wrong);
             throw new EvalFileException(MessageText.Format(EvalFileText.FaultOfShape, fault), wrong);
         }
     }

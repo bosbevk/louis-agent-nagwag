@@ -8,12 +8,17 @@
       { "cards": [
         { "id": "c0", "icon": "chip", "title": "The controller's own actions", "text": "Each state does what Rev L says, with no call." },
         { "id": "c1", "icon": "shield", "title": "Allows(state, action)", "text": "Checked on every call; silent means refused." },
+        { "id": "c4", "icon": "home", "title": "The siren's board keeps", "text": "Armed state, events, verdict checks, the house siren." }
+      ] },
+      { "cards": [
         { "id": "c2", "icon": "tag", "title": "An event's own stamp", "text": "Board Fault is assumed armed; the stamp never changes." },
         { "id": "c3", "icon": "clock", "title": "The alarm's causes", "text": "One final word releases only its own event." },
-        { "id": "c4", "icon": "home", "title": "The siren's board keeps", "text": "Armed state, events, verdict checks, the house siren." },
         { "id": "c5", "icon": "search", "title": "Seen, or unknown", "text": "An unseen sensor, or the heat sensor's quiet alone, is not absence." }
+      ] },
+      { "cards": [
+        { "id": "c6", "icon": "settings", "title": "A picture in Watching, on the bench", "text": "By a switch only Louis sets. Off by default and with a real motor, and it allows nothing else." }
       ] }
     ],
-    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" }, { "from": "top", "to": "c4" }, { "from": "top", "to": "c5" } ]
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c4" } ]
   }
 }

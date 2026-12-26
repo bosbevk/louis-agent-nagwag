@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What every device of a kind keeps, pretend or real, as checks a test project runs on its own rigs: each contract
+       is a class of checks with the list of them, and each role a rig can play is an interface. It holds no tests and
+       ships nowhere; a test project that has a device to check references it, since no test project references another.
+       It knows the contract alone, never a device. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Devices.Contract.Testing</RootNamespace>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

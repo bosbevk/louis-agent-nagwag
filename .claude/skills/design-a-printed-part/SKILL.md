@@ -22,6 +22,21 @@ Design or correct a printed part and verify fit. Record the result in the existi
    validated and merge").
 6. A file for Louis to print is saved in the project, never only in a scratchpad.
 
+## Use earlier prints
+
+Before drawing or changing a part, read its write-up and search `hardware/<device>/bench/` for the part,
+mating hardware and similar features. Check individual cases even in runs marked Passed. Compare the printer,
+material, orientation and settings. Cite the relevant case paths and say what changes in this design. If no case
+applies, say what you searched and propose the smallest fit test. Treat missing settings as unknown.
+
+When Louis reports a failed print or a correction, the builder records it in the device's bench records and links
+it from the part write-up, even if a fix is still pending. Keep earlier failures visible after a successful retry.
+Record the part revision, printer, nozzle, filament, slicer profile, orientation, supports and settings that matter
+when known. Separate what Louis observed from suspected causes. Record the change and its observed result,
+or mark the retest pending. Keep photos or measurements with the case when available. Follow the existing bench
+format and evidence checks. Only claim a fit for the combination tried. A change in hole spacing on one holder
+does not establish a printer-wide correction.
+
 ## Steps
 
 1. Read current maker drawings and filament guidance online. Record links, dates, installation conditions and material limits. Exclude PLA outdoors.
@@ -64,7 +79,8 @@ Design or correct a printed part and verify fit. Record the result in the existi
 7. For screws and inserts use only sizes a South African shop has in stock. List them in a fastener table, each screw
    checked in its tightened state too, where a clamp closes, with a margin to any cavity where something moves and
    the wall left behind a blind hole's end.
-   Count the inserts and screws to buy from the holes in the exports, not from that table, which can miss some.
+   Count the inserts and screws to buy from the holes in the exports, not from that table, which can miss some. Count a
+   kit by what is in it against what the model draws, and check each row against the shop's smallest order.
 8. Put no metal and no metallic or conductive paint in front of a radar. The Hi-Link HLK-LD2450 manual V1.00 says so of its cover on page 15 (7.1) and of its coating on page 18 (9.2). Read the fitted radar's own manual.
 
 ## Check service access
@@ -73,11 +89,14 @@ Check the assembly order against the installed connectors and fasteners. Trace t
 
 No hand goes near a moving part, or a live one, with the power on. Where something is set by hand, mark it with the power on, adjust it
 with the power off, and check it with the power on again.
+Every part of a page that puts hands on a motor says for itself that the power is off, and a test that must come before
+a step is named in that step.
 
 ## Checks
 
 Compare predicted and observed fit. Check removal and reassembly. Repeat affected checks after changing material, orientation or geometry.
-When the working load a part carries goes up, its test load goes up with it.
+A test load is higher than the worst load in use, its guesses counted, never equal to it. When the working load a part
+carries goes up, its test load goes up with it.
 
 ## Handing it over
 

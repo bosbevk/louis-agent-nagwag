@@ -22,6 +22,12 @@ public sealed class TypedProgram : IAsyncDisposable
     /// <summary>How long the program may take to leave, to be gone, or to write a note it owes.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// Stands in for the folder where the person's own programs keep their files, so this one never clears a photo
+    /// they still look at.
+    /// </summary>
+    private readonly string _data = Directory.CreateTempSubdirectory("nagwag-typed-").FullName;
+
     private readonly ConcurrentQueue<string> _notes = [];
     private readonly Process _program;
     private readonly Action<Process> _kill;
@@ -32,7 +38,7 @@ public sealed class TypedProgram : IAsyncDisposable
     {
         _kill = kill;
         _tellStillRuns = tellStillRuns;
-        _program = new Process { StartInfo = Prepare(eye) };
+        _program = new Process { StartInfo = Prepare(eye, _data) };
         // Read as it comes, or the program would wait for ever once this pipe is full.
         _program.ErrorDataReceived += (_, written) => Keep(written.Data);
         _program.Start();
@@ -55,9 +61,9 @@ public sealed class TypedProgram : IAsyncDisposable
 
     /// <summary>
     /// How the program is started: as a person starts it, in its own folder and on their own settings, but always with
-    /// the Eye at this address.
+    /// the Eye at this address, and with its photos in this folder in place of theirs.
     /// </summary>
-    public static ProcessStartInfo Prepare(Uri eye)
+    public static ProcessStartInfo Prepare(Uri eye, string personsData)
     {
         var start = new ProcessStartInfo("dotnet", [BenchProgram.Assembly])
         {
@@ -68,10 +74,11 @@ public sealed class TypedProgram : IAsyncDisposable
             WorkingDirectory = BenchProgram.Folder
         };
 
-        var address = McpServersOptions.KeyOf(BenchComposition.Toolsets.Single(), nameof(McpServerOptions.Address));
+        var address = McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Address));
         Force(start, address, eye.ToString());
         // The person's key is among their user secrets, which .NET reads only in Development.
         Force(start, "DOTNET_ENVIRONMENT", Environments.Development);
+        Force(start, "LOCALAPPDATA", personsData);
         return start;
     }
 
@@ -133,12 +140,26 @@ public sealed class TypedProgram : IAsyncDisposable
         await WaitUntilGoneAsync();
     }
 
-    /// <summary>Ends the program, and says so when it lives on.</summary>
+    /// <summary>Ends the program, and says so when it lives on. Its photos go with it.</summary>
     public async ValueTask DisposeAsync()
     {
         await EndAsync();
         if (!_program.HasExited) _tellStillRuns(_program.Id);
         _program.Dispose();
+        DeleteTheData();
+    }
+
+    /// <summary>Takes its photos away, unless something still holds one.</summary>
+    private void DeleteTheData()
+    {
+        try
+        {
+            Directory.Delete(_data, recursive: true);
+        }
+        catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+        {
+            // A program that lives on, or a viewer it opened, has one. It stands among the temporary files.
+        }
     }
 
     /// <summary>

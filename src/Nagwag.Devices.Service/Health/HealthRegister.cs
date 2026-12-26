@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reasons;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.Monitoring;
@@ -101,12 +102,12 @@ public sealed class HealthRegister
 
     /// <summary>
     /// How the device is doing in this state, read in one go: its readiness, every part, the held work and each way
-    /// of watching that fails, as they stand together, beside the parts it runs as pretend. Nothing is asked of a
-    /// driver.
+    /// of watching that fails, as they stand together, beside the parts it runs as pretend and how the bench's
+    /// picture switch stands. Nothing is asked of a driver.
     /// </summary>
-    public HealthReply Report(OperatingState state, IReadOnlyList<DevicePart> pretendParts) =>
-        Locked(() =>
-            new HealthReply(state, _known.Readiness, _known.All, _heldWork, _monitoring.Faults(), pretendParts));
+    public HealthReply Report(OperatingState state, IReadOnlyList<DevicePart> pretendParts, SwitchState pictures) =>
+        Locked(() => new HealthReply(
+            state, _known.Readiness, _known.All, _heldWork, _monitoring.Faults(), pretendParts, pictures));
 
     /// <summary>
     /// Whether a need is met now, by any one of its parts being ok; when it isn't, each of its parts as it stands,
@@ -134,7 +135,7 @@ public sealed class HealthRegister
         if (!parts.Contains(failed.Part))
             return FaultOwnership.NotInCall;
 
-        if (MarkDown(failed.Part, failed.Reason))
+        if (Settle(null, NextVersion(), [PartHealth.Of(failed)], seen: []).PartsChanged)
             _logger.LogWarning("{Down}", HealthLines.MarkedDown(failed));
         return FaultOwnership.OwnedByCall;
     }
@@ -230,7 +231,7 @@ public sealed class HealthRegister
         PartFailedException failed)
     {
         var own = parts.Contains(failed.Part);
-        PartHealth[] down = own ? [new PartHealth(failed.Part, PartCondition.Unavailable, failed.Reason)] : [];
+        PartHealth[] down = own ? [PartHealth.Of(failed)] : [];
         var settled = Settle(checking, asked, down, seen: own ? [failed.Part] : []);
         if (!own && settled.SightChanged)
             _logger.LogWarning("{Warning}", HealthLines.CheckNamedAnotherPart(parts, failed));

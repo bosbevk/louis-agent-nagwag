@@ -20,7 +20,7 @@ public sealed class CameraQualificationTests
     {
         var bench = new CameraBench();
 
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
         var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));
 
         await Assert.MultipleAsync(async () =>
@@ -41,7 +41,7 @@ public sealed class CameraQualificationTests
 
         await bench.Driver.QualifyAsync(CancellationToken.None);
         var stillsOfTheQualification = bench.Hardware.StillsStarted;
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -64,7 +64,7 @@ public sealed class CameraQualificationTests
         var qualification = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
 
         bench.Hardware.Mend();
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -88,7 +88,7 @@ public sealed class CameraQualificationTests
         bench.Hardware.Mend();
 
         bench.Clock.Advance(CameraModuleState.FailureHoldOff + TimeSpan.FromMinutes(1));
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -143,7 +143,7 @@ public sealed class CameraQualificationTests
 
         var qualification =
             await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(new CancellationToken(canceled: true)));
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         Assert.Multiple(() =>
         {
@@ -167,7 +167,7 @@ public sealed class CameraQualificationTests
 
         await callOff.CancelAsync();
         var qualification = await CameraBench.OutcomeOfAsync(qualifying);
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         Assert.Multiple(() =>
         {
@@ -193,7 +193,7 @@ public sealed class CameraQualificationTests
         await callOff.CancelAsync();
         held.Release();
         var qualification = await CameraBench.OutcomeOfAsync(qualifying);
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         Assert.Multiple(() =>
         {

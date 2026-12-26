@@ -1,12 +1,14 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using LouisAgent.Core.Usage.Records;
-using LouisAgent.Core.Usage.Reports;
 using Nagwag.Bench.Checks.Evals.Records;
+using Nagwag.Bench.Checks.Evals.Replay;
 using Nagwag.Bench.Checks.Evals.Stops;
+using Nagwag.Bench.Checks.Kept;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Checks.Messages.Holes.Plays;
+using Nagwag.Bench.Checks.Messages.Holes.Replays;
 using Nagwag.Bench.Checks.Messages.Holes.Sets;
 using Nagwag.Bench.Checks.Messages.Holes.Verdicts;
 
@@ -15,6 +17,8 @@ namespace Nagwag.Bench.Checks.Evals;
 /// <summary>Tells the person how a run goes, on this screen, while it goes and when it is over.</summary>
 public sealed class EvalReport(TextWriter screen)
 {
+    private readonly RunEnding _ending = new(screen);
+
     /// <summary>Says which model is about to be asked, how much there is to play, and what it may cost.</summary>
     public void TellStart(EvalRunRecord run, SpendingLimit limit)
     {
@@ -48,13 +52,14 @@ public sealed class EvalReport(TextWriter screen)
         screen.WriteLine(MessageText.Format(ChecksUserText.PlayMissed, missed));
         foreach (var mark in play.Missed)
         {
-            var fact = new FactMissedHoles(mark.Text, mark.Reason);
+            // What was seen can hold words of the model's own, as what it said does.
+            var fact = new FactMissedHoles(mark.Text, VisibleText.Escape(mark.Reason));
             screen.WriteLine(MessageText.Format(ChecksUserText.FactMissed, fact));
         }
 
         foreach (var turn in play.Turns)
         {
-            var said = new SaidHoles(turn.Says, string.Join(" ... ", turn.Played.Said));
+            var said = new SaidHoles(turn.Says, VisibleText.Escape(string.Join(" ... ", turn.Played.Said)));
             screen.WriteLine(MessageText.Format(ChecksUserText.Said, said));
         }
     }
@@ -63,7 +68,14 @@ public sealed class EvalReport(TextWriter screen)
     /// Says what the run came to: each conversation with how often each of its facts was met, the verdict, what these
     /// requests cost, and where it is all kept.
     /// </summary>
-    public void TellEnd(EvalRunRecord run, IReadOnlyList<UsageRecord> requests, EvalRunFile file)
+    public void TellEnd(EvalRunRecord run, IReadOnlyList<UsageRecord> requests, RunFile<EvalRunRecord> file)
+    {
+        TellOutcomes(run);
+        _ending.Tell(run, requests, file);
+    }
+
+    /// <summary>Says each conversation with how often each of its facts was met, and the verdict.</summary>
+    public void TellOutcomes(EvalRunRecord run)
     {
         screen.WriteLine();
         foreach (var conversation in run.Conversations)
@@ -71,18 +83,13 @@ public sealed class EvalReport(TextWriter screen)
 
         screen.WriteLine();
         screen.WriteLine(DescribeVerdict(run));
-        screen.WriteLine();
-        screen.WriteLine(UsageText.Summary(requests, run.ShownIn));
-        if (run.FailedRequests > 0)
-        {
-            var failed = new RequestsFailedHoles(run.FailedRequests);
-            screen.WriteLine(MessageText.Format(ChecksUserText.RequestsFailed, failed));
-        }
+    }
 
-        // A run that couldn't be saved says so in its verdict already.
-        if (!file.Holds(run)) return;
-        var kept = new KeptInHoles(file.FullPath);
-        screen.WriteLine(MessageText.Format(ChecksUserText.KeptIn, kept));
+    /// <summary>Says which recording is about to be played back, and what that shows and doesn't.</summary>
+    public void TellReplay(RecordedPlays recorded)
+    {
+        var starting = new ReplayStartsHoles(recorded.Conversation.Id, recorded.Plays.Count, recorded.File);
+        screen.WriteLine(MessageText.Format(ChecksUserText.ReplayStarts, starting));
     }
 
     /// <summary>What one conversation came to, or that nothing is known of it.</summary>

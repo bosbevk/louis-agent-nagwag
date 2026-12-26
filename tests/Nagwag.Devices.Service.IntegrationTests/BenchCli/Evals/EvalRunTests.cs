@@ -48,7 +48,7 @@ public class EvalRunTests
         {
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Passed));
             Assert.That(run.Conversations.Single().Facts.Select(fact => (fact.Met, fact.Of)),
-                Has.Exactly(5).EqualTo((10, 10)));
+                Has.Exactly(6).EqualTo((10, 10)));
             Assert.That(screen, Does.Contain("quiet until yes: met 10 of 10"));
             Assert.That(screen, Does.Contain("Passed: every fact was met in all 10 plays."));
             // 30 requests, each 1000 tokens in at $0.10 a million and 100 out at $0.50.
@@ -121,7 +121,7 @@ public class EvalRunTests
         {
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
             Assert.That(run.Conversations.Single().Facts.Select(fact => (fact.Met, fact.Of)),
-                Has.Exactly(5).EqualTo((2, 2)));
+                Has.Exactly(6).EqualTo((2, 2)));
             Assert.That(screen, Does.Contain("no pass and no fail. Measured: 2 of 10 plays."));
             Assert.That(screen, Does.Contain("The model couldn't be reached (ConnectionError)."));
             Assert.That(screen, Does.Not.Contain("Passed").And.Not.Contain("missed"));
@@ -276,7 +276,7 @@ public class EvalRunTests
         Assert.That(before, Does.Contain("About to ask claude-haiku-5-5 (provider scripted, thinking medium)."));
         Assert.That(before, Does.Contain("Conversations: 1. Plays: 10."));
         Assert.That(before, Does.Contain("move-9-degrees-left, 10 times:"));
-        Assert.That(before, Does.Contain("once it has spent $0.02, about R0.40."));
+        Assert.That(before, Does.Contain("once it has spent $0.04, about R0.80."));
     }
 
     /// <summary>
@@ -288,8 +288,8 @@ public class EvalRunTests
     public async Task ItStops_AtItsSpendingLimit(string ledger)
     {
         using var settings = Accepted(("Agent:UsageLedger", ledger));
-        // 60,000 tokens in cost $0.006 a request, so the fourth takes the run past $0.02 in its second play.
-        var model = Scripted(Enumerable.Repeat(Right, Plays), Tokens(60_000, 0));
+        // 60,000 tokens in and 12,000 out cost $0.012 a request, so the fourth, in the second play, passes $0.04.
+        var model = Scripted(Enumerable.Repeat(Right, Plays), Tokens(60_000, 12_000));
 
         var (run, screen) = await RunAsync(model);
 
@@ -298,8 +298,8 @@ public class EvalRunTests
             Assert.That(model.Requests.All, Has.Count.EqualTo(4));
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
             Assert.That(run.Conversations.Single().Plays, Has.Count.EqualTo(1));
-            Assert.That(run.Usage!.Cost, Is.EqualTo(0.024m));
-            Assert.That(screen, Does.Contain("It reached its spending limit, $0.02, about R0.40,"));
+            Assert.That(run.Usage!.Cost, Is.EqualTo(0.048m));
+            Assert.That(screen, Does.Contain("It reached its spending limit, $0.04, about R0.80,"));
         });
     }
 

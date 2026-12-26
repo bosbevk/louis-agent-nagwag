@@ -2,7 +2,7 @@ namespace Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
 /// <summary>
 /// Plays one scenario as the camera's still utility would: its still on standard output, its errors on standard
-/// error, and its exit code, or a hang that lasts until the test's adapter kills it.
+/// error, and its exit code, or a hang that the test's adapter ends.
 /// </summary>
 public static class StillScript
 {
@@ -30,7 +30,14 @@ public static class StillScript
     /// <summary>How much the error flood writes, sixteen times what a pipe holds.</summary>
     public const int FloodLength = 1024 * 1024;
 
-    /// <summary>Plays the scenario and gives its exit code, or never returns for one that waits to be killed.</summary>
+    /// <summary>How long it hangs when nobody ends it, far longer than any test waits.</summary>
+    // When the test run itself is killed nobody is left to end the stand-in, so it goes by itself in the end.
+    private static readonly TimeSpan LongestHang = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Plays the scenario and gives its exit code. One that hangs gives it only when nobody has ended it for ten
+    /// minutes.
+    /// </summary>
     public static async Task<int> PlayAsync(RpicamScenario scenario)
     {
         await using var output = Console.OpenStandardOutput();
@@ -75,16 +82,14 @@ public static class StillScript
         return FailureExit;
     }
 
-    /// <summary>Says what went wrong, and then hangs rather than ending, so only a kill ends the stand-in.</summary>
+    /// <summary>Says what went wrong, and then hangs rather than ending.</summary>
     private static async Task<int> ExplainThenSleepAsync(Stream errors)
     {
         await FailAsync(errors, OtherError);
-        return await SleepUntilKilledAsync();
+        return await HangAsync();
     }
 
-    /// <summary>
-    /// Writes without end; once the reader has gone, the stand-in doesn't exit but sleeps, so only a kill ends it.
-    /// </summary>
+    /// <summary>Writes without end. Once the reader has gone, the stand-in doesn't exit but hangs.</summary>
     private static async Task<int> FloodThenSleepAsync(Stream output)
     {
         var chunk = ScriptedJpeg.Bytes.ToArray();
@@ -98,7 +103,7 @@ public static class StillScript
             // The pipe closed under the write: carry on as a child that hangs.
         }
 
-        return await SleepUntilKilledAsync();
+        return await HangAsync();
     }
 
     /// <summary>Writes far more errors than a pipe holds, then the still, and exits cleanly.</summary>
@@ -112,10 +117,10 @@ public static class StillScript
         return await WriteAsync(output, ScriptedJpeg.Bytes);
     }
 
-    /// <summary>Sleeps for good, so only a kill ends the stand-in.</summary>
-    private static async Task<int> SleepUntilKilledAsync()
+    /// <summary>Hangs until somebody ends the stand-in, or until no test can be waiting for it any more.</summary>
+    private static async Task<int> HangAsync()
     {
-        await Task.Delay(Timeout.Infinite);
-        return UnknownScenarioExit;
+        await Task.Delay(LongestHang);
+        return FailureExit;
     }
 }

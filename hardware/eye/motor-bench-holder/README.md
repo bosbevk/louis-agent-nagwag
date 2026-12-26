@@ -141,7 +141,9 @@ before it is clamped.
 4. Do [the warm-water test](../electronics/bench-motor-kit.md#the-warm-water-test-is-the-probe-really-pressed-on) now,
    with the holder in its tray, before it is fixed down and before the motor's plug goes in. The clip then stays on.
 5. On the table, lay the pointer over the horn and pull a small tie round both on each side of the middle. Both heads on
-   the front face, never behind or at the side. Cut the tails off short.
+   the front face, never behind or at the side. Cut the tails off short. If this pointer will be used for the small push,
+   CR-2, do [the ties' test with 200 g](#pulling-the-pointer-sideways-with-a-thread) now, before the horn goes on the
+   shaft. Then take the thread off until CR-2, so it can't catch on anything.
 6. Tie the leads to the foot with a little slack, then fix the holder down, to the board or with the clamp. Push the top
    of the plate sideways, hard, and try to twist the whole holder. If the foot moves, it isn't clamped.
 7. Try it cold. Push the horn with its pointer onto the shaft, put in the centre screw, and turn it slowly by hand
@@ -161,15 +163,16 @@ because a bare shaft shows nothing on a film. Put the paper scale on with its 0 
 the plate's, and tape it lightly. Then lay the strip of paper round the outer end of the shaft, bring its two halves out
 together as one arm, and tape them. A strip wrapped like that shows you only its thin edge, so give the arm a quarter
 turn close to the shaft until its flat side faces you, and tape the twist. Cut it to a point that ends on the scale's
-lines, about 38 mm from the shaft. It must touch nothing else. Draw a pen line across the shaft's end and the tape, so
-that a slip shows.
+lines, about 38 mm from the shaft. It must touch nothing else.
 
 The strip is 3 mm wide because the shaft stands only 4 mm out of the motor. That leaves 1 mm free behind it, and in the
 model the flag then goes all the way round clear of everything: 3.5 mm in front of the plate, and 4 mm above the table at
 its lowest. A strip 4 mm wide would rub on the motor.
 
-Before the first turn, with the power off, set the flag to the angle the service's last note gave, on the side that the
-turning by hand showed. The film of that turn is read from the flag. If the turn didn't land, the horn stays off.
+Before the first turn, with the power off, the flag must stand at the angle the service's last note gave, on the side
+that the turning by hand showed. If it doesn't, take it off and tape it on again at that angle, without turning the
+shaft. Only then draw a pen line across the shaft's end and the tape, so that a slip shows. The film of that turn is read
+from the flag. If the turn didn't land, the horn stays off.
 
 **Then the horn.** When that turn has landed, end the run and take the flag off. Without turning the shaft, push the horn
 on at the step nearest 0, with the pointer already tied to it. Hold the horn still while you put in its centre screw
@@ -186,18 +189,21 @@ run and set the paper again. From then on read only the paper.
 ### Turning the shaft by hand with a bare horn
 
 The bench plan's case AW-3 turns each shaft slowly by hand, about 30 degrees one way and 60 back, with a horn on it and no
-pointer. That is fine, and the horn may stay on for that motor's starts, photos and notes. In the model a bare horn and a
-fingertip at each end of its arm clear the plate, the screws, the motor and the clip all the way round. Use another horn
-from the motor's bag, with arms no longer than 25 mm, so the pointer can stay tied to its own. Push it fully home,
-without its centre screw. Turn it with a finger at both ends of the arm, or on one arm close to the middle, by hand
-only, and stop if it won't move easily. Pull it straight off afterwards. Hands are away before the 24 V goes in, as
-always.
+pointer. **Before every turn, and before the horn goes on or comes off, end the run as in step 8 and wait 10 s.** A motor
+with power holds its shaft, and forcing it can damage it. The bare horn itself is fine, and it may stay on for that
+motor's starts, photos and notes. In the model a bare horn and a fingertip at each end of its arm clear the plate, the
+screws, the motor and the clip all the way round. Use another horn from the motor's bag, with arms no longer than 25 mm,
+so the pointer can stay tied to its own. Push it fully home, without its centre screw. Turn it with a finger at both ends
+of the arm, or on one arm close to the middle, by hand only, and stop if it won't move easily. Pull it straight off
+afterwards. Hands are away before the 24 V goes in, as always.
 
 ### Pulling the pointer sideways with a thread
 
 The bench plan's case CR-2 hangs a small bag of coins on the pointer to see what a small push costs, at 30, 60 and 90 g.
 **By my sums the pointer, its ties, the horn and the holder carry 90 g**, once the ties have passed the test below. Nothing
-of this has been tried. This part says where things sit. The plan has the steps and their order.
+of this has been tried. This part says where things sit. The plan has the steps and their order. **Before you touch the
+thread, the rod, the bag or its box, change a weight or look closely at the pen line, end the run as in step 8 and wait
+10 s.** While the 24 V is in, never catch or steady the bag.
 
 | What | At 90 g, with the rod's friction taken as half as much again | It can take |
 |---|---|---|
@@ -237,9 +243,10 @@ breaks, fit new ties and try again. Look at the line again after every weight.
 Why so much: at 90 g the friction at the rod can make the pull as much as 135 g, and that half is itself a guess. 200 g is
 half as much again as that, and still loads the blade to only about 2.5 MPa.
 
-It needs no solder and no new print. The piece of wood and its two screws, about 4 x 40 mm, are on no parts list. The
-screwdriver is on [the mechanical parts](../parts.md) list, and so is masking tape. A rod needs the board: without one
-there is nothing to fix it to.
+It needs no solder and no new print. The piece of wood and its two screws, about 4 x 40 mm, are in
+[the order list's home table](../electronics/order-list.md#look-for-these-at-home-first). Drill a thin hole for each
+screw first, or the board's edge may split. The screwdriver is on [the mechanical parts](../parts.md) list, and so is
+masking tape. A rod needs the board: without one there is nothing to fix it to.
 
 ## Printing it
 
@@ -283,6 +290,9 @@ No slicer was run, so the time isn't known. The settings are our choice, not a m
 | Bag of warm water, between the foot and the motor | 17 to 25 | 12 to 20 under the ties' heads |
 
 ## What to measure first, and what to do when it's wrong
+
+**Take all of these with the motors' supply off. If the motor has been run, end the run as in
+[step 8](#step-8-the-middle) and wait 10 s first.** Some of them put your hands on the horn and the shaft.
 
 | # | Measure | Drawn for | What to do with it |
 |---|---|---|---|

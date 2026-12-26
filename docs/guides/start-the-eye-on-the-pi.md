@@ -10,8 +10,9 @@
 The device service is the program that runs on the Eye, Nagwag's camera device. You build it on the PC, because the
 folder you get already holds .NET. You don't install .NET on the Pi.
 
-**This has never run on a Pi.** The build was made on the PC. The start and stop lines were tried on a PC's Linux, with
-pretend parts only. What this page says about real parts comes from the code and its tests.
+The service has run on a Pi Zero 2 W with the real camera, and then with the real PIR beside it. The PIR read `true`
+for about 2.4 seconds after a movement. The radar wasn't wired, so no radar reading has been seen there. The head had
+no motor, so the state was `fault`. What else this page says about real parts comes from the code and its tests.
 
 ## Before you start
 
@@ -87,7 +88,9 @@ run only on the Pi bench, under the conditions they name. Then wire it:
 
 6. **See that it runs**, by [the log and one question](#see-that-it-runs).
 7. **Stop it** with Ctrl+C in its own window. The log's last line should be `Application is shutting down...`, and then
-   your prompt comes back. The `-i` in `tee -i` is what keeps that last line.
+   your prompt comes back. The `-i` in `tee -i` is what keeps that last line. A program that a shell without job control
+   puts in the background, as over `ssh`, ignores SIGINT from its start. So if you started it that way, send it SIGTERM,
+   which `kill` does, with the number `pgrep -af Nagwag.Devices.Service` shows.
 
 Before you pull the Pi's plug, type `sudo shutdown -h now` and wait until the green light stops.
 

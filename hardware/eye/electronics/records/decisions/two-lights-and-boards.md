@@ -3,6 +3,8 @@
 A proposal from the electronics engineer, 2026-12-21. Nothing is ordered, drawn or measured. Prices include VAT and
 leave out delivery.
 
+*Its pins for GPIO6, 8, 24 and 25 were replaced on 23 December 2026 by [the Eye's shared pins](the-eyes-shared-pins.md): GPIO8 and GPIO25 belong to the motors' switch for good, GPIO6 is kept for the top light's command, and both lights' read-backs go to a second ADS1115 at 0x49. GPIO24 is kept for the body's 1-Wire line.*
+
 ## Board sizes for the mechanical engineer
 
 | | Light board | Power board | Sensors' board | Air sensor's board |
@@ -114,6 +116,10 @@ cheaper. If the shared pack fails, both lights go dark.
 **The light boards themselves aren't shared,** because one stuck chip would then remove the protection from both lights.
 
 ### Each light goes dark by itself
+
+*Three pins in this table are replaced, by [the Eye's shared pins](the-eyes-shared-pins.md). The top light's command is GPIO6, not GPIO8. The ball light's read-backs aren't on
+GPIO25 and GPIO6: both lights' read-backs go to the second ADS1115, at 0x49. The warning below that GPIO8 may start high now goes for
+GPIO6, and [the pins page](../../pins.md#what-the-lights-drawings-must-hold) has the pull-down it needs.*
 
 | | Ball light | Top light |
 |---|---|---|
@@ -237,7 +243,7 @@ RD-03D's, so whether one driver reads both isn't known. One holder may suit both
   R41.89, a [USB adapter](https://www.pishop.co.za/store/pi-zero-usb-adaptor-white-usb-otg-host-cable) R19.90 and a cable R40.25.
 
 **Wiring:** 5 V, ground, its TX to GPIO15 and its RX to GPIO14, each through 1 kΩ on the sensors' board. GPIO24 comes
-free, so one of the top light's read-backs can go there.
+free, so one of the top light's read-backs can go there. *Replaced by [the Eye's shared pins](the-eyes-shared-pins.md): it goes to the body's 1-Wire line.*
 
 **Turn its Bluetooth off first.** It is on when it leaves the factory. The protocol has a command for it, and the setting
 stays after a power cut.

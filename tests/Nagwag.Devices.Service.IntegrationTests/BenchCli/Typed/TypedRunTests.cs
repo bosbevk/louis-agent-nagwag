@@ -82,6 +82,32 @@ public class TypedRunTests
     }
 
     /// <summary>
+    /// A photo nobody asked for is on the real chat's screen, so its line goes wrong, though the camera turned as it
+    /// should. What the camera sends here is no picture, so no window opens on the screen of whoever runs this test.
+    /// </summary>
+    [Test]
+    public async Task APhotoNobodyAskedFor_GoesWrong()
+    {
+        await using var model = await StandInModel.StartAsync();
+        model.AddPhoto("I'll have a look.");
+        model.AddCalls(EyeCall.Pan(5));
+        await using var eye = await PretendEye.StartAsync();
+        eye.Camera.Show([1, 2, 3]);
+        using var settings = await KeepAsync(eye, model);
+
+        var (verdict, screen) = await RunAsync(eye, [PanToFive]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(verdict, Is.EqualTo(EvalVerdict.Missed), screen);
+            Assert.That(eye.Camera.Orders, Is.EqualTo(new[] { new AimAngles(5, 0) }));
+            Assert.That(screen, Does.Contain("1 of 1, WRONG: pan to 5"));
+            Assert.That(screen, Does.Contain("It used ShowPhoto, which this line has no need of."));
+            Assert.That(screen, Does.Contain("Not passed: 1 of 1 lines went wrong."));
+        });
+    }
+
+    /// <summary>
     /// Every line there is, typed at a model that does each right, goes right. So the angles follow from one another
     /// at a real Eye, before a run of them costs money.
     /// </summary>
