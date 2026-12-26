@@ -202,11 +202,10 @@ its length under the head, and whether its tip is pointed or flat.
 **The runs.** `runs/checks-0.15.txt` and `runs/checks-0.15-no-insert.txt` ran on the sources as they stand, one for each
 version. They hold every export's hash, the pieces, the fixed parts against each other, the screws and their holes, the
 stands, the way each part slides out and the radar's and the PIR's views. `runs/checks-0.15-sweep.txt` has the turning
-sweep of the version with inserts. The other version was last swept in draft 0.13, in
-`runs/checks-0.13-no-insert-sweep.txt`, where the two gave the same answers, and draft 0.15 changed both alike.
-`runs/checks-0.15-known-bad.txt` and `runs/checks-0.15-no-insert-known-bad.txt` counted the solids in draft 0.14's
-files, to show that the count finds the loose posts and ears. The heat was not run again, since nothing in this draft
-changes it; it is in `runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
+sweep of the version with inserts, and `runs/checks-0.15-no-insert-sweep.txt` that of the version without, with the same
+answers. `runs/checks-0.15-known-bad.txt` and `runs/checks-0.15-no-insert-known-bad.txt` counted the solids in draft
+0.14's files, to show that the count finds the loose posts and ears. The heat was not run again, since nothing in this
+draft changes it; it is in `runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
 source, `6725b6d4`. The probe's lead, its board and the turning parts haven't changed since, so it still holds.
 
 Each run names the build of the checker that made it, by the first digits of its dll's SHA-256: `2aae01dd` for draft
@@ -265,21 +264,38 @@ page itself refused to load that day, so the height is not confirmed at its sour
 against 220 by 220 and an assumed 250 mm of height. No piece is larger than 202 mm in any direction, so each fits a
 220 mm cube whichever way it lies.
 
+Every ASA piece prints with a 0.4 mm nozzle, 0.2 mm layers, 3 walls and 20 per cent infill. The screw holes were judged
+at that setting.
+
 A fit test may be printed in PLA, from the same files, since it is cheaper. Every size here is for ASA, and there is no
 second set for PLA. A PLA print shows whether the parts line up, clear each other and come apart again. It doesn't show
 how a screw's thread grips in ASA, how much ASA shrinks, or what heat does. The self-cut screw holes are a little tight for
 PLA, which is stiffer, so a screw turns in harder there and can split a thin boss. Prusa's PLA page, read on 22 December
-2026, says PLA goes soft over 60 °C, breaks into shards on impact and isn't for outdoor use, so no PLA piece goes
-outside or stays under a lit lamp. The radar's stand stays ASA whatever the test, because the radar looks through its
-flat, and another plastic would change what is measured. The slice for S1 is ASA too, since it measures the printer's
-error on the plastic the housing is made of.
+2026, says PLA goes soft over 60 °C, breaks into shards on impact and isn't for outdoor use. So PLA is fine for a first
+fit indoors, but not for a warm Eye in use, and no PLA piece goes outside or stays under a lit lamp. The radar's stand
+stays ASA whatever the test, because the radar looks through its flat, and another plastic would change what is
+measured. The slice for S1 is ASA too, since it measures the printer's error on the plastic the housing is made of.
 
 The checker's volume model, with no slicer, puts the whole set at about 54 hours of printing and about 776 g before
 supports, all of it weighed as ASA: the housing's pieces about 37 hours and 530 g, and the seven bench stands about 17
 hours and 246 g. Of those, the radar's stand is 37 g of ASA, and the six PETG stands come to about 208 g by ASA's
 weight; the checker has no figure for PETG, so their weight in PETG is not worked out. That puts the ASA at about 567 g.
-The ball's ten printed pieces, which the checker counts from draft 0.15 on, add about 7 hours and 88 g. No slicer
-was run, so every "no supports" below is a judgement from the shapes.
+The ball's ten printed pieces, which the checker counts from draft 0.15 on, add about 7 hours and 88 g.
+
+The checker's hours are an estimate from volume, and they are well above a slicer's. For the front shell the plate
+picture below says 6.2 h. The pieces changed in draft 0.15, in the version without inserts, and the screw test piece
+were sliced on 26 December 2026 with Flash Studio Desktop 2.4.2 and its own profile for the Adventurer 5M Pro with ASA,
+at the settings above:
+
+| Sliced piece | Without supports | With supports |
+|---|---|---|
+| Front shell | 106.05 g, 2 h 58 min | 138.01 g, 4 h 27 min |
+| Ball's front half | 41.42 g, 1 h 25 min | 42.39 g, 1 h 29 min |
+| Camera carrier | — | 2.76 g, 8 min 47 s |
+| Screw test piece, no brim | 4.72 g, 18 min 28 s | — |
+| Its strip, no brim | 0.74 g, 2 min 47 s | — |
+
+The supports in the table below are judgements from the shapes, and no print has shown them yet.
 
 ![Every printed piece laid out flat](pictures/pipe-parts-plate.png)
 
@@ -303,6 +319,9 @@ was run, so every "no supports" below is a judgement from the shapes.
 | Plug strip, the U round the joint board's plugs | one open end, the U standing up | none; the window in its back bridges 20.4 |
 | Joint carrier | its plate, the two posts up | none |
 | Lens sleeve | one end | none |
+| Ball's front half | its flat front face: turned 180° about X from how the file is saved, so the open back and the three posts point up | none |
+| Camera carrier | as saved, the pocket on the bed | on, inside the pocket, whose ceiling spans 24.6 mm; clean that ceiling flat after, since the camera's board seats on it |
+| [Screw test piece](screw-test-piece/README.md) | as saved | none |
 | Radar's bench stand, in ASA | standing on its foot, so the coupon's layers run as the shell's window does | its two posts, 7.4 across, then stand out sideways as short horizontal cylinders and may need a touch of support |
 | PIR holder | its flat back face, the two bosses up | none |
 | PIR's bench stand, in PETG | standing on its foot, as the radar's, so its holes print the way the shell's do | none under the foot, which lies whole on the bed; its two posts, 7.4 across and 4.3 long, stand out sideways and may need a touch of support |

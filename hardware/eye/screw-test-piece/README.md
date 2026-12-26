@@ -56,8 +56,8 @@ Flashforge's guide for ASA asks for three things: dry the roll first, 8 to 12 ho
 on the plate, and warm the bed for 15 minutes before starting. Air the room and don't sit beside it, since ASA gives off
 fumes. Let the piece cool with the door shut, then peel the brim off. Don't drill or file the holes.
 
-The pair holds 5.2 cm³ of plastic, so it weighs less than 6 g before the brim. It is meant to take under half an hour,
-and the slicer shows the real time.
+The pair holds 5.2 cm³ of plastic. Sliced without the brim, the piece takes 18 min 28 s and the strip 2 min 47 s, and
+together they weigh 5.46 g.
 
 ## What you need
 
