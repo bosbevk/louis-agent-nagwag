@@ -13,7 +13,7 @@ namespace Nagwag.Devices.Contract.Testing.Camera.Contract;
 /// </summary>
 public static class CameraFocusContract
 {
-    /// <summary>How long a capture may take: the start's qualification deadline, which takes one.</summary>
+    /// <summary>How long a capture may take: the device's own deadline for one, by default.</summary>
     private static readonly TimeSpan CaptureWait = TimeSpan.FromSeconds(10);
 
     /// <summary>How long a health check may take: the device service's check deadline, as it is by default.</summary>

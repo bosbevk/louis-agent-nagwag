@@ -210,5 +210,5 @@ public sealed class PhotoRunsToItsEndTests
 
     /// <summary>A camera with these settings, on the test's clock, its programs kept in the test's list.</summary>
     private RpicamCameraHardware CameraWith(StillSettings settings) =>
-        new(settings, RpicamLimits.Provisional, _clock, FakeStillChild.StartingInto(_started));
+        new(settings, RpicamLimits.Provisional, _clock, FakeStillChild.StartingInto(_started), () => null);
 }

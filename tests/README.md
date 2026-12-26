@@ -558,7 +558,9 @@ climbing from where the tests run to the folder that holds `Nagwag.slnx`, and `R
 file's full path from there. It also makes a folder that is only a link, `FolderLink`, for the tests that must refuse
 one. And it has `Clocks/DeadlineClock`, a clock a test moves that knows which deadlines are still kept on it. A test that
 moves the clock of a whole device waits for its health checks with it. On a busy machine the clock could otherwise run
-past the deadline of a check that had only just begun. `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
+past the deadline of a check that had only just begun. It also counts how often a deadline of one length was set
+(`CountSet`), so a test that moves the clock over a loop's waits knows that the next wait has begun.
+`Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
 and member, to `Messages/ToolMessageSnapshot.json`. `Hosting/DeviceListingSnapshotTests` holds the whole listing of a
 complete pretend camera with its lights fitted, every tool in order with its schemas and hints and every resource and
 template, to `Hosting/DeviceListingSnapshot.json`. Each has a second test that makes its text twice and finds it the same.
@@ -772,7 +774,9 @@ child at a time, bounded in time and size, and a picture judged whole or not. Th
 for, that a search for focus has a time of its own, that a distance past the lens's reach starts nothing, and that
 the next usual picture is asked for as always, however one with its own focus ended. In `Endings/` they hold that a photo
 that is called off runs on to its end: its program is killed only when its own time is over, and one that hangs, ends
-badly or won't go is still told as that failure. In `Output/`, `StillMetadataTests`
+badly or won't go is still told as that failure. In `Running/` they hold the look at other camera programs that comes
+before each photo: beside one nothing is started, the first photo waits up to five seconds for it to end, and a look that
+fails counts as "can't tell". In `Output/`, `StillMetadataTests`
 holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It
 reads two real texts from the Eye, kept in `Output/Measured/`, and no line that is bad, doubled or cut off ever gives a
 wrong value. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
@@ -856,7 +860,9 @@ so its class carries the `Integration` category too. The child is `Nagwag.Device
 plays the utility's scenarios: a still, one with its metadata after it, a failing exit, a camera another process holds,
 no output, junk, too much, a hang, a flood of errors and a still it writes only when the test says so. They hold what a
 double can't show: that a still bigger than a pipe comes back whole, that a flood of errors never stalls it, that a child
-past its time or its cap is killed and really gone, and that one that is called off finishes by itself. Only the
+past its time or its cap is killed and really gone, and that one that is called off finishes by itself. They also hold
+that the look before a photo finds a camera program that really runs, and on Linux alone that the child has a session of
+its own, which keeps a terminal's Ctrl+C from it. Only the
 camera's bench cases, told further down, would run the real utility, and they are Ignored everywhere but on a bench run.
 Run them all with `dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests`.
 

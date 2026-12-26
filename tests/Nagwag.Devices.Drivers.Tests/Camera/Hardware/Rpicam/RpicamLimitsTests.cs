@@ -21,6 +21,23 @@ public sealed class RpicamLimitsTests
             Assert.That(Limits.SmallestJpegBytes, Is.EqualTo(1024));
             Assert.That(Limits.StderrKeptBytes, Is.EqualTo(16 * 1024));
             Assert.That(Limits.ReapBound, Is.EqualTo(TimeSpan.FromSeconds(2)));
+            Assert.That(Limits.LeftoverWait, Is.EqualTo(TimeSpan.FromSeconds(5)));
+        });
+    }
+
+    /// <summary>
+    /// A capture allowed 7 s may hold its caller for 9, and the first one since the program started for 14, since it
+    /// may wait for an older camera program first.
+    /// </summary>
+    [Test]
+    public void TheFirstCapture_MayTakeTheWaitForAnOlderProgramToo()
+    {
+        var timeout = TimeSpan.FromSeconds(7);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Limits.LongestCapture(timeout), Is.EqualTo(TimeSpan.FromSeconds(9)));
+            Assert.That(Limits.LongestFirstCapture(timeout), Is.EqualTo(TimeSpan.FromSeconds(14)));
         });
     }
 
@@ -36,6 +53,7 @@ public sealed class RpicamLimitsTests
     [TestCase(nameof(RpicamLimits.LongestTimeout), 8)]
     [TestCase(nameof(RpicamLimits.LongestSettle), 9)]
     [TestCase(nameof(RpicamLimits.NearestLensDioptres), 10)]
+    [TestCase(nameof(RpicamLimits.LeftoverWait), 11)]
     public void LimitsThatDoNotHoldTogether_AreRefused_NamingTheOneAtFault(string named, int broken)
     {
         // Each case breaks one limit against the provisional rest: a ceiling under the smallest cap, a smallest cap
@@ -174,6 +192,7 @@ public sealed class RpicamLimitsTests
             timeoutMargin: broken == 7 ? TimeSpan.Zero : p.TimeoutMargin,
             longestTimeout: broken == 8 ? TimeSpan.Zero : p.LongestTimeout,
             longestSettle: broken == 9 ? p.LongestTimeout : p.LongestSettle,
-            nearestLensDioptres: broken == 10 ? 0 : p.NearestLensDioptres);
+            nearestLensDioptres: broken == 10 ? 0 : p.NearestLensDioptres,
+            leftoverWait: broken == 11 ? TimeSpan.Zero : p.LeftoverWait);
     }
 }

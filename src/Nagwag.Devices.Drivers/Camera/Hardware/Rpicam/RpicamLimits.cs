@@ -32,19 +32,21 @@ public sealed record RpicamLimits
     // The ceiling is half the frame store's 16 MiB, so the store always holds two. A still the utility writes carries
     // its EXIF and a thumbnail, so none whole is under 1 KiB. A pipe holds 64 KiB and the errors that matter come
     // last, so the last 16 KiB is kept. A killed child frees the camera when it ends, and one stuck in the kernel past
-    // 2 s is a module fault. A capture needs at least 2 s beyond its settle and never more than 30 s, a settle is at
-    // most 3 s, the search for focus too, and the lens focuses from 10 cm, 10 dioptres, to infinity.
+    // 2 s is a module fault. A healthy photo on the Eye took up to 4.1 s, so a program left over from before our own
+    // started has 5 s to finish. A capture needs at least 2 s beyond its settle and never more than 30 s, a settle is
+    // at most 3 s, the search for focus too, and the lens focuses from 10 cm, 10 dioptres, to infinity.
     public static RpicamLimits Provisional { get; } = new(
         jpegCeilingBytes: 8 * 1024 * 1024, smallestJpegBytes: 1024, stderrKeptBytes: 16 * 1024,
-        reapBound: TimeSpan.FromSeconds(2), largestWidth: 4608, largestHeight: 2592,
+        reapBound: TimeSpan.FromSeconds(2), leftoverWait: TimeSpan.FromSeconds(5),
+        largestWidth: 4608, largestHeight: 2592,
         smallestJpegCapBytes: 64 * 1024, timeoutMargin: TimeSpan.FromSeconds(2),
         longestTimeout: TimeSpan.FromSeconds(30),
         longestSettle: TimeSpan.FromMilliseconds(3000), nearestLensDioptres: 10);
 
     /// <summary>Limits that hold together, or a refusal naming the one that doesn't.</summary>
     public RpicamLimits(int jpegCeilingBytes, int smallestJpegBytes, int stderrKeptBytes, TimeSpan reapBound,
-        int largestWidth, int largestHeight, int smallestJpegCapBytes, TimeSpan timeoutMargin, TimeSpan longestTimeout,
-        TimeSpan longestSettle, double nearestLensDioptres)
+        TimeSpan leftoverWait, int largestWidth, int largestHeight, int smallestJpegCapBytes, TimeSpan timeoutMargin,
+        TimeSpan longestTimeout, TimeSpan longestSettle, double nearestLensDioptres)
     {
         // A whole still holds at least its two markers, and the smallest cap leaves room for one, under the ceiling.
         if (smallestJpegBytes < JpegMarkerBytes) throw new ArgumentOutOfRangeException(nameof(smallestJpegBytes));
@@ -54,6 +56,7 @@ public sealed record RpicamLimits
 
         if (stderrKeptBytes <= 0) throw new ArgumentOutOfRangeException(nameof(stderrKeptBytes));
         if (reapBound <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(reapBound));
+        if (leftoverWait <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(leftoverWait));
         if (largestWidth <= 0) throw new ArgumentOutOfRangeException(nameof(largestWidth));
         if (largestHeight <= 0) throw new ArgumentOutOfRangeException(nameof(largestHeight));
         if (!(nearestLensDioptres > 0) || double.IsInfinity(nearestLensDioptres))
@@ -69,6 +72,7 @@ public sealed record RpicamLimits
         SmallestJpegBytes = smallestJpegBytes;
         StderrKeptBytes = stderrKeptBytes;
         ReapBound = reapBound;
+        LeftoverWait = leftoverWait;
         LargestWidth = largestWidth;
         LargestHeight = largestHeight;
         SmallestJpegCapBytes = smallestJpegCapBytes;
@@ -89,6 +93,11 @@ public sealed record RpicamLimits
 
     /// <summary>How long a killed child may take to end before it counts as unreapable.</summary>
     public TimeSpan ReapBound { get; }
+
+    /// <summary>
+    /// How long the first still since our program started may wait for a camera program that still runs to finish.
+    /// </summary>
+    public TimeSpan LeftoverWait { get; }
 
     /// <summary>The widest still the sensor takes.</summary>
     public int LargestWidth { get; }
@@ -146,6 +155,12 @@ public sealed record RpicamLimits
     /// The longest a capture allowed this long may hold its caller: its time, then the time a killed child may take.
     /// </summary>
     public TimeSpan LongestCapture(TimeSpan timeout) => timeout + ReapBound;
+
+    /// <summary>
+    /// The longest the first capture since our program started may hold its caller: the wait for a camera program that
+    /// is still finishing, then what any capture allowed this long may take.
+    /// </summary>
+    public TimeSpan LongestFirstCapture(TimeSpan timeout) => LeftoverWait + LongestCapture(timeout);
 
     /// <summary>Whether the lens may be sent here, both ends allowed. A number that isn't one never is.</summary>
     private bool AllowsLens(double lensDioptres) => lensDioptres >= 0 && lensDioptres <= NearestLensDioptres;

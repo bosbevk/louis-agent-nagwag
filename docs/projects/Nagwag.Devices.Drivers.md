@@ -910,11 +910,32 @@ language the machine speaks. A zero with a minus sign is written as a plain 0 to
 minus could be taken for an option.
 
 The adapter's limits are `RpicamLimits`, and no setting reaches them: the heaviest still it will hold, what makes a
-still whole, how much of the utility's errors it keeps, how long a killed child may take to go, and the range each
-working number may be tuned in. `StillSettings` holds those working numbers, and the adapter refuses settings outside
-the limits when it is made, naming the one it refused. `LongestCapture` says how long a capture on a given timeout may
-take at most, the timeout and then the time a killed child may take to go, so whoever waits for a still can set a
-deadline longer than that. Both sets of numbers are provisional until the bench measures the Camera Module 3.
+still whole, how much of the utility's errors it keeps, how long a killed child may take to go, how long the first photo
+waits for a camera program that is still finishing, and the range each working number may be tuned in. `StillSettings`
+holds those working numbers, and the adapter refuses settings outside the limits when it is made, naming the one it
+refused. `LongestCapture` says how long a capture on a given timeout may take at most, the timeout and then the time a
+killed child may take to go, so whoever waits for a still can set a deadline longer than that. `LongestFirstCapture`
+says the same of the first one since our program started, which may have that wait before it. Both sets of numbers are
+provisional until the bench measures the Camera Module 3.
+
+Before every photo, and before the camera is opened, the Eye looks whether a camera program is running already, whoever
+started it. If one is, or if it can't look, it starts nothing. Two camera programs at once can leave the camera stuck, and
+one can be there without our doing: somebody took a photo by hand, or our own program was killed and its camera program
+runs on alone. `CameraPrograms`, in `Camera/Hardware/Rpicam/Running/`, reads the system's list and knows a camera program
+by how its name starts, `rpicam-` or `libcamera-`. So a text file or a program that only has such a word somewhere in its
+name holds nothing back, and neither does a camera program with a name of another kind, which isn't seen.
+
+`VacancyCheck`, beside it, decides what a look means. The first look since our program started waits up to 5 seconds for
+a camera program that is still finishing, and looks again every quarter of a second. If it is still there after that, the
+Eye starts nothing and the camera is down. Five seconds is longer than the slowest healthy photo measured on the Eye, 4.1
+seconds. Every later look answers at once. A first look that fails counts as "can't tell", and is repeated like one that
+finds a program. What the last look says, counts: a program is `held_elsewhere`, with its number and its name for the
+device's log, and a look that failed is `start_failed`, with the failure underneath. In both cases nothing is started.
+Every later look is asked once.
+
+The photo's own time begins after the look, so the wait takes nothing from it. A stop or a caller who leaves ends the wait
+at once. A look can hang too, and nothing can call it off. Then its caller is let go at the device's own deadline, the
+camera stays busy until the look comes back, and nothing is started even if it then finds none.
 
 A capture reads the child's output and its errors apart from the wait for its end, so a full pipe never stalls the
 child. Everything on the output, the still and its metadata together, is read up to the still's working cap, and as
@@ -991,9 +1012,13 @@ would print the same after a search that never began. So the state is read besid
 It all reads with plain string methods, never a regular expression.
 
 The child itself sits behind `IStillChild`, and `ProcessStillChild` is its only real implementation, a thin wrapper
-over a process. So every rule above is tested on a double, among them a child no kill ends and an output that stays
-open after its child has gone. Only this folder, and its two mirrors in the tests, writes the utilities' name,
-`rpicam-`, in a string, which `GuardedStringsTests`, in `Nagwag.Rules.Tests`, holds.
+over a process. It starts the child in a session of its own (`StartDetached`). Ctrl+C and a closed window reach every
+program in the terminal's own session, and they would otherwise end the camera's program too, in the middle of the very
+photo the stop is waiting for.
+
+Since the child sits behind that interface, every rule above is tested on a double, among them a child no kill ends and
+an output that stays open after its child has gone. Only this folder, and its two mirrors in the tests, writes the
+utilities' name, `rpicam-`, in a string, which `GuardedStringsTests`, in `Nagwag.Rules.Tests`, holds.
 
 ### 25. The camera's driver, over its port
 
@@ -1908,16 +1933,19 @@ board yet.
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, which the caller owns, `SensorTimeUtc`, when its sensor says the first row was exposed, if it said, and `Reading`, the contract's `PictureReading` |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, and the module's health it gives as `Reason` |
-| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, a distance past the lens's reach refused with no child started, one child for each still, its metadata asked for after it, bounded, drained and gone before it returns, a capture called off running on to its child's own end or its own time and then ending as cancelled, the JPEG part alone judged, and a still that failed kept as that failure whenever its caller left; `HoldsAChild`, as its reaper says; `Settings`, the working numbers it was made with; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, a distance past the lens's reach refused with no child started, a still beside another camera program refused too, one child for each still, its metadata asked for after it, bounded, drained and gone before it returns, a capture called off running on to its child's own end or its own time and then ending as cancelled, the JPEG part alone judged, and a still that failed kept as that failure whenever its caller left; `HoldsAChild`, as its reaper says; `Settings`, the working numbers it was made with; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
 | `Camera/Hardware/Rpicam/Arguments/StillArguments.cs` | `For(request)`, what the utility is started with for one picture: held as the settings say, sent to a distance, or searching for focus within a settle of its own |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
-| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether the lens can be sent where a picture asks, `IsWholeJpeg`, `LongestCapture` and `Provisional`, the values until the bench |
+| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether the lens can be sent where a picture asks, `IsWholeJpeg`, `LeftoverWait`, how long the first still waits for an older camera program, `LongestCapture`, `LongestFirstCapture`, the same with that wait before it, and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position, and the settle and timeout of a still that looks for focus |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end, or as far as it came when the still's time ran out |
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written, asked)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, with what the text after it says |
 | `Camera/Hardware/Rpicam/Output/StillMetadata.cs` | The text after the JPEG: `SensorTimeUtc`, and `ReadingFor(asked)`, the lens, what came of focus and its score, read beside the focus the picture was asked for with; each value none or not said when its line is missing, bad, there twice or cut off |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
-| `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data |
+| `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data, in a session of its own |
+| `Camera/Hardware/Rpicam/Running/CameraPrograms.cs` | `FindRunning()`: the first program on the system's list whose name starts as a camera program's does, or none; `OnTheBoard`, the look for the board's own, `rpicam-` and `libcamera-` |
+| `Camera/Hardware/Rpicam/Running/RunningProgram.cs` | A program that runs on this machine: its number and its name |
+| `Camera/Hardware/Rpicam/Running/VacancyCheck.cs` | `EnsureVacantAsync`: a still refused while another camera program runs or nobody can tell, the first one only after a wait for it to end |
 | `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `Limits`, the contract's `PictureLimits.Provisional`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time within the call or the reading before; `ReadSceneLightAsync`, one still and `Unknown`; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end and then fails as the module's fault for a child the port still holds; `Reach`, home alone, and `Aim`, home |
 | `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld)` and `ThrowUnlessOk(childHeld)`, one rule, told each time whether the port holds a child; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout` sets only when none is held, when the camera was last in use, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(childHeld)`, a failure after a good start with the camera rested for `FailureHoldOff`, 30 s |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
@@ -2294,6 +2322,11 @@ is killed at its own time and not a tick sooner, and is told as timed out. One t
 that no kill ends is unreapable, with no second program started beside it. A first photo that came whole has warmed the
 camera, though nobody waited for it. With the numbers the program ships, a usual photo that comes at 6.9 seconds is
 taken, and one that hangs is killed at 7.
+The look at other camera programs is tested in `Running/`, on a camera whose looks the test answers, `LookingCamera`.
+`LaterLookTests` holds that a photo beside another camera program is refused at once, with that program's number and
+name, and starts nothing. A program whose name only sounds like one holds nothing back. A look that fails refuses its own
+photo alone, and one that outlasts its caller starts nothing. `FirstLookTests` holds the wait of the first photo: a failed
+look is asked again, the last look decides after five seconds, and a stop ends the wait at once with nothing started.
 `StillArgumentsTests`, in `Arguments/`, holds what each kind of picture asks the utility for: the usual one's and a search's
 arguments written out one by one, a distance over the setting's, and every number with a dot under German settings.
 `FocusedCaptureTests` holds that a search has its own two times while the others keep the usual one, that a distance past
@@ -2310,7 +2343,11 @@ metadata than a pipe holds, which is read whole under a roomy cap and killed as 
 scenario more, the stand-in waits for the test before it writes its still, and says in a file that it finished. So a
 capture is called off before anything was written, and the child still finishes by itself, with nobody ending it. Those
 tests see the child killed and gone, which a double can't show, and each fails naming its scenario if a child it
-started is still running after it. No test has run the real utility yet, so its words for a held camera, its timings, and
+started is still running after it. In `Running/`, `CameraProgramsTests` holds the real look at the machine's own list. It
+finds a stand-in the test started, until that one has ended, and two photos right after each other both come. The camera
+as the device makes it is refused beside a stand-in with a camera program's name. `OwnSessionTests` holds that the child
+leads a session and a group of its own. It reads them where only Linux tells them, so it is skipped on Windows and says
+so. No test has run the real utility yet, so its words for a held camera, its timings, and
 the order of the still and its metadata on the pipe are proved only on the bench. The two real texts do show that its
 metadata names `FrameWallClock`, and in nanoseconds. `ScriptedRpicamStill` also stands in for Piper, the program that makes speech,
 in [the watch pack's tests](Nagwag.Packs.Watch.md#tests).

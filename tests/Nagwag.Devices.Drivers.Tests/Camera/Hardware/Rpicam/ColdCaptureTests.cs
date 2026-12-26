@@ -35,7 +35,7 @@ public sealed class ColdCaptureTests
         _clock = new FakeTimeProvider();
         _started = [];
         _camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock,
-            FakeStillChild.StartingInto(_started));
+            FakeStillChild.StartingInto(_started), () => null);
     }
 
     /// <summary>Lets the adapter go.</summary>

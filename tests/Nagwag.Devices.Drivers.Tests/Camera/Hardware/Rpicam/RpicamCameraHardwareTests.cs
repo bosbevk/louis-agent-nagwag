@@ -32,7 +32,7 @@ public sealed class RpicamCameraHardwareTests
         _clock = new FakeTimeProvider();
         _started = [];
         _camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock,
-            FakeStillChild.StartingInto(_started));
+            FakeStillChild.StartingInto(_started), () => null);
     }
 
     /// <summary>Lets the adapter go.</summary>
@@ -221,7 +221,8 @@ public sealed class RpicamCameraHardwareTests
     [TestCaseSource(nameof(StartFailures))]
     public async Task AChildThatCannotStart_FailsAsStartFailed_CarryingWhy(Exception why)
     {
-        using var camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock, _ => throw why);
+        using var camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock, _ => throw why,
+            () => null);
 
         var outcome = await FakeStillChild.OutcomeOfAsync(
             camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None));
@@ -481,7 +482,7 @@ public sealed class RpicamCameraHardwareTests
             var child = start(arguments);
             _started[^1].WriteErrors(words);
             return child;
-        });
+        }, () => null);
     }
 
     /// <summary>

@@ -73,25 +73,43 @@ public sealed class RealCameraDeadlinesTests
     }
 
     /// <summary>
-    /// A cold still of 8 s, with the 2 s a stuck one takes to be cleaned up, reaches the qualification's 10 s exactly,
-    /// and a deadline it only equals is refused.
+    /// A cold still of 8 s, with the 5 s the first one may wait for an older camera program and the 2 s a stuck one
+    /// takes to be cleaned up, reaches the qualification's 15 s exactly, and a deadline it only equals is refused.
     /// </summary>
     [Test]
     public async Task AColdStillThatOutlastsTheQualification_StopsTheStart()
     {
-        var outlasts = new StillOutlastsDeadlineHoles("Qualification:Deadline", TimeSpan.FromSeconds(10),
-            "CameraStill:ColdTimeout", TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(10));
+        var outlasts = new FirstStillOutlastsStartHoles("Qualification:Deadline", TimeSpan.FromSeconds(15),
+            "CameraStill:ColdTimeout", TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(15));
 
         var refusal = await RefusalOfAStartAsync(RealCamera("--CameraStill:ColdTimeout=00:00:08"));
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(refusal,
-                Does.Contain(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts)));
-            Assert.That(refusal.ReplaceLineEndings(" "),
-                Does.Contain(Ending("Raise Qualification:Deadline or lower CameraStill:ColdTimeout.")));
-        });
+        Assert.That(refusal, Does.Contain(MessageText.Format(SettingsMessage.FirstStillOutlastsStart, outlasts)));
     }
+
+    /// <summary>
+    /// A start's deadline that only equals the 14 s its first still may take, the wait for an older camera program
+    /// included, is refused, naming both settings.
+    /// </summary>
+    [Test]
+    public async Task AQualificationDeadlineOfFourteenSeconds_StopsTheStart()
+    {
+        var refusal = await RefusalOfAStartAsync(RealCamera("--Qualification:Deadline=00:00:14"));
+
+        Assert.That(refusal.ReplaceLineEndings(" "), Does.Contain(
+            """
+            The setting Qualification:Deadline is 00:00:14, and the real camera may need up to 00:00:14 for its first
+            still: the wait for an older camera program to go, then CameraStill:ColdTimeout, which is 00:00:07, and then
+            the time a stuck still takes to be cleaned up. The deadline must be longer than that, or a working camera
+            would be marked down, so the device service did not start. Raise Qualification:Deadline or lower
+            CameraStill:ColdTimeout.
+            """.ReplaceLineEndings(" ")));
+    }
+
+    /// <summary>Beside the refusal: a start's deadline the shortest step longer starts.</summary>
+    [Test]
+    public async Task AQualificationDeadlineJustOverFourteenSeconds_Starts() =>
+        Assert.That(await RefusalOfAStartAsync(RealCamera("--Qualification:Deadline=00:00:14.0000001")), Is.Empty);
 
     /// <summary>Beside the refusals: a still a millisecond under its deadline starts.</summary>
     [TestCase("--CameraStill:WarmTimeout=00:00:07.999")]
@@ -108,7 +126,7 @@ public sealed class RealCameraDeadlinesTests
     [Test]
     public async Task ALongColdStill_LeavesTheCaptureDeadlineAlone()
     {
-        var builder = RealCamera("--CameraStill:ColdTimeout=00:00:12", "--Qualification:Deadline=00:00:15",
+        var builder = RealCamera("--CameraStill:ColdTimeout=00:00:12", "--Qualification:Deadline=00:00:20",
             "--OrderlyStop:Deadline=00:00:15");
 
         Assert.That(await RefusalOfAStartAsync(builder), Is.Empty);

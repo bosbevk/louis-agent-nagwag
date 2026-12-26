@@ -260,7 +260,7 @@ public sealed class RpicamCameraHardwareTests
     {
         string missing = Path.Combine(Path.GetTempPath(), $"nagwag-no-still-{Guid.NewGuid():N}");
         using var camera = new RpicamCameraHardware(Roomy, RpicamLimits.Provisional, TimeProvider.System,
-            arguments => new ProcessStillChild(missing, arguments));
+            arguments => new ProcessStillChild(missing, arguments), () => null);
 
         var failure = await FailureOfAsync(camera);
 
@@ -278,7 +278,7 @@ public sealed class RpicamCameraHardwareTests
         string folder = Path.GetDirectoryName(typeof(StillScript).Assembly.Location)!;
         string standIn = Path.Combine(folder, $"{typeof(StillScript).Assembly.GetName().Name}{AppHostEnding}");
         return new RpicamCameraHardware(settings, RpicamLimits.Provisional, TimeProvider.System,
-            arguments => new ProcessStillChild(standIn, arguments));
+            arguments => new ProcessStillChild(standIn, arguments), () => null);
     }
 
     /// <summary>The ending of a program's own launcher on this system.</summary>

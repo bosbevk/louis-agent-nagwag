@@ -1,13 +1,14 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Running;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// The camera module through Raspberry Pi's still utility: one child process for each still, bounded in time and in
-/// what it may write, and gone before a capture ends; one called off runs on to its own end or its own time. A child
-/// that can't be reaped is kept, and every capture fails at once until it is gone, so no second child ever meets it.
+/// what it may write, and gone before a capture ends; one called off runs on to its own end or its own time. None is
+/// started beside another camera program, neither a child that couldn't be reaped nor one somebody else started.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md">the framework's ADR 0004: arguments as data</seealso>
@@ -27,6 +28,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     private readonly Func<IReadOnlyList<string>, IStillChild> _start;
     private readonly StillArguments _arguments;
     private readonly ChildReaper _reaper;
+    private readonly VacancyCheck _vacancy;
     private readonly Lock _gate = new();
     private bool _busy;
     private bool _warm;
@@ -34,13 +36,17 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
     /// <summary>The camera on the board, through the installed utility.</summary>
     public RpicamCameraHardware(StillSettings settings, RpicamLimits limits, TimeProvider clock)
-        : this(settings, limits, clock, arguments => new ProcessStillChild(Executable, arguments))
+        : this(settings, limits, clock, arguments => new ProcessStillChild(Executable, arguments),
+            CameraPrograms.OnTheBoard.FindRunning)
     {
     }
 
-    /// <summary>The camera through whatever child this starts for each still, within its limits.</summary>
+    /// <summary>
+    /// The camera through whatever child this starts for each still, within its limits, once this finds no camera
+    /// program running.
+    /// </summary>
     internal RpicamCameraHardware(StillSettings settings, RpicamLimits limits, TimeProvider clock,
-        Func<IReadOnlyList<string>, IStillChild> start)
+        Func<IReadOnlyList<string>, IStillChild> start, Func<RunningProgram?> findRunning)
     {
         string? outside = limits.FindSettingOutside(settings);
         if (outside is not null) throw new ArgumentOutOfRangeException(outside);
@@ -51,6 +57,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         _start = start;
         _arguments = new StillArguments(settings);
         _reaper = new ChildReaper(limits.ReapBound, clock);
+        _vacancy = new VacancyCheck(findRunning, limits.LeftoverWait, clock);
     }
 
     /// <summary>The working numbers its stills are taken with.</summary>
@@ -73,6 +80,8 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         bool captured = false;
         try
         {
+            // The still's own time begins only after this, so waiting for another program takes nothing from it.
+            await _vacancy.EnsureVacantAsync(cancellationToken);
             var still = await RunAsync(request.Focus, arguments, timeout);
 
             // It came whole, so the camera is warm, whether or not anyone still waits for it. Only then is the caller

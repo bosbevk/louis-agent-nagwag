@@ -529,8 +529,8 @@ which is too little to change a whole degree. It fails its head by making every 
 position by making both angle wires unreadable. When a test lets it go, it mends both motors, stops the driver and waits for
 its loop to end. Its motors take time to turn, so its clock has to move, and how it does is told below.
 
-`CameraContract` holds, for every camera, that a capture answers within ten seconds, the start's qualification
-deadline by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's
+`CameraContract` holds, for every camera, that a capture answers within ten seconds, the device's own deadline for a
+picture by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's
 clock between asking and answering. A capture whose caller has already given up ends as a cancellation, and the next
 capture still answers. A scene read answers the rig's scene, and one already cancelled ends as a cancellation. A
 health check answers within five seconds for exactly the parts `ICamera.Parts` names, each once and in that order. It

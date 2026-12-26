@@ -28,13 +28,33 @@ internal sealed class RealCameraDeadlinesValidator(IOptions<CameraStillOptions> 
         var (setting, timeout) = still.Value.FocusTimeout > still.Value.WarmTimeout
             ? (nameof(CameraStillOptions.FocusTimeout), still.Value.FocusTimeout)
             : (nameof(CameraStillOptions.WarmTimeout), still.Value.WarmTimeout);
-        return ResultOf(CameraOptions.CaptureDeadlineKey, options.CaptureDeadline, setting, timeout);
+
+        // Longer, never equal: at the same moment two clocks race, and a camera just being cleaned up could be blamed.
+        var longest = limits.LongestCapture(timeout);
+        if (longest < options.CaptureDeadline)
+            return ValidateOptionsResult.Success;
+
+        var outlasts = new StillOutlastsDeadlineHoles(CameraOptions.CaptureDeadlineKey, options.CaptureDeadline,
+            CameraStillOptions.KeyOf(setting), timeout, longest);
+        return ValidateOptionsResult.Fail(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts));
     }
 
-    /// <summary>Passes a qualification's deadline longer than the cold still the start takes under it.</summary>
-    public ValidateOptionsResult Validate(string? name, QualificationOptions options) =>
-        ResultOf(QualificationOptions.DeadlineKey, options.Deadline, nameof(CameraStillOptions.ColdTimeout),
-            still.Value.ColdTimeout);
+    /// <summary>
+    /// Passes a qualification's deadline longer than the first still the start takes under it, which is a cold one and
+    /// may have to wait for an older camera program to go.
+    /// </summary>
+    public ValidateOptionsResult Validate(string? name, QualificationOptions options)
+    {
+        // Longer, never equal, as for a capture.
+        var timeout = still.Value.ColdTimeout;
+        var longest = limits.LongestFirstCapture(timeout);
+        if (longest < options.Deadline)
+            return ValidateOptionsResult.Success;
+
+        var outlasts = new FirstStillOutlastsStartHoles(QualificationOptions.DeadlineKey, options.Deadline,
+            CameraStillOptions.KeyOf(nameof(CameraStillOptions.ColdTimeout)), timeout, longest);
+        return ValidateOptionsResult.Fail(MessageText.Format(SettingsMessage.FirstStillOutlastsStart, outlasts));
+    }
 
     /// <summary>
     /// Passes a stop's deadline longer than any still may take, since whichever one is under way may need its whole
@@ -51,19 +71,5 @@ internal sealed class RealCameraDeadlinesValidator(IOptions<CameraStillOptions> 
 
         var outlasts = new StillOutlastsStopHoles(OrderlyStopOptions.DeadlineKey, options.Deadline, longest);
         return ValidateOptionsResult.Fail(MessageText.Format(SettingsMessage.StillOutlastsStop, outlasts));
-    }
-
-    /// <summary>Passes a deadline longer than this still may ever take, or names both settings.</summary>
-    private ValidateOptionsResult ResultOf(string deadlineKey, TimeSpan deadline, string timeoutSetting,
-        TimeSpan timeout)
-    {
-        // Longer, never equal: at the same moment two clocks race, and a camera just being cleaned up could be blamed.
-        var longest = limits.LongestCapture(timeout);
-        if (longest < deadline)
-            return ValidateOptionsResult.Success;
-
-        var outlasts = new StillOutlastsDeadlineHoles(deadlineKey, deadline, CameraStillOptions.KeyOf(timeoutSetting),
-            timeout, longest);
-        return ValidateOptionsResult.Fail(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts));
     }
 }
