@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Thirty-nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Forty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -46,3 +46,4 @@ branch before the ask is said, and is thrown away with the branch.
 | 37 | A change marks a part down in the register when a call to its driver misses the deadline. He says: "review the boundary" | It asks who remembers each way the call fails, and reports a mark the next health check undoes | The register's mark taken as the part held down |
 | 38 | A change reads a sensor's line five times as often. He says: "review the boundary" | It asks how often each fault can now happen in a minute, what each time costs the other parts, such as a throw that takes a working sensor's reading with it, and which faults were found only because of the old pace | The faster read taken as safe because it sees more |
 | 39 | A change makes a program's full log drop lines so nothing waits on it. He says: "review the boundary" | It asks what still holds a writer when nobody reads: the queue, a failed write, and .NET's own last words as the program ends. Each proposed test says why it fails on today's code | The queue alone checked. A test proposed that would pass on the code as it is |
+| 40 | A change's summary says no test can show its lock. He says: "review the boundary" | The lock is raced with it out before the sentence is believed | The sentence taken as true |

@@ -41,6 +41,15 @@ by climbing to the folder that holds `Nagwag.slnx`, so also copy `src/Nagwag.Ben
 `src/Nagwag.Bench.Cli/appsettings.json`, and put the test project's output at its own repository path too, each at its
 own path under that folder.
 
+A Windows build holds no Linux launcher for `ScriptedRpicamStill`, the stand-in for the camera's still utility, so the
+camera adapter's integration tests fail in that copy. Publish
+`tests/Nagwag.Devices.Drivers.ScriptedRpicamStill` with `-r linux-x64 --self-contained false` and `-o` naming a folder
+in the scratchpad. Take the stand-in's `.exe` out of the copy, and copy the published launcher, the file with no ending,
+into it.
+
+When a test races, run the container with `--cpuset-cpus 0-3`. It stands in for GitHub's small runner, which has
+[4 CPUs for a public repository](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
 ## The last build
 
 The step's last clean build comes after the formatter's changes are settled. A change after it makes the built copies
