@@ -15,7 +15,8 @@ the reviewer keeps it. There is no separate check-in turn and no reading of `/ta
    exactly: "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus
    high")". The brief then gives what is reviewed. For a code or boundary review it carries the plan's path or text,
    the pull request's body and its CI result on the last push, with its commit, since the reviewer's guard refuses
-   `gh`, and says whether a boundary review runs beside it. For a reviewer that writes a review
+   `gh`. A change that reaches a boundary has one review, so `boundary-reviewer`'s brief asks the code questions too,
+   naming [review-the-code](SKILL.md) for it to read. For a reviewer that writes a review
    file, the code and the boundary reviewer, it names the file's whole path, in that reviewer's own scratchpad folder,
    since the path guard refuses it anywhere else. For a plan review it holds the list in
    [starting-the-plan-reviewer.md](../review-a-plan/starting-the-plan-reviewer.md), the code's full commit hash among it.
