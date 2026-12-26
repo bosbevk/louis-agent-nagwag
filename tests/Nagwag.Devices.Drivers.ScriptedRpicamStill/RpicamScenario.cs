@@ -4,7 +4,8 @@ namespace Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
 /// <summary>
 /// What the stand-in does once started, named by the test in an environment variable: a still, a failure, nothing,
-/// too much, junk, a hang, a flood of errors, a camera another process holds, or a still with its metadata after it.
+/// too much, junk, a hang, a flood of errors, a camera another process holds, a still with its metadata after it, or
+/// one it writes only when told.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum RpicamScenario
@@ -43,5 +44,10 @@ public enum RpicamScenario
     [WireName("thumbnail_then_metadata")] ThumbnailThenMetadata,
 
     /// <summary>Writes a whole JPEG, then more metadata than a pipe holds, the time last, and exits.</summary>
-    [WireName("long_metadata")] LongMetadata
+    [WireName("long_metadata")] LongMetadata,
+
+    /// <summary>
+    /// Waits until the test's cue file is there, then writes a whole JPEG, says that it finished, and exits cleanly.
+    /// </summary>
+    [WireName("jpeg_on_cue")] JpegOnCue
 }

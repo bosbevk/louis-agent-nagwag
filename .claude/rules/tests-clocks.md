@@ -23,6 +23,8 @@ the code is right.
   deadlines are still kept: wait until `Runs(…)`, given the device's own `CheckDeadline`, says no. It knows a deadline
   by its length alone. So a pause of the same length, or a call the test holds on purpose, looks the same to it, and
   the wait then never ends by itself.
+- **To wait for a loop's next pause, count the deadlines set.** `DeadlineClock.CountSet` says how often a deadline of
+  one length was set, those let go included, so a test moves the clock only once the next one is there.
 - **A watch judges the time that passed with its last known input before it takes the new one.** A test that
   crosses a bound says what the last input was.
 - **A wait too short for the test's clock is tested on the real one**, with "at least" asserted for every repeat and

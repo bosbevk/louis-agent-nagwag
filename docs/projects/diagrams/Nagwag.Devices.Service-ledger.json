@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the event ledger",
-  "caption": "EventLedger reads what the event flow brings, in the state the camera is in, and follows each change the table makes, answering the StateInputs to feed the table next. It keeps a record of each event it opened, the one event that drives, and the alert's causes with their focus, and it is handed the store of closed requests, which today lives in memory.",
+  "caption": "EventLedger reads what the event flow brings, in the state the camera is in, and follows each change the table makes, answering the StateInputs to feed the table next. It keeps a record of each event it opened, the one event that drives, and the alert's causes with their focus, and it is handed the store of closed requests, which today lives in memory. It opens an event from the Sighting of the reading that woke the camera, logs it in one line, and alone writes LastWaking, the newest event the health page tells of.",
   "classes": {
     "types": [
       {
@@ -13,7 +13,35 @@
           "+Causes",
           "+Find(id)",
           "+Read(input, state): StateInput list",
-          "+Follow(input, transition): StateInput list"
+          "+Follow(input, transition, sighting):",
+          "  StateInput list"
+        ]
+      },
+      {
+        "id": "newest",
+        "name": "LastWaking",
+        "kind": "class",
+        "members": [
+          "+Open(waking), Drive(driving)",
+          "+In(state): the newest EyeWaking, or none",
+          "  written by the ledger alone"
+        ]
+      },
+      {
+        "id": "sighting",
+        "name": "Sighting",
+        "kind": "record",
+        "members": [
+          "+NoticedAtUtc, NoticedBy"
+        ]
+      },
+      {
+        "id": "said",
+        "name": "EventLedgerMessage",
+        "kind": "enum",
+        "members": [
+          "EventOpened: one line for each event",
+          "  opened, with its state and sensors"
         ]
       },
       {
@@ -78,7 +106,10 @@
       { "from": "ledger", "to": "closed", "kind": "uses" },
       { "from": "ledger", "to": "input", "kind": "uses" },
       { "from": "ledger", "to": "transition", "kind": "uses" },
-      { "from": "ledger", "to": "state", "kind": "creates" }
+      { "from": "ledger", "to": "state", "kind": "creates" },
+      { "from": "ledger", "to": "newest", "kind": "holds" },
+      { "from": "ledger", "to": "sighting", "kind": "uses" },
+      { "from": "ledger", "to": "said", "kind": "uses" }
     ]
   }
 }

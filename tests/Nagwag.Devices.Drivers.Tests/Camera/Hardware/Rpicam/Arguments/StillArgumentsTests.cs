@@ -178,7 +178,7 @@ public sealed class StillArgumentsTests
     {
         var started = new List<FakeStillChild>();
         using var camera = new RpicamCameraHardware(settings, RpicamLimits.Provisional, new FakeTimeProvider(),
-            FakeStillChild.StartingInto(started));
+            FakeStillChild.StartingInto(started), () => null);
         var request = focus is null ? PictureRequest.Usual : new PictureRequest { Focus = focus };
 
         _ = camera.CaptureStillAsync(request, CancellationToken.None);

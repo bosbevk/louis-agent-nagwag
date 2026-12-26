@@ -17,8 +17,12 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam;
 /// </summary>
 public sealed class FocusedCaptureTests
 {
-    /// <summary>The default settings: 5 s warm, and 7 s for a search.</summary>
-    private static readonly StillSettings Settings = new();
+    /// <summary>5 s warm and 7 s for a search, two times that differ, so a picture given the wrong one shows.</summary>
+    private static readonly StillSettings Settings = new()
+    {
+        WarmTimeout = TimeSpan.FromSeconds(5),
+        FocusTimeout = TimeSpan.FromSeconds(7)
+    };
 
     /// <summary>A search for focus.</summary>
     private static readonly PictureFocus Search = new PictureFocus.Automatic(FocusRange.Full, FocusSpeed.Normal);
@@ -48,7 +52,7 @@ public sealed class FocusedCaptureTests
         /// <summary>It runs out of its time.</summary>
         TimedOut,
 
-        /// <summary>Its caller calls it off.</summary>
+        /// <summary>Its caller calls it off, and its program ends by itself.</summary>
         CalledOff,
 
         /// <summary>Its program can't be ended, and goes by itself later.</summary>
@@ -246,12 +250,16 @@ public sealed class FocusedCaptureTests
                 break;
             case Ending.CalledOff:
                 await callOff.CancelAsync();
+                child.Exit(0, FakeStillChild.Jpeg);
                 Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
                     Is.InstanceOf<OperationCanceledException>());
                 break;
             case Ending.GoneLater:
                 child.ShrugsOffKill = true;
                 await callOff.CancelAsync();
+
+                // The longer of the two times, so either kind of picture has run out of its own.
+                _clock.Advance(Settings.FocusTimeout);
                 await FakeStillChild.OutcomeOfAsync(child.Killed);
                 _clock.Advance(RpicamLimits.Provisional.ReapBound);
                 Assert.That(await CauseOfAsync(capture), Is.EqualTo(CameraCause.Unreapable));
@@ -280,5 +288,5 @@ public sealed class FocusedCaptureTests
 
     /// <summary>A camera with these settings, on the test's clock, its children kept in the test's list.</summary>
     private RpicamCameraHardware CameraWith(StillSettings settings) =>
-        new(settings, RpicamLimits.Provisional, _clock, FakeStillChild.StartingInto(_started));
+        new(settings, RpicamLimits.Provisional, _clock, FakeStillChild.StartingInto(_started), () => null);
 }

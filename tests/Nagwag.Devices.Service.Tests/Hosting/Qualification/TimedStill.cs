@@ -1,0 +1,55 @@
+using System.IO.Pipelines;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+
+namespace Nagwag.Devices.Service.Tests.Hosting.Qualification;
+
+/// <summary>A still's program that is no process: it gives its picture and ends when the test says so.</summary>
+internal sealed class TimedStill : IStillChild
+{
+    /// <summary>The exit code of a program that was killed.</summary>
+    private const int KilledExit = 137;
+
+    private readonly Pipe _output = new();
+    private readonly TaskCompletionSource<int> _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>A program that has just started.</summary>
+    public TimedStill() => Output = _output.Reader.AsStream();
+
+    /// <inheritdoc />
+    public Stream Output { get; }
+
+    /// <inheritdoc />
+    public Stream Errors => Stream.Null;
+
+    /// <inheritdoc />
+    public bool HasExited => _exit.Task.IsCompleted;
+
+    /// <inheritdoc />
+    public int ExitCode => _exit.Task.Result;
+
+    /// <summary>Gives the smallest picture that counts as whole, and ends well, unless it was ended before.</summary>
+    public async Task FinishAsync()
+    {
+        Assert.That(HasExited, Is.False, "the program was ended before it could give its picture");
+        int filling = RpicamLimits.Provisional.SmallestJpegBytes - 4;
+        await _output.Writer.WriteAsync(new byte[] { 0xFF, 0xD8 }.Concat(new byte[filling]).Concat<byte>([0xFF, 0xD9])
+            .ToArray());
+        End(exitCode: 0);
+    }
+
+    /// <inheritdoc />
+    public Task WaitForExitAsync(CancellationToken cancellationToken) => _exit.Task.WaitAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public void Kill() => End(KilledExit);
+
+    /// <inheritdoc />
+    public void Dispose() => Output.Dispose();
+
+    /// <summary>Ends the program with this code, unless it has ended already.</summary>
+    private void End(int exitCode)
+    {
+        _output.Writer.Complete();
+        _exit.TrySetResult(exitCode);
+    }
+}

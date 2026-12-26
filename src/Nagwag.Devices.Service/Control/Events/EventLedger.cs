@@ -1,6 +1,10 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Control.Presence;
+using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.Messages.Events;
 using Nagwag.Devices.Service.Messages.Events.Holes;
 using Nagwag.Devices.Service.State;
@@ -19,11 +23,9 @@ namespace Nagwag.Devices.Service.Control.Events;
 /// Tracking instead of waiting for outcomes that already came.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
-public sealed class EventLedger(string area, ClosedRequests closed, ILogger<EventLedger> logger)
+public sealed class EventLedger(
+    string area, ClosedRequests closed, LastWaking lastWaking, ILogger<EventLedger> logger)
 {
-    /// <summary>The states in which an event drives the camera.</summary>
-    private static readonly OperatingState[] DrivingStates = [Detection, Verification, Tracking, Interaction];
-
     private readonly Dictionary<DeviceEventId, EventRecord> _records = [];
     private long _opened;
 
@@ -51,21 +53,22 @@ public sealed class EventLedger(string area, ClosedRequests closed, ILogger<Even
     };
 
     /// <summary>
-    /// Follows a change of state: a wake opens a new event, a promotion hands the oldest eligible one its turn, and
-    /// back in Watching an eligible event is offered. A row that keeps the state changes nothing here.
+    /// Follows a change of state: a wake opens a new event from the sighting that made it, a promotion hands the oldest
+    /// eligible one its turn, and back in Watching an eligible event is offered. A row that keeps the state changes
+    /// nothing here.
     /// </summary>
-    public IReadOnlyList<StateInput> Follow(StateInput input, Transition transition)
+    public IReadOnlyList<StateInput> Follow(StateInput input, Transition transition, Sighting? sighting)
     {
         if (transition.From == transition.To)
             return [];
 
         // An event drives only inside the driving states, and stops as soon as the camera leaves them.
-        if (DrivingStates.Contains(transition.From) && !DrivingStates.Contains(transition.To))
-            Driving = null;
+        if (DrivingStates.Includes(transition.From) && !DrivingStates.Includes(transition.To))
+            Drive(null);
 
         return (transition.To, input.Kind) switch
         {
-            (Detection, InputKind.PresenceSensed) => Open(),
+            (Detection, InputKind.PresenceSensed) => Open(sighting, transition.From),
             (Detection, InputKind.PendingWaiting) => Promote(),
             (Watching, _) => InWatching(),
             _ => []
@@ -157,13 +160,32 @@ public sealed class EventLedger(string area, ClosedRequests closed, ILogger<Even
         return Causes.Release(id) ? [StateInput.AlertCleared(clearsLastCause: Causes.Count == 0)] : [];
     }
 
-    /// <summary>A wake opens a new event in the camera's area, and it drives the camera.</summary>
-    private IReadOnlyList<StateInput> Open()
+    /// <summary>
+    /// A wake opens a new event in the camera's area from the sighting that made it, in the state it was noticed in,
+    /// and it drives the camera. It is one line on the log, written here and nowhere else.
+    /// </summary>
+    private IReadOnlyList<StateInput> Open(Sighting? sighting, OperatingState noticedIn)
     {
+        // Only a sensor's reading wakes the camera, so a wake that brings no sighting is a fault in our own code.
+        ArgumentNullException.ThrowIfNull(sighting);
+
         var record = new EventRecord(DeviceEventId.New(), area, _opened++);
         _records.Add(record.Id, record);
-        Driving = record.Id;
+
+        var waking = new EyeWaking(record.Id, sighting.NoticedAtUtc, sighting.NoticedBy, IsDriving: false);
+        lastWaking.Open(waking);
+        Drive(record.Id);
+
+        var opened = new EventOpenedHoles(record.Id.ToString(), noticedIn, HealthLines.Named(sighting.NoticedBy));
+        logger.LogInformation("{Opened}", MessageText.Format(EventLedgerMessage.EventOpened, opened));
         return [];
+    }
+
+    /// <summary>Which event drives the camera from now on, or none, told to the health page as it is set.</summary>
+    private void Drive(DeviceEventId? driving)
+    {
+        Driving = driving;
+        lastWaking.Drive(driving);
     }
 
     /// <summary>The oldest eligible event takes its turn, and its outcomes are fed again in their order.</summary>
@@ -173,7 +195,7 @@ public sealed class EventLedger(string area, ClosedRequests closed, ILogger<Even
         if (record is null)
             return [];
 
-        Driving = record.Id;
+        Drive(record.Id);
         return record.TakeTurn();
     }
 

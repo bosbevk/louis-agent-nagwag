@@ -377,6 +377,42 @@ public class CaptureFrameTests
     }
 
     /// <summary>
+    /// While a photo that was called off still runs, the next caller hears that the camera is taking a picture. Once it
+    /// has ended they get their own, and the one nobody waits for is never kept.
+    /// </summary>
+    [Test]
+    public async Task APhotoCalledOffThatRunsOn_KeepsTheCameraBusy_AndIsNeverKept()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0), deaf: true);
+        await using var mcp = await ServedAsync(camera);
+        using var leave = new CancellationTokenSource();
+        var left = CaptureAsync(mcp.Client, leave.Token);
+        await camera.Capturing.WaitAsync(Patience);
+        await leave.CancelAsync();
+        Assert.That(async () => await left, Throws.InstanceOf<OperationCanceledException>());
+        await camera.CalledOff.WaitAsync(Patience);
+
+        var whileItRuns = await CaptureAsync(mcp.Client);
+        var askedWhileItRan = camera.CapturesAsked;
+        camera.LetGo();
+        await PanOnceFreeAsync(mcp.Client, 20);
+        var keptOfIt = _store.Count;
+        var own = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileItRuns.IsError, Is.True);
+            Assert.That(TextOf(whileItRuns),
+                Is.EqualTo("The camera is taking a picture. Ask again once it has taken it."));
+            Assert.That(askedWhileItRan, Is.EqualTo(1), "a second picture was asked for beside the first");
+            Assert.That(keptOfIt, Is.Zero, "the picture nobody waits for was kept");
+            Assert.That(own.IsError, Is.Not.True);
+            Assert.That(camera.CapturesAsked, Is.EqualTo(2));
+            Assert.That(_store.Count, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
     /// Asks until the camera no longer says it is taking a picture, since it is freed on the server's side a moment
     /// after the cancelled picture stops, and answers the first other answer.
     /// </summary>

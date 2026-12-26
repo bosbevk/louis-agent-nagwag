@@ -18,10 +18,12 @@ pictures also came through the chat. The radar wasn't wired, so it read `no_resp
 Know two things before you rely on it. The camera and its driver can look for focus, but no tool, chat or person can
 ask them to yet. So every picture you get holds the lens in one place, and things closer than about half a metre come
 out blurred. And a program that a shell without job control puts in the background, as over `ssh`, ignores SIGINT
-from its start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background.
+from its start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background. On Linux,
+closing the window or losing the SSH line stops it as Ctrl+C does.
 
-Holding a failed camera down and trying it again has not run on the Pi. What this guide says about that, and about the
-refusals and failures below, comes from the code and its tests.
+Holding a failed camera down and trying it again has not run on the Pi. Nor has letting a photo run to its end, looking
+for another camera program before a photo, or stopping on a closed window. What this guide says about those, and about
+the refusals and failures below, comes from the code and its tests.
 
 ## Before you start
 
@@ -50,7 +52,8 @@ nothing for you to set.
    `--CameraStill:Settle=00:00:02`. A time is written as hours, minutes and seconds. A bare number is read as days.
 3. Start it and read what it says. If it stops, find the words under [*If it won't start*](#if-it-wont-start).
 4. Check [which camera is running](#see-which-camera-is-running).
-5. Stop it with Ctrl+C in its own window. If you started it in the background, send it SIGTERM instead.
+5. Stop it with Ctrl+C in its own window. If you started it in the background, send it SIGTERM instead. A closed
+   window or a lost SSH line stops it too, on Linux, as Ctrl+C does.
 
 ### Give a setting in the environment instead
 
@@ -82,28 +85,33 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:Quality` | `93` | 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | 65536 to 8388608 bytes |
 | `CameraStill:Settle` | `00:00:01` | none to 3 seconds, in whole milliseconds |
-| `CameraStill:WarmTimeout` | `00:00:05` | the settle plus 2 seconds, to 30 seconds |
-| `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 2 seconds, to 30 seconds |
+| `CameraStill:WarmTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
+| `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
 | `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
 | `CameraStill:FocusSettle` | `00:00:03` | 1 millisecond to 3 seconds, in whole milliseconds |
-| `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 2 seconds, to 30 seconds |
+| `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 4 seconds, to 30 seconds |
 
 `FocusSettle` and `FocusTimeout` are for a still that looks for focus, which nothing can ask for yet. For every other
 still, `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
 
+The 4 seconds are there so that a healthy photo is never killed at work. With the search at its 3 seconds,
+`FocusTimeout` already stands at its lowest, so shorten `FocusSettle` before you lower it.
+
 ## The three deadlines
 
-The service gives up on a call, and on its own stop, after a deadline. With a real camera, a call's deadline must be
-longer than the still's time plus 2 seconds, which is what a stuck still may take to be cleaned up. The stop's must be
-longer than those 2 seconds alone. Equal isn't enough.
+The service gives up on a call, on the start's proof of its parts and on its own stop, each after a deadline. With a
+real camera, a call's deadline must be longer than the still's time plus 2 seconds, which is what a stuck still may
+take to be cleaned up. The start's must be longer by 5 seconds more, which the first still may wait for an older camera
+program to finish. The stop's must be longer than the longest of the three still times plus those 2 seconds. Equal isn't
+enough.
 
 | Deadline | Default | Must be longer than |
 |---|---|---|
 | `Camera:CaptureDeadline` | `00:00:10` | the longer of `CameraStill:WarmTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
-| `Qualification:Deadline` | `00:00:10` | `CameraStill:ColdTimeout` plus 2 seconds |
-| `OrderlyStop:Deadline` | `00:00:10` | 2 seconds, what a stuck still may take to be cleaned up |
+| `Qualification:Deadline` | `00:00:15` | `CameraStill:ColdTimeout` plus 7 seconds: 5 of waiting for an older camera program, and 2 for a stuck still |
+| `OrderlyStop:Deadline` | `00:00:10` | the longest of `CameraStill:WarmTimeout`, `CameraStill:ColdTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
 
-So if you raise a still's time to 8 seconds or more, raise its deadline too.
+So if you raise a still's time to 8 seconds or more, raise the deadline above it, and the stop's too.
 
 ## If it won't start
 
@@ -117,6 +125,7 @@ The service stops with an error that carries these words. Fix the setting it nam
 | `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
 | `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` or `FocusSettle` also raises the lowest its timeouts may be |
 | `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
+| `The setting Qualification:Deadline is …, and the real camera may need up to … for its first still` | Raise `Qualification:Deadline`, or lower `CameraStill:ColdTimeout` |
 | `The setting OrderlyStop:Deadline is …, and a real camera's stop may need up to …` | Raise `OrderlyStop:Deadline` |
 | `The camera's wait Camera:CaptureDeadline is …, and a wait must be from …` | Give a time longer than zero and no longer than about 49 days |
 | `The device service was given real drivers for these parts` | A real driver met an event flow that isn't the pretend one. The program as written gives the pretend one, so look at what was changed in `Program.cs` |
@@ -226,10 +235,10 @@ which checks who is asking, takes the switch out again.
 
 | The log says | The module's reason | Where to look |
 |---|---|---|
-| `couldn't start` | `hardware_fault` | Is `/usr/bin/rpicam-still` there and runnable? |
+| `couldn't start` | `hardware_fault` | Is `/usr/bin/rpicam-still` there and runnable? The line also says this when the Eye couldn't look for running programs, and ends with why |
 | `ended with a failure` | `hardware_fault` | What the program said, at the end of the same line |
-| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program was stopped, so the next trial may work |
-| `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera |
+| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program is gone, so the next trial may work |
+| `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera. When the Eye found a camera program running, the line ends with its number and name |
 | `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused at least until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |

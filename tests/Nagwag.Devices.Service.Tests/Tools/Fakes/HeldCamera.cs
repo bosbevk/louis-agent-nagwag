@@ -21,6 +21,7 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
     private readonly TaskCompletionSource _turning = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _capturing = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _calledOff = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private AimAngles? _aimAsked;
     private int _asked;
     private int _capturesAsked;
@@ -91,6 +92,9 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
     /// <summary>Done once a turn's or a picture's token was cancelled and the camera stopped.</summary>
     public Task Cancelled => _cancelled.Task;
 
+    /// <summary>Done once a picture was called off, whether or not the camera heeds it.</summary>
+    public Task CalledOff => _calledOff.Task;
+
     /// <summary>
     /// Runs as each aim reaches the camera, before it is held, so a test can see who was asking then.
     /// </summary>
@@ -149,6 +153,7 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
     public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _capturesAsked);
+        await using var heard = cancellationToken.Register(() => _calledOff.TrySetResult());
         _capturing.TrySetResult();
 
         try

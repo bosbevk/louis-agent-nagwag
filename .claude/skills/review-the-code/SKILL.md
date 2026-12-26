@@ -1,6 +1,6 @@
 ---
 name: review-the-code
-description: Reviews code in Nagwag's repository, a step, a commit, a branch or a pull request, against Nagwag's design rules and decision records and then the framework's ADRs, and reports findings that each name their file, line, rule and fix, for the thread that built it to fix. Use when Louis asks to review code, a step, a commit, a branch or a pull request in Nagwag, or before a merge in Nagwag. Runs only on Opus 5.6 at high effort. Holds the check of the model, what is read first, the two passes with Nagwag's own questions, what is run, how a finding is ranked, and the review file with its Resolved table. A plan is review-a-plan's.
+description: Reviews code in Nagwag's repository, a step, a commit, a branch or a pull request, against Nagwag's design rules and decision records and then the framework's ADRs, and reports findings that each name their file, line, rule and fix, for the thread that built it to fix. Use when Louis asks to review code, a step, a commit, a branch or a pull request in Nagwag, or before a merge in Nagwag. Runs only on Opus 5.6 at high effort. Holds the check of the model, what is read first, the two passes with Nagwag's own questions, what is run, how a finding is ranked, and the review file with its Resolved table. A plan is review-a-plan's, and a change that reaches a boundary is review-a-boundary's.
 ---
 
 # Review the code
@@ -8,10 +8,9 @@ description: Reviews code in Nagwag's repository, a step, a commit, a branch or 
 A code review reads a change as it is written, against the plan it answers to and Nagwag's rules, and says what is
 wrong, what is missing and what is good. Seven stops come first.
 
-1. **Asked first, and once. Louis's own review is the approval.** Before every merge, a docs-only one too, he is
-   asked whether this review runs on the last push, and again before a second ([the hard stops][stops]). His
-   "review …", or "finish unattended", is the yes for one; his "no review" means none runs, and the merge waits
-   for his own.
+1. **Asked first, and once. Louis's own review is the approval.** He is asked before the merge whether the one review
+   runs on the last push; a small fix gets none ([the hard stops][stops]). His "review …", or "finish unattended", is
+   the yes; his "no review" means none runs, and the merge waits for his own.
 2. **Check the pair, and say it.** Opus 5.6 at high, and nothing else (Louis, 2026-12-05: "let's take fable out,
    oppus high"). Before a file is read, say the model and the effort this session is on, and bring them to the
    pair. On any other pair there is no review, not even a first look. The review's first line names the model and
@@ -29,7 +28,8 @@ wrong, what is missing and what is good. Seven stops come first.
 6. **A choice is a finding, one at a time.** A finding with more than one good answer goes to its owner on its
    own through [`/put-a-finding`](../put-a-finding/SKILL.md), whose pick is taken, and is never settled in a fix.
 7. **Code is reviewed by a thread that did not write it** (Louis's pick, 2026-11-29, and for Nagwag 2026-12-06).
-   Every change, a docs-only one too (Louis, 2026-12-19: "the review must also go to the correct agent"), goes to
+   A change that reaches a boundary is `boundary-reviewer`'s: say so and stop. Every other, a docs-only one too
+   (Louis, 2026-12-19: "the review must also go to the correct agent"), goes to
    `code-reviewer`, started on `opus` and `high` as [check-in.md](check-in.md) says and told the change, its plan, and to change nothing; as
    that agent, review directly, never start another.
 
@@ -64,7 +64,7 @@ Google's guide puts the design first: "The most important thing to cover in a re
 | Does it do what the step or the fix said, all of it and no more? | A done-when not met. A part no plan names ([the framework's ADR 0055][f0055]) |
 | Does a device tool have its pretend twin, and was the twin's test first? | A tool on a real device first, or its test written after the code ([decision record 0001][n0001]) |
 | Can the model pass a device's limit? | A limit read from the call's arguments instead of the device's own code ([record 0004][n0004]) |
-| Can it reach the siren, a relay or the armed state, or change a hook in `.claude/hooks/`? | Such a change with no `/review-a-boundary` on the same push, a finding that blocks the merge (a hook: [record 0020](../../../docs/adr/0020-each-craft-builds-its-own-files.md), "only the software engineer changes a guard, with a boundary review each time"); or the siren switched by anything but its board's own checked code ([records 0010][n0010], [0014][n0014], the hard stops) |
+| Can it reach the siren, a relay or the armed state, or change a hook in `.claude/hooks/`? | It is `boundary-reviewer`'s: a finding that blocks the merge until it is reviewed there (a hook: [record 0020](../../../docs/adr/0020-each-craft-builds-its-own-files.md), "only the software engineer changes a guard, with a boundary review each time"); or the siren switched by anything but its board's own checked code ([records 0010][n0010], [0014][n0014], the hard stops) |
 | Is a key, a token or a password in it? | A device's key or the feed's token in a file in the repository ([record 0008][n0008]) |
 | Does it add, remove or rename a program? | `hosts.md`'s paths not changed in the same commit, which `ProgramsTests` fails on ([repo-map.md](../../rules/repo-map.md)) |
 | Does it take packages only from the one list, and the framework as released packages only? | A new line in `Directory.Packages.props` with no yes from Louis in the plan, which `PackagesTests` can't see ([record 0019](../../../docs/adr/0019-one-package-list-its-sources-mapped.md)); a framework file copied in, or a `ProjectReference` to louis-agent ([record 0015][n0015]) |

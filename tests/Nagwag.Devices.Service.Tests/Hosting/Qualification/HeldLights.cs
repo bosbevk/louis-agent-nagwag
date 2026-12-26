@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Contract.Qualification;
+using Nagwag.Devices.Contract.Stopping;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Qualification;
 
@@ -78,10 +79,16 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
     /// <summary>Whether the inhibit throws, as a bus that didn't answer, once it is noted.</summary>
     public bool InhibitFails { get; init; }
 
-    /// <summary>Notes the inhibit, then throws when the test says it fails.</summary>
+    /// <summary>
+    /// What the inhibit waits for once it is noted, blocking its caller's thread, as a call stuck in the kernel would.
+    /// </summary>
+    public Task? InhibitHeldUntil { get; init; }
+
+    /// <summary>Notes the inhibit, waits when the test holds it, then throws when the test says it fails.</summary>
     public void AssertInhibit()
     {
         Note("inhibit");
+        InhibitHeldUntil?.GetAwaiter().GetResult();
         if (InhibitFails)
             throw new IOException("the inhibit's own bus");
     }
@@ -115,10 +122,15 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
     /// <summary>Whether the stop hangs, never honouring its token.</summary>
     public bool StopHangs { get; init; }
 
-    /// <summary>Notes the stop, then ends, or hangs when the test says so.</summary>
+    /// <summary>A stop the test scripts, in place of one that ends at once.</summary>
+    public IStops? ScriptedAs { get; init; }
+
+    /// <summary>Notes the stop, then runs the test's own, ends, or hangs when the test says so.</summary>
     public Task StopAsync(CancellationToken cancellationToken)
     {
         Note("stop");
+        if (ScriptedAs is { } scripted)
+            return scripted.StopAsync(cancellationToken);
         return StopHangs ? new TaskCompletionSource().Task : Task.CompletedTask;
     }
 

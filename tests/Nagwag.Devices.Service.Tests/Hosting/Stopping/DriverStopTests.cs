@@ -3,10 +3,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
-using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Emulators.Camera;
@@ -14,49 +10,40 @@ using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
-using Nagwag.Devices.Service.Frames;
-using Nagwag.Devices.Service.Health;
-using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
-using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Stop;
+using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Gate.Failures;
-using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Hosting.Qualification;
+using Nagwag.Devices.Service.Tests.Hosting.Stopping.SideBySide;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Stopping;
 
 /// <summary>
-/// The device's stop ends every driver with work of its own, once, after the lights, whether or not it proved itself
-/// at the start; a stop that hangs is walked away from at the deadline and one that throws holds up nothing after it.
+/// The device's stop ends every driver with work of its own, once, whether or not it proved itself at the start; a
+/// stop that hangs is walked away from at the deadline, and one that throws holds up nothing after it.
 /// </summary>
 public sealed class DriverStopTests
 {
-    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
-    private FakeTimeProvider _time = null!;
-    private FrameStore _frames = null!;
-    private RecordingLogger<OrderlyStop> _log = null!;
+    private StopRig _rig = null!;
     private RecordingLogs _logs = null!;
 
-    /// <summary>A fresh clock and logs for each test.</summary>
+    /// <summary>A fresh rig, and logs for a whole service, for each test.</summary>
     [SetUp]
     public void SetUp()
     {
-        _time = new FakeTimeProvider();
-        _frames = new FrameStore(FrameLimits.Default, _time);
-        _log = new RecordingLogger<OrderlyStop>();
+        _rig = new StopRig();
         _logs = new RecordingLogs();
     }
 
-    /// <summary>The frame store's timer goes with it, and the logs.</summary>
+    /// <summary>The rig goes with its test, and the logs.</summary>
     [TearDown]
     public void TearDown()
     {
-        _frames.Dispose();
+        _rig.Dispose();
         _logs.Dispose();
     }
 
@@ -81,10 +68,11 @@ public sealed class DriverStopTests
     public async Task ADriver_IsStopped_ThoughTheStartNeverQualified()
     {
         var sensor = new StoppingSensor();
-        var stop = await StopAfterQualifyingAsync(new HeldLights(), sensor, walkAway: true);
+        var stop = await StopAfterWalkingAwayAsync(sensor);
 
         var stopping = stop.RunAsync();
-        _time.Advance(Deadline);
+        await ControllerRig.UntilAsync(() => sensor.Stops == 1, "The sensor's stop");
+        _rig.Clock.Advance(StopRig.Deadline);
         await stopping.WaitAsync(Wait);
 
         Assert.That(sensor.Stops, Is.EqualTo(1));
@@ -98,10 +86,11 @@ public sealed class DriverStopTests
     public async Task ADriverWhoseQualificationWasWalkedAwayFrom_IsStopped()
     {
         var sensor = new HeldSensor();
-        var stop = await StopAfterQualifyingAsync(new HeldLights(), sensor, walkAway: true);
+        var stop = await StopAfterWalkingAwayAsync(sensor);
 
         var stopping = stop.RunAsync();
-        _time.Advance(Deadline);
+        await ControllerRig.UntilAsync(() => sensor.Stops == 1, "The sensor's stop");
+        _rig.Clock.Advance(StopRig.Deadline);
         await stopping.WaitAsync(Wait);
 
         Assert.That(sensor.Stops, Is.EqualTo(1));
@@ -138,12 +127,14 @@ public sealed class DriverStopTests
     public async Task AThrowingDriverStop_IsLogged_AndTheAbandonedWaitStillRuns()
     {
         var sensor = new StoppingSensor { StopFailure = new IOException("the link's own close") };
-        var stop = await StopAfterQualifyingAsync(new HeldLights(), sensor, walkAway: true);
+        var stop = await StopAfterWalkingAwayAsync(sensor);
 
+        // The deadline comes only once the failure is in the log, or it would cut the stop off before it failed.
         var stopping = stop.RunAsync();
-        _time.Advance(Deadline);
+        await ControllerRig.UntilAsync(() => _rig.Log.Lines.Count == 1, "The failed stop's line");
+        _rig.Clock.Advance(StopRig.Deadline);
         var failures = await stopping.WaitAsync(Wait);
-        var texts = _log.Lines.Select(line => line.Text).ToList();
+        var texts = _rig.Log.Lines.Select(line => line.Text).ToList();
 
         Assert.Multiple(() =>
         {
@@ -151,25 +142,6 @@ public sealed class DriverStopTests
             Assert.That(texts, Has.Count.EqualTo(2));
             Assert.That(texts.FirstOrDefault(), Does.Contain("radar, heat_sensor").And.Contain("the link's own close"));
             Assert.That(texts.LastOrDefault(), Is.EqualTo(MessageText.Template(StopMessage.AbandonedNeverCompleted)));
-        });
-    }
-
-    /// <summary>The drivers are stopped only once the lights are held dark and stopped.</summary>
-    [Test]
-    public async Task TheDrivers_AreStopped_AfterTheLightsInhibitAndStop()
-    {
-        var lights = new HeldLights(held: false);
-        IReadOnlyList<string> askedOfTheLights = [];
-        var sensor = new StoppingSensor { AtStop = () => askedOfTheLights = lights.Asked };
-        var stop = await StopAfterQualifyingAsync(lights, sensor);
-
-        var failures = await stop.RunAsync().WaitAsync(Wait);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(sensor.Stops, Is.EqualTo(1));
-            Assert.That(askedOfTheLights, Is.EqualTo(new[] { "qualify", "qualified", "inhibit", "stop" }));
-            Assert.That(failures, Is.Empty);
         });
     }
 
@@ -231,48 +203,10 @@ public sealed class DriverStopTests
         [.. _logs.Entries.Where(entry => entry.Category == typeof(OrderlyStop).FullName)];
 
     /// <summary>
-    /// The stop of a camera with these lights and this sensor, once its start has qualified the lights, and the sensor
-    /// when it must prove itself, or, walking away, once the start has walked away from them at its deadline.
+    /// The stop of a device with lights and this sensor, once the start has walked away from the lights at its
+    /// deadline, and from the sensor when it must prove itself.
     /// </summary>
-    private async Task<OrderlyStop> StopAfterQualifyingAsync<TSensor>(
-        HeldLights lights, TSensor sensor, bool walkAway = false)
-        where TSensor : IPresenceSensor, IStops
-    {
-        List<QualifyingDriver> qualifying = [new(lights, [DevicePart.InfraredLights])];
-        List<Task> began = [lights.QualificationBegan];
-        if (sensor is HeldSensor held)
-        {
-            qualifying.Add(new QualifyingDriver(held, IPresenceSensor.Parts));
-            began.Add(held.QualificationBegan);
-        }
-
-        HealthRegister.Source[] sources =
-        [
-            new(new PretendCamera(), [DevicePart.CameraModule, DevicePart.HeadPosition]),
-            new(_frames, [DevicePart.FrameStore]),
-            new(sensor, IPresenceSensor.Parts),
-            new(new PretendSpeaker(), [DevicePart.Speaker]),
-            new(lights, [DevicePart.InfraredLights])
-        ];
-        var register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        var overdue = new OverdueCalls(_time, NullLogger<OverdueCalls>.Instance);
-        var calls = new PartCalls(register, overdue, camera: null);
-        var qualification = new StartupQualification(qualifying, calls, register,
-            Options.Create(new QualificationOptions { Deadline = Deadline }), _time,
-            NullLogger<StartupQualification>.Instance);
-        // Each attempt begins on a thread of its own, so the clock moves only once every driver was asked to qualify.
-        var start = qualification.RunAsync(CancellationToken.None);
-        if (walkAway)
-        {
-            await Task.WhenAll(began).WaitAsync(Wait);
-            _time.Advance(Deadline);
-        }
-
-        await start.WaitAsync(Wait);
-
-        var options = Options.Create(new OrderlyStopOptions { Deadline = Deadline });
-        StoppingDriver[] drivers = [new(sensor, IPresenceSensor.Parts)];
-        return new OrderlyStop(new LightsInhibit(lights, calls), lights, drivers, qualification, calls, register,
-            options, _time, _log);
-    }
+    private Task<OrderlyStop> StopAfterWalkingAwayAsync(IStops sensor) =>
+        _rig.StopAfterQualifyingAsync(new HeldLights(), [new StoppingDriver(sensor, IPresenceSensor.Parts)],
+            walkAway: true, proving: sensor as HeldSensor);
 }
