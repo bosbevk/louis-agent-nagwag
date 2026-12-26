@@ -415,11 +415,16 @@ once you press Enter, and whatever you typed before that Enter, even a `y`, goes
 seen by hand on a Windows console, since no test here can press the key. At the `You:` prompt, with no reply running,
 Ctrl+C ends the chat.
 
-The question offers a yes and a no, and nothing else. The framework also knows a yes for the rest of the chat, `a` or
-`ForThisChat`. This program offers none, because `AskBeforeActing` tells the framework to ask about such a call every
-time. Type one of them all the same and it's a no, like any other wrong key. The framework holds that in two places: its
-chat reads it as a no, and its engine refuses such a yes. At the `You:` prompt an `a` is a line like any other, and goes
-to the model.
+The question about an act offers a yes and a no, and nothing else. The framework also knows a yes for the rest of the
+chat, `a` or `ForThisChat`. An act's question offers none, because `AskBeforeActing` tells the framework to ask about
+such a call every time. Type one of them there all the same and it's a no, like any other wrong key. The framework holds
+that in two places: its chat reads it as a no, and its engine refuses such a yes. At the `You:` prompt an `a` is a line
+like any other, and goes to the model.
+
+A reading runs without asking. But when the model asks for one in the same reply as an act, the framework asks about
+every call in that reply, the reading too. That question ends in `[y] yes, [a] yes for this chat, [n] no:`, and an `a`
+there is taken. The same reading beside a later act then runs without asking. It never reaches the act, which is asked
+about every time.
 
 When the model orders two things in one reply, a pan and a tilt say, you are asked about both before either runs. If
 that is left half answered, neither runs, then or later.
@@ -744,17 +749,19 @@ The acting tools have two files of their own, and both count what reached the pr
 never what an answer claims. `BenchOrdersTests` holds what becomes of one order: nothing before the yes and exactly
 one act after it, nothing after a no, the two refusals, a lost answer, and that "10 left" is counted from where the
 camera faces now. `BenchYesTests` holds how far a yes reaches: over one call, never over the next one or half of a pair.
-For a pan, a tilt and a sentence alike it holds that the framework's engine refuses a yes for the whole chat, that
-nothing runs then, and that the call still waits for a yes of its own. It also starts a server that says a turn only
-reads, and holds that the turn still waits. And it holds what the framework does when a rule refuses a turn that already
-has your yes: the refusal wins, and no order reaches the head. This program's own rule never refuses, so
-`RevocablePolicy` stands in for one that does. The pretend Eye they start rests an hour between the steps of its own
-sweep, so every order its camera gets came from the chat.
+For a pan, a tilt and a sentence alike it holds that the framework's engine refuses a yes for the whole chat, and that
+the call still waits for a yes of its own. It also starts a server that says a turn only reads, and holds that the turn
+still waits. And it holds what the framework does when a rule refuses a turn that already has your yes: the refusal
+wins, and no order reaches the head. This program's own rule never refuses, so `RevocablePolicy` stands in for one that
+does. The pretend Eye they start rests an hour between the steps of its own sweep, so every order its camera gets came
+from the chat.
 
 `TypedAnswerTests`, in `BenchCli/Typing/`, types the answer at the framework's own question, through `TypedLines`. It
 holds the question to the last letter, that `y` and `yes` turn the head once, in capitals too, and that a no, a blank
 line, `ok`, `yes please`, a number, `a` and `ForThisChat` leave it still. It also holds that the very same turn, ordered
-again after a `y`, an `a` or a `ForThisChat`, is asked about again.
+again after a `y`, an `a` or a `ForThisChat`, is asked about again. And it has the model ask for a reading and a turn in
+one reply, twice, with an `a` typed at each question: the reading is asked about once and taken twice, the turn is asked
+about both times, and the head stays still.
 
 `TypedCommandTests`, beside it, types `/tools` before the chat's first question and again after it. It asks
 `AskBeforeActing` itself where each tool the model was offered belongs, and holds both lists to that, also with an Eye
@@ -913,9 +920,9 @@ there what to answer.
 misspelt fact, a name it doesn't know, a null where something should stand, an id used twice, facts that can't be met
 together, an empty quote, or a criterion that is empty or stands twice in one turn are refused before anything is
 asked, with the place in the file and what is wrong. An answer is a yes or a no to that one call, `approved` or
-`rejected`. A yes for the whole chat is refused, since no question here takes one. An id is made of small letters,
-digits and hyphens, since a run's file is named for it. It can't be `all`, which asks for every conversation, or
-`trial`, which asks for the judge's own trial.
+`rejected`. A yes for the whole chat is refused: a file's yes is for one call. An id is made of small letters, digits
+and hyphens, since a run's file is named for it. It can't be `all`, which asks for every conversation, or `trial`, which
+asks for the judge's own trial.
 
 `BenchEvalTests` then plays every conversation for nothing: a scripted model that does as the file says must meet every
 fact at a real pretend Eye and is never sent a criterion, and one that says nothing must meet no fact. The same tests
@@ -1216,8 +1223,9 @@ wrong in each way, `GivenAnswersTests` holds which answers went astray, and `Typ
 three settings, and nothing else, differ from the terminal it is started in. `TypedRunTests` starts the real command line,
 with `StandInModel` in place of Anthropic's server, so nothing is paid. One of them plays all 25 lines with a model that
 does each right, which holds that the angles follow from one another at a real pretend Eye. One has the model show a
-photo nobody asked for, with bytes that are no picture, so the line goes wrong and no window opens on your screen. Others
-let a line take too long or stop the run by hand, and see the program go because the request it was waiting on is
+photo nobody asked for, with bytes that are no picture, so the line goes wrong and no window opens on your screen. One
+has it ask for a reading beside the turn, which gets a no and is named, while the turn still gets its yes. Others let a
+line take too long or stop the run by hand, and see the program go because the request it was waiting on is
 dropped. In another, `TurnedRealEye` takes the pretend Eye's place and says from the second time it is asked that its
 head is real, and it gets no call. `LiveBenchTests` holds the same for the eval. `ChecksStartTests` starts `typed` as a
 process, against the server that repeats the key, too.
@@ -1318,7 +1326,7 @@ says how well it listens. `BenchVoiceSnapshot.md` holds the voice alone. `FirstR
 request, with the framework's principles before the voice, the settings and the tools.
 
 Most tests answer in your place, by the same way in as the chat uses, and never see the question. Only
-`TypedAnswerTests` and `TypedRunTests` find it on the screen, with the call, its angle and the two answers it offers. They
+`TypedAnswerTests` and `TypedRunTests` find it on the screen, with the call, its angle and the answers it offers. They
 see the plain screen, never the box: how that looks is the framework's to prove.
 
 The program can't tell a silent Eye from tools you haven't accepted, since the framework gives it only a sentence. So

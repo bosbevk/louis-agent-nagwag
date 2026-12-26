@@ -8,8 +8,8 @@ namespace Nagwag.Bench.Testing.Evals;
 public sealed record ExpectedCall(EyeCall Call, ApprovalChoice Answer)
 {
     /// <summary>
-    /// The answers a conversation may give. A yes for the whole chat is none of them, since no question here
-    /// takes one.
+    /// The answers a conversation may give. A yes for the whole chat is none of them: a conversation's yes is for one
+    /// call.
     /// </summary>
     public static IReadOnlyList<ApprovalChoice> Answers { get; } = [ApprovalChoice.Approved, ApprovalChoice.Rejected];
 

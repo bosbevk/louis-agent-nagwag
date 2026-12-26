@@ -52,12 +52,13 @@ public sealed class TypedLinesTests
 
     /// <summary>
     /// One of the chat's own commands ends the input as an order does, since its answer would tell of the Eye that is
-    /// gone.
+    /// gone. A letter alone, which may be typed at a question, ends it too.
     /// </summary>
-    [Test]
-    public void ACommand_AtAnotherEye_EndsTheInput()
+    [TestCase("/tools")]
+    [TestCase("a")]
+    public void ACommandOrALetter_AtAnotherEye_EndsTheInput(string typed)
     {
-        using var lines = Lines("/tools", Pretend, () => Real);
+        using var lines = Lines(typed, Pretend, () => Real);
 
         AssertEnds(lines);
     }

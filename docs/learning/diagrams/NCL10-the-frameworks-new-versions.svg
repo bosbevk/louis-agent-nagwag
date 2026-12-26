@@ -246,7 +246,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
       </g>
       <text class="crd-name" x="370" y="227" text-anchor="start">Yes or no</text>
-      <text class="pic-text" x="324" y="262" text-anchor="start">No yes for the whole chat is offered.</text>
+      <text class="pic-text" x="324" y="262" text-anchor="start">An act offers no yes for the whole chat.</text>
       <rect class="mrq-glass" x="612" y="186" width="284" height="114" rx="14" />
       <rect class="mrq-edge" x="640" y="185.5" width="228" height="1.6" rx="0" />
       <rect class="crd-tint" x="630" y="204" width="34" height="34" rx="10" />
@@ -268,6 +268,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="436">
-    <tspan class="note-rest">The Eye's chat takes the framework's newest packages, and a yes counts for the one call you read.</tspan>
+    <tspan class="note-rest">The Eye's chat takes the framework's newest packages, and a yes to an act counts for the one call you read.</tspan>
   </text>
 </svg>

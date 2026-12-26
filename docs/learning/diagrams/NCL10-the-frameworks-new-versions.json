@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "NCL10 at a glance",
-  "caption": "The Eye's chat takes the framework's newest packages, and a yes counts for the one call you read.",
+  "caption": "The Eye's chat takes the framework's newest packages, and a yes to an act counts for the one call you read.",
   "cards": {
     "rows": [
       {
@@ -27,7 +27,7 @@
             "id": "question",
             "icon": "user",
             "title": "Yes or no",
-            "text": "No yes for the whole chat is offered."
+            "text": "An act offers no yes for the whole chat."
           },
           {
             "id": "one",

@@ -89,6 +89,20 @@ public class ScreenReaderTests
         });
     }
 
+    /// <summary>
+    /// The question about a reading beside a turn offers one answer more, and is handed over just the same.
+    /// </summary>
+    [Test]
+    public async Task AReadingsQuestionBesideATurns_IsHandedOverToo()
+    {
+        const string reading = "  ? Run eye_motion_get_presence ? [y] yes, [a] yes for this chat, [n] no: ";
+        List<string> answered = [];
+
+        await ReadAsync($"\nAssistant: {reading}  ? Run speak a=1{Answers}", answered);
+
+        Assert.That(answered, Is.EqualTo(new[] { "eye_motion_get_presence", "speak a=1" }));
+    }
+
     /// <summary>Colours in the middle of a prompt, a question or a word hide none of them.</summary>
     [Test]
     public async Task ColourCodes_AreNotRead()

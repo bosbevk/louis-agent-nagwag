@@ -202,7 +202,7 @@ public class EvalFileReaderTests
             "a sign, nobody in it, a dog, too dark."));
     }
 
-    /// <summary>No question here takes a yes for the whole chat, so the file can't give one.</summary>
+    /// <summary>A file's yes is for one call, so it can't give one for the whole chat.</summary>
     [Test]
     public void AYesForTheWholeChat_IsRefusedInTheFile()
     {

@@ -12,8 +12,11 @@ public sealed class ScreenReader(TextReader output)
     /// <summary>What the program writes, on a line of its own, when it waits for the next line.</summary>
     private const string Prompt = "You: ";
 
-    /// <summary>What a question ends with when it waits for its answer.</summary>
-    private const string Answers = "? [y] yes, [n] no: ";
+    /// <summary>
+    /// What a question ends with when it waits for its answer: an act's, and that of a reading asked about beside one.
+    /// </summary>
+    private static readonly string[] Answers =
+        ["? [y] yes, [n] no: ", "? [y] yes, [a] yes for this chat, [n] no: "];
 
     /// <summary>What a terminal's colour code starts with. It ends at its first letter.</summary>
     private const char Escape = '\e';
@@ -58,9 +61,9 @@ public sealed class ScreenReader(TextReader output)
     {
         var said = line.StartsWith(ScreenTurn.Reply, StringComparison.Ordinal) ? line[ScreenTurn.Reply.Length..] : line;
         if (!said.StartsWith(ScreenTurn.Question, StringComparison.Ordinal)) return null;
-        if (!said.EndsWith(Answers, StringComparison.Ordinal)) return null;
+        if (Answers.FirstOrDefault(end => said.EndsWith(end, StringComparison.Ordinal)) is not { } answers) return null;
 
-        return said[ScreenTurn.Question.Length..^Answers.Length].TrimEnd();
+        return said[ScreenTurn.Question.Length..^answers.Length].TrimEnd();
     }
 
     /// <summary>The next letter a person would see; none once the program closed its screen.</summary>

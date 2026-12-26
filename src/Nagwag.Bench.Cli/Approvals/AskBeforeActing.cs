@@ -36,7 +36,9 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
     ];
 
     /// <summary>
-    /// Runs a tool on the list, and asks about any other every time, so no yes reaches further than its one call.
+    /// Runs a tool on the list, and asks about any other every time, so no yes to an act reaches further than its one
+    /// call. A reading the model asks for beside an act is asked about too, by the framework and not by this rule, and
+    /// there a yes may count for the rest of the chat.
     /// </summary>
     public ToolApproval Decide(ToolEffect effect, string tool, TurnIdentity? identity) =>
         _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.AskEachTime;
