@@ -74,14 +74,6 @@ jobs:
       - name: Path guard shell cases
         run: bash .claude/hooks/test-agent-write-paths-shell.sh
 
-      # The model hook, by its cases: the two pairs a start of the investigator may give, its own Opus 5.6 at high and
-      # Sonnet at medium, the two a domain owner's start must give, Opus at high and Sonnet at medium, the one a
-      # reviewer's start must give, Opus at high, the graphic designer's Fable at high, by its own file's pin or passed,
-      # every other model or effort it must refuse, Haiku too and Fable for every other agent, and other agents' starts
-      # it passes.
-      - name: Model hook cases
-        run: bash .claude/hooks/test-agent-model-by-difficulty.sh
-
       # No file git tracks sits under a folder named bin or obj, in any case, and no tracked entry is itself named bin
       # or obj, as a link to a folder elsewhere would be. MSBuild imports a project's obj/<project>.csproj.*.props and
       # .targets on every build, and PackagesTests' walk skips those folders as build output, so a file put there would

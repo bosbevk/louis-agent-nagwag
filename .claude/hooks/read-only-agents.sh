@@ -119,8 +119,8 @@ git_bash_path() {
 dot_part='/[. ]*\.[. ]*/'
 
 # Claude Code's scratchpad_dir, into named, decoded, or left empty unless it is a field of the call's own object, given
-# once, as a string whose only escapes are \\ and \". The input is walked a token at a time, as
-# agent-model-by-difficulty.sh walks it, so a field inside tool_input, or a command's own text, can't pose as it.
+# once, as a string whose only escapes are \\ and \". The input is walked a token at a time, keeping track of the
+# object it is in, so a field inside tool_input, or a command's own text, can't pose as it.
 # Inside a string \\ and \" are set aside first as bytes JSON never carries raw, so every quote left opens or closes a
 # string. agent-git-read-only.sh holds the same lines.
 read_scratchpad_dir() {
