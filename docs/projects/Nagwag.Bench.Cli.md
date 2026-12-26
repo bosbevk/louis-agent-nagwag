@@ -334,9 +334,11 @@ it. That tool is one of the six on the program's own list, `AskBeforeActing`: th
 the framework's clock run without stopping to ask you. The answer goes back to the model, which tells you what each
 sensor noticed.
 
-The Eye still decides. While it is only watching it refuses a picture, and the model reads the Eye's own words:
-"camera_capture_frame isn't allowed while the camera is in Watching, so nothing was asked." Once a sensor has noticed
-someone and the Eye is in Detection, the same question brings a picture. The bench has no say in that.
+The Eye still decides. While it is only watching it refuses a picture, unless
+[the Eye's picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, and
+the model reads the Eye's own words: "camera_capture_frame isn't allowed while the camera is in Watching, so nothing was
+asked." Once a sensor has noticed someone and the Eye is in Detection, the same question brings a picture. The bench has
+no say in that.
 
 If the Eye goes away in the middle of a chat, a read comes back as a call that was not run, and never as a reading.
 The program waits up to 30 seconds for an answer, the framework's own limit. A picture may take the Eye 10 seconds, so
@@ -465,11 +467,11 @@ and where the camera faced, inside the frame the framework puts around words fro
 things, and not what is in the picture.
 
 A photo opens only on Windows. On any other computer the tool says so before it asks the Eye for anything, and it does the
-same when the folder for photos can't be used. The Eye still has the last word: while it only watches it refuses, and
-the model hears why. When the photo was taken but your viewer doesn't open, the photo stays where it is, and the answer
-names the folder as `%LOCALAPPDATA%\Nagwag\bench-photos`, never by the full path, which has your name in it. When the
-photo can't be saved, the answer says that it was taken but not opened. These words are in `BenchToolMessage`, and the
-ones that hold for any program are the pack's.
+same when the folder for photos can't be used. The Eye still has the last word: while it only watches it refuses, unless
+its picture switch is on, and the model hears why. When the photo was taken but your viewer doesn't open, the photo
+stays where it is, and the answer names the folder as `%LOCALAPPDATA%\Nagwag\bench-photos`, never by the full path, which
+has your name in it. When the photo can't be saved, the answer says that it was taken but not opened. These words are in
+`BenchToolMessage`, and the ones that hold for any program are the pack's.
 
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md).
 

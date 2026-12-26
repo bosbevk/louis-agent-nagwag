@@ -13,6 +13,7 @@ using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Hosting;
@@ -179,6 +180,37 @@ public class PicturesInWatchingTests
             Assert.That(answer?.IsError, Is.True);
             Assert.That(TextOf(answer!), Is.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
             Assert.That(service.Services.GetRequiredService<FrameStore>().Count, Is.Zero);
+        });
+    }
+
+    /// <summary>
+    /// Somebody sensed wakes the camera too while its watch's own turn waits behind a caller's picture: the picture is
+    /// stopped, and the turn, whose state is over, never reaches the head.
+    /// </summary>
+    [Test]
+    public async Task APresence_StillWakesIt_WhileTheSweepWaitsBehindAPhoto()
+    {
+        var camera = new HeldCamera(stopsAt: AimAngles.Home);
+        await using var scenario = new CameraScenario(camera, SwitchOn);
+        await scenario.StartWatchingAsync();
+        // The sweep looks where the head is as it starts, and again once its rest is over and it is about to turn.
+        await ControllerRig.UntilAsync(() => camera.AimReads == 1, "The sweep's start");
+
+        var photo = scenario.Client.CallToolAsync(CameraCaptureFrame.Wire()).AsTask();
+        await ControllerRig.UntilAsync(() => camera.CapturesAsked > 0, "The picture's start");
+        await scenario.PassTimeAsync(new ControllerOptions().SweepDwell + TimeSpan.FromSeconds(1));
+        await ControllerRig.UntilAsync(() => camera.AimReads == 2, "The end of the sweep's rest");
+        await scenario.WalkToDetectionAsync();
+        var stopped = await Task.WhenAny(camera.Cancelled, Task.Delay(Patience)) == camera.Cancelled;
+        camera.LetGo();
+        var answer = await photo.WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stopped, Is.True, "The camera woke, and the picture went on.");
+            Assert.That(TextOf(answer), Is.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
+            Assert.That(scenario.States.Current, Is.EqualTo(OperatingState.Detection));
+            Assert.That(camera.Asked, Is.Zero);
         });
     }
 

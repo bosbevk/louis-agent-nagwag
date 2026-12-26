@@ -11,8 +11,8 @@ using Nagwag.Devices.Service.Hosting;
 namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
 
 /// <summary>
-/// When a device counts as having a real motor: when a real driver answers for its head, whichever driver it is, all
-/// but the real camera, whose head has none.
+/// When a device counts as having a real motor: when any driver in the drivers' project answers for its head, all but
+/// the real camera, whose head has none.
 /// </summary>
 public class FittedMotorTests
 {

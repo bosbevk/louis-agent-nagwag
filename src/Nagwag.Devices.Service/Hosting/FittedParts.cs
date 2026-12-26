@@ -62,8 +62,8 @@ internal sealed class FittedParts
         Fittings().Any(fitting => fitting.Driver is { } driver && TurnsAHead(driver, fitting.Parts));
 
     /// <summary>
-    /// Whether a driver of this type turns the head with a real motor, which any real one that answers for the head is
-    /// taken to do.
+    /// Whether a driver of this type turns the head with a real motor, which any driver in the drivers' project that
+    /// answers for the head is taken to do.
     /// </summary>
     internal static bool TurnsAHead(Type driver, IReadOnlyList<DevicePart> parts)
     {

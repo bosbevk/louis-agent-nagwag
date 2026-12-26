@@ -23,9 +23,11 @@ public sealed record BenchOptions
     {
         var section = configuration.GetSection(Section);
 
-        // A list or an object where the word belongs doesn't take away a word another file gave, so a true there would
-        // still count. It is read as no word at all instead.
-        if (section.GetSection(nameof(PicturesInWatching)).GetChildren().Any())
+        // A list or an object where the word belongs, or one value where the whole section does, doesn't take away a
+        // word another file gave, so a true there would still count. Either is read as no word at all instead.
+        var wordHoldsMore = section.GetSection(nameof(PicturesInWatching)).GetChildren().Any();
+        var sectionIsAValue = section.Value is not null;
+        if (wordHoldsMore || sectionIsAValue)
             return new BenchOptions { PicturesInWatching = null };
 
         return section.Get<BenchOptions>(binder => binder.ErrorOnUnknownConfiguration = true) ?? new BenchOptions();

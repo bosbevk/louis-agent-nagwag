@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Nagwag.Devices.Contract.State;
 using static Nagwag.Devices.Contract.State.OperatingState;
 
@@ -18,9 +19,12 @@ public sealed class CallPermissions(IReadOnlySet<DeviceAction> alwaysAllowed, IR
         new HashSet<DeviceAction> { DeviceAction.InfraredLightsOff },
         Enum.GetValues<DeviceAction>().Where(action => action != DeviceAction.InfraredLightsOff).ToHashSet());
 
-    /// <summary>The actions that take a picture, which the table and the bench's picture switch both go by.</summary>
+    /// <summary>
+    /// The actions that take a picture, which the table and the bench's picture switch both go by. Nobody can add to
+    /// them.
+    /// </summary>
     public static IReadOnlySet<DeviceAction> Pictures { get; } =
-        new HashSet<DeviceAction> { DeviceAction.CameraCaptureFrame };
+        FrozenSet.ToFrozenSet([DeviceAction.CameraCaptureFrame]);
 
     /// <summary>The actions let in whatever the state.</summary>
     public IReadOnlySet<DeviceAction> AlwaysAllowed => alwaysAllowed;

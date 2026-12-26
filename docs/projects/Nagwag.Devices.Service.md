@@ -1448,15 +1448,18 @@ again. A picture that fails takes the camera to Fault, as in any other state. On
 
 `PictureSwitch` decides whether it is on, once, as the service is built, so a setting that changes while the service
 runs changes nothing. It is on only when the setting says `true`, beside the pretend event flow and with no real motor.
-A real driver that answers for the head counts as a real motor, whichever driver it is, so one nobody has named yet
-keeps the switch off by itself. The real camera's driver is the one exception, since it answers for its head and has no
-motor to turn it. A motor that is wired up with no driver fitted can't be seen from here, and the service never turns
-it. In every other case the switch is off, and its state, the contract's `SwitchState`, says why. A setting that is
-neither true nor false, or is empty, is off too, and never stops the start. When the switch is on, `CallGates`, which
-puts both gates in front of the MCP server, gives the tool gate a copy of the camera's permissions,
-`WithPicturesInWatching()`, with that one cell open. The table itself never changes, and the gate stays the one place
-that decides. The code can't tell the Pi's bench from a laptop: a service of pretend parts anywhere takes the switch
-too. Neither the health nor the start's log says yet that it is on.
+Any driver in the drivers' project that answers for the head counts as a real motor, so a new one there keeps the switch
+off without being named. A driver that lives anywhere else counts as pretend. The real camera's driver is the one
+exception, since it answers for its head and has no motor to turn it. A motor that is wired up with no driver fitted
+can't be seen from here, and the service never turns it. In every other case the switch is off, and its state, the
+contract's `SwitchState`, says why. A setting that is neither true nor false, or is empty, is off too, and never stops
+the start. So is one value where the whole `Bench` section belongs, such as `"Bench": "false"`, even when another file
+says `true`. A `null` or an empty `{}` there is no such value, so a `true` from an earlier file still counts. When the
+switch is on, `CallGates`, which puts both gates in front of the MCP server, gives the tool gate a copy of the camera's
+permissions, `WithPicturesInWatching()`, with that one cell open, and nothing else in the service asks for one. The
+table itself never changes, and the gate stays the one place that decides. The code can't tell the Pi's bench from a
+laptop: a service of pretend parts anywhere takes the switch too. Neither the health nor the start's log says yet that
+it is on.
 
 A call the state doesn't allow is answered by the gate itself, marked `isError`, with words that name the tool and
 the state, and its tool never runs. So a caller's pan while the camera sweeps in Watching is refused, and the sweep
@@ -1621,7 +1624,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/Stills/CameraStillOptions.cs` | The real camera's working numbers from the `CameraStill` settings, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, each the driver's own `StillSettings` default unless set, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
-| `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `False` by default; `From(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs read as no text |
+| `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `False` by default; `From(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value where the whole section does, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every wait the service itself times is checked against it as the service starts, while the still's three times under `CameraStill` are held to the camera's own limits |
@@ -1832,8 +1835,10 @@ blank stops it as well, in words that name the setting; leaving the setting out 
 The `Bench` section holds the bench's one switch, `PicturesInWatching`, which lets a caller take a picture while the
 camera watches, as part 18 tells. It is read once, as the service is built. `true`, in any case and with spaces around
 it or not, turns it on, and `false`, or no setting, leaves it off. Anything else, such as `1`, `yes` or a blank, leaves
-it off as unreadable, and the service still starts. A key the section hasn't stops the start, naming it, so a misspelt
-switch is noticed.
+it off as unreadable, and so does one value in place of the whole section. The service still starts. A key the section
+hasn't stops the start, naming it, so a misspelt switch is noticed. The one time it isn't is when one value stands in
+place of the whole section too, or a list or an object with something in it where the word belongs, and then the switch
+is off anyway.
 
 | Setting | Default | What it is |
 |---|---|---|
@@ -2457,22 +2462,25 @@ Verification, and refused there while the lights aren't ok. `CallPermissionsTest
 every action, allowed exactly when record 0017's table says so, the lights' *off* let in in all nine states and the *on*
 only in Verification, the camera's always-allowed list holding only the *off*, its lease-bound actions every action but
 the *off*, and an action put on the always-allowed list let in in every state. It holds that the copy with pictures let
-in in Watching differs in exactly one cell and keeps both lists. `PictureSwitchTests` holds how the switch's setting is
-read: each word, no setting, a null, a list or an object, a real motor, another flow, and a key nobody knows.
+in in Watching differs in exactly one cell and keeps both lists, and that nobody can add an action to `Pictures`.
+`PictureSwitchTests` holds how the switch's setting is read: each word, no setting, a null, a list or an object, one
+value where the whole section belongs, a real motor, another flow, and a key nobody knows.
 `PicturesInWatchingTests` holds the switch on the whole service, over MCP: a picture refused with it off and taken with
 it on, the four other actions refused both ways, off beside `OpenFlow`, a flow that isn't the pretend one, on with the
-real camera, read once, a real motion sensor's sighting stopping a picture under way, and a failed picture bringing
-Fault. `ActionNeedsTests` holds that every action but the *off* has its needs, that each action needs exactly its own
-parts, written out in the test, and that no need names a part no driver answers for. `AdmittedCallTests` holds
-that an admitted call carries the action it was let in for, and that anything else under its key is no action.
+real camera, read once, a real motion sensor's sighting stopping a picture under way, somebody sensed stopping one too
+while the sweep's next turn waits behind it, and a failed picture bringing Fault. `ActionNeedsTests` holds that every
+action but the *off* has its needs, that each action needs exactly its own parts, written out in the test, and that no
+need names a part no driver answers for. `AdmittedCallTests` holds that an admitted call carries the action it was let
+in for, and that anything else under its key is no action.
 `OnlyTheGateJudgesTests` reads the service's compiled code and finds `CallPermissions.Allows` and
-`ToolActions.TryResolve` called from `ToolGate` alone, an async method and a lambda charged to their outer type, an
-expression tree of either counted as a use too. It shows its scan catches one of each, the tree in the tests'
-`Gate/CaughtCases/` folder, and passes over a tree that reads a field. A method reached only by its name in a string is
-beyond what a reading of instructions can see. `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot
-with the thermal sensor not checked yet, and holds that the tool on the always-allowed list is
-let in all the same, and refused off it. A name only like the probe's, in capitals, as its member's name or with spaces
-around it, is refused as no tool and never reaches it, though the probe is always allowed. Over this in-memory transport
+`ToolActions.TryResolve` called from `ToolGate` alone, and `WithPicturesInWatching` from `CallGates` alone, an async
+method and a lambda charged to their outer type, an expression tree of any of them counted as a use too. It shows
+its scan catches one of each, the tree in the tests' `Gate/CaughtCases/` folder, and passes over a tree that reads a
+field. A method reached only by its name in a string is beyond what a reading of instructions can see.
+`AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with the thermal sensor not checked yet, and holds
+that the tool on the always-allowed list is let in all the same, and refused off it. A name only like the probe's, in
+capitals, as its member's name or with spaces around it, is refused as no tool and never reaches it, though the probe is
+always allowed. Over this in-memory transport
 no `Mcp-Name` header stands in front, so the gate is the first to read the name; over HTTP the SDK refuses a name with
 spaces around it before the gate, since the header it mirrors the name into can't keep them. Over a `BrokenActionList`,
 an always-allowed list that fails whenever it is asked, the gate's deciding fails, and the call is answered with the
@@ -2557,8 +2565,9 @@ the pretend one before the build is let through, and so are pretend parts with t
 `DriverPlacementTests`, in `Nagwag.Rules.Tests`, holds what the rule rests on: where a part's driver may live, and that
 the lights' hardware is pretend.
 `FittedMotorTests`, in `Hosting/Fitting/`, holds when a device counts as having a real motor: with the head's driver, and
-with any other real driver that answers for the head, but not with the real camera, a pretend one, or a real driver that
-doesn't answer for the head. It holds too that a device with the real camera and the real presence sensors has none.
+with any other of the drivers' project that answers for the head, but not with the real camera, a pretend one, or a real
+driver that doesn't answer for the head. It holds too that a device with the real camera and the real presence sensors
+has none.
 `BenchPathTests` holds how an agent gets a picture on the bench: under real presence with the radar never heard, a
 capture over MCP is refused in Watching for its state, and once the heat sensor senses someone the camera is in
 Detection and the same capture answers a `nagwag://` address. Every one of these that starts real presence gives the

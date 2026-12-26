@@ -66,6 +66,22 @@ public class PictureSwitchTests
     }
 
     /// <summary>
+    /// A word or an empty list where the whole section belongs is off as unreadable too, over a file that says true.
+    /// </summary>
+    [TestCase("\"false\"")]
+    [TestCase("[]")]
+    public void ASectionThatIsAValue_IsOff(string value)
+    {
+        var settings = new ConfigurationBuilder()
+            .AddConfiguration(Saying("true"))
+            .AddJsonStream(Json($$"""{ "Bench": {{value}} }"""))
+            .Build();
+
+        AssertStands(PictureSwitch.From(settings, flowIsPretend: true, hasARealMotor: false),
+            SwitchState.OffUnreadable);
+    }
+
+    /// <summary>
     /// Turned on, it stays off with a real motor and beside any flow but the pretend one, naming the motor first.
     /// </summary>
     [TestCase(true, true, SwitchState.OffWithAMotor)]

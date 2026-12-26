@@ -84,6 +84,17 @@ public class CallPermissionsTests
         });
     }
 
+    /// <summary>
+    /// Nobody can add an action to the ones that take a picture, which the switch would then let in in Watching too.
+    /// </summary>
+    [Test]
+    public void ThePictures_CantBeAddedTo()
+    {
+        var pictures = CallPermissions.Pictures as ICollection<DeviceAction>;
+
+        Assert.That(pictures?.IsReadOnly, Is.True);
+    }
+
     /// <summary>The lights' off is let in in all nine states, as one action always allowed.</summary>
     [Test]
     public void TheLightsOff_IsLetIn_InAllNineStates()
