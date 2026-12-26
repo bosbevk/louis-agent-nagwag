@@ -77,7 +77,7 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 | Models, agent instructions, tool behaviour and evaluations | ai-engineer |
 | Test strategy, evidence gaps and regressions | test-engineer |
 | Guides, explanations and learning material, outside `docs/projects/` | technical-writer |
-| A change to a project doc in `docs/projects/`, or to `tests/README.md` | software-engineer, the builder of that code, since the path guard gives it the folder |
+| A change to a project doc in `docs/projects/`, or to `tests/README.md` | software-engineer, the builder of that code, since the path guard gives it the folder. The technical-writer may be asked for its text as a draft, never to write it there |
 | Skills, rules and agent files | technical-writer |
 | How a product looks: brand sheets, screens' looks, labels, boxes and leaflets, checked by another agent | graphic-designer |
 | Writing a plan: scope, steps and priorities | product-manager, each part drafted by the owner of its craft |

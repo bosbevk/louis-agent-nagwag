@@ -47,6 +47,10 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
 - **A setting of ours that is there but null stops the start**, naming its key; a new options type joins the list in
   `OwnSettings`, unless a decision record says what its setting does when it can't be read. Today that is the device
   service's, in `Hosting/Composition/OwnSettings.cs`.
+- **A program's console log drops lines when its queue is full**, so a log nobody reads never holds its work up. It is
+  set in code after the settings, with `PostConfigure`, so no setting can undo it. Today that is the device service's, in
+  `Hosting/DeviceHostBuilder.cs`. `FullLogTests` holds that no setting changes it, and `LogNobodyReadsTests`, an
+  integration test, that the running program still answers and stops.
 - **A launch profile holds only the environment's name**, `ASPNETCORE_ENVIRONMENT` for a web host, a project on
   `Microsoft.NET.Sdk.Web`, and `DOTNET_ENVIRONMENT` for any other, so the development file is read, and a setting
   that differs between two profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). Beside

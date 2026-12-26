@@ -1,6 +1,6 @@
 # NFX7, a red test, a missing line and an empty setting (26 December 2026)
 
-![NFX7 at a glance: four tests that lost a race while the code was right, a log whose missing line proves nothing until the log is shown to be whole, a setting that holds nothing and stops the start, and only GPIO2 to 27 usable](diagrams/NFX7-a-red-test-a-missing-line-and-an-empty-setting.svg)
+![NFX7 at a glance: a setting that holds nothing and stops the start, while an empty bench switch is only off, only GPIO2 to 27 usable, a log whose missing line proves nothing until the log is shown to be whole, a log nobody reads that drops lines while the Eye keeps watching, and four tests that lost a race while the code was right](diagrams/NFX7-a-red-test-a-missing-line-and-an-empty-setting.svg)
 
 NFX7 is a batch of small fixes. Most of them are about the same trap: something is missing, late or empty, and it gets
 read as an answer. For whoever runs the Eye, four things change. A setting that holds nothing now stops the start and is
@@ -35,11 +35,11 @@ a later place would have taken out a `Real` that an earlier one had set. The Eye
 sensors, and those see nobody. The start's line in the log does list which parts are pretend. But nothing would have
 told you that an empty setting had put them there.
 
-Now the device service, the program on the Eye, looks through its own settings before it builds anything, all but one
-bench switch that has a part of its own below. A null stops the start, and so does an empty `{}`. The message gives the
-setting's whole name and says what to do: give it a value, or leave it out for its default. Leaving a setting out works
-as before. An empty text, `""`, is something somebody wrote, so each setting's own check still judges it. .NET's own
-settings, such as `Logging`, are left alone.
+Now the device service, the program on the Eye, looks through its own settings before it builds anything. A null stops
+the start, and so does an empty `{}`. The message gives the setting's whole name and says what to do: give it a value, or
+leave it out for its default. Leaving a setting out works as before. An empty text, `""`, is something somebody wrote, so
+each setting's own check still judges it. .NET's own settings, such as `Logging`, are left alone. So is one bench switch,
+which the next part tells.
 
 `NullSettingGuardTests` holds this. It finds every setting through the types that read them, and tries a null in each
 but that switch. So a new group of settings is tried by itself, and its test stays red until the guard knows the group.
@@ -49,13 +49,12 @@ somebody is looking, and not in the middle of the night.
 
 ## The one setting a null doesn't stop
 
-One of the Eye's settings is a switch for the bench, `Bench:PicturesInWatching`. It lets a caller take a picture while
-the Eye is only watching.
+That switch is `Bench:PicturesInWatching`. It lets a caller take a picture while the Eye is only watching.
 [Decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md) says that a bench switch that is missing
 or can't be read is off. A null can't be read. So here it doesn't stop the start. It leaves the switch off, and the
 start's log and the Eye's health say why.
 
-So a null gets two different answers. In most settings nobody can know what you meant, so the Eye stops and asks. For
+So a null gets two different answers. In most settings nobody can know what you meant, so the Eye stops and says so. For
 this switch one answer is safe whatever you meant, and that's off. That is called **failing safe**. The tests hold both
 halves: a null in this switch is off, and a null in any other setting still stops the start.
 
@@ -73,7 +72,8 @@ One small type, `UsablePins`, now holds the rule. The check of the settings asks
 the real pins and its pretend twin. So the three can't drift apart. Its tests were written first, and 33 of them were
 red before the change.
 
-The two fixes also meet. A null in the motion sensor's pin would have become pin 0, and the old check let 0 through.
+This fix also meets the one for empty settings. A null in the motion sensor's pin would have become pin 0, and the old
+check let 0 through.
 
 What the software still can't see is where the wire really is. If you set pin 22 and the wire is on 23, the check passes.
 
@@ -89,22 +89,22 @@ log is whole. The start's own line must be there, and so must a later line after
 say something was dropped must not be there.
 
 The order of judging matters too. A bad line that's there fails the case, whole log or not. If the log isn't whole, the
-case is inconclusive, which means it says nothing either way. Only then may a missing line help a case pass.
+case is inconclusive, which means it says nothing either way. Only in a whole log may a missing line help a case pass.
 
 You'll meet the same thing with an AI agent. A test may pass because the agent's record shows no forbidden call. That
 counts only if the record is complete. No sign of a fault isn't a sign of no fault.
 
 ## A log nobody reads
 
-The Eye's service hands its log lines to a queue, and one thread writes them out. If nobody reads the other end, that
-thread gets stuck and the queue fills up. It holds 2,500 lines unless you say otherwise. By default .NET then makes
-whoever writes the next line
+The Eye's own service can lose lines too, and now it does so on purpose. It hands its log lines to a queue, and one thread
+writes them out. If nobody reads the other end, that thread gets stuck and the queue fills up. It holds 2,500 lines
+unless you say otherwise. By default .NET then makes whoever writes the next line
 [wait for room](https://learn.microsoft.com/dotnet/api/microsoft.extensions.logging.console.consoleloggerqueuefullmode).
 So a stuck window or a slow reader could have held up a request, or the loop that reads the sensors.
 
 Now a full queue drops the line, and the work goes on. A watcher that misses a log line is better than one that stops
-watching. .NET counts what it dropped and says so, but only once a later line gets through. That is one of the lines
-the page on when a log counts tells you to look for. The choice sits in the code, where no setting can change it.
+watching. .NET counts what it dropped and says so, but only once a later line gets through. A log with that count in it
+isn't whole, by the rule above. The choice sits in the code, where no setting can change it.
 
 `LogNobodyReadsTests` starts the service as a real program and reads nothing it writes. Then it sends 3,000 requests,
 and every one must still be answered. A stop must still end the program too.
@@ -128,9 +128,9 @@ follows. But its pretend sensors still saw somebody. So half a second later the 
 found that instead. Now nobody is in the room before the alert is cleared, and Recovery lasts about three seconds. That's
 more room, not endless room.
 
-All three were proved the same way. A delay was planted in the gap, and the test went red every time: 10 out of 10 for
-the first two, and 5 out of 5 for the third. With the mend and the same delay, each was green just as often. The fourth
-race took longer to understand.
+All three were proved the same way. A delay was planted in the gap, and the test went red every time. That was 10 out of
+10 for the first two, and 5 out of 5 for the third. With the mend and the same delay, each was green just as often. The
+fourth race took longer to understand.
 
 ## The clock that ran ahead
 
@@ -195,7 +195,8 @@ by chance teaches it to mend code that was never broken.
 ## What was measured
 
 No model was called, and no eval measured this batch. The proof is told in the parts above. It's the planted delays,
-the 33 red tests for the pins, and a null tried in every setting the service has, the bench's switch too.
+and the 33 red tests for the pins. It's also a null tried in every setting the service has, the bench's switch too, and
+3,000 requests to a service whose log nobody reads.
 
 ## For the framework
 
