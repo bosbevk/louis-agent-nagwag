@@ -498,10 +498,15 @@ can't stay high past its delay. A line that does has stopped telling the truth: 
 board that has failed, reads high, and high means someone is there.
 
 `HeatSensorWatch`, in `Presence/HeatSensor/`, is told each read of the line, high or low, with the time it was read,
-and each read that failed. It keeps the time it last read the line low. When the line has been high for longer than
-`StuckHighBound` since then, the watch calls it a fault, and the heat sensor answers unavailable, `bad_readings`. A
-high at exactly the bound is not yet a fault. The first read, and the first after a read that failed, start that time
-again, since the line may have done anything in the gap.
+and each read that failed. It keeps the time the line last showed that it can still fall. When a high read comes longer
+than `StuckHighBound` after that, the watch calls it a fault, and the heat sensor answers unavailable, `bad_readings`.
+A high at exactly the bound is not yet a fault.
+
+Only a low that lasts shows that. A loose wire can touch low for a moment now and then, and if every such touch started
+the time again, it would say someone is there all night and never be a fault. So a low counts only once the line has
+read low without a break for `LastingLow`, 1 second, and two short lows with a high between them don't add up. The first
+good read, at the start or after one that failed, is the exception. It starts the time again whatever its level, since
+the line may have done anything in the gap.
 
 A fault clears on its own, but only once a health check has shown it and the line has then read low without a break
 for `ClearingHold`. A high inside the hold starts it again from the next low. A check that saw the line unreadable
@@ -521,24 +526,58 @@ leaves the sensor unheard, never ok for ever, and the next good read brings it b
 it: a sensor locked out stays locked out however long its line goes unread. Going unread this way is not a failed
 read, so it doesn't start the stuck time or the clearing hold again.
 
-A failed read is still written down, once for each spell. The first read that fails, at the start or after a read that
+A failed read is still given back, once for each spell. The first read that fails, at the start or after a read that
 worked, gives back `HeatSensorLineUnreadable`, and the failed reads after it in the same spell give back nothing, so
-three failures in a row are one note and a good read then a new failure is a second. A latched sensor still notes its
-line's spells.
+three failures in a row are one spell and a good read then a new failure is a second. A latched sensor still gives its
+line's spells. The watch counts them too, in `FailedSpells`, so the driver can tell of a spell that was over before
+anybody asked, as section 21 says. How many of them reach the log is the driver's loop's to decide, there too.
 
 Every read gives back what it changed, a `PresenceCause`: `HeatSensorStuckHigh`, `HeatSensorRecovered`, or
 `HeatSensorLockedOut` for the fault that latches, which is given as the lockout alone. Each change is given once,
 however many reads follow it, so the driver can note it to its `IPresenceJournal` as a `PresenceNote` once it has let
-the watch go. The watch also keeps the last level read as its `Reading`, kept through a failed read, and nobody before
-the first. It holds one lock around each of its methods, none of which waits on anything.
+the watch go. It holds one lock around each of its methods, none of which waits on anything.
+
+**A short movement is held for a while.** The PIR's line may be high for only a moment. On
+[the bench run of 24 December 2026](../../hardware/eye/bench/2026-12-24-camera-pir-radar/README.md) each high lasted
+about 0.4 to 1.9 s. The device service doesn't watch the line itself. It asks the driver every half second, so a high
+that comes and goes between two of its samples would never be said, even though the driver had read it. So
+`Reading(now)` says someone is there while the line was last read high, and for `SightingHold` after its last high read,
+not a tick longer. A low read doesn't end the hold, and nor does being asked, since the service's sampler and its
+presence tool both ask. Before the first read it says nobody. A read that fails changes neither the last level nor the
+hold, but neither counts then, since the sensor's health is `no_response` and the service leaves its half out.
+
+**Only that answer is held.** The stuck time, the clearing hold and the lockout go by the line's own levels. So a
+working sensor that sees somebody move for minutes on end, with a lasting low between its highs, is never called stuck,
+though the answer may say someone all the while. A line that stays high is, and so is one that only touches low. A line
+that keeps low for a second or more between its highs looks just like a working sensor's, whatever is wrong with it, and
+the watch can't tell the two apart. A held sighting never makes the sensor heard either. A line that fails, or goes
+unread for its stale age, gives `no_response` in the middle of a hold as it would without one. And a sighting that is
+held never says that nobody is there, so a visit may end up to the hold later, never sooner.
 
 Its numbers come from the `PresenceLimits` it is given, checked when they are made: `LinesPeriod`, how often the lines
-are read, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow` and `HeatLineStaleAge`. Each is refused at
-zero, and the stuck bound and the stale age unless each is longer than two periods, so a read late by one period is
-neither stuck nor silence. Its times are the clock's monotonic timestamps, which a change to the wall clock can't move.
-`PresenceLimits.Provisional` reads the lines every 0.5 s, calls a line stuck after 10 s, clears after 30 s, latches on
-the third fault in 24 hours, and counts the sensor as heard for 2 s after its last good read, the same age the radar's
-frames get. Those numbers stand until the bench times the PIR's delay, which was read by eye at 3 to 5 s.
+are read, `StuckHighBound`, `LastingLow`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `HeatLineStaleAge` and
+`SightingHold`. Each is refused at zero, the stuck bound and the stale age unless each is longer than two periods, so a
+read late by one period is neither stuck nor silence, and the sighting hold unless it is longer than one, since a
+sighting that ended by the next read would hold nothing. The lasting low must be longer than one period, or every touch
+of a loose wire would count, and shorter than the stuck bound, or no low could save a working line. The clearing hold
+must be longer than the sighting hold, so a sensor whose fault clears never still says what the fault made it see. Its
+times are the clock's monotonic timestamps, which a change to the wall clock can't move.
+
+`PresenceLimits.Provisional` reads the lines every 0.1 s, holds a sighting for 2 s, calls a line stuck after 10 s with
+no low of 1 s, clears after 30 s, latches on the third fault in 24 hours, and counts the sensor as heard for 2 s after
+its last good read, the same age the radar's frames get. A high longer than 0.1 s meets a read, and **a shorter one can
+still fall between two and be missed**. The hold must be longer than two of the service's sample periods, and it is four
+of the default ones. The service refuses a longer `PresenceSamplePeriod` as it starts.
+
+The PIR's own times have been measured by a script, not by this driver. In
+[a run of 24 December 2026](../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md) it read the line more than
+90 times a second, in two recordings of five and four minutes. The line was high 23 times, for 0.66 to 2.23 s, and
+sixteen of those highs were about 0.66 s. Between two highs it was low for at least 2.18 s, well over the lasting low.
+One person who kept moving for about 18 s gave six short highs, never one long one.
+
+The two earlier figures were coarser: 3 to 5 s, read by eye, and the 0.4 to 1.9 s above, from a script that looked about
+every 0.45 s. How the sensor's screws were set isn't recorded for any of these. Reading the lines every 0.1 s has not
+run on the Pi in this driver, so its numbers stay provisional until it has.
 
 The watch is pure logic: it reads no line itself and starts no loop, so it is tested on a fake clock alone.
 
@@ -710,21 +749,40 @@ stops the watching. Every change a watch gives back goes to the journal once the
 throws is ignored. The note that a line couldn't be read, `HeatSensorLineUnreadable` or `RadarLineUnreadable`, carries
 the failure the read threw as its `Failure`; every other note from the same read carries none.
 
+A line whose every other read fails starts a new spell five times a second, which would fill the log. So the loop writes
+that note at once, and then at most once in `UnreadableNoteGap`, 60 seconds, for each line by itself: the heat sensor's
+note never holds back the radar's. Only that note is held to a gap. A stuck line, a lockout, a recovery and every one of
+the radar's own faults is written each time. This changes only what is written, since the watches still take in every
+spell. A line that starts to fail for good within a minute of its last such note gets no new note from the loop.
+
 A read, `ReadAsync`, answers both halves from memory at once: the radar's `RadarReading` from its watch, at no distance
-when only its line says someone is there, and the heat sensor's last level. A health check, `CheckHealthAsync`,
+when only its line says someone is there, and the heat sensor's from its own, a sighting still held included, as section
+18 says. A health check, `CheckHealthAsync`,
 answers the radar's health and then the heat sensor's, from their watches, at once. Both honour a token already
 cancelled and do nothing for it, and the next call answers.
 
 The service learns a part's health from a check every refresh, and also from a part's failure thrown by a call, which
 marks the part down at once. So the first read after a part turns from ok to a fault throws that part's failure, a
 `PartFailedException` with its reason, once, to whichever read comes first, however many come at once. Every read after
-answers both halves again, and the service leaves out the faulted half by its health. The driver keeps which parts
-a read or a health check last saw ok. A check counts too, because the service trusts a part a check showed ok even
-when no read has run since, so a part that turns faulty after that check is still thrown at the first read. A check
-that shows a fault forgets nothing, and a part that was faulty from the start is never thrown, since no read or check
-saw it ok. A read looks at each watch's health without that counting as a health check showing the fault, so a
-thrown onset never lets a fault clear before a check has shown it. When both parts turn faulty at once, the radar's is
-thrown first and the heat sensor's at the next read.
+answers both halves again, and the service leaves out the faulted half by its health.
+
+A `PartOnset` for each part keeps where it stands. The first time a read or a health check sees the part ok, its next
+fault is one to throw. A check counts too, because the service trusts a part a check showed ok even when no read has run
+since, so a part that turns faulty after that check is still thrown at the first read. A part that was faulty from the
+start is never thrown, since no read or check saw it ok. Once a fault has been thrown, **only a health check that shows
+the part ok lets the next one be thrown**, for both sensors. A read that finds it well again doesn't. A throw takes the
+whole read with it, the working sensor's half too, so a heat sensor whose line fails every other read would otherwise
+cost the radar one reading after another.
+
+The heat sensor's line can fail one read and work at the next, before anybody asks. That is remembered: the next read
+throws `no_response` for it once, though the line reads well again by then. A health check in between, which sees the
+sensor ok, doesn't forget it, so it still reaches the service. A check that shows the sensor ok after the throw does put
+every failure up to then behind it. A line that failed before the sensor was first seen ok isn't thrown. The radar's
+line is judged by the radar's own rule in section 19, where one failed read is no fault.
+
+A read looks at each watch's health without that counting as a health check showing the fault, so a thrown onset never
+lets a fault clear before a check has shown it. When both parts turn faulty at once, the radar's is thrown first and the
+heat sensor's at the next read.
 
 The stop, `StopAsync`, marks the driver stopped, cancels its stop token and waits for both loops, which closes the
 radar's link as section 20 says. It walks away when the caller's token ends, as a cancellation, even from a link that
@@ -1800,13 +1858,14 @@ board yet.
 | `Presence/Radar/Reports/RadarReport.cs` | One checked report: its `TargetState`, the moving and still distances in cm with their energies, the detection distance in cm, `IsOk`, `SeesSomeone` and `DetectionMetres` |
 | `Presence/Radar/Reports/RadarTargetState.cs` | `None`, `Moving`, `Still`, `MovingAndStill`, and the noise detection's `NoiseDetecting`, `NoiseDetectionSucceeded` and `NoiseDetectionFailed` |
 | `Presence/Radar/Reports/FrameRefusal.cs` | Why bytes were refused: `OutOfSync`, `WrongDataType`, `WrongLength`, `WrongInnerHead`, `WrongInnerTail`, `WrongCheck`, `WrongTail` or `UnknownTargetState` |
-| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover`, `CrossCheckBound`, `NoOneDuration`, `ReopenFirstDelay`, `ReopenMaxDelay`, `HeatLineStaleAge` and `LinkSilenceBound`; `Provisional`, the values until the bench times the PIR and measures the radar |
+| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover`, `CrossCheckBound`, `NoOneDuration`, `ReopenFirstDelay`, `ReopenMaxDelay`, `HeatLineStaleAge`, `LinkSilenceBound`, `SightingHold`, `LastingLow` and `UnreadableNoteGap`; `Provisional`, the values until the bench times the PIR and measures the radar |
 | `Presence/Hardware/IRadarSerialPort.cs` | The radar's serial port: `OpenAsync(token)`, a fresh link the caller owns and disposes |
 | `Presence/Hardware/IRadarConnection.cs` | One open link, disposed to close it: `ReadAsync(buffer, token)`, the count of bytes read, none when the far end closed it |
 | `Presence/Radar/Loop/RadarReaderLoop.cs` | `RunAsync(stopping)`: opens, reads and feeds the frame reader and the watch, closes a link that has gone silent, notes a lost link and opens a fresh one after the backoff's wait, and ends quietly at the stop |
 | `Presence/Radar/Loop/ReopenBackoff.cs` | The waits between tries: `TakeDelay()`, doubling from the first to the longest, and `Reset()` |
 | `Presence/PresenceSensorDriver.cs` | The presence sensor, watched: `QualifyAsync`, which reads both lines once and starts the loops, `ReadAsync`, which throws a part's onset once, `CheckHealthAsync`, `StopAsync`, its `IStops`, and `DisposeAsync`; `RadarReachMetres` |
-| `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure |
+| `Presence/PartOnset.cs` | Whether one part's turn to a fault is still to be thrown: `TakeFor(health, failedSpells)`, the failure for a read to throw, once, and `TakeCheck(health, failedSpells)`, which lets the next be thrown once a health check shows the part ok |
+| `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure and at most once in the note gap |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/Hardware/ISensorLines.cs` | The set of lines as a port: `TakeLine(pin)`, one line a pin, and `Dispose()`, which lets every pin go |
 | `Gpio/GpioLines.cs` | The one owner of the board's pins, on one shared GPIO controller, filling `ISensorLines`: `Create()`, the board's own controller made at the first use, `TakeLine(pin)`, a sensor's line with the pull-up, and `Dispose()`, which refuses every new call, waits at most 2 seconds for those under way, and leaves each opened output low. For this folder's own lines, `TakeInput(pin, pull)`, `Read(pin)`, and `TakeOutput(pin)`, which gives back the only way to set that pin; each pin is given once and opened at its first use |
@@ -1817,7 +1876,7 @@ board yet.
 | `Stopping/BoundedRelease.cs` | A letting go that is waited for only so long: `Run(letGo, longest)`, and `Longest`, 2 seconds. A failure in time is thrown as it is, and one that hangs finishes later on its own |
 | `Presence/Hardware/Serial/SerialRadarPort.cs` | The board's serial port to the radar, made from its name, a blank one refused: `OpenAsync(token)`, a new port at 256000 baud, eight data bits, no parity, one stop bit and no flow control, opened for each link |
 | `Presence/Hardware/Serial/SerialRadarConnection.cs` | One link that owns its port: `ReadAsync(buffer, token)`, the port's stream read, and `DisposeAsync()`, which disposes the port once |
-| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading` |
+| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `FailedSpells`, how many there were, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading(now)`, someone while the line was last read high and for the sighting hold after |
 | `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
@@ -2031,19 +2090,32 @@ and a failed read don't clear; that faults a whole window apart don't latch; tha
 no response and adds no fault, and a failed read starts the bound again; that each spell of failed reads is noted once,
 three in a row giving one note and a good read then a new failure another; that a line not read for the stale age gives
 no response, a tick short of it still ok, until a good read, while a sensor locked out stays locked out; that the
-changes carry the heat sensor's own names on the wire; that the reading is the last level read; and that the bound,
+changes carry the heat sensor's own names on the wire; that the reading is nobody before any read, someone while the
+line was last read high, a failed read after it included, and nobody once it reads low long after; and that the bound,
 the hold, the count and the window each come from the limits given, two limits giving two behaviours.
-`FaultWindowTests`, in `Faults/`, holds that three faults inside the window fill it, that one exactly a window old no
-longer counts, and that faults further apart than the window never fill it.
+`SightingHoldTests` holds that a sighting lasts from the last high read to the end of its hold, a tick short of it still
+there and gone at it; that highs with a lasting low between each are never stuck, though the sighting carries on across
+them for three times the stuck bound; that a stuck line that falls is a fault still while its sighting is held, and its
+clearing counts from its first low read; and that a line that can't be read, or isn't read for its stale age, gives no
+response while a sighting is held. `LastingLowTests`, within the limits the device runs with, holds that a line high for
+a minute that touches low for one read every eight seconds is stuck, noted once at its first high read past the bound;
+that highs of 1.9 s with lows of 2.3 s are no fault; that a low of exactly a second starts the stuck time again and one
+a tick shorter doesn't; that two short lows don't add up; and that the first low after a failed read starts the time
+again however short it is. `FaultWindowTests`, in `Faults/`, holds that three faults inside the window fill it,
+that one exactly a window old no longer counts, and that faults further apart than the window never fill it.
 
 `PresenceLimitsTests`, in `Presence/Hardware/`, holds that a stuck bound or a heat line stale age of two periods or less
-is refused while one just over is kept, that a link silence bound at or under the stale age is refused while one just
-over is kept, that a stale age or a cross-check bound of one period or less is refused while one just over is kept, that
-a cross-check bound at or under the no-one duration is refused while one a tick over is kept, as is a no-one duration of
-nothing while one below nothing is refused, that a first reopen delay of nothing and a longest delay under the first are refused while a longest equal to
-the first is kept, that a period, hold or window of nothing and a count of faults, refused frames or good frames of
-zero are refused, each naming its limit, and that the provisional limits hold together, the cross-check bound over
-the no-one duration and the reopen delays in order among them.
+is refused while one just over is kept, that a sighting hold of one period or less is refused while one just over is
+kept, that a clearing hold at or under the sighting hold is refused while one just over is kept, that a lasting low of
+one period or less, or at or over the stuck bound, is refused while one just inside is kept, that a link silence bound
+at or under the stale age is refused while one just over is kept, that a stale age or a cross-check bound of one period
+or less is refused while one just over is kept, that a cross-check bound at or under the no-one duration is refused
+while one a tick over is kept, as is a no-one duration of nothing while one below nothing is refused, that a first
+reopen delay of nothing and a longest delay under the first are refused while a longest equal to the first is kept, that
+a period, hold, window or note gap of nothing and a count of faults, refused frames or good frames of zero are refused,
+each naming its limit, and that the provisional limits hold together, the cross-check bound over the no-one duration and
+the reopen delays in order among them. The tests of the presence parts take their limits from `SampleLimits`, beside it,
+which holds a value for every limit and lets a test change only the ones it is about.
 
 The radar's watch has its tests in `Presence/Radar/`, on a fake clock, each asserting the whole list of changes the
 watch gave. `RadarWatchTests` holds that a radar with not one good frame gives no response, whatever its line or a
@@ -2100,20 +2172,34 @@ distance while the radar answers no response, never ok, and the heat sensor's li
 bring the radar up with their distance; that the heat sensor's line stuck high is a fault the driver's own loop finds
 and notes; that a part turning faulty is thrown once, at the next read, with its part and reason, and every read after
 answers both halves, the working heat sensor's included; that a part a health check showed ok, with no read since,
-that then turns faulty is thrown once at the first read; that sixteen reads at once after the onset see one throw; that
-a read and a check whose caller has given up end as a cancellation and the loops carry on; that a start with the port
-failing returns, the radar answering no response and the heat sensor ok; that a start already given up reads no line
-and opens no port; that a heat sensor read that hangs, a journal that hangs and a start given up during its read each
-leave the heat sensor at no response once its last good read is stale, the hung read's onset thrown once and the
-sensor ok again when it is let go; that the stop ends both loops and closes the link, a read held past its token
-included; that the stop walks away at the caller's deadline from a link that hangs on its close, having asked it to
-close, with `StuckRadarPort`; and that a stop before the start, given twice, leaves nothing to start. `LinesLoopTests`
-holds that both lines are read at the end of each period and not a tick before; that a heat sensor line that can't be
-read leaves the heat sensor at no response while the radar's line is still read; that a radar line read high against
-frames of nobody faults the radar past the cross-check bound, though every read after the first fails, while one that
-never read is lost past the same bound, the heat sensor ok throughout; that each line's spell of failed reads is noted
-once for its own part, carrying the read's `IOException`, and a good read then a new failure noted again; and that a
-journal that throws never ends the loop.
+that then turns faulty is thrown once at the first read; that a radar whose fault was thrown, shown and cleared, and
+that only a read has seen ok since, isn't thrown when it goes silent again; that sixteen reads at once after the onset
+see one throw; that a read and a check whose caller has given up end as a cancellation and the loops carry on; that a
+start with the port failing returns, the radar answering no response and the heat sensor ok; that a start already given
+up reads no line and opens no port; that a heat sensor read that hangs, a journal that hangs and a start given up
+during its read each leave the heat sensor at no response once its last good read is stale, the hung read's onset thrown
+once and the sensor ok again when it is let go; that the stop ends both loops and closes the link, a read held past its
+token included; that the stop walks away at the caller's deadline from a link that hangs on its close, having asked it
+to close, with `StuckRadarPort`; and that a stop before the start, given twice, leaves nothing to start. `ShortHighTests`
+runs the driver within `PresenceLimits.Provisional`, the limits it has on the device. It holds that a high of 150 ms
+that begins and ends inside half a second is said by a read at that half second's end; that its sighting is there 2 s
+after the start and gone at 2.25 s; that a line that fails during the hold throws the heat sensor's onset at the next
+read and leaves it at no response; and that the stop ends the reads. The same high through the device service's sampler
+is in the service's own tests, `ShortHighSampleTests`.
+
+`FailedReadTests` runs the driver within the same limits. It holds that one failed read of the heat sensor's line
+between two asks is thrown at the second, and the ask after answers both halves; that a health check in between doesn't
+forget it; that a spell thrown at its first failure is over once a check shows the sensor ok; that a line failing every
+other read for 25 seconds costs the radar's half one ask; that a new failure after such a check is thrown again; and
+that a read that failed before the sensor was ever ok is never thrown.
+
+`LinesLoopTests` holds that both lines are read at the end of each period and not a tick before; that a heat sensor line
+that can't be read leaves the heat sensor at no response while the radar's line is still read; that a radar line read
+high against frames of nobody faults the radar past the cross-check bound, though every read after the first fails,
+while one that never read is lost past the same bound, the heat sensor ok throughout; that each line's spell of failed
+reads is noted once for its own part, carrying the read's `IOException`, and a good read then a new failure noted again
+once a minute has passed; that either line failing every other read is noted at once and then once a minute; that one
+line's note holds back neither the other line's nor a stuck line's; and that a journal that throws never ends the loop.
 
 The real lines have their tests in `Gpio/`, on the library's own `GpioController` over
 `FakeGpioDriver`, a GPIO driver with no board beneath it that notes each pin opened, each mode set, each level written,
@@ -2607,10 +2693,13 @@ it makes `CameraDriver` over `RpicamCameraHardware`. Both are for the Pi bench a
 the service's that writes them on the device's log, `PresenceLog` and `CameraLog`. How that is put together is in
 [the device service's page](Nagwag.Devices.Service.md).
 
-[The bench's index](../../hardware/eye/bench/README.md) holds no run of either driver on the board yet, so their
-numbers are provisional. The presence sensor's stand until the bench times the PIR and measures the radar, the radar's
-no-one duration among them, which stays the maker's default until it is read back from the radar. Every number in the
-camera adapter's limits and settings, and its driver's hold-off, stands until the bench measures the Camera Module 3.
+[The bench's index](../../hardware/eye/bench/README.md) holds one run of both drivers on the board, by hand, which timed
+nothing finely and left many of its cases open, so their numbers are provisional. A script has timed the PIR's line
+since, as section 18 says. The presence sensor's numbers stand until this driver has run with them on the Pi and the
+bench measures the radar. The radar's no-one duration is among them, and stays the maker's default until it is read back
+from the radar. What reading both lines every 0.1 s costs the board's processor isn't measured either.
+Every number in the camera adapter's limits and settings, and its driver's hold-off, stands until the bench measures the
+Camera Module 3.
 
 What comes next is in [the work log](../work-log.md).
 

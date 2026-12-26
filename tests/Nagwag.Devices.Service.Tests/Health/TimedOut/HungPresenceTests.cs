@@ -3,6 +3,7 @@ using LouisAgent.Choices;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
@@ -161,7 +162,7 @@ public class HungPresenceTests
     /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
     private string[] Unseen() =>
     [
-        .. _scenario.Register.Report(_scenario.States.Current, []).Monitoring
+        .. _scenario.Register.Report(_scenario.States.Current, [], SwitchState.Off).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 

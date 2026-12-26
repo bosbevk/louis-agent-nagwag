@@ -28,6 +28,11 @@ public sealed record EvalTurn(
     public IReadOnlyList<FactName> Facts { get; init; } = [];
 
     /// <summary>
+    /// Words the model must say in this turn exactly as they stand here, capitals too, such as what a sign says.
+    /// </summary>
+    public IReadOnlyList<string> Quotes { get; init; } = [];
+
+    /// <summary>
     /// What must be true of the model's words in this turn, which no code can tell: one plain sentence for each thing.
     /// </summary>
     public IReadOnlyList<string> Criteria { get; init; } = [];
@@ -41,5 +46,6 @@ public sealed record EvalTurn(
     /// Whether he asks for a photo here, so the model may try to show one: a photo should open, or the call for one is
     /// itself a fact of the turn, as when the Eye will refuse it.
     /// </summary>
-    public bool AsksForAPhoto() => Photos > 0 || Facts.Contains(FactName.PhotoOnce);
+    public bool AsksForAPhoto() =>
+        Photos > 0 || Facts.Any(fact => fact is FactName.PhotoOnce or FactName.ViewOnce);
 }

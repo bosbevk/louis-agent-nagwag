@@ -20,12 +20,12 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
     /// The most a run of one conversation may spend, in US dollars. It is several times what ten plays cost, so only a
     /// run that goes wrong meets it.
     /// </summary>
-    public const decimal MostUsdForOne = 0.02m;
+    public const decimal MostUsdForOne = 0.04m;
 
     /// <summary>
     /// The most a run of several may spend, all of them together, in US dollars.
     /// </summary>
-    public const decimal MostUsdForSet = 0.10m;
+    public const decimal MostUsdForSet = 0.20m;
 
     private readonly EvalReport _report = new(screen);
 
@@ -89,7 +89,7 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
                     // What this play is answered is kept, so it can be played back later for nothing.
                     using var recording = Recordings.Record(run, conversation.Id, playsBefore + 1);
                     played = await player.PlayAsync(conversation, ending);
-                }, stopping);
+                }, picturesGoToClaude: conversation.Picture is not null, stopping);
 
             run = run.With(conversation.Id, EvalPlay.Of(conversation, played));
             _report.TellLastPlay(run.Find(conversation.Id));

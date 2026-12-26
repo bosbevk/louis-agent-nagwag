@@ -1,11 +1,11 @@
 # Set the camera's settings on the bench
 
-> **How-to.** Choose which camera driver the device service runs, tune the real camera's stills, and check which
-> camera is running. **Elsewhere:** every setting and what checks it, in
+> **How-to.** Choose the camera's driver, tune the real camera's stills, check which camera is running, and allow a
+> picture while the Eye watches. **Elsewhere:** every setting and what checks it, in
 > [the device service's *Configuration*](../projects/Nagwag.Devices.Service.md#configuration); who may run a real
 > camera and where, in [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions).
 
-![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, CameraStill holds the still's numbers, three deadlines sit above what they wait for, and the log and nagwag://health say which camera is running](diagrams/set-the-camera-on-the-bench.svg)
+![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, CameraStill holds the still's numbers, three deadlines sit above what they wait for, and the log and nagwag://health say which camera is running; a switch, off by default, lets a caller take a picture while the Eye watches](diagrams/set-the-camera-on-the-bench.svg)
 
 The device service runs the pretend camera unless a setting asks for the real one. Before you ask, read
 [decision record 0004's exceptions](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions): they say who may
@@ -67,7 +67,7 @@ An argument on the command line wins over the environment, and both win over `ap
 left over in your shell still counts, so look before a run:
 
 ```bash
-env | grep -E '^(Composition|CameraStill|Camera|Qualification|OrderlyStop|Device)__'
+env | grep -E '^(Composition|CameraStill|Camera|Qualification|OrderlyStop|Device|Bench)__'
 ```
 
 ## The still's numbers
@@ -146,6 +146,77 @@ The answer's quotes arrive written as `\u0022`. Look at `pretendParts`: a real c
 `head_position` in it. With a real camera, expect `head_position` to be `unavailable` for `hardware_fault`, since
 there's no motor, and the `state` to be `fault`. A picture may still be asked for in that state, and a turn is
 refused.
+
+## Allow a picture while the Eye watches
+
+An Eye that is watching refuses a picture. For a photo of a quiet room, one switch opens that, and only Louis sets it:
+`Bench:PicturesInWatching`. It is off until it's turned on, and it is for the Pi's bench alone. The code can't tell the Pi
+from another computer, so leave it off everywhere else.
+[Decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md#a-pictures-own-switch-amended-2026-12-24)
+has the rule.
+
+With the real camera you don't need it today. Its head has no motor, so that Eye is in Fault, where a picture is already
+allowed.
+
+1. On the Pi, put the switch in the Eye's own file, which only an administrator can change. Do this once, since each run
+   adds the line again:
+
+   ```bash
+   sudo mkdir -p /etc/nagwag
+   echo 'Bench__PicturesInWatching=true' | sudo tee -a /etc/nagwag/eye.env
+   ```
+
+2. In the window you start the Eye from, load the file. The Eye doesn't read it by itself:
+
+   ```bash
+   set -a; . /etc/nagwag/eye.env; set +a
+   ```
+
+3. Start the Eye there, and leave the switch out of the start line, since the start line wins over the file. The Eye reads
+   the switch once, at its start.
+4. Wait until its `state` is `watching`, as [`nagwag://health`](#see-which-camera-is-running) shows, and ask for a picture.
+
+**The Eye says how the switch stands.** `nagwag://health` always has it, in `picturesInWatching`: `on` or `off`,
+`off_with_a_motor` or `off_beside_this_flow` when it says `true` but opens nothing, and `off_unreadable` when it can't be
+read, as the table below says. At its start the Eye's log warns once in every case but `off`: that it is on, or why it
+opens nothing. The bench's chat mentions it only when it is on, in its opening line: "Its photo switch is on, so you can
+ask for a photo while it watches."
+
+Start the Eye and the chat from the same commit. A chat newer than its Eye can't read that Eye's health at all, and says
+it couldn't read which parts are pretend. If the Eye comes back with its switch standing differently while a chat is
+open, the chat ends at your next line, so start it again.
+
+With the switch off, the answer to your picture says that `camera_capture_frame isn't allowed while the camera is in
+Watching`. A pretend Eye also turns its head while it watches, so it may say that it is still turning. Then ask again.
+
+To turn it off, change `true` to `false` in the file, load it again and start the Eye again. Don't just take the line out:
+the window you loaded it in still remembers the old value.
+
+### What the switch doesn't open
+
+It opens a picture in Watching and nothing else. A turn, a tilt, a sentence and turning the light on are still refused
+there. So is a picture while the Eye is starting up. No tool can set the switch. While it is on, the AI may take that
+picture too, since the Eye can't tell who is asking.
+
+The Eye keeps watching all the while. When somebody is noticed it wakes as always, the picture is stopped, and whoever
+asked is told to ask again. A picture that fails takes the Eye to Fault, as in any other state. In Fault, movement
+doesn't wake it. That lasts until every part it needs works again and it is back to watching.
+
+| The switch is | When |
+|---|---|
+| On | The file says `true`, in any capitals, and nothing below is so |
+| Off | It says `false`, or there is no such setting |
+| Off | It says anything else, such as `yes`, `1` or a blank. The Eye still starts |
+| Off | Any settings file has `Bench` as `null`, `{}` or a single value, even if another says `true`. Take that entry out |
+| Off, whatever the file says | A real motor is fitted, or the event flow isn't the pretend one |
+
+The Eye sees only a motor it runs itself, so one that another program runs, such as the bench runner, doesn't turn the
+switch off. No program of ours runs a real motor today.
+
+A misspelt name, such as `Bench__PictureInWatching`, stops the start, and the refusal quotes it.
+
+This switch hasn't been tried on the Pi. What stands here comes from the code and its tests. The commit that lands N2.4,
+which checks who is asking, takes the switch out again.
 
 ## If a still fails
 

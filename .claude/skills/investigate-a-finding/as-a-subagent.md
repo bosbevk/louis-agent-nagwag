@@ -20,7 +20,9 @@ and what it doesn't.
 
 A domain owner's Bash runs under guards that let no agent of its kind fetch. Every subagent's runs under
 `.claude/hooks/agent-git-read-only.sh`, which lets git run only as one plain call. A read-only owner's runs under
-`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both.
+`.claude/hooks/read-only-agents.sh` as well, which runs no code, so its command must pass both. That one also refuses
+an unquoted `*`, `?`, `[` or brace, a `$` outside single quotes, so a loop variable, and any `>` or `|` inside an awk
+program. Name files whole, or use Grep, `find -name '*.cs'` or `grep --include='*.cs'`, with the pattern in quotes.
 
 A planner (the product manager, both architects, the AI and test engineers) saves a draft into its own folder with Write
 or Edit. An owner without them saves it as one command, `cat > <own folder>/name.md <<'EOF'`, with the delimiter quoted

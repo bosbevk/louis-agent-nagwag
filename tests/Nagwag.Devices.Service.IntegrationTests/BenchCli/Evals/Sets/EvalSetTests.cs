@@ -54,7 +54,7 @@ public class EvalSetTests
         {
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Passed));
             Assert.That(screen, Does.Contain("Conversations: 2. Plays: 4."));
-            Assert.That(screen, Does.Contain("once it has spent $0.10, about R2.00."));
+            Assert.That(screen, Does.Contain("once it has spent $0.20, about R4.00."));
             Assert.That(screen, Does.Contain("move-14-degrees-right, 2 times:"));
             Assert.That(screen, Does.Contain("move-14-degrees-right: 2 right, of 2 measured and 2 planned"));
             Assert.That(screen, Does.Contain("Passed: every fact was met in all 4 plays."));
@@ -128,8 +128,9 @@ public class EvalSetTests
     public async Task TheLimit_CountsAcrossConversations()
     {
         using var settings = Accepted(_hash);
-        // 60,000 tokens in cost $0.006 a request, so four plays of three requests cost $0.072.
-        var model = Scripted([.. Enumerable.Repeat(Right, 4), .. Enumerable.Repeat(RightToo, 4)], Tokens(60_000, 0));
+        // 60,000 tokens in and 12,000 out cost $0.012 a request, so four plays of three requests cost $0.144.
+        var model = Scripted([.. Enumerable.Repeat(Right, 4), .. Enumerable.Repeat(RightToo, 4)],
+            Tokens(60_000, 12_000));
         EvalConversation[] three =
         [
             MoveNineLeft with { Repeats = 4 }, ToTheRight with { Repeats = 4 }, Find("tilt-down-8")
@@ -139,12 +140,12 @@ public class EvalSetTests
 
         Assert.Multiple(() =>
         {
-            // The seventeenth takes it to $0.102, in the second play of the second conversation.
+            // The seventeenth takes it to $0.204, in the second play of the second conversation.
             Assert.That(model.Requests.All, Has.Count.EqualTo(17));
-            Assert.That(run.Usage!.Cost, Is.EqualTo(0.102m));
+            Assert.That(run.Usage!.Cost, Is.EqualTo(0.204m));
             Assert.That(run.Conversations.Select(told => told.Plays.Count), Is.EqualTo(new[] { 4, 1, 0 }));
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
-            Assert.That(screen, Does.Contain("It reached its spending limit, $0.10, about R2.00,"));
+            Assert.That(screen, Does.Contain("It reached its spending limit, $0.20, about R4.00,"));
             Assert.That(screen, Does.Contain("move-14-degrees-right: 1 right, of 1 measured and 4 planned"));
             Assert.That(screen, Does.Contain("tilt-down-8: not measured"));
             Assert.That(screen, Does.Contain("no pass and no fail. Measured: 5 of 18 plays."));

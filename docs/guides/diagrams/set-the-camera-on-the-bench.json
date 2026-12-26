@@ -10,6 +10,9 @@
         { "id": "c1", "icon": "settings", "title": "CameraStill", "text": "Size, quality, settle, timeouts, lens." },
         { "id": "c2", "icon": "clock", "title": "Three deadlines", "text": "Two above a still plus 2 s, the stop's above 2 s." },
         { "id": "c3", "icon": "info", "title": "Which is running", "text": "The start's log line and nagwag://health." }
+      ] },
+      { "cards": [
+        { "id": "c4", "icon": "shield", "title": "A picture while the Eye watches", "text": "By a switch of its own, off by default. It opens nothing else, and nagwag://health says how it stands." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]

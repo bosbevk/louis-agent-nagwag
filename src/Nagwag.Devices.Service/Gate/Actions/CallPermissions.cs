@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Nagwag.Devices.Contract.State;
 using static Nagwag.Devices.Contract.State.OperatingState;
 
@@ -18,15 +19,36 @@ public sealed class CallPermissions(IReadOnlySet<DeviceAction> alwaysAllowed, IR
         new HashSet<DeviceAction> { DeviceAction.InfraredLightsOff },
         Enum.GetValues<DeviceAction>().Where(action => action != DeviceAction.InfraredLightsOff).ToHashSet());
 
+    /// <summary>
+    /// The actions that take a picture, which the table and the bench's picture switch both go by. Nobody can add to
+    /// them.
+    /// </summary>
+    public static IReadOnlySet<DeviceAction> Pictures { get; } =
+        FrozenSet.ToFrozenSet([DeviceAction.CameraCaptureFrame]);
+
     /// <summary>The actions let in whatever the state.</summary>
     public IReadOnlySet<DeviceAction> AlwaysAllowed => alwaysAllowed;
 
     /// <summary>The actions bound to the lease of the state they were let in under.</summary>
     public IReadOnlySet<DeviceAction> LeaseBound => leaseBound;
 
+    /// <summary>Whether a picture is let in in Watching too, which only the bench's picture switch asks for.</summary>
+    private bool LetsPicturesInWatching { get; init; }
+
+    /// <summary>
+    /// These same permissions with a picture let in in Watching too, and nothing else. The ones it is asked of stay as
+    /// they are.
+    /// </summary>
+    public CallPermissions WithPicturesInWatching() =>
+        new(alwaysAllowed, leaseBound) { LetsPicturesInWatching = true };
+
     /// <summary>Whether a caller may ask for this action while the camera is in this state.</summary>
     public bool Allows(OperatingState state, DeviceAction action) =>
-        alwaysAllowed.Contains(action) || TableAllows(state, action);
+        alwaysAllowed.Contains(action) || TableAllows(state, action) || SwitchAllows(state, action);
+
+    /// <summary>Whether the bench's picture switch lets this in: a picture in Watching, while it is on.</summary>
+    private bool SwitchAllows(OperatingState state, DeviceAction action) =>
+        LetsPicturesInWatching && state is Watching && Pictures.Contains(action);
 
     /// <summary>
     /// The table's row for the action, the states it is allowed in; every other state, forbidden or silent, refuses.
@@ -34,7 +56,7 @@ public sealed class CallPermissions(IReadOnlySet<DeviceAction> alwaysAllowed, IR
     private static bool TableAllows(OperatingState state, DeviceAction action) =>
         action switch
         {
-            DeviceAction.CameraCaptureFrame => state is Detection or Verification or Tracking or Interaction or Alert
+            _ when Pictures.Contains(action) => state is Detection or Verification or Tracking or Interaction or Alert
                 or Recovery or Fault,
             DeviceAction.CameraSetPan or DeviceAction.CameraSetTilt => state is Detection or Tracking or Alert,
             DeviceAction.MotionGetPresence => state is Watching or Detection or Verification or Interaction or Alert

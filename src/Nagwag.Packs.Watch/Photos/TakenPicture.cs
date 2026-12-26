@@ -1,6 +1,5 @@
-using System.Globalization;
-using System.Text;
 using ModelContextProtocol.Protocol;
+using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.Photos.Failures;
 
 namespace Nagwag.Packs.Watch.Photos;
@@ -49,21 +48,9 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
             : throw new PhotoFailedException(PhotoFailure.NotAPhoto);
     }
 
-    /// <summary>
-    /// The Eye's words in this answer, no more than this many letters of them, with a space for each character that
-    /// would drive a screen instead of being read.
-    /// </summary>
-    private static string SaidIn(CallToolResult answer, int letters)
-    {
-        var words = string.Join(' ', answer.Content.OfType<TextContentBlock>().Select(text => text.Text));
-        // Counted by code point, since .NET keeps some of those as two and the cut must not fall between them.
-        return string.Concat(words.EnumerateRunes().Take(letters)
-            .Select(letter => IsHidden(letter) ? " " : letter.ToString()));
-    }
-
-    /// <summary>Whether a character has no look of its own: it moves the line, colours it or turns it round.</summary>
-    private static bool IsHidden(Rune letter) => Rune.GetUnicodeCategory(letter) is UnicodeCategory.Control
-        or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
+    /// <summary>The Eye's words in this answer, cleaned, and no more than this many letters of them.</summary>
+    private static string SaidIn(CallToolResult answer, int letters) => OutsideWords.Clean(
+        string.Join(' ', answer.Content.OfType<TextContentBlock>().Select(text => text.Text)), letters);
 
     /// <summary>The picture's bytes, which travel as text.</summary>
     private static ReadOnlyMemory<byte> Decode(BlobResourceContents picture)

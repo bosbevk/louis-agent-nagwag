@@ -38,6 +38,8 @@ Capture this in the step's existing record without adding a reporting task.
   before the change, and change every reader in the same step. Before a constructor gains a parameter, search for
   `new X(`, `=> new(` and `= new(`, since a shorthand call never names the type.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
+- **A new tool for an agent** also changes the first request's golden file, `BenchReadsTests`, `TypedCommandTests` and the
+  approval list (`AskBeforeActing`), so the same step changes all four.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
   When the step adds a value to an enum, search the tests and docs for "each way", "every" and counts beside it too,
@@ -87,6 +89,7 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    cases that must stay quiet pass on the red run, so the step names them. Keep the output. Read each red test's
    message: a failure the stub itself threw is no red, and neither is a stub in `src/` that doesn't compile. A new test
    that is green before the code, such as a cross-check, a contract or a pin, is proved by a mistake planted on purpose.
+   When the plan's first test is green from the start, plant what it guards against and show that failure as the red.
    Before you plant one, or write a test that waits, runs on its own thread, starts a real program or walls off a
    method, read [planted-mistakes.md](planted-mistakes.md).
    Words settled before the code go into the golden file by hand first. That is the red run, and no update variable is
@@ -115,7 +118,8 @@ real device, in the part that brings it, and every place the two differ is writt
 checks it ran. A test of a refusal asserts the words that name its reason, not only that it stopped: a non-zero exit
 or a thrown error is what every refusal gives, so a check that refuses for another reason turns the test green with
 the code broken. A case that must pass sits beside each one, to prove the comparison was made. A device that refuses a
-request past its limit is the first place this matters ([decision record 0004][n0004]).
+request past its limit is the first place this matters ([decision record 0004][n0004]). When a spec proposes how a
+check reads something, build it that way first and run the cases it must refuse, since words in the data can fake it.
 
 A test that looks for a secret in something it didn't make names only what it looks for when it fails, never the whole
 text, since a failure prints what it names.

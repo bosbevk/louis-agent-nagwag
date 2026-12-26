@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
@@ -178,7 +179,7 @@ public class BoundedHealthCheckTests
     /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
     private string[] Unseen() =>
     [
-        .. _register.Report(OperatingState.Watching, []).Monitoring
+        .. _register.Report(OperatingState.Watching, [], SwitchState.Off).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 

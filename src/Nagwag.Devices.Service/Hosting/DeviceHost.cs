@@ -2,6 +2,8 @@ using System.Runtime.ExceptionServices;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting.Composition;
@@ -61,6 +63,7 @@ public sealed class DeviceHost : IAsyncDisposable
             // together by hand, with no composition, says nothing of it.
             if (_composition is { } composition)
                 LogPretendParts(composition);
+            LogPictureSwitch();
             await QualifyAsync(start.Token);
             _app.Services.GetRequiredService<StartupSignal>().Open();
             return;
@@ -119,6 +122,31 @@ public sealed class DeviceHost : IAsyncDisposable
         var pretend = new PartsPretendHoles(HealthLines.Named(composition.PretendParts));
         logger.LogInformation("{Started}", MessageText.Format(DeviceServiceStartMessage.PartsPretend, pretend));
     }
+
+    /// <summary>
+    /// Warns whoever runs the device, once, that the bench's picture switch is on, or why it opens nothing when
+    /// somebody turned it on or wrote what can't be read.
+    /// </summary>
+    private void LogPictureSwitch()
+    {
+        var pictures = _app.Services.GetRequiredService<PictureSwitch>();
+        if (WarningOf(pictures.State) is not { } warning)
+            return;
+
+        var logger = _app.Services.GetRequiredService<ILogger<DeviceHost>>();
+        logger.LogWarning("{Switch}", MessageText.Template(warning));
+    }
+
+    /// <summary>What the start warns of a picture switch that stands like this; nothing for a plain off.</summary>
+    internal static DeviceServiceStartMessage? WarningOf(SwitchState pictures) => pictures switch
+    {
+        SwitchState.Off => null,
+        SwitchState.On => DeviceServiceStartMessage.PicturesInWatchingOn,
+        SwitchState.OffWithAMotor => DeviceServiceStartMessage.PicturesInWatchingWithAMotor,
+        SwitchState.OffBesideThisFlow => DeviceServiceStartMessage.PicturesInWatchingBesideThisFlow,
+        SwitchState.OffUnreadable => DeviceServiceStartMessage.PicturesInWatchingUnreadable,
+        _ => throw new ArgumentOutOfRangeException(nameof(pictures), pictures, null)
+    };
 
     /// <summary>
     /// Qualifies the drivers. A start that fails here, a stop of the program included, stops the app first and then

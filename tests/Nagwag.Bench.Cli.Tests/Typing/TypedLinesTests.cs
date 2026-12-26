@@ -1,6 +1,7 @@
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -65,7 +66,7 @@ public sealed class TypedLinesTests
     {
         var overheated = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
         var health = new HealthReply(OperatingState.Detection, Readiness.Lost, [overheated], null, [],
-            [DevicePart.Speaker]);
+            [DevicePart.Speaker], SwitchState.Off);
         using var lines = Lines(typed, Pretend, () => HealthRead.Of(health));
 
         Assert.Multiple(() =>
@@ -183,7 +184,7 @@ public sealed class TypedLinesTests
 
     /// <summary>The health of an Eye in this state with these parts pretend.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>
-        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend));
+        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend, SwitchState.Off));
 
     /// <summary>Someone whose Eye is swapped while they type.</summary>
     private sealed class SlowTypist(Action whileTyping) : TextReader

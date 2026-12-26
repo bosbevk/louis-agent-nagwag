@@ -53,7 +53,7 @@ public class BenchStartTests
     private const string AcceptTheTools = "dotnet user-secrets set \"McpServers:Servers:eye:Hash\" \"<the hash>\"";
 
     /// <summary>The settings a machine may hold for a real run, by how their variables start.</summary>
-    private static readonly string[] SettingPrefixes = ["Agent__", "Llm__", "McpServers__"];
+    private static readonly string[] SettingPrefixes = ["Agent__", "Llm__", "McpServers__", "Pictures__"];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
@@ -237,6 +237,25 @@ public class BenchStartTests
     }
 
     /// <summary>
+    /// With the setting on that lets a picture go to Claude, the program says so before it asks for a question. With a
+    /// word in it that it can't read, it starts as usual and says nothing of it, since it is off then.
+    /// </summary>
+    [TestCase("true", true)]
+    [TestCase("treu", false)]
+    public async Task ThatAPictureMayGoToClaude_IsSaid_BeforeItAsks(string held, bool said)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var start = await BenchWithTheEyeAcceptedAsync();
+        start.Environment["Pictures__GoToClaude"] = held;
+
+        var written = await RunToItsEndAsync(start, exitCode: 0);
+
+        const string line =
+            "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.";
+        Assert.That(written.Split(Prompt)[0].Contains(line), Is.EqualTo(said), written);
+    }
+
+    /// <summary>
     /// The chat opens under the name people know it by, with what it is for, what it runs on, and how the Eye's camera
     /// is. The ordinary lines of the log stay off the screen and in the run's file.
     /// </summary>
@@ -269,7 +288,10 @@ public class BenchStartTests
     public async Task WhenAnotherEyeTookItsPlace_TheProgram_Ends_BeforeAnyModelIsAsked(string typed)
     {
         const string nonePretend =
-            """{"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}""";
+            """
+            {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
+            "picturesInWatching":"off"}
+            """;
         await using var eye = await PretendEye.StartAsync();
         await using var another = new AnsweringEye(nonePretend, port: 5100);
 

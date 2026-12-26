@@ -351,8 +351,12 @@ by its wire name in the order `DevicePart` names them. A device with no pretend 
 never by leaving the list out, so whoever reads it never has to guess whether the device's answers came from real
 hardware. The list says only what the device was told when it was put together: in the device service that is the
 composition every program builds through, so a composed device's empty list says nothing is pretend, while a device a
-test puts together by hand is told of no pretend part and names none, even over pretend parts. The device service
-answers this record when its health is read, and the same shape is the one a device's health takes wherever it goes.
+test puts together by hand is told of no pretend part and names none, even over pretend parts. Last, the record says how
+the bench's picture switch stands, in `PicturesInWatching`, a `SwitchState`. It says what holds on the device and not
+what its settings ask for, so `on` means a caller may take a picture while the camera watches, and each other word means
+it may not. `off_unreadable` covers two cases: the setting's own word is neither true nor false, or a value, a null or
+an empty object stands where the whole section of its settings belongs. The device service answers this record when its
+health is read, and the same shape is the one a device's health takes wherever it goes.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
@@ -467,12 +471,13 @@ This is the place to look things up.
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, a second code `Beside` it and the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one, a reason that isn't a driver's and a second that can't stand beside the first |
 | `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts`; and `Address`, `nagwag://health`, the one address every device serves it at |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, and how the bench's picture switch stands, in `PicturesInWatching`; and `Address`, `nagwag://health`, the one address every device serves it at |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
 | `Health/Reporting/MonitoringKind.cs` | A way the device watches its parts: `PresenceSampling` or `HealthCheck`, each with the name it travels by when it fails |
 | `Health/Reporting/MonitoringFault.cs` | A way of watching that fails now, its `Monitor` and the `Parts` it can't see, refusing anything but the contract's codes |
+| `Health/Reporting/Switches/SwitchState.cs` | How a switch of the bench stands: `Off`, `On`, `OffWithAMotor`, `OffBesideThisFlow` or `OffUnreadable`, each with the name it travels by; only `On` opens anything, and `HealthReply` carries it for the picture switch |
 | `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
 | `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `OpenAsync(cancellationToken)`, which ends once connected and subscribed, then `ReadAllAsync(cancellationToken)`, in the order they came |
 | `Events/Failures/FlowLostException.cs` | The flow's sign that its connection was lost or couldn't be made, the one failure a reader opens the flow again after; it may carry the transport's own failure inside |
@@ -572,7 +577,8 @@ readiness travels as `waiting`, `ready` or `lost`, and that those three are all 
 it, holds that held work's failure travels as `camera_operation_failed` or `controller_work_failed`, and that those
 two are all there are. `MonitoringFaultTests`, beside them, holds that a way of watching travels as
 `presence_sampling_failed` or `health_check_failed`, the two there are, that a fault keeps its kind and its parts, and
-that a kind or a part that isn't a code is refused. `OperatingStateTests`, in
+that a kind or a part that isn't a code is refused. `SwitchStateTests`, in `Switches/` there, holds a bench switch's
+five states, each with its own name, and that one nobody set is off. `OperatingStateTests`, in
 `State/`, holds that the states are Rev L's nine, in its order, each with the name written on it.
 
 `EventIdsTests`, in `Events/`, holds that a new id of either kind is valid and never equal to another, that a default

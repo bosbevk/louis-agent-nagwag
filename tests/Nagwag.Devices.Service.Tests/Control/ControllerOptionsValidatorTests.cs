@@ -1,17 +1,20 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Messages.ControllerSettings;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
+using Nagwag.Devices.Service.Messages.ControllerSettings.Holes.Sampling;
 using Nagwag.Devices.Service.Settings;
 
 namespace Nagwag.Devices.Service.Tests.Control;
 
 /// <summary>
 /// The controller's numbers are each more than zero, keep the relations the controller needs between them, and stay
-/// within the camera's range and the radar's reach; each refusal says which, in its own words.
+/// within the camera's range, the motion sensor's hold and the radar's reach; each refusal says which, in its own
+/// words.
 /// </summary>
 public class ControllerOptionsValidatorTests
 {
@@ -87,16 +90,16 @@ public class ControllerOptionsValidatorTests
 
     /// <summary>
     /// A sample period of half the corroboration window or more is refused, naming both, since a gap of two periods
-    /// would then outlast the window and one late reading of nobody could end a visit.
+    /// would then outlast the window and one late reading of nobody could end a visit. The window is a second here, so
+    /// the motion sensor's hold refuses none of them.
     /// </summary>
-    [TestCase(5)]
-    [TestCase(6)]
-    [TestCase(10)]
-    public void ASamplePeriodOfHalfTheWindowOrMore_IsRefused(double seconds)
+    [TestCase(500)]
+    [TestCase(600)]
+    [TestCase(999)]
+    public void ASamplePeriodOfHalfTheWindowOrMore_IsRefused(int milliseconds)
     {
-        var period = TimeSpan.FromSeconds(seconds);
-        var options = new ControllerOptions { PresenceSamplePeriod = period };
-        var notShorter = new SamplePeriodNotShorterHoles(period, TimeSpan.FromSeconds(10));
+        var options = SampledEvery(milliseconds) with { CorroborationWindow = TimeSpan.FromSeconds(1) };
+        var notShorter = new SamplePeriodNotShorterHoles(options.PresenceSamplePeriod, TimeSpan.FromSeconds(1));
 
         var result = Validate(options);
 
@@ -106,9 +109,42 @@ public class ControllerOptionsValidatorTests
 
     /// <summary>A sample period just under half the window is kept.</summary>
     [Test]
-    public void ASamplePeriodJustUnderHalfTheWindow_IsKept() =>
-        Assert.That(Validate(new ControllerOptions { PresenceSamplePeriod = TimeSpan.FromSeconds(4.9) }).Succeeded,
-            Is.True);
+    public void ASamplePeriodJustUnderHalfTheWindow_IsKept()
+    {
+        var options = SampledEvery(499) with { CorroborationWindow = TimeSpan.FromSeconds(1) };
+
+        var result = Validate(options);
+
+        Assert.That(result.Succeeded, Is.True, result.FailureMessage);
+    }
+
+    /// <summary>
+    /// A sample period of half the motion sensor's hold or more is refused, naming both, since one missed sample
+    /// would then be enough to lose a short movement.
+    /// </summary>
+    [TestCase(1000)]
+    [TestCase(1900)]
+    [TestCase(2000)]
+    [TestCase(4900)]
+    public void ASamplePeriodOfHalfTheHoldOrMore_IsRefused(int milliseconds)
+    {
+        var options = SampledEvery(milliseconds);
+        var pastTheHold = new SamplePeriodPastTheHoldHoles(options.PresenceSamplePeriod, TimeSpan.FromSeconds(2));
+
+        var result = Validate(options);
+
+        Assert.That(result.FailureMessage,
+            Is.EqualTo(MessageText.Format(ControllerSettingsMessage.SamplePeriodPastTheHold, pastTheHold)));
+    }
+
+    /// <summary>A sample period just under half the hold is kept.</summary>
+    [Test]
+    public void ASamplePeriodJustUnderHalfTheHold_IsKept()
+    {
+        var result = Validate(SampledEvery(999));
+
+        Assert.That(result.Succeeded, Is.True, result.FailureMessage);
+    }
 
     /// <summary>An observe time as long as the clear period is refused, naming both.</summary>
     [Test]
@@ -255,10 +291,15 @@ public class ControllerOptionsValidatorTests
     private static TestCaseData Named(string what, ControllerOptions options, string setting, string value) =>
         new TestCaseData(options, setting, value).SetName($"{what}: {setting}");
 
+    /// <summary>The default numbers, but for the sensors read this often.</summary>
+    private static ControllerOptions SampledEvery(int milliseconds) =>
+        new() { PresenceSamplePeriod = TimeSpan.FromMilliseconds(milliseconds) };
+
     /// <summary>
-    /// Checks the numbers beside the given camera ranges, or the defaults, and a pretend radar that reaches 5 metres.
+    /// Checks the numbers beside the given camera ranges, or the defaults, a pretend radar that reaches 5 metres, and
+    /// the limits the real presence driver runs with.
     /// </summary>
     private static ValidateOptionsResult Validate(ControllerOptions options, CameraOptions? camera = null) =>
-        new ControllerOptionsValidator(Options.Create(camera ?? Range), new PretendPresenceSensor())
-            .Validate(Options.DefaultName, options);
+        new ControllerOptionsValidator(Options.Create(camera ?? Range), new PretendPresenceSensor(),
+            PresenceLimits.Provisional).Validate(Options.DefaultName, options);
 }

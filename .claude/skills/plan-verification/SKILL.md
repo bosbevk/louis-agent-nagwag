@@ -21,7 +21,16 @@ Choose evidence that could disprove each requirement.
 4. For an AI task separate selection from outcome, exclude controls from enabled rates and reserve unseen
    inputs. A replay checks the grader. A changed agent needs fresh evidence before its rating is current.
    Write an eval only where what the model reads is new. The rest is an ordinary test. When the harm is a sentence,
-   somebody reads every play.
+   somebody reads every play. A bar covers every turn of a conversation, and somebody reads the turns no criterion
+   covers, since a miss there gets no mark. After a prompt changes, count whether each old conversation still reaches
+   the case it was made for, and give a case that depends on the model's mood an input that forces it. When a case
+   depends on what another model answers first, set the least number of such plays before the run, and count them in
+   code. A new fact or check names what it can't be met together with, and the file's reader refuses that pair. An
+   input that can't be stored, since it would show a person, is played by hand, the old words first and then the new,
+   and is called a try, not a rate.
+   Before a kept answer goes into a judge's trial, find the test that plays its tool reply again, `TrialRepliesTests`,
+   and fit the answer to a scene that test knows, carrying over the shape of the miss and not its scene. In a trial,
+   somebody also reads the judge's reason, since a right mark can have a wrong reason.
 
 Then hold the cases to the rules below, group by group.
 
@@ -138,9 +147,10 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 36. A trial that moves or changes something real names who puts it back if the script under test ends early, and ends
     by checking that it is back. A try by hand never touches what the person owns, such as the recycle bin: it works on
     what it made itself, and clears away only that. Anything broken on purpose is signed or enrolled with test keys only.
-37. Say what happens after a fail, so nobody repeats a test until it passes. A test meant to go red later names the
-    step that turns it red, and that step may do what the test asks. A bench that comes before the reviews ends with a
-    table: what changed since, and which run is done again.
+37. Say what happens after a fail, so nobody repeats a test until it passes. After an agent's miss, fix its words
+    first. If the criterion itself was wrong, say what the miss scores under the new one, and keep the old mark on
+    record. A test meant to go red later names the step that turns it red, and that step may do what the test asks. A
+    bench that comes before the reviews ends with a table: what changed since, and which run is done again.
 38. When two owners' words are merged into one rule, each owner checks their tests against the merged words, since a
     merge can loosen a clause one draft held. Search the plans for a new case's name before you give it, and when a
     case moves to another file, check that each row saying "as in" still points at something that file can run. When code
