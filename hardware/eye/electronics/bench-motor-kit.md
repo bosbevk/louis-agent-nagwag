@@ -108,7 +108,10 @@ are on [the order list](order-list.md). Without them, stop here. **No hand holds
    the socket's two wires to the table by their insulation, the bare ends free and well apart. **With the pack still out of the
    wall,** clip one lead from the red wire to the meter's red tip, and the other from the black wire to its black tip. Pull the
    boots over the metal and tape every clip down. Set the meter to DC volts, on a range above 24 V, with the red lead in the
-   volts socket. Hands off, and only then the pack goes into the wall through the adapter. It must read about **+24 V**. A minus
+   volts socket. **Try the pack in the plug adapter first, with nothing in the wall.** It must go fully home, with no metal showing, and must
+   not wobble. If it does, don't use it. Hands off, and only then the pack goes into the wall through the adapter. **From here on, "out of
+   the wall" means: pull the pack out of the adapter, and leave the adapter where it is.** The Pi's supply never goes in the adapter's
+   second socket, or one pull would take both away. The meter must read about **+24 V**. A minus
    sign means the colours are swapped, so mark which wire is really plus. Never trust the colour alone. If it reads anything but
    about 24 V, either way round, take the pack out of the wall and stop. Take the pack out of the wall, then pull its round plug
    out of the socket. The display falls to 0. Only then take the clips off.
@@ -150,8 +153,8 @@ among them, and powering or turning one waits for Louis's word that day.
 **Its time fits [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions).** The record says
 that the switch opens by itself within one second of the last edge, and as a rule in about half a second. The drawn circuit takes
 about 0.6 s in the middle and 0.92 s at the extremes. Louis said on 23 December 2026: "yes, one second is fine". That is no yes
-to powering a motor. It also holds only for a healthy board: one loose timing resistor can take the opening to about one and a
-half seconds, and only the next start shows that. [The pick](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) has
+to powering a motor. It also holds only for a healthy board: one loose timing resistor can take the opening to about one and a half
+seconds in a room of 10 to 40 °C, and to about 1.8 s at the extremes that the 0.92 s is for. Only the next start shows that. [The pick](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) has
 the sums and what a jam does in that time.
 
 The switch's page has every hole, every wire and the checks. Once it is
@@ -197,9 +200,11 @@ before CR-1 with all power off.
 **CR-1 never uses the ordinary crocodile-clip leads.** They are for volts, where almost no current flows. Here the motors' own current
 goes through the leads. It is usually under 0.15 A, but two stuck motors can pull 1.76 A until the plug is out. So CR-1, and later the
 small push, CR-2, need two leads made for 10 A, one red and one black. Each has a crocodile clip at one end and a 4 mm plug at the other,
-which goes straight into the meter in place of the meter's own lead. The meter needs a 10 A socket that takes that plug. **Without the
+which goes straight into the meter in place of the meter's own lead. The meter needs a 10 A socket that takes that plug. The meter goes
+*in* the plus wire, between J4's jumper and the red rail's. **Never put it from red to blue:** on amps that is a short circuit. **Never
+use these leads on mains:** the red one is made for 30 V AC or 60 V DC at most. **Without the
 two 10 A leads, the socket, or the ordinary leads for volts, no motor is joined.** The 10 A leads are on
-[the Communica list](order-list.md#the-communica-list-kept-for-louis) since 26 December.
+[the Communica list](order-list.md#the-communica-list-kept-for-louis).
 
 **No run that powers a motor starts when either probe's room reading is over 30 °C, or
 [26 °C until the bare probe's offset is measured](#until-the-probes-offset-is-measured),** in this stage and the next.
@@ -405,8 +410,18 @@ This stage starts only once stage 2's switch passes. It moves the two signal wir
    switch's LED dark within 1 second of that, and only then take the 24 V out.
    [The switch's page](motor-switch/README.md#ending-every-run) has the times, and says when to pull at once.
 
-**With a signal wire on the Pi, the 24 V is in for at most 5 minutes, added up, before a rest.** Holding counts, and a new start
-carries the count on. **The start script keeps the count and asks for the end at 5 minutes.** The pack comes out some seconds later, which is fine: the motors had no power in the first 20 s counted. A case that can't finish in the time left isn't begun. Then stop as every run ends, and read both probes by
+**With a signal wire on the Pi, the motors may have power for at most 5 minutes, added up, before a rest.** This limits their heat.
+Holding counts, and a new start carries the count on.
+
+**A start script keeps the count. It isn't in this repository, and it has been tried off the Pi only. Until it has passed on the Pi, no
+signal wire goes on the Pi.** It counts from 10 s before the first key, and at 5 minutes it stops the service by itself. The pack comes
+out some seconds later, once the LED is dark. That is fine, because the motors had no power in the first 20 s counted.
+
+**The person at the plug has a clock too:** a phone timer of 5 minutes and 10 seconds, started at the first key. It is paused only while
+the pack is out between CR-2's weights. **When it rings, or when the laptop's ticks stop, pull the 24 V.** The script forgets its count
+when the Pi restarts, and 10 minutes after the last start. So the rest below decides when a new stretch may begin, never the script.
+
+A case that can't finish in the time left isn't begun. Then stop as every run ends, and read both probes by
 hand at once and again 3 minutes after the stop. **The run is over if either probe is 10 °C or more over its room reading at once,
 or 5 °C or more at 3 minutes.** Nothing then starts until the electronics engineer has seen the readings. If neither is, rest at
 least 10 minutes, and until each probe is within 2 °C of its room reading. That rest sets both counts back to zero, the 5 minutes

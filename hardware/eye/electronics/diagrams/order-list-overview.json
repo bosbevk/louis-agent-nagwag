@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "The order list at a glance",
-  "caption": "Every electrical part, cable, plug and tool, with a Takealot link and one other South African shop, priced as read on 21 to 24 December 2026. A proposal: Louis buys.",
+  "caption": "Every electrical part, cable, plug and tool, with a Takealot link and one other South African shop, priced as read on 21 to 26 December 2026. A proposal: Louis buys.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "tag", "title": "Order list", "look": "highlight", "text": "Reference: what to buy, where, at what price, and what Louis has already ordered." } ] },
