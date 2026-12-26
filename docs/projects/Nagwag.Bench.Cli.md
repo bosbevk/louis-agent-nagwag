@@ -67,9 +67,10 @@ the two commands that start it in its own.
 A file can be whole and still hold something a setting doesn't take, such as a word where a number belongs. That may be
 your key, kept under the wrong name, so here too the program shows the setting's name and never what it holds.
 `BenchHost` reads the settings of the model, the agent and its limits once at the start, as the framework will read them
-later, and stops any error from that. The framework's words quote the value, so `BenchHost` looks up which settings hold
-it and names those. When the words quote none, as with a model's profile that lacks its alias, you read only the three
-sections to look in.
+later, and stops any error from that. Most of those errors say which setting they're about, and `BenchHost` names that
+one. That matters here, because many settings are blank or hold one same word, such as `off`, so the value alone says
+little. Only when an error says no setting does `BenchHost` name each one that holds the value it quotes. And when the
+words give neither, as with a model's profile that lacks its alias, you read only the three sections to look in.
 
 Then it looks at which model profile the settings choose. If you left that choice blank, it says so and never asks for a
 key, since no setting would hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank,
@@ -595,7 +596,7 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `agents/bench/bench.eval.json` | The conversations the eval plays with the real model; the program itself never reads it |
 | `agents/bench/bench.judge.json` | The twenty-two answers the judge is tried on, each with its right mark; the program itself never reads it |
-| `appsettings.json` | The committed settings: the model, the Eye's address and the tools the agent may have |
+| `appsettings.json` | The committed settings: every one the chat can take but a secret, among them the model, the Eye's address and the tools the agent may have |
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What a start sets: the Development environment, and the program's own folder as the one Rider starts it in, which `dotnet run` leaves out |
 
@@ -625,12 +626,31 @@ same command when the key is missing.
 | `Agent:ConsoleLog` | `warnings` | Only the log's warnings and errors reach your screen; the log file has every line |
 | `Agent:PricesFile` | `prices.json` | Where the prices are |
 | `Agent:ToolSearch` | `off` | The model sees every tool from the start and never has to look for one |
+| `Agent:RatesUrl` | Frankfurter's address | Where the day's exchange rates come from; left empty, none are fetched |
+| `Agent:RatesFile` | empty | A file of rates, read when the address can't be used |
+| `Agent:DisplayCurrency` | empty | The currency costs are shown in; empty takes your region's |
+| `Agent:UsageLedger` | `true` | Whether every model request is recorded in the log folder |
+| `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Pictures:GoToClaude` | `false` | Whether a picture goes to Claude when you ask what the camera sees; only `true` turns it on, best in your own user secrets, where it isn't committed |
 | `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the six tools, and that its word on what only reads is trusted, which reaches the audit record and never decides what asks you |
 
 `ReadsLinks` is `false` for the Eye, so the agent gets no tool that follows a link the Eye answers with. A picture's
 answer holds such a link, and the agent can't open it.
+
+`appsettings.json` is where you see every setting the chat can take, but a secret, each at what the chat uses. The table
+above names the ones we set and five more that our test programs set. The others are the framework's, and louis-agent's
+[configuration page](https://github.com/bosbevk/louis-agent/blob/main/src/docs/SETUP.md#every-setting) says what they are
+for. It doesn't list the Eye's `Pins`, which would name the certificates the Eye may show, and is empty since the Eye
+answers over plain `http` here. A setting left at nothing is there as `""`, `[]` or `{}`, and the chat reads it as if it
+weren't there.
+
+Some keys are never in the file, not even empty. Your key, `Llm:Profiles:anthropic:ApiKey`, and the hash you accepted,
+`McpServers:Servers:eye:Hash`, live in your user secrets, and the framework's other secrets stay out the same way.
+`McpServers:Servers:eye:CarriesToken` is only a yes or no, but its name ends in `Token`, which no committed key may, so
+it stays out too and reads `false`. A few names aren't settings of ours at all. .NET reads `DOTNET_ENVIRONMENT`, which
+the launch profile sets, and its own `Logging` settings. `LOCALAPPDATA` is Windows's own, and says where your photos go.
+NuGet reads `GITHUB_PACKAGES_USERNAME` and `GITHUB_PACKAGES_TOKEN` to fetch packages for a build.
 
 At every start the framework also asks a public service for the day's exchange rates, to show a cost in your own
 currency. Nothing of yours is in that question, and with no answer the costs are shown in US dollars.
@@ -666,9 +686,18 @@ has a price, that only the log's warnings reach the screen while all of it is ke
 the launch profile sets is the environment's name. `BenchCompositionTests` holds that a missing or blank key counts as
 none, that it is looked for in the profile the settings choose, that the health is read from the address the framework
 calls the Eye's tools at, and that the agent's host is registered once.
+`EverySettingTests`, in `Settings/`, puts the chat together over the committed file with one more source on top, which
+holds nothing and writes down each key it is asked for. So a setting the chat asks for and the file lacks turns it red, a
+new one in a newer package of the framework's too, and so does a key in the file that nothing asks for. It tells a secret
+by its name and holds the list of those it skipped, and each other key it leaves out stands there with why. It can't see
+a setting that would be read only once the chat is running, or one `Program.cs` would read by itself and the test doesn't.
+It also takes out, one at a time, each value that isn't on its list of our own choices, and holds that the chat binds the
+same without it. So a value we copied from the framework can't quietly hold back a new default of the framework's.
 `BenchHostTests`, in `Starting/`, damages a settings file in seven ways and holds that the error names the file and has
 no key in it, not even when all of the error is printed. It holds the same of a made-up key kept under four settings that
-aren't a key's, where the error names the setting. And it holds that a missing file is told before any setting is.
+aren't a key's, where the error names the setting. With the committed file in its folder, it holds that a wrong blank or
+a wrong `off` is the only setting named, among all the right ones that look the same. And it holds that a missing file is
+told before any setting is.
 `SingleQuestionTests`, beside it, holds that no question and a blank one both count as a chat. `PictureConsentTests` holds
 that only the word `true` lets a picture go to Claude, that nothing else in that setting stops the program, and that it
 is committed as off.

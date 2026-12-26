@@ -22,6 +22,10 @@ You also need an Anthropic key, and PowerShell 7.1 or newer to keep it with the 
 [that added `-MaskInput`](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/read-host#-maskinput),
 so the older Windows PowerShell 5.1 can't run it. `$PSVersionTable.PSVersion` shows which one you're in.
 
+Every setting the chat can take, but a secret, stands in `src/Nagwag.Bench.Cli/appsettings.json`, at what the chat uses.
+What you set in your user secrets wins over it. The [chat's own page](../projects/Nagwag.Bench.Cli.md#configuration) says
+which keys are never in it.
+
 If the program says a settings file can't be read, mend or delete that file first. `dotnet user-secrets` prints what
 stands in a file it can't read, every key in it.
 
