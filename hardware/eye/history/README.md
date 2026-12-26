@@ -2,7 +2,7 @@
 
 ![How the pipe with a ball was drawn: drafts 0.2 to 0.6, the look study, drafts 0.7 to 0.9, draft 0.10's tables and the reviews](diagrams/history-overview.svg)
 
-This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.14, so that
+This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.15, so that
 any number in it can be traced back to the draft and the review it came from. Nothing here is measured or
 proved, and nothing here should be printed: the current files are one folder up. Two shapes in here were printed, in PLA, on 22 December 2026: the
 PIR holder of drafts 0.11 to 0.13, whose holes didn't line up with the board, and draft 0.14's, which was right. Each draft is in its own folder
@@ -87,12 +87,28 @@ early, so its pilots now go right through the carrier, 1.95 wide. The thermal bo
 showed how tight it is, or an insert, which the version without them couldn't use. The last eight, in the motors'
 ears, wait for the motors' own screws to be measured.
 
-**Draft 0.14** is the one in use, so its files are one folder up. It changed the PIR alone. The holder was printed in
+**Draft 0.14** changed the PIR alone. The holder was printed in
 PLA from draft 0.13's files, and its two inner holes didn't line up with the real board ([the
 record](../bench/2026-12-22-pir-holder-pla/README.md)). Louis first asked for them 28.2 apart, then 28.4, so they are
 drawn 28.4 apart in place of the 28 on the shop's page, still 1.95 wide, and nothing else on the holder moved.
 `draft-0.14/` keeps `pipe.scad` and the two pieces that changed shape, the holder and the module's drawing. No caliper
 reading stands behind the 28.4; the holder printed at that size was right in PLA, and ASA is not yet printed.
+
+**Draft 0.15** is the one in use, so its files are one folder up. An audit of every file for printing, on 26 December
+2026, found three faults in the shapes, each in both versions, and none of them had been printed. The front shell's
+flat stopped at z 262 while the round wall began again further out, which left a slot into the pipe under the collar.
+No draft or review ever asked for an opening there. Three ways to close it were weighed. A level ledge would have
+closed it, but it would hang in the air over 40 mm while printing. A deeper collar would only have hidden it. The pick
+was to lean the wall out at 45 degrees until it meets the round, which prints standing up and sheds rain. A skin 0.30
+mm thick beside the turning plate's groove, at z 86 to 90, was taken away in the same change, since it is thinner than
+one line of a 0.4 mm nozzle. In the ball, the front half's three closing posts stopped short of its wall, so two of
+them joined nothing and would have been printed in the air, and the camera carrier's two ears stood 0.34 mm clear of
+its body. The posts now run up to the wall, and the ears reach back into the body.
+
+The checker had counted the pipe's pieces but never the ball's, which is why it never named the loose ones. It now
+counts the ball's ten too, and calls any piece that isn't one solid a fault. `draft-0.15/` keeps `pipe.scad`, the
+ball's sources and the seven files that changed. Draft 0.14's shapes of them are in `draft-0.12/` and `draft-0.13/`,
+all but the camera's two in the version with inserts, which are in `draft-0.14/b7/`.
 
 **The reviews** (`reviews/`) are the mechanical reviewer's three: of drafts 0.7, 0.8 and 0.9, the last with what draft
 0.10 resolved. `reviews/probes/` holds the reviewer's own exports of the hub gear and the radar board, made while

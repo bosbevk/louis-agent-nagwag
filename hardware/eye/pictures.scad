@@ -23,6 +23,10 @@ module keep(lo,hi) intersection(){ children(); translate(lo) cube(hi-lo); }
 if(pic=="cut"){ for(q=FRONT) if(q[0]!="shell_front") st(q[0],q[1]); group(BACK); group(TURN); st("collar_back",DARK); rotate([0,0,-pan]) group(PAN); ballframe(pan,tilt) ballparts();
   color("black") for(t=[["radar, 12.4 behind a 3.9 flat, leaning 1.5 down",[0,-75,150]],["PIR",[0,-80,100]],["speaker",[0,-70,215]],["Pi, sensors' board and microphones",[0,72,152]],["light board",[0,72,232]],["power board",[0,-75,272]],["plate, turning motor and gears",[0,72,98]],["turning end",[0,72,40]],["back collar and wall arm",[0,100,290]]])
     translate([t[1][1]<0?-50:50,t[1][1],t[1][2]]) rotate([90,0,33]) linear_extrude(0.1) text(t[0],size=6.5,halign=t[1][1]<0?"right":"left",valign="center"); }
+// the outside where the flat front ends, seen from the front, the right and a little below, with the collar on or off (COLLAR). Drawn for the
+// front-shell-top pictures with --imgsize=1500,1300 --camera=230,-560,120,0,-20,232 --colorscheme=Tomorrow --preview
+COLLAR=true;
+if(pic=="front"){ group(FRONT); group(BACK); group(TURN); st("cap",GREY); if(COLLAR){ st("collar_front",DARK); st("collar_back",DARK); } group(PAN); ballframe(0,0) ballparts(); }
 // the exploded view: each part moved out along its way in
 if(pic=="explode"){ group(BACK);
   translate([0,0,70]) st("cap",GREY); translate([0,-70,0]) st("collar_front",DARK); translate([0,60,0]) st("collar_back",DARK);

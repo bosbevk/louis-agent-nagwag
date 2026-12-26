@@ -37,8 +37,8 @@ module in_ball_motor() multmatrix([[0,0,-1,-20.5],[-1,0,0,0],[0,1,0,0],[0,0,0,1]
 module post6(p,z,d=7.4) for(q=p) translate([q[0],q[1],z]) cylinder(d=d,h=60);
 module flat() intersection(){ sphere(R,$fn=140); translate([-80,-80,-80]) cube([160,160,80+F]); }
 module b6_front() color(BL) difference(){ union(){ intersection(){ shell(0,60); flat(); } intersection(){ flat(); translate([0,0,F-face]) cylinder(r=80,h=10); } intersection(){ collars(); cylinder(r=80,h=F-1); }
-    intersection(){ sphere(R-0.3,$fn=100); flat(); union(){ difference(){ translate([l3,0,pad+3.6]) cylinder(d=tube+3,h=40); } translate([c3,0,0]) post6(cam_e,z3-0.5); disc6(bs,0,9,9); post6(hb_e,13.9); post6(ab_e,za+2.8); } }
-    disc6(bs,-spg,spg+1,spd); }     // the three closing posts reach down into the back's posts
+    intersection(){ sphere(R-0.3,$fn=100); flat(); union(){ difference(){ translate([l3,0,pad+3.6]) cylinder(d=tube+3,h=40); } translate([c3,0,0]) post6(cam_e,z3-0.5); post6(bs,0,9); post6(hb_e,13.9); post6(ab_e,za+2.8); } }
+    disc6(bs,-spg,spg+1,spd); }     // the three closing posts reach down into the back's posts; 0.15: and up into the ball's wall as the others do. They were 9 tall, and two of them touched nothing
   poles(); translate([c3,0,F-5]) cylinder(d=win-2.8,h=14); translate([c3,0,wc]) cylinder(d=win+0.6,h=30); translate([l3,0,0]) cylinder(d=tube,h=F-face); translate([l3,0,wl-3]) cylinder(d=win-2.4,h=40); translate([l3,0,wl]) cylinder(d=win+0.6,h=30);
   translate([tx,ty,20]) cylinder(d=11.4,h=30); translate([tx,ty,zt]) cylinder(d1=11.4,d2=14,h=2.1);            // the thermal lens looks out through a bare hole; a foam ring seals round the lens
   if(inserts){ translate([c3,0,z3-0.6]) ears(cam_e) cylinder(d=ins_d,h=4.7); disc6(bs,-spg-0.1,4.9,ins_d); disc6(bs,-spg,spg+1,2.9);

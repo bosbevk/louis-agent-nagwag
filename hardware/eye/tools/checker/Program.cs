@@ -28,6 +28,7 @@ string[] BALL_NEW = { "joint_carrier", "joint_board_m", "lens_sleeve", "ksd_scre
 string[] BALL = BALL_OLD.Concat(BALL_NEW).ToArray();
 string[] FIXED = FIXED_PRINTED.Concat(FIXED_BOUGHT).ToArray();
 string[] PRINTED = FIXED_PRINTED.Concat(new[] { "hood", "pin_r", "pin_l", "cap_r", "cap_l", "hub_gear", "pinion", "joint_carrier", "lens_sleeve", "plug_strip" }).Concat(BENCH).ToArray();
+string[] BALL_PRINTED = { "ball0", "ball1", "ball6", "ball8", "ball13", "ball16", "ball17", "ballcam_carrier", "ballcam_cover", "ballair_holder" };   // the ball's printed pieces; the other numbers are bought parts, metal or drawings of several parts together
 
 // a missing export stops the run, and so does one that isn't stamped from the source beside it, since every answer after it would be about another model. "stale-ok" lets a stale one through, for a look while drawing, and says so
 {
@@ -81,9 +82,9 @@ if (jobs.Contains("solids"))
     Console.WriteLine("== Each printed piece: separate solids, size, bed, volume, print time estimate (no slicer: volume model) ==");
     Console.WriteLine("piece | solids | size x y z mm | fits a 220 x 220 bed, 250 high (the height assumed) |  volume cm3 | plastic cm3 | grams ASA | hours (estimate)");
     double tot = 0, totg = 0;
-    foreach (var n in PRINTED)
+    foreach (var n in PRINTED.Concat(BALL_PRINTED))
     {
-        var m = Get(n); var d = m.Max - m.Min; var s = new[] { d.X, d.Y, d.Z }.OrderBy(x => x).ToArray();
+        var m = Get(n); if (m.Shells() != 1) faults.Add($"{n}: {m.Shells()} separate solids, and a printed piece must be 1"); var d = m.Max - m.Min; var s = new[] { d.X, d.Y, d.Z }.OrderBy(x => x).ToArray();
         double v = m.Volume() / 1000, a = m.Area(); double shell = Math.Min(v * 1000, a * 0.9); double plastic = (shell + 0.2 * (v * 1000 - shell)) / 1000;
         double hours = (plastic * 1000 / 5.0 + 300) / 3600 * 1.25; tot += hours; totg += plastic * 1.07;
         Console.WriteLine($"{n} | {m.Shells()} | {d.X:0} x {d.Y:0} x {d.Z:0} | {Fit(s)} | {v:0.0} | {plastic:0.0} | {plastic * 1.07:0} | {hours:0.0}");
@@ -346,8 +347,8 @@ if (jobs.Contains("stands"))
 foreach (var j in jobs.Where(j => j.StartsWith("gap:"))) { var ab = j.Split(':'); Console.WriteLine($"  {ab[1]} ~ {ab[2]}: least gap at rest {F(Gap(ab[1], Matrix4x4.Identity, ab[2], Matrix4x4.Identity, 15))} (the gap is read up to 6)"); }
 foreach (var j in jobs.Where(j => j.StartsWith("shells:")))
     foreach (var s in Get(j[7..]).ShellList()) Console.WriteLine($"  {j[7..]}: shell {s.lo.X:0.0},{s.lo.Y:0.0},{s.lo.Z:0.0} to {s.hi.X:0.0},{s.hi.Y:0.0},{s.hi.Z:0.0}, {s.vol / 1000:0.000} cm3");
-// only these three jobs count faults; every other job's lines are for a person to read
-var counted = new[] { "fasteners", "holes", "stands" }.Where(jobs.Contains).ToArray();
+// only these four jobs count faults; every other job's lines are for a person to read
+var counted = new[] { "solids", "fasteners", "holes", "stands" }.Where(jobs.Contains).ToArray();
 Console.WriteLine(counted.Length == 0 ? "== No job here counts faults: read the lines above ==" : faults.IsEmpty ? $"== No fault counted by {string.Join(", ", counted)} ==" : $"== {faults.Count} FAULTS, counted by {string.Join(", ", counted)} ==");
 foreach (var f in faults.Order()) Console.WriteLine($"  {f}");
 return faults.IsEmpty ? 0 : 1;

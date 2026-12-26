@@ -1,5 +1,5 @@
 #!/bin/bash
-# exports each named piece to cut/<name>.stl, at most 6 at a time; "all" exports every piece the checker reads.
+# exports each named piece to cut/<name>.stl, one at a time, or as many as JOBS says ("JOBS=6 tools/ex.sh all"); "all" exports every piece the checker reads.
 # "no-insert" exports the pieces that differ in the version without brass inserts to no-insert/, each named -no-insert, the
 # ball's four and that version's screw list with them; "ball" exports the ball's pieces, by their numbers, and its three small holders to b7/.
 # N14(a): each export writes cut/<name>.src, the SHA-256 of the pipe.scad it came from, so the checker can tell by
@@ -12,7 +12,7 @@ run(){ o=$1; f=$2; h=$3; shift 3; s=$(date +%s); timeout 900 "$OS" --export-form
 export -f run; export OS
 pipe(){ echo "$1 pipe.scad $SRC -D part=\\\"$2\\\" -D fine=${FINE:-64} $3"; }
 ball(){ echo "$1 ball/eye6-draft.scad $BSRC -D pad=7.4 $2"; }
-go(){ tr '\n' '\0' | xargs -0 -P 6 -I{} bash -c 'run {}'; }
+go(){ tr '\n' '\0' | xargs -0 -P "${JOBS:-1}" -I{} bash -c 'run {}'; }
 if [ "$1" = "no-insert" ]; then mkdir -p no-insert
   { for n in shell_front shell_back light_tray power_tray pi_bracket hood collar_back; do pipe no-insert/$n-no-insert $n "-D INSERTS=false"; done
     ball no-insert/ball_front-no-insert "-D part=\\\"p6\\\" -D item=0 -D inserts=false"; ball no-insert/ball_back-no-insert "-D part=\\\"p6\\\" -D item=1 -D inserts=false"

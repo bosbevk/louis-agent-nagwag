@@ -1,4 +1,5 @@
-// Nagwag Eye, the pipe with a ball, DRAFT 0.14, 22 December 2026. A proposal: nothing here is released for printing.
+// Nagwag Eye, the pipe with a ball, DRAFT 0.15, 26 December 2026. A proposal: nothing here is released for printing.
+// 0.15 closes the hole left through the front shell above the flat and takes a 0.3 skin off its seam; in the ball it joins the front's closing posts and the camera carrier's ears.
 // 0.14 changes the PIR alone: its board's two holes, and the holder's M2 pilots with them, 28.4 apart instead of 28.
 // 0.13 corrects the ball: its two halves in the version with inserts, and in both versions the thermal holder's and the joint carrier's pilots.
 // 0.12 adds a second version with no brass inserts, chosen by INSERTS below, and corrects four bench stands' screw holes. The version with inserts keeps every shape it had.
@@ -28,7 +29,8 @@ FW=sqrt(PR*PR-YF*YF);       // half the flat's width, 31.5
 YFI=-(YF-TF);               // the flat's inside face, y = -49.5
 HR=12.4;                    // the radar's aerials to the cover's inside face: 12.4 +-1.2 (manual 9.3)
 ZS0=76; ZS1=278;            // the two half shells, 202 tall: they fit the 220 bed standing up
-ZFT=262;                    // the flat ends here; above it the pipe is round again for the collar
+ZFT=262;                    // the flat ends here and leans out at 45 degrees, so by 270.6 the pipe is round again for the collar
+ZFI=ZFT-0.5;                // its inside face leans out from 0.5 lower: 2.4 thick there, as the pipe's wall, and round again below the cap's skirt at 272
 ZH1=74; ZSK=84;                           // the turning end's top ring, and its skirt up inside the shells' bottom ring
 ZC0=268; ZC1=284;           // the wall collar
 ZTOP=304;                   // the cap's top
@@ -85,13 +87,15 @@ module shear_down(k=0.577,y0=0) multmatrix([[1,0,0,0],[0,1,0,0],[0,k,1,-k*y0],[0
 
 /* ================= the shells ================= */
 module flat_cut() translate([-80,-80-YF,ZS0-1]) cube([160,80,ZFT-ZS0+1]);
-module flat_blend() hull(){ translate([-FW-0.1,-YF-30,ZFT]) cube([2*FW+0.2,30,0.1]); translate([-FW+8,-YF-30,ZFT+8]) cube([2*FW-16,30,0.1]); }
+module along_x(w,yz) rotate([90,0,90]) linear_extrude(w,center=true) polygon(yz);      // an outline in y and z, w wide across the front
+module flat_blend() along_x(160,[[-YF,ZFT-1],[-YF,ZFT],[-PR-1,ZFT+PR+1-YF],[-PR-1,ZFT-1]]);      // 0.15: the round wall is cut back along the lean; it prints with no support and sheds rain
 module shell_wall() difference(){ union(){ difference(){ translate([0,0,ZS0]) cylinder(r=PR,h=ZS1-ZS0,$fn=fine*2); translate([0,0,ZS0-1]) cylinder(r=PIPE_RI,h=ZS1-ZS0+2,$fn=fine*2); } bottom_ring(); } flat_cut(); flat_blend(); }
 FT1=1.0;                                  // the felt: a 1 mm self-adhesive acrylic felt (Takealot PLID94925105, "approximately 1mm"), in two layers; MEASURE one layer under the caliper
 FTH=2*FT1; FSQ=0.5;                       // N11: two layers, squeezed 0.5 by the bottom ring's lip; the skirt's off-centre travel (0.2 play and 0.15 PE) leaves 0.15 to 0.85
 RB=47.8+FTH-FSQ; RBU=47.8+FTH+1;          // the lip's radius (49.3 for 1.0 felt) is set from the measured felt, and the ring above the lip clears it by 1
 module bottom_ring() difference(){ translate([0,0,ZS0]) cylinder(r=PIPE_RI+0.1,h=2.4,$fn=fine*2); translate([0,0,ZS0-1]) cylinder(r=RB,h=5,$fn=fine*2); translate([0,0,ZS0+0.6]) cylinder(r=RBU,h=5,$fn=fine*2); }
-module flat_panel() intersection(){ translate([-40,-YF,ZS0]) cube([80,TF,ZFT-ZS0]); translate([0,0,ZS0]) cylinder(r=PR,h=ZFT-ZS0,$fn=fine*2); }
+// 0.15: the panel goes on up behind the lean until it runs into the round wall. It used to stop at ZFT, which left a hole 60 by 8 above it
+module flat_panel() intersection(){ along_x(80,[[-YF,ZS0],[YFI,ZS0],[YFI,ZFI],[YFI-10.1,ZFI+10.1],[-YF-9.6,ZFT+9.6],[-YF,ZFT]]); translate([0,0,ZS0]) cylinder(r=PR,h=ZFT+9.6-ZS0,$fn=fine*2); }
 module plate_rib() difference(){ ring(PIPE_RI-3,PIPE_RI+0.1,ZPP-2,ZPP+6); ring(PIPE_RI-3.1,PIPE_RI-1.3,ZPP,ZPP+4); translate([-60,-90,ZPP-3]) cube([120,64,12]); }   // the plate's groove; none in front, by the PIR
 ZSEAM=[110,250];
 // the seam is a half lap: the front's outer lip reaches 3 into the back's side, the back's inner lip 3 into the front's,
@@ -100,7 +104,8 @@ LAP=3; LT=1.2;
 module lap_out() intersection(){ ring(PIPE_RI+LT+G_LAP/2,PR,ZS0+2.4,ZS1); translate([-100,-0.01,ZS0]) cube([200,LAP,ZS1-ZS0]); }
 module lap_in() intersection(){ ring(PIPE_RI,PIPE_RI+LT-G_LAP/2,ZS0+2.4,ZS1); translate([-100,0.01-LAP,ZS0]) cube([200,LAP,ZS1-ZS0]); }
 module lap_out_room() intersection(){ ring(PIPE_RI+LT-G_LAP/2,PR+1,ZS0-1,ZS1+1); translate([-100,-0.1,ZS0-1]) cube([200,LAP+G_LAP,ZS1-ZS0+2]); }
-module lap_in_room() intersection(){ ring(PIPE_RI-1,PIPE_RI+LT+G_LAP/2,ZS0-1,ZS1+1); translate([-100,-LAP-G_LAP,ZS0-1]) cube([200,LAP+G_LAP,ZS1-ZS0+2]); }
+module lap_in_room() intersection(){ union(){ ring(PIPE_RI-1,PIPE_RI+LT+G_LAP/2,ZS0-1,ZS1+1); ring(PIPE_RI-1.4,PIPE_RI-0.9,ZPP,ZPP+4); }     // 0.15: the second ring takes away the 0.3 skin left outside the plate's groove
+  translate([-100,-LAP-G_LAP,ZS0-1]) cube([200,LAP+G_LAP,ZS1-ZS0+2]); }
 module pipe_groove() ring(PR-0.8,PR+1,ZC0+4,ZC0+12);       // the collar's rib runs in it: the pipe can't slide down, but turns
 module half(s) translate([-100,s>0?0:-100,0]) cube([200,100,400]);
 // C3, the electronics engineer: no vents yet, but two marked places to cut them later, each 30 x 10 (300 mm2), low and high

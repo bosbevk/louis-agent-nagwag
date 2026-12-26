@@ -1,8 +1,8 @@
-# The Eye's housing: the pipe with a ball, draft 0.14
+# The Eye's housing: the pipe with a ball, draft 0.15
 
 ![The Eye's housing at a glance: its fits and printing, its holders and screws, its service path and test prints, and its files](diagrams/housing-overview.svg)
 
-This is a reference for the Eye's housing as it is drawn today, draft 0.14 of the pipe with a ball. It answers what
+This is a reference for the Eye's housing as it is drawn today, draft 0.15 of the pipe with a ball. It answers what
 the housing is, how every piece fits and is held, how it comes apart for service, which small test prints prove each
 fit, and which sizes are still to be measured. It is a proposal. Three pieces have been printed in PLA and found right, and [the table of them](#printed-and-validated)
 says which. No other fit below is proved: a check of the model only shows that the model agrees with itself, and the
@@ -18,9 +18,8 @@ the motor, the screws, the way apart, the test prints, what is still to measure,
 The look picture above, and its view from the wall, [look-pipe8-wall.png](pictures/look-pipe8-wall.png), were drawn
 for draft 0.8. The later drafts changed mostly the inside, with small outside details such as the collar's ears, so
 they show the look and not the exact shape: they draw the PIR's dome 8.6 mm out of the front, and the real one is
-expected to stand about 4.6 mm out. The other pictures on this page are rendered from the exports of the version with
-brass inserts, as they were in draft 0.11; since then only the screw holes of four bench stands have changed in it.
-None of them proves a fit.
+expected to stand about 4.6 mm out. The other pictures on this page are rendered from draft 0.15's exports of the version
+with brass inserts. None of them proves a fit.
 
 ## Printed and validated
 
@@ -67,6 +66,14 @@ screwed at z 193 and 267. The 24 V socket stands upright behind the light board 
 from the back wall. The mute switch is centred at z 230 on its plate, which runs from z 219 to 241, with its lever to
 the wall, and once the Eye hangs it is about 2.83 m up, so it needs a ladder.
 
+**Where the flat ends.** The collar needs a round pipe to clamp, so the flat can't run all the way up. At z 262 the wall
+leans out at 45 degrees, 2.4 mm thick like the rest of the pipe, until it meets the round at z 270.6, behind the
+collar, whose lower edge is at 268. So the wall is closed all the way round, the slope sheds rain, and the shell can
+print standing up with no support under it. The slope starts above the speaker's slots and well above the radar's
+window, and takes no room from the speaker inside.
+
+![The front shell's top with the collar off: the flat leans out into the round pipe, with no gap](pictures/front-shell-top-after-collar-off.png)
+
 **How the PIR is held.** The HC-SR501 looks out through a round hole in the flat front, and its board stands 6.5 mm
 behind that front's inside face. Its back is crowded: a capacitor stands at each corner, and the pots, the jumper and
 the pins line the two long edges. So the holder sits in front of the board, round the square base of the lens, and
@@ -110,8 +117,10 @@ pin's running fit, and at no turn or nod can it reach a fixed part: its farthest
 against 81.1 mm to the nearest fixed part. The camera's view is clear at every pose but full nod up, where 11 per cent
 of it is covered; the thermal sensor's view is 18 per cent covered at a nod of 20 degrees up and 93 per cent at 35.
 
-**The ball itself** is the ball of draft 0.6, used as it is. Its sources are in `ball/`, and the pipe reads its
-exported solids from `b7/`. Its nodding motor's holder has not been checked against the motor now on the bench.
+**The ball itself** is draft 0.6's, with its screws' holes and posts corrected since. Its sources are in `ball/`, and the
+pipe reads its exported solids from `b7/`. The front half's three posts for the closing screws run all the way up to its
+wall, so each one grows out of the piece as it prints. The camera's carrier is screwed down through two ears that reach
+back into its body. Its nodding motor's holder has not been checked against the motor now on the bench.
 
 ![The housing pulled apart in the order it goes together](pictures/pipe-exploded.png)
 
@@ -138,9 +147,9 @@ earlier servo's 50 °C limit; the MG90S's own page gives 0 to 55 °C.
 
 Every number on this page is read from the model, `pipe.scad`, from the checker's runs in `runs/`, or from a named
 source. Each exported STL in `cut/` has a stamp beside it, a `.src` file holding the SHA-256 of the `pipe.scad` it
-came from, and every one of the 54 exports is stamped from the source here, whose hash starts `aba4f30d`. The ball's
+came from, and every one of the 54 exports is stamped from the source here, whose hash starts `740c7021`. The ball's
 exports in `b7/` are stamped the same way, with one hash over the ball's five sources joined together, which starts
-`f69b79e7`.
+`76cb79ab`.
 
 The checker, in `tools/checker/`, reads those STLs and writes both hashes and its own at the top of every run. If an
 export is missing, or its stamp doesn't match the source beside it, the checker names it and stops before it checks
@@ -148,8 +157,8 @@ anything, since every answer after that would be about another model. The word `
 for a quick look while drawing, and the header still names it. A missing one always stops it. Each run keeps a copy of
 the `pipe.scad` it read in `runs/`, named by its hash.
 
-The checker tests the model against itself: each printed piece is one solid and fits the bed; fixed parts touch only
-where they are meant to; the moving parts are swept through their whole range in half degrees; each part is slid out
+The checker tests the model against itself: each printed piece, the ball's ten among them, is one solid and fits the bed,
+and one in loose bits is counted as a fault; fixed parts touch only where they are meant to; the moving parts are swept through their whole range in half degrees; each part is slid out
 along its way in; the radar's view is cast as rays; and each screw is followed from head to tip, open and tightened.
 It samples the model at points, so it is a sampled model, not a fit. A render is a picture of the model too. Only a
 printed test piece, measured, shows a fit.
@@ -189,19 +198,18 @@ A servo's screws are often made for plastic, and then these sizes don't apply to
 of the two screws that go through its ears, not the small one that holds the horn: across the outside of its thread,
 its length under the head, and whether its tip is pointed or flat.
 
-**The runs.** `runs/checks-0.14-holes.txt` and `runs/checks-0.14-no-insert-holes.txt` ran on the sources as they stand,
-one for each version. They hold every export's hash, the screws, their holes and the stands. Draft 0.14 changed the
-shape of only the PIR holder and the module's drawing, so the other runs are draft 0.13's. The full runs,
-`runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`, add the pieces, the fixed parts against each other, the way
-each part slides out, the radar's and the PIR's views and the heat, and `runs/checks-0.13-sweep.txt` and
-`runs/checks-0.13-no-insert-sweep.txt` have the turning sweep. Those four ran before the pilots in the thermal holder and
-the joint board's carrier were redrawn, on sources whose hashes start `552b18bb` and `384a26c9`. Apart from those
-pilots and the PIR's two holes, no shape has changed since. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
+**The runs.** `runs/checks-0.15.txt` and `runs/checks-0.15-no-insert.txt` ran on the sources as they stand, one for each
+version. They hold every export's hash, the pieces, the fixed parts against each other, the screws and their holes, the
+stands, the way each part slides out and the radar's and the PIR's views. `runs/checks-0.15-sweep.txt` and
+`runs/checks-0.15-no-insert-sweep.txt` have the turning sweep. `runs/checks-0.15-known-bad.txt` and
+`runs/checks-0.15-no-insert-known-bad.txt` ran the same count of solids on draft 0.14's files, to show that it finds the
+loose posts and ears. The heat was not run again, since nothing in this draft changes it; it is in
+`runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
 source, `6725b6d4`. The probe's lead, its board and the turning parts haven't changed since, so it still holds.
 
 Each run names the build of the checker that made it, by the first digits of its dll's SHA-256: `2aae01dd` for draft
-0.10's runs, `9a9f46df` for draft 0.11's and 0.12's, `9c428e48` for the two that end in `holes` on drafts 0.13 and 0.14, and
-`acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
+0.10's runs, `9a9f46df` for draft 0.11's and 0.12's, `9c428e48` for the two that end in `holes` on drafts 0.13 and 0.14,
+`cf0a9462` for draft 0.15's, and `acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
 read draft 0.12's holes with a newer checker. The source of each build is in `tools/builds/`. The dll's hash holds the
 path of the folder it was built in, so the same source built in another folder or on another machine gives another
 hash; the source, not the hash, is what repeats.
@@ -267,7 +275,8 @@ error on the plastic the housing is made of.
 The checker's volume model, with no slicer, puts the whole set at about 54 hours of printing and about 776 g before
 supports, all of it weighed as ASA: the housing's pieces about 37 hours and 530 g, and the seven bench stands about 17
 hours and 246 g. Of those, the radar's stand is 37 g of ASA, and the six PETG stands come to about 208 g by ASA's
-weight; the checker has no figure for PETG, so their weight in PETG is not worked out. That puts the ASA at about 567 g. No slicer
+weight; the checker has no figure for PETG, so their weight in PETG is not worked out. That puts the ASA at about 567 g.
+The ball's ten printed pieces, which the checker counts from draft 0.15 on, add about 7 hours and 88 g. No slicer
 was run, so every "no supports" below is a judgement from the shapes.
 
 ![Every printed piece laid out flat](pictures/pipe-parts-plate.png)
@@ -640,18 +649,18 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 
 | Path | What it is |
 |---|---|
-| `pipe.scad` | the housing's OpenSCAD source, draft 0.14, both versions; its SHA-256 starts `aba4f30d`, and every stamp in `cut/` holds it |
+| `pipe.scad` | the housing's OpenSCAD source, draft 0.15, both versions; its SHA-256 starts `740c7021`, and every stamp in `cut/` holds it |
 | `pictures.scad` | the plain pictures, from the STLs in `cut/` and the ball's in `b7/` |
 | `cut/` | each piece's STL, its `.src` stamp, and `fasteners.echo`, the screws' list the checker reads |
 | `no-insert/` | the eleven pieces that differ in the version without brass inserts, each with its stamp, and that version's screws' list |
 | `b7/` | the ball, each piece by its number with its stamp, exported with its aluminium pad 2 mm lower (`pad=7.4`), which `pipe.scad` imports |
 | `ball/` | the ball's OpenSCAD sources, `eye6-draft.scad` and the four files it builds on; `b7/` is exported from it with `part="p6"`, `item` set to the piece's number and `pad=7.4`. Only that part renders from here: the files' other parts import solids from `stl/`, `stl3/`, `stl4/` and `../work/b6/`, which are not beside them, so they are kept to be read, not run |
-| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.14/` holds a copy of this source and the two pieces that changed, `history/draft-0.13/` draft 0.13's four and the ball's sources, and `history/draft-0.12/` the pieces older than that |
+| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.15/` holds a copy of this source, the ball's sources and the seven files that changed, `history/draft-0.14/` draft 0.14's source and two pieces, `history/draft-0.13/` draft 0.13's four and the ball's sources, and `history/draft-0.12/` the pieces older than that |
 | `runs/` | the checker's runs, each with the copy of the source it read, named by its hash |
-| `tools/ex.sh` | `all` exports every piece to `cut/` with its stamp, `no-insert` the other version's to `no-insert/`, and `ball` the ball's pieces to `b7/`; it runs OpenSCAD at `C:\Program Files\OpenSCAD` |
+| `tools/ex.sh` | `all` exports every piece to `cut/` with its stamp, `no-insert` the other version's to `no-insert/`, and `ball` the ball's pieces to `b7/`; it runs OpenSCAD at `C:\Program Files\OpenSCAD`, one export at a time unless `JOBS` says how many |
 | `tools/pic.sh` | renders the plain pictures to `pictures/` |
 | `tools/checker/` | the checker's C# source, its project and `build.sh`; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
-| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7` and `9c428e487b7f84c7`, all built on Louis's Windows machine |
+| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7` and `cf0a94622c6eacb0`, all built on Louis's Windows machine |
 | `pictures/` | the look pictures and the plain renders |
 | `motor-probe-clip/` | the bench clip that holds a temperature probe against each SER0047, [with its own source, print file and checks](motor-probe-clip/README.md) |
 | `motor-bench-holder/` | the bench holder for one bare SER0047, with a pointer and an angle scale, [with its own source, print files and checks](motor-bench-holder/README.md) |
