@@ -42,7 +42,7 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    [starting-the-plan-reviewer.md](../review-a-plan/starting-the-plan-reviewer.md) too, each time and not from memory:
    they list what its brief holds, and a reviewer whose brief lacks it stops at once. A code or boundary review's brief
    carries the pull request's body and CI's result on its last push as text, since a reviewer's guard
-   refuses `gh`, and says whether a boundary review runs beside it. Ask
+   refuses `gh`; a boundary review's brief asks the code questions too. Ask
    every agent to end its report with *What I found lacking*: each skill, tool or agent file that fell short in
    the work, what it lacked and the change it proposes, or "nothing".
 5. Compare findings against sources and inspect outputs. Resolve overlaps before assigning a writer.
@@ -95,8 +95,8 @@ Electrical installation and consequential sign-off require a qualified human. Se
 and review assignments. Never claim physical proof from a simulated run.
 
 A finding goes to the domain owner above by rule 10 of docs/CLAUDE.md, the investigator when none fits.
-The plan, code and boundary reviews keep their own reviewers: plan-reviewer, code-reviewer and
-boundary-reviewer. For a task outside the table use its existing procedure and report any missing
+A change and a plan each get one review, by plan-reviewer, code-reviewer or boundary-reviewer, as the hard stops
+and rule 3 of docs/CLAUDE.md pick. For a task outside the table use its existing procedure and report any missing
 domain owner. Never ask a subagent to dispatch another.
 
 A brief that has an agent write outside the repository names its own folder, `<scratchpad>/agents/<agent-type>/`, and

@@ -17,8 +17,8 @@ A step is one commit with its test, small enough for Louis to review in about te
 4. **Code changes by editing the file, never by a script.** A rename goes through Rider's rename, which follows
    every reference ([the framework's ADR 0052][f0052]). A pure move may copy whole line ranges, proved
    byte-identical ([the framework's ADR 0054][f0054]).
-5. **A step that can reach the siren, a relay or the armed state stops for its boundary review**, on the same push
-   as the code review, as [the hard stops](../../../docs/CLAUDE.md#hard-stops) say.
+5. **A step that can reach the siren, a relay or the armed state stops for its boundary review**, as
+   [the hard stops](../../../docs/CLAUDE.md#hard-stops) say.
 6. **Nothing is bought.** A part the step needs that isn't on the bench is said, with its South African shop's
    page, and never ordered ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 
