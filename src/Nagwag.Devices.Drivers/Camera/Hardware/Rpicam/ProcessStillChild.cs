@@ -19,7 +19,11 @@ internal sealed class ProcessStillChild : IStillChild
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            UseShellExecute = false
+            UseShellExecute = false,
+
+            // In a session of its own, so a stop key or a closed window, which ends our program in order, never cuts
+            // short the still that stop waits for.
+            StartDetached = true
         };
         foreach (string argument in arguments)
             start.ArgumentList.Add(argument);

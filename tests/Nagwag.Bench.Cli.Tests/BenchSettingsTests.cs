@@ -25,7 +25,7 @@ public sealed class BenchSettingsTests
     private const string Eye = "eye";
 
     /// <summary>The words in a key's name that mark its value as a secret, or as a person's own yes.</summary>
-    private static readonly string[] NeverCommitted = ["Key", "Hash", "Token", "Secret", "Password"];
+    internal static readonly string[] NeverCommitted = ["Key", "Hash", "Token", "Secret", "Password"];
 
     /// <summary>The Eye's tools the agent goes without, each with why.</summary>
     private static readonly Dictionary<DeviceTool, string> LeftOut = new()

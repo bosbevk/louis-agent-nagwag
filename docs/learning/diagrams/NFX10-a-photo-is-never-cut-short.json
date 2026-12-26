@@ -1,0 +1,69 @@
+{
+  "kind": "cards",
+  "title": "NFX10 at a glance",
+  "caption": "Killing the camera's program as it starts can hang the camera, so a photo now runs to its own end, and nothing opens the camera beside it.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "shield",
+            "title": "NFX10, a photo is never cut short",
+            "look": "highlight",
+            "text": "One fix in three commits. Skills 14 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "stop",
+            "icon": "branch",
+            "title": "Parts stop side by side",
+            "text": "Lights dark first. A slow photo takes no time from the others."
+          },
+          {
+            "id": "end",
+            "icon": "clock",
+            "title": "A photo runs to its end",
+            "text": "A caller who leaves doesn't kill it. Its own time limit does."
+          },
+          {
+            "id": "look",
+            "icon": "search",
+            "title": "Look before starting",
+            "text": "No photo while another camera program runs."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "session",
+            "icon": "terminal",
+            "title": "A session of its own",
+            "text": "Ctrl+C no longer reaches the camera's program."
+          },
+          {
+            "id": "deadline",
+            "icon": "checks",
+            "title": "Deadlines checked at start",
+            "text": "Each one is longer than what waits under it."
+          },
+          {
+            "id": "pi",
+            "icon": "chip",
+            "title": "Not run on the Pi",
+            "text": "Only the real camera can show that it holds."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "stop" },
+      { "from": "top", "to": "end" },
+      { "from": "top", "to": "look" }
+    ]
+  }
+}

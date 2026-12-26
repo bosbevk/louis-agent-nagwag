@@ -23,8 +23,9 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Stopping;
 
 /// <summary>
 /// The service's stop over the real lights' driver and the pretend lights' hardware, with a history in a fake folder:
-/// lit lights are left dark with their clean off saved, so a restart qualifies them, whether the controller failed or
-/// the inhibit did; and a stop during a held qualification saves nothing, nor lights them when it finishes late.
+/// lit lights are left dark, whether the controller failed, the inhibit did or the inhibit never came back, with their
+/// clean off saved, so a restart qualifies them. A stop during a held qualification saves nothing, nor lights them when
+/// it finishes late.
 /// </summary>
 [NonParallelizable]
 public sealed class RealLightsStopTests
@@ -97,6 +98,39 @@ public sealed class RealLightsStopTests
             Assert.That(_hardware.IsLit, Is.False);
             Assert.That(await RestartedHealthAsync(), Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)));
         });
+    }
+
+    /// <summary>
+    /// A clean stop whose inhibit never comes back is only delayed by it: the lit lights are switched off by their own
+    /// stop, and the run fails with the inhibit's failure.
+    /// </summary>
+    [Test]
+    public async Task ACleanStop_WithAnInhibitThatNeverComesBack_StillDarkensTheLights()
+    {
+        var letGo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var rig = Build(new InhibitHangsPort(_hardware, letGo.Task),
+            new CuedFailureFlow(new InvalidOperationException()));
+        await using var service = rig.Service;
+        try
+        {
+            // The run has a thread of its own, or an inhibit that blocks its caller would block the test.
+            var running = Task.Run(() => service.RunAsync());
+            await rig.LitAsync();
+            service.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+            var thrown = await CaughtAsync(running.WaitAsync(TimeSpan.FromSeconds(10)));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(thrown, Is.InstanceOf<OrderlyStopFailedException>());
+                Assert.That(thrown?.InnerException?.Message,
+                    Does.StartWith("the lights didn't answer within 00:00:02"));
+                Assert.That(_hardware.IsLit, Is.False);
+            });
+        }
+        finally
+        {
+            letGo.SetResult();
+        }
     }
 
     /// <summary>
@@ -197,7 +231,24 @@ public sealed class RealLightsStopTests
     /// <summary>
     /// The pretend lights behind a port whose inhibit throws without asserting, as a bus that didn't answer.
     /// </summary>
-    private sealed class InhibitFailsPort(PretendLightsHardware hardware) : ILightsHardware
+    private sealed class InhibitFailsPort(PretendLightsHardware hardware) : BrokenInhibitPort(hardware)
+    {
+        /// <summary>Throws, and asserts nothing.</summary>
+        public override void AssertInhibit() => throw new IOException("the inhibit's own bus");
+    }
+
+    /// <summary>
+    /// The pretend lights behind a port whose inhibit blocks its caller's thread and asserts nothing, as a call stuck
+    /// in the kernel would, until the test lets it go.
+    /// </summary>
+    private sealed class InhibitHangsPort(PretendLightsHardware hardware, Task until) : BrokenInhibitPort(hardware)
+    {
+        /// <summary>Waits for the test, and asserts nothing.</summary>
+        public override void AssertInhibit() => until.GetAwaiter().GetResult();
+    }
+
+    /// <summary>The pretend lights behind a port that works but for its inhibit.</summary>
+    private abstract class BrokenInhibitPort(PretendLightsHardware hardware) : ILightsHardware
     {
         /// <inheritdoc />
         public LightsLimits Limits => hardware.Limits;
@@ -214,8 +265,8 @@ public sealed class RealLightsStopTests
         public Task<LightsReading> ReadAsync(CancellationToken cancellationToken) =>
             hardware.ReadAsync(cancellationToken);
 
-        /// <summary>Throws, and asserts nothing.</summary>
-        public void AssertInhibit() => throw new IOException("the inhibit's own bus");
+        /// <summary>Goes wrong in the way the test's port says.</summary>
+        public abstract void AssertInhibit();
     }
 
     /// <summary>A board's flow that opens and waits, then fails its read when the test cues it.</summary>

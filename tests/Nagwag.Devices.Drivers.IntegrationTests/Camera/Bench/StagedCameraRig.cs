@@ -73,7 +73,9 @@ public sealed class StagedCameraRig : BenchCameraRig
         internal RpicamCameraHardware MakeHardware(StillSettings stills, RpicamLimits limits, TimeProvider time)
         {
             MadeWith = (stills, limits);
-            Hardware = new RpicamCameraHardware(stills, limits, time, _ => StartAChild());
+
+            // It never looks at this machine's own list: on the Pi a real camera program could be on it.
+            Hardware = new RpicamCameraHardware(stills, limits, time, _ => StartAChild(), () => null);
             return Hardware;
         }
 
