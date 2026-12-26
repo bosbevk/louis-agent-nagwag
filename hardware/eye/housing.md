@@ -18,8 +18,9 @@ the motor, the screws, the way apart, the test prints, what is still to measure,
 The look picture above, and its view from the wall, [look-pipe8-wall.png](pictures/look-pipe8-wall.png), were drawn
 for draft 0.8. The later drafts changed mostly the inside, with small outside details such as the collar's ears, so
 they show the look and not the exact shape: they draw the PIR's dome 8.6 mm out of the front, and the real one is
-expected to stand about 4.6 mm out. The other pictures on this page are rendered from draft 0.15's exports of the version
-with brass inserts. None of them proves a fit.
+expected to stand about 4.6 mm out. The other pictures on this page are rendered from the version with brass inserts, as
+it was before draft 0.15, so where they show the front shell, its top is still the old one, without the slope described
+under [where the flat ends](#what-the-housing-is). None of them proves a fit.
 
 ## Printed and validated
 
@@ -71,8 +72,6 @@ leans out at 45 degrees, 2.4 mm thick like the rest of the pipe, until it meets 
 collar, whose lower edge is at 268. So the wall is closed all the way round, the slope sheds rain, and the shell can
 print standing up with no support under it. The slope starts above the speaker's slots and well above the radar's
 window, and takes no room from the speaker inside.
-
-![The front shell's top with the collar off: the flat leans out into the round pipe, with no gap](pictures/front-shell-top-after-collar-off.png)
 
 **How the PIR is held.** The HC-SR501 looks out through a round hole in the flat front, and its board stands 6.5 mm
 behind that front's inside face. Its back is crowded: a capacitor stands at each corner, and the pots, the jumper and
@@ -200,11 +199,12 @@ its length under the head, and whether its tip is pointed or flat.
 
 **The runs.** `runs/checks-0.15.txt` and `runs/checks-0.15-no-insert.txt` ran on the sources as they stand, one for each
 version. They hold every export's hash, the pieces, the fixed parts against each other, the screws and their holes, the
-stands, the way each part slides out and the radar's and the PIR's views. `runs/checks-0.15-sweep.txt` and
-`runs/checks-0.15-no-insert-sweep.txt` have the turning sweep. `runs/checks-0.15-known-bad.txt` and
-`runs/checks-0.15-no-insert-known-bad.txt` ran the same count of solids on draft 0.14's files, to show that it finds the
-loose posts and ears. The heat was not run again, since nothing in this draft changes it; it is in
-`runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
+stands, the way each part slides out and the radar's and the PIR's views. `runs/checks-0.15-sweep.txt` has the turning
+sweep of the version with inserts. The other version was last swept in draft 0.13, in
+`runs/checks-0.13-no-insert-sweep.txt`, where the two gave the same answers, and draft 0.15 changed both alike.
+`runs/checks-0.15-known-bad.txt` and `runs/checks-0.15-no-insert-known-bad.txt` counted the solids in draft 0.14's
+files, to show that the count finds the loose posts and ears. The heat was not run again, since nothing in this draft
+changes it; it is in `runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
 source, `6725b6d4`. The probe's lead, its board and the turning parts haven't changed since, so it still holds.
 
 Each run names the build of the checker that made it, by the first digits of its dll's SHA-256: `2aae01dd` for draft
