@@ -21,8 +21,8 @@ Six stops come first.
    NFX7's stop key showed. The record says how it was found, with the link.
 4. **Never rewrite pushed history to move a fix.** If its first commits went onto the wrong branch, ask Louis where
    it goes from here.
-5. **A fix that can reach the siren, a relay or the armed state waits for its boundary review**, on the same push
-   as the code review, as [the hard stops](../../../docs/CLAUDE.md#hard-stops) say.
+5. **A fix that can reach the siren, a relay or the armed state waits for its boundary review**, as
+   [the hard stops](../../../docs/CLAUDE.md#hard-stops) say.
 6. **A fix never needs a part bought without Louis's yes.** A part it would need is said, with its South African
    shop's page, and never ordered ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 
