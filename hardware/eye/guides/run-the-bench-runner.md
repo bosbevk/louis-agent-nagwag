@@ -117,27 +117,39 @@ your short commit. After it the program lists its tests. That shows only that it
 ## The word and the board's mark
 
 The gate asks two things of you. `NAGWAG_BENCH_RUN` must be exactly `eye`, and the start command gives it. The *mark*,
-`Composition__BenchBoard`, is this Pi's own serial number. It lives in `/etc/nagwag/eye.env`, which only you write.
+`Composition__BenchBoard`, is this Pi's own serial number. It lives in `/etc/nagwag/bench-runner.env`, which only you
+write.
 
 **A line in that file wins over `--setenv`** ([systemd.exec](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)),
-and it reaches every start. So that one line is all it ever holds. `NAGWAG_BENCH_RUN` and `NAGWAG_BENCH_OUT` never go
-in it, and neither does any other name: one such as `DOTNET_DbgEnableMiniDump` would have .NET write the program's
-memory to a file when it crashes, and a picture may be in that memory.
+and it reaches every start of the runner. So that one line is all it ever holds. The Eye's own settings live in another
+file, `/etc/nagwag/eye.env`, and the mark never goes in there: the Eye refuses to start with it. `NAGWAG_BENCH_RUN` and
+`NAGWAG_BENCH_OUT` never go in the runner's file, and neither does any other name: one such as
+`DOTNET_DbgEnableMiniDump` would have .NET write the program's memory to a file when it crashes, and a picture may be in
+that memory.
 
 If the file isn't there yet, make it:
 
 ```bash
 sudo install -d -o root -g root -m 0755 /etc/nagwag
 tr -d '\0' < /proc/device-tree/serial-number; echo     # read the number here, and copy it by hand
-sudo nano /etc/nagwag/eye.env                          # one line: Composition__BenchBoard=<the number>
-sudo chown root:root /etc/nagwag/eye.env; sudo chmod 0644 /etc/nagwag/eye.env
+sudo nano /etc/nagwag/bench-runner.env                 # one line: Composition__BenchBoard=<the number>
+sudo chown root:root /etc/nagwag/bench-runner.env; sudo chmod 0644 /etc/nagwag/bench-runner.env
 ```
+
+If an earlier version of this page had you put the mark in `eye.env`, move it once. This shows nothing of the number:
+
+```bash
+sudo sh -c 'cd /etc/nagwag && umask 022 && [ ! -e bench-runner.env ] && grep -q "^Composition__BenchBoard=" eye.env && grep "^Composition__BenchBoard=" eye.env > bench-runner.env && sed -i "/^Composition__BenchBoard=/d" eye.env' && echo moved
+```
+
+If it doesn't say `moved`, stop and look before you go on: `bench-runner.env` may be there already, or `eye.env` holds no
+mark. Then close every window in which you loaded the old file, since it still remembers the mark.
 
 Never write that number into a note, a log or a commit. This compares the two without printing either:
 
 ```bash
 board=$(tr -d '\0' < /proc/device-tree/serial-number)
-mark=$(sed -n 's/^Composition__BenchBoard=//p' /etc/nagwag/eye.env)
+mark=$(sed -n 's/^Composition__BenchBoard=//p' /etc/nagwag/bench-runner.env)
 [ -n "$board" ] && [ "$board" = "$mark" ] && echo same
 ```
 
@@ -176,7 +188,7 @@ Then check that nobody holds a part, and read the board:
 { systemctl list-units --all 'nagwag-*'
   systemctl is-enabled nagwag-eye-bench
   sudo lsof /dev/gpiomem /dev/gpiochip0 /dev/ttyS0 /dev/media* /dev/video*
-  sed -n 's/=.*//p' /etc/nagwag/eye.env    # the names only, never a value
+  sed -n 's/=.*//p' /etc/nagwag/bench-runner.env    # the names only, never a value
   sudo pinctrl get 15
   cat /proc/uptime
   uname -r; vcgencmd get_throttled; vcgencmd measure_temp
@@ -221,7 +233,7 @@ from=@$(date +%s); echo "$from" > "${out:?}/logs/from.txt"
 sudo systemd-run --unit=nagwag-eye-runner --uid=nagwag-eye \
   --working-directory="${runner:?}" --service-type=exec --remain-after-exit \
   -p Restart=no -p KillMode=mixed -p TimeoutStopSec=60 \
-  -p EnvironmentFile=/etc/nagwag/eye.env \
+  -p EnvironmentFile=/etc/nagwag/bench-runner.env \
   --setenv=NAGWAG_BENCH_RUN=eye --setenv=NAGWAG_BENCH_OUT="${out:?set out}" \
   "${runner:?}/Nagwag.Devices.Drivers.IntegrationTests" \
   --output Detailed --filter "${filter:?set filter}"
