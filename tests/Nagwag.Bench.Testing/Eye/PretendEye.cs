@@ -2,8 +2,10 @@ using LouisAgent.Core.Mcp.Listing;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
+using Nagwag.Bench.Testing.Stops;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
@@ -65,9 +67,11 @@ public sealed class PretendEye : IAsyncDisposable
         if (scene == EyeScene.RadarDown) Presence.Answer(BrokenRadar);
         Camera.KeepsTurnsUnanswered = scene == EyeScene.AnswerLost;
 
-        // The part fitted last wins, so these take the place of the composition's own. The clock given first stays.
+        // The part fitted last wins, so these take the place of the composition's own. The clock given first stays. A
+        // stop key is left to the program that holds the Eye, or the Eye would break off before the program knows why.
         var fitted = CameraComposition.Compose(Settings, _flow)
-            .WithWebHost(web => web.ConfigureServices(services => services.AddSingleton(clock)))
+            .WithWebHost(web => web.ConfigureServices(services =>
+                services.AddSingleton(clock).AddSingleton<IHostLifetime, KeylessLifetime>()))
             .WithCamera(Camera)
             .WithPresenceSensor(Presence)
             .WithSpeaker(Speaker);
@@ -99,6 +103,9 @@ public sealed class PretendEye : IAsyncDisposable
     /// <summary>How long it lets one of its parts take over a health check, by its own clock.</summary>
     public TimeSpan CheckDeadline =>
         _service.Services.GetRequiredService<IOptions<HealthOptions>>().Value.CheckDeadline;
+
+    /// <summary>What decides whether its service's host hears a stop key, read from the host as it was built.</summary>
+    public IHostLifetime HostLifetime => _service.Services.GetRequiredService<IHostLifetime>();
 
     /// <summary>How each of its parts is, as its service knows it now.</summary>
     private IReadOnlyList<PartHealth> Parts => _service.Services.GetRequiredService<HealthRegister>().Parts;

@@ -618,8 +618,10 @@ run comes to the same again when nothing changed, and that what changed since ei
 `AskedReplayTests` holds which kept run is played back. `LiveBenchTests` holds that the real eval's host takes its
 settings and key from the command line's own, orders only a pretend Eye, counts a photo that opens, and waits less for an
 answer only where the conversation is about a lost one. `ChecksStartTests` starts the program as a process with something
-missing, against a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in
-for a person's user secrets, here and in the other folders whose tests read them, so nobody's own are read.
+missing, against a server that refuses it and repeats its key, or with a stop key pressed. `PersonsStopTests`, in
+`Evals/Stops/`, holds that a stop is passed on and doesn't end the program by itself, also one that gets there only when
+the program has stopped listening. `PersonsSettings` stands in for a person's user secrets, here and in the other
+folders whose tests read them, so nobody's own are read.
 
 `Kept/` is about the files a run is kept in. `KeptRunsTests` writes a whole run, reads it and writes it again as the same
 text. It holds that what the run came to is worked out again, so an edited verdict changes nothing. A call that got no
@@ -645,11 +647,12 @@ into the real command line, started as a process of its own, with `StandInModel`
 holds that a photo nobody asked for makes its line wrong, and that the program is ended with the run, or named when it
 can't be. `TypedProgramTests` holds how it is started, `TypedStepTests` how a line is marked, `GivenAnswersTests` how an
 answer that went astray is found, and `ScreenReaderTests` how its screen is read. In `Eye/`, `PretendEyeTests` holds that
-the pretend Eye reads its own settings file, wherever it is started, `EyeSceneTests` that the agent reads the scene the
-Eye was started in, someone there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes its place and
-then says its head is real. `AlertRunTests` holds that the Eye of `Nagwag.Bench.AlertEye` takes a picture, a turn and a
-sentence, that its alert is still on an hour later with nobody there, and that the program says so and stops if the
-alert ends. The clock of that hour waits for each health check, which a slow check in the same class holds.
+the pretend Eye reads its own settings file, wherever it is started, and leaves a stop key to the program that holds it.
+`EyeSceneTests` holds that the agent reads the scene the Eye was started in, someone there, nobody there or a broken
+radar, and `TurnedRealEye` is an Eye that takes its place and then says its head is real. `AlertRunTests` holds that the
+Eye of `Nagwag.Bench.AlertEye` takes a picture, a turn and a sentence, that its alert is still on an hour later with
+nobody there, and that the program says so and stops if the alert ends. The clock of that hour waits for each health
+check, which a slow check in the same class holds.
 `AlertEyeStartTests` starts and stops that program as a process. A pretend Eye takes port 5100 too.
 
 Its `WatchPack/` tests are the watch pack's, of three kinds. One is Azure's voice over a real loopback socket, with a
@@ -677,8 +680,9 @@ own agent, and `Model/` the scripted model it runs on, which keeps every request
 its conversations, its player and its facts, with their words in `Messages/`. `Photos/` has a viewer that opens nothing
 and a photo folder that isn't yours. `Pictures/` has the pictures an eval's conversation can put before the camera: two
 drawn for it, a sign and one that is too dark, and two of the pretend camera's own. `Stops/` hears your Ctrl+C for the
-two programs you start by hand. And `BenchProgram` finds the command line as it was built with the tests, and the folder
-a person starts it in. The library is one of the service's three friends, and a friend of the bench's command line too.
+two programs you start by hand, and keeps the pretend Eye's host from hearing it too. And `BenchProgram` finds the
+command line as it was built with the tests, and the folder a person starts it in. The library is one of the service's
+three friends, and a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
