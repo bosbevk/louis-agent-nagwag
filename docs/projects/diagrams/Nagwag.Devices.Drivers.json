@@ -101,7 +101,7 @@
             "id": "rpicam",
             "icon": "shield",
             "title": "RpicamCameraHardware",
-            "text": "The port over Raspberry Pi's still utility: one child for each still, bounded in time and size, its errors drained, and killed and reaped before the capture ends."
+            "text": "The port over Raspberry Pi's still utility: one child for each still, told how that picture is focused, bounded in time and size, its errors drained, and killed and reaped before the capture ends."
           }
         ]
       },

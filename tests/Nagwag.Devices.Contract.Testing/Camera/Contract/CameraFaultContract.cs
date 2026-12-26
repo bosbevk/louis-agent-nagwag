@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 
@@ -33,7 +34,7 @@ public static class CameraFaultContract
         rig.FailModule();
 
         var failure = Assert.ThrowsAsync<PartFailedException>(() =>
-            rig.Camera.CaptureAsync(CancellationToken.None).WaitAsync(CaptureWait));
+            rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(CaptureWait));
         var module = await ModuleHealthOf(rig);
 
         Assert.Multiple(() =>

@@ -1,5 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Emulators.Camera;
@@ -31,6 +33,27 @@ public sealed class CameraStillOptionsValidatorTests
         yield return Outside(nameof(CameraStillOptions.Settle),
             new CameraStillOptions { Settle = TimeSpan.FromSeconds(4) });
         yield return Outside(nameof(CameraStillOptions.LensDioptres), new CameraStillOptions { LensDioptres = 11 });
+        yield return Outside(nameof(CameraStillOptions.FocusSettle),
+            new CameraStillOptions { FocusSettle = TimeSpan.FromSeconds(4) });
+        yield return Outside(nameof(CameraStillOptions.FocusTimeout),
+            new CameraStillOptions { FocusTimeout = TimeSpan.FromSeconds(4) });
+    }
+
+    /// <summary>
+    /// A time for the search left as <c>null</c> in a settings file is read as none, which finds nothing, so it is
+    /// refused naming its key.
+    /// </summary>
+    [Test]
+    public void ANullFocusSettle_IsRefused_NamingItsKey()
+    {
+        using var file = new MemoryStream("""{ "CameraStill": { "FocusSettle": null } }"""u8.ToArray());
+        var configuration = new ConfigurationBuilder().AddJsonStream(file).Build();
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        CameraStillOptions.AddTo(services);
+        var options = services.BuildServiceProvider().GetRequiredService<IOptions<CameraStillOptions>>().Value;
+
+        Assert.That(Validate(options).Failures, Is.EqualTo(new[] { RefusalOf("CameraStill:FocusSettle") }));
     }
 
     /// <summary>A setting outside the camera's limits is refused, naming its key.</summary>

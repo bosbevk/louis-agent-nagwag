@@ -12,6 +12,7 @@ public sealed class ContractCasesTests
     /// <summary>A contract's cases run each of its checks once, under the check's own name, and nothing else.</summary>
     [TestCase(typeof(CameraContract))]
     [TestCase(typeof(CameraFaultContract))]
+    [TestCase(typeof(CameraFocusContract))]
     [TestCase(typeof(AimMountContract))]
     [TestCase(typeof(PresenceSensorContract))]
     public void TheCases_NameEveryCheck(Type contract)

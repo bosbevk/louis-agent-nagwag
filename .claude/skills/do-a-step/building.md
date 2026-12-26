@@ -58,7 +58,8 @@ Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have
 `-m:1` while another session runs too. Start one build at a time, the other sessions' counted, then use `--no-build`.
 `dotnet run` doesn't pass those switches on and leaves MSBuild processes behind, so build first and start it with
 `dotnet run --no-build`
-([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
+([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)). When memory
+is shorter still, add `-p:UseSharedCompilation=false` and build one project a call.
 
 While a program from the same checkout is running, what works is a Debug build only, with
 `--no-restore -m:1 -nodeReuse:false -p:UseSharedCompilation=false`, so no build process stays behind.
@@ -94,7 +95,8 @@ winpty can stop at once with "Assertion failed" about `cols` and `rows`.
 
 ## After changing a project file or the solution
 
-Check the file's line endings with `git ls-files --eol <file>`, run on its own. On a Windows checkout a project file and
+Check the file's line endings with `git ls-files --eol <file>`, run on its own, never with `grep`, which on Windows
+can't be trusted to see them. On a Windows checkout a project file and
 `Nagwag.slnx` say `w/crlf`. When one says `w/lf`, run `unix2dos` on that one file, by its name, and check again. A file
 that `.gitattributes` keeps at LF and that got CRLF goes back the same way with `dos2unix`.
 

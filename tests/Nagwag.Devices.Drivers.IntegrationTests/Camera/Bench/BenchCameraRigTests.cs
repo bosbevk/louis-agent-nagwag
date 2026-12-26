@@ -1,6 +1,7 @@
 using System.Reflection;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Testing.Camera.Contract;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
@@ -46,7 +47,7 @@ public sealed class BenchCameraRigTests
     private static readonly Dictionary<string, (TimeSpan Deadline, Func<ICamera, Task> Ask)> Calls = new()
     {
         [nameof(ICamera.CaptureAsync)] =
-            (TimeSpan.FromSeconds(10), camera => camera.CaptureAsync(CancellationToken.None)),
+            (TimeSpan.FromSeconds(10), camera => camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None)),
         [nameof(ICamera.ReadSceneLightAsync)] =
             (TimeSpan.FromSeconds(10), camera => camera.ReadSceneLightAsync(CancellationToken.None)),
         [nameof(ICamera.AimAtAsync)] =
@@ -54,7 +55,8 @@ public sealed class BenchCameraRigTests
         [nameof(ICamera.CheckHealthAsync)] =
             (TimeSpan.FromSeconds(5), camera => camera.CheckHealthAsync(CancellationToken.None)),
         [nameof(ICamera.Aim)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Aim)),
-        [nameof(ICamera.Reach)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Reach))
+        [nameof(ICamera.Reach)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Reach)),
+        [nameof(ICamera.Limits)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Limits))
     };
 
     private BenchCaseScene _scene = null!;
@@ -170,7 +172,7 @@ public sealed class BenchCameraRigTests
         Around.Script = started => started == 1 ? ChildScript.GivesAStill : ChildScript.EndsAtItsKill;
         var rig = new StagedCameraRig();
         await AssertItEndsAsync(rig.QualifyAsync(CancellationToken.None), "the rig is ready");
-        var still = rig.Camera.CaptureAsync(CancellationToken.None);
+        var still = rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         Assert.That(() => Around.Children.Count, Is.EqualTo(2).After(5000, 5), "children started");
         Assert.That(rig.HasCallsRunning, "the still is under way");
 
@@ -194,7 +196,8 @@ public sealed class BenchCameraRigTests
 
         await Task.WhenAny(stopping, Task.Delay(Moment));
         Assert.That(stopping.IsCompleted, Is.False);
-        await AssertItEndsAsync(Around.Hardware!.CaptureStillAsync(CancellationToken.None), "it isn't let go yet");
+        await AssertItEndsAsync(Around.Hardware!.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None),
+            "it isn't let go yet");
 
         _held.SetResult();
         await AssertItEndsAsync(stopping, "the rig stops");
@@ -386,7 +389,8 @@ public sealed class BenchCameraRigTests
             MakeDriver = (_, time) => WireUp(camera, time)
         };
 
-        var result = await _scene.RunAsync<StagedCameraRig>(token => Around.Rig!.Camera.CaptureAsync(token));
+        var result = await _scene.RunAsync<StagedCameraRig>(token =>
+            Around.Rig!.Camera.CaptureAsync(PictureRequest.Usual, token));
 
         Assert.That(result.Output,
             Does.Contain("sensor_time_outside_call").And.Contain("2026-12-22T18:29:59.0000000Z"));
@@ -474,7 +478,7 @@ public sealed class BenchCameraRigTests
 
     /// <summary>Holds that the last rig's hardware takes no still any more, since its rig let it go.</summary>
     private static void AssertTheHardwareIsLetGo() =>
-        Assert.That(() => Around.Hardware!.CaptureStillAsync(CancellationToken.None),
+        Assert.That(() => Around.Hardware!.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None),
             Throws.InstanceOf<ObjectDisposedException>());
 
     /// <summary>Every case below this test, as NUnit would run them.</summary>

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
@@ -133,7 +134,7 @@ internal sealed class TrialRig : IDisposable
     {
         var rig = await WorkingAsync();
         rig.Hardware.Fail(CameraCause.HeldElsewhere);
-        await Assert.ThatAsync(() => rig.Driver.CaptureAsync(CancellationToken.None),
+        await Assert.ThatAsync(() => rig.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
             Throws.TypeOf<PartFailedException>());
         await rig.Register.RefreshAsync(CancellationToken.None);
         Assert.That(rig.Module, Is.EqualTo(Down(PartReason.HardwareFault)), "the module is down first");

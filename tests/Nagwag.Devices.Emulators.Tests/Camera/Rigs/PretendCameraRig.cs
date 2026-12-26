@@ -1,5 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Emulators.Camera;
@@ -10,7 +12,7 @@ namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
 /// The pretend camera with its own night pictures, in a lit scene, on a clock that never moves, with its module and
 /// its head failed through the health a test sets.
 /// </summary>
-public sealed class PretendCameraRig : ICameraFaultRig, IAimMountRig
+public sealed class PretendCameraRig : ICameraFaultRig, ICameraFocusRig, IAimMountRig
 {
     /// <summary>When every picture is taken, on the rig's clock.</summary>
     private static readonly DateTimeOffset Taken = new(2026, 12, 6, 22, 15, 0, TimeSpan.Zero);
@@ -46,6 +48,16 @@ public sealed class PretendCameraRig : ICameraFaultRig, IAimMountRig
     /// <summary>The module stops answering.</summary>
     public void FailModule() =>
         _camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse));
+
+    /// <summary>What the camera itself was asked for, since it has no hardware beneath it.</summary>
+    public IReadOnlyList<PictureRequest> Asked => _camera.Requests;
+
+    /// <inheritdoc />
+    public void EndSearches(FocusResult result, double? lensDioptres) =>
+        _camera.Lens.EndSearches(result, lensDioptres);
+
+    /// <inheritdoc />
+    public void SetFocusScore(int? score) => _camera.Lens.SetFocusScore(score);
 
     /// <summary>The head has a hardware fault.</summary>
     public void FailHead() =>

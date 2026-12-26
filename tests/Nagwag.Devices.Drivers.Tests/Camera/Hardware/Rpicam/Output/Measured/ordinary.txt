@@ -1,0 +1,20 @@
+ColourCorrectionMatrix=[ 1.555712, -0.398894, -0.156811, -0.275858, 1.620462, -0.344601, -0.013911, -0.460853, 1.474774 ]
+FocusFoM=5443
+SensorBlackLevels=[ 4096, 4096, 4096, 4096 ]
+ColourTemperature=5481
+SensorTimestamp=1883798268000
+FrameWallClock=1798118265041767680
+ScalerCrop=(16, 24)/4608x2592
+LensPosition=1.000000
+DigitalGain=1.000082
+ControlListSequence=0
+AfState=0
+AfPauseState=0
+FrameDuration=45586
+Lux=88.352997
+ExposureTime=44945
+ColourGains=[ 2.249825, 1.669801 ]
+AnalogueGain=2.000000
+AeState=1
+SensorTemperature=33.000000
+

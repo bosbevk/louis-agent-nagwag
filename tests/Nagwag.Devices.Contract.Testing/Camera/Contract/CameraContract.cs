@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reasons;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
@@ -57,7 +58,7 @@ public static class CameraContract
     /// <summary>A capture answers within its wait with a whole JPEG, from its first marker to its last.</summary>
     public static async Task ACapture_AnswersInTime_WithAWholeJpeg(ICameraRig rig)
     {
-        var frame = await rig.Camera.CaptureAsync(CancellationToken.None).WaitAsync(CaptureWait);
+        var frame = await rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(CaptureWait);
 
         Assert.Multiple(() =>
         {
@@ -70,7 +71,7 @@ public static class CameraContract
     public static async Task APicture_IsTakenWithinTheCall_InUtc(ICameraRig rig)
     {
         var before = rig.Clock.GetUtcNow();
-        var frame = await rig.Camera.CaptureAsync(CancellationToken.None).WaitAsync(CaptureWait);
+        var frame = await rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(CaptureWait);
         var after = rig.Clock.GetUtcNow();
 
         Assert.Multiple(() =>
@@ -85,7 +86,7 @@ public static class CameraContract
     {
         var givenUp = new CancellationToken(canceled: true);
 
-        var capture = async () => await rig.Camera.CaptureAsync(givenUp).WaitAsync(CaptureWait);
+        var capture = async () => await rig.Camera.CaptureAsync(PictureRequest.Usual, givenUp).WaitAsync(CaptureWait);
 
         await Assert.ThatAsync(capture, Throws.InstanceOf<OperationCanceledException>());
     }
@@ -94,10 +95,11 @@ public static class CameraContract
     public static async Task AfterACancelledCapture_TheNextCaptureAnswers(ICameraRig rig)
     {
         var givenUp = new CancellationToken(canceled: true);
-        var cancelled = async () => await rig.Camera.CaptureAsync(givenUp).WaitAsync(CaptureWait);
+        var cancelled = async () => await rig.Camera.CaptureAsync(PictureRequest.Usual, givenUp).WaitAsync(CaptureWait);
         await Assert.ThatAsync(cancelled, Throws.InstanceOf<OperationCanceledException>());
 
-        var next = async () => await rig.Camera.CaptureAsync(CancellationToken.None).WaitAsync(CaptureWait);
+        var next = async () =>
+            await rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(CaptureWait);
 
         await Assert.ThatAsync(next, Throws.Nothing);
     }

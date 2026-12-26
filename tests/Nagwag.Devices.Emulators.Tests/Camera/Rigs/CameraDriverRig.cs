@@ -1,4 +1,6 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -12,7 +14,7 @@ namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
 /// that never moves. It judges no scene, so a scene read must answer that it can't tell, and its module fails as a
 /// port that stopped answering.
 /// </summary>
-public sealed class CameraDriverRig : ICameraFaultRig
+public sealed class CameraDriverRig : ICameraFaultRig, ICameraFocusRig
 {
     /// <summary>When every picture is taken, on the rig's clock.</summary>
     private static readonly DateTimeOffset Taken = new(2026, 12, 22, 21, 0, 0, TimeSpan.Zero);
@@ -41,6 +43,16 @@ public sealed class CameraDriverRig : ICameraFaultRig
 
     /// <summary>The module's port stops answering in time.</summary>
     public void FailModule() => _hardware.Fail(CameraCause.TimedOut);
+
+    /// <summary>What the port heard, the qualification's still first.</summary>
+    public IReadOnlyList<PictureRequest> Asked => _hardware.Requests;
+
+    /// <inheritdoc />
+    public void EndSearches(FocusResult result, double? lensDioptres) =>
+        _hardware.Lens.EndSearches(result, lensDioptres);
+
+    /// <inheritdoc />
+    public void SetFocusScore(int? score) => _hardware.Lens.SetFocusScore(score);
 
     /// <summary>Stops the driver, so no still is left running.</summary>
     public ValueTask DisposeAsync() => new(_driver.StopAsync(CancellationToken.None));

@@ -31,7 +31,7 @@
       { "step": "message", "from": "G", "to": "T", "text": "the call, admitted with its ticket" },
       { "step": "message", "from": "T", "to": "M", "text": "TryTake(capture, ticket)" },
       { "step": "reply", "from": "M", "to": "T", "text": "taken" },
-      { "step": "message", "from": "T", "to": "P", "text": "CaptureAsync(token), then Aim" },
+      { "step": "message", "from": "T", "to": "P", "text": "CaptureAsync(Usual, token), then Aim" },
       { "step": "message", "from": "T", "to": "M", "text": "Free()" },
       { "step": "message", "from": "T", "to": "S", "text": "TryKeep(frame)" },
       { "step": "reply", "from": "S", "to": "T", "text": "its capture id" },

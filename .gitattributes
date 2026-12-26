@@ -14,6 +14,9 @@
 *.json text eol=lf
 *.md text eol=lf
 
+# A text the tests keep as a real device printed it, whose line ends are part of what is read.
+tests/**/*.txt text eol=lf
+
 # A printed part's OpenSCAD source is stamped by its SHA-256: each export's .src holds the hash of the source it came
 # from, and each run keeps a copy of the source named by it. The hash matches on every machine only when the line
 # endings do, so the source keeps LF on every checkout.

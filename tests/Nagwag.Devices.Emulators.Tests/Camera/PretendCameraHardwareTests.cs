@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -5,7 +6,7 @@ namespace Nagwag.Devices.Emulators.Tests.Camera;
 
 /// <summary>
 /// The pretend camera hardware holds a child it couldn't end the way the real port does: from the still that failed
-/// so until a test mends it, refusing every still in between.
+/// so until a test mends it, refusing every still in between. It also keeps what each still was asked for with.
 /// </summary>
 public sealed class PretendCameraHardwareTests
 {
@@ -22,10 +23,10 @@ public sealed class PretendCameraHardwareTests
         await FailAsUnreapableAsync(hardware, failedAtAHold);
         bool onceFailed = hardware.HoldsAChild;
 
-        var refused = await CauseOfAsync(hardware.CaptureStillAsync(CancellationToken.None));
+        var refused = await CauseOfAsync(hardware.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None));
         int startedWhileHeld = hardware.StillsStarted;
         hardware.Mend();
-        var mended = await CauseOfAsync(hardware.CaptureStillAsync(CancellationToken.None));
+        var mended = await CauseOfAsync(hardware.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -45,9 +46,32 @@ public sealed class PretendCameraHardwareTests
         var hardware = new PretendCameraHardware();
         hardware.Fail(CameraCause.TimedOut);
 
-        await CauseOfAsync(hardware.CaptureStillAsync(CancellationToken.None));
+        await CauseOfAsync(hardware.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None));
 
         Assert.That(hardware.HoldsAChild, Is.False);
+    }
+
+    /// <summary>
+    /// What each still was asked for with is kept in order, a failed one's too, and nothing is kept for a still that
+    /// never started: one refused for the child held, or one already called off.
+    /// </summary>
+    [Test]
+    public async Task WhatEachStillWasAskedForWith_IsKept_OnlyForAStillThatStarted()
+    {
+        PictureRequest first = new(), failing = new(), refused = new(), calledOff = new();
+        var hardware = new PretendCameraHardware();
+
+        await hardware.CaptureStillAsync(first, CancellationToken.None);
+        hardware.Fail(CameraCause.Unreapable);
+        await CauseOfAsync(hardware.CaptureStillAsync(failing, CancellationToken.None));
+        await CauseOfAsync(hardware.CaptureStillAsync(refused, CancellationToken.None));
+        hardware.Mend();
+        var late = async () => await hardware.CaptureStillAsync(calledOff, new CancellationToken(canceled: true));
+        await Assert.ThatAsync(late, Throws.InstanceOf<OperationCanceledException>());
+
+        // Compared as the very objects, since two requests that ask the same are equal.
+        Assert.That(hardware.Requests,
+            Is.EqualTo(new[] { first, failing }).Using<PictureRequest>((kept, given) => ReferenceEquals(kept, given)));
     }
 
     /// <summary>Fails one still as unreapable, by the cause set before it or by the hold it waits at.</summary>
@@ -56,12 +80,12 @@ public sealed class PretendCameraHardwareTests
         if (!atAHold)
         {
             hardware.Fail(CameraCause.Unreapable);
-            await CauseOfAsync(hardware.CaptureStillAsync(CancellationToken.None));
+            await CauseOfAsync(hardware.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None));
             return;
         }
 
         var held = hardware.HoldPastItsCallOff();
-        var still = hardware.CaptureStillAsync(CancellationToken.None);
+        var still = hardware.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None);
         held.Fail(CameraCause.Unreapable);
         await CauseOfAsync(still);
     }

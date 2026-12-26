@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Camera;
@@ -211,8 +212,8 @@ public sealed class CameraTools
         AimAngles aim;
         try
         {
-            frame = await _calls.RunAsync(Module, _camera.CaptureAsync, _captureDeadline, CallerRelease.WhenTheCallEnds,
-                joined.Token);
+            frame = await _calls.RunAsync(Module, token => _camera.CaptureAsync(PictureRequest.Usual, token),
+                _captureDeadline, CallerRelease.WhenTheCallEnds, joined.Token);
 
             // A driver that answers after the call or its state ended answers for a state the camera has left, so
             // its picture is never kept, decided while the camera is still held.

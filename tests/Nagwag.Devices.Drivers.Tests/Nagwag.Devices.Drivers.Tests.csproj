@@ -21,6 +21,11 @@
     <ProjectReference Include="..\Nagwag.Storage.Testing\Nagwag.Storage.Testing.csproj" />
   </ItemGroup>
 
+  <!-- What the real camera printed after its pictures, read by the tests of the metadata. -->
+  <ItemGroup>
+    <None Update="Camera\Hardware\Rpicam\Output\Measured\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="NUnit.Framework" />
   </ItemGroup>

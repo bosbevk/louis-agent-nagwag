@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -47,7 +48,7 @@ public sealed class CameraRecoveryTests
 
         bench.Clock.Advance(TimeSpan.FromHours(1));
         var anHourOn = await bench.HealthOfAsync(DevicePart.CameraModule);
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
         var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));
 
         Assert.Multiple(() =>
@@ -90,7 +91,7 @@ public sealed class CameraRecoveryTests
         var trial = await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(CancellationToken.None));
         var stillsOfTheTrial = bench.Hardware.StillsStarted - stillsBefore;
         var after = await bench.HealthOfAsync(DevicePart.CameraModule);
-        var next = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var next = await bench.OutcomeOfAPictureAsync();
 
         Assert.Multiple(() =>
         {
@@ -259,7 +260,7 @@ public sealed class CameraRecoveryTests
         bench.Hardware.Mend();
         var stillsBefore = bench.Hardware.StillsStarted;
 
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
         var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));
 
         Assert.Multiple(() =>
@@ -284,7 +285,7 @@ public sealed class CameraRecoveryTests
         // Health is asked first, so it can't lean on what a refused capture found out.
         bench.Clock.Advance(CameraModuleState.FailureHoldOff + TimeSpan.FromMinutes(1));
         var whileHeld = await bench.HealthOfAsync(DevicePart.CameraModule);
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
         var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));
 
         Assert.Multiple(() =>
@@ -304,12 +305,12 @@ public sealed class CameraRecoveryTests
         var bench = await CameraBench.QualifiedAsync();
         var held = bench.Hardware.Hold();
         using var callOff = new CancellationTokenSource();
-        var capture = bench.Driver.CaptureAsync(callOff.Token);
+        var capture = bench.Driver.CaptureAsync(PictureRequest.Usual, callOff.Token);
         await CameraBench.ReachedAsync(held);
 
         await callOff.CancelAsync();
         var outcome = await CameraBench.OutcomeOfAsync(capture);
-        var next = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var next = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -369,7 +370,7 @@ public sealed class CameraRecoveryTests
         bench.Hardware.SetSensorTime(bench.Clock.GetUtcNow());
         var notesBefore = bench.Journal.Notes.Count;
 
-        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        await bench.OutcomeOfAPictureAsync();
 
         Assert.That(bench.Journal.Notes, Has.Count.EqualTo(notesBefore));
     }
@@ -382,7 +383,7 @@ public sealed class CameraRecoveryTests
         bench.Journal.Break();
         bench.Hardware.Fail(CameraCause.ExitFailed);
 
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -398,7 +399,7 @@ public sealed class CameraRecoveryTests
     {
         var bench = await CameraBench.QualifiedAsync();
         bench.Hardware.Fail(cause);
-        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        await bench.OutcomeOfAPictureAsync();
         return bench;
     }
 

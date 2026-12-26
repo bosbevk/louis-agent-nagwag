@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 
 namespace Nagwag.Devices.Contract.Tests.Camera;
 
@@ -15,7 +16,8 @@ public class CameraFrameTests
     [Test]
     public void AFrameOfNoBytes_IsRefused()
     {
-        var refusal = Assert.Throws<ArgumentOutOfRangeException>(() => _ = new CameraFrame([], Taken));
+        var refusal = Assert.Throws<ArgumentOutOfRangeException>(
+            () => _ = new CameraFrame([], Taken, PictureReading.NotSaid));
 
         Assert.That(refusal.ParamName, Is.EqualTo(nameof(CameraFrame.Jpeg)));
     }
@@ -27,7 +29,7 @@ public class CameraFrameTests
     public void AFrame_KeepsItsOwnCopy_WhenTheDriversBufferChanges()
     {
         byte[] buffer = [0xFF, 0xD8, 0xFF, 0xD9];
-        var frame = new CameraFrame(buffer, Taken);
+        var frame = new CameraFrame(buffer, Taken, PictureReading.NotSaid);
 
         buffer[1] = 0x00;
 

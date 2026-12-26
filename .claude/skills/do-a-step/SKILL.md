@@ -35,7 +35,8 @@ Capture this in the step's existing record without adding a reporting task.
   what is missing. Never make up a stand-in to work on.
 - **The code the step touches**, and how the repo solved the nearest problem.
 - **Everything that reads a name you change.** Search the whole repo for the old name, with Rider's `search_text`,
-  before the change, and change every reader in the same step.
+  before the change, and change every reader in the same step. Before a constructor gains a parameter, search for
+  `new X(`, `=> new(` and `= new(`, since a shorthand call never names the type.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
 - **A new tool for an agent** also changes the first request's golden file, `BenchReadsTests`, `TypedCommandTests` and the
   approval list (`AskBeforeActing`), so the same step changes all four.

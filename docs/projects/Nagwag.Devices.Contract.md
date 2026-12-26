@@ -104,15 +104,47 @@ taken, the way an aim completes only once the motor has stopped. `ReadSceneLight
 one frame, while the caller waits, and answers a `SceneLight`: dark, light, or unknown. A frame it can't judge answers
 unknown, never an exception; only a module that can't give a frame fails, as a capture does.
 
+Whoever asks for a picture hands over a `PictureRequest`, in `Camera/Pictures/`. It says what that one picture is asked
+for with, so nothing it asks carries over to the next. Today it asks for one thing, where the picture is to be sharp. A
+request that says nothing of that is the camera's usual picture, `PictureRequest.Usual`. A scene read takes no request.
+
+Where a picture is to be sharp is a `PictureFocus`, and there are three ways to say it. `Held` leaves the lens where the
+camera always holds it, and that is the usual one. `Automatic` lets the camera look for focus by itself, over a
+`FocusRange` and at a `FocusSpeed`. It may name a `Window`, the part of the view to focus on. `AtDistance` sends the lens
+to one place, in dioptres. A dioptre is one divided by the metres, so 0 is far away, 2 is half a metre and 10 is 10 cm.
+The three are a closed set, so a search that is also given a distance can't be written down.
+
+The window is a `ViewArea`, four shares from 0 to 1 of all the camera sees: its left and top edges, its width and its
+height. It lies wholly inside the view, and may touch its edges. Each side is at least a hundredth of the view, since a
+thinner one could round to nothing, which a camera may take as its whole view. An area that breaks either rule, or that
+holds a number that isn't finite, can't be made, and the refusal names the number that's wrong.
+
+How near a lens may be sent is the camera's to say. `ICamera.Limits` answers its `PictureLimits`, in `Settings/`, which
+hold a `LensReach`: from 0 to the nearest place the lens may go. `Allows` tells whether a whole request keeps within them.
+The Eye's own reach is 10 dioptres, in `PictureLimits.Provisional`, until the bench has measured it. A camera refuses a
+request past its limits by itself, whatever was checked before it was asked, as
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) has it.
+
 Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
 sensor: `ICamera.Parts` is the camera module and the head's position, in that order, as a list no reader can change.
 The service's fitting and the camera's shared tests ask it rather than writing the pair out.
 
-The picture comes back as a `CameraFrame`: the JPEG's bytes and `TakenAtUtc`, the moment it was taken. A real
-driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
+The picture comes back as a `CameraFrame`: the JPEG's bytes, `TakenAtUtc`, the moment it was taken, and its `Reading`. A
+real driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
 array of its own when it's built, and hands them out only as read-only memory, `Jpeg`. The driver may reuse its
 buffer the moment `CaptureAsync` returns, and the picture kept is still the one that was taken. A frame of no bytes
 can't be made: the constructor refuses it, naming `Jpeg`.
+
+The reading is a `PictureReading`, in `Reported/`: what the camera says of how it took that one picture. It holds where
+the lens was sent, in dioptres, what came of focus, and the camera's own focus score. A camera that says nothing of the
+lens or the score leaves them out. The lens may read nearer than a caller may ask for, since a search is the camera's own.
+A lens distance that is negative or isn't finite is refused, and so is a negative score.
+
+What came of focus is a `FocusResult`. `Held` says that the lens was held at one place, its usual one or a distance it
+was sent to. `Found` says that the camera found focus, and `NotFound` that it looked and found none in time, so the
+picture may not be sharp. `NotSaid` says that it told nothing that can be read. Found is the camera's own word and no
+proof that the picture is sharp: a thing nearer or farther than the range it searched can read as found too. The score is
+no proof either. A higher one is sharper only between pictures of the same scene and framing.
 
 ### 5. Two readings that say whether someone is there
 
@@ -386,7 +418,7 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, the finished SpeechSound, IInfraredLights with the LightsSample it answers, its LightsReading and the LightsReply that carries it, SceneLight, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange, PictureRequest with its PictureFocus and ViewArea, PictureLimits with its LensReach, CameraFrame with its PictureReading, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, the finished SpeechSound, IInfraredLights with the LightsSample it answers, its LightsReading and the LightsReply that carries it, SceneLight, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -397,9 +429,18 @@ This is the place to look things up.
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, which every refusal then says until it knows again, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `CaptureAsync(cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `Limits`, the `PictureLimits` it keeps by itself, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/Pictures/PictureRequest.cs` | What one picture is asked for with, for that picture alone: `Focus`, a `PictureFocus`, held unless set, and `Usual`, the camera's own usual picture |
+| `Camera/Pictures/PictureFocus.cs` | Where one picture is to be sharp, one of three: `Held`, `Automatic(Range, Speed)` with an optional `Window`, or `AtDistance(LensDioptres)` |
+| `Camera/Pictures/FocusRange.cs` | How near and far a search for focus looks: `Normal`, `Macro` or `Full` |
+| `Camera/Pictures/FocusSpeed.cs` | How fast a search moves the lens: `Normal` or `Fast` |
+| `Camera/Pictures/ViewArea.cs` | A part of the whole view, as shares of it: `Left`, `Top`, `Width` and `Height`, wholly inside it, with no side under `ShortestSide`, 0.01 |
+| `Camera/Pictures/LensReach.cs` | How near a lens may be sent, `NearestDioptres`, which answers `Allows(lensDioptres)`, from 0 to there |
+| `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `Provisional`, the Eye's own, 10 dioptres until the bench |
+| `Camera/Pictures/Reported/PictureReading.cs` | What the camera says of how it took one picture: `LensDioptres`, `Focus`, a `FocusResult`, and `FocusScore`, none for what it left out; `NotSaid`, the reading that says nothing |
+| `Camera/Pictures/Reported/FocusResult.cs` | What came of focus, in the camera's own word: `Held`, `Found`, `NotFound` or `NotSaid` |
 | `Camera/SceneLight.cs` | How lit the scene is, as one frame shows it: `Dark`, `Light` or `Unknown` |
-| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
+| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
@@ -486,10 +527,21 @@ travels as `pan` and the tilt as `tilt`.
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `CameraPartsTests`
 holds that a camera's parts are the camera module and the head's position, in that order, and that no reader can
-change them. `HotspotTests`
-holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a column or
-a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It also
-holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
+change them.
+
+What a picture is asked for with is tested in `Camera/Pictures/`. `PictureRequestTests` holds that a request that sets
+nothing holds the lens. `ViewAreaTests` holds that an area at each edge, the whole view and one of a hundredth each way
+are kept. It holds that one past any of the four edges, one with a side of 0.009, 0 or below, and one with a number that
+isn't finite anywhere are refused, naming the number that's wrong. `LensReachTests` holds that both ends of a reach are
+allowed, that a distance past either end or one that isn't finite is not, and that a reach to no real distance can't be
+made. `PictureLimitsTests` holds that a lens sent to a distance is held to the reach, that a held lens and a search
+always pass, and that the Eye's own lens reaches 10 dioptres and no nearer. `PictureReadingTests` holds that a lens nearer
+than a caller may ask for is kept, that a camera may leave the lens and the score out, and that a lens distance that is
+negative or isn't finite, and a negative score, are refused by name.
+
+`HotspotTests` holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a
+column or a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It
+also holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
 `RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
 are refused, naming `Metres`. It holds that someone sensed with no distance is kept, that nobody with no distance is
 refused, naming `Metres`, and that no distance is written in the JSON as `null`, never 0, and reads back as it was.

@@ -893,7 +893,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="2607" y="7587" text-anchor="start">interface</text>
       <path class="cls-divide" d="M2569 7607H2961" />
       <text class="cls-member" x="2569" y="7625" text-anchor="start">extends IAimMount: Aim, Reach, AimAtAsync</text>
-      <text class="cls-member" x="2569" y="7639" text-anchor="start">CaptureAsync(token)</text>
+      <text class="cls-member" x="2569" y="7639" text-anchor="start">CaptureAsync(request, token)</text>
       <text class="cls-member" x="2569" y="7653" text-anchor="start">ReadSceneLightAsync(token)</text>
       <rect class="cls-cover" x="2555" y="7881" width="420" height="96" rx="14" />
       <rect class="mrq-glass" x="2555" y="7881" width="420" height="96" rx="14" />

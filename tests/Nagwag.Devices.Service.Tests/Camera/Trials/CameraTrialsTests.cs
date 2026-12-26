@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.State;
@@ -437,7 +438,7 @@ public sealed class CameraTrialsTests
     /// <summary>The driver's own call behind what was asked.</summary>
     private static Func<CancellationToken, Task> CallOf(TrialRig rig, ModuleCall asked) => asked switch
     {
-        ModuleCall.Picture => rig.Driver.CaptureAsync,
+        ModuleCall.Picture => token => rig.Driver.CaptureAsync(PictureRequest.Usual, token),
         ModuleCall.SceneRead => rig.Driver.ReadSceneLightAsync,
         _ => throw new ArgumentOutOfRangeException(nameof(asked), asked, null)
     };

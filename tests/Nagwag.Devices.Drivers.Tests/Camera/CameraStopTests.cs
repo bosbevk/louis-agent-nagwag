@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -23,7 +24,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         var held = bench.Hardware.Hold();
-        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        var capture = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         await CameraBench.ReachedAsync(held);
         using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
 
@@ -46,7 +47,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         var held = bench.Hardware.HoldPastItsCallOff();
-        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        var capture = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         await CameraBench.ReachedAsync(held);
         using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
         var stopping = bench.Driver.StopAsync(deadline.Token);
@@ -72,7 +73,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         var held = bench.Hardware.HoldPastItsCallOff();
-        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        var capture = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         await CameraBench.ReachedAsync(held);
         using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
         var stopping = bench.Driver.StopAsync(deadline.Token);
@@ -92,7 +93,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         bench.Hardware.Fail(CameraCause.ExitFailed);
-        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        await bench.OutcomeOfAPictureAsync();
         await bench.Driver.StopAsync(CancellationToken.None);
 
         bench.Clock.Advance(CameraModuleState.FailureHoldOff);
@@ -110,7 +111,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         var held = bench.Hardware.HoldPastItsCallOff();
-        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        var capture = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         await CameraBench.ReachedAsync(held);
         using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
         var stopping = bench.Driver.StopAsync(deadline.Token);
@@ -136,7 +137,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         bench.Hardware.Fail(CameraCause.Unreapable);
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
         using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
 
         var stop = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(deadline.Token));
@@ -161,7 +162,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         bench.Hardware.Fail(CameraCause.Unreapable);
-        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        await bench.OutcomeOfAPictureAsync();
         bench.Hardware.Mend();
 
         var stop = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(CancellationToken.None));
@@ -182,7 +183,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         bench.Hardware.Fail(CameraCause.Unreapable);
-        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        await bench.OutcomeOfAPictureAsync();
         bench.Clock.Advance(CameraModuleState.FailureHoldOff);
         bench.Hardware.Mend();
         var later = await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(CancellationToken.None));
@@ -208,7 +209,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         bench.Hardware.Fail(CameraCause.ExitFailed);
-        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        await bench.OutcomeOfAPictureAsync();
         bench.Clock.Advance(CameraModuleState.FailureHoldOff);
         var held = bench.Hardware.Hold();
         var trial = bench.Driver.TakeTrialAsync(CancellationToken.None);
@@ -240,7 +241,7 @@ public sealed class CameraStopTests
     {
         var bench = await CameraBench.QualifiedAsync();
         var held = bench.Hardware.HoldPastItsCallOff();
-        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        var capture = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         await CameraBench.ReachedAsync(held);
         using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
         var first = bench.Driver.StopAsync(deadline.Token);
@@ -268,7 +269,7 @@ public sealed class CameraStopTests
         var bench = await CameraBench.QualifiedAsync();
         await bench.Driver.StopAsync(CancellationToken.None);
 
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
         var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));
 
         Assert.Multiple(() =>
