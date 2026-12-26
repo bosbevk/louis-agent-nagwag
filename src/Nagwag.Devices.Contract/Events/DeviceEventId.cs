@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Nagwag.Devices.Contract.Events;
 
 /// <summary>
@@ -11,6 +14,7 @@ namespace Nagwag.Devices.Contract.Events;
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0009-an-event-is-written-down-before-it-is-answered.md">decision record 0009: an event is written down before it is answered</seealso>
+[JsonConverter(typeof(TextConverter))]
 public readonly record struct DeviceEventId
 {
     private readonly Guid _value;
@@ -26,4 +30,29 @@ public readonly record struct DeviceEventId
 
     /// <summary>The id as a Guid's text, for a log line.</summary>
     public override string ToString() => _value.ToString();
+
+    /// <summary>
+    /// Sends an id as its Guid's text, and reads back only such a text. One that names no event is refused both ways.
+    /// </summary>
+    private sealed class TextConverter : JsonConverter<DeviceEventId>
+    {
+        /// <summary>Gives back the id only when the text is a Guid with its dashes, and not the empty one.</summary>
+        public override DeviceEventId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            // The reader throws an error of another kind when it is asked for a Guid where no text stands.
+            if (reader.TokenType != JsonTokenType.String || !reader.TryGetGuid(out var value) || value == Guid.Empty)
+                throw new JsonException();
+
+            return new DeviceEventId(value);
+        }
+
+        /// <summary>Writes the id's text.</summary>
+        public override void Write(Utf8JsonWriter writer, DeviceEventId value, JsonSerializerOptions options)
+        {
+            if (!value.IsValid)
+                throw new JsonException();
+
+            writer.WriteStringValue(value._value);
+        }
+    }
 }

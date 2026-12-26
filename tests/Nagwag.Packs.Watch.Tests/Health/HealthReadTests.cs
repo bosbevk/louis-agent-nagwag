@@ -1,6 +1,8 @@
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -43,7 +45,8 @@ public sealed class HealthReadTests
     [Test]
     public void AReadThatWorked_HoldsTheHealth()
     {
-        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, [], null, [], [], SwitchState.Off);
+        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, [], null, [], [], SwitchState.Off,
+            LastWaking: null);
 
         var read = HealthRead.Of(health);
 
@@ -69,13 +72,17 @@ public sealed class HealthReadTests
         });
     }
 
-    /// <summary>An Eye that noticed someone, or whose part went wrong, may still be the same Eye.</summary>
+    /// <summary>
+    /// An Eye that something woke since, or whose part went wrong, may still be the same Eye. The event it tells of
+    /// changes with each wake, so it says nothing of which Eye this is.
+    /// </summary>
     [Test]
     public void TheSameEye_InAnotherState_IsTheSame()
     {
         var overheated = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
+        var waking = new EyeWaking(DeviceEventId.New(), DateTimeOffset.UnixEpoch, [DevicePart.Radar], IsDriving: true);
         var now = HealthRead.Of(new HealthReply(OperatingState.Detection, Readiness.Lost, [overheated], null, [],
-            [DevicePart.Speaker], SwitchState.Off));
+            [DevicePart.Speaker], SwitchState.Off, waking));
 
         Assert.That(now.IsSameEyeAs(Pretend), Is.True);
     }
@@ -95,5 +102,6 @@ public sealed class HealthReadTests
 
     /// <summary>A read of an Eye in this state with these parts pretend and its picture switch off.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>
-        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend, SwitchState.Off));
+        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend, SwitchState.Off,
+            LastWaking: null));
 }

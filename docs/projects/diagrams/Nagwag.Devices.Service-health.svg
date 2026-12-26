@@ -211,68 +211,72 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <text class="pic-group" x="2851" y="14" text-anchor="end">Class diagram</text>
     <rect class="mrq-rule" x="0" y="26" width="2867" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line uses" d="M1133 223L1219 223Q1243 223 1243 247L1243 1537Q1243 1561 1267 1561L1315 1561" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1133 223L1315 223" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1133 1151L1183 1151Q1207 1151 1207 1175L1207 1573Q1207 1597 1231 1597L1315 1597" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1665 1615L1677 1615Q1689 1615 1689 1627L1689 2528Q1689 2552 1713 2552L1761 2552L2125 2552L2241 2552L2535 2552L2615 2552" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1133 2079L1165 2079Q1189 2079 1189 2103L1189 4384Q1189 4408 1213 4408L1315 4408L1665 4408L1761 4408" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1665 1615L1677 1615Q1689 1615 1689 1627L1689 4366Q1689 4390 1713 4390L1761 4390" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1665 1615L1677 1615Q1689 1615 1689 1603L1689 247Q1689 223 1713 223L1761 223" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1133 687L1219 687Q1243 687 1243 711L1243 2019Q1243 2043 1267 2043L1315 2043" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1133 687L1315 687" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1133 1615L1183 1615Q1207 1615 1207 1639L1207 2055Q1207 2079 1231 2079L1315 2079" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1665 2079L1677 2079Q1689 2079 1689 2091L1689 2528Q1689 2552 1713 2552L1761 2552L2125 2552L2241 2552L2535 2552L2615 2552" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1133 2543L1165 2543Q1189 2543 1189 2567L1189 4384Q1189 4408 1213 4408L1315 4408L1665 4408L1761 4408" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1665 2079L1677 2079Q1689 2079 1689 2091L1689 4366Q1689 4390 1713 4390L1761 4390" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1665 2079L1677 2079Q1689 2079 1689 2067L1689 247Q1689 223 1713 223L1761 223" marker-end="url(#open)" />
       <path class="cls-line uses" d="M2125 223L2241 223" marker-end="url(#open)" />
       <path class="cls-line uses" d="M2125 223L2157 223Q2181 223 2181 247L2181 654Q2181 678 2205 678L2241 678" marker-end="url(#open)" />
-      <path class="cls-line creates" d="M722 1615L818 1615L1133 1615L1315 1615" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M722 1615L818 1615L1133 1615L1315 1615" />
-      <path class="cls-line creates" d="M722 1615L770 1615Q794 1615 794 1639L794 2067Q794 2079 806 2079L818 2079" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M722 1615L770 1615Q794 1615 794 1639L794 2067Q794 2079 806 2079L818 2079" />
-      <path class="cls-line creates" d="M722 1615L770 1615Q794 1615 794 1591L794 699Q794 687 806 687L818 687" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M722 1615L770 1615Q794 1615 794 1591L794 699Q794 687 806 687L818 687" />
-      <path class="cls-line creates" d="M722 1615L770 1615Q794 1615 794 1591L794 235Q794 223 806 223L818 223" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M722 1615L770 1615Q794 1615 794 1591L794 235Q794 223 806 223L818 223" />
+      <path class="cls-line creates" d="M722 1615L770 1615Q794 1615 794 1639L794 2085Q794 2097 806 2097L818 2097L1133 2097L1315 2097" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M722 1615L770 1615Q794 1615 794 1639L794 2085Q794 2097 806 2097L818 2097L1133 2097L1315 2097" />
+      <path class="cls-line creates" d="M722 1615L770 1615Q794 1615 794 1639L794 2531Q794 2543 806 2543L818 2543" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M722 1615L770 1615Q794 1615 794 1639L794 2531Q794 2543 806 2543L818 2543" />
       <path class="cls-line creates" d="M722 1615L770 1615Q794 1615 794 1591L794 1163Q794 1151 806 1151L818 1151" marker-end="url(#arrow-blue)" />
       <path class="pic-march" d="M722 1615L770 1615Q794 1615 794 1591L794 1163Q794 1151 806 1151L818 1151" />
-      <path class="cls-line creates" d="M1665 1615L1677 1615Q1689 1615 1689 1603L1689 1175Q1689 1151 1713 1151L1761 1151" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1665 1615L1677 1615Q1689 1615 1689 1603L1689 1175Q1689 1151 1713 1151L1761 1151" />
-      <path class="cls-line creates" d="M1665 1615L1677 1615Q1689 1615 1689 1627L1689 3911Q1689 3935 1713 3935L1761 3935" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1665 1615L1677 1615Q1689 1615 1689 1627L1689 3911Q1689 3935 1713 3935L1761 3935" />
-      <path class="cls-line creates" d="M1665 1615L1677 1615Q1689 1615 1689 1603L1689 1531Q1689 1507 1713 1507L1761 1507L2125 1507L2157 1507Q2181 1507 2181 1531L2181 1591Q2181 1615 2205 1615L2241 1615" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1665 1615L1677 1615Q1689 1615 1689 1603L1689 1531Q1689 1507 1713 1507L1761 1507L2125 1507L2157 1507Q2181 1507 2181 1531L2181 1591Q2181 1615 2205 1615L2241 1615" />
-      <path class="cls-line creates" d="M1133 2079L1165 2079Q1189 2079 1189 2055L1189 1184Q1189 1160 1213 1160L1315 1160" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1133 2079L1165 2079Q1189 2079 1189 2055L1189 1184Q1189 1160 1213 1160L1315 1160" />
+      <path class="cls-line creates" d="M722 1615L770 1615Q794 1615 794 1591L794 1405.5Q794 1393.5 806 1393.5L818 1393.5L1133 1393.5L1165 1393.5Q1189 1393.5 1189 1369.5L1189 1193Q1189 1169 1213 1169L1315 1169" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M722 1615L770 1615Q794 1615 794 1591L794 1405.5Q794 1393.5 806 1393.5L818 1393.5L1133 1393.5L1165 1393.5Q1189 1393.5 1189 1369.5L1189 1193Q1189 1169 1213 1169L1315 1169" />
+      <path class="cls-line creates" d="M722 1615L770 1615Q794 1615 794 1591L794 699Q794 687 806 687L818 687" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M722 1615L770 1615Q794 1615 794 1591L794 699Q794 687 806 687L818 687" />
+      <path class="cls-line creates" d="M722 1615L818 1615" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M722 1615L818 1615" />
+      <path class="cls-line creates" d="M1665 2079L1677 2079Q1689 2079 1689 2067L1689 1175Q1689 1151 1713 1151L1761 1151" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1665 2079L1677 2079Q1689 2079 1689 2067L1689 1175Q1689 1151 1713 1151L1761 1151" />
+      <path class="cls-line creates" d="M1665 2079L1677 2079Q1689 2079 1689 2091L1689 3911Q1689 3935 1713 3935L1761 3935" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1665 2079L1677 2079Q1689 2079 1689 2091L1689 3911Q1689 3935 1713 3935L1761 3935" />
+      <path class="cls-line creates" d="M1665 2079L1761 2079L2125 2079L2157 2079Q2181 2079 2181 2055L2181 1648Q2181 1624 2205 1624L2241 1624" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1665 2079L1761 2079L2125 2079L2157 2079Q2181 2079 2181 2055L2181 1648Q2181 1624 2205 1624L2241 1624" />
+      <path class="cls-line creates" d="M1133 2543L1165 2543Q1189 2543 1189 2519L1189 1648Q1189 1624 1213 1624L1315 1624" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1133 2543L1165 2543Q1189 2543 1189 2519L1189 1648Q1189 1624 1213 1624L1315 1624" />
       <path class="cls-line implements" d="M294 2543L366 2543Q390 2543 390 2567L390 4860Q390 4872 402 4872L414 4872L722 4872L818 4872L1133 4872L1315 4872L1665 4872L1761 4872" marker-end="url(#triangle-violet)" />
-      <path class="cls-line holds" d="M294 2079L366 2079Q390 2079 390 2055L390 2004Q390 1992 402 1992L414 1992L722 1992L818 1992L1133 1992L1315 1992L1665 1992L1761 1992L2125 1992L2157 1992Q2181 1992 2181 2016L2181 2055Q2181 2079 2205 2079L2241 2079" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M294 2079L366 2079Q390 2079 390 2055L390 2004Q390 1992 402 1992L414 1992L722 1992L818 1992L1133 1992L1315 1992L1665 1992L1761 1992L2125 1992L2157 1992Q2181 1992 2181 2016L2181 2055Q2181 2079 2205 2079L2241 2079" />
+      <path class="cls-line holds" d="M294 2079L366 2079Q390 2079 390 2055L390 1850Q390 1838 402 1838L414 1838L722 1838L818 1838L1133 1838L1315 1838L1665 1838L1761 1838L2125 1838L2175 1838Q2199 1838 2199 1862L2199 2049Q2199 2070 2220 2070L2241 2070" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M294 2079L366 2079Q390 2079 390 2055L390 1850Q390 1838 402 1838L414 1838L722 1838L818 1838L1133 1838L1315 1838L1665 1838L1761 1838L2125 1838L2175 1838Q2199 1838 2199 1862L2199 2049Q2199 2070 2220 2070L2241 2070" />
       <path class="cls-line holds" d="M294 2079L366 2079Q390 2079 390 2055L390 1627Q390 1615 402 1615L414 1615" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M294 2079L366 2079Q390 2079 390 2055L390 1627Q390 1615 402 1615L414 1615" />
-      <path class="cls-line holds" d="M1133 687L1201 687Q1225 687 1225 711L1225 1555Q1225 1579 1249 1579L1315 1579" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1133 687L1201 687Q1225 687 1225 711L1225 1555Q1225 1579 1249 1579L1315 1579" />
-      <path class="cls-line holds" d="M2125 1151L2175 1151Q2199 1151 2199 1175L2199 1576Q2199 1597 2220 1597L2241 1597" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M2125 1151L2175 1151Q2199 1151 2199 1175L2199 1576Q2199 1597 2220 1597L2241 1597" />
+      <path class="cls-line holds" d="M1133 1151L1201 1151Q1225 1151 1225 1175L1225 2037Q1225 2061 1249 2061L1315 2061" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1133 1151L1201 1151Q1225 1151 1225 1175L1225 2037Q1225 2061 1249 2061L1315 2061" />
+      <path class="cls-line holds" d="M1133 1151L1315 1151" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1133 1151L1315 1151" />
+      <path class="cls-line holds" d="M2125 1151L2157 1151Q2181 1151 2181 1175L2181 1582Q2181 1606 2205 1606L2241 1606" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2125 1151L2157 1151Q2181 1151 2181 1175L2181 1582Q2181 1606 2205 1606L2241 1606" />
       <path class="cls-line holds" d="M2535 2079L2615 2079" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M2535 2079L2615 2079" />
       <path class="cls-line holds" d="M2535 2079L2567 2079Q2591 2079 2591 2103L2591 2522Q2591 2534 2603 2534L2615 2534" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M2535 2079L2567 2079Q2591 2079 2591 2103L2591 2522Q2591 2534 2603 2534L2615 2534" />
-      <path class="cls-line holds" d="M1665 1615L1677 1615Q1689 1615 1689 1603L1689 711Q1689 687 1713 687L1761 687" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1665 1615L1677 1615Q1689 1615 1689 1603L1689 711Q1689 687 1713 687L1761 687" />
-      <path class="cls-line holds" d="M2125 687L2193 687Q2217 687 2217 711L2217 2049Q2217 2061 2229 2061L2241 2061" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M2125 687L2193 687Q2217 687 2217 711L2217 2049Q2217 2061 2229 2061L2241 2061" />
+      <path class="cls-line holds" d="M1665 2079L1677 2079Q1689 2079 1689 2067L1689 711Q1689 687 1713 687L1761 687" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1665 2079L1677 2079Q1689 2079 1689 2067L1689 711Q1689 687 1713 687L1761 687" />
+      <path class="cls-line holds" d="M2125 687L2193 687Q2217 687 2217 711L2217 2040Q2217 2052 2229 2052L2241 2052" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M2125 687L2193 687Q2217 687 2217 711L2217 2040Q2217 2052 2229 2052L2241 2052" />
       <path class="cls-line holds" d="M2125 687L2193 687Q2217 687 2217 711L2217 1130Q2217 1142 2229 1142L2241 1142" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M2125 687L2193 687Q2217 687 2217 711L2217 1130Q2217 1142 2229 1142L2241 1142" />
-      <path class="cls-line holds" d="M1665 1615L1761 1615" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1665 1615L1761 1615" />
-      <path class="cls-line holds" d="M1665 1615L1677 1615Q1689 1615 1689 1627L1689 2983Q1689 3007 1713 3007L1761 3007" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1665 1615L1677 1615Q1689 1615 1689 1627L1689 2983Q1689 3007 1713 3007L1761 3007" />
-      <path class="cls-line holds" d="M1665 1615L1677 1615Q1689 1615 1689 1627L1689 4830Q1689 4854 1713 4854L1761 4854" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1665 1615L1677 1615Q1689 1615 1689 1627L1689 4830Q1689 4854 1713 4854L1761 4854" />
-      <path class="cls-line holds" d="M1133 2079L1165 2079Q1189 2079 1189 2055L1189 1657Q1189 1633 1213 1633L1315 1633" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1133 2079L1165 2079Q1189 2079 1189 2055L1189 1657Q1189 1633 1213 1633L1315 1633" />
+      <path class="cls-line holds" d="M1665 2079L1677 2079Q1689 2079 1689 2067L1689 1639Q1689 1615 1713 1615L1761 1615" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1665 2079L1677 2079Q1689 2079 1689 2067L1689 1639Q1689 1615 1713 1615L1761 1615" />
+      <path class="cls-line holds" d="M1665 2079L1677 2079Q1689 2079 1689 2091L1689 2983Q1689 3007 1713 3007L1761 3007" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1665 2079L1677 2079Q1689 2079 1689 2091L1689 2983Q1689 3007 1713 3007L1761 3007" />
+      <path class="cls-line holds" d="M1665 2079L1677 2079Q1689 2079 1689 2091L1689 4830Q1689 4854 1713 4854L1761 4854" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1665 2079L1677 2079Q1689 2079 1689 2091L1689 4830Q1689 4854 1713 4854L1761 4854" />
+      <path class="cls-line holds" d="M1133 2543L1165 2543Q1189 2543 1189 2519L1189 2139Q1189 2115 1213 2115L1315 2115" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1133 2543L1165 2543Q1189 2543 1189 2519L1189 2139Q1189 2115 1213 2115L1315 2115" />
       <rect class="pic-pill cls-chip holds" x="320.5" y="2070" width="43" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="342" y="2082" text-anchor="middle">holds</text>
       <rect class="pic-pill cls-chip creates" x="729.5" y="1606" width="57" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="758" y="1618" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip holds" x="1157.5" y="678" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1179" y="690" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="1170" y="214" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1188" y="226" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip holds" x="1157.5" y="1142" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1179" y="1154" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip uses" x="1170" y="678" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="1188" y="690" text-anchor="middle">uses</text>
       <rect class="pic-pill cls-chip creates" x="1696.5" y="1142" width="57" height="18" rx="9" />
       <text class="pic-pill-word cls-word" x="1725" y="1154" text-anchor="middle">creates</text>
       <rect class="pic-pill cls-chip holds" x="2143" y="1142" width="43" height="18" rx="9" />
@@ -287,8 +291,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-pill-word cls-word" x="342" y="2546" text-anchor="middle">implements</text>
       <rect class="pic-pill cls-chip uses" x="1261" y="4399" width="36" height="18" rx="9" />
       <text class="pic-pill-word cls-word quiet" x="1279" y="4411" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="1250.5" y="1151" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1279" y="1163" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip creates" x="1250.5" y="1615" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1279" y="1627" text-anchor="middle">creates</text>
       <rect class="pic-pill cls-chip uses" x="2135" y="214" width="36" height="18" rx="9" />
       <text class="pic-pill-word cls-word quiet" x="2153" y="226" text-anchor="middle">uses</text>
       <rect class="cls-cover" x="0" y="2017" width="294" height="124" rx="14" />
@@ -321,101 +325,112 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="428" y="1642" text-anchor="start">Register(services, profile)</text>
       <text class="cls-member" x="428" y="1656" text-anchor="start">-Fittings(): each driver given, with its</text>
       <text class="cls-member" x="428" y="1670" text-anchor="start">parts, said once</text>
-      <rect class="cls-cover" x="818" y="161" width="315" height="124" rx="14" />
-      <rect class="mrq-glass" x="818" y="161" width="315" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="832" y="179" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="846" y="197.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="870" y="189" text-anchor="start">HealthRefresher</text>
-      <text class="pic-note" x="870" y="205" text-anchor="start">class</text>
-      <path class="cls-divide" d="M832 225H1119" />
-      <text class="cls-member" x="832" y="243" text-anchor="start">ExecuteAsync: waits for StartupSignal</text>
-      <text class="cls-member" x="832" y="257" text-anchor="start">then RefreshAsync every RefreshPeriod</text>
-      <text class="cls-member" x="832" y="271" text-anchor="start">on the device's clock, never at once</text>
-      <rect class="cls-cover" x="818" y="611" width="315" height="152" rx="14" />
-      <rect class="mrq-glass" x="818" y="611" width="315" height="152" rx="14" />
-      <rect class="cls-badge tone-green" x="832" y="629" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="846" y="647.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="870" y="639" text-anchor="start">HealthResource</text>
-      <text class="pic-note" x="870" y="655" text-anchor="start">class</text>
-      <path class="cls-divide" d="M832 675H1119" />
-      <text class="cls-member" x="832" y="693" text-anchor="start">Address: nagwag://health</text>
-      <text class="cls-member" x="832" y="707" text-anchor="start">ReadAsync(request, token): one JSON text</text>
-      <text class="cls-member" x="832" y="721" text-anchor="start">the state now, the register's Report,</text>
-      <text class="cls-member" x="832" y="735" text-anchor="start">the parts the device runs as pretend</text>
-      <text class="cls-member" x="832" y="749" text-anchor="start">and how the picture switch stands</text>
-      <rect class="cls-cover" x="818" y="1089" width="315" height="124" rx="14" />
-      <rect class="mrq-glass" x="818" y="1089" width="315" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="832" y="1107" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="846" y="1125.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="870" y="1117" text-anchor="start">RegisterHealthCheck</text>
-      <text class="pic-note" x="870" y="1133" text-anchor="start">class</text>
-      <path class="cls-divide" d="M832 1153H1119" />
-      <text class="cls-member" x="832" y="1171" text-anchor="start">CheckHealthAsync(context, token)</text>
-      <text class="cls-member" x="832" y="1185" text-anchor="start">ready healthy, waiting degraded,</text>
-      <text class="cls-member" x="832" y="1199" text-anchor="start">lost unhealthy; asks no driver</text>
-      <rect class="cls-cover" x="818" y="2010" width="315" height="138" rx="14" />
-      <rect class="mrq-glass" x="818" y="2010" width="315" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="832" y="2028" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="846" y="2046.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="870" y="2038" text-anchor="start">PartCalls</text>
-      <text class="pic-note" x="870" y="2054" text-anchor="start">class</text>
-      <path class="cls-divide" d="M832 2074H1119" />
-      <text class="cls-member" x="832" y="2092" text-anchor="start">RunAsync(parts, call, token)</text>
-      <text class="cls-member" x="832" y="2106" text-anchor="start">a PartFailedException handed to the</text>
-      <text class="cls-member" x="832" y="2120" text-anchor="start">register: the call's own thrown on,</text>
-      <text class="cls-member" x="832" y="2134" text-anchor="start">another's as a misnamed fault</text>
-      <rect class="cls-cover" x="1315" y="168" width="350" height="110" rx="14" />
-      <rect class="mrq-glass" x="1315" y="168" width="350" height="110" rx="14" />
-      <rect class="mrq-edge" x="1339" y="167.5" width="302" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1329" y="186" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1343" y="204.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1367" y="196" text-anchor="start">HealthOptions</text>
-      <text class="pic-note" x="1367" y="212" text-anchor="start">record</text>
-      <path class="cls-divide" d="M1329 232H1651" />
-      <text class="cls-member" x="1329" y="250" text-anchor="start">RefreshPeriod: 30 s by default</text>
-      <text class="cls-member" x="1329" y="264" text-anchor="start">checked within WaitLimits</text>
-      <rect class="cls-cover" x="1315" y="1096" width="350" height="110" rx="14" />
-      <rect class="mrq-glass" x="1315" y="1096" width="350" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="1329" y="1114" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1343" y="1132.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1367" y="1124" text-anchor="start">MisnamedPartFaultException</text>
-      <text class="pic-note" x="1367" y="1140" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1329 1160H1651" />
-      <text class="cls-member" x="1329" y="1178" text-anchor="start">names the part and the call's parts,</text>
-      <text class="cls-member" x="1329" y="1192" text-anchor="start">the driver's fault inside, for the log</text>
-      <rect class="cls-cover" x="1315" y="1392" width="350" height="446" rx="14" />
-      <rect class="mrq-glass" x="1315" y="1392" width="350" height="446" rx="14" />
-      <rect class="cls-badge tone-green" x="1329" y="1410" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1343" y="1428.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1367" y="1420" text-anchor="start">HealthRegister</text>
-      <text class="pic-note" x="1367" y="1436" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1329 1456H1651" />
-      <text class="cls-member" x="1329" y="1474" text-anchor="start">Parts: all thirteen, in order</text>
-      <text class="cls-member" x="1329" y="1488" text-anchor="start">Readiness: as its profile says</text>
-      <text class="cls-member" x="1329" y="1502" text-anchor="start">RefreshAsync(token): ReadinessReport</text>
-      <text class="cls-member" x="1329" y="1516" text-anchor="start">each Source asked on its own, each</text>
-      <text class="cls-member" x="1329" y="1530" text-anchor="start">check versioned before it asks; one</text>
-      <text class="cls-member" x="1329" y="1544" text-anchor="start">that throws, or answers not exactly</text>
-      <text class="cls-member" x="1329" y="1558" text-anchor="start">its own parts, leaves them, unseen;</text>
-      <text class="cls-member" x="1329" y="1572" text-anchor="start">only a driver's newest check counts</text>
-      <text class="cls-member" x="1329" y="1586" text-anchor="start">MarkDown(parts, failed): FaultOwnership,</text>
-      <text class="cls-member" x="1329" y="1600" text-anchor="start">OwnedByCall even if already down,</text>
-      <text class="cls-member" x="1329" y="1614" text-anchor="start">NotInCall changing nothing</text>
-      <text class="cls-member" x="1329" y="1628" text-anchor="start">ReadinessChanged: raised outside its lock</text>
-      <text class="cls-member" x="1329" y="1642" text-anchor="start">MarkDown(part, code): a newer version,</text>
-      <text class="cls-member" x="1329" y="1656" text-anchor="start">answering whether it changed the part</text>
-      <text class="cls-member" x="1329" y="1670" text-anchor="start">a part keeps only a newer write</text>
-      <text class="cls-member" x="1329" y="1684" text-anchor="start">Check(rule): met, or the parts that fail it</text>
-      <text class="cls-member" x="1329" y="1698" text-anchor="start">HeldWork, MarkWorkHeld, ClearHeldWork</text>
-      <text class="cls-member" x="1329" y="1712" text-anchor="start">MarkMonitoringFailed, ClearMonitoringFailed:</text>
-      <text class="cls-member" x="1329" y="1726" text-anchor="start">each part a kind can't see, on its own</text>
-      <text class="cls-member" x="1329" y="1740" text-anchor="start">TrustOf(parts): each PartTrust, at one moment</text>
-      <text class="cls-member" x="1329" y="1754" text-anchor="start">Report(state, pretendParts, pictures):</text>
-      <text class="cls-member" x="1329" y="1768" text-anchor="start">HealthReply, in one go</text>
-      <text class="cls-member" x="1329" y="1782" text-anchor="start">HoldTimedOut(parts): driver_timed_out</text>
-      <text class="cls-member" x="1329" y="1796" text-anchor="start">until the program stops; a held</text>
-      <text class="cls-member" x="1329" y="1810" text-anchor="start">part's driver is never asked again</text>
-      <text class="cls-member" x="1329" y="1824" text-anchor="start">a changed answer logs one line</text>
+      <rect class="cls-cover" x="818" y="625" width="315" height="124" rx="14" />
+      <rect class="mrq-glass" x="818" y="625" width="315" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="832" y="643" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="846" y="661.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="870" y="653" text-anchor="start">HealthRefresher</text>
+      <text class="pic-note" x="870" y="669" text-anchor="start">class</text>
+      <path class="cls-divide" d="M832 689H1119" />
+      <text class="cls-member" x="832" y="707" text-anchor="start">ExecuteAsync: waits for StartupSignal</text>
+      <text class="cls-member" x="832" y="721" text-anchor="start">then RefreshAsync every RefreshPeriod</text>
+      <text class="cls-member" x="832" y="735" text-anchor="start">on the device's clock, never at once</text>
+      <rect class="cls-cover" x="818" y="1068" width="315" height="166" rx="14" />
+      <rect class="mrq-glass" x="818" y="1068" width="315" height="166" rx="14" />
+      <rect class="cls-badge tone-green" x="832" y="1086" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="846" y="1104.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="870" y="1096" text-anchor="start">HealthResource</text>
+      <text class="pic-note" x="870" y="1112" text-anchor="start">class</text>
+      <path class="cls-divide" d="M832 1132H1119" />
+      <text class="cls-member" x="832" y="1150" text-anchor="start">Address: nagwag://health</text>
+      <text class="cls-member" x="832" y="1164" text-anchor="start">ReadAsync(request, token): one JSON text</text>
+      <text class="cls-member" x="832" y="1178" text-anchor="start">the state and LastWaking under one</text>
+      <text class="cls-member" x="832" y="1192" text-anchor="start">hold, then the register's Report,</text>
+      <text class="cls-member" x="832" y="1206" text-anchor="start">the parts the device runs as pretend</text>
+      <text class="cls-member" x="832" y="1220" text-anchor="start">and how the picture switch stands</text>
+      <rect class="cls-cover" x="818" y="1553" width="315" height="124" rx="14" />
+      <rect class="mrq-glass" x="818" y="1553" width="315" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="832" y="1571" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="846" y="1589.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="870" y="1581" text-anchor="start">RegisterHealthCheck</text>
+      <text class="pic-note" x="870" y="1597" text-anchor="start">class</text>
+      <path class="cls-divide" d="M832 1617H1119" />
+      <text class="cls-member" x="832" y="1635" text-anchor="start">CheckHealthAsync(context, token)</text>
+      <text class="cls-member" x="832" y="1649" text-anchor="start">ready healthy, waiting degraded,</text>
+      <text class="cls-member" x="832" y="1663" text-anchor="start">lost unhealthy; asks no driver</text>
+      <rect class="cls-cover" x="818" y="2474" width="315" height="138" rx="14" />
+      <rect class="mrq-glass" x="818" y="2474" width="315" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="832" y="2492" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="846" y="2510.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="870" y="2502" text-anchor="start">PartCalls</text>
+      <text class="pic-note" x="870" y="2518" text-anchor="start">class</text>
+      <path class="cls-divide" d="M832 2538H1119" />
+      <text class="cls-member" x="832" y="2556" text-anchor="start">RunAsync(parts, call, token)</text>
+      <text class="cls-member" x="832" y="2570" text-anchor="start">a PartFailedException handed to the</text>
+      <text class="cls-member" x="832" y="2584" text-anchor="start">register: the call's own thrown on,</text>
+      <text class="cls-member" x="832" y="2598" text-anchor="start">another's as a misnamed fault</text>
+      <rect class="cls-cover" x="1315" y="632" width="350" height="110" rx="14" />
+      <rect class="mrq-glass" x="1315" y="632" width="350" height="110" rx="14" />
+      <rect class="mrq-edge" x="1339" y="631.5" width="302" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1329" y="650" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1343" y="668.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1367" y="660" text-anchor="start">HealthOptions</text>
+      <text class="pic-note" x="1367" y="676" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1329 696H1651" />
+      <text class="cls-member" x="1329" y="714" text-anchor="start">RefreshPeriod: 30 s by default</text>
+      <text class="cls-member" x="1329" y="728" text-anchor="start">checked within WaitLimits</text>
+      <rect class="cls-cover" x="1315" y="1089" width="350" height="124" rx="14" />
+      <rect class="mrq-glass" x="1315" y="1089" width="350" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="1329" y="1107" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1343" y="1125.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1367" y="1117" text-anchor="start">LastWaking</text>
+      <text class="pic-note" x="1367" y="1133" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1329 1153H1651" />
+      <text class="cls-member" x="1329" y="1171" text-anchor="start">In(state): the newest event, or none;</text>
+      <text class="cls-member" x="1329" y="1185" text-anchor="start">it drives only in a driving state</text>
+      <text class="cls-member" x="1329" y="1199" text-anchor="start">in memory; written by the ledger</text>
+      <rect class="cls-cover" x="1315" y="1560" width="350" height="110" rx="14" />
+      <rect class="mrq-glass" x="1315" y="1560" width="350" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="1329" y="1578" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1343" y="1596.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1367" y="1588" text-anchor="start">MisnamedPartFaultException</text>
+      <text class="pic-note" x="1367" y="1604" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1329 1624H1651" />
+      <text class="cls-member" x="1329" y="1642" text-anchor="start">names the part and the call's parts,</text>
+      <text class="cls-member" x="1329" y="1656" text-anchor="start">the driver's fault inside, for the log</text>
+      <rect class="cls-cover" x="1315" y="1856" width="350" height="446" rx="14" />
+      <rect class="mrq-glass" x="1315" y="1856" width="350" height="446" rx="14" />
+      <rect class="cls-badge tone-green" x="1329" y="1874" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1343" y="1892.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1367" y="1884" text-anchor="start">HealthRegister</text>
+      <text class="pic-note" x="1367" y="1900" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1329 1920H1651" />
+      <text class="cls-member" x="1329" y="1938" text-anchor="start">Parts: all thirteen, in order</text>
+      <text class="cls-member" x="1329" y="1952" text-anchor="start">Readiness: as its profile says</text>
+      <text class="cls-member" x="1329" y="1966" text-anchor="start">RefreshAsync(token): ReadinessReport</text>
+      <text class="cls-member" x="1329" y="1980" text-anchor="start">each Source asked on its own, each</text>
+      <text class="cls-member" x="1329" y="1994" text-anchor="start">check versioned before it asks; one</text>
+      <text class="cls-member" x="1329" y="2008" text-anchor="start">that throws, or answers not exactly</text>
+      <text class="cls-member" x="1329" y="2022" text-anchor="start">its own parts, leaves them, unseen;</text>
+      <text class="cls-member" x="1329" y="2036" text-anchor="start">only a driver's newest check counts</text>
+      <text class="cls-member" x="1329" y="2050" text-anchor="start">MarkDown(parts, failed): FaultOwnership,</text>
+      <text class="cls-member" x="1329" y="2064" text-anchor="start">OwnedByCall even if already down,</text>
+      <text class="cls-member" x="1329" y="2078" text-anchor="start">NotInCall changing nothing</text>
+      <text class="cls-member" x="1329" y="2092" text-anchor="start">ReadinessChanged: raised outside its lock</text>
+      <text class="cls-member" x="1329" y="2106" text-anchor="start">MarkDown(part, code): a newer version,</text>
+      <text class="cls-member" x="1329" y="2120" text-anchor="start">answering whether it changed the part</text>
+      <text class="cls-member" x="1329" y="2134" text-anchor="start">a part keeps only a newer write</text>
+      <text class="cls-member" x="1329" y="2148" text-anchor="start">Check(rule): met, or the parts that fail it</text>
+      <text class="cls-member" x="1329" y="2162" text-anchor="start">HeldWork, MarkWorkHeld, ClearHeldWork</text>
+      <text class="cls-member" x="1329" y="2176" text-anchor="start">MarkMonitoringFailed, ClearMonitoringFailed:</text>
+      <text class="cls-member" x="1329" y="2190" text-anchor="start">each part a kind can't see, on its own</text>
+      <text class="cls-member" x="1329" y="2204" text-anchor="start">TrustOf(parts): each PartTrust, at one moment</text>
+      <text class="cls-member" x="1329" y="2218" text-anchor="start">Report(state, pretendParts, pictures,</text>
+      <text class="cls-member" x="1329" y="2232" text-anchor="start">lastWaking): HealthReply, in one go</text>
+      <text class="cls-member" x="1329" y="2246" text-anchor="start">HoldTimedOut(parts): driver_timed_out</text>
+      <text class="cls-member" x="1329" y="2260" text-anchor="start">until the program stops; a held</text>
+      <text class="cls-member" x="1329" y="2274" text-anchor="start">part's driver is never asked again</text>
+      <text class="cls-member" x="1329" y="2288" text-anchor="start">a changed answer logs one line</text>
       <rect class="cls-cover" x="1761" y="154" width="364" height="138" rx="14" />
       <rect class="mrq-glass" x="1761" y="154" width="364" height="138" rx="14" />
       <rect class="cls-badge tone-green" x="1775" y="172" width="28" height="28" rx="9" />
@@ -439,16 +454,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1775" y="721" text-anchor="start">PartChange; a held part keeps its hold</text>
       <text class="cls-member" x="1775" y="735" text-anchor="start">HoldsAny(parts)</text>
       <text class="cls-member" x="1775" y="749" text-anchor="start">no lock: called under the register's</text>
-      <rect class="cls-cover" x="1761" y="1096" width="364" height="110" rx="14" />
-      <rect class="mrq-glass" x="1761" y="1096" width="364" height="110" rx="14" />
-      <rect class="mrq-edge" x="1785" y="1095.5" width="316" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1775" y="1114" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1789" y="1132.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1813" y="1124" text-anchor="start">HealthReply</text>
-      <text class="pic-note" x="1813" y="1140" text-anchor="start">record</text>
-      <path class="cls-divide" d="M1775 1160H2111" />
-      <text class="cls-member" x="1775" y="1178" text-anchor="start">State, Readiness, Parts, HeldWork?</text>
-      <text class="cls-member" x="1775" y="1192" text-anchor="start">the contract's</text>
+      <rect class="cls-cover" x="1761" y="1089" width="364" height="124" rx="14" />
+      <rect class="mrq-glass" x="1761" y="1089" width="364" height="124" rx="14" />
+      <rect class="mrq-edge" x="1785" y="1088.5" width="316" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1775" y="1107" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1789" y="1125.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1813" y="1117" text-anchor="start">HealthReply</text>
+      <text class="pic-note" x="1813" y="1133" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1775 1153H2111" />
+      <text class="cls-member" x="1775" y="1171" text-anchor="start">State, Readiness, Parts, HeldWork?</text>
+      <text class="cls-member" x="1775" y="1185" text-anchor="start">LastWaking: EyeWaking?</text>
+      <text class="cls-member" x="1775" y="1199" text-anchor="start">the contract's</text>
       <rect class="cls-cover" x="1761" y="1525" width="364" height="180" rx="14" />
       <rect class="mrq-glass" x="1761" y="1525" width="364" height="180" rx="14" />
       <rect class="cls-badge tone-green" x="1775" y="1543" width="28" height="28" rx="9" />
@@ -637,9 +653,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. Its TrustVersions moves a part's trust version each time a write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the</tspan>
   </text>
   <text class="notes" x="38" y="5341">
-    <tspan class="note-rest">register's Report in the camera's state now, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, the contract's HealthReply, read in one go and asking no driver. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was turned on but opens</tspan>
+    <tspan class="note-rest">contract's HealthReply: it reads the camera's state and LastWaking's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, asking no driver. At the start the service logs those pretend parts once, or that none is pretend, and warns</tspan>
   </text>
   <text class="notes" x="38" y="5358">
-    <tspan class="note-rest">nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.</tspan>
+    <tspan class="note-rest">of a picture switch that is on, was turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.</tspan>
   </text>
 </svg>
