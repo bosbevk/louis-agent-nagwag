@@ -431,7 +431,14 @@ Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, 
 and that a setting there but empty is refused too. Its partner, `ReloadTests`, binds a real socket, so it lives in
 the integration tests' `Guards/`: it starts the service on Kestrel from a settings folder of its own, writes a Kestrel
 endpoint for 127.0.0.2 into its settings file while it runs, and holds that the endpoint is never bound: the service
-still lists the two loopback addresses, and 127.0.0.2 refuses a connection.
+still lists the two loopback addresses, and 127.0.0.2 refuses a connection. `NullSettingGuardTests` holds that a
+setting of the service's own that is there but null, or an empty object, stops the composition, naming its whole key, and
+that the builder refuses a null by itself, for a device put together by hand. It finds each setting through the service's
+options types, so a new one is tried by itself. It is refused over what the service's own file fills too, and with a
+stray key beneath it. A setting left out, an empty text, a null that a later source fills and a null in .NET's own
+`Logging` go on, and so do the settings the service ships with, three of them an empty text. An empty list or text where
+a group belongs, and a time written as an object, count as left out. A null or an empty object in the bench's switches
+goes on as well, and the switch is then off.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
 `Host` and `Origin` each test names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
 They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and
@@ -491,7 +498,9 @@ still the head with no motor keeps the camera in Fault, where a picture is still
 `Camera/CameraLogTests` hold the line each of the driver's notes writes on the log, with the end of what the camera's
 program said on it. `CompositionTests` holds the presence setting, the pretend sensor by default or the real driver, and
 refuses a word or a key the settings don't know. `BenchPathTests` holds how an agent gets a picture from the bench over
-MCP: refused while the camera watches, and let in once a real sensor's sighting has it in Detection.
+MCP: refused while the camera watches, and let in once a real sensor's sighting has it in Detection. In
+`Hosting/Logging/`, `FullLogTests` holds that a full log drops lines whatever the settings say, that a setting can
+make its queue shorter but never longer, and that the log's form and time are still settings.
 
 The start and the stop have tests of their own, and some of them take the durable write's fake,
 `Nagwag.Storage.Testing`, for the lights' history. In `Hosting/Qualification/` they hold that each driver proves itself
@@ -541,7 +550,9 @@ Two golden files hold what the model reads of the device, each beside its test a
 `Nagwag.Testing`, a library beside the tests that holds none itself. The same library finds the repository's root, by
 climbing from where the tests run to the folder that holds `Nagwag.slnx`, and `RepositoryFolder.PathOf` gives a committed
 file's full path from there. It also makes a folder that is only a link, `FolderLink`, for the tests that must refuse
-one. `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
+one. And it has `Clocks/DeadlineClock`, a clock a test moves that knows which deadlines are still kept on it. A test that
+moves the clock of a whole device waits for its health checks with it. On a busy machine the clock could otherwise run
+past the deadline of a check that had only just begun. `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
 and member, to `Messages/ToolMessageSnapshot.json`. `Hosting/DeviceListingSnapshotTests` holds the whole listing of a
 complete pretend camera with its lights fitted, every tool in order with its schemas and hints and every resource and
 template, to `Hosting/DeviceListingSnapshot.json`. Each has a second test that makes its text twice and finds it the same.
@@ -556,10 +567,19 @@ ends. That program is `Nagwag.Devices.Service.FailingHost`, a test's own, which 
 service's own `CameraComposition`, as the service's real program does, on the pretend devices, but gives it
 `FailingEventFlow`, a board's flow that fails on its first read. The test holds that the program then ends on its own
 with an exit code that isn't zero, and that what it wrote names the flow's failure, so the code can't be another start's
-refusal, such as a port already taken. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
+refusal, such as a port already taken. `Hosting/LogNobodyReadsTests` starts the service's own program through
+`ServiceProgram` and leaves its log unread through 3,000 requests. Every request is answered, a stop still ends the
+program, and the log, once read again, says that it dropped lines before it writes the next one. With somebody reading,
+it drops none. It also starts the failing host with its `StuckSensor`, a sensor that is slow to stop and then fails, and
+holds that the program then ends with a code that isn't zero, and that it does so with its errors full and unread too,
+only once that slow stop has run to its end. The sensor writes to the service's log as it stops, as a real driver does,
+and the test holds that the full log doesn't keep it waiting. How far the stop came stands in a file of the test's own,
+since on Linux a stuck error output holds a line to the plain output too. `ServiceProgram` starts nothing when something
+already answers on the port, since any answer there would pass for its own program's, and the test then fails saying so.
+A test starts a second copy to hold that. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
 sockets at port 5100, through the project's own `RealCamera` builder, and holds that it listens on the two loopback
 addresses only and that an address beyond them, 127.0.0.2, stops it. `Guards/ReloadTests` holds that a reload of the
-settings never binds. All three bind port 5100 on loopback like the service, so they never run in parallel, and a
+settings never binds. All four bind port 5100 on loopback like the service, so they never run in parallel, and a
 running copy of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
 Its `BenchCli/` tests are the bench's command line against a pretend Eye, and none of them asks a real model.
@@ -606,8 +626,10 @@ run comes to the same again when nothing changed, and that what changed since ei
 `AskedReplayTests` holds which kept run is played back. `LiveBenchTests` holds that the real eval's host takes its
 settings and key from the command line's own, orders only a pretend Eye, counts a photo that opens, and waits less for an
 answer only where the conversation is about a lost one. `ChecksStartTests` starts the program as a process with something
-missing, against a server that refuses it and repeats its key, or with a stop key pressed. `PersonsSettings` stands in
-for a person's user secrets, here and in the other folders whose tests read them, so nobody's own are read.
+missing, against a server that refuses it and repeats its key, or with a stop key pressed. `PersonsStopTests`, in
+`Evals/Stops/`, holds that a stop is passed on and doesn't end the program by itself, also one that gets there only when
+the program has stopped listening. `PersonsSettings` stands in for a person's user secrets, here and in the other
+folders whose tests read them, so nobody's own are read.
 
 `Kept/` is about the files a run is kept in. `KeptRunsTests` writes a whole run, reads it and writes it again as the same
 text. It holds that what the run came to is worked out again, so an edited verdict changes nothing. A call that got no
@@ -633,11 +655,13 @@ into the real command line, started as a process of its own, with `StandInModel`
 holds that a photo nobody asked for makes its line wrong, and that the program is ended with the run, or named when it
 can't be. `TypedProgramTests` holds how it is started, `TypedStepTests` how a line is marked, `GivenAnswersTests` how an
 answer that went astray is found, and `ScreenReaderTests` how its screen is read. In `Eye/`, `PretendEyeTests` holds that
-the pretend Eye reads its own settings file, wherever it is started, `EyeSceneTests` that the agent reads the scene the
-Eye was started in, someone there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes its place and
-then says its head is real. `AlertRunTests` holds that the Eye of `Nagwag.Bench.AlertEye` takes a picture, a turn and a
-sentence, that its alert is still on an hour later with nobody there, and that the program says so and stops if the
-alert ends. `AlertEyeStartTests` starts and stops that program as a process. A pretend Eye takes port 5100 too.
+the pretend Eye reads its own settings file, wherever it is started, and leaves a stop key to the program that holds it.
+`EyeSceneTests` holds that the agent reads the scene the Eye was started in, someone there, nobody there or a broken
+radar, and `TurnedRealEye` is an Eye that takes its place and then says its head is real. `AlertRunTests` holds that the
+Eye of `Nagwag.Bench.AlertEye` takes a picture, a turn and a sentence, that its alert is still on an hour later with
+nobody there, and that the program says so and stops if the alert ends. The clock of that hour waits for each health
+check, which a slow check in the same class holds.
+`AlertEyeStartTests` starts and stops that program as a process. A pretend Eye takes port 5100 too.
 
 Its `WatchPack/` tests are the watch pack's, of three kinds. One is Azure's voice over a real loopback socket, with a
 made-up key and never a word to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody
@@ -664,8 +688,9 @@ own agent, and `Model/` the scripted model it runs on, which keeps every request
 its conversations, its player and its facts, with their words in `Messages/`. `Photos/` has a viewer that opens nothing
 and a photo folder that isn't yours. `Pictures/` has the pictures an eval's conversation can put before the camera: two
 drawn for it, a sign and one that is too dark, and two of the pretend camera's own. `Stops/` hears your Ctrl+C for the
-two programs you start by hand. And `BenchProgram` finds the command line as it was built with the tests, and the folder
-a person starts it in. The library is one of the service's three friends, and a friend of the bench's command line too.
+two programs you start by hand, and keeps the pretend Eye's host from hearing it too. And `BenchProgram` finds the
+command line as it was built with the tests, and the folder a person starts it in. The library is one of the service's
+three friends, and a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,

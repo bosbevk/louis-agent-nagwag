@@ -944,9 +944,9 @@ conversation the run never came to is listed as not measured, and the run's file
 When the model's side refuses, you read what kind of failure it was and its HTTP status, never the words it sent, on the
 screen or in the run's file. Those words come from outside, and a gateway in between may repeat your key in them.
 
-You can stop a run at any moment with Ctrl+C. `PersonsStop` hears it for as long as the program runs, since the hosts
-beneath it come and go with each play and hear it only while they are up. Nothing more is asked after it, and the run
-still ends with its counts and its cost.
+You can stop a run at any moment with Ctrl+C. `PersonsStop` hears it for as long as the program runs. The agent's own
+host comes and goes with each play and hears it only while it is up, and the pretend Eye's never does, so an Eye that is
+still starting finishes that first. Nothing more is asked after it, and the run still ends with its counts and its cost.
 
 Each run is kept in one file under `logs/evals/`, which git leaves out, with the provider, the model, its thinking and
 the hash of the prompt and tools it was sent, so two runs can be held against each other. The file is saved again after

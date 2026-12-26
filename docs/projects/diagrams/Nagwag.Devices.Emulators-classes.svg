@@ -367,7 +367,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="52" y="2798" text-anchor="start">class</text>
       <path class="cls-divide" d="M14 2818H399" />
       <text class="cls-member" x="14" y="2836" text-anchor="start">Line(pin): the pretend line a test sets</text>
-      <text class="cls-member" x="14" y="2850" text-anchor="start">TakeLine(pin): a pin once, never negative</text>
+      <text class="cls-member" x="14" y="2850" text-anchor="start">TakeLine(pin): a pin once, GPIO2 to 27 only</text>
       <text class="cls-member" x="14" y="2864" text-anchor="start">Taken, Disposals, ReadsAfterDisposal</text>
       <rect class="cls-cover" x="0" y="3199" width="413" height="138" rx="14" />
       <rect class="mrq-glass" x="0" y="3199" width="413" height="138" rx="14" />
@@ -733,12 +733,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">each open is a fresh pretend link that reads the bytes a test sends, then fails or closes as the test asks.</tspan>
   </text>
   <text class="notes" x="38" y="5435">
-    <tspan class="note-rest">PretendSensorLines fills the drivers' ISensorLines, the board's presence lines: it gives each pin once, refuses a negative pin, hands out the pretend line a test sets, and counts the lines' disposal and</tspan>
+    <tspan class="note-rest">PretendSensorLines fills the drivers' ISensorLines, the board's presence lines: it gives each pin once, refuses a pin outside GPIO2 to 27, hands out the pretend line a test sets, and counts the lines'</tspan>
   </text>
   <text class="notes" x="38" y="5452">
-    <tspan class="note-rest">any read after it. The pretend camera hardware fills the drivers' ICameraHardware: each still is a night picture, unless a test fails it or holds it as a HeldCapture. Both pretend cameras say what came of</tspan>
+    <tspan class="note-rest">disposal and any read after it. The pretend camera hardware fills the drivers' ICameraHardware: each still is a night picture, unless a test fails it or holds it as a HeldCapture. Both pretend cameras say</tspan>
   </text>
   <text class="notes" x="38" y="5469">
-    <tspan class="note-rest">a picture's focus through a PretendLens, which a test sets.</tspan>
+    <tspan class="note-rest">what came of a picture's focus through a PretendLens, which a test sets.</tspan>
   </text>
 </svg>

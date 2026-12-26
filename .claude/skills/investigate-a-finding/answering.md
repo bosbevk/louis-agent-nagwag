@@ -38,6 +38,9 @@ When the parts a pick rests on aren't built, its tests can't be written now. The
 for the later steps: each test by what it asserts, the pretend device or fixture it runs on, and the part or step that
 builds it, so the plan that builds the part carries them in.
 
+A table of planted mistakes written without a run is marked as unproved, since a row of it can turn out wrong: the
+building session runs each plant before it counts.
+
 ## What the answer names it read
 
 - **The paste block names the commit it read**, so the building session sees whether the code moved since.

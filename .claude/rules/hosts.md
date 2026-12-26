@@ -33,7 +33,12 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
 
 ## Running a program from Rider
 
-- **A program's `appsettings.json` names every setting at its default**, and `appsettings.Development.json` holds
+- **A program's `appsettings.json` names every setting at its default**, so there is one place to see them all. Louis,
+  2026-12-26: "our settings lives in appsettings, even ones we do not set there it stays there for me to have one place
+  to see", and "all settings except secrets". So a setting given by `eye.env`, the environment or the command line has
+  its key there too. It stands at its default, or empty where it has none. A secret has no key in that file, not even
+  an empty one.
+  A new setting goes in with its own commit. `appsettings.Development.json` holds
   only what a local run changes, as paths relative to the project folder, such as `"Agent": { "LogDirectory":
   "../../logs" }`. The development file is git-ignored, and each developer makes it. A setting the container is given
   goes in it too, so a debug run sees what the container sees ([the framework's ADR 0139][f0139]).
@@ -44,6 +49,20 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
   keys refused and compares the result with the type's own defaults. Every section of the file is an options type's
   or .NET's `Logging`, and every `BindConfiguration` names a type's `Section`, never a literal. It opens
   `appsettings.json` by name, so the development file is never read.
+- **A setting of ours that is there but null stops the start**, naming its key; a new options type joins the list in
+  `OwnSettings`, unless a decision record says what its setting does when it can't be read. Today that is the device
+  service's, in `Hosting/Composition/OwnSettings.cs`.
+- **A program's console log drops lines when its queue is full**, so a log nobody reads never holds its work up. It is
+  set in code after the settings, with `PostConfigure`, so no setting can undo it: one can shorten the queue, never
+  lengthen it. Today that is the device service's, in
+  `Hosting/DeviceHostBuilder.cs`. `FullLogTests` holds that no setting changes it, and `LogNobodyReadsTests`, an
+  integration test, that the running program still answers, and still stops when asked. Dropping needs .NET's queue:
+  after one failed write, each line is written by the thread that logs it, and can hold it. So on the Pi a log isn't
+  sent straight to a file with `>`, where a full card could fail a write.
+- **A run that fails ends the program too, though nobody reads its errors.** .NET writes an exception nobody catches
+  straight to the error output, and waits while that is full. So the program catches it once its own stop is over and
+  its parts are let go, gives its last words two seconds, and ends with code 1. Today that is the device service's, in
+  `Hosting/DeviceRun.cs`, and `LogNobodyReadsTests` holds it. A failure on a thread outside the run isn't caught.
 - **A launch profile holds only the environment's name**, `ASPNETCORE_ENVIRONMENT` for a web host, a project on
   `Microsoft.NET.Sdk.Web`, and `DOTNET_ENVIRONMENT` for any other, so the development file is read, and a setting
   that differs between two profiles, such as the MCP server's transport ([the framework's ADR 0139][f0139]). Beside
@@ -60,8 +79,8 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
   configuration reads it. A variable's key, its `__` read as `:`, is a setting the program's `appsettings.json`
   names, and its value is a string that differs between two profiles, a profile without it counting as different.
   Each failure names the program, the profile, or the file for a key beside the profiles, and the key.
-- **A local run's secrets are the developer's user secrets**, never in a file of the repository. The store's id is
-  settled in the part that builds the first program.
+- **A local run's secrets are the developer's user secrets**, never in a file of the repository, so
+  `appsettings.json` has no key for one. The store's id is settled in the part that builds the first program.
 - **A program that holds a key never prints another's error for settings it can't read**, since that error can quote the
   rest of the file, or the value itself, a key among them. This holds from the step that gives a program its first key
   or its user secrets store, and that step brings the guard with its test. The program stops with words of its own that

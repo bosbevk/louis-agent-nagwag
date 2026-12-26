@@ -56,7 +56,7 @@ In the order you meet the questions, from what the case does to how it is judged
 - For each state or note a case waits for, name the log line or the reply that shows it, and copy its words.
 - For each log line a case waits for, name the code that writes it, and check that it writes it in that state. List
   every line that can follow a fault from the message enums themselves, the ones that name no part too.
-  "No fault in the log" counts only after the moment the line would have been written.
+  A pass because a line is missing counts only by [when-a-log-counts.md](when-a-log-counts.md).
 - Give each powered case its own time with the power in, worked out from its waits. When a test's time is shortened,
   rework every mark that counts a change over that time.
 - Before you set a timing mark, work out how far luck alone moves the result, or the difference where two runs are

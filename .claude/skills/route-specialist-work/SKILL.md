@@ -53,7 +53,10 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    is plainly its own work, and the rest goes to Louis.
 6. Give the builder of the craft the approved scope, specialist brief, expected failure and any existing
    reproduction. A software engineer writes and runs the failing test when the step requires one. Apply
-   existing review, approval and shipping rules. Keep a single writer for each file.
+   existing review, approval and shipping rules. Keep a single writer for each file. The path guard lets a builder
+   write only in the checkout the session started in and in its own scratch folder. So builders working side by side
+   share one branch at a time, each on its own files, and work for a second branch is drafted in the scratch folder
+   first.
 7. Hold each small correction until the agent hands back, and send them all in one brief then, since a message in the
    middle can cancel the calls the agent is running. Only what stops the work being done is sent at once: a wrong path,
    a wrong premise, or an input called final that changed again, and that goes to everyone who builds on it. A wording
@@ -74,7 +77,7 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 | Models, agent instructions, tool behaviour and evaluations | ai-engineer |
 | Test strategy, evidence gaps and regressions | test-engineer |
 | Guides, explanations and learning material, outside `docs/projects/` | technical-writer |
-| A change to a project doc in `docs/projects/`, or to `tests/README.md` | software-engineer, the builder of that code, since the path guard gives it the folder |
+| A change to a project doc in `docs/projects/`, or to `tests/README.md` | software-engineer, the builder of that code, since the path guard gives it the folder. The technical-writer may be asked for its text as a draft, never to write it there |
 | Skills, rules and agent files | technical-writer |
 | How a product looks: brand sheets, screens' looks, labels, boxes and leaflets, checked by another agent | graphic-designer |
 | Writing a plan: scope, steps and priorities | product-manager, each part drafted by the owner of its craft |

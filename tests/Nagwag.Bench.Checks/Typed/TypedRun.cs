@@ -37,7 +37,8 @@ public sealed class TypedRun(TextWriter screen, TimeSpan? perLine = null, Action
         {
             eye = await PretendEye.StartAsync();
         }
-        // The Eye's own host hears a person's stop too, and then its start breaks off.
+        // The Eye takes no notice of a stop, so its start goes on to its end. One that fails says why, unless a person
+        // has asked for a stop meanwhile.
         catch (Exception broken) when (stopping.IsCancellationRequested || broken is AssertionException)
         {
             return new TypedReport(screen, steps.Count).TellEnd(Explain(broken, stopping));

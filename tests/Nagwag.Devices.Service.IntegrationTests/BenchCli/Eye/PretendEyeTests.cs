@@ -1,4 +1,5 @@
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Stops;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 
@@ -28,5 +29,17 @@ public class PretendEyeTests
             Environment.CurrentDirectory = before;
             Directory.Delete(elsewhere, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// A stop key is for the program that holds the Eye. An Eye that heard it as well could break off its own start
+    /// before the program knows that a person asked for the stop.
+    /// </summary>
+    [Test]
+    public async Task ItsHost_LeavesTheStopKeyToTheProgram()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        Assert.That(eye.HostLifetime, Is.TypeOf<KeylessLifetime>());
     }
 }

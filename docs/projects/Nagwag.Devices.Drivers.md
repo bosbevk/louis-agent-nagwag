@@ -797,9 +797,10 @@ switch. `GpioLines`, in `Gpio/`, is the one owner of all these pins. It reaches 
 own library for a board's GPIO pins, and its `GpioController`. One `GpioLines` holds one controller, which everything on
 its pins shares.
 
-**A pin is given once.** Whoever wants one takes it by its BCM GPIO number, as an input or as an output. A negative number
-is refused, and so is a pin that is already given, whichever way it was taken the first time. Two sensors on one pin would
-each read the other's, and a sensor on the heartbeat's pin would read the heartbeat. Taking a pin opens nothing.
+**A pin is given once.** Whoever wants one takes it by its BCM GPIO number, as an input or as an output. Only GPIO2 to 27
+can be taken, which `UsablePins` holds, and a pin that is already given is refused, whichever way it was taken the first
+time. Pins 0 and 1 are kept for a HAT's memory chip, and the others aren't on the header. Two sensors on one pin would each
+read the other's, and a sensor on the heartbeat's pin would read the heartbeat. Taking a pin opens nothing.
 
 A sensor's line comes from `TakeLine(pin)`, as a `GpioSensorLine`, whose `Read` asks the lines for that pin. `GpioLines`
 fills a small port of its own for this, `ISensorLines`, in `Presence/Hardware/`: `TakeLine(pin)` and `Dispose()`, so
@@ -1647,11 +1648,19 @@ Everything so far is code looking after the motors, and code can hang. So the mo
 opens by itself when it hears nothing for a while. What it listens for is an edge, one rise of a wire. The driver has to
 keep making them, and a driver that is stuck can't.
 
-The switch is a small circuit of our own. Each edge on GPIO8 starts a timer chip again, a 74HCT4538E, and while that timer
-runs a transistor, an IRFZ44, lets the motors have their 5 V. GPIO25 reads that 5 V back, halved. By the drawing's sums the
-switch opens about 0.6 s after the last edge, and after 0.92 s at the extremes. **It isn't built yet, and nothing of it has
-been measured,** so all that follows has run only on the pretend switch, and the two real wires only over a fake of the
-pins. [The switch's page][sw] has every part, and the checks it must pass before a motor is joined.
+The switch is a small circuit of our own. Each edge on GPIO8 starts two timers again, the two halves of one chip, a
+74HCT4538E. While both run, a transistor, an IRFZ44, lets the motors have their 5 V, and the first timer to run out takes
+it away. So one timer that runs too long can't keep the motors on. GPIO25 reads that 5 V back, halved.
+
+By the drawing's sums the 5 V is gone about 0.55 s after the last edge, and after at most 0.89 s from −40 to 85 °C. With
+any one resistor, capacitor or diode loose it takes at most 0.94 s, and with one certain link loose 0.96 s. One case isn't
+proved: the resistor R2 loose while the Pi loses its power. **The switch isn't built yet, and nothing of it has been
+measured,** so all that follows has run only on the pretend switch, and the two real wires only over a fake of the pins.
+[The switch's page][sw] has every part, what the switch can't protect against, and the checks it must pass before a motor
+is joined.
+
+After a stop, one timer holds the other off until it runs itself. So the power may come at the first edge or only at the
+second, about 50 ms later. Both fit in the 0.2 s the driver gives the switch, counted from the first edge.
 
 `IHeartbeatLine`, in `Motors/Hardware/Supply/`, is that wire as a port, with one call, `MakeEdge()`: one call, one rising
 edge. The loop makes one as the last thing each whole pass does to the hardware, so about every 50 ms. Only while a start
@@ -1690,6 +1699,10 @@ waiting goes on. A switch that opens sooner than 0.35 s after its last edge, `Sh
 open between two edges. The time is taken once the look has come back, so a slow look can make it read too long and never
 too short. A switch that holds for those 0.35 s is never refused for a slow look. But a pause can hide a switch that opens
 too soon, for that one start: a pause in that very look, just before it, or inside the last edge's own call.
+
+By the drawing's sums that 0.35 s could refuse a good switch too, but only near −40 or 85 °C, where the power could go up
+to 10 ms sooner. In a room it takes over 0.41 s. A refused start sends the motors no pulse, so that is the safe way to be
+wrong.
 
 When the power doesn't come, doesn't go or doesn't come back in its time, when it goes too soon, or when either wire
 throws, the check has failed. That is a `hardware_fault` of the head and of the motors' supply, `servo_supply`, until a new
@@ -1825,10 +1838,10 @@ board yet.
 
 | File | What it holds |
 | --- | --- |
-| `InfraredLights/Hardware/ILightsHardware.cs` | The lights' port: `Limits`, `SwitchAsync(output, token)`, `ReadOutputAsync(token)`, `ReadAsync(token)` and `AssertInhibit()` |
+| `InfraredLights/Hardware/ILightsHardware.cs` | The lights' port: `Limits`, `SwitchAsync(output, token)`, `ReadOutputAsync(token)`, `ReadAsync(token)` and `AssertInhibit()`; what it reads and switches are the contract's `LightsReading` and `LightsOutput` |
 | `InfraredLights/Hardware/LightsLimits.cs` | The fitted parts' limits, refused when they don't hold together; `Provisional`, the reasoned values the pretend lights state until part 7 |
 | `InfraredLights/OnAdmission.cs` | Whether an *on* may switch: the first check, the marker saved, the last checks, and the marker cleared again for an *on* refused or given up before its switch |
-| `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `ReadOutputAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified` |
+| `InfraredLights/InfraredLightsDriver.cs` | The lights, protected: `QualifyAsync`, `TurnOnAsync`, `TurnOffAsync`, `ReadOutputAsync`, `CheckHealthAsync`, `AssertInhibit`, `StopAsync`, and `IRecommissions` explicitly, each operation under the one turn through `InTurnAsync`; `IsQualified`. It is still named for the infrared light the Eye no longer has |
 | `InfraredLights/ProtectionState.cs` | What the driver holds, and the health it comes to; `SaveProtecting`, which locks out on a failed save, `TrySaveDiagnostic`, which never does, `LoseMonitoring`, `MarkMonitored`, which also keeps whether the current was measured, the heat and exposure holds, the inhibit and stop marks, the dark check's sight, `ThrowUnlessOnMayGoAhead`, and `ThrowUnlessReadMayGoAhead`, which the two caller reads share |
 | `InfraredLights/Loop/LightsMonitor.cs` | The watch over the hardware: `ReadFirstAsync` at qualification, `Resume`, the one rule by which a kept reading decides whether the current was measured, `Start`, each pass, `IsFresh`, `RunningTime`, `LastBoardCelsius`, and `ReadLatest`, the last trusted pass from memory |
 | `InfraredLights/Loop/SafetyLoop.cs` | One pass every period on the given clock; `HasEnded` and `IsRunning`; let go, it waits for a pass under way at most its given wait |
@@ -1907,7 +1920,7 @@ board yet.
 | `Adc/BoundedVoltageInput.cs` | A voltage input with its owner's deadline: each read ends in time, by volts, the input's own failure or a timeout, and while a read it gave up on still hangs it starts no other |
 | `Adc/I2c/Ads1115.cs` | The angle chip on the I2C bus, one conversion at a time: `Create(busId, address)`, `Input(channel)`, which gives an `IVoltageInput`, and `Dispose()`, which closes the bus unless a conversion still hangs |
 | `Adc/I2c/AdcChannel.cs` | The chip's four inputs, `Ain0` to `Ain3` |
-| `Motors/HeadDriver.cs` | The head's driver, over a `MotorPorts` for each motor and the two wires of the switch in their supply: `QualifyAsync`, which starts the loop and the temperature reader, waits until the switch has passed its check and the head is steady with both motors cool, hands over the note of how the start ended, and fails with the first reason against a turn; `CheckHealthAsync` and `Aim`, from memory; `Reach`; `AimAtAsync`, one turn at a time, handed to the loop, waited for at most `LongestCall`, and its note then handed over; `StopAsync(token)`, the contract's `IStops`, which fails when a motor isn't off, and then waits for a probe's read still under way; and `DisposeAsync`, which only signals the stop |
+| `Motors/HeadDriver.cs` | The head's driver, over a `MotorPorts` for each motor and the two wires of the switch in their supply: `QualifyAsync`, which starts the loop and the temperature reader, waits until the switch has passed its check and the head is steady with both motors cool, hands over the note of how the start ended, and fails with the first reason against a turn; `CheckHealthAsync` and `Aim`, from memory; `Reach`; `AimAtAsync`, one turn at a time, handed to the loop, waited for at most `LongestCall`, and its note then handed over; `StopAsync(token)`, the contract's `IStops`, which fails when a motor isn't off, and then waits for a probe's read still under way; and `DisposeAsync`, which only signals the stop. So far this driver has run on pretend motors only |
 | `Motors/HeadState.cs` | What the head's driver holds: `Aim`, `CheckPosition()`, the first reason against a turn with a lost position beside a worse one, `FirstFault`, the first reason with its motor, `HeldFaults`, every fault it holds, `CheckHealth()`, the head's position and the motors' supply at one moment, `MayHold`, the shorter question of a hold, `LostPosition` and `IsPositionLost`, whatever else is held, a stop too, `IsStopped`, `PulseOf(axis)`, `Warmth` and `Pulses`, copies of what stands against each motor's warmth and of what each pulse does; told by `Settle(aim)`, `LosePosition(atFault)`, with each axis whose angle is to blame, `KeepOff(axis)`, `KeepDriving(axis)`, `KeepFailedCall(axis)`, `KeepFailedSupply()`, `KeepProvenSupply()`, `LockOut()`, `KeepWarmth(warmth)`, `FinishReads()`, once the loop is through both angle reads, and `MarkStopped()` |
 | `Motors/PositionLosses.cs` | Every cause for which nobody knows where the head stands, for `HeadState`, which guards it with its own lock: `All`, a loop that stood still among them, and `HasStoodStill`; told by `Keep(atFault)`, `FinishReads()` and `Clear()` |
 | `Motors/PulseState.cs` | `Unknown`, `Off` or `Driving` |
@@ -1948,6 +1961,7 @@ board yet.
 | `Board/SpiChipSelects.cs` | The pins the main SPI bus picks its chips with, as they were when read: `From(tree)`, which never throws; `LeavesFree(pin)`, never yes when they couldn't be read; and `Unread`, why they couldn't |
 | `Board/SpiUnread.cs` | Why nobody can say which pins SPI holds: `no_node`, `no_pin_list`, `broken_pin_list` or `read_failed` |
 | `Board/BenchBoard.cs` | The one board a mark names, by its serial number: `IsThisBoard(tree)`, where whatever can't be read is a no |
+| `Board/UsablePins.cs` | The pins a part of ours may be wired to, GPIO2 to 27: `Has(pin)` |
 | `Board/Hardware/IDeviceTree.cs` | The kernel's list of the board's hardware, as a port: `Top`, `HasNode(node)`, `Read(node, property)`, the bytes as they are, and `ReadText(node, property)`, without the zero byte a text ends with |
 | `Board/Hardware/Proc/ProcDeviceTree.cs` | That port over the folder the Linux kernel shows its list in |
 
@@ -2212,17 +2226,17 @@ that a pin high reads true and one low reads false; that a pin that can't take t
 words, twice, and never read; that an open that throws is thrown as it is, and the next read opens the pin again and
 reads it; that a controller that can't be made is thrown as it is, and the next read makes it; that a read that
 throws is thrown as it is, never a false; that many reads open each pin once, two lines sharing one controller; that
-a pin already given is refused as an argument and a negative one as out of range, while a new pin and pin zero are
-given; that disposing closes every open pin and disposes the driver once, a second dispose doing nothing more; and that
+a pin already given is refused as an argument and one outside GPIO2 to 27 as out of range, while a new pin is given, 2
+and 27 too; that disposing closes every open pin and disposes the driver once, a second dispose doing nothing more; and that
 a read after disposing is refused and asks nothing of the driver. No test makes the board's own controller.
 
 `GpioHeadLinesTests`, beside it, holds the motors' two wires on the same pins. An output is told low before it is made an
-output, each input keeps its own pull, and a pin is refused the second time it is taken, as an input or an output. An input
-and an output first used at the same moment share one controller. A read that hangs delays no tap on another pin, and holds
-the letting go only for its bound, during which every new tap is refused. The controller goes once the read has come back,
-and once only. Each output sets its own pin alone. An output left high is set low as the pins are let go, one that was
-never used isn't touched, and a last write that fails still lets the controller go. After the letting go a tap throws and
-tells the pin nothing.
+output, each input keeps its own pull, and a pin is refused the second time it is taken, as an input or an output. A pin
+outside GPIO2 to 27 is refused both ways. An input and an output first used at the same moment share one controller. A read
+that hangs delays no tap on another pin, and holds the letting go only for its bound, during which every new tap is refused.
+The controller goes once the read has come back, and once only. Each output sets its own pin alone. An output left high is
+set low as the pins are let go, one that was never used isn't touched, and a last write that fails still lets the controller
+go. After the letting go a tap throws and tells the pin nothing.
 
 It holds the tap itself too, on the machine's own fine clock. No two changes of the pin are closer than 10 µs, over a
 hundred taps on one line and over the first tap on each of a hundred new ones. A busy machine can only make a wait longer,
@@ -2364,7 +2378,7 @@ GPIO7, GPIO8 or GPIO0 alone. With one pin alone, GPIO7 is held as well. Each way
 leaves no pin free, and so does an entry that names no pin, wherever it stands in the list. `BenchBoardTests`, beside it,
 holds that a mark fits only its own board. Another number, half of it, one digit more, the same in capitals and a blank one
 are all refused, a number that can't be read fits no mark, and the record's text never shows the mark. Every number in it is
-made up.
+made up. `UsablePinsTests`, beside them, holds that GPIO2 and 27 are usable, and that -1, 0, 1, 28 and 40 aren't.
 `ProcDeviceTreeTests`, in `Board/Hardware/Proc/`, runs the adapter on an ordinary folder laid out as the kernel's is: the
 bytes come back as they are, an empty property isn't a missing one, a missing node isn't a missing property, and a machine
 with no such folder has no nodes. **These samples are assumed too**, from the kernel's source, and none was read from a Pi.
