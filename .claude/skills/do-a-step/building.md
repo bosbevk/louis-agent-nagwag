@@ -26,6 +26,16 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
 
+## Running a built integration test on Linux
+
+A step that changes how a program starts, stops or writes its output is run on Linux too before it is pushed. With
+Docker Desktop running, copy the test project's `bin/Debug/net11.0` into a folder in the scratchpad. Put `Nagwag.slnx`
+one level up from the copy. Mount that in `mcr.microsoft.com/dotnet/sdk:11.0`, with `--rm` and a `timeout`; in Git Bash
+set `MSYS_NO_PATHCONV=1`. Inside, `unset ASPNETCORE_HTTP_PORTS`, which the image sets and the service's address guard
+refuses, then `dotnet test <the dll> --filter …`. Each container has its own port 5100, so several run side by side. A
+script stops a program it started in the background with TERM, since bash starts it with Ctrl+C ignored. A test that
+needs a tool the image lacks isn't covered.
+
 ## The last build
 
 The step's last clean build comes after the formatter's changes are settled. A change after it makes the built copies
