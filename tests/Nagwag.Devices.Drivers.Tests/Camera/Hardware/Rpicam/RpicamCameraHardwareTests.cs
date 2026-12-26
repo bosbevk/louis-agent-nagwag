@@ -32,7 +32,7 @@ public sealed class RpicamCameraHardwareTests
         _clock = new FakeTimeProvider();
         _started = [];
         _camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock,
-            FakeStillChild.StartingInto(_started));
+            FakeStillChild.StartingInto(_started), () => null);
     }
 
     /// <summary>Lets the adapter go.</summary>
@@ -179,7 +179,7 @@ public sealed class RpicamCameraHardwareTests
         var capture = camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None);
         var child = _started.Single();
 
-        // Out of time, only the call-off may end the reading of its errors, never the kill closing them first.
+        // Out of time, only that may end the reading of its errors, never the kill closing them first.
         child.KeepsErrorsOpen = !atItsCap;
         if (atItsCap) child.WriteOutput(new byte[Settings.JpegCapBytes + 1]);
         else _clock.Advance(Settings.ColdTimeout);
@@ -221,7 +221,8 @@ public sealed class RpicamCameraHardwareTests
     [TestCaseSource(nameof(StartFailures))]
     public async Task AChildThatCannotStart_FailsAsStartFailed_CarryingWhy(Exception why)
     {
-        using var camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock, _ => throw why);
+        using var camera = new RpicamCameraHardware(Settings, RpicamLimits.Provisional, _clock, _ => throw why,
+            () => null);
 
         var outcome = await FakeStillChild.OutcomeOfAsync(
             camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None));
@@ -370,31 +371,6 @@ public sealed class RpicamCameraHardwareTests
         Assert.That(await FakeStillChild.OutcomeOfAsync(first), Is.Null);
     }
 
-    /// <summary>
-    /// A cancelled capture throws only once its child is reaped, never while the child may still hold the camera, and
-    /// the next capture then starts a child of its own.
-    /// </summary>
-    [Test]
-    public async Task ACancelledCapture_ThrowsOnlyOnceItsChildIsReaped_AndTheNextCaptureRuns()
-    {
-        using var callOff = new CancellationTokenSource();
-        var capture = _camera.CaptureStillAsync(PictureRequest.Usual, callOff.Token);
-        var child = _started.Single();
-        child.ShrugsOffKill = true;
-
-        await callOff.CancelAsync();
-        await FakeStillChild.OutcomeOfAsync(child.Killed);
-        await Task.Delay(Moment);
-        Assert.That(capture.IsCompleted, Is.False, "the capture ended before its child was reaped");
-
-        child.Exit(FakeStillChild.KilledExit, []);
-        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.InstanceOf<OperationCanceledException>());
-
-        var next = _camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None);
-        _started[1].Exit(0, FakeStillChild.Jpeg);
-        Assert.That(await FakeStillChild.OutcomeOfAsync(next), Is.Null);
-    }
-
     /// <summary>A child that ends when killed but keeps its output open is reaped, never waiting for it.</summary>
     [Test]
     public async Task AChildWhoseOutputNeverEnds_IsStillReaped_OnceItEnds()
@@ -474,23 +450,6 @@ public sealed class RpicamCameraHardwareTests
         });
     }
 
-    /// <summary>A cancel whose child can't be reaped throws unreapable, never a plain cancellation.</summary>
-    [Test]
-    public async Task ACancelWhoseChildCannotBeReaped_ThrowsUnreapable_NotCancelled()
-    {
-        using var callOff = new CancellationTokenSource();
-        var capture = _camera.CaptureStillAsync(PictureRequest.Usual, callOff.Token);
-        var stuck = _started.Single();
-        stuck.ShrugsOffKill = true;
-
-        await callOff.CancelAsync();
-        await FakeStillChild.OutcomeOfAsync(stuck.Killed);
-        _clock.Advance(RpicamLimits.Provisional.ReapBound);
-
-        Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.TypeOf<CaptureFailedException>()
-            .With.Property(nameof(CaptureFailedException.Cause)).EqualTo(CameraCause.Unreapable));
-    }
-
     /// <summary>A disposed adapter lets its unreaped child go, and refuses any capture after.</summary>
     [Test]
     public async Task ADisposedAdapter_LetsItsUnreapedChildGo_AndRefusesACapture()
@@ -523,16 +482,19 @@ public sealed class RpicamCameraHardwareTests
             var child = start(arguments);
             _started[^1].WriteErrors(words);
             return child;
-        });
+        }, () => null);
     }
 
     /// <summary>
-    /// Fails this capture's read with its child shrugging off the kill, and sees the child killed, never left running.
+    /// Fails this capture's read with its child shrugging off the kill, lets the child's own time go by, and sees the
+    /// child killed, never left running.
     /// </summary>
-    private static async Task FailWithItsChildStuckAsync(Task capture, FakeStillChild child, Exception failure)
+    private async Task FailWithItsChildStuckAsync(Task capture, FakeStillChild child, Exception failure)
     {
         child.ShrugsOffKill = true;
         child.FailOutput(failure);
+        await FakeStillChild.OutcomeOfAsync(child.EndAwaited);
+        _clock.Advance(Settings.ColdTimeout);
         await FakeStillChild.OutcomeOfAsync(Task.WhenAny(capture, child.Killed));
         Assert.That(child.Killed.IsCompleted, Is.True, "the capture ended with its child still running");
     }

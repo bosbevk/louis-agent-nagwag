@@ -23,9 +23,6 @@ internal sealed class StoppingSensor : IPresenceSensor, IStops
     /// <summary>A failure its stop throws, when the test gives one.</summary>
     public Exception? StopFailure { get; init; }
 
-    /// <summary>Runs as its stop begins, so a test can see what had happened by then.</summary>
-    public Action? AtStop { get; init; }
-
     /// <inheritdoc />
     public double RadarReachMetres => _pretend.RadarReachMetres;
 
@@ -41,8 +38,6 @@ internal sealed class StoppingSensor : IPresenceSensor, IStops
     public Task StopAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _stops);
-        AtStop?.Invoke();
-
         if (StopFailure is { } failure)
             return Task.FromException(failure);
         return StopHangs ? new TaskCompletionSource().Task : Task.CompletedTask;

@@ -5,14 +5,15 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.IntegrationTests.Camera.Hardware.Rpicam.Running;
 using Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
 namespace Nagwag.Devices.Drivers.IntegrationTests.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// The camera adapter over a real child, the stand-in for the still utility: a still bigger than a pipe comes back
-/// whole while its errors flood, every failure is named by its cause, and a child that writes too much, hangs or is
-/// called off is killed and gone before the capture ends.
+/// whole while its errors flood, every failure is named by its cause, a child that writes too much or hangs is killed
+/// and gone before the capture ends, and one that is called off runs on to its own end.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
@@ -38,26 +39,23 @@ public sealed class RpicamCameraHardwareTests
     private static readonly DateTimeOffset WallClock =
         new DateTimeOffset(2026, 12, 22, 21, 0, 0, TimeSpan.Zero).AddTicks(1_234_567);
 
-    /// <summary>
-    /// How far apart the system's own records of one moment may be: a process's start and a file's writing are told by
-    /// clocks that tick coarsely.
-    /// </summary>
-    private static readonly TimeSpan ClockSlack = TimeSpan.FromSeconds(1);
-
-    /// <summary>The stand-in's name, as the system tells it for its process.</summary>
-    private static readonly string StandInName = typeof(StillScript).Assembly.GetName().Name!;
-
     private string _idFile = "";
+    private string _cueFile = "";
     private RpicamScenario _scenario;
-    private DateTimeOffset _testStarted;
+    private StandInChildren _children = null!;
 
-    /// <summary>A fresh file for the process ids of the children this test starts, and the moment it starts.</summary>
+    /// <summary>
+    /// A fresh file for the process ids of the children this test starts, the name of one that is its cue, and the
+    /// moment the test starts, which tells its children from earlier ones.
+    /// </summary>
     [SetUp]
-    public void NameTheIdFile()
+    public void NameTheFiles()
     {
-        _testStarted = TimeProvider.System.GetUtcNow();
+        _children = new StandInChildren(TimeProvider.System.GetUtcNow());
         _idFile = Path.Combine(Path.GetTempPath(), $"nagwag-still-{Guid.NewGuid():N}.pid");
+        _cueFile = Path.ChangeExtension(_idFile, "cue");
         Environment.SetEnvironmentVariable(StillScript.IdFileVariable, _idFile);
+        Environment.SetEnvironmentVariable(StillScript.CueFileVariable, _cueFile);
     }
 
     /// <summary>Kills any child a test left running, and fails naming the scenario that left it.</summary>
@@ -66,6 +64,7 @@ public sealed class RpicamCameraHardwareTests
     {
         Environment.SetEnvironmentVariable(StillScript.ScenarioVariable, null);
         Environment.SetEnvironmentVariable(StillScript.IdFileVariable, null);
+        Environment.SetEnvironmentVariable(StillScript.CueFileVariable, null);
         var left = RunningChildren();
         foreach (var child in left)
         {
@@ -75,6 +74,7 @@ public sealed class RpicamCameraHardwareTests
         }
 
         File.Delete(_idFile);
+        File.Delete(_cueFile);
         Assert.That(left, Is.Empty, $"the {_scenario.Wire()} scenario left its child running");
     }
 
@@ -230,25 +230,34 @@ public sealed class RpicamCameraHardwareTests
         });
     }
 
-    /// <summary>A capture called off mid-way throws once its child is gone, and the next capture answers.</summary>
+    /// <summary>
+    /// A capture called off before its child has written anything is read to its end all the same: the child finishes
+    /// by itself, it is gone when the capture ends as cancelled, and the next capture answers.
+    /// </summary>
     [Test]
-    public async Task ACaptureCalledOff_ThrowsOnceItsChildIsGone_AndTheNextAnswers()
+    public async Task ACaptureCalledOff_EndsOnceItsChildHasFinished_AndTheNextAnswers()
     {
-        using var camera = Camera(Roomy, RpicamScenario.Hang);
+        // The next child, on a warm camera, gets room for a slow runner too.
+        var hurriedOnce = Hurried with { WarmTimeout = Roomy.WarmTimeout };
+        using var camera = Camera(hurriedOnce, RpicamScenario.JpegOnCue);
         using var callOff = new CancellationTokenSource();
         var capture = camera.CaptureStillAsync(PictureRequest.Usual, callOff.Token);
         await WaitForTheChildAsync();
         bool seenRunning = AnyChildRuns();
 
         await callOff.CancelAsync();
-        Assert.That(async () => await capture.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
+        await File.WriteAllTextAsync(_cueFile, "");
+        await Task.WhenAny(capture, Task.Delay(Patience));
+        bool finished = (await File.ReadAllLinesAsync(_idFile)).Contains(StillScript.FinishedMark);
+
         Assert.Multiple(() =>
         {
-            // Judged only now, so a child that goes unseen is still called off and never left behind.
+            // Judged only now, so a child that goes unseen still gets its cue and is never left behind.
             Assert.That(seenRunning, Is.True, "the running child wasn't seen, so seeing none afterwards says nothing");
+            Assert.That(capture.IsCanceled, Is.True, $"the capture ended as {capture.Status}: {capture.Exception}");
+            Assert.That(finished, Is.True, "the child was ended before it had finished");
             Assert.That(AnyChildRuns(), Is.False, "the child still runs");
         });
-
         Play(RpicamScenario.Jpeg);
         Assert.That((await CaptureAsync(camera)).Jpeg, Is.EqualTo(ScriptedJpeg.Bytes));
     }
@@ -259,7 +268,7 @@ public sealed class RpicamCameraHardwareTests
     {
         string missing = Path.Combine(Path.GetTempPath(), $"nagwag-no-still-{Guid.NewGuid():N}");
         using var camera = new RpicamCameraHardware(Roomy, RpicamLimits.Provisional, TimeProvider.System,
-            arguments => new ProcessStillChild(missing, arguments));
+            arguments => new ProcessStillChild(missing, arguments), () => null);
 
         var failure = await FailureOfAsync(camera);
 
@@ -271,40 +280,25 @@ public sealed class RpicamCameraHardwareTests
     }
 
     /// <summary>
-    /// Only a process with the stand-in's name, started after this test began and before its id was written down, is
-    /// one of this test's children. The seconds count from the test's start, and the id is written at ten.
-    /// </summary>
-    [TestCase(true, 5, true)]
-    [TestCase(true, -1, true, Description = "Within the clocks' slack before the test")]
-    [TestCase(true, 11, true, Description = "Within the clocks' slack after the id was written")]
-    [TestCase(false, 5, false, Description = "Another program that got the number")]
-    [TestCase(true, -2, false, Description = "An earlier run's stand-in")]
-    [TestCase(true, 12, false, Description = "Another run's stand-in that got the number after ours ended")]
-    public void OnlyAStandInStartedInThisTest_IsItsChild(bool hasItsName, int startedAfter, bool isItsChild)
-    {
-        string name = hasItsName ? StandInName : "somebody-elses-program";
-        var started = _testStarted.AddSeconds(startedAfter);
-
-        Assert.That(FitsThisTest(name, started, _testStarted.AddSeconds(10)), Is.EqualTo(isItsChild));
-    }
-
-    /// <summary>
-    /// A running program that doesn't fit, by its name or by when it started, counts as gone, so no kill of the
-    /// children reaches it. The test starts it, and ends it itself.
+    /// A running program that doesn't fit, by its name or by when it started, counts as gone though its number stands
+    /// in the test's file, so no kill of the children reaches it. The test starts it, and ends it itself.
     /// </summary>
     [TestCase(false, 0, Description = "The stand-in run through dotnet, so a process of another name")]
-    [TestCase(true, -60, Description = "A stand-in that started after the id was written")]
-    public void ARunningProgramThatDoesNotFit_CountsAsGone(bool hasItsName, int idWrittenIn)
+    [TestCase(true, -60, Description = "A stand-in that started after the number was written")]
+    public void ARunningProgramThatDoesNotFit_CountsAsGone(bool hasItsName, int writtenIn)
     {
-        using var program = StartOneOfItsOwn(hasItsName);
+        using var program = StandInStill.StartUnlisted(hasItsName);
         try
         {
-            using var found = RunningChild(program.Id, TimeProvider.System.GetUtcNow().AddSeconds(idWrittenIn));
+            File.WriteAllText(_idFile, $"{program.Id}\n");
+            File.SetLastWriteTimeUtc(_idFile, TimeProvider.System.GetUtcNow().AddSeconds(writtenIn).UtcDateTime);
+
+            bool counted = AnyChildRuns();
 
             Assert.Multiple(() =>
             {
-                Assert.That(program.HasExited, Is.False, "it had ended, so finding none says nothing");
-                Assert.That(found, Is.Null);
+                Assert.That(program.HasExited, Is.False, "it had ended, so counting none says nothing");
+                Assert.That(counted, Is.False, "it counts as this test's child");
             });
         }
         finally
@@ -314,46 +308,12 @@ public sealed class RpicamCameraHardwareTests
         }
     }
 
-    /// <summary>One with no process behind it is not this test's child, and asking about it throws nothing.</summary>
-    [Test]
-    public void AProcessWithNothingBehindIt_IsNotThisTestsChild()
-    {
-        using var process = new Process();
-        bool? isItsChild = null;
-
-        Assert.That(() => isItsChild = IsThisTestsChild(process, _testStarted), Throws.Nothing);
-
-        Assert.That(isItsChild, Is.False);
-    }
-
     /// <summary>The adapter over the stand-in, built beside the tests, playing this scenario.</summary>
     private RpicamCameraHardware Camera(StillSettings settings, RpicamScenario scenario)
     {
         Play(scenario);
         return new RpicamCameraHardware(settings, RpicamLimits.Provisional, TimeProvider.System,
-            arguments => new ProcessStillChild(StandInPath, arguments));
-    }
-
-    /// <summary>The stand-in's own launcher, built beside the tests.</summary>
-    private static string StandInPath => Path.Combine(
-        Path.GetDirectoryName(typeof(StillScript).Assembly.Location)!, $"{StandInName}{AppHostEnding}");
-
-    /// <summary>The ending of a program's own launcher on this system.</summary>
-    private static string AppHostEnding => OperatingSystem.IsWindows() ? ".exe" : "";
-
-    /// <summary>
-    /// A hung stand-in the test starts for itself, as its own program or through dotnet. Its id never goes into the
-    /// file, so no kill of the children sees it.
-    /// </summary>
-    private static Process StartOneOfItsOwn(bool hasItsName)
-    {
-        var start = hasItsName
-            ? new ProcessStartInfo(StandInPath)
-            : new ProcessStartInfo("dotnet", [typeof(StillScript).Assembly.Location]);
-        start.RedirectStandardError = true;
-        start.Environment.Remove(StillScript.IdFileVariable);
-        start.Environment[StillScript.ScenarioVariable] = RpicamScenario.Hang.Wire();
-        return Process.Start(start)!;
+            arguments => new ProcessStillChild(StandInStill.ProgramFile, arguments), () => null);
     }
 
     /// <summary>Names the scenario the next child plays.</summary>
@@ -434,61 +394,10 @@ public sealed class RpicamCameraHardwareTests
         foreach (string line in ids.Split('\n'))
         {
             if (!int.TryParse(line, CultureInfo.InvariantCulture, out int id)) continue;
-            var child = RunningChild(id, idsWritten);
+            var child = _children.FindRunning(id, idsWritten);
             if (child is not null) running.Add(child);
         }
 
         return running;
-    }
-
-    /// <summary>
-    /// The child with this id while it still runs, or none once it is gone, even if another program has its id now.
-    /// </summary>
-    private Process? RunningChild(int id, DateTimeOffset idsWritten)
-    {
-        Process process;
-        try
-        {
-            process = Process.GetProcessById(id);
-        }
-        catch (ArgumentException)
-        {
-            // No process has that id any more.
-            return null;
-        }
-
-        if (IsThisTestsChild(process, idsWritten)) return process;
-        process.Dispose();
-        return null;
-    }
-
-    /// <summary>
-    /// Whether this process still runs and is a stand-in this test started; one the system won't tell of is not.
-    /// </summary>
-    private bool IsThisTestsChild(Process process, DateTimeOffset idsWritten)
-    {
-        try
-        {
-            // Opened first and held: Windows gives no other program the id while it is, so a kill later hits this one.
-            _ = process.SafeHandle;
-            return !process.HasExited &&
-                   FitsThisTest(process.ProcessName, new DateTimeOffset(process.StartTime), idsWritten);
-        }
-        catch (Exception withheld) when (withheld is InvalidOperationException
-                                             or System.ComponentModel.Win32Exception)
-        {
-            // It ended while it was asked, or the system won't tell of it.
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Whether a process of this name and start can be one that wrote its id in this test, by this moment.
-    /// </summary>
-    private bool FitsThisTest(string name, DateTimeOffset started, DateTimeOffset idsWritten)
-    {
-        // An id is given again only once its process has ended, so whoever got it next started after it was written.
-        return string.Equals(name, StandInName, StringComparison.Ordinal) &&
-               started >= _testStarted - ClockSlack && started <= idsWritten + ClockSlack;
     }
 }

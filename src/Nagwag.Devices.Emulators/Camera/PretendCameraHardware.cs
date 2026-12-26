@@ -78,12 +78,13 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <summary>
-    /// Holds the next still until the test ends it; called off, it ends at once as a killed and reaped child does.
+    /// Holds the next still until the test ends it; called off, it ends at once, as a child that finished in that very
+    /// moment would.
     /// </summary>
     public HeldCapture Hold() => SetHold(new HeldCapture(heedsCallOff: true));
 
     /// <summary>
-    /// Holds the next still until the test ends it, whatever its call-off, as a child stuck in the kernel would.
+    /// Holds the next still until the test ends it, whatever its call-off, as the real camera's child runs on.
     /// </summary>
     public HeldCapture HoldPastItsCallOff() => SetHold(new HeldCapture(heedsCallOff: false));
 
@@ -112,6 +113,9 @@ public sealed class PretendCameraHardware : ICameraHardware
             HoldTheChild();
             throw;
         }
+
+        // As the real port does: the picture of a caller who left goes to nobody, and a failure was told before this.
+        cancellationToken.ThrowIfCancellationRequested();
 
         // Any distance is taken: the limits are the driver's to keep, and a check here would hide a driver without one.
         return new CameraStill([.. _still.Value], sensorTime, Lens.Read(request.Focus));

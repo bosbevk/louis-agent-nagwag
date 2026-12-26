@@ -19,6 +19,7 @@ internal sealed class FakeStillChild : IStillChild
     private readonly ScriptedPipe _errors = new();
     private readonly TaskCompletionSource<int> _exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _killed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _endAwaited = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>A child started with these arguments.</summary>
     private FakeStillChild(IReadOnlyList<string> arguments) => Arguments = arguments;
@@ -77,6 +78,12 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Done once the adapter has killed it.</summary>
     public Task Killed => _killed.Task;
 
+    /// <summary>Done once the adapter waits for its end, so what became of its output is known by then.</summary>
+    public Task EndAwaited => _endAwaited.Task;
+
+    /// <summary>How many times the adapter has killed it.</summary>
+    public int Kills { get; private set; }
+
     /// <summary>Whether the adapter has let it go.</summary>
     public bool IsDisposed { get; private set; }
 
@@ -133,7 +140,7 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>
     /// Closes its output and its errors, each unless it is kept open, and runs on, as a process may before it ends.
     /// </summary>
-    public void ClosePipes()
+    public void CloseItsPipes()
     {
         if (!KeepsOutputOpen) _output.Close();
         if (!KeepsErrorsOpen) _errors.Close();
@@ -148,13 +155,17 @@ internal sealed class FakeStillChild : IStillChild
     }
 
     /// <inheritdoc />
-    public Task WaitForExitAsync(CancellationToken cancellationToken) =>
-        WaitFailure is null ? _exited.Task.WaitAsync(cancellationToken) : Task.FromException(WaitFailure);
+    public Task WaitForExitAsync(CancellationToken cancellationToken)
+    {
+        _endAwaited.TrySetResult();
+        return WaitFailure is null ? _exited.Task.WaitAsync(cancellationToken) : Task.FromException(WaitFailure);
+    }
 
     /// <inheritdoc />
     public void Kill()
     {
         if (KillFailure is not null) throw KillFailure;
+        Kills++;
         _killed.TrySetResult();
         if (!ShrugsOffKill) End(KilledExit);
     }
@@ -170,7 +181,7 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Ends the child with this code, closing each of its streams unless it is kept open.</summary>
     private void End(int exitCode)
     {
-        ClosePipes();
+        CloseItsPipes();
         _exited.TrySetResult(exitCode);
     }
 

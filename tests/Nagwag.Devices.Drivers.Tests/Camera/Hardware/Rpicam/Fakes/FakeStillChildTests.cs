@@ -41,11 +41,11 @@ public sealed class FakeStillChildTests
     {
         var started = new List<FakeStillChild>();
         using var camera = new RpicamCameraHardware(new StillSettings(), RpicamLimits.Provisional,
-            new FakeTimeProvider(), FakeStillChild.StartingInto(started));
+            new FakeTimeProvider(), FakeStillChild.StartingInto(started), () => null);
         var capture = camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None);
         var child = started.Single();
         child.WriteOutput(FakeStillChild.Jpeg);
-        child.ClosePipes();
+        child.CloseItsPipes();
 
         // An adapter that read the code now would have ended the capture.
         await Task.Delay(Moment);

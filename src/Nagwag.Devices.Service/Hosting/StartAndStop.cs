@@ -30,7 +30,8 @@ internal static class StartAndStop
 
         // A device with no lights has an inhibit and a stop that hold nothing.
         services.AddSingleton(provider => new LightsInhibit(
-            provider.GetService<IInfraredLights>(), provider.GetRequiredService<PartCalls>()));
+            provider.GetService<IInfraredLights>(), provider.GetRequiredService<PartCalls>(),
+            provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IValidateOptions<OrderlyStopOptions>, OrderlyStopOptionsValidator>();
         services.AddOptions<OrderlyStopOptions>().BindConfiguration(OrderlyStopOptions.Section).ValidateOnStart();
         services.AddSingleton(provider => new OrderlyStop(
