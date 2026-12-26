@@ -122,7 +122,9 @@
         "kind": "class",
         "members": [
           "+Observe(ticket, now, reading)",
-          "  each change once in a state",
+          "  each change once in a state, but",
+          "  sensed again 2 min after the last",
+          "  or once the clock is set back",
           "  no half that counts: nothing said"
         ]
       },

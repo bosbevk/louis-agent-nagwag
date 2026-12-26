@@ -345,7 +345,11 @@ beside one as wide that passes, held to the pan's range alone, so a tilt range n
 interaction distance past the radar's reach is refused beside one at it that passes, and that `"30"` is read as
 thirty days. `PresenceEdgesTests`, in `Control/Presence/`, holds the four changes: each said once in a state and again
 in a new one, the zone at three metres, warmth alone never in the zone, and gone and left only once the window has
-passed, counted from the last sighting or the state's start. It holds a half left out as no evidence too:
+passed, counted from the last sighting or the state's start. Someone sensed is the one said again in the same state,
+once the last sighting is two minutes old, whichever sensor had it and whatever could be read in between, and someone
+who stays an hour is said once. A clock set back hides no visit, by an hour or by 90 seconds: it starts the window
+again, and somebody in view then is said to be sensed once more, and nothing else. It holds a half left out as no
+evidence too:
 with no half that counts nothing is said, and such a stretch starts the window again, while the heat sensor alone, the
 radar left out, says someone, never in the zone, and its quiet never says gone or left. A reading of nobody after a gap
 longer than two sample periods, as a read that hung gives, is no evidence either, so its readings come at the sampler's
@@ -354,7 +358,10 @@ half-second pace, while a sighting after a gap still counts.
 still reads someone: its word wakes nothing, a warm body felt wakes the camera and keeps Detection and Interaction, the
 heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction, a radar back ok counts again,
 one read that hangs fifteen seconds and then says nobody leaves Detection standing until a whole window of readings
-later, and in Alert presence finishes no event and releases no cause. `SamplingFailureTests`, over `FailingPresence`,
+later, and in Alert presence finishes no event and releases no cause. `SecondSightingTests`, in
+`Control/Presence/Repeats/`, holds through the controller too that someone felt a second time, three minutes on, in
+Detection, Verification, Tracking, Interaction or Alert is said on the log and changes neither the state nor the driving
+or the newest event. `SamplingFailureTests`, over `FailingPresence`,
 holds that readings failing with no part at fault wake nothing, end no visit before a whole window after they come back,
 and leave the controller running; a streak is logged once, cleaned, as it starts and once as it ends, and three in a row
 report presence sampling failing until a reading clears it, while a part's own fault is the part's alone.
