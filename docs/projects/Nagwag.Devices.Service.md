@@ -2204,6 +2204,13 @@ board asks for is kept, and the sensors are read before the trial's deadline and
 no picture, no event, no cause for an alert and no light asked on, and the runner's constructor takes nothing it could
 leave one with. `CameraTrialCallerTests`, in `Nagwag.Rules.Tests`, holds that nothing else in `src/` asks for a trial.
 
+`FailingPhotosTests`, in `Camera/Trials/Returns/`, starts the same service in Watching, on a head that works and with no
+lights. Somebody stands there all along, the camera fails at every photo, and it works again at once. In five minutes on
+the pretend clock it comes back at least five times and makes at most 21 events, because it rests for 30 seconds before
+each trial. The test is bounded by time and not by a number of rounds, since ten rounds make the same events with a rest
+and without one. Its camera is `DriverOnAPretendHead`: the real driver takes the pictures and owes the trials, and the
+whole head is the pretend camera's.
+
 `DriverFaultTests`, in `Tools/`,
 fails a part the register holds ok while its tool's call is under way, through the whole service that `CameraScenario`
 builds. The gate lets the call in, the pretend part throws its fault, and the call fails. It holds that the camera
@@ -2547,7 +2554,11 @@ the camera is back, and a movement in Watching or Recovery still opens one that 
 other row that keeps the state from the table, and holds that the ledger answers no input to it, opens no event and
 writes no line, even with an accepted event waiting. `NothingActsInFaultTests` serves the whole camera: somebody noticed
 in Fault turns no head and reaches neither the lights nor the speaker, and a caller's pan, tilt, speech and light are
-refused for Fault as before. `OpenedEvents` reads the events back from the log for them.
+refused for Fault as before. `RoundsThroughFaultTests`, over `ControllerRig`, takes a camera into Fault and back three
+times while somebody stands there all along. With no event accepted that is seven events: the first, one in each Fault and
+one after each return, and an outcome for the very first is still taken at the end. With each accepted as it opens it is
+four, the first and one in each Fault, and after each return the one from that Fault drives. `OpenedEvents` reads the
+events back from the log for them.
 
 `EventPromotionTests` holds the turns: a wake in Recovery opens a new event, an `Accepted` earns a turn in Recovery or at
 once in Watching, an event accepted and confirmed while another drove reaches Tracking, a `NotConfirmed` is fed again in

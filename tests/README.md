@@ -122,9 +122,13 @@ and that a question that breaks is told once and never ends the runner. `TrialIn
 a trial on the whole service, built in memory by `TrialScenario`.
 While one hangs, a picture is refused at the gate, an alert is still heard and the sensors are still read. One that came
 back leaves no picture, event, cause for an alert or light behind. Its clock moves one sample period at a time and waits
-for the sensors' next reading, so no reading is ever made late by the test itself. In `Camera/Endings/`,
-`PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on after its state
-ended.
+for the sensors' next reading, so no reading is ever made late by the test itself. In `Camera/Trials/Returns/`,
+`FailingPhotosTests` starts the same service in Watching, with somebody there all along and a camera that fails at every
+photo and works again at once. In five minutes on the pretend clock the camera comes back at least five times and makes
+at most 21 events, since it rests before each trial. `DriverOnAPretendHead` is the camera it runs on: the real driver for
+the pictures and the trials, and the pretend camera for the whole head, so the device can leave Fault. In
+`Camera/Endings/`, `PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on
+after its state ended.
 
 Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend sensors.
 They hold that each is listed with its title, four hints and an output schema of type object; that a presence reading
@@ -448,7 +452,9 @@ writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for
 who stands there, with Fault never left and its work never called off. `WaitingEventTests` holds that such an event
 drives nothing until it is accepted and has its turn, and `KeptStateTests` that no other row that keeps the state opens
 one. `NothingActsInFaultTests` serves the whole camera and holds that a movement in Fault turns, lights and says
-nothing. `OpenedEvents` reads the events back from the log.
+nothing. `RoundsThroughFaultTests` holds how many events one visit makes when the camera goes into Fault and back three
+times: seven with none accepted, the first of them still open to an outcome, and four when each is accepted, with the one
+from Fault driving after each return. `OpenedEvents` reads the events back from the log.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,
