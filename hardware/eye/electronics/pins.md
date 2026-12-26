@@ -8,8 +8,12 @@ tables, which named the LD2410C radar and the four-LED light.
 
 ![The pins at a glance: the 40-pin header, the two buses, the two analogue readers, what the lights' drawings must hold, the checks when the boards arrive and what is still open](diagrams/pins-overview.svg)
 
-Every one of the Pi Zero 2 W's 26 usable GPIO pins, 2 to 27, has a job, and GPIO0 and 1 are left alone, as Raspberry
-Pi asks when no HAT memory sits on them. So a new signal gets no pin of its own: it goes on the I2C bus, or on an
+Only GPIO2 to 27 can be used, and every one of those 26 has a job. **GPIO0 and 1 are never ours.** Raspberry Pi keeps them for the
+memory chip of a HAT, which is a board that sits on the Pi's header. It allows only that chip and its two pull-up resistors there. The
+Pi also looks for the chip on both pins at every start, before any program of ours runs, so a part wired there would see those pulses.
+Our software refuses any pin outside 2 to 27: in the settings of the PIR and the radar, on the real pins, and on the pretend ones.
+
+So a new signal gets no pin of its own: it goes on the I2C bus, or on an
 input of one of the two analogue readers, which is how the mute's read-back got its place. A heartbeat never moves there.
 If another part held up the bus, the motors would lose their power.
 
@@ -19,7 +23,7 @@ The last column is the bench's own plan and says what is wired and what is only 
 
 | GPIO | Header pin | Used by | Notes | Bench today |
 |---|---|---|---|---|
-| 0, 1 | 27, 28 | nothing | kept for a HAT memory; the ReSpeaker leaves them unconnected | nothing |
+| 0, 1 | 27, 28 | nothing, ever | kept by Raspberry Pi for a HAT's memory chip, and pulsed at every start; version 1 of the ReSpeaker leaves both unconnected | nothing |
 | 2, 3 | 3, 5 | the I2C bus | every part on its own address, in the table below | planned, not wired: the angle reader (0x48) |
 | 4 | 7 | 1-Wire, the ball's line | the plate probe, the air probe and the nodding motor's, [at 10 bits](#the-1-wire-lines-and-their-probes), 4.7 kΩ to 3.3 V on the sensors' board; until GPIO24 is free, the turning motor's too | planned, not wired: 1-Wire, both motors' case probes, one 4.7 kΩ to 3.3 V |
 | 5 | 29 | the thermal sensor's ready line | | nothing |
@@ -292,7 +296,9 @@ and nothing has been measured.
 
 TI's ADS1115 data sheet, SBAS444E, December 2024: absolute maximum ratings, recommended operating conditions, table
 7-1 (full-scale range and step), table 7-2 (address), the input impedance table and section 7.3.3. Seeed's ReSpeaker
-2-Mics Pi HAT schematic v1.0 and its wiki. Salecom's T80-T toggle switch sheet, through Communica's listing of the
+2-Mics Pi HAT schematic v1.0 and its wiki. Raspberry Pi's HAT+ specification, RP-008281-DS, release 2 of 17 December 2026, read 24
+December 2026, and [its older HAT design guide](https://raw.githubusercontent.com/raspberrypi/hats/master/designguide.md), read 26
+December 2026, both for GPIO0 and 1. Salecom's T80-T toggle switch sheet, through Communica's listing of the
 8011PCB-SH, read 22 December 2026 (DPDT on-on, R30.50 without VAT, available). The Raspberry Pi kernel's overlay
 README, rpi-6.12.y, for `spi0-1cs`, `w1-gpio`, `i2c_arm`, `audio` and `spi`, and `spi0-1cs`'s own source, both read 23 December 2026.
 The same README for `spi1` and `spi2`, with `bcm283x.dtsi`, `spi.c` and the `dpi18` overlay, for the two other SPI buses and the

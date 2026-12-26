@@ -1,6 +1,6 @@
 using LouisAgent.Choices;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
@@ -14,11 +14,13 @@ using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.Hosting.Qualification;
+using Nagwag.Testing.Clocks;
 
 namespace Nagwag.Devices.Service.Tests.Camera.Trials;
 
@@ -40,7 +42,7 @@ internal sealed class TrialScenario : IAsyncDisposable
     }
 
     /// <summary>The clock the whole device runs on.</summary>
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 24, 21, 0, 0, TimeSpan.Zero));
+    public DeadlineClock Clock { get; } = new(new DateTimeOffset(2026, 12, 24, 21, 0, 0, TimeSpan.Zero));
 
     /// <summary>The pretend camera module, which a test fails, mends and holds.</summary>
     public PretendCameraHardware Hardware { get; } = new();
@@ -50,6 +52,9 @@ internal sealed class TrialScenario : IAsyncDisposable
 
     /// <summary>The pretend lights, which keep what was asked of them.</summary>
     public HeldLights Lights { get; } = new(held: false);
+
+    /// <summary>The pretend radar and heat sensor, sensing nobody, which count their readings.</summary>
+    public FailingPresence Presence { get; } = new();
 
     /// <summary>The device's state now.</summary>
     public OperatingState State => Part<CameraStates>().Current;
@@ -65,9 +70,6 @@ internal sealed class TrialScenario : IAsyncDisposable
 
     /// <summary>What the register says of the camera's module.</summary>
     public PartHealth Module => Register.Parts.Single(health => health.Part == DevicePart.CameraModule);
-
-    /// <summary>The pretend radar and heat sensor, sensing nobody, which count their readings.</summary>
-    private FailingPresence Presence { get; } = new();
 
     /// <summary>Starts the service, and waits for Fault with the module ok, no picture asked for yet.</summary>
     public static async Task<TrialScenario> WithAWorkingCameraAsync()
@@ -101,16 +103,19 @@ internal sealed class TrialScenario : IAsyncDisposable
 
     /// <summary>
     /// Lets this much time pass, a sample period at a time, and fails the test when the sensors aren't read in one of
-    /// them.
+    /// them, or a health check doesn't end.
     /// </summary>
     public async Task PassTimeAsync(TimeSpan time)
     {
-        // Each reading is waited for before the clock moves on, so none is ever made late by the test itself.
+        // Each reading and each health check is waited for before the clock moves on, so none is ever made late by the
+        // test itself.
+        var checkDeadline = Part<IOptions<HealthOptions>>().Value.CheckDeadline;
         for (var passed = TimeSpan.Zero; passed < time; passed += SamplePeriod)
         {
             var before = Presence.Reads.Reached;
             Clock.Advance(SamplePeriod);
             await TrialRig.UntilAsync(() => Presence.Reads.Reached > before, "The sensors' next reading");
+            await TrialRig.UntilAsync(() => !Clock.Runs(checkDeadline), "The end of the health checks");
         }
     }
 

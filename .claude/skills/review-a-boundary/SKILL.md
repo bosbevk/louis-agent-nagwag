@@ -86,6 +86,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | A check made once, or one that passes | Is it still true when the thing it guards is used, and can an answer land on another question? What does a pass look like with the part unplugged or refused? (A presence check passed over a sensor nobody could read) |
 | A file that holds answers or yeses | Which of the framework's choices can it name, and does each still go through the check before a yes? |
 | The process and the host | What a program runs as, its environment, its settings and their defaults (`hosts.md`), and what a container mounts, where one runs |
+| A program's log | What holds a writer when nobody reads it: the queue, a failed write, and .NET's own last words as the program ends? |
 | An agent guard | For a change to `.claude/hooks/`: what may an agent now run or write, and where; what later runs what it wrote; does it still pass only what [record 0020][n0020] lets that agent do? A file in `.githooks/`, `.claude/hooks/` or `.claude/settings*.json` is run later by git or Claude Code, so a path an agent can write that reaches one is a finding. Which of the agent's allowed programs read a file as a script or a config (`sed -f`, `awk -f`, `curl -K`, `jq -f`, a `.gitconfig`)? There a write into a scratchpad folder turns into code running |
 
 ## The list it keeps
@@ -137,7 +138,7 @@ Each finding holds, in this order:
 | Severity | One of the four below |
 | Scenario | The attack or the failure, step by step, as it would happen |
 | Evidence | What was seen, and the command or the file that shows it; or *hypothesis*, with what would confirm it |
-| Test | The regression test that would hold the fix, by what it asserts, run on a pretend device |
+| Test | The regression test that would hold the fix, by what it asserts, run on a pretend device, and why it fails on today's code |
 
 | Severity | It is |
 |---|---|

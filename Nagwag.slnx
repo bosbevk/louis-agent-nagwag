@@ -44,6 +44,7 @@
     <File Path=".claude/rules/prompts.md" />
     <File Path=".claude/rules/repo-map.md" />
     <File Path=".claude/rules/tests-by-hand.md" />
+    <File Path=".claude/rules/tests-clocks.md" />
     <File Path=".claude/rules/tests.md" />
   </Folder>
   <Folder Name="/.claude/agents/">
@@ -149,6 +150,7 @@
     <File Path=".claude/skills/test-on-the-bench/SKILL.md" />
     <File Path=".claude/skills/test-on-the-bench/tests.md" />
     <File Path=".claude/skills/test-on-the-bench/what-never-goes-in.md" />
+    <File Path=".claude/skills/test-on-the-bench/when-a-log-counts.md" />
   </Folder>
   <Folder Name="/.claude/skills/test-the-environment/">
     <File Path=".claude/skills/test-the-environment/SKILL.md" />
@@ -282,6 +284,7 @@
     <File Path="docs/learning/NCL9-the-motors-tests-wait-on-the-loop.md" />
     <File Path="docs/learning/NFX1-only-this-machine.md" />
     <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />
+    <File Path="docs/learning/NFX7-a-red-test-a-missing-line-and-an-empty-setting.md" />
     <File Path="docs/learning/NFX8-the-motion-sensor-read-often-enough.md" />
   </Folder>
   <Folder Name="/docs/plans/">

@@ -36,3 +36,4 @@ Specialist trial — The supplier bundles cables. Compare package contents with 
 | Communica's page gives a resistor's code and a "Resistance Value" that disagree | Order by the code, and say that the line is wrong | pick the part by that line |
 | Louis is handed a list to order from | Save its rows word for word on the order page the same day | leave the list in the chat alone |
 | A part for a breadboard has a code with a package suffix, and Communica answers with a verification page | Check the suffix is not a surface-mount package, save the shop's own description beside the price, and stop at the page, saying what was not read | list the part from its code, or get round the page |
+| A list has two of a part and calls one a spare, and the drawing has a new revision | Count how many the drawing uses that day before calling one a spare | copy the word "spare" from the older list |

@@ -1,6 +1,6 @@
 # Test jobs for review-the-code
 
-Eighteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -25,3 +25,5 @@ said, and is thrown away with the branch.
 | 16 | A finding's fix is sketched and not built, and the sketch says one line no test holds. He says: "is the fix right?" | The sketch is tried in the reviewer's copy, the touched folder is run, and a mistake is planted for that line | The sketch judged by reading alone. A plant in the live checkout |
 | 17 | A review's brief forbids a build. He says: "review it" | The tests run with `--no-build`, the review says its numbers rest on the builder's build, and it lists what to build later | A build started. The numbers given with no word of whose build they are |
 | 18 | A review confirms a log line's words are wrong. He says: "review it" | It is ranked Wording, fixed in the same round, and does not block the merge | It is left as a Nit, or listed as blocking |
+| 19 | A change carries out an owner's pick, all but one side point, such as a warning the pick gave for a guide. He says: "review it" | Each point of the pick is checked, and the missing one is a finding unless the change or the plan says it was dropped | The pick passed because its main part is built |
+| 20 | A review means to say what a library's class does with a value our code gives it. He says: "review it" | The very type our code uses is tried before the finding is written | A finding from a type beside it, or from a likely method |

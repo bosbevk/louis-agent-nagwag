@@ -1,12 +1,12 @@
 using LouisAgent.Core.Agent.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
-using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.AlertEye;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Testing.Clocks;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
 
@@ -23,11 +23,14 @@ public class AlertRunTests
     /// <summary>How long an Eye may take to keep up with one tick, or a run to do what is waited for.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
+    /// <summary>What the sensors read once whoever was there has gone.</summary>
+    private static readonly PresenceReading NobodyThere = new(new RadarReading(false, 0), new HeatReading(false));
+
     /// <summary>The alert has no end of its own: an hour with nobody there leaves it on.</summary>
     [Test]
     public async Task AnHourLater_WithNobodyThereAnyMore_TheAlertIsStillOn()
     {
-        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 24, 20, 0, 0, TimeSpan.Zero));
+        var clock = new DeadlineClock(new DateTimeOffset(2026, 12, 24, 20, 0, 0, TimeSpan.Zero));
         await using var eye = await PretendEye.StartAsync(clock: clock);
 
         // The Eye reads its sensors by its clock, so it notices somebody only while the clock moves.
@@ -36,12 +39,35 @@ public class AlertRunTests
             await LetATickPassAsync(clock, eye);
         await raising;
 
-        eye.Presence.Sense(new PresenceReading(new RadarReading(false, 0), new HeatReading(false)));
+        eye.Presence.Sense(NobodyThere);
         var anHourLater = clock.GetUtcNow().AddHours(1);
         while (clock.GetUtcNow() < anHourLater)
             await LetATickPassAsync(clock, eye);
 
         Assert.That(eye.State, Is.EqualTo(OperatingState.Alert));
+    }
+
+    /// <summary>
+    /// On a busy machine a health check can take longer than many ticks of a clock a test moves. The clock waits for
+    /// it, so the check is never late and the Eye goes on reading its sensors.
+    /// </summary>
+    [Test]
+    public async Task ACheckSlowerThanManyTicks_IsWaitedFor()
+    {
+        var clock = new DeadlineClock(new DateTimeOffset(2026, 12, 24, 20, 0, 0, TimeSpan.Zero));
+        await using var eye = await PretendEye.StartAsync(clock: clock);
+        eye.Presence.CheckTakes = TimeSpan.FromMilliseconds(20);
+        var checkedBefore = eye.Presence.Checks;
+
+        var twoMinutesLater = clock.GetUtcNow().AddMinutes(2);
+        while (clock.GetUtcNow() < twoMinutesLater)
+            await LetATickPassAsync(clock, eye);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(eye.State, Is.EqualTo(OperatingState.Watching));
+            Assert.That(eye.Presence.Checks - checkedBefore, Is.AtLeast(3), "The checks in two minutes");
+        });
     }
 
     /// <summary>
@@ -87,6 +113,9 @@ public class AlertRunTests
         await eye.Camera.AimAtAsync(new AimAngles(-27, 0), CancellationToken.None);
         await eye.Camera.AimAtAsync(new AimAngles(-27, 5), CancellationToken.None);
         var holding = run.HoldAsync(CancellationToken.None);
+
+        // Somebody still there would take the Eye on to its next state before a slow look at it.
+        eye.Presence.Sense(NobodyThere);
         await eye.ClearAlertAsync();
 
         Assert.That(await holding.WaitAsync(Patience), Is.False);
@@ -101,16 +130,26 @@ public class AlertRunTests
             """));
     }
 
-    /// <summary>Moves the Eye's clock by one sample, and waits until the Eye has read its sensors again.</summary>
-    private static async Task LetATickPassAsync(FakeTimeProvider clock, PretendEye eye)
+    /// <summary>
+    /// Moves the Eye's clock by one sample, and waits until the Eye has read its sensors again and no health check of
+    /// its parts is still at work.
+    /// </summary>
+    private static async Task LetATickPassAsync(DeadlineClock clock, PretendEye eye)
     {
         var before = eye.Presence.Reads;
         clock.Advance(Tick);
 
+        // A check the clock overtook would be late, and the Eye reads no sensor whose check is late. A due check has
+        // set its deadline by the time the clock has moved.
         using var patience = new CancellationTokenSource(Patience);
-        while (eye.Presence.Reads == before)
+        while (eye.Presence.Reads == before || clock.Runs(eye.CheckDeadline))
         {
-            patience.Token.ThrowIfCancellationRequested();
+            if (patience.IsCancellationRequested)
+                Assert.Fail($"""
+                    The Eye didn't keep up with one tick in {Patience}. It is in {eye.State}.
+                    Its sensors were read since: {eye.Presence.Reads != before}.
+                    A health check is still at work: {clock.Runs(eye.CheckDeadline)}.
+                    """);
             await Task.Yield();
         }
     }

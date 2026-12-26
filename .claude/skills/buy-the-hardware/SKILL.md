@@ -89,6 +89,7 @@ A full order list names every cable, plug, pin and tool, each with both links or
 ## Check the order quantity
 
 For each exact maker code subtract verified stock and bundled items from the build quantity. Round the remaining quantity up to whole supplier packs. Show unused spares separately and price the actual pack count.
+Before you call a part a spare, count how many the design uses, on the drawing as it is that day.
 Before a part goes on a breadboard list, check that its code's suffix is not a surface-mount package.
 
 Some chips sold are copies that behave differently. For a part that protects something, name the maker and an authorised

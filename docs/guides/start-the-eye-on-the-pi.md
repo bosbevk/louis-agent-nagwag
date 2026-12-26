@@ -84,7 +84,8 @@ run only on the Pi bench, under the conditions they name. Then wire it:
 
    `front-yard` is an example of an area's name. The four `Logging` settings go together: without `FormatterName`, the
    log has no times. The log is on your screen and in `~/eye.log`, which each start writes over, so give a run you want
-   to keep its own name.
+   to keep its own name. Keep the `| tee`. Don't send the log straight to a file with `>`: if the card fills up, a later
+   line could hold the service still.
 
 6. **See that it runs**, by [the log and one question](#see-that-it-runs).
 7. **Stop it** with Ctrl+C in its own window. The log's last line should be `Application is shutting down...`, and then
@@ -119,6 +120,10 @@ Three things in the log tell you:
 
 `The lights are locked out` is normal: no folder is named for their protection history.
 
+`… message(s) dropped because of queue size limit` means that nobody read the log for a while, as when a window hangs.
+The Eye kept running and left those lines out. So the log isn't whole, and a line that's missing from it proves nothing.
+[When a log counts](../../.claude/skills/test-on-the-bench/when-a-log-counts.md) says how to judge one.
+
 Now ask it once. Wait 35 seconds first, because it checks its parts every 30, and a real radar counts only after a check
 finds it well. It listens to the Pi itself and nobody else, so ask from a second window **on the Pi**:
 
@@ -150,6 +155,7 @@ To ask from the PC, you need a tunnel. [The Eye on the bench](ask-the-eye-from-a
 | `The settings name no area for the camera` | Give `--Device:Area` |
 | `Failed to convert configuration value … at 'Composition:Presence'` | The word isn't `Pretend` or `Real` |
 | `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Radar'` | No setting has the quoted name. Correct it |
+| `The setting … holds nothing: it is null or an empty object` | Give the setting it names a value in `appsettings.json`, or take it out there, and it has its default |
 | `Address already in use` | Something already uses port 5100, most likely another copy. `pgrep -af Nagwag.Devices.Service` finds one. Stop it with Ctrl+C in its window |
 | `The setting … would give the device service an address of its own` | Remove that setting, the environment variable too. It listens on the Pi alone, by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md) |
 
