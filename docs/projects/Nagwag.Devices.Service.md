@@ -2668,7 +2668,8 @@ starts the service's own program and leaves its log unread through 3,000 request
 a stop still ends the program, and that the log, once read again, says it dropped lines before it writes the next one.
 With somebody reading, it drops none. The same tests hold that a driver that fails to stop ends the program with a code
 that isn't zero, through the failing host's `StuckSensor`, and that it does so with its errors full and unread too, only
-once the sensor's slow stop has run to its end. `FullLogTests`, in the unit tests, holds that no setting changes what a
+once the sensor's slow stop has run to its end. That sensor writes to the service's log as it stops, and the full log
+doesn't hold it. `FullLogTests`, in the unit tests, holds that no setting changes what a
 full log does or makes its queue longer. Beside them, `KestrelTests` starts the service on Kestrel's real loopback
 sockets at port 5100 and holds that it listens on the two loopback addresses only, and that an address beyond them stops
 it, and `ReloadTests` holds that a reload of the settings never binds a new address. All of these but `FullLogTests`

@@ -45,6 +45,21 @@ public sealed class LogNobodyReadsTests
     /// <summary>How long a program asked to stop may take, well past the ten seconds its own stop is given.</summary>
     private static readonly TimeSpan StopBound = TimeSpan.FromSeconds(30);
 
+    private string _folder = "";
+    private string _signsFile = "";
+
+    /// <summary>A folder of the test's own, for the file the stuck sensor signs as it stops.</summary>
+    [SetUp]
+    public void MakeTheFolder()
+    {
+        _folder = Directory.CreateTempSubdirectory("nagwag-stuck-sensor-").FullName;
+        _signsFile = Path.Combine(_folder, "signs.txt");
+    }
+
+    /// <summary>The folder goes once the test is done, the program gone before it.</summary>
+    [TearDown]
+    public void RemoveTheFolder() => Directory.Delete(_folder, recursive: true);
+
     /// <summary>However many lines wait, no request waits for the log.</summary>
     [Test]
     public async Task ALogNobodyReads_HoldsNoRequest()
@@ -125,7 +140,8 @@ public sealed class LogNobodyReadsTests
     [Test]
     public async Task ADriverThatFailsToStop_EndsTheProgram_WithAFailingExitCode()
     {
-        await using var service = await ServiceProgram.StartAsync(typeof(StuckSensor), StuckSensor.Argument);
+        await using var service = await ServiceProgram.StartAsync(
+            typeof(StuckSensor), StuckSensor.Argument, _signsFile);
         service.Read();
 
         var hasEnded = await service.StopAsync(StopBound);
@@ -145,22 +161,23 @@ public sealed class LogNobodyReadsTests
 
     /// <summary>
     /// With its errors full and nobody reading them, a run that fails still ends the program with a failing code, and
-    /// only once the device's own stop has run to its end.
+    /// only once the device's own stop has run to its end, which a driver's own line in that log doesn't hold.
     /// </summary>
     [Test]
     public async Task AFailureNobodyReads_StillEndsTheProgram_WithAFailingExitCode()
     {
         // The last words go to the errors, so the log must fill that output and not the other one.
         await using var service = await ServiceProgram.StartAsync(
-            typeof(StuckSensor), StuckSensor.Argument, EachRequestLogged, OneOutput);
+            typeof(StuckSensor), StuckSensor.Argument, _signsFile, EachRequestLogged, OneOutput);
         await service.AskAsync(Flood, Many);
 
         var hasEnded = await service.StopAsync(StopBound);
 
         Assert.That(hasEnded, Is.True, "The program's last words waited for a log nobody reads.");
         Assert.That(service.ExitCode, Is.Not.Zero);
-        await service.ReadWhatIsLeftAsync();
-        Assert.That(IndexOf(service.Lines, StuckSensor.Stopped), Is.Not.EqualTo(-1), "The sensor's stop was cut off.");
+        string[] signs = File.Exists(_signsFile) ? await File.ReadAllLinesAsync(_signsFile) : [];
+        Assert.That(signs, Does.Contain(StuckSensor.Waited), "The sensor's stop was cut off.");
+        Assert.That(signs, Does.Contain(StuckSensor.Logged), "The sensor's stop waited for a log nobody reads.");
     }
 
     /// <summary>

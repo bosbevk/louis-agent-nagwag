@@ -118,7 +118,12 @@ and every one must still be answered. A stop must still end the program too.
 
 A run that fails now ends too. .NET writes a crash's last words straight to the output, past the queue, so a crash that
 nobody read hung the program, alive to look at and watching nothing. Now the Eye's own stop runs whole first, then the
-last words get two seconds, and then the program ends with a failing code. `LogNobodyReadsTests` proved it on Windows.
+last words get two seconds, and then the program ends with a failing code.
+
+`LogNobodyReadsTests` holds that, and it taught us something. It passed on Windows and went red on Linux, in GitHub's
+check, though the Eye's stop had run whole. On Linux .NET writes both outputs under one lock. So while the errors were
+stuck, the pretend sensor's "I finished" line to the plain output was stuck too. The sensor now signs a file. A test's
+sign mustn't travel through the thing the test has blocked, and Windows alone didn't show that.
 
 ## Four tests that lost a race
 
