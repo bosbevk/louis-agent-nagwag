@@ -145,17 +145,17 @@ For steps 3 to 5, pull the Pi's power plug out and keep the 24 V pack out of the
 
 [The motors' switch](motor-switch/README.md) is a small circuit of plug-in parts on a breadboard of its own. A timer chip,
 restarted by each rising edge on GPIO8 (pin 24), holds a MOSFET closed in the motors' 5 V plus. A sense line through 10 kΩ
-over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. Its first review found the circuit sound. The
-electronics reviewer has passed it for building, and for power with no motor joined.
+over 10 kΩ reads the switched 5 V on GPIO25 (pin 22), and an LED shows it. The electronics reviewer passed revision C for building. **This
+is revision D, which he hasn't passed yet, so don't build it before he has.**
 [Its parts from Communica aren't bought yet](#the-parts). No motor is joined until C1 to C7 have passed, C2a and C6a
 among them, and powering or turning one waits for Louis's word that day.
 
 **Its time fits [decision record 0004](../../../docs/adr/0004-a-devices-limits-live-in-the-device.md#exceptions).** The record says
 that the switch opens by itself within one second of the last edge, and as a rule in about half a second. The drawn circuit takes
-about 0.6 s in the middle and 0.92 s at the extremes. Louis said on 23 December 2026: "yes, one second is fine". That is no yes
-to powering a motor. It also holds only for a healthy board: one loose timing resistor can take the opening to about one and a half
-seconds in a room of 10 to 40 °C, and to about 1.8 s at the extremes that the 0.92 s is for. Only the next start shows that. [The pick](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8) has
-the sums and what a jam does in that time.
+about 0.6 s in the middle and 0.96 s at the extremes. Louis said on 23 December 2026: "yes, one second is fine". That is no yes
+to powering a motor. A loose timing part no longer makes it slower, because the chip holds two timers and the first to run out opens the
+switch. [The pick](records/decisions/n7.7-h1-switch.md#two-timers-in-place-of-one-revision-d) has the sums, and
+[what a jam does in that time](records/decisions/n7.7-h1-switch.md#the-time-kept-as-it-is-s8).
 
 The switch's page has every hole, every wire and the checks. Once it is
 built, the converter's OUT+ moves from the red rail to the switch, so the red rail, and the 470 µF on it, is fed only

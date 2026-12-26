@@ -261,6 +261,8 @@ https://www.ti.com/lit/ds/symlink/cd74hct4538.pdf.
 - An HCT input reads low up to 0.8 V and high from 2 V, on a 4.5 to 5.5 V supply.
 - The time is K × R × C. At 5 V, K is 0.63 to 0.77 at 25 °C and 0.602 to 0.798 from −40 to 85 °C.
 - With a timing capacitor of 0.5 µF or more, a 1 A diode goes from the timing pin to the supply (page 10, figure 12).
+- While a half's reset is low, its output stays low. The truth table names no pulse for the reset being let go (page 2). The two halves of
+  one chip match within about 1% (page 7, a typical figure). Noise may reach a timing pin above 1 MΩ (page 4, note 4). Read 26 December 2026.
 - Read again on 24 December 2026, with figures 1 and 2 as pictures: the reset at power-up comes from a capacitor inside the chip (page 3,
   figure 2). The sheet gives it no supply rise time, and says nothing of an input that is already high. An input is allowed from
   0 V to the supply, and ±20 mA into its diodes at most (page 4).
