@@ -543,7 +543,9 @@ Two golden files hold what the model reads of the device, each beside its test a
 `Nagwag.Testing`, a library beside the tests that holds none itself. The same library finds the repository's root, by
 climbing from where the tests run to the folder that holds `Nagwag.slnx`, and `RepositoryFolder.PathOf` gives a committed
 file's full path from there. It also makes a folder that is only a link, `FolderLink`, for the tests that must refuse
-one. `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
+one. And it has `Clocks/DeadlineClock`, a clock a test moves that knows which deadlines are still kept on it. A test that
+moves the clock of a whole device waits for its health checks with it. On a busy machine the clock could otherwise run
+past the deadline of a check that had only just begun. `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
 and member, to `Messages/ToolMessageSnapshot.json`. `Hosting/DeviceListingSnapshotTests` holds the whole listing of a
 complete pretend camera with its lights fitted, every tool in order with its schemas and hints and every resource and
 template, to `Hosting/DeviceListingSnapshot.json`. Each has a second test that makes its text twice and finds it the same.
@@ -638,7 +640,8 @@ the pretend Eye reads its own settings file, wherever it is started, `EyeSceneTe
 Eye was started in, someone there, nobody there or a broken radar, and `TurnedRealEye` is an Eye that takes its place and
 then says its head is real. `AlertRunTests` holds that the Eye of `Nagwag.Bench.AlertEye` takes a picture, a turn and a
 sentence, that its alert is still on an hour later with nobody there, and that the program says so and stops if the
-alert ends. `AlertEyeStartTests` starts and stops that program as a process. A pretend Eye takes port 5100 too.
+alert ends. The clock of that hour waits for each health check, which a slow check in the same class holds.
+`AlertEyeStartTests` starts and stops that program as a process. A pretend Eye takes port 5100 too.
 
 Its `WatchPack/` tests are the watch pack's, of three kinds. One is Azure's voice over a real loopback socket, with a
 made-up key and never a word to Azure. `AzureVoiceSocketTests` holds that half an answer is broken off, that nobody

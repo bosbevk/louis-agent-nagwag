@@ -2,6 +2,7 @@ using LouisAgent.Core.Mcp.Listing;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
@@ -10,6 +11,7 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.State;
 
@@ -92,6 +94,10 @@ public sealed class PretendEye : IAsyncDisposable
 
     /// <summary>The state the camera is in now; once the Eye has stopped, the last one it was in.</summary>
     public OperatingState State => _states.Current;
+
+    /// <summary>How long it lets one of its parts take over a health check, by its own clock.</summary>
+    public TimeSpan CheckDeadline =>
+        _service.Services.GetRequiredService<IOptions<HealthOptions>>().Value.CheckDeadline;
 
     /// <summary>How each of its parts is, as its service knows it now.</summary>
     private IReadOnlyList<PartHealth> Parts => _service.Services.GetRequiredService<HealthRegister>().Parts;

@@ -1,14 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- What test projects share whatever they test: a text held to its golden file, the repository's files as they are
-       committed, and a folder that is only a link. It holds no tests and ships nowhere; a test project that needs one of
-       them references it, since no test project references another. -->
+       committed, a folder that is only a link, and a clock that knows the deadlines set on it. It holds no tests and
+       ships nowhere; a test project that needs one of them references it, since no test project references another. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Testing</RootNamespace>
     <IsTestProject>false</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="NUnit" />
   </ItemGroup>
 

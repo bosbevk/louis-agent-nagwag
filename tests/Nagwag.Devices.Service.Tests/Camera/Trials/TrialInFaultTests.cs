@@ -120,6 +120,27 @@ public sealed class TrialInFaultTests
     }
 
     /// <summary>
+    /// On a busy machine the sensors' health check can take longer than many ticks of the clock the scenario moves. The
+    /// scenario waits for it, so the check is never late and the sensors are still read.
+    /// </summary>
+    [Test]
+    public async Task ACheckSlowerThanManyTicks_IsWaitedFor()
+    {
+        await using var scenario = await TrialScenario.WithAWorkingCameraAsync();
+        var before = scenario.Presence.Checks.Reached;
+
+        scenario.Presence.Checks.Hold();
+        var passing = scenario.PassTimeAsync(UntilTheTrial + TrialRig.Deadline);
+        await TrialRig.UntilAsync(() => scenario.Presence.Checks.Reached > before, "The sensors' next health check");
+        await TrialRig.WaitAMomentAsync();
+        scenario.Presence.Checks.LetGo();
+        await passing;
+
+        var radar = scenario.Register.Parts.Single(health => health.Part == DevicePart.Radar);
+        Assert.That(radar, Is.EqualTo(PartHealth.Ok(DevicePart.Radar)));
+    }
+
+    /// <summary>
     /// A trial that came back leaves no picture, no event, no cause for an alert and no light asked on, and its runner
     /// is given nothing it could leave one with.
     /// </summary>
