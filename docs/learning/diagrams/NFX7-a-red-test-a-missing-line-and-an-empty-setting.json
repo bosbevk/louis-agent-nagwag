@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "NFX7 at a glance",
+  "caption": "Small faults where something missing, late or empty was taken for an answer, and a pin number that nothing checked.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "search",
+            "title": "NFX7, nothing is not an answer",
+            "look": "highlight",
+            "text": "A batch of small fixes. Skills 14, 17 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "race",
+            "icon": "clock",
+            "title": "Tests that lost a race",
+            "text": "Four of them. The code they test was right each time."
+          },
+          {
+            "id": "log",
+            "icon": "file",
+            "title": "When a log counts",
+            "text": "A missing line proves nothing until the log is shown to be whole."
+          },
+          {
+            "id": "empty",
+            "icon": "settings",
+            "title": "An empty setting",
+            "text": "One that holds nothing stops the start, and is named."
+          },
+          {
+            "id": "pins",
+            "icon": "chip",
+            "title": "The usable pins",
+            "text": "Only GPIO2 to 27. The Pi keeps 0 and 1 for a HAT's chip."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "race" },
+      { "from": "top", "to": "log" },
+      { "from": "top", "to": "empty" },
+      { "from": "top", "to": "pins" }
+    ]
+  }
+}
