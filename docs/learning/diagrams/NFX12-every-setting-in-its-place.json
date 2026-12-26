@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "NCL11 and NFX12 at a glance",
+  "caption": "A setting should stand where you can see it, and only in the file of the program that reads it.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "settings",
+            "title": "Every setting in its place",
+            "look": "highlight",
+            "text": "Two small changes. Skills 14, 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "list",
+            "icon": "file",
+            "title": "One list to read",
+            "text": "The chat's file names every setting but a secret."
+          },
+          {
+            "id": "spy",
+            "icon": "search",
+            "title": "A spy asks",
+            "text": "A test writes down each key the chat asks for."
+          },
+          {
+            "id": "default",
+            "icon": "tag",
+            "title": "Copied defaults",
+            "text": "A copy must not hold back a newer default."
+          },
+          {
+            "id": "apart",
+            "icon": "folder",
+            "title": "A file each",
+            "text": "The bench mark leaves the Eye's file, so the Eye starts."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "list" },
+      { "from": "top", "to": "spy" },
+      { "from": "top", "to": "default" },
+      { "from": "top", "to": "apart" }
+    ]
+  }
+}
