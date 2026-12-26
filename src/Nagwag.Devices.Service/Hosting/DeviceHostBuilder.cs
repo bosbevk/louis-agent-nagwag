@@ -2,6 +2,7 @@ using System.Net;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
@@ -23,7 +24,6 @@ using Nagwag.Devices.Service.Hosting.Composition;
 using Nagwag.Devices.Service.Hosting.Fitting;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
-using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
@@ -234,14 +234,8 @@ public sealed class DeviceHostBuilder
         foreach (var change in _webHostChanges)
             change(_web.WebHost);
 
-        // A setting can hand Kestrel an address beside the code's, so one that would is refused before anything is
-        // built, naming the key.
-        if (LoopbackGuard.TryFindOpeningSetting(_web.Configuration, out var key))
-        {
-            var opening = new OpeningSettingHoles(key);
-            var refusal = MessageText.Format(DeviceServiceStartMessage.OpeningSetting, opening);
-            throw new InvalidOperationException(refusal);
-        }
+        // A setting that would open an address, or one of ours that is null, is refused before anything is built.
+        OwnSettings.Check(_web.Configuration);
 
         // Only this machine may reach the service until it checks a caller's token, so the loopback address is
         // written here, where no setting can change it.
@@ -269,6 +263,11 @@ public sealed class DeviceHostBuilder
         // tools under a state that no longer moves. It is written here, after every change a test or a setting made.
         _web.Services.Configure<HostOptions>(host =>
             host.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.StopHost);
+
+        // A log nobody reads must never hold a sensor's loop, so a full queue drops the line and says how many. It is
+        // written here, where no setting can change it.
+        _web.Services.PostConfigure<ConsoleLoggerOptions>(console =>
+            console.QueueFullMode = ConsoleLoggerQueueFullMode.DropWrite);
 
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();

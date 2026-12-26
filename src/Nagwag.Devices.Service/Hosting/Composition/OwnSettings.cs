@@ -7,6 +7,8 @@ using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.NullSettings;
 using Nagwag.Devices.Service.Messages.NullSettings.Holes;
+using Nagwag.Devices.Service.Messages.Start;
+using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
@@ -37,6 +39,23 @@ internal static class OwnSettings
         PresenceWiringOptions.Section,
         QualificationOptions.Section
     ];
+
+    /// <summary>
+    /// Refuses a setting that would give the service an address, and then any in these sections that holds nothing,
+    /// each in words that name its key.
+    /// </summary>
+    public static void Check(IConfiguration configuration)
+    {
+        // A setting can hand Kestrel an address beside the code's.
+        if (LoopbackGuard.TryFindOpeningSetting(configuration, out var key))
+        {
+            var opening = new OpeningSettingHoles(key);
+            throw new InvalidOperationException(
+                MessageText.Format(DeviceServiceStartMessage.OpeningSetting, opening));
+        }
+
+        RefuseNulls(configuration);
+    }
 
     /// <summary>Refuses any setting in these sections that is there but holds nothing, naming its key.</summary>
     public static void RefuseNulls(IConfiguration configuration)

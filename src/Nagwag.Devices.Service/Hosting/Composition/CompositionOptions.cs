@@ -26,7 +26,7 @@ public sealed record CompositionOptions
     /// </summary>
     public static CompositionOptions From(IConfiguration configuration)
     {
-        // The binder reads a null here as the first choice, the pretend driver, with no word to anyone.
+        // The binder reads a null here as the first choice, the pretend driver, and only the start's log would show it.
         OwnSettings.RefuseNulls(configuration);
 
         var section = configuration.GetSection(Section);

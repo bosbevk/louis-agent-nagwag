@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting.Composition;
@@ -28,6 +29,21 @@ public sealed class NullSettingGuardTests
     [TestCaseSource(nameof(EveryKeyOfOurs))]
     public void EverySettingOfOurs_GivenNull_StopsTheComposition_NamingIt(string key) =>
         Assert.That(RefusalOf(Json(key, "null")), Is.EqualTo(NothingIn(key)));
+
+    /// <summary>
+    /// The builder refuses the same nulls by itself, so a device put together by hand, with no composition to look, is
+    /// held to them too.
+    /// </summary>
+    [TestCaseSource(nameof(EveryKeyOfOurs))]
+    public void EverySettingOfOurs_GivenNull_StopsTheBuild_NamingIt(string key)
+    {
+        var builder = CompleteCamera.Create(new PretendCamera());
+        ((IConfigurationBuilder)builder.Configuration).AddJsonStream(Json(key, "null"));
+
+        var refused = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.That(refused.Message.ReplaceLineEndings(" "), Is.EqualTo(NothingIn(key)));
+    }
 
     /// <summary>
     /// The settings tried above come from every section there is but the bench's, one deep inside its section among

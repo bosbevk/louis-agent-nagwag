@@ -431,10 +431,11 @@ and that a setting there but empty is refused too. Its partner, `ReloadTests`, b
 the integration tests' `Guards/`: it starts the service on Kestrel from a settings folder of its own, writes a Kestrel
 endpoint for 127.0.0.2 into its settings file while it runs, and holds that the endpoint is never bound: the service
 still lists the two loopback addresses, and 127.0.0.2 refuses a connection. `NullSettingGuardTests` holds that a
-setting of the service's own that is there but null, or an empty object, stops the composition, naming its whole key. It
-finds each setting through the service's options types, so a new one is tried by itself. A setting left out, an empty
-text, a null that a later source fills and a null in .NET's own `Logging` go on. So does a null or an empty object in
-the bench's switches, and the switch is then off.
+setting of the service's own that is there but null, or an empty object, stops the composition, naming its whole key, and
+that the builder refuses a null by itself, for a device put together by hand. It finds each setting through the service's
+options types, so a new one is tried by itself. A setting left out, an empty text, a null that a later source fills and
+a null in .NET's own `Logging` go on. So does a null or an empty object in the bench's switches, and the switch is then
+off.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
 `Host` and `Origin` each test names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
 They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and
@@ -494,7 +495,9 @@ still the head with no motor keeps the camera in Fault, where a picture is still
 `Camera/CameraLogTests` hold the line each of the driver's notes writes on the log, with the end of what the camera's
 program said on it. `CompositionTests` holds the presence setting, the pretend sensor by default or the real driver, and
 refuses a word or a key the settings don't know. `BenchPathTests` holds how an agent gets a picture from the bench over
-MCP: refused while the camera watches, and let in once a real sensor's sighting has it in Detection.
+MCP: refused while the camera watches, and let in once a real sensor's sighting has it in Detection. In
+`Hosting/Logging/`, `FullLogTests` holds that a full log drops lines whatever the settings say, and that the log's form
+and time are still settings.
 
 The start and the stop have tests of their own, and some of them take the durable write's fake,
 `Nagwag.Storage.Testing`, for the lights' history. In `Hosting/Qualification/` they hold that each driver proves itself
@@ -561,10 +564,14 @@ ends. That program is `Nagwag.Devices.Service.FailingHost`, a test's own, which 
 service's own `CameraComposition`, as the service's real program does, on the pretend devices, but gives it
 `FailingEventFlow`, a board's flow that fails on its first read. The test holds that the program then ends on its own
 with an exit code that isn't zero, and that what it wrote names the flow's failure, so the code can't be another start's
-refusal, such as a port already taken. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
+refusal, such as a port already taken. `Hosting/LogNobodyReadsTests` starts the service's own program through
+`ServiceProgram` and leaves its log unread through 3,000 requests. Every request is answered, a stop still ends the
+program, and the log, once read again, says that it dropped lines before it writes the next one. With somebody reading,
+it drops none. It also starts the failing host with its `StuckSensor`, a sensor that fails to stop, and holds that the
+program then ends with a code that isn't zero. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback
 sockets at port 5100, through the project's own `RealCamera` builder, and holds that it listens on the two loopback
 addresses only and that an address beyond them, 127.0.0.2, stops it. `Guards/ReloadTests` holds that a reload of the
-settings never binds. All three bind port 5100 on loopback like the service, so they never run in parallel, and a
+settings never binds. All four bind port 5100 on loopback like the service, so they never run in parallel, and a
 running copy of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
 Its `BenchCli/` tests are the bench's command line against a pretend Eye, and none of them asks a real model.
