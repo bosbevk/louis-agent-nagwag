@@ -78,7 +78,7 @@ internal sealed class NightRun : IDisposable
     private NightMoment Read(NightReading reading)
     {
         _clock.Jump(-reading.SetBack);
-        FollowHealth(reading.HasFailed);
+        FollowHealth(reading);
         HearTheBoard();
         _clock.Advance(Options.PresenceSamplePeriod);
         _inState += Options.PresenceSamplePeriod;
@@ -147,17 +147,21 @@ internal sealed class NightRun : IDisposable
         }
     }
 
-    /// <summary>The Eye fails, or every part is back, when that isn't so already.</summary>
-    private void FollowHealth(bool hasFailed)
+    /// <summary>
+    /// The Eye fails, or every part is back, when that isn't so already. On its way back it stays in Boot for as long
+    /// as its parts are being checked.
+    /// </summary>
+    private void FollowHealth(NightReading reading)
     {
-        var isInFault = _states.Current == OperatingState.Fault;
-        if (hasFailed && !isInFault)
+        if (reading.HasFailed && _states.Current != OperatingState.Fault)
             Feed(StateInput.RequiredLost(afterFirstCheck: true));
-        if (hasFailed || !isInFault)
+        if (reading.HasFailed)
             return;
 
-        Feed(StateInput.FaultCleared());
-        Feed(StateInput.PartsReady(afterFirstCheck: true));
+        if (_states.Current == OperatingState.Fault)
+            Feed(StateInput.FaultCleared());
+        if (_states.Current == OperatingState.Boot && !reading.IsBeingChecked)
+            Feed(StateInput.PartsReady(afterFirstCheck: true));
     }
 
     /// <summary>Feeds an input to the table, and whatever the ledger answers after it.</summary>

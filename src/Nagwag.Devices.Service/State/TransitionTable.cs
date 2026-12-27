@@ -94,9 +94,9 @@ public static class TransitionTable
         new(24, Unready, InputKind.AlertCleared, Always, null),
         // in Fault somebody noticed is written down as an event that waits, and the state stays
         new(25, [Fault], InputKind.PresenceSensed, Always, null),
-        // somebody new, while the camera is busy with an earlier visit, is written down as an event that waits, and the
-        // state stays
-        new(26, Busy, InputKind.PresenceSensed, input => input.IsNewVisit, null)
+        // somebody new, while the camera is busy with an earlier visit or its parts are being checked, is written down
+        // as an event that waits, and the state stays
+        new(26, [Boot, .. Busy], InputKind.PresenceSensed, input => input.IsNewVisit, null)
     ];
 
     /// <summary>Finds the row this input takes from this state, if there is one.</summary>

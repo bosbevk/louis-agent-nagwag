@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Speaking.Voices.Piper;
 using Nagwag.Packs.Watch.Speaking.Voices.Profiles;
@@ -56,6 +57,27 @@ public class PiperReaperTests
             Assert.That(_reaper.HoldsAChild, Is.False);
             Assert.That(piper.IsLetGo, Is.True);
         });
+    }
+
+    /// <summary>A Piper may still run until the system can confirm that it has gone.</summary>
+    [Test]
+    public async Task APiperWhoseExitCannotBeChecked_IsKeptUntilItsExitIsConfirmed()
+    {
+        var piper = new FakePiper([]) { KillFailure = new InvalidOperationException() };
+        await _reaper.EndAsync(piper).WaitAsync(Patience);
+        piper.End(exitCode: 0);
+
+        Exception[] failures = [new InvalidOperationException(), new Win32Exception(), new NotSupportedException()];
+        foreach (var failure in failures)
+        {
+            piper.ExitCheckFailure = failure;
+            Assert.That(_reaper.HoldsAChild, Is.True);
+            Assert.That(piper.IsLetGo, Is.False);
+        }
+
+        piper.ExitCheckFailure = null;
+        Assert.That(_reaper.HoldsAChild, Is.False);
+        Assert.That(piper.IsLetGo, Is.True);
     }
 
     /// <summary>One that won't go after the reaper itself was let go of isn't kept: nobody would look.</summary>

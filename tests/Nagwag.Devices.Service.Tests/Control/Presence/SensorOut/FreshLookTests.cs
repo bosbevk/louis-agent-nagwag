@@ -149,7 +149,7 @@ public sealed class FreshLookTests
         await _eye.ComeAsync();
         await _eye.SayAsync(_eye.Opened[0], OutcomeKind.DangerConfirmed, Alert);
         await _eye.SayAsync(AlertRequestId.New(), AlertControlKind.Request, Alert);
-        // Somebody in view is said once in the new state, so their two minutes count from there.
+        // Somebody in view is said once more in the new state, which is no event and puts nobody off.
         await _eye.StayAsync(Passing);
         await _eye.SayAsync(_eye.Opened[0], OutcomeKind.Finished, Alert);
         await _eye.QuietAsync(TimeSpan.FromSeconds(28));

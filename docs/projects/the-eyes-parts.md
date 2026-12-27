@@ -19,6 +19,8 @@ adapter that no bench run has proved, even where no program makes it yet. **Pret
 and no real adapter, so only the twin can stand for it. **No driver** is a part no code of ours touches. No part is
 proved yet. The camera, the PIR and the LD2410C have had [one run with our drivers][run24], which left many of their
 cases open. A script, [not our driver][waves24], has timed the PIR's highs and lows.
+The camera has since taken photos [from inside the printed front half][half27], with the Pi's own program, and a
+script saw both sensors still answer; no driver of ours ran.
 [The bench's index](../../hardware/eye/bench/README.md) lists every run.
 
 A setting is one of the device service's, written as its section and its key. Where it says "none, always pretend", the
@@ -106,6 +108,7 @@ thermometer in it, which needs no wire. `PiTemperatureReader` reads that over `I
 [pir]: ../../hardware/eye/electronics/connect-the-pir-and-radar.md
 [run24]: ../../hardware/eye/bench/2026-12-24-camera-pir-radar/README.md
 [waves24]: ../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md
+[half27]: ../../hardware/eye/bench/2026-12-27-camera-in-the-front-half/README.md
 [kit]: ../../hardware/eye/electronics/bench-motor-kit.md
 [kit-may]: ../../hardware/eye/electronics/bench-motor-kit.md#what-may-turn-a-motor-here
 [sw]: ../../hardware/eye/electronics/motor-switch/README.md

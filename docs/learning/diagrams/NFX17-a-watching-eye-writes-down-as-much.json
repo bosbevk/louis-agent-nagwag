@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "NFX17 at a glance",
+  "caption": "A watching Eye writes down as much as one in Fault: the two minutes count from the visit written down, and the check after a fault notes people too.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "info",
+            "title": "NFX17, as much as in Fault",
+            "look": "highlight",
+            "text": "One small fix. Skills 9, 14 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "written",
+            "icon": "clock",
+            "title": "From the written one",
+            "text": "A visit only said again doesn't restart the two minutes."
+          },
+          {
+            "id": "boot",
+            "icon": "search",
+            "title": "The check after a fault",
+            "text": "Somebody new there has an event that waits."
+          },
+          {
+            "id": "nights",
+            "icon": "checks",
+            "title": "Two states compared",
+            "text": "Made-up hours played watching and in Fault."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "written" },
+      { "from": "top", "to": "boot" },
+      { "from": "top", "to": "nights" }
+    ]
+  }
+}

@@ -386,10 +386,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">in memory. It opens an event from the Sighting of the reading that woke the camera, or that noticed somebody where</tspan>
   </text>
   <text class="notes" x="38" y="2228">
-    <tspan class="note-rest">the state stays, in Fault or while it is busy with an earlier visit, and there the event waits and drives nothing.</tspan>
+    <tspan class="note-rest">the state stays, in Fault, in Boot or while it is busy with an earlier visit, and there the event waits and drives</tspan>
   </text>
   <text class="notes" x="38" y="2245">
-    <tspan class="note-rest">It logs it in one line, and alone writes NewestEvent, the newest event the health page tells of. It tells</tspan>
+    <tspan class="note-rest">nothing. It logs it in one line, and alone writes NewestEvent, the newest event the health page tells of. It tells</tspan>
   </text>
   <text class="notes" x="38" y="2262">
     <tspan class="note-rest">CameraStates when the camera looks afresh, and when the board confirmed somebody.</tspan>

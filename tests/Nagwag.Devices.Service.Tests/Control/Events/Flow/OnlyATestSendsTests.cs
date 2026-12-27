@@ -46,7 +46,8 @@ public sealed class OnlyATestSendsTests
     [Test]
     public void NoOtherProject_CanReachTheFlow()
     {
-        var reaching = Directory.GetFiles(RepositoryFolder.PathOf("src"), "*.csproj", SearchOption.AllDirectories)
+        var source = RepositoryFolder.PathFromSource("src");
+        var reaching = Directory.GetFiles(source, "*.csproj", SearchOption.AllDirectories)
             .Where(ReferencesAScannedProject)
             .Select(Path.GetFileNameWithoutExtension)
             .ToList();
