@@ -1100,6 +1100,11 @@ opening it turns, lights and sounds nothing. What the board says of it meanwhile
 outcome, and a danger confirmed for it takes the camera to Alert once it is back. When the camera fails while somebody
 is there, that one visit has two events: the one from before the fault, and one noticed in it.
 
+An accepted event takes its turn however old it is, since a record holds no time. The camera verifies it like any other,
+so with lights fitted its own light may come on in the dark, and a caller may ask for pictures. While an event drives,
+someone sensed opens no other one, and Verification ends only by the board's word or a lost part. And no event is ever
+dropped from the ledger's list, a finished one included.
+
 The ledger also keeps the health page's newest event, and nobody else writes it. As it opens an event, in Fault too, it
 hands `NewestEvent` the event's id with the time and the sensors of the reading that noticed somebody. Each time the
 driving event changes, it tells `NewestEvent` that too. And it writes one information line for each event it opens, "The
@@ -1323,6 +1328,11 @@ Whether the sensors could be read in between isn't asked. A stretch nobody could
 not absence, but it may not hide who comes after it either. And nobody is ever said to be gone because of those two
 minutes: gone keeps the window above. The two minutes are `NewVisitAfter`, a constant in `PresenceEdges` and no setting,
 since a longer time would make the camera notice less.
+
+In one state, people who follow each other less than two minutes apart count as one visit, for as long as they keep
+coming, since only the age of the last sighting is asked. So in Fault they are one event. Say the heat sensor feels a
+cat while the camera is in Fault, and a person comes a hundred seconds later. The person isn't said, so the camera opens
+no event for them, and the one it has carries the cat's time and sensors.
 
 There is one exception, a clock that is set back. The edges see it when a reading's time is earlier than the time of the
 reading before it. Nothing then tells how long ago anyone was sighted, so the next sighting counts as a new visit,
@@ -2562,6 +2572,13 @@ times while somebody stands there all along. With no event accepted that is seve
 one after each return, and an outcome for the very first is still taken at the end. With each accepted as it opens it is
 four, the first and one in each Fault, and after each return the one from that Fault drives. `OpenedEvents` reads the
 events back from the log for them.
+
+In `Control/Events/Flow/`, `OnlyATestSendsTests` holds that only a test says anything on the pretend event flow, so
+nothing we ship can say yes to an event. No method of the service or of the pretend devices calls
+`PretendEventFlow.Send`, asked of the same `CallerScan` the gate's tests use, and no other project of `src` references
+either of the two, so they are all that could. The scan is seen catching a send from inside a lambda and one from an
+async method, each in a class of its own in `CaughtCases/` that is never run. A send reached only by its name in a
+string is out of its reach.
 
 `EventPromotionTests` holds the turns: a wake in Recovery opens a new event, an `Accepted` earns a turn in Recovery or at
 once in Watching, an event accepted and confirmed while another drove reaches Tracking, a `NotConfirmed` is fed again in

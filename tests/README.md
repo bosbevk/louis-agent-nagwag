@@ -445,7 +445,10 @@ roles kept apart, and `AlertThroughFaultTests` the causes kept through Fault and
 `FlowReaderTests` holds the reader that opens the event flow again after a loss, one, two, then every four seconds and
 from one again once it opens, on `WatchedClock`: what was sent while the flow was down reaching the queue in
 its order, the outage and its end each logged once, a flow that ends or any failure but a loss stopping it with no wait,
-through its own `ScriptedFlow`, and the service's stop ending it with no further try. `Control/Events/Opened/` holds
+through its own `ScriptedFlow`, and the service's stop ending it with no further try. `Control/Events/Flow/` holds the
+wall that only a test sends on the pretend event flow: `OnlyATestSendsTests` finds no call of `PretendEventFlow.Send` in
+the service or in the pretend devices, and no other project of `src` that could make one, and its scan catches a send
+from a lambda and one from an async method in `CaughtCases/`. `Control/Events/Opened/` holds
 what the ledger tells of the newest event it opened: `NewestEventTests`, when it drives the camera, and
 `EventOpenedLineTests`, the one log line for each opened event. `Control/Events/InFault/` holds what a camera in Fault
 writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new movement and one for somebody
