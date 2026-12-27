@@ -47,6 +47,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    A claim of "never fewer than today" is tried by running the old rule and the new one side by side on the same random
    input, with a worse rule planted that must lose.
    For a test that says nothing acts, first see that the part would act in that very scene.
+   When a planted mistake turns red a test it shouldn't touch, run that test alone on clean code twenty times or more.
    A rule you propose that measures from the last value is repeated ten times with one small error, to see where it ends.
    Built code can be tried with no build: PowerShell 7 on this PC runs on .NET 11 and loads our built files. Call only
    what reaches no network and no real part. Where a text says no test can show a lock, race it with the lock out first.

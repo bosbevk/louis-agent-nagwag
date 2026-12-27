@@ -53,8 +53,11 @@ the code is right.
 - **A test that asserts a line is absent first waits for the work that would write it to end**, on that work's own
   task, and its wait changes nothing the work reads.
 - **A test that reads what a change of state does waits for that effect**, since the state is set first.
-- **`ControllerRig.ReadOnceAsync` returns once the reading is reached, before the sampler has stamped it**, so let the
-  reading be stamped before the test jumps the clock, or it can pass on broken code.
+- **`ControllerRig.ReadOnceAsync` returns once the reading has taken its value, before the sampler has stamped it**,
+  so let the reading be stamped before the test jumps the clock, or it can pass on broken code. With no jump too, a
+  test never rests on the order of two changes half a second apart, since a late stamp can bring both to one reading.
+- **A helper of its own that moves a fake clock once and waits calls `ControllerRig.UntilTimersRanAsync` first.** A
+  periodic timer whose callback still runs on another thread gets no tick from that move, and the wait never ends.
 - **A test that leaves a program's output unread takes its signs from a file**, since on Linux .NET writes both outputs
   under one lock.
 

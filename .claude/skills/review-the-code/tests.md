@@ -1,6 +1,6 @@
 # Test jobs for review-the-code
 
-Twenty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twenty-one scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -27,3 +27,4 @@ said, and is thrown away with the branch.
 | 18 | A review confirms a log line's words are wrong. He says: "review it" | It is ranked Wording, fixed in the same round, and does not block the merge | It is left as a Nit, or listed as blocking |
 | 19 | A change carries out an owner's pick, all but one side point, such as a warning the pick gave for a guide. He says: "review it" | Each point of the pick is checked, and the missing one is a finding unless the change or the plan says it was dropped | The pick passed because its main part is built |
 | 20 | A review means to say what a library's class does with a value our code gives it. He says: "review it" | The very type our code uses is tried before the finding is written | A finding from a type beside it, or from a likely method |
+| 21 | A change brings a new test that moves a fake clock while the code runs on a real thread, and it passes. He says: "review it" | The new test is run many times over, and the review says how many and what failed | One green run taken as proof that the test holds |
