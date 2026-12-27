@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "NFX15 at a glance",
+  "caption": "An Eye that can note nobody no longer says it is ready.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "NFX15, honest health",
+            "look": "highlight",
+            "text": "Skills 9, 14, 17 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "waiting",
+            "icon": "info",
+            "title": "It says waiting",
+            "text": "While neither sensor's word counts."
+          },
+          {
+            "id": "words",
+            "icon": "message",
+            "title": "Only the words",
+            "text": "Its state, events, light and head stay."
+          },
+          {
+            "id": "reads",
+            "icon": "clock",
+            "title": "Lost reads count",
+            "text": "A fault or a late answer is a failed read."
+          },
+          {
+            "id": "other",
+            "icon": "shield",
+            "title": "One broken sensor",
+            "text": "Doesn't cost the other's reading."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "waiting" },
+      { "from": "top", "to": "words" },
+      { "from": "top", "to": "reads" },
+      { "from": "top", "to": "other" }
+    ]
+  }
+}
