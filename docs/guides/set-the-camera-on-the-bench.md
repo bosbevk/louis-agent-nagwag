@@ -76,7 +76,7 @@ env | grep -oiE '^((ASPNETCORE|DOTNET)_)?(Bench|Camera|CameraStill|Composition|C
 
 ## The still's numbers
 
-These sit under `CameraStill`. Each has a default and a range the camera's driver holds in code. They're checked at
+These sit under `CameraStill`. Each has a default, and a range or a choice the code holds. They're checked at
 every start, with a pretend camera too, but only a real camera takes a still with them.
 
 | Setting | Default | From and to |
@@ -91,12 +91,17 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
 | `CameraStill:FocusSettle` | `00:00:03` | 1 millisecond to 3 seconds, in whole milliseconds |
 | `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 4 seconds, to 30 seconds |
+| `CameraStill:Mounting` | `Upright` | `Upright` or `UpsideDown`, in any letter case |
 
 `FocusSettle` and `FocusTimeout` are for a still that looks for focus, which nothing can ask for yet. For every other
 still, `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
 
 The 4 seconds are there so that a healthy photo is never killed at work. With the search at its 3 seconds,
 `FocusTimeout` already stands at its lowest, so shorten `FocusSettle` before you lower it.
+
+`Mounting` is how the camera sits in its housing. If its pictures come out upside down, set `UpsideDown` and restart the
+service: the camera then turns every still half way round. Photos taken before stay as they were, so write down when you
+changed it. A script you run on the Pi by hand needs `--rotation 180` of its own.
 
 ## The three deadlines
 
@@ -124,6 +129,8 @@ The service stops with an error that carries these words. Fix the setting it nam
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
 | `No setting takes Composition:BenchBoard …` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
 | `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
+| `Failed to convert configuration value … at 'CameraStill:Mounting'` | The word isn't `Upright` or `UpsideDown` |
+| `The setting CameraStill:Mounting is there but blank` | Give `Upright` or `UpsideDown`, or remove the setting, the environment variable too |
 | `No setting takes CameraStill:Widht …` | No setting has that name. Correct its spelling |
 | `One value stands at …, where a group of settings belongs` | Something gives a whole group one value, such as another program's `DEVICE`. `unset` it in this window or take the entry out of the file, or write the setting under it that you meant, as in `Device__Area` |
 | `'ErrorOnUnknownConfiguration' was set … BenchOptions: 'PictureInWatching'` | The photo switch's name is misspelt, and these are .NET's own words. It is `Bench__PicturesInWatching` |
