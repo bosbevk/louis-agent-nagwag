@@ -18,7 +18,8 @@ public class PresenceEdgesTests
     private static readonly DateTimeOffset Start = new(2026, 12, 7, 21, 0, 0, TimeSpan.Zero);
 
     /// <summary>The first state of a test, watching.</summary>
-    internal static readonly StateTicket First = new(2, OperatingState.Watching, Start, CancellationToken.None);
+    internal static readonly StateTicket First =
+        new(2, OperatingState.Watching, Start, CancellationToken.None, Look: 1);
 
     /// <summary>The radar, as the register holds it down.</summary>
     private static readonly PartHealth RadarDown =
@@ -53,7 +54,7 @@ public class PresenceEdgesTests
     public void SomeoneStillThere_IsSaidAgain_InANewState()
     {
         _edges.Observe(First, At(0.5), Radar(4));
-        var next = new StateTicket(3, OperatingState.Detection, At(1), CancellationToken.None);
+        var next = new StateTicket(3, OperatingState.Detection, At(1), CancellationToken.None, Look: 1);
 
         var inTheNext = _edges.Observe(next, At(1.5), Radar(4));
 
@@ -83,7 +84,7 @@ public class PresenceEdgesTests
         _edges.Observe(First, At(0.5), Radar(2));
         var unmeasured = Readings(First, 1, 20, Radar(null));
 
-        var nextState = new StateTicket(3, OperatingState.Detection, At(21), CancellationToken.None);
+        var nextState = new StateTicket(3, OperatingState.Detection, At(21), CancellationToken.None, Look: 1);
         var inANewState = _edges.Observe(nextState, At(21.5), Radar(null));
 
         Assert.Multiple(() =>
@@ -252,7 +253,7 @@ public class PresenceEdgesTests
     public void TheHeatSensorAlone_SaysSomeone_ButNeverGoneOrLeft()
     {
         _edges.Observe(First, At(0.5), Radar(2));
-        var nextState = new StateTicket(3, OperatingState.Detection, At(22), CancellationToken.None);
+        var nextState = new StateTicket(3, OperatingState.Detection, At(22), CancellationToken.None, Look: 1);
         var felt = Enumerable.Range(2, 20)
             .SelectMany(second => _edges.Observe(First, At(second), HeatAlone(true)))
             .ToList();
@@ -382,7 +383,7 @@ public class PresenceEdgesTests
         _edges.Observe(First, At(0.5), Radar(2));
         var inTheFirst = Readings(First, 1, 11, Nobody());
 
-        var next = new StateTicket(3, OperatingState.Interaction, At(11), CancellationToken.None);
+        var next = new StateTicket(3, OperatingState.Interaction, At(11), CancellationToken.None, Look: 1);
         var came = _edges.Observe(next, At(11.5), Radar(2));
         var inTheNext = Readings(next, 12, 22, Nobody());
 

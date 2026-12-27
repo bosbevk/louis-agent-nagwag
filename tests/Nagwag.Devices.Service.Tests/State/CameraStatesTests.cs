@@ -127,6 +127,66 @@ public class CameraStatesTests
     }
 
     /// <summary>
+    /// The camera looks afresh each time it begins to watch or to recover, and entering any other state is no fresh
+    /// look.
+    /// </summary>
+    [Test]
+    public void EnteringWatchingOrRecovery_IsAFreshLook_AndEnteringAnyOtherStateIsNot()
+    {
+        // One way through every state, back to Boot and into Watching again.
+        StateInput[] way =
+        [
+            StateInput.PartsReady(afterFirstCheck: true),
+            StateInput.PresenceSensed(isNewVisit: true),
+            StateInput.Accepted(forDrivingEvent: true),
+            StateInput.Confirmed(forDrivingEvent: true),
+            StateInput.TargetInZone(),
+            StateInput.TargetLeft(),
+            StateInput.ClearPeriodEnded(),
+            StateInput.AlertRequested(isNewRequest: true),
+            StateInput.AlertCleared(clearsLastCause: true),
+            StateInput.RequiredLost(afterFirstCheck: true),
+            StateInput.FaultCleared(),
+            StateInput.PartsReady(afterFirstCheck: true)
+        ];
+
+        var gained = way.Select(LooksGainedBy).ToList();
+
+        (OperatingState, long)[] expected =
+        [
+            (OperatingState.Watching, 1),
+            (OperatingState.Detection, 0),
+            (OperatingState.Verification, 0),
+            (OperatingState.Tracking, 0),
+            (OperatingState.Interaction, 0),
+            (OperatingState.Recovery, 1),
+            (OperatingState.Watching, 1),
+            (OperatingState.Alert, 0),
+            (OperatingState.Recovery, 1),
+            (OperatingState.Fault, 0),
+            (OperatingState.Boot, 0),
+            (OperatingState.Watching, 1)
+        ];
+        Assert.That(gained, Is.EqualTo(expected));
+    }
+
+    /// <summary>
+    /// A camera told to look afresh counts one look more, and keeps its state, its generation and its lease.
+    /// </summary>
+    [Test]
+    public void LookingAfresh_CountsOneLookMore_AndKeepsTheRest()
+    {
+        _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        _states.TryChange(StateInput.AlertRequested(isNewRequest: true), out _);
+        var before = _states.Ticket;
+
+        _states.LookAfresh();
+
+        Assert.That(_states.Ticket, Is.EqualTo(before with { Look = before.Look + 1 }));
+        Assert.That(before.Lease.IsCancellationRequested, Is.False);
+    }
+
+    /// <summary>
     /// An ended lease's source is let go, and its token still reads as cancelled and still cancels whatever it is
     /// joined to, so a ticket held from before the change stops its work rather than failing.
     /// </summary>
@@ -182,6 +242,14 @@ public class CameraStatesTests
 
         Assert.That(changes.Count(changed => changed), Is.EqualTo(1));
         Assert.That(_states.Ticket.Generation, Is.EqualTo(2));
+    }
+
+    /// <summary>The state this input brings, and how many looks more the camera has counted by then.</summary>
+    private (OperatingState State, long Looks) LooksGainedBy(StateInput input)
+    {
+        var before = _states.Ticket.Look;
+        _states.TryChange(input, out _);
+        return (_states.Current, _states.Ticket.Look - before);
     }
 
     /// <summary>Asks, with the gate held, whether the ticket is the current one.</summary>

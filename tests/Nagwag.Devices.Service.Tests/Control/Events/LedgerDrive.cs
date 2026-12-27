@@ -29,7 +29,7 @@ internal sealed class LedgerDrive : IDisposable
     /// <see cref="Logger" /> when the test gives no logger of its own.
     /// </summary>
     public LedgerDrive(ClosedRequests? closed = null, ILogger<EventLedger>? logger = null) =>
-        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), NewestEvent, logger ?? Logger);
+        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), NewestEvent, States, logger ?? Logger);
 
     /// <summary>The ledger under test.</summary>
     public EventLedger Ledger { get; }

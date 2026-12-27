@@ -236,7 +236,7 @@ public class OngoingWorkTests
         await using var rig = new ControllerRig();
         await rig.Camera.AimAtAsync(new AimAngles(10, 0), CancellationToken.None);
         using var lease = new CancellationTokenSource();
-        var ticket = new StateTicket(rig.States.Ticket.Generation, Watching, NineAtNight, lease.Token);
+        var ticket = new StateTicket(rig.States.Ticket.Generation, Watching, NineAtNight, lease.Token, Look: 1);
         rig.States.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
         var work = WorkOutsideTheController(rig);
 

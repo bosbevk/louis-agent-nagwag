@@ -40,7 +40,7 @@ public class SensorToolsTests
 
     /// <summary>A ticket a reading is let in under: a reading takes no turn, so any ticket will do.</summary>
     private static readonly StateTicket AnyTicket =
-        new(1, OperatingState.Watching, DateTimeOffset.UnixEpoch, CancellationToken.None);
+        new(1, OperatingState.Watching, DateTimeOffset.UnixEpoch, CancellationToken.None, Look: 1);
 
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);

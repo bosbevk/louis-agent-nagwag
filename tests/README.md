@@ -276,7 +276,8 @@ takes from their state, such as presence in Boot, a fault cleared in Watching, o
 `CameraStatesTests` holds the state the camera is in. It starts in Boot at generation 1, and a change moves it, counts
 the next generation and ends the old lease, while an input with no row changes nothing. A row that keeps the state keeps
 its generation, its lease and its ticket current. An ended lease, let go, still cancels what it is joined to, fifty
-asking to leave Boot at once make one change, and a ticket says its state and when that state began.
+asking to leave Boot at once make one change, and a ticket says its state and when that state began. Its look goes up on
+entering Watching or Recovery alone, and by `LookAfresh()`, which keeps the rest.
 `CameraStartTests` drives the camera as its builder puts it together, through `CameraScenario`, served in memory with
 the pretend event flow, on a clock the test moves, its start held by `HeldStart`. It holds that nothing is checked while
 the address check is held, that Boot's check brings Watching once it passes, that nothing is checked or moved when it
@@ -383,11 +384,15 @@ of state, a stretch nobody read or a quiet nothing can prove, and carried by the
 Detection, Verification, Tracking, Interaction or Alert is said on the log and opens an event that waits, with the state
 and the driving event as they were, that somebody who passes twice a minute apart in Verification or Alert is on the log
 as sensed and gone twice, and the second visit is such an event too, and that after a clock set back in the quiet that
-follows a visitor, gone is said in time and the next one has an event of their own. `RandomNightTests`, in
-`Control/Presence/Nights/`, holds who is noticed over a thousand made-up nights, the same ones in every run, through the
-real edges, table and ledger with no board: whoever comes after ten quiet seconds has an event at once, a clock set back
-among them or not; in Fault so has whoever comes two minutes or more after the last event, with the radar out too; and
-whoever stays in view has no second one in the same state. `SamplingFailureTests`,
+follows a visitor, gone is said in time and the next one has an event of their own. `FreshLookTests`, in
+`Control/Presence/SensorOut/`, holds with the radar out that whoever is sighted after the camera began to look afresh is
+a new visit, however soon they come: after a short fault, after the board took back an event it had accepted, and after
+one cause of the alert ended; that somebody who stays is then one event more; and that "not confirmed" of an event never
+accepted makes none. `RandomNightTests`, in `Control/Presence/Nights/`, holds who is noticed over a thousand made-up
+nights, the same ones in every run, through the real edges, table and ledger with no board: whoever comes after ten
+quiet seconds has an event at once, a clock set back among them or not; in Fault so has whoever comes two minutes or
+more after the last event, with the radar out too; and whoever stays in view has no second one in the same state.
+`SamplingFailureTests`,
 over `FailingPresence`, holds that readings failing with no part at fault wake nothing, end no visit before a whole
 window after they come back, and leave the controller running; a streak is logged once, cleaned, as it starts and once
 as it ends, and three in a row report presence sampling failing until a reading clears it, while a part's own fault is
@@ -483,8 +488,8 @@ hardware, and holds that a movement in Fault turns, lights and says nothing, for
 speaker. Its control shows each part acting on the same camera outside Fault: the head sweeping, the light coming on in
 Verification and a caller's words heard in Alert.
 `RoundsThroughFaultTests` holds how many events one visit makes when the camera goes into Fault and back three times:
-seven with none accepted, the first of them still open to an outcome, and four when each is accepted, with the one from
-Fault driving after each return. `OpenedEvents` reads the events back from the log.
+seven with none accepted, the first of them still open to an outcome, and seven when the first and the one from each
+Fault are accepted, with the one from Fault driving after each return. `OpenedEvents` reads the events back from the log.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,

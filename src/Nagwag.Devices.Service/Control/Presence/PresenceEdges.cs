@@ -11,11 +11,11 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// <remarks>
 /// Edge detection with a debounce, re-armed in every state. A reading every half second would say the same thing
 /// many times over, so only a change is said; and a new state, which may have missed what was said before it, hears
-/// it again. A visit is a session window: quiet closes it, and where quiet can't be proved a time limit does, or people
-/// who follow each other would be one visit without end. The quiet counts from whichever came last: a sighting, the
-/// state's own start, a reading nothing counted in, or one after a gap no reading covered. A clock set back takes
-/// nothing off that quiet. So one reading past the zone never says gone early, nor does a read that hung, unless the
-/// clock went back far enough to hide it: unknown is not absence.
+/// it again. A visit is a session window: quiet closes it, a fresh look of the camera does, and where quiet can't be
+/// proved a time limit does, or people who follow each other would be one visit without end. The quiet counts from
+/// whichever came last: a sighting, the state's own start, a reading nothing counted in, or one after a gap no reading
+/// covered. A clock set back takes nothing off that quiet. So one reading past the zone never says gone early, nor does
+/// a read that hung, unless the clock went back far enough to hide it: unknown is not absence.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
@@ -27,8 +27,11 @@ public sealed class PresenceEdges(ControllerOptions options)
     private readonly Edge _presence = new(PresenceChange.Sensed, PresenceChange.Gone, NewVisitAfter);
     private readonly Edge _zone = new(PresenceChange.InZone, PresenceChange.Left, newVisitAfter: null);
     private long _generation;
+    private long _look;
 
-    /// <summary>The number of the visit, which goes up with each new one and never with a change of state.</summary>
+    /// <summary>
+    /// The number of the visit, which goes up with each new one and never only because the state changed.
+    /// </summary>
     public long Visit => _presence.Visits;
 
     /// <summary>
@@ -43,6 +46,13 @@ public sealed class PresenceEdges(ControllerOptions options)
             _generation = ticket.Generation;
             _presence.Rearm(ticket.Since);
             _zone.Rearm(ticket.Since);
+        }
+
+        // Whoever is sighted after the camera began to look afresh is a new visit.
+        if (ticket.Look != _look)
+        {
+            _look = ticket.Look;
+            _presence.EndVisit();
         }
 
         // Each says a sighting at once, and an absence only once the window has passed with readings all through it:
@@ -111,6 +121,9 @@ public sealed class PresenceEdges(ControllerOptions options)
 
         /// <summary>How many visits there were, the one now the last of them.</summary>
         public long Visits { get; private set; }
+
+        /// <summary>Whoever is sighted next is a new visit.</summary>
+        public void EndVisit() => _over = true;
 
         /// <summary>
         /// Forgets what was said, as a new state begins at this time. The visit and its own quiet go on.

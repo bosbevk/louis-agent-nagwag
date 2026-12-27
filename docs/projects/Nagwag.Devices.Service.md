@@ -1110,7 +1110,7 @@ each making their own, so one camera has one turn.
 
 ### 15. What the camera knows of its events: the ledger
 
-![The event ledger: EventLedger holds an EventRecord for each event it opened, the AlertCauses with their focus, and is handed the ClosedRequests store; it reads a FlowInput and follows a Transition, and answers the StateInputs the table is fed next](diagrams/Nagwag.Devices.Service-ledger.svg)
+![The event ledger: EventLedger holds an EventRecord for each event it opened, the AlertCauses with their focus, and is handed the ClosedRequests store; it reads a FlowInput and follows a Transition, answers the StateInputs the table is fed next, and tells CameraStates when the camera looks afresh](diagrams/Nagwag.Devices.Service-ledger.svg)
 
 The siren's board answers about the events the camera makes, and can ask for Alert and clear it, all on one flow.
 `EventLedger` is where the camera keeps what it knows of all that. It never changes the state itself. It reads each
@@ -1122,7 +1122,8 @@ ledger opens an `EventRecord` with a new id and the camera's area, and that even
 board sends later finds its record, and each is written there in the order it came. An outcome for an event the camera
 never made, or one naming another area than its event's, is logged as a correlation problem and changes nothing. A
 duplicate is ignored, an outcome late for a finished event changes nothing, and a `Confirmed` with no `Accepted`
-before it is an invalid sequence, logged and never written.
+before it is an invalid sequence, logged and never written. A `NotConfirmed` after an `Accepted`, and the end of an
+alert's cause, also make the camera look afresh, though the event waits.
 
 In Fault, movement doesn't wake the Eye, but it is written down as an event that waits. Once the Eye is back, such an
 event takes its turn only if the event flow has accepted it. That is row 25 in Fault, and row 26 where the camera is
@@ -1225,13 +1226,13 @@ outcomes and controls carry no ticket, nor does a change of readiness, so a dang
 Fault is still kept, as part 15 tells.
 
 A change the presence sensors made also carries a `Sighting`: when that reading was taken and which sensors noticed
-something in it, and the number of the visit it belongs to. The number goes up with each new visit and never with a
-change of state, so somebody sensed just as the state changes is still the same visit in the next one. A reading has no
-time of its own, so the sampler takes it just after the read. A sensor left out of the reading is never named, whatever
-it said. The sighting travels with the input to the ledger, which opens an event from it on a wake, in Fault, and for a
-new visit while the camera is busy with an earlier one. Only a sensor's reading notices somebody, so an event to open
-with no sighting is a fault in our own code, and the ledger refuses it at once. A sighting on a dropped input is dropped
-with it.
+something in it, and the number of the visit it belongs to. The number goes up with each new visit and never only
+because the state changed, so somebody sensed just as the state changes is still the same visit in the next one, unless
+the camera looks afresh there. A reading has no time of its own, so the sampler takes it just after the read. A sensor
+left out of the reading is never named, whatever it said. The sighting travels with the input to the ledger, which opens
+an event from it on a wake, in Fault, and for a new visit while the camera is busy with an earlier one. Only a sensor's
+reading notices somebody, so an event to open with no sighting is a fault in our own code, and the ledger refuses it at
+once. A sighting on a dropped input is dropped with it.
 
 A change of readiness only ever arrives as a queued input; the register never changes the state itself. Lost gives
 `RequiredLost`, which takes the camera to Fault from any state but Fault itself, and ready again gives
@@ -1374,6 +1375,10 @@ visit, in one state for just under four minutes at most. A new state says whoeve
 count from there. Unknown never says gone, but it may not hide who comes after it either. Someone who stays in view is
 said once, however long they stay. The two minutes are `NewVisitAfter`, a constant in `PresenceEdges` and no setting,
 since a longer time would make the camera notice less.
+
+And whoever is sighted after the camera began to look afresh is a new visit. It looks afresh when it enters Watching or
+Recovery, when the board says an accepted event isn't confirmed, and when a cause of the alert ends, whichever event
+drives at that moment. So somebody who stays in view has one event more for each time.
 
 What still counts as one visit is somebody who comes before gone was said, less than about ten seconds behind the one
 before at the default window, or while another is seen without a break. With the radar out gone is never said, so there
@@ -1839,7 +1844,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window and than the motion sensor's hold, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and no failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in, then writes it as one information line naming the change, that state and what each half said by `HalfEvidences`, so a reading that changes nothing writes none; each change also carries the reading's `Sighting`; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
 | `Control/Presence/Sighting.cs` | When one reading was taken and which sensors noticed something in it, the radar first, the list empty when neither did; `SightingOf(kept, takenAt, visit)` makes it from the halves that count, so a sensor left out is never named, and the number of its visit |
-| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, in the zone and left once in a state, and sensed and gone again for each new visit: the next sighting once gone was said, or, where it can't be said, once somebody was last said `NewVisitAfter`, two minutes, ago and the last sighting is the window old, or two minutes if that is less, or at the next sighting after the clock was set back, which takes nothing off the quiet so far; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again; `Visit`, the number of the visit, which a new state never touches |
+| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, in the zone and left once in a state, and sensed and gone again for each new visit: the next sighting once gone was said, or, where it can't be said, once somebody was last said `NewVisitAfter`, two minutes, ago and the last sighting is the window old, or two minutes if that is less, or at the next sighting after the clock was set back, which takes nothing off the quiet so far, or after the ticket's `Look` went up; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again; `Visit`, the number of the visit, which a new state alone never touches |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left`, written on the log as `sensed`, `gone`, `in_zone` and `left` |
 | `Control/Presence/HalfEvidence.cs`, `Control/Presence/HalfEvidences.cs` | What one half of a presence reading said, as a presence change's log line names it: `seen`, `not_seen`, or `not_counted` for a half that wasn't kept; and `HalfEvidences.Of`, which reads it from the radar's or the heat sensor's kept reading, seen when it detected someone, not seen when it didn't, and not counted when there is no reading |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it, with the action's needs still met by the register, asked after the lease, `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code, a missed deadline as `driver_timed_out`, a cancellation whose part went down by the codes of the parts down, and any other cleaned, then `ToolFailedException` |
@@ -1856,7 +1861,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `State/TransitionTable.cs` | The twenty-six rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
 | `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
 | `State/StateInput.cs` | One thing that happened, with the one fact its row's guard reads, made by a method for each kind |
-| `Control/Events/EventLedger.cs` | What the camera knows of its events: it opens an event from the reading's `Sighting`, one that drives on a wake and one that waits where the state stays, reads each outcome and control the flow brings, follows each row the table takes, and answers the inputs the table is fed next; it alone writes `NewestEvent`, and it logs each opened event once; `Driving`, `DrivingAccepted`, `IsNewVisit(sighting)`, `Causes` and `Find(id)` |
+| `Control/Events/EventLedger.cs` | What the camera knows of its events: it opens an event from the reading's `Sighting`, one that drives on a wake and one that waits where the state stays, reads each outcome and control the flow brings, follows each row the table takes, and answers the inputs the table is fed next; it tells `CameraStates` when the board's word makes the camera look afresh; it alone writes `NewestEvent`, and it logs each opened event once; `Driving`, `DrivingAccepted`, `IsNewVisit(sighting)`, `Causes` and `Find(id)` |
 | `Control/Events/EventRecord.cs` | One event: its id, area and opening order, its outcomes in order, whether it is finished and whether it earned a turn, and `TakeTurn()` |
 | `Control/Events/AlertCauses.cs` | The open reasons to be in Alert, one per danger and one per request, with the oldest danger left as the focus |
 | `Control/Events/ClosedRequests.cs` | The requests the board has cleared, handed to the ledger so a late request can't open Alert; in memory today |
@@ -1869,8 +1874,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/ControllerSettings/ControllerSettingsMessage.cs` | Why a controller setting was refused: a wait the clock can't make, with the range allowed, a number not more than zero, two sample periods not shorter than the window, or than the motion sensor's hold, the observe time not shorter than the clear period, a sweep step wider than the pan's range, naming the pan's two keys, and an interaction distance past the radar's reach |
 | `Messages/ControllerSettings/Holes/` | One record for each of those texts' holes, such as `SettingNotPositiveHoles` and `InteractionPastRadarReachHoles`, and in `Holes/Sampling/` the sample period's two, `SamplePeriodNotShorterHoles` and `SamplePeriodPastTheHoldHoles` |
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
-| `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends; and `IsEndedBy`, whether a failure is that state's end, its lease cancelled or a cancellation on that lease |
-| `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
+| `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, its lease, a token cancelled when that state ends, and `Look`, how many times the camera began to look afresh; and `IsEndedBy`, whether a failure is that state's end, its lease cancelled or a cancellation on that lease |
+| `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease, start and look read together under its lock as `Ticket`; `TryChange`, which swaps the first four by the table, cancels the ended lease, and counts one look more on entering Watching or Recovery; `LookAfresh()`, which counts one look more and keeps the state, its generation and its lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
 | `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan within `Camera:AimDeadline` and the module for a picture within `Camera:CaptureDeadline`, each held to the call's end, a picture kept and answered as a link and a line, and a picture too large refused |
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
@@ -2652,7 +2657,8 @@ Boot at generation 1 with a live lease, and a change moves the state, counts the
 An input with no row changes nothing, and a row that keeps the state keeps its generation, its lease and its ticket
 current. An ended lease, let go, still cancels what it is joined to. A ticket is current until the state changes, and
 fifty asking to leave Boot at once make one change. A ticket says its state, and when that state began, on the clock
-`CameraStates` is given. The `Control/Events/` tests drive `CameraStates` and the ledger together, through
+`CameraStates` is given. Its look goes up on entering Watching or Recovery and no other state, and by `LookAfresh()`,
+which keeps the rest. The `Control/Events/` tests drive `CameraStates` and the ledger together, through
 `LedgerDrive`, as the controller does: the ledger follows each row an input takes, and whatever it answers is fed next,
 in order. `EventLedgerTests` holds every row of the correlation table: a wake opens an event that drives,
 the driving event's outcomes move the camera and are written in order, and a duplicate, a late outcome, an unknown event
@@ -2686,9 +2692,9 @@ nothing, and a caller's pan, tilt, speech and light are refused for Fault as bef
 same scene outside Fault: the head sweeps while the camera watches, the light comes on by itself in Verification, and a
 caller's words are heard in Alert. `RoundsThroughFaultTests`, over `ControllerRig`, takes a camera into Fault and back
 three times while somebody stands there all along. With no event accepted that is seven events: the first, one in each
-Fault and one after each return, and an outcome for the very first is still taken at the end. With each accepted as it
-opens it is four, the first and one in each Fault, and after each return the one from that Fault drives. `OpenedEvents`
-reads the events back from the log for them.
+Fault and one after each return, and an outcome for the very first is still taken at the end. With the first and the one
+from each Fault accepted it is seven too, and after each return the one from that Fault drives. `OpenedEvents` reads the
+events back from the log for them.
 
 In `Control/Events/Flow/`, `OnlyATestSendsTests` holds that only a test says anything on the pretend event flow, so
 nothing we ship can say yes to an event. No method of the service or of the pretend devices calls
@@ -2770,6 +2776,12 @@ through `SensorOutDrive`, whose clock waits for each call still at work. With th
 are three events. With it broken in Watching after a good visit, that visit and the three after it are four, and broken
 in Detection, that visit and the two after it are three. The first event since the radar went out goes on driving. One
 person who stays in view through Detection, Verification and Tracking is one event.
+
+`FreshLookTests`, beside it, holds that the camera looks afresh, with the radar out and visitors who come too soon to be
+new by time. After a short fault, whoever comes next has an event of their own, while an accepted event drives and in an
+alert that never ends. So has whoever comes after the board took back an event it had accepted, and after one cause of
+the alert ended while another stays, a request or a danger. Somebody who stays in view is then one event more, not one
+at each reading, and "not confirmed" of an event never accepted makes none.
 
 `RandomNightTests`, in `Control/Presence/Nights/`, asks the same of a thousand made-up nights, each made from its number
 alone, so every run plays the same ones. People come close together or far apart, sensors and the camera fail and mend,

@@ -13,6 +13,7 @@
           "+Ticket",
           "+TryChange(input, out transition)",
           "  a change ends the old lease",
+          "+LookAfresh(): keeps state and lease",
           "+Hold(): the gate, until disposed"
         ]
       },
@@ -33,7 +34,8 @@
         "members": [
           "+Generation",
           "+Since: when the state began",
-          "+Lease: CancellationToken"
+          "+Lease: CancellationToken",
+          "+Look: how many fresh looks so far"
         ]
       },
       {

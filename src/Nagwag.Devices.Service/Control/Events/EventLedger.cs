@@ -24,7 +24,7 @@ namespace Nagwag.Devices.Service.Control.Events;
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class EventLedger(
-    string area, ClosedRequests closed, NewestEvent newestEvent, ILogger<EventLedger> logger)
+    string area, ClosedRequests closed, NewestEvent newestEvent, CameraStates states, ILogger<EventLedger> logger)
 {
     private readonly Dictionary<DeviceEventId, EventRecord> _records = [];
     private long _opened;
@@ -106,6 +106,11 @@ public sealed class EventLedger(
 
         var isDriving = Driving == id;
         record.Write(outcome.Kind, isDriving);
+
+        // The board takes back what it had accepted, so whoever is in view is to be noticed anew.
+        if (outcome.Kind == OutcomeKind.NotConfirmed && record.Has(OutcomeKind.Accepted))
+            states.LookAfresh();
+
         return outcome.Kind switch
         {
             OutcomeKind.DangerConfirmed => Danger(id),
@@ -135,8 +140,14 @@ public sealed class EventLedger(
     }
 
     /// <summary>A finished event releases its own danger, and only it.</summary>
-    private IReadOnlyList<StateInput> Finish(DeviceEventId id) =>
-        Causes.Release(id) ? [StateInput.AlertCleared(clearsLastCause: Causes.Count == 0)] : [];
+    private IReadOnlyList<StateInput> Finish(DeviceEventId id) => Causes.Release(id) ? Released() : [];
+
+    /// <summary>A cause of the alert has ended, so the camera looks afresh, whichever event drives it.</summary>
+    private IReadOnlyList<StateInput> Released()
+    {
+        states.LookAfresh();
+        return [StateInput.AlertCleared(clearsLastCause: Causes.Count == 0)];
+    }
 
     /// <summary>
     /// An authorised request is a new cause, in every state, only if it is neither open nor closed already.
@@ -161,7 +172,7 @@ public sealed class EventLedger(
 
         // The marker is written before the cause goes, so no moment leaves the request neither open nor closed.
         closed.Close(id);
-        return Causes.Release(id) ? [StateInput.AlertCleared(clearsLastCause: Causes.Count == 0)] : [];
+        return Causes.Release(id) ? Released() : [];
     }
 
     /// <summary>

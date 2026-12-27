@@ -35,7 +35,7 @@ internal sealed class NightRun : IDisposable
     {
         _states = new CameraStates(_clock);
         _ledger = new EventLedger(
-            ControllerRig.Area, new ClosedRequests(), _newest, NullLogger<EventLedger>.Instance);
+            ControllerRig.Area, new ClosedRequests(), _newest, _states, NullLogger<EventLedger>.Instance);
         Feed(StateInput.PartsReady(afterFirstCheck: true));
     }
 

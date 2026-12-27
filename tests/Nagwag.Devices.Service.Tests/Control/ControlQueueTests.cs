@@ -18,7 +18,8 @@ public class ControlQueueTests
     public async Task AWrite_IsNeverRefused_BeforeAReaderOrAfterOneStops()
     {
         var queue = new ControlQueue();
-        var ticket = new StateTicket(1, OperatingState.Recovery, ControllerRig.NineAtNight, CancellationToken.None);
+        var ticket = new StateTicket(
+            1, OperatingState.Recovery, ControllerRig.NineAtNight, CancellationToken.None, Look: 1);
         ControlInput[] written =
             [Made(StateInput.ClearPeriodEnded()), Made(StateInput.PresenceSensed(isNewVisit: true))];
 

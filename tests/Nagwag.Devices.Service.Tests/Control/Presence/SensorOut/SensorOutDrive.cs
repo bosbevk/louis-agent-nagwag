@@ -53,6 +53,22 @@ internal sealed class SensorOutDrive : IAsyncDisposable
         await Rig.Register.RefreshAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    /// With the radar out, the motion sensor can't be read for five seconds either, so the camera is in Fault, and then
+    /// it is back. The camera watches again, and from there goes on to this state.
+    /// </summary>
+    public async Task FailBrieflyAsync(OperatingState thenIn)
+    {
+        await BreakAsync(DevicePart.HeatSensor);
+        await Rig.UntilAsync(OperatingState.Fault);
+        await QuietAsync(TimeSpan.FromSeconds(5));
+
+        Rig.Presence.Answer(new PartHealth(DevicePart.HeatSensor, PartCondition.Ok, reason: null));
+        await Rig.Register.RefreshAsync(CancellationToken.None);
+        await Rig.UntilAsync(thenIn);
+        await Rig.SettleAsync();
+    }
+
     /// <summary>Somebody is in view of both sensors for this long, and still is when this returns.</summary>
     public Task StayAsync(TimeSpan time) =>
         ReadForAsync(new PresenceReading(new RadarReading(true, 4), new HeatReading(true)), time);
@@ -61,7 +77,10 @@ internal sealed class SensorOutDrive : IAsyncDisposable
     public Task ComeAsync() => StayAsync(Passing);
 
     /// <summary>Nobody is in view until the next one is due.</summary>
-    public Task LeaveAsync() => ReadForAsync(Nobody(), Quiet);
+    public Task LeaveAsync() => QuietAsync(Quiet);
+
+    /// <summary>Nobody is in view for this long.</summary>
+    public Task QuietAsync(TimeSpan time) => ReadForAsync(Nobody(), time);
 
     /// <summary>This many people pass by, each three minutes after the one before.</summary>
     public async Task PassByAsync(int people)
@@ -73,16 +92,27 @@ internal sealed class SensorOutDrive : IAsyncDisposable
         }
     }
 
-    /// <summary>The board says this of an event, which brings the camera to this state.</summary>
-    public async Task SayAsync(DeviceEventId visit, OutcomeKind outcome, OperatingState brings)
-    {
-        Rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, outcome));
-        await Rig.UntilAsync(brings);
-        await Rig.SettleAsync();
-    }
+    /// <summary>The board says this of an event, and the camera is in this state once it has read it.</summary>
+    public Task SayAsync(DeviceEventId visit, OutcomeKind outcome, OperatingState thenIn) =>
+        SayAsync(new FlowInput.EventOutcome(visit, Area, outcome), thenIn);
+
+    /// <summary>
+    /// The board asks for the alert, or ends that request, and the camera is in this state once it has read it.
+    /// </summary>
+    public Task SayAsync(AlertRequestId request, AlertControlKind kind, OperatingState thenIn) =>
+        SayAsync(new FlowInput.AlertControl(request, kind), thenIn);
 
     /// <summary>Stops the controller and lets go of what it held.</summary>
     public ValueTask DisposeAsync() => Rig.DisposeAsync();
+
+    /// <summary>The board says this, and the camera is in this state once it has read it.</summary>
+    private async Task SayAsync(FlowInput word, OperatingState thenIn)
+    {
+        // Queued as the flow's reader does, so it is known to be read though the state may stay as it was.
+        Rig.Queue.Write(new ControlInput.FromFlow(word));
+        await Rig.SettleAsync();
+        Assert.That(Rig.States.Current, Is.EqualTo(thenIn), "The state after the board's word.");
+    }
 
     /// <summary>
     /// The sensors read this for this long, a sample at a time, and the controller has taken all it was told.

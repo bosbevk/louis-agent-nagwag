@@ -225,7 +225,7 @@ public sealed class VisitNumberTests
 
     /// <summary>A later state, begun this many seconds after the first.</summary>
     private static StateTicket NewState(long generation, OperatingState state, double since) =>
-        new(generation, state, At(since), CancellationToken.None);
+        new(generation, state, At(since), CancellationToken.None, First.Look);
 
     /// <summary>The radar is left out, and the motion sensor feels someone or not.</summary>
     private static PresenceReply Motion(bool felt) => new(null, new HeatReading(felt), [], [], []);
