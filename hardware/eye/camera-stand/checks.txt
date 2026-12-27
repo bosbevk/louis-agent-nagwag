@@ -1,0 +1,45 @@
+source 073c850ad914cab16d0be81eb1bad47f66decd11a4d36b2da44e3b09d10c65c4
+read against c7f430d69456 no-insert/ball_front-no-insert.stl
+read against 1c42ded73985 no-insert/ball_back-no-insert.stl
+read against a192df0a5ab9 b7/2.stl
+read against 2eb6fb3fb3a6 ball/eye3-draft.scad
+   Simple:        yes
+   Volumes:         2
+-- the half in its place, either way up, and what must stay open
+ok  chk_half -D TURN=0: clear
+ok  chk_sees -D TURN=0: clear
+ok  chk_window -D TURN=0: clear
+ok  chk_ribbon -D TURN=0: clear
+ok  chk_half -D TURN=180: clear
+ok  chk_sees -D TURN=180: clear
+ok  chk_window -D TURN=180: clear
+ok  chk_ribbon -D TURN=180: clear
+ok  chk_drain : clear
+ok  chk_stop : clear
+-- it goes in and out straight up
+ok  chk_half -D MOVE=[0,1,0]: clear
+ok  chk_half -D MOVE=[0,4,0]: clear
+ok  chk_half -D MOVE=[0,12,0]: clear
+ok  chk_half -D MOVE=[0,30,0]: clear
+-- the whole ball, with the stop out
+ok  chk_ball : clear
+-- it can't move: each of these must meet the stand
+ok  chk_half -D MOVE=[0,-1,0]: shares
+ok  chk_half -D MOVE=[1,0,0]: shares
+ok  chk_outer -D MOVE=[1,0,0]: shares
+ok  chk_outer -D MOVE=[-1,0,0]: shares
+ok  chk_half -D MOVE=[0,0,1]: shares
+ok  chk_half -D MOVE=[0,0,-1]: shares
+ok  chk_half -D TURN=0 -D NOD=2: shares
+ok  chk_half -D TURN=0 -D ROLL=2: shares
+ok  chk_half -D TURN=0 -D NOD=-2: shares
+ok  chk_half -D TURN=0 -D ROLL=-2: shares
+ok  chk_half -D TURN=180 -D NOD=2: shares
+ok  chk_half -D TURN=180 -D ROLL=2: shares
+ok  chk_half -D TURN=180 -D NOD=-2: shares
+ok  chk_half -D TURN=180 -D ROLL=-2: shares
+-- known bad: without the stop it nods freely, and with it the whole ball doesn't fit
+ok  chk_nostop -D NOD=10: clear
+ok  bad_ball : shares
+31 checks
+all ok
