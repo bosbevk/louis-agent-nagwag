@@ -32,8 +32,8 @@
           {
             "id": "hardware",
             "icon": "chip",
-            "title": "Eight kinds of hardware",
-            "text": "The two rows under the parts, and PretendDeviceTree: each fills a hardware port of the drivers' library."
+            "title": "Nine kinds of hardware",
+            "text": "The two rows under the parts, PretendDeviceTree and PretendPiThermometer: each fills a hardware port of the drivers' library."
           }
         ]
       },
@@ -124,6 +124,12 @@
             "text": "The kernel's list of a board's hardware with no board: empty but for its top until a test puts something in it, or makes its reads fail."
           },
           {
+            "id": "pithermometer",
+            "icon": "box",
+            "title": "PretendPiThermometer",
+            "text": "The thermometer in the Pi's chip with no Pi: 50 degrees until a test shows it another, or makes it refuse, fail or hang."
+          },
+          {
             "id": "pictures",
             "icon": "folder",
             "title": "Ten night pictures",
@@ -133,7 +139,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine, ISupplySense and IDeviceTree."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine, ISupplySense, IDeviceTree and IPiThermometer."
           }
         ]
       }

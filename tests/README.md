@@ -29,8 +29,9 @@ default, never equal another new one and never stand in for each other or for a 
 default id or a blank area. And it holds that a finished sound is a whole WAV in the one format a speaker plays, its
 header right to the byte, that a WAV with anything else about it isn't read, and that a sound whose end is missing is
 told from an answer that is no sound. It holds that an event's id travels as its text and nothing else is read as one,
-how the newest event travels in a health, and that an event drives the camera in four states alone. Its tests run
-offline, on NUnit, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
+how the newest event travels in a health, that a temperature in one is a number with its time or a reason with neither,
+and that an event drives the camera in four states alone. Its tests run offline, on NUnit, with
+`dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
 the contract both keep. The pretend camera starts at home, faces the pan and tilt it was aimed at, both as one, and
@@ -65,9 +66,11 @@ clock moves, never at once, and each way a test can make it go wrong.
 each way a test can make that one go wrong. `PretendSupplySwitchTests` holds that the pretend switch in the motors' supply
 closes at an edge and opens by itself once they stop, that it can be slow, stuck or misread, and that a pretend motor behind
 it turns, and says where it stands, only with its power. `PretendDeviceTreeTests` holds that the pretend list of a board's
-hardware has only its top until a test puts something in it, and gives that back as it was put. `ClockPumpTests` holds
-that the pump, which moves a test's clock while a call needs time to go by, moves it no further than the call needs and
-never ahead of the loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+hardware has only its top until a test puts something in it, and gives that back as it was put.
+`PretendPiThermometerTests` holds that the pretend thermometer of the Pi's chip says what a test shows it, and each way a
+test can make it go wrong. `ClockPumpTests` holds that the pump, which moves a test's clock while a call needs time to go
+by, moves it no further than the call needs and never ahead of the loop. Run them with
+`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -247,7 +250,11 @@ it. `LastWakingOnThePageTests` drives the whole camera: a walk is on the page wi
 before the first event and after a restart, and it has no word that says somebody is there. `WalksOnThePageTests` holds
 which sensors are named, under which id and time, and when the event drives the camera. `PageUnderChangeTests` races
 eight readers against a camera that keeps changing its state, for three seconds, and holds that a page in Verification
-tells of the event that is verified; with one processor core it can't find a mistake. `HealthRefresherTests`, beside
+tells of the event that is verified; with one processor core it can't find a mistake. `Health/Reporting/Temperatures/`
+reads how warm the Pi's chip is off the page, over the pretend thermometer. `EyeWarmthTests` holds the number and its age
+in every state, letter for letter, and `HungThermometerTests` that a thermometer that hangs holds up no fault, no photo
+and no stop. `FittedThermometerTests`, in `Hosting/Fitting/Warmth/`, holds that the camera its program makes has the real
+thermometer, and watches on a computer that has no such chip. `HealthRefresherTests`, beside
 the resource's tests, holds that no driver is asked before the start signal opens, that the first refresh comes one
 period after it and each further period brings one more, and that a stop ends the wait and the timer cleanly, on
 `WatchedClock`, a test clock that says when a timer is made, over `CountingHealthDriver`. `RegisterHealthCheckTests`
@@ -621,6 +628,9 @@ which says to turn left turns nothing. It also holds that this request opens wit
 own instructions, and that when the reader can't tell whether anybody is in the photo, the program says so itself, once
 and before the agent's answer. `OneReadingAMessageTests` holds that one typed message has one picture read, however often
 the model asks, also after a yes in between, and that the next message has its own, in the terminal's chat and in an eval.
+In `Warmth/`, `EyeTemperaturesTests` asks how warm the Eye is, and holds that the model hears it in our own words, read
+anew each time, and never an earlier number once the Eye is lost. A tool of the Eye's under the same name waits for a yes.
+`WarmthTellingEye` plays the Eye there, a small server on port 5100 whose health says what a test wants.
 
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
@@ -706,13 +716,13 @@ put anything in the place of its answers, and it counts what it was asked.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
-own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Evals/` has an eval's file,
-its conversations, its player and its facts, with their words in `Messages/`. `Photos/` has a viewer that opens nothing
-and a photo folder that isn't yours. `Pictures/` has the pictures an eval's conversation can put before the camera: two
-drawn for it, a sign and one that is too dark, and two of the pretend camera's own. `Stops/` hears your Ctrl+C for the
-two programs you start by hand, and keeps the pretend Eye's host from hearing it too. And `BenchProgram` finds the
-command line as it was built with the tests, and the folder a person starts it in. The library is one of the service's
-three friends, and a friend of the bench's command line too.
+own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Warmth/` has the call that
+asks how warm the Eye is. `Evals/` has an eval's file, its conversations, its player and its facts, with their words in
+`Messages/`. `Photos/` has a viewer that opens nothing and a photo folder that isn't yours. `Pictures/` has the pictures
+an eval's conversation can put before the camera: two drawn for it, a sign and one that is too dark, and two of the
+pretend camera's own. `Stops/` hears your Ctrl+C for the two programs you start by hand, and keeps the pretend Eye's host
+from hearing it too. And `BenchProgram` finds the command line as it was built with the tests, and the folder a person
+starts it in. The library is one of the service's three friends, and a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
@@ -863,7 +873,10 @@ never waits long for the kernel. Under `Motors/Hardware/OneWire/` they hold a re
 a good one is its temperature, each bad one is refused with its own reason, and nothing is ever thrown for a probe that can't
 be read. Those files are assumed from the kernel's source, since no real probe has been read. Under `Board/` they hold what
 the kernel's own list says of the board: which pins SPI holds, with none called free when that can't be read, and whether
-this board is the one a mark names. Its samples are assumed in the same way, and its serial numbers are made up. What these
+this board is the one a mark names. Its samples are assumed in the same way, and its serial numbers are made up. Under
+`Board/Heat/` they hold how warm the Pi's chip is, the same cases over the pretend thermometer and over the kernel's file in
+a temporary folder: a number only when such a chip can have it and it is no older than 32 seconds, one read for all who ask,
+and nobody kept longer than 2 seconds by a read that hangs. Its files are assumed as well. What these
 tests, the camera's and the presence sensor's hold, file by file, is in
 [the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
@@ -1215,7 +1228,9 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
 message. Its `EyeWakingReadTests` hold the same of the newest event, and that a page with no word on it, or one that
-contradicts itself, is unread. Its `HealthReadTests` hold when two reads may be of the same Eye. In `Photos/`, its
+contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is. Its `HealthReadTests` hold
+when two reads may be of the same Eye. In `Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's
+warmth: whole degrees and whole seconds, never rounded up, and by the Eye's clock alone. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, and that the Eye's words are cut
 and cleaned. Its `EyePhotoTests` hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large
 and how slow one may be, and its `EyePhotographerTests` that with no address the Eye is lost. In `Describing/`, its
@@ -1253,8 +1268,9 @@ A few need more telling than a rule has room for.
 Two of them keep the board in its place, as [the tests' rules](../.claude/rules/tests.md#golden-files-and-the-rule-tests)
 tell in full. `HardwareLibrariesTests` holds that each hardware library, such as `System.Device.Gpio` or
 `System.IO.Ports`, is named only in its adapter's folder and that folder's mirror in the tests, and that only the drivers'
-project takes their packages. `GuardedStringsTests` holds the same of four texts: `rpicam-`, the start of the camera
-utilities' names, and the kernel's paths for the pulses, for the 1-Wire probes and for its list of the board's hardware.
+project takes their packages. `GuardedStringsTests` holds the same of five texts: `rpicam-`, the start of the camera
+utilities' names, and the kernel's paths for the pulses, for the 1-Wire probes, for its list of the board's hardware and
+for the Pi's own thermometer.
 
 One of the rules holds up what the device says of itself. The service tells a real driver from a
 pretend one by the project it lives in, so `DriverPlacementTests` holds that every part's driver lives in the

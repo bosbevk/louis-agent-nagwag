@@ -719,7 +719,7 @@ is the watcher's identity's to hold, in part 3.
 
 ### 12. How each part is doing: the health register
 
-![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, given each driver paired with its parts from one list, the frame store among them, which asks its profile for the readiness and asks each driver on its own, logging a failing check once through its lines, and the part calls, which hand the register a PartFailedException a driver throws so its part is marked down; the trust versions the register holds, and each part's trust it answers at one moment; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health; the refresher, which refreshes the register every refresh period from its options, and the health check, which reads its readiness](diagrams/Nagwag.Devices.Service-health.svg)
+![What a camera is, and how each part is doing: the builder holds the device's profile, with a policy for each part and the capability the radar or the heat sensor gives, and makes the health register, given each driver paired with its parts from one list, the frame store among them, which asks its profile for the readiness and asks each driver on its own, logging a failing check once through its lines, and the part calls, which hand the register a PartFailedException a driver throws so its part is marked down; the trust versions the register holds, and each part's trust it answers at one moment; and the health resource, which serves the register's report, the contract's HealthReply, at nagwag://health, with how warm the Pi's chip is from EyeWarmth; the refresher, which refreshes the register every refresh period from its options, and the health check, which reads its readiness](diagrams/Nagwag.Devices.Service-health.svg)
 
 The service keeps its own record of how each of its parts is doing, `HealthRegister`, one for the whole service. It
 holds all thirteen parts of the hardware, in the inventory's order, and each starts from what the builder was given.
@@ -931,19 +931,24 @@ is how each healthy part starts, so it writes none; the same answer again writes
 Anyone outside reads all of this at one address, `nagwag://health`, through MCP's `resources/read`. `HealthResource`
 serves it, for every device, listed under `health`, the name the contract's `DeviceResource` gives it.
 
-A read starts with the camera's state and the newest event, taken together under one hold of the camera's states, so
+A read starts with the thermometer in the Pi's chip, since that one may take a moment. `EyeWarmth` asks it, through the
+drivers' one `PiTemperatureReader`, and waits 2 seconds for it at most. Nothing is held while it waits: no hold of the
+camera's states, no lock of the register, no part's turn. So a thermometer that hangs makes only the health late. A part
+that breaks in those 2 seconds still takes the camera to Fault, and a photo still comes.
+
+Then come the camera's state and the newest event, taken together under one hold of the camera's states, so
 the camera can't change state between the two. Without that hold, a later event could stand beside an earlier state, and
 the page could say `verification` for an event nobody accepted. The hold is let go before the register is asked, so the
 camera's states never wait for it.
 
-Then the register answers its `Report`: the readiness, every part in the inventory's order, the held work, if any, and a
+Last the register answers its `Report`: the readiness, every part in the inventory's order, the held work, if any, and a
 `MonitoringFault` for each way of watching that fails, each kind in its own order with its parts in the inventory's, all
 taken in one go under the register's lock. Beside them are the parts the device runs as pretend,
 the list the resource was made with: empty for a composition with no pretend part, and empty too for a device put
 together by hand, which is given no composition and so names none, whatever it runs. Then comes how the bench's picture
 switch stands, in `picturesInWatching`, which is what the gate goes by and never what the setting asks for.
 
-The last field is `lastWaking`, the newest event the camera opened. It is null before the first event, and null again
+After it stands `lastWaking`, the newest event the camera opened. It is null before the first event, and null again
 after a restart. Otherwise it holds four values: `eventId`; `noticedAtUtc`, when the sensors were read; `noticedBy`,
 which of `radar` and `heat_sensor` noticed something, the radar first; and `isDriving`.
 
@@ -957,12 +962,34 @@ whether somebody is noticed now, ask `motion_get_presence`, which no state refus
 The page is for looking. No alarm and no record of events may rest on it: it holds one event, in memory, and a restart
 empties it.
 
+The last field is `warmth`, how warm the Pi's own chip is, and it is there in every state, Fault above all. Ask an Eye at
+six in the evening and this is what stands there:
+`{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{"of":"pi_chip","celsius":{"measured":true,"value":58.532},"readAtUtc":"2027-01-10T18:00:01Z","missing":null}]}`.
+The number is 58.532 °C, just as it was read, and it was six seconds old when the Eye answered. Usually it is as good as
+new, since each read of the page asks the thermometer again. When no newer number comes, the last one stands in for up to
+32 seconds, always with its own time. After that, and on a computer with no such chip, there is none: nothing measured,
+no number, no time, and `unreadable` as the reason. It is never a 0.
+
+`readAtUtc` is worked back from the answer by the number's age on the clock that only runs forward. So the two times
+always differ by the true age, even when somebody set the Pi's clock an hour forward in between.
+
+The page says no more than that. It gives no limit to hold the number against, and nothing in the service does anything
+because of it. A chip that can't be read is no part that is down, since the thermometer is no part of the device's
+profile. So it isn't among the parts, and the camera goes on watching. For the same reason `pretendParts` never names it:
+a test that wants a pretend thermometer gives its own, and any other device has the real one. Decision record 0004 lets
+no real part run before N2.2.1.8 but by its bench exceptions. This thermometer is none of those parts, by our reading of
+the record: it is inside the very computer the service runs on, and nobody wires it on. That reading covers only reading
+what the board says of itself. Anything somebody wires on, such as a motor's probe, and anything that switches something,
+still needs its exception.
+
+The start doesn't wait for this thermometer either, and a read that hangs never holds the stop up past its own 2 seconds.
+
 All of that is the contract's `HealthReply`, and the resource writes it as one JSON text, `application/json`, with the
 MCP SDK's own JSON settings, so every state, part, condition and code is written by its wire name, such as
 `camera_module`, `not_fitted`, `camera_operation_failed` and `presence_sampling_failed`. When a part's `reason` would
-hide a second one, that one is in its `beside`. A read only reports what is already held. It asks no driver, so reading
-the health never reaches the hardware. The read gate lets it through in every state, Fault above all, as part 18
-tells.
+hide a second one, that one is in its `beside`. But for the thermometer, a read only reports what is already held. It asks
+no part's driver, so reading the health never turns, lights or listens to anything. The read gate lets it through in every
+state, Fault above all, as part 18 tells.
 
 When the infrared lights are fitted, their latest reading has an address of its own, `nagwag://infrared`, listed under
 `infrared` with the title `infrared.reading`. `LightsResource` serves it from the driver's memory: `ReadLatest` gives
@@ -979,7 +1006,7 @@ far it lies from the lights' limits; protecting them is the driver's. The read g
 
 .NET's own health checks read the register too, through `RegisterHealthCheck`, added with `AddHealthChecks` under
 the name `register`. It reads the readiness as it stands: ready is healthy, waiting degraded and lost unhealthy, as
-is any readiness it doesn't know. Like the resource, it asks no driver and changes nothing. The service adds no
+is any readiness it doesn't know. It asks no driver and no thermometer, and changes nothing. The service adds no
 health endpoint and no publisher, and .NET runs a check only when one of those asks, so nothing runs it yet.
 
 *Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
@@ -1691,6 +1718,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Fitting/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than its warm still, or one that looks for focus, may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, and the cold one with the wait for an older camera program too, `RpicamLimits.LongestFirstCapture`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than the longest of the three may take, by the same sum, or the start is refused naming it |
 | `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the real driver's `PresenceLimits` and the `PresenceWiring` settings and their check as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
+| `Hosting/Fitting/Warmth/FittedThermometer.cs` | What every device has for its warmth: the Pi's own thermometer, `SysfsPiThermometer`, unless a test gave another first, the one `PiTemperatureReader` over it on the device's clock, and `EyeWarmth` |
 | `Lights/Reporting/LightsResource.cs` | The lights' latest trusted reading through `resources/read`, at `nagwag://infrared`, listed under the contract's `infrared` with the title `infrared.reading`: the driver's `ReadLatest` through `PartCalls`, as the contract's `LightsReply`, one JSON text written with the MCP SDK's settings; a stale or stopped reading is a failed read that marks the lights down |
 | `Lights/LightsTurn.cs`, `Lights/LightsRequester.cs` | The one way the service switches the lights: one switch at a time, waiting and never refused as busy, an *on* only while its state holds, each through `PartCalls`, each success one line naming who asked, a caller's remembered under the camera's generation for `CallerSwitchedIn`, and the controller's own *on* and read-back, `TryTurnOnAsync` and `TryReadOutputAsync`, held back inside the turn after a caller's switch in that generation, which `SwitchAsync` refuses to stand in for; and who asked, `Caller` or `Controller` |
 | `Tools/LightsTools.cs` | `infrared_set_illumination`, its title, hints and description: a call with no ticket, or let in with no action, or with one that isn't its output, thrown in its own words for the gate to log; an *on* joined to its lease, an *off* on the caller's token; the switch through `LightsTurn`; and the output the lights now have |
@@ -1790,7 +1818,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, and `ReadinessOf`, the readiness the parts as they stand give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state, pretendParts, pictures, lastWaking)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock, with the pretend parts, the picture switch's state and the newest event it is given beside them; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state, pretendParts, pictures, lastWaking, warmth)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock, with the pretend parts, the picture switch's state, the newest event and the warmth it is given beside them; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
 | `Health/Parts/` | `KnownParts`, the register's memory of each part, its health, its version, whether it answered and whether it is held, with `Apply(answers, asked, holding)` answering each `PartChange`; and `PartChange`, a part's health before and after, whose `IsWorthALine` leaves out a part's first ok |
 | `Health/TimedOut/TimedOutParts.cs` | The parts whose driver missed its qualification's deadline, `Hold(part)` and `Holds(part)`, never lifted, and `HealthOf(part)`, unavailable as `driver_timed_out` |
 | `Health/TimedOut/CallerRelease.cs` | When a caller that cancels is let go of a call with a deadline: `OnCancellation`, at once, for presence and health, or `WhenTheCallEnds`, once the driver's call ends, its deadline at most, for the camera's callers, which hold the camera for the call |
@@ -1802,7 +1830,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, 30 seconds by default, and how long one driver's check may take, 5 seconds by default, from the `Health` settings |
 | `Health/Reporting/HealthOptionsValidator.cs` | Checks the refresh period and the check's deadline as the service starts: each a wait within `WaitLimits`, each refused on its own |
 | `Health/Reporting/RegisterHealthCheck.cs` | .NET's health check of the device, by the register's readiness as it stands: ready healthy, waiting degraded, lost unhealthy; it asks no driver |
-| `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: the camera's state and `LastWaking` read together under one hold of `CameraStates`, then the register's `Report`, with the pretend parts and the picture switch's state it was made with, as one JSON text written with the MCP SDK's settings; a read asks no driver |
+| `Health/Reporting/HealthResource.cs` | The device's health through `resources/read`, at `nagwag://health`, listed under the contract's `health`: `EyeWarmth` asked first with nothing held, then the camera's state and `LastWaking` read together under one hold of `CameraStates`, then the register's `Report`, with the pretend parts and the picture switch's state it was made with, as one JSON text written with the MCP SDK's settings; a read asks no part's driver |
+| `Health/Reporting/EyeWarmth.cs` | How warm the device is, for its health: `ReadAsync(cancellationToken)`, the contract's `WarmthReply`, the Pi's chip from the drivers' `PiTemperatureReader`, a number with the time worked back from its steady age, or `unreadable`; it may take the reader's 2 seconds |
 | `Health/Waking/LastWaking.cs` | The newest event the camera opened, for the health page, and none of the ones before it: `Open(waking)`, `Drive(driving)` and `In(state)`, which says it drives only in a state an event can drive in; written by the ledger alone, empty until the first event and after a restart |
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException`; and, given a deadline and a `CallerRelease`, runs it through `OverdueCalls`, a call that misses it or is refused told to the camera's driver when it is an `IProvesAgain`, then marking each of its parts down as `driver_timed_out` until a later check answers |
 | `Health/Failures/` | `FaultOwnership`, whether a call's fault was for one of its parts, `OwnedByCall` or `NotInCall`; `MisnamedPartFaultException`, a driver's fault for a part not in the call, its message naming both, the fault inside it for the log alone; and `DriverTimedOutException`, a `TimeoutException` naming the parts of a call that missed its deadline or was refused while an earlier one ran past its own |
@@ -2472,6 +2501,16 @@ anybody accepts it. So a page in Verification says yes for a radar's event, and 
 ends the race and fails the test. It can't fail while the hold is there. Without it, it fails on a computer with two
 cores or more, most often within a second. With one core hardly any change lands in the middle of a read, so the race
 finds nothing there.
+
+The tests in `Health/Reporting/Temperatures/` read `warmth` off the page over `WarmthRig`, the health served to a real
+client in memory over the pretend thermometer. `EyeWarmthTests` holds that the page has the chip's number, or says that
+it can't be read, in each of the nine states. A last number stands at 32 seconds with its own time and not a tick longer,
+and a clock that jumps an hour either way changes no age. Both forms are held letter for letter, so a limit or a
+temperature of the camera beside them would fail. `HungThermometerTests` hangs the thermometer under a whole device. A
+part that breaks then still takes it to Fault, a photo still comes, and the health comes 2 seconds after it was asked
+for. A device told to stop then ends its run and is let go, though the read never comes back. `FittedThermometerTests`,
+in `Hosting/Fitting/Warmth/`, builds the camera as its program does, on a computer with no such chip: the thermometer is
+the real one, the health says `unreadable`, the camera watches, and the list of pretend parts is the same eight.
 
 `HealthRefresherTests`, beside the resource's tests, holds the refresher over a counting driver,
 `CountingHealthDriver`, on `WatchedClock`, the tests' clock that says when a timer is made on it. Before the signal

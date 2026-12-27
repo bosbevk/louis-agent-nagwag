@@ -223,9 +223,13 @@ public sealed class BenchChat
     }
 
     /// <summary>The person writes, and the model makes all of these calls in one reply.</summary>
-    public Task<CallOutcome> CallTogetherAsync(params IReadOnlyList<EyeCall> calls)
+    public Task<CallOutcome> CallTogetherAsync(params IReadOnlyList<EyeCall> calls) =>
+        CallWrittenAsync(calls.Select(call => call.Written()));
+
+    /// <summary>The person writes, and the model makes these calls in one reply, each to the tool it names.</summary>
+    public Task<CallOutcome> CallWrittenAsync(params IEnumerable<FunctionCallContent> calls)
     {
-        _model.AddReply(calls.Select(call => call.Written()));
+        _model.AddReply(calls);
         return WriteAsync();
     }
 

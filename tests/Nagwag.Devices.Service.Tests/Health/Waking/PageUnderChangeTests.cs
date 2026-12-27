@@ -55,8 +55,8 @@ public sealed class PageUnderChangeTests
     {
         await using var rig = new ControllerRig();
         using var camera = LedgerDrive.Watching(logger: NullLogger<EventLedger>.Instance);
-        var reading = new Reading(
-            new HealthResource(rig.Register, camera.States, camera.LastWaking, [], SwitchState.Off));
+        var reading = new Reading(new HealthResource(rig.Register, camera.States, camera.LastWaking, [],
+            SwitchState.Off, PiWarmth.Pretend()));
 
         // Each reader has a thread of its own, since the pool hands out only a few at first.
         var readers = Enumerable.Range(0, Readers)

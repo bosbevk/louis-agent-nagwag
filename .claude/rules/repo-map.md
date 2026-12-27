@@ -16,88 +16,89 @@ Directory.Packages.props       # the one list of every package at its version; a
                                # with none, and a new line is a new package (record 0019)
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2); today seven tools'
                                # names in DeviceTool, and the resources' names, a camera's picture, a device's health and
-                               # the lights' reading, in DeviceResource, both in Tools/; in Aim/, a mount aimed on pan and
-                               # tilt in one call, IAimMount, at an AimAngles within its Reach, an AimReach of two
-                               # AngleRanges, and AimAxis, the two axes; in Camera/, a camera on one that takes pictures,
-                               # ICamera, each a CameraFrame with its PictureReading, as a PictureRequest asks within its
-                               # PictureLimits (Pictures/: PictureFocus, ViewArea, LensReach, Settings/, Reported/), and
-                               # judges the scene's light, SceneLight; Presence/, Thermal/, Speech/ (with SpeechSound, one
-                               # finished sound) and Lights/, each part's interface and, for the two sensors, its readings,
-                               # which refuse a number that isn't finite, and for the lights their values, LightsOutput,
-                               # LightsReading of two Measurements and LightsSample, with the reply on the wire,
-                               # LightsReply of two MeasurementReplys, in Lights/Reporting/; Health/, each part's health,
-                               # and in Health/Reporting/ the device's whole HealthReply, with its Readiness, its HeldWork,
-                               # whose WorkFailure is a code, its Monitoring, each a MonitoringFault of a MonitoringKind
-                               # and the parts it can't see, its PretendParts, SwitchState, in Switches/, and EyeWaking,
-                               # the newest event, in Waking/; State/, the camera's nine OperatingStates and DrivingStates,
-                               # those an event can drive it in; Events/, the board's event flow, IEventFlow, opened before
-                               # it is read, of FlowInput, on two ids, DeviceEventId and AlertRequestId, that never mix,
-                               # and in Events/Failures/ FlowLostException, the one loss a reader tries again;
-                               # Qualification/, IQualifies, a proof at the start, and IProvesAgain, a failed part's trial;
-                               # Stopping/IStops, a driver with work the stop ends; and Time/UtcTimeConverter, which every
-                               # time carries, written Z
-src/Nagwag.Devices.Emulators   # the same tools with no hardware (part 2); today the pretend camera, PretendCamera,
-                               # which aims at once, refuses past its reach of -35 to 35 on each axis, and takes the
-                               # picture a test shows from Camera/Pictures, ten night pictures with their manifest, and
-                               # answers the scene's light a test sets; the pretend presence sensor, thermal sensor and
-                               # speaker, in their own folders, the speaker playing a SpeechSound for as long as it
-                               # lasts, or until a test lets its HeldSound go, and keeping each one as a PlayedSound;
-                               # in Presence/ the pretend radar port and its link, PretendRadarPort and
-                               # PretendRadarConnection, the radar's frames as bytes, PretendRadarFrames,
-                               # PretendSensorLine and PretendSensorLines, which fill the presence driver's ports;
-                               # Events/PretendEventFlow, the board's word as a test sends it, with a connection a test
-                               # can drop or hold down; Lights/PretendLightsHardware, which fills the lights' driver's
-                               # port, any call held or failed by a test; Camera/PretendCameraHardware with HeldCapture,
-                               # which fill the camera driver's port, a still held, failed or given a sensor time by a
-                               # test, and PretendLens, what both pretend cameras say of the focus; Head/, the pretend
-                               # motors, their shaft, temperature probe and PretendSupplySwitch; Health/PretendHealth;
-                               # and Board/PretendDeviceTree, which fills the port for the kernel's list of the board
+                               # the lights' reading, in DeviceResource, both in Tools/; in Aim/, a mount aimed in one
+                               # call, IAimMount, at an AimAngles within its Reach, an AimReach of two AngleRanges, and
+                               # AimAxis, the two axes; in Camera/, a camera on one, ICamera, each a CameraFrame with its
+                               # PictureReading, as a PictureRequest asks within its PictureLimits (Pictures/:
+                               # PictureFocus, ViewArea, LensReach, Settings/, Reported/), and judges the scene's light,
+                               # SceneLight; Presence/, Thermal/, Speech/ (with SpeechSound, one finished sound) and
+                               # Lights/, each part's interface and, for the two sensors, its readings, which refuse a
+                               # number that isn't finite, and for the lights their values, LightsOutput, LightsReading and
+                               # LightsSample, with LightsReply in Lights/Reporting/; Measuring/, Measurement, a number or
+                               # none, with MeasurementReply; Health/, each part's health, and in Health/Reporting/ the
+                               # device's whole HealthReply, with its Readiness, its HeldWork, whose WorkFailure is a code,
+                               # its Monitoring, each a MonitoringFault, its PretendParts, SwitchState, in Switches/,
+                               # EyeWaking, the newest event, in Waking/, and WarmthReply, how warm the Eye is, in
+                               # Temperatures/; State/, the camera's nine OperatingStates and DrivingStates, those an event
+                               # can drive it in; Events/, the board's event flow, IEventFlow, opened before it is read, of
+                               # FlowInput, on two ids, DeviceEventId and AlertRequestId, that never mix, and in
+                               # Events/Failures/ FlowLostException, which a reader tries again; Qualification/,
+                               # IQualifies, a proof at the start, IProvesAgain, a failed part's trial; Stopping/IStops, a
+                               # driver with work the stop ends; and Time/UtcTimeConverter, for every time, written Z
+src/Nagwag.Devices.Emulators   # the same tools with no hardware (part 2); today the pretend camera, PretendCamera, which
+                               # aims at once, refuses past its reach of -35 to 35 on each axis, and takes the picture a
+                               # test shows from Camera/Pictures, ten night pictures with their manifest, and answers the
+                               # scene's light a test sets; the pretend presence sensor, thermal sensor and speaker, in
+                               # their own folders, the speaker playing a SpeechSound for as long as it lasts, or until a
+                               # test lets its HeldSound go, and keeping each one as a PlayedSound; in Presence/ the
+                               # pretend radar port and its link, PretendRadarPort and PretendRadarConnection, the radar's
+                               # frames as bytes, PretendRadarFrames, PretendSensorLine and PretendSensorLines, which fill
+                               # the presence driver's ports; Events/PretendEventFlow, the board's word as a test sends it,
+                               # with a connection a test can drop or hold down; Lights/PretendLightsHardware, which fills
+                               # the lights' driver's port, any call held or failed by a test; Camera/PretendCameraHardware
+                               # with HeldCapture, which fill the camera driver's port, a still held, failed or given a
+                               # sensor time by a test, and PretendLens, what both pretend cameras say of the focus; Head/,
+                               # the pretend motors, their shaft, temperature probe and PretendSupplySwitch;
+                               # Health/PretendHealth; and Board/, PretendDeviceTree, which fills the port for the kernel's
+                               # list of the board, and PretendPiThermometer, the thermometer in the Pi's chip
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
-                               # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors'
-                               # drivers: PresenceSensorDriver, LinesLoop and PartOnset, HeatSensor/ (its watch), Radar/
-                               # (its watch, Loop/ with the reader loop and reopen backoff, Reports/ with the frame
-                               # reader and its reports), Notes/ (the journal and its notes), and Hardware/, the ports
-                               # ISensorLine, ISensorLines, IRadarConnection and IRadarSerialPort with PresenceLimits,
-                               # and in Serial/ SerialRadarPort and its connection, over System.IO.Ports; Gpio/, the one
-                               # owner of the board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull,
-                               # and the two wires of the motors' switch, GpioHeartbeatLine and GpioSupplySense;
-                               # Stopping/, BoundedRelease, a letting go waited for at most 2 s; Camera/, the camera's
-                               # driver CameraDriver, with its module's state in CameraModuleState (down after a failed
-                               # still until a trial comes back, one due 30 s after the last use) and notes in Notes/
-                               # (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, port ICameraHardware,
-                               # one CameraStill a call (the JPEG and, when given, the sensor's time and what it says of
-                               # its lens) and whether it holds a child, with CameraCause and CaptureFailedException,
-                               # and in Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still for each
-                               # still, its metadata after it, bounded and drained, ended or kept by ChildReaper,
-                               # Running/ (CameraPrograms, VacancyCheck), with RpicamLimits, StillSettings,
-                               # Arguments/StillArguments (what each picture asks of it) and the child's port
-                               # IStillChild over ProcessStillChild, and in Output/ StderrTail, StillOutput, which
-                               # splits the output at the JPEG's last end marker after the header, and StillMetadata,
-                               # which reads the sensor's time, lens, focus and its score; InfraredLights/Hardware/, the
-                               # lights' port ILightsHardware with its LightsLimits, over the contract's LightsReading
-                               # and LightsOutput; and the lights' driver, InfraredLightsDriver (the Eye's lights are
-                               # only proposals, and the code still has this infrared one), with its sealed history
-                               # (History/), its notes (Notes/), its safety loop and watchdog (Loop/), the time the loop
-                               # watched (Time/), its trips (Protection/) and its recommissioning (Commissioning/);
-                               # Motors/, the head's driver, HeadDriver, run on pretend motors only: Loop/ (Angles/
-                               # reads them, Supply/ proves the motors' switch, SupplyProof), Notes/ (HeadFault),
-                               # Protection/ (the stall watch), Temperature/ (the probes' reader, WarmthPair),
-                               # PulsePair, and Hardware/, its ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a
-                               # real probe read from the kernel's file), Temperature/ and Supply/ (IHeartbeatLine,
-                               # ISupplySense); Adc/, the bounded voltage input and in I2c/ the ADS1115; Faults/,
-                               # FaultWindow; and Board/, what the board says of itself: SpiChipSelects, the pins SPI
-                               # holds, with SpiUnread, why they can't be read; BenchBoard, whether this board is the
-                               # one a mark names; UsablePins, the pins a part may be wired to; and Hardware/, the port
-                               # IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list
-src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets the photo)
-                               # and DescribeView; today Connection/, EyeConnection, to one Eye, a reply capped;
-                               # Health/, EyeHealthReader, with HealthRead; Photos/, EyePhotographer, which takes one
-                               # picture and fetches that same one as an EyePhoto, within PhotoLimits, with Failures/,
-                               # Showing/ (PhotoTools, over IPhotoScreen) and Describing/ (ViewTools); Reading/,
-                               # PictureReader, one model call with no tools that fills a Form/; Outside/, outside words
-                               # made screen-safe; Speaking/, voices not used yet: SpokenLanguage and Voices/
-                               # (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/ and Piper/, a
-                               # Piper for each sentence); Messages/, the models' words: PhotoTool/, ViewTool/, Reader/
+                               # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors' drivers:
+                               # PresenceSensorDriver, LinesLoop and PartOnset, HeatSensor/ (its watch), Radar/ (its watch,
+                               # Loop/ with the reader loop and reopen backoff, Reports/ with the frame reader and its
+                               # reports), Notes/ (the journal and its notes), and Hardware/, the ports ISensorLine,
+                               # ISensorLines, IRadarConnection and IRadarSerialPort with PresenceLimits, and in Serial/
+                               # SerialRadarPort and its connection, over System.IO.Ports; Gpio/, the one owner of the
+                               # board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull, and the two
+                               # wires of the motors' switch, GpioHeartbeatLine and GpioSupplySense; Stopping/,
+                               # BoundedRelease, a letting go waited for at most 2 s; Camera/, the camera's driver
+                               # CameraDriver, with its module's state in CameraModuleState (down after a failed still
+                               # until a trial comes back, one due 30 s after the last use) and notes in Notes/
+                               # (CameraNote, CameraFinding, ICameraJournal); Camera/Hardware/, port ICameraHardware, one
+                               # CameraStill a call (the JPEG and, when given, the sensor's time and what it says of its
+                               # lens) and whether it holds a child, with CameraCause and CaptureFailedException, and in
+                               # Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still for each still, its
+                               # metadata after it, bounded and drained, ended or kept by ChildReaper, Running/
+                               # (CameraPrograms, VacancyCheck), with RpicamLimits, StillSettings, Arguments/StillArguments
+                               # (what each picture asks of it) and the child's port IStillChild over ProcessStillChild,
+                               # and in Output/ StderrTail, StillOutput, which splits the output at the JPEG's last end
+                               # marker after the header, and StillMetadata, which reads the sensor's time, lens, focus and
+                               # its score; InfraredLights/Hardware/, the lights' port ILightsHardware with its
+                               # LightsLimits, over the contract's LightsReading and LightsOutput; and the lights' driver,
+                               # InfraredLightsDriver (the Eye's lights are only proposals, and the code still has this
+                               # infrared one), with its sealed history (History/), its notes (Notes/), its safety loop and
+                               # watchdog (Loop/), the time the loop watched (Time/), its trips (Protection/) and its
+                               # recommissioning (Commissioning/); Motors/, the head's driver, HeadDriver, run on pretend
+                               # motors only: Loop/ (Angles/ reads them, Supply/ proves the motors' switch, SupplyProof),
+                               # Notes/ (HeadFault), Protection/ (the stall watch), Temperature/ (the probes' reader,
+                               # WarmthPair), PulsePair, and Hardware/, its ports, with Pwm/, OneWire/
+                               # (OneWireTemperatureProbe, a real probe read from the kernel's file), Temperature/ and
+                               # Supply/ (IHeartbeatLine, ISupplySense); Adc/, the bounded voltage input and in I2c/ the
+                               # ADS1115; Faults/, FaultWindow; and Board/, what the board says of itself: SpiChipSelects,
+                               # the pins SPI holds, with SpiUnread, why they can't be read; BenchBoard, whether this board
+                               # is the one a mark names; UsablePins, the pins a part may be wired to; and Hardware/, the
+                               # port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list; and in Board/Heat/,
+                               # PiTemperatureReader, how warm the Pi's chip is, one read for all who ask, with
+                               # PiTemperature and PiTemperatureLimits, over the port IPiThermometer in Hardware/, with
+                               # Sysfs/ SysfsPiThermometer over the kernel's file
+src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets it),
+                               # DescribeView and ReadEyeTemperatures; today Connection/, EyeConnection, to one Eye, a
+                               # reply capped; Health/, EyeHealthReader, HealthRead; Warmth/, WarmthTools, which asks anew
+                               # each time; Photos/, EyePhotographer, which takes one picture and fetches that same one as
+                               # an EyePhoto, within PhotoLimits, with Failures/, Showing/ (PhotoTools) and Describing/
+                               # (ViewTools); Reading/, PictureReader, one model call with no tools; Outside/, outside
+                               # words made screen-safe; Speaking/, voices not used yet: SpokenLanguage, Voices/
+                               # (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/ and Piper/);
+                               # Messages/, the models' words: PhotoTool/, ViewTool/, WarmthTool/, Reader/
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
@@ -108,19 +109,19 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # and Composition:Presence each pick the real or pretend driver (Hosting/Composition/:
                                # DriverSource, CompositionOptions, FittedComposition and OwnSettings, which refuses a null
                                # through Guards/NullSettingGuard), each part's fitting, the container's real drivers,
-                               # CallGates and RealCameraDeadlinesValidator (Hosting/Fitting/), with the start's
-                               # qualification (Hosting/Qualification/), the orderly stop, ending each StoppingDriver, an
-                               # IStops, the real CameraDriver too, side by side, once the lights are held dark, and
-                               # listening for a closed window (Hosting/Stopping/), guards (Guards/), settings (Settings/,
-                               # the real camera's Stills/, the bench's Bench/), health (Health/, with LastWaking, the
-                               # newest event, in Waking/), state (State/), controller (Control/), with its own lights
-                               # (Control/Lights/), one camera job at a time (Camera/, with the real driver's CameraInputs
-                               # and CameraLog, words in Messages/Camera/, and CameraTrials, a failed camera's trials in
-                               # Fault, in Trials/), gate (Gate/) with what a call does and each state allows
-                               # (Gate/Actions/), the lights' tool (Tools/), their fitting, log, inhibit and one turn
-                               # (Lights/), their reading at nagwag://infrared (Lights/Reporting/); the presence driver's
-                               # PresenceLog in Presence/, words in Messages/Presence/, and each presence change's line,
-                               # with HalfEvidence, what each half said, read by HalfEvidences.Of, and Sighting in
+                               # CallGates and RealCameraDeadlinesValidator (Hosting/Fitting/, the thermometer in Warmth/),
+                               # with the start's qualification (Hosting/Qualification/), the orderly stop, ending each
+                               # StoppingDriver, an IStops, the real CameraDriver too, side by side, once the lights are
+                               # held dark, and listening for a closed window (Hosting/Stopping/), guards (Guards/),
+                               # settings (Settings/, the real camera's Stills/, the bench's Bench/), health (Health/, with
+                               # LastWaking, the newest event, in Waking/, and EyeWarmth, in Reporting/), state (State/),
+                               # controller (Control/), with its own lights (Control/Lights/), one camera job at a time
+                               # (Camera/, with the real driver's CameraInputs and CameraLog, and CameraTrials, a failed
+                               # camera's trials in Fault, in Trials/), gate (Gate/) with what a call does and each state
+                               # allows (Gate/Actions/), the lights' tool (Tools/), their fitting, log, inhibit and one
+                               # turn (Lights/), their reading at nagwag://infrared (Lights/Reporting/); the presence
+                               # driver's PresenceLog in Presence/, words in Messages/Presence/, and each presence change's
+                               # line, with HalfEvidence, what each half said, read by HalfEvidences.Of, and Sighting in
                                # Control/Presence/; the speaker's limits and turn (Speech/), the pictures kept and served
                                # by reference (Frames/) and a failure's word for the log (Diagnostics/); each type: the
                                # Structure of docs/projects/Nagwag.Devices.Service.md
@@ -139,43 +140,42 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4) or, given --docs <folder>,
                                # that folder's, as a plan's in the planning repository; its .Tests, the folder it draws
 src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plain words (N1.1); its agent
-                               # (BenchComposition, BenchIdentity) has three reads, a photo and what it shows, and pan,
-                               # tilt and speech that wait for a yes each time, by its own list (Approvals/); Starting/
-                               # reads settings and PictureConsent, Opening/ says which Eye, the look, Typing/ ends the
-                               # chat when that changes; Photos/ keeps its photos in a private folder, Viewing/ in it
+                               # (BenchComposition, BenchIdentity) has three reads, a photo, what it shows, how warm the
+                               # Eye is, and pan, tilt and speech that wait for a yes each time, by its own list
+                               # (Approvals/); Starting/ reads settings and PictureConsent, Opening/ says which Eye, the
+                               # look, Typing/ ends the chat when it changes; Photos/ keeps its photos private, Viewing/
                                # opens one in Windows; words (Messages/), voice, evals and judge's trial (agents/bench/)
 tests/                         # one test project per project in src/ (.IntegrationTests for a process or a socket), and
                                # Nagwag.Rules.Tests, the rules that read the whole repository, run whole on every step,
-                               # over RepositoryFiles' walk from Nagwag.slnx, past bin, obj and any folder with .git;
-                               # the shared libraries Nagwag.Storage.Testing, Nagwag.Testing (golden files, the climb to
-                               # the root, Clocks/DeadlineClock), Nagwag.Bench.Testing (Eye/, Chat/, Model/, Evals/,
-                               # Messages/, Photos/, a pretend viewer, Pictures/, Stops/, a person's Ctrl+C, BenchProgram)
-                               # and Nagwag.Devices.Contract.Testing (camera and presence contracts); the tests' programs
+                               # over RepositoryFiles' walk from Nagwag.slnx, past bin, obj and any folder with .git; the
+                               # shared libraries Nagwag.Storage.Testing, Nagwag.Testing (golden files, the climb to the
+                               # root, Clocks/DeadlineClock), Nagwag.Bench.Testing (Eye/, Chat/, Model/, Evals/, Messages/,
+                               # Photos/, Pictures/, Warmth/, Stops/, a person's Ctrl+C, BenchProgram) and
+                               # Nagwag.Devices.Contract.Testing (camera and presence contracts); the tests' programs
                                # FailingHost, ScriptedRpicamStill, Nagwag.Bench.AlertEye, a pretend Eye held in an alert
                                # until Ctrl+C, and Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with
-                               # Records/, Stops/, Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads
-                               # a run back, Typed/, Pretend/); the bench runner Nagwag.Devices.Drivers.IntegrationTests
-                               # run as a program, its cases' shared parts in Bench/, the camera's rig in Camera/Bench/
-                               # and the presence rigs in Presence/Bench/, which references the device service; Clocks/
-                               # holds test clocks. More is in tests/README.md, the walls on hardware in rules/tests.md
+                               # Records/, Stops/, Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads a
+                               # run back, Typed/, Pretend/); the bench runner Nagwag.Devices.Drivers.IntegrationTests run
+                               # as a program, its cases' shared parts in Bench/, the camera's rig in Camera/Bench/ and the
+                               # presence rigs in Presence/Bench/, which references the device service; Clocks/ holds test
+                               # clocks. More is in tests/README.md, the walls on hardware in rules/tests.md
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, fixes/, and, each with a diagrams/ folder,
                                # adr/ (Nagwag's records), architecture/, plans/, projects/, guides/ and learning/
-hardware/                      # a folder for each device, eye/ today, a pipe 124 mm round and 360 high with a ball up
-                               # to 128 mm: housing.md (the housing's reference), pipe.scad (its source, which draws the
-                               # pipe with and without brass inserts) with ball/ (the ball's sources, likewise) and b7/
-                               # (the ball's exported solids, which the pipe imports), cut/ (each piece's STL with its
-                               # .src stamp), no-insert/ (the pieces that differ without inserts), runs/ (the checker's
-                               # runs, each with the copy of the source it read), history/ (each draft's copy that went
-                               # to review) and tools/ (the checker and the export scripts); pictures/ (the renders),
-                               # guides/ (its how-tos), bench/ (one folder for each bench or live run, yyyy-MM-dd-slug,
-                               # with its index README), electronics/ (its wiring guide, pins, order list, pictures and
-                               # review, and records/, the data sheets listed, the decisions, the reviews and the
-                               # history), parts.md (its mechanical parts) and archive/infrared-prototype/, the infrared
-                               # prototype's sources, drawings, cut files, docs and assembly guide kept as a record;
-                               # and, beside eye/, pictures/ (concepts of earlier designs, among them the flat disc, and
-                               # the measured layout), print/ and scripts/, the first housing's files and the old
-                               # Python, kept only as a record, written by nobody. eye/ also holds motor-bench-holder/
-                               # and motor-probe-clip/ (two bench prints) and electronics/motor-switch/
+hardware/                      # a folder for each device, eye/ today, a pipe 124 mm round and 360 high with a ball up to
+                               # 128 mm: housing.md (the housing's reference), pipe.scad (its source, which draws the pipe
+                               # with and without brass inserts) with ball/ (the ball's sources, likewise) and b7/ (the
+                               # ball's exported solids, which the pipe imports), cut/ (each piece's STL with its .src
+                               # stamp), no-insert/ (the pieces that differ without inserts), runs/ (the checker's runs,
+                               # each with the copy of the source it read), history/ (each draft's copy that went to
+                               # review) and tools/ (the checker and the export scripts); pictures/ (the renders), guides/
+                               # (its how-tos), bench/ (one folder for each bench or live run, yyyy-MM-dd-slug, with its
+                               # index README), electronics/ (its wiring guide, pins, order list, pictures and review, and
+                               # records/, the data sheets listed, the decisions, the reviews and the history), parts.md
+                               # (its mechanical parts) and archive/infrared-prototype/, the infrared prototype's sources,
+                               # drawings, cut files, docs and assembly guide kept as a record; and, beside eye/, pictures/
+                               # (concepts of earlier designs and the measured layout), print/ and scripts/, the first
+                               # housing's files and the old Python, kept only as a record, written by nobody. eye/ also
+                               # holds motor-bench-holder/ and motor-probe-clip/ and electronics/motor-switch/
 film/                          # the product film's script, its pages and the scripts that record and cut it
 .claude/                       # rules/ (this map), skills/, agents/ (builders: software, mechanical and electronics
                                # engineers, technical writer; reviewers: mechanical, electronics, code, boundary, plan;
@@ -184,9 +184,9 @@ film/                          # the product film's script, its pages and the sc
                                # guards, each with its cases), settings.json and README.md
 .agents/skills/, .codex/agents/ # Codex's pointers to .claude/'s skills (name and description) and agents, the source
 .githooks/                     # git's own commit-msg hook, which checks every commit's author and message
-.github/workflows/ci.yml       # the check on GitHub, on each pull request and on main: the cases of the read-only,
-                               # commit, git and path guards, no file tracked under bin/ or obj/, restore, build, the
-                               # unit tests and the service's and drivers' integration tests
+.github/workflows/ci.yml       # the check on GitHub, on each pull request and on main: the cases of the read-only, commit,
+                               # git and path guards, no file tracked under bin/ or obj/, restore, build, the unit tests
+                               # and the service's and drivers' integration tests
 ```
 
 The phone app's project is not made yet: it needs the MAUI workload, and it comes with part 6.

@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Measuring;
+
 namespace Nagwag.Devices.Contract.Lights;
 
 /// <summary>What the lights' hardware reads at one moment: the current it draws and the board's temperature.</summary>

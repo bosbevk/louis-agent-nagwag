@@ -1,7 +1,9 @@
+using Nagwag.Bench.Cli.Tests.Opening;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -40,13 +42,33 @@ public sealed class TypedLinesTests
     {
         var overheated = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
         var health = new HealthReply(OperatingState.Detection, Readiness.Lost, [overheated], null, [],
-            [DevicePart.Speaker], SwitchState.Off, LastWaking: null);
+            [DevicePart.Speaker], SwitchState.Off, LastWaking: null, PiWarmth.Unread);
         using var lines = Lines(typed, Pretend, () => HealthRead.Of(health));
 
         Assert.Multiple(() =>
         {
             Assert.That(lines.ReadLine(), Is.EqualTo(typed));
             Assert.That(lines.HasEnded, Is.False);
+        });
+    }
+
+    /// <summary>
+    /// The number moves with each read, and may go missing for a while. It says nothing of which Eye this is, so every
+    /// line goes on to the chat.
+    /// </summary>
+    [Test]
+    public void TheSameEye_WarmerOrWithNoNumber_PassesEveryLine()
+    {
+        var opening = PretendAt(PiWarmth.Reading(52));
+        var answers = new Queue<HealthRead>([PretendAt(PiWarmth.Reading(60)), PretendAt(PiWarmth.Unread)]);
+        using var lines = Lines("pan to 20\ny", opening, answers.Dequeue);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lines.ReadLine(), Is.EqualTo("pan to 20"));
+            Assert.That(lines.ReadLine(), Is.EqualTo("y"));
+            Assert.That(lines.HasEnded, Is.False);
+            Assert.That(answers, Is.Empty);
         });
     }
 
@@ -159,7 +181,10 @@ public sealed class TypedLinesTests
     /// <summary>The health of an Eye in this state with these parts pretend.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>
         HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend, SwitchState.Off,
-            LastWaking: null));
+            LastWaking: null, PiWarmth.Unread));
+
+    /// <summary>The pretend Eye that watches, this warm.</summary>
+    private static HealthRead PretendAt(WarmthReply warmth) => HealthRead.Of(Pretend.Health! with { Warmth = warmth });
 
     /// <summary>Someone whose Eye is swapped while they type.</summary>
     private sealed class SlowTypist(Action whileTyping) : TextReader
