@@ -5,7 +5,6 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.Presence;
-using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Devices.Emulators.Presence;
@@ -103,8 +102,7 @@ public static class CameraComposition
     private static CameraDriver RealCamera(CameraInputs inputs) =>
         new(inputs.Hardware, inputs.Journal, inputs.Time);
 
-    /// <summary>The real radar and heat sensor's driver, in its provisional limits, over what it was given.</summary>
+    /// <summary>The real radar and heat sensor's driver, over what it was given.</summary>
     private static PresenceSensorDriver RealPresence(PresenceInputs inputs) =>
-        new(inputs.HeatSensorLine, inputs.RadarOutLine, inputs.RadarPort, PresenceLimits.Provisional, inputs.Journal,
-            inputs.Time);
+        new(inputs.HeatSensorLine, inputs.RadarOutLine, inputs.RadarPort, inputs.Limits, inputs.Journal, inputs.Time);
 }

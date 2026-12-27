@@ -1508,6 +1508,10 @@ stands only in the contract's `IProvesAgain`, the camera's driver and the servic
 refusal every other still meets, so nothing else may ask for one. The scan must find the name in all three files, so it
 can't pass by reading nothing.
 
+Beside it, `LimitsAreGivenTests` keeps every part in `src/` on the limits it was given: none makes its own, lets them be
+left out or copies one out. It also holds that the presence driver's own limits are read in `FittedSensors` alone, where
+the container takes them, so the numbers the start checks are the ones the driver keeps to.
+
 Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts
 that need no row are listed in the test, each with its reason. Whether a row is right is still read by a person.

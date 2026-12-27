@@ -338,7 +338,7 @@ public sealed class DeviceHostBuilder
 
     /// <summary>
     /// What the presence driver is made with: the lines on the pins its wiring names and the port it names, the
-    /// service's log for its notes, and the device's clock.
+    /// limits the start's checks read too, the service's log for its notes, and the device's clock.
     /// </summary>
     private PresenceInputs PresenceInputsIn(IServiceProvider services)
     {
@@ -349,7 +349,8 @@ public sealed class DeviceHostBuilder
         var heatSensorLine = lines.TakeLine(wiring.HeatSensorPin);
         var radarOutLine = lines.TakeLine(wiring.RadarOutPin);
         var radarPort = _radarPort(wiring.RadarPortName);
-        return new PresenceInputs(heatSensorLine, radarOutLine, radarPort, services.GetRequiredService<PresenceLog>(),
+        return new PresenceInputs(heatSensorLine, radarOutLine, radarPort,
+            services.GetRequiredService<PresenceLimits>(), services.GetRequiredService<PresenceLog>(),
             services.GetRequiredService<TimeProvider>());
     }
 }

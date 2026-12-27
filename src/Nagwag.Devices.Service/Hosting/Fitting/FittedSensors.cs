@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Presence;
@@ -47,8 +48,9 @@ internal static class FittedSensors
         services.AddSingleton<PresenceLog>();
 
         // The controller's sample period is checked against the real driver's hold, under a pretend sensor too, so a
-        // period too slow for the real one is found long before the bench.
-        services.AddSingleton(PresenceLimits.Provisional);
+        // period too slow for the real one is found long before the bench. The real driver is given this same object,
+        // so what is checked is what it keeps to. A test may hold its own first.
+        services.TryAddSingleton(PresenceLimits.Provisional);
 
         // The wiring is checked as the service starts, under a pretend sensor too, so a misspelt pin is found long
         // before the bench.

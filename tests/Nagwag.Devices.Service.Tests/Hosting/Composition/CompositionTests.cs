@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Drivers.Presence;
+using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
@@ -109,6 +111,31 @@ public class CompositionTests
             Assert.That(service.Services.GetRequiredService<IPresenceSensor>(), Is.InstanceOf<PresenceSensorDriver>());
             Assert.That(pretend, Is.EqualTo(SixPretendParts));
         });
+    }
+
+    /// <summary>
+    /// The real driver keeps to the limits the container holds, the ones the start's checks read: given a shorter
+    /// lines period than its own, it reads the heat sensor's line again after that period, not after its own.
+    /// </summary>
+    [Test]
+    public async Task RealPresence_TakesTheContainersLimits()
+    {
+        var limits = LimitsReadingTheLinesEvery(PresenceLimits.Provisional.LinesPeriod / 2);
+        var clock = new FakeTimeProvider();
+        var lines = new PretendSensorLines();
+        var builder = RealPresence(lines, new PretendRadarPort())
+            .WithWebHost(web => web.ConfigureServices(services =>
+                services.AddSingleton<TimeProvider>(clock).AddSingleton(limits)));
+        await using var service = Built(builder, out _);
+        var heatLine = lines.Line(Wiring.HeatSensorPin);
+
+        await ((PresenceSensorDriver)service.Services.GetRequiredService<IPresenceSensor>())
+            .QualifyAsync(CancellationToken.None);
+        var readAtTheStart = heatLine.Reads;
+        clock.Advance(limits.LinesPeriod);
+
+        await ControllerRig.UntilAsync(() => heatLine.Reads > readAtTheStart,
+            "The read one period of the container's limits after the start");
     }
 
     /// <summary>
@@ -384,6 +411,16 @@ public class CompositionTests
         CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument, .. args]), new PretendEventFlow())
             .WithPresenceLines(() => lines)
             .WithRadarPort(_ => port);
+
+    /// <summary>The presence driver's own limits, but for how often it reads its lines.</summary>
+    private static PresenceLimits LimitsReadingTheLinesEvery(TimeSpan linesPeriod)
+    {
+        var own = PresenceLimits.Provisional;
+        return new PresenceLimits(linesPeriod, own.StuckHighBound, own.ClearingHold, own.FaultsToLatch,
+            own.FaultWindow, own.StaleAge, own.RefusedRunToFault, own.GoodFramesToRecover, own.CrossCheckBound,
+            own.NoOneDuration, own.ReopenFirstDelay, own.ReopenMaxDelay, own.HeatLineStaleAge, own.LinkSilenceBound,
+            own.SightingHold, own.LastingLow, own.UnreadableNoteGap);
+    }
 
     /// <summary>The service this builder makes, served in memory on the loopback addresses, and its server.</summary>
     internal static DeviceHost Built(DeviceHostBuilder builder, out TestServer server)

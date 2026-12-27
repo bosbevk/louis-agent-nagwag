@@ -108,6 +108,7 @@
         "kind": "record",
         "members": [
           "+HeatSensorLine, RadarOutLine, RadarPort",
+          "+Limits: the container's PresenceLimits",
           "+Journal: the PresenceLog",
           "+Time"
         ]

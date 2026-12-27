@@ -232,7 +232,7 @@ public sealed class RealPresenceTests
     {
         _made.Add("driver");
         return new PresenceSensorDriver(inputs.HeatSensorLine, inputs.RadarOutLine, inputs.RadarPort,
-            PresenceLimits.Provisional, inputs.Journal, inputs.Time);
+            inputs.Limits, inputs.Journal, inputs.Time);
     }
 
     /// <summary>
