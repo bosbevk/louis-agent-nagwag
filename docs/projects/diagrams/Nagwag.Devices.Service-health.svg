@@ -456,18 +456,20 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1775" y="257" text-anchor="start">CheckFailed, CheckAnsweredWrong,</text>
       <text class="cls-member" x="1775" y="271" text-anchor="start">CheckAnswers, FaultAnswered</text>
       <text class="cls-member" x="1775" y="285" text-anchor="start">a driver's words cleaned</text>
-      <rect class="cls-cover" x="1761" y="632" width="364" height="152" rx="14" />
-      <rect class="mrq-glass" x="1761" y="632" width="364" height="152" rx="14" />
-      <rect class="cls-badge tone-green" x="1775" y="650" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1789" y="668.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1813" y="660" text-anchor="start">KnownParts</text>
-      <text class="pic-note" x="1813" y="676" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1775 696H2111" />
-      <text class="cls-member" x="1775" y="714" text-anchor="start">All, this[part], Readiness, IsOk(part)</text>
-      <text class="cls-member" x="1775" y="728" text-anchor="start">Apply(answers, asked, holding): each</text>
-      <text class="cls-member" x="1775" y="742" text-anchor="start">PartChange; a held part keeps its hold</text>
-      <text class="cls-member" x="1775" y="756" text-anchor="start">HoldsAny(parts)</text>
-      <text class="cls-member" x="1775" y="770" text-anchor="start">no lock: called under the register's</text>
+      <rect class="cls-cover" x="1761" y="618" width="364" height="180" rx="14" />
+      <rect class="mrq-glass" x="1761" y="618" width="364" height="180" rx="14" />
+      <rect class="cls-badge tone-green" x="1775" y="636" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1789" y="654.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1813" y="646" text-anchor="start">KnownParts</text>
+      <text class="pic-note" x="1813" y="662" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1775 682H2111" />
+      <text class="cls-member" x="1775" y="700" text-anchor="start">All, this[part], Readiness</text>
+      <text class="cls-member" x="1775" y="714" text-anchor="start">DoesItsJob(part): ok, or the camera's</text>
+      <text class="cls-member" x="1775" y="728" text-anchor="start">module while degraded</text>
+      <text class="cls-member" x="1775" y="742" text-anchor="start">Apply(answers, asked, holding): each</text>
+      <text class="cls-member" x="1775" y="756" text-anchor="start">PartChange; a held part keeps its hold</text>
+      <text class="cls-member" x="1775" y="770" text-anchor="start">HoldsAny(parts)</text>
+      <text class="cls-member" x="1775" y="784" text-anchor="start">no lock: called under the register's</text>
       <rect class="cls-cover" x="1761" y="1117" width="364" height="138" rx="14" />
       <rect class="mrq-glass" x="1761" y="1117" width="364" height="138" rx="14" />
       <rect class="mrq-edge" x="1785" y="1116.5" width="316" height="1.6" rx="0" />
@@ -662,18 +664,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register's KnownParts keeps each part's health, its version and whether it answered, and its TimedOutParts holds a part whose driver missed its deadline as driver_timed_out until the program stops: no later answer or fault replaces it, and the register never asks that driver</tspan>
   </text>
   <text class="notes" x="38" y="5461">
-    <tspan class="note-rest">again. A driver's answer that changes a part's condition or reason logs one line, all but a part's first ok. The register asks its profile whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts is ok, and when none is, each part as it stands, with why. Beside the</tspan>
+    <tspan class="note-rest">again. A driver's answer that changes a part's condition or reason logs one line, all but a part's first ok. The register asks its profile whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts does its job, one that is ok or a camera's module that is only</tspan>
   </text>
   <text class="notes" x="38" y="5478">
-    <tspan class="note-rest">parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. Its TrustVersions moves a part's trust version each time a write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the</tspan>
+    <tspan class="note-rest">degraded, and when none does, each part as it stands, with why. Beside the parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. Its TrustVersions moves a part's trust version each time a write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each</tspan>
   </text>
   <text class="notes" x="38" y="5495">
-    <tspan class="note-rest">contract's HealthReply: it asks EyeWarmth how warm the Pi's chip is, with nothing held, reads the camera's state and NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, asking no part's driver. At the start the</tspan>
+    <tspan class="note-rest">part's PartTrust at one moment. HealthResource serves nagwag://health, the contract's HealthReply: it asks EyeWarmth how warm the Pi's chip is, with nothing held, reads the camera's state and NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the</tspan>
   </text>
   <text class="notes" x="38" y="5512">
-    <tspan class="note-rest">service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no</tspan>
+    <tspan class="note-rest">bench's picture switch stands, asking no part's driver. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and</tspan>
   </text>
   <text class="notes" x="38" y="5529">
-    <tspan class="note-rest">driver either.</tspan>
+    <tspan class="note-rest">RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.</tspan>
   </text>
 </svg>

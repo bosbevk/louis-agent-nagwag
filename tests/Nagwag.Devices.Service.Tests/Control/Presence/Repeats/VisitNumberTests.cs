@@ -100,6 +100,26 @@ public sealed class VisitNumberTests
     }
 
     /// <summary>
+    /// With the radar out, people nine seconds apart share one visit for as long as they keep coming, five minutes
+    /// here. Ten seconds apart, the two minutes end a visit twice in that time.
+    /// </summary>
+    [TestCase(9, 1)]
+    [TestCase(10, 3)]
+    public void WithTheRadarOut_FiveMinutesOfPeopleThisFarApart_AreThisManyVisits(int secondsApart, int visits)
+    {
+        var numbers = new List<long>();
+        for (var seconds = 0; seconds <= 300; seconds++)
+        {
+            var isMovement = seconds % secondsApart == 0;
+            var number = VisitAt(First, seconds + 0.5, Motion(isMovement));
+            if (isMovement)
+                numbers.Add(number);
+        }
+
+        Assert.That(numbers.Distinct(), Is.EqualTo(Enumerable.Range(1, visits)));
+    }
+
+    /// <summary>
     /// With the radar out and the clock set back an hour between two movements a minute apart, the second is a new
     /// visit, since nothing tells how long ago the first was.
     /// </summary>

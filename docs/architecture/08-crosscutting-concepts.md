@@ -18,8 +18,10 @@ read below its clearing temperature for a continuous hold, and clearing never li
 **What a call may do is decided at the device, by its action, and that part is built.** The device service's gate
 reads what a call asks, its action, from the tool and its arguments, never from the tool's name alone: the lights' one
 tool is an *on* or an *off* by its one argument, and anything it can't read is refused. It then asks one table whether
-the camera's state allows that action, and then whether the parts the action needs are ok, and only then lets the call
-in. The lights' *off* is let in in every state, since it can only darken. How it works is in
+the camera's state allows that action, and then whether the parts the action needs do their job, and only then lets the
+call in. A part does its job while it is ok, and the camera's module alone also while it is degraded, so a camera that
+is slowed down can still be asked. The lights' *off* is let in in every state, since it can only darken. How it works is
+in
 [the device service's design doc](../projects/Nagwag.Devices.Service.md#18-the-gate-a-tool-only-in-a-state-that-allows-it).
 
 **Every caller proves who it is.** A tool call carries a short-lived token from the token server in the brain ([record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md)). A device proves itself to the broker with its own name and key, and may write only as itself ([record 0008](../adr/0008-a-device-proves-itself-with-its-own-name-and-key.md)). The brain remembers each device's certificate by its fingerprint and refuses a device that shows another.

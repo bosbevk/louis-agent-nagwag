@@ -94,6 +94,7 @@ public sealed class StillMetadataTests
     [TestCase(" 2.500000")]
     [TestCase("2.500000 ")]
     [TestCase("2.500000\r")]
+    [TestCase("2.5\0\0")]
     [TestCase("[ 2.500000 ]")]
     public void ABadLensPosition_IsNotSaid_AndTheRestStays(string lens) =>
         AssertSays(FoundWith(LensKey, lens), Search, FoundAt, null, FocusResult.Found, 9672);
@@ -122,6 +123,7 @@ public sealed class StillMetadataTests
     [TestCase("+9672")]
     [TestCase("9672.5")]
     [TestCase("9672 ")]
+    [TestCase("96\0\0")]
     [TestCase("1e4")]
     [TestCase("99999999999")]
     public void ABadScore_IsNotSaid_AndTheRestStays(string score) =>
@@ -132,6 +134,7 @@ public sealed class StillMetadataTests
     [TestCase("junk")]
     [TestCase("-1798117575306503424")]
     [TestCase("1798117575306503424 ")]
+    [TestCase("1798117575\0\0")]
     public void ABadTime_IsNone_AndTheRestStays(string time) =>
         AssertSays(FoundWith(TimeKey, time), Search, null, 2.663995, FocusResult.Found, 9672);
 

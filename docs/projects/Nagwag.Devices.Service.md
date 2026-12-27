@@ -805,9 +805,19 @@ leaves two lines, not 121. The lines come from `HealthLines`, the one place the 
 From those answers the profile works out whether the device is ready, its readiness, one of the contract's
 `Readiness` values: waiting, ready or lost. The register holds the parts and which of them have answered, and asks
 `DeviceProfile.ReadinessOf`, since what the device needs is the profile's to know. The device is lost once a
-required part has answered anything but ok, a degraded one too, or once every part of a capability has failed or
-wasn't given. It's ready once every required part and at least one part of each capability have answered ok. Until
-then it waits. So a radar that fails beside a heat sensor that works leaves the camera ready.
+required part has answered that it doesn't do its job, or once every part of a capability has failed or wasn't given.
+It's ready once every required part and at least one part of each capability have answered that they do. Until then it
+waits. So a radar that fails beside a heat sensor that works leaves the camera ready.
+
+Whether a part does its job is one question, `PartDuty.DoesItsJob`, in `Health/Trust/`. The readiness asks it, and so,
+through the register's `Check`, do the gate of part 18 and the controller's own lights. A part that is ok does its job.
+**The camera's module alone also does it while it is degraded**, so a camera that says it works less well than it should
+still takes pictures and still judges the light, and the Eye doesn't go to Fault for it. It is named there, and every
+other part is refused while it is degraded, a part added later too, until its name is added as well. A camera that is
+unavailable doesn't do its job. No real camera driver says it is degraded yet, only a pretend camera a test sets so.
+
+The question says nothing of whether a sensor is believed. That stays with `PartTrust`, for which only ok will do. So a
+degraded radar beside a working heat sensor leaves the Eye ready, and what the radar reads still doesn't count.
 
 The other half is `PartCalls`, the one way a call is meant to reach a driver. It runs a driver's call for the parts
 the call concerns. When the driver throws a `PartFailedException` for one of them, the register marks that part
@@ -1054,7 +1064,7 @@ destination of its own.
 
 Boot is careful. Its parts are ready, or its required part lost, only after its own first check, so a part that
 hasn't answered yet during Boot is never read as a failure. Every other state but Fault goes to Fault the moment a
-required part is lost, and Fault goes back to Boot only once every required part is ok again.
+required part is lost, and Fault goes back to Boot only once every required part does its job again.
 
 A fault overrides the state while the hardware is unhealthy, but never the alert's causes. They outlive Fault and
 Boot, and a danger or a request that comes then is kept. So when the camera is back in Watching with a cause still
@@ -1391,11 +1401,13 @@ first seconds of a new state is new too.
 Sometimes gone can't be said, because the radar doesn't count or a stretch couldn't be read. Then time decides. The next
 sighting is a new visit when somebody was last said two minutes ago or more, and the last sighting is at least
 `CorroborationWindow` old, or two minutes old if that is set longer. So with the radar out, a movement every minute is
-said every second minute, and one person may be said more than once. People who follow each other closely can share one
-visit, in one state for just under four minutes at most. A new state says whoever is in view again, and the two minutes
-count from there. Unknown never says gone, but it may not hide who comes after it either. Someone who stays in view is
-said once, however long they stay, but for what the next paragraphs tell. The two minutes are `NewVisitAfter`, a
-constant in `PresenceEdges` and no setting, since a longer time would make the camera notice less.
+said every second minute, and one person may be said more than once. At the default window, people ten seconds or more
+apart can share one visit, in one state for just under four minutes at most. People closer together than that share one
+for as long as they keep coming, since nobody is out of view for long enough in between. A new state says whoever is in
+view again, and the two minutes count from there. Unknown never says gone, but it may not hide who comes after it
+either. Someone who stays in view is said once, however long they stay, but for what the next paragraphs tell. The two
+minutes are `NewVisitAfter`, a constant in `PresenceEdges` and no setting, since a longer time would make the camera
+notice less.
 
 And whoever is sighted after the camera began to look afresh is a new visit. It looks afresh when it enters Watching or
 Recovery, when the board says an accepted event isn't confirmed, and when a cause of the alert ends, whichever event
@@ -1685,12 +1697,13 @@ module and the frame store, a pan or a tilt the head's position, presence the ra
 reading the thermal sensor, the speaker the speaker, and the lights' *on* the lights. The *off* needs nothing, so the
 driver alone answers it, whatever the lights' health. Each need is a `CapabilityRule`, met by any one of its parts, so
 presence is one rule with two parts and a picture is two rules of one part each. For each need, the gate asks the health
-register of part 12 whether it's met, and the register alone decides. A need is met only by a part the register holds as
-ok, in every state. Degraded, unavailable, not checked yet, not fitted and not monitored all fail it. When a need isn't
-met, the register hands back each of its parts as it holds them, and the gate refuses the call in those words:
-"thermal_get_hotspots needs a part that isn't ok, so nothing was asked: thermal_sensor is unavailable, the grid went
-dark." So with the radar down and the heat sensor fine, presence still runs. With both down it's refused, naming each
-sensor with its own reason.
+register of part 12 whether it's met, and the register alone decides. A need is met only by a part that does its job, in
+every state: one the register holds as ok, or the camera's module while it is only degraded. So an ordinary photo asked
+of a degraded camera is let in, and the camera itself answers it. Any other part that is degraded fails the need, and
+unavailable, not checked yet, not fitted and not monitored fail it for every part. When a need isn't met, the register
+hands back each of its parts as it holds them, and the gate refuses the call in those words: "thermal_get_hotspots needs
+a part that isn't ok, so nothing was asked: thermal_sensor is unavailable, no_response." So with the radar down and the
+heat sensor fine, presence still runs. With both down it's refused, naming each sensor with its own reason.
 
 Deciding is the gate's own work, so a failure while it reads the state or asks the register leaves as its own one
 fixed failure, the same one a tool's failure leaves as below, and never as the SDK's words or the failure's. The gate
@@ -1740,8 +1753,8 @@ before the old lease is cancelled, a cancellation on that lease, counts as cut o
 A state that ended doesn't settle it alone, since the call's own part may be what ended it: a camera module that fails
 under a picture brings Fault, and Fault ends the state the picture was let in under. "Ask again" would be bad advice
 then, because the gate would only refuse the next call. So once the state has ended the gate asks the register whether
-the parts the action needs are still ok, the same needs it checked at the door. When they are, the state alone cut the
-call off. That's no failure of the device, so the gate answers the call itself, marked `isError`: "The camera's state
+the parts the action needs still do their job, the same needs it checked at the door. When they do, the state alone cut
+the call off. That's no failure of the device, so the gate answers the call itself, marked `isError`: "The camera's state
 changed while this call ran; ask again." It logs one line at Information, naming the tool and the state it was let in
 under, read from that ticket, never the state now: "camera_set_pan was cut off as the camera left Detection, and its
 caller was told to ask again." No exception is handed to the log or to the SDK. When a need isn't met, the call takes
@@ -1929,13 +1942,13 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, and `ReadinessOf`, the readiness the parts as they stand give; `Camera` is the camera's |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
-| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state, pretendParts, pictures, newestEvent, warmth)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock, with the pretend parts, the picture switch's state, the newest event and the warmth it is given beside them; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that is ok, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
+| `Health/HealthRegister.cs` | Every part's health, as it was given and as its driver last answered, a part marked down at once, and whether the device is ready, as its profile says; its drivers, each a `Source` with its parts, whose `AnswersWhole` says whether an answer holds exactly one health for each of them, the sources refused with `SourcesDontMatch` when one has no driver or their parts don't fit the profile; `RefreshAsync` asking every driver not held side by side and waiting for them all, a check that throws, its deadline's failure too, or answers anything but exactly its own parts, leaving its parts as they stood and unseen by `HealthCheck`, a `PartFailedException` for its own part marking that part down and seeing it alone, the driver's other parts unseen, and one for another's part seeing none, only a driver's newest check counting, its result applied to the parts and to what is seen in one step under its lock, and only the caller's cancellation going back to it; `MarkDown(parts, failed)`, a call's fault marked down when the call held its part, answering `OwnedByCall` then, even with the part already down, and `NotInCall`, changing nothing and logging nothing, when it didn't; its quick reads and marks each taken under its lock through one `Locked`; each mark-down that changed a part, each check that starts to fail or to answer wrong and each that answers again logged once, after its lock is let go; each write to a part carries the version taken when its news was asked for, a check's before its driver is asked and a mark-down's as it comes, and a part keeps only a write newer than its last; `ReadinessChanged`, raised outside its lock when the readiness changes, with a `ReadinessReport` of the readiness and its revision, which `RefreshAsync` answers too; `HeldWork`, the contract's record of the state and the code of where it failed, kept by `MarkWorkHeld` and forgotten by `ClearHeldWork`, apart from the parts and the readiness; the parts each `MonitoringKind` can't see, held in its `MonitoringState`, kept by `MarkMonitoringFailed` and forgotten by `ClearMonitoringFailed`, each answering whether it changed anything, beside the parts' health, each mark moving the trust versions it changed; `TrustOf(parts)`, each part's `PartTrust`, its health, whether the health check sees it and its trust version, all read at one moment under its lock, with every health write and health-check mark moving the version of each part whose trust it changed, through its `TrustVersions`; `Report(state, pretendParts, pictures, newestEvent, warmth)`, the contract's `HealthReply` of the state, the readiness, every part, the held work and each failing way of watching, read in one go under its lock, with the pretend parts, the picture switch's state, the newest event and the warmth it is given beside them; `Check(rule)`, a `CapabilityCheck` of whether a need is met by a part that does its job, and when it isn't, each of its parts as the register holds it; `HoldTimedOut(parts)`, each part held as `driver_timed_out` until the program stops, its driver never asked again; and one line for each answered change of a part's condition or reason, all but a part's first ok |
 | `Health/Parts/` | `KnownParts`, the register's memory of each part, its health, its version, whether it answered and whether it is held, with `Apply(answers, asked, holding)` answering each `PartChange`; and `PartChange`, a part's health before and after, whose `IsWorthALine` leaves out a part's first ok |
 | `Health/TimedOut/TimedOutParts.cs` | The parts whose driver missed its qualification's deadline, `Hold(part)` and `Holds(part)`, never lifted, and `HealthOf(part)`, unavailable as `driver_timed_out` |
 | `Health/TimedOut/CallerRelease.cs` | When a caller that cancels is let go of a call with a deadline: `OnCancellation`, at once, for presence and health, or `WhenTheCallEnds`, once the driver's call ends, its deadline at most, for the camera's callers, which hold the camera for the call |
 | `Health/TimedOut/OverdueCalls.cs` | Runs a driver's call within a deadline on the device's clock, on a thread of its own with a token cancelled at the deadline or with the caller: the caller let go at the deadline with a `DriverTimedOutException`, and on its own cancellation at once or once the call ends, as its `CallerRelease` asks, a driver's own timeout or fault within it given back as itself, a call still running once its caller was let go at the deadline or the deadline has passed fencing its parts so a call with a deadline for one of them is refused until it ends, and each overdue call logged once at its deadline and once at its end |
 | `Health/TimedOut/BoundedHealthCheck.cs` | A driver's health check held to `Health:CheckDeadline` through `OverdueCalls`, wrapped around each driver only as the builder hands the register its sources, so a driver's qualification is untouched |
-| `Health/Trust/` | `PartTrust`, a part's health, whether its health check sees it and its trust version at one moment, trusted while ok and seen, whose `HeldUntil(after)` says a reading taken between two snapshots counts; and `TrustVersions`, each part's trust as last looked at and a version that rises each time it changes, which only the register calls, under its lock |
+| `Health/Trust/` | `PartDuty`, whose `DoesItsJob(health)` says whether a part does its job: any part that is ok, and the camera's module while degraded; `PartTrust`, a part's health, whether its health check sees it and its trust version at one moment, trusted while ok and seen, whose `HeldUntil(after)` says a reading taken between two snapshots counts; and `TrustVersions`, each part's trust as last looked at and a version that rises each time it changes, which only the register calls, under its lock |
 | `Health/Monitoring/MonitoringState.cs` | What each `MonitoringKind` can't see, each part on its own, and each driver's newest health check, by its place in the register's list: `CheckStarted`, `IsNewestCheck`, `Mark(kind, parts, seen)` and `MarkSeenOnly(kind, parts, seen)`, which sees some of a driver's parts and not the rest in one step, each answering whether it changed any, `Sees(kind, part)`, whether one way of watching can see a part now, and `Faults()`, a copy in kind order with the parts in the inventory's; it holds no lock, and only the register calls it, under its own |
 | `Health/Reporting/HealthRefresher.cs` | Refreshes the register every refresh period on the device's clock, once the start signal opens, never at once and never two at a time |
 | `Health/Reporting/HealthOptions.cs` | How often the register is refreshed, 30 seconds by default, and how long one driver's check may take, 5 seconds by default, from the `Health` settings |
@@ -2456,8 +2469,8 @@ hold the profile and the register on the pretend parts. `DeviceProfileTests` hol
 radar or the heat sensor, a profile leaving out a part refused, and what a camera with no speaker or no presence is
 missing. `HealthRegisterTests` holds a new register waiting with each part as it was given,
 every part in order, every driver ok making the camera ready and
-claiming nothing else, a failed radar beside a working heat sensor leaving it ready, and both presence parts failed, a
-required part degraded or a part marked down before any check losing it. With every part of the camera given and ok, one
+claiming nothing else, a failed radar beside a working heat sensor leaving it ready, and both presence parts failed, the
+speaker degraded or a part marked down before any check losing it. With every part of the camera given and ok, one
 part marked down loses it exactly when it is one of the four the camera requires, the camera module, the frame store,
 the head's position and the speaker, and leaves it ready for any other part. A part nobody answers for is never marked
 down, and an answer for a part not given is left out. Its announcements hold too: a refresh that makes the camera ready
@@ -2471,8 +2484,14 @@ none, held work is kept apart from the parts and moves neither the readiness nor
 way of watching that fails is reported beside the parts' last health, which stays ok, as does the readiness, until it
 sees them again; each part it can't see stands on its own, so one driver seen again leaves another unseen, and each kind
 is reported in its own order with its parts in the inventory's. Asked about one need, it holds presence met while either
-sensor is ok and unmet with both down, naming each with its own reason, and a need never met by a part degraded, not
-checked yet, not fitted or not monitored. A mark-down answers whether it changed the part: the first does, the same
+sensor is ok and unmet with both down, naming each with its own reason, and a need never met by a speaker only
+degraded, nor by a part not checked yet, not fitted or not monitored. `PartDutyTests`, in `Health/Trust/`, sets every
+part degraded, one after the other, and finds that the camera's module alone does its job. `SlowedCameraTests`, beside
+it, puts a degraded camera in the whole service: an ordinary photo comes through MCP and the camera's health stays as it
+was, the controller's look at the light is answered, the Eye stays ready, and somebody who moves opens an event on the
+first reading, which drives, as when all is well. A camera that is unavailable loses the Eye and its photo is refused
+with its reason, a degraded motion sensor doesn't stand in for a radar that is gone, and a degraded radar isn't believed
+because the camera is let through. A mark-down answers whether it changed the part: the first does, the same
 again doesn't, another reason does, and a part not fitted or not monitored is never changed. `PartCallsTests` holds that
 a call that works answers what the driver answered and logs nothing, that a fault for the call's part marks it down with
 its code and reaches the caller as the same exception, and that the mark-down is logged once, the same fault again
@@ -2707,25 +2726,25 @@ An input with no row changes nothing, and a row that keeps the state keeps its g
 current. An ended lease, let go, still cancels what it is joined to. A ticket is current until the state changes, and
 fifty asking to leave Boot at once make one change. A ticket says its state, and when that state began, on the clock
 `CameraStates` is given. Its look goes up on entering Watching or Recovery and no other state, and by `LookAfresh()`,
-which keeps the rest. The `Control/Events/` tests drive `CameraStates` and the ledger together, through
-`LedgerDrive`, as the controller does: the ledger follows each row an input takes, and whatever it answers is fed next,
-in order. `EventLedgerTests` holds every row of the correlation table: a wake opens an event that drives,
-the driving event's outcomes move the camera and are written in order, and a duplicate, a late outcome, an unknown event
-and another area change nothing, the last two logged. It holds the causes: a danger goes to Alert from Watching too, a
-second adds its cause beside the first, `Finished` releases only its own, and the last cause ended leaves through
-Recovery. It holds the clears: one ends only its request, one before its request keeps the late request out, repeats
-change nothing, no clear ends a danger, and a ledger made again over the same closed-request store still ignores the
-late request, which proves the ledger keeps no marker of its own, not that one survives a restart. It holds too that the
-ledger says whether the driving event was accepted. In `Control/Events/Opened/`, `NewestEventTests` holds what the
-ledger tells of the newest event: it drives in Detection, Verification, Tracking and Interaction, even once finished,
-never in Alert or Fault, and not while an older event has its turn. A wake with no sighting is refused.
+in Alert and in Fault alike, which keeps the rest. The `Control/Events/` tests drive `CameraStates` and the ledger
+together, through `LedgerDrive`, as the controller does: the ledger follows each row an input takes, and whatever it
+answers is fed next, in order. `EventLedgerTests` holds every row of the correlation table: a wake opens an event that
+drives, the driving event's outcomes move the camera and are written in order, and a duplicate, a late outcome, an
+unknown event and another area change nothing, the last two logged. It holds the causes: a danger goes to Alert from
+Watching too, a second adds its cause beside the first, `Finished` releases only its own, and the last cause ended
+leaves through Recovery. It holds the clears: one ends only its request, one before its request keeps the late request
+out, repeats change nothing, no clear ends a danger, and a ledger made again over the same closed-request store still
+ignores the late request, which proves the ledger keeps no marker of its own, not that one survives a restart. It holds
+too that the ledger says whether the driving event was accepted. In `Control/Events/Opened/`, `NewestEventTests` holds
+what the ledger tells of the newest event: it drives in Detection, Verification, Tracking and Interaction, even once
+finished, never in Alert or Fault, and not while an older event has its turn. A wake with no sighting is refused.
 `EventOpenedLineTests` holds the one information line for each opened event, its state and sensors, none for a later
 turn, and one alone for somebody who stands there a minute. `VisitWhileBusyTests` holds that the ledger calls a visit
 new only until its event is opened, one that drives or one that waits. Of two visits, the board's word on the first still
 moves the camera. The ticket says the board has confirmed somebody from the first such word the ledger took, of an event
-that waits too, and still says so once that event is finished and the state is another. A new visit sensed just as the
-state changes has its event in the next one. And a new visit in Verification switches no light, reads no scene and turns
-no head.
+that waits too, and still says so once that event is finished and the state is another. A danger alone is no such word.
+A new visit sensed just as the state changes has its event in the next one. And a new visit in Verification switches no
+light, reads no scene and turns no head.
 
 `Control/Events/InFault/` holds what a camera in Fault writes down. `MovementInFaultTests` goes through the whole
 controller, over `ControllerRig`: six movements four minutes apart are six events with six ids, each noticed in Fault,
@@ -2813,7 +2832,8 @@ movements two minutes apart are still two visits.
 states, for two movements a minute apart with the radar broken, and after a quiet with five seconds in it that nobody
 read. It goes up once gone was said, in a state that began in such a stretch too, or after ten quiet seconds with a new
 state begun among them; with the radar broken, for movements three minutes apart, two minutes after somebody was last
-said, and after a clock set back. Through the sampler, each queued sighting carries the number its own reading gave.
+said, and after a clock set back. Five minutes of movements nine seconds apart are one visit there, and ten seconds
+apart they are three. Through the sampler, each queued sighting carries the number its own reading gave.
 
 `SecondSightingTests`, beside them, plays a second visit through the whole controller: with the radar down, the heat
 sensor feels someone twice, three minutes apart, in Detection, Verification, Tracking, Interaction and Alert. Both are
@@ -2880,15 +2900,16 @@ nothing and opens no event, while a warm body the heat sensor feels wakes the ca
 and Interaction, and the heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction. Once
 the radar answers ok again, its word counts. With the read's deadline set to thirty seconds, one read that hangs fifteen
 seconds and then says nobody leaves the camera in Detection, and the visit ends only a whole window of readings later.
-In Alert, presence finishes no event and releases no cause. `SamplingFailureTests`, beside it, makes the readings fail
-through `FailingPresence`, the pretend sensors whose reading a test can make throw, or hold at its `DriverHold`.
-Failed samples wake nothing while the controller runs on, and fifteen seconds of them in Detection, then nobody, end
-the visit only a whole window after the readings came back. A streak is logged once as it starts, its words a path, a
-line break and a forged line cleaned onto one line, and once as it ends. A driver's own cancellation is a failed
-sample too. Three failures in a row report presence sampling failing for the radar and the heat sensor, which stay
-ok, and the next reading clears it. A part's own fault marks that part down and costs the sample too. One alone logs
-and reports nothing of sampling, and three in a row report it failing, with one warning. A second streak warns again.
-`UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while their readings go on.
+In Alert, presence finishes no event and releases no cause. A reading held at the sensors while the camera goes from
+Watching to Alert is on the log as sensed in Watching, and opens no event. `SamplingFailureTests`, beside it, makes the
+readings fail through `FailingPresence`, the pretend sensors whose reading a test can make throw, or hold at its
+`DriverHold`. Failed samples wake nothing while the controller runs on, and fifteen seconds of them in Detection, then
+nobody, end the visit only a whole window after the readings came back. A streak is logged once as it starts, its words
+a path, a line break and a forged line cleaned onto one line, and once as it ends. A driver's own cancellation is a
+failed sample too. Three failures in a row report presence sampling failing for the radar and the heat sensor, which
+stay ok, and the next reading clears it. A part's own fault marks that part down and costs the sample too. One alone
+logs and reports nothing of sampling, and three in a row report it failing, with one warning. A second streak warns
+again. `UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while their readings go on.
 Someone sensed, then the check failing while the sensors read nobody, keeps Detection twenty
 seconds on, though the sensors' last health is ok; sensors whose check fails and answers again during each read, reading
 nobody, keep it too; and once the check answers again, the visit ends a whole window later. `CameraControllerTests`

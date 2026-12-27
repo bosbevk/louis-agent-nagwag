@@ -110,6 +110,23 @@ public sealed class VisitWhileBusyTests
     }
 
     /// <summary>
+    /// A danger the board confirms brings the alert, and is no word that it confirmed somebody.
+    /// </summary>
+    [Test]
+    public void ADangerAlone_IsNoWordThatTheBoardConfirmedSomebody()
+    {
+        var first = _drive.Wake(VisitOf(1));
+
+        _drive.Outcome(first, OutcomeKind.DangerConfirmed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_drive.State, Is.EqualTo(Alert));
+            Assert.That(_drive.States.Ticket.HasConfirmed, Is.False);
+        });
+    }
+
+    /// <summary>
     /// Somebody new is sensed just as the state changes, so that sighting is dropped with the state it was made in. The
     /// same visit heard again in the next state still has its event.
     /// </summary>

@@ -171,17 +171,23 @@ public class CameraStatesTests
     }
 
     /// <summary>
-    /// A camera told to look afresh counts one look more, and keeps its state, its generation and its lease.
+    /// A camera told to look afresh counts one look more, in Alert and in Fault alike, and keeps its state, its
+    /// generation and its lease.
     /// </summary>
-    [Test]
-    public void LookingAfresh_CountsOneLookMore_AndKeepsTheRest()
+    [TestCase(OperatingState.Alert)]
+    [TestCase(OperatingState.Fault)]
+    public void LookingAfresh_CountsOneLookMore_AndKeepsTheRest(OperatingState state)
     {
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
-        _states.TryChange(StateInput.AlertRequested(isNewRequest: true), out _);
+        var toTheState = state == OperatingState.Fault
+            ? StateInput.RequiredLost(afterFirstCheck: true)
+            : StateInput.AlertRequested(isNewRequest: true);
+        _states.TryChange(toTheState, out _);
         var before = _states.Ticket;
 
         _states.LookAfresh();
 
+        Assert.That(before.State, Is.EqualTo(state));
         Assert.That(_states.Ticket, Is.EqualTo(before with { Look = before.Look + 1 }));
         Assert.That(before.Lease.IsCancellationRequested, Is.False);
     }
