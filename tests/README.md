@@ -31,7 +31,8 @@ default id or a blank area. And it holds that a finished sound is a whole WAV in
 header right to the byte, that a WAV with anything else about it isn't read, and that a sound whose end is missing is
 told from an answer that is no sound. It holds that an event's id travels as its text and nothing else is read as one,
 how the newest event travels in a health, that a temperature in one is a number with its time or a reason with neither,
-and that an event drives the camera in four states alone. Its tests run offline, on NUnit, with
+and that an event drives the camera in four states alone. A setting's range allows both its ends, nothing past them
+and never NaN. Its tests run offline, on NUnit, with
 `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
@@ -192,7 +193,8 @@ moves, a picture is read as its own bytes twice, and seven addresses that find n
 device's, a guessed id, a picture pushed out and one past ten minutes, are each answered with the same code and words
 as the SDK gives an address nothing serves: -32602 under the version agreed by default, and -32002 under a client that
 asks for `2025-11-25`. `FrameStoreTests` holds the store's limits on a clock the test moves, that a picture keeps its
-own stamp until it goes, and that the store answers its own part ok.
+own stamp until it goes, and that the store answers its own part ok. In `Frames/Keeping/`, `PhotosSettingsTests`
+holds the store's three settings: left alone they are what the store always held to, and each one changed reaches it.
 
 Its `Presence/PresenceEvidenceTests` hold the one filter presence is read through, over a register the pretend
 sensors answered: a half counts only when its sensor was ok and seen by its health check before the read and after
@@ -620,7 +622,9 @@ camera with none stops the start naming the setting, and one that isn't a plain 
 naming the area. A camera given no event flow is refused, an interaction distance past the radar's reach stops the
 start, naming both, and so does a sample period too slow for the motion sensor's hold. Every test's camera watches
 `front-yard`, which `CompleteCamera` puts first among the program's arguments, so a test that sets its own area wins,
-and `CompleteCamera` gives it the pretend event flow. In `Settings/`,
+and `CompleteCamera` gives it the pretend event flow. In `Settings/Ranges/`, `RangedSettingsTests` starts the service
+with each setting that has a range at both its ends, and sees it refused past them, when blank or unreadable, and when
+a null, an empty object or a stray key stands in its section; a new setting joins it with one line. In `Settings/`,
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
 axis, even when another part that turns is registered after it with a wider reach: each
 axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's

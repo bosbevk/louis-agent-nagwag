@@ -76,6 +76,12 @@ range, each checked on its own ends with no symmetry assumed. It allows an aim o
 you tell a camera without motors, as part 4 says. `AimAxis` names one of the two axes, `Pan` or `Tilt`, each with the
 name it travels by, `pan` and `tilt`. The mount below is aimed with them.
 
+`AllowedRange` in `Ranges/` is the same idea for a setting. It holds `Least` and `Most`, of any kind of value that
+can be put in order, such as a time or a number of bytes, and `Allows(value)` says whether a value lies between them,
+both ends counted. A number that isn't one, which .NET calls NaN, is never allowed. It says of itself, as
+`IsOneValue`, whether both ends are the same, so a refusal can say that one value is all there is. The device service
+holds the ranges of the pictures it keeps in it.
+
 The values are records because they're values, and the question is asked of them rather than worked out by each
 caller. Those are [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
 and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md).
@@ -494,6 +500,7 @@ This is the place to look things up.
 | `Tools/ToolRefusal.cs` | Why a call was refused, where a program may act on it: `state_changed`, the only one |
 | `Tools/RefusalNote.cs` | That code as it travels beside a refusal's words, under `nagwag/refusal` in the answer's `_meta`: `MetaOf(why)` writes it, and `FindIn(meta)` reads it or gives none |
 | `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)`, `Nearest(degrees)` and `IsFixed`, whether the two are the same angle |
+| `Ranges/AllowedRange.cs` | The values a setting may take, from `Least` to `Most`, that answers `Allows(value)`, both ends among them and never NaN, and `IsOneValue` |
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)`, `For(axis)` and `IsFixed`, whether neither can turn |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |

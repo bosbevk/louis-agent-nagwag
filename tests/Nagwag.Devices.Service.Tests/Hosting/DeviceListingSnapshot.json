@@ -51,7 +51,7 @@
     {
       "name": "camera_capture_frame",
       "title": "camera.capture_frame",
-      "description": "Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read for ten\nminutes, and when and where it was taken.",
+      "description": "Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read while the\ndevice still keeps it, and when and where it was taken.",
       "inputSchema": {
         "type": "object",
         "properties": {}

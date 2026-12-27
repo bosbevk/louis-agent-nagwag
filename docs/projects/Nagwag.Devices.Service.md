@@ -502,8 +502,9 @@ where the camera was installed to look, which isn't necessarily level, so the de
 
 The picture's title is `camera.capture_frame`. Its hints say it's read-only, it destroys nothing, it isn't idempotent
 (each call takes a new picture), and it's open-world. Its description says it takes one picture where the camera faces
-now, and answers a link to the JPEG, read with `resources/read` for ten minutes, with when and where it was taken. It
-takes no input.
+now, and answers a link to the JPEG, read with `resources/read` while the device still keeps it, with when and where
+it was taken. It names no time, since `Photos:MaxAge` sets how long a picture is kept, and newer ones can push it out
+sooner. It takes no input.
 
 The server also says it serves resources. Asked with `resources/templates/list`, it lists one template, the pictures'
 address with the capture's id left open, `nagwag://camera/{deviceId}/frames/{captureId}` with the device's id written
@@ -608,12 +609,13 @@ The service makes no check of its own for Watching, or for whether the camera is
 the driver of a camera kept open decides at each call whether the picture is the open camera's next one or a single
 still. The service makes no such camera yet, so only its tests put one behind it and hear the busy answer.
 
-The picture goes into `FrameStore`, the one place the service keeps pictures, in memory. It holds at most 20
-pictures and 16 MiB in all, for ten minutes each. When a new one doesn't fit, the oldest go first, and a timer lets
-go of each one as its ten minutes end. The store gives each picture a capture id, `FrameId`: 128 random bits written
-as 22 URL-safe characters. A picture keeps its own copy of its bytes, so a camera that writes every picture into the
-same buffer can't change one already kept. A picture larger than the store's 16 MiB is refused, marked `isError`,
-naming its size and the cap, and nothing is kept.
+The picture goes into `FrameStore`, the one place the service keeps pictures, in memory. Unless you set otherwise, it
+holds at most 20 pictures and 16 MiB in all, for ten minutes each. Those three are settings, told under
+*Configuration*. When a new one doesn't fit, the oldest go first, and a timer lets go of each one as its time ends.
+The store gives each picture a capture id, `FrameId`: 128 random bits written as 22 URL-safe characters. A picture
+keeps its own copy of its bytes, so a camera that writes every picture into the same buffer can't change one already
+kept. A picture larger than all the room the store has is refused, marked `isError`, naming its size and the cap, and
+nothing is kept.
 
 Each picture is kept with its stamp, `FrameStamp`: the camera's state and its generation, copied from the ticket the
 gate let the capture in under, never read again from the camera afterwards. So a picture taken in Recovery is
@@ -654,7 +656,7 @@ Every other address is answered not found, and the answer is exactly what the SD
 serves: the words "Unknown resource URI: '…'" with the address as sent, and no data. The code depends on the
 protocol version the client and the server agreed. From `2026-07-28`, the version the SDK agrees by default, it is
 -32602, invalid parameters; before it, as with a client that asks for `2025-11-25`, it is -32002, resource not found.
-So a caller can't tell a guessed id from a picture pushed out or past its ten minutes, nor from an address that was
+So a caller can't tell a guessed id from a picture pushed out or past its time, nor from an address that was
 never the device's. That answer is built in one place, `ResourceNotFound`, which the read gate of part 18 answers
 with too.
 
@@ -1908,7 +1910,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Composition/DriverSource.cs` | Whether a part runs on its pretend twin, `Pretend` (wire `pretend`), the default, or its real driver, `Real` (wire `real`), read from a setting by the framework's `SettingChoiceConverter`, so a number or an unknown word is refused |
 | `Hosting/Composition/HeadSource.cs` | What the camera sits on: a pretend head that turns, `Pretend` (wire `pretend`), the default, or `None` (wire `none`), an Eye without motors |
 | `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Camera` and `Presence`, and `Head`, a `HeadSource`; `ToProfile()`, the kind of device those choices make; `From(configuration)` binds it strictly, so an unknown word or a blank one stops the composition, naming the key, as does the real camera with a pretend head, asked for or left out, and so does a null, a key nothing takes or one value where a group belongs in any section `OwnSettings` holds |
-| `Hosting/Composition/OwnSettings.cs` | The eleven sections of the service's own, each with the options type it fills, where a null, a key nothing takes or one value where a group belongs stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address, then those two, and then a blank `CameraStill:Mounting`; and `RefuseNullsAndUnknowns(configuration)`, those two alone, which the composition asks first; each refusal names the key |
+| `Hosting/Composition/OwnSettings.cs` | The twelve sections of the service's own, each with the options type it fills, where a null, a key nothing takes or one value where a group belongs stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address, then those two, and then a blank `CameraStill:Mounting`; and `RefuseNullsAndUnknowns(configuration)`, those two alone, which the composition asks first; each refusal names the key |
 | `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, or, internal, with the profile the settings' own choices make, which it hands back, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, for the tests: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, `OwnSettings.Check`, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, a hosted part's failure stopping the service, a full log dropping its lines, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, both gates by `CallGates`, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to a device of one profile, whose `CameraParts` say what its camera answers for, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
 | `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, says that a device without motors offers no turning, warns of the bench's picture switch when it is on, was turned on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
@@ -2015,7 +2017,11 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Speech/SpeechLimits.cs` | What the speaker may say, held in code: 200 characters as a person counts them, a 15-second deadline, a 5-second rest and a volume of 70, and why a text is refused |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
-| `Frames/FrameLimits.cs` | How much the store keeps: 20 pictures, 16 MiB in all, ten minutes each |
+| `Frames/FrameLimits.cs` | How much the store keeps, 20 pictures, 16 MiB in all, ten minutes each unless set, made by `Create`, and the range each of the three may take |
+| `Frames/Keeping/PhotosOptions.cs` | The `Photos` section, bound strictly, and `ToLimits()`, the store's limits from it |
+| `Frames/Keeping/PhotosOptionsValidator.cs` | Refuses at the start each of the three that is outside its range |
+| `Settings/Ranges/RangeRefusal.cs` | `Find(key, value, range)`, the words that refuse a setting outside its range, and `ResultOf`, the start's answer made of them |
+| `Messages/Settings/Ranges/RangeMessage.cs` | The two texts for a setting outside its range, or off the only value it may have, their holes in `Holes/` |
 | `Frames/FrameStore.cs` | The pictures in memory, each kept with its stamp, oldest let go first and each let go after its time, found by capture id, and its stamp found the same way; it answers its own part, the frame store, ok |
 | `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, made by `Of(ticket)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
@@ -2079,9 +2085,10 @@ devices; the contract comes with them.
 
 ## Configuration
 
-`appsettings.json` holds thirteen sections: `Logging`, .NET's own, and one for each of the twelve options types, each
-setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. `Logging`, `Camera` and
-`Device` are told here, and the others each have a part of their own below. `Logging:LogLevel` sets `Default` to
+`appsettings.json` holds fourteen sections: `Logging`, .NET's own, and one for each of the thirteen options types,
+each setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. `Logging`, `Camera`,
+`Device` and `Photos` are told here, and the others each have a part of their own below. `Logging:LogLevel` sets
+`Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. One thing about the log is no setting. If nobody reads it, a
 queue of lines waits, and once it is full new lines are dropped, so a stuck log never holds a sensor's loop. The queue
 is 2,500 lines long. `Logging:Console:MaxQueueLength` can make it shorter, never longer, since a queue with no end would
@@ -2151,6 +2158,20 @@ so it isn't in the repository. A run from Rider reads it because `launchSettings
 |---|---|---|
 | `Camera:CaptureDeadline` | `00:00:10` | How long a picture, a scene read or a failed camera's trial may take before its caller is let go and the camera module marked down as `driver_timed_out`, a real camera's until a still comes back, from 1 millisecond to about 49.7 days; provisional until the bench measures a capture |
 | `Camera:AimDeadline` | `00:00:05` | How long an aim, a caller's or the controller's own, may take before its caller is let go and the head marked down as `driver_timed_out`, from 1 millisecond to about 49.7 days; provisional until a head with a motor is measured |
+
+The `Photos` section says how the service keeps its pictures. `Photos:MaxAge` is how long one is kept, ten minutes
+unless set, and it may be from one minute to an hour. `Photos:MaxFrames` is the most kept at once, 20, from 2 to 100.
+`Photos:MaxBytes` is the most memory they take together, 16777216 bytes, which is 16 MiB, from there to 67108864, or
+64 MiB. A longer time or a higher number means pictures of people stay in the Eye longer, or more of them do. The
+least room holds two of the largest pictures the camera's settings allow. One outside its range stops the start,
+naming the setting and the range:
+
+```text
+Photos:MaxAge is 02:00:00, and it may be from 00:01:00 to 01:00:00.
+```
+
+The store gets the three once, as the service starts, so a change needs a restart. None of them changes what the
+device lists, so a person's yes to a tool still stands after one is changed.
 
 The `CameraStill` section holds the real camera's working settings: how big a still is, how hard it is squeezed, how
 much it may weigh, how long it may take, where the lens is held and how the camera sits. It stands apart from `Camera`
@@ -2533,6 +2554,12 @@ default for the other, and the other axis both, and that the ranges in force are
 each axis on its own. `FixedHeadTests`, in `Hosting/Fitting/`, builds the whole service on `CameraWithReach`, a
 pretend camera with the reach a test gives, its head unable to pan: it starts on the shipped settings and watches,
 and in Detection a pan to 20 is refused with the range 0 to 0, the head never asked, while a tilt still turns it.
+`PhotosSettingsTests`, in `Frames/Keeping/`, holds that with no setting the store keeps what it always did, that a
+setting left out keeps its default beside one that is set, and that each changed setting reaches the store.
+`RangedSettingsTests`, in `Settings/Ranges/`, holds, for every setting with a range, that both ends start and the
+nearest value past each is refused naming the key and the range, as is a blank or unreadable value, a null, an empty
+object and a key nothing takes. Its list has one line for each setting.
+
 `CameraStillOptionsTests`, in `Settings/Stills/`, holds that with no key the camera's driver gets its own numbers,
 that every setting that driver has is one a key can set and reaches it as set, that the camera's way of sitting is read
 in any letter case, that a blank lens position is none, and that a misspelt key is refused by name. `CameraStillOptionsValidatorTests` holds that

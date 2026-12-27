@@ -1,0 +1,114 @@
+# Change the Eye's settings
+
+> **How-to.** Change a number the Eye works by, on its Pi, and see that it runs with it. **Elsewhere:** starting and
+> stopping it is in [Start the Eye on the Pi](start-the-eye-on-the-pi.md). The camera's still settings are in
+> [Set the camera's settings on the bench](set-the-camera-on-the-bench.md).
+
+![The Eye's settings at a glance: your own numbers go in a file on the Pi, three of them say what photos the Eye keeps, a number outside its range stops the start, and going back takes a new window](diagrams/the-settings.svg)
+
+Some of what the Eye does goes by a number you can change, such as how long it keeps a photo. It reads its numbers once,
+as it starts, so a change counts after a restart.
+
+`appsettings.json`, in the Eye's folder, lists every setting, at its default where it has one. Don't change your
+numbers there on the Pi, since a new version replaces the whole folder. Put them in the Eye's own file,
+`/etc/nagwag/eye.env`, which a new version leaves alone.
+
+## The numbers
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `Photos:MaxAge` | How long a photo is kept before it is gone | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
+| `Photos:MaxFrames` | The most photos kept at once. The oldest goes first | `20` | `2` to `100` |
+| `Photos:MaxBytes` | The most memory all the kept photos take together, in bytes | `16777216`, which is 16 MiB | `16777216` to `67108864`, which is 64 MiB |
+
+The Eye keeps its latest photos in memory, so that whoever asked for one can read it. When a new one doesn't fit, by
+count or by memory, the oldest goes. A restart empties them all.
+
+**A longer `Photos:MaxAge` means pictures of people stay in the Eye longer, and can be read longer.** A higher count or
+more memory means more of them stay.
+
+The other settings in `appsettings.json` are told in
+[the device service's page](../projects/Nagwag.Devices.Service.md#configuration). A password or a key is never a
+setting, so none goes in either file. The Eye holds none today.
+
+## Change one
+
+Do this by day, with nothing armed, and at a time when you can start the Eye yourself. A mistake in the file can leave
+it stopped.
+
+![The steps: write your line in the Eye's file, load the file in the window you start the Eye from, start it there, and see that it runs, or mend what the refusal names](diagrams/the-settings-flow.svg)
+
+1. **On the Pi, open the Eye's file.**
+
+   ```bash
+   sudo mkdir -p /etc/nagwag
+   sudo nano /etc/nagwag/eye.env
+   ```
+
+2. **Write one line for each number.** The name is the setting's, with two underscores where the table has a colon.
+   The part before them, here `Photos`, is the setting's group. Put no space around the `=`. If the number already has
+   a line, change that one.
+
+   ```text
+   Photos__MaxAge=00:05:00
+   ```
+
+3. **In the window you start the Eye from, load the file.** If the Eye is running, stop it first, with Ctrl+C in its
+   window. The Eye doesn't read the file by itself, and another window doesn't have what you loaded here.
+
+   ```bash
+   set -a; . /etc/nagwag/eye.env; set +a
+   env | grep __
+   ```
+
+   The second line shows what you loaded, so look for your number there. If the window says `command not found`, most
+   likely a line in the file has a space beside its `=`.
+
+4. **Start the Eye in that window**, by [the Pi guide's start line](start-the-eye-on-the-pi.md#the-steps). Leave your
+   setting out of that line, since the start line wins over the file.
+
+5. **See that it runs**, by [the log and one question](start-the-eye-on-the-pi.md#see-that-it-runs). The log doesn't say
+   your number back, so check its name letter by letter.
+
+## Write a time with all three parts
+
+A time is hours, minutes and seconds, so `00:05:00` is five minutes. With fewer parts,
+[.NET reads something else](https://learn.microsoft.com/dotnet/api/system.timespan.parse): `1:00` is one hour, not one
+minute, and a bare `30` is thirty days.
+
+A bare `30` is more than `Photos:MaxAge` allows, so the Eye refuses it. `1:00` is allowed, so the Eye starts and
+keeps your photos for an hour without a word.
+
+## If it won't start
+
+The window fills with an error. One line in it says what is wrong, such as this one for a photo kept two hours:
+
+```text
+Photos:MaxAge is 02:00:00, and it may be from 00:01:00 to 01:00:00.
+```
+
+| What it says | What to do |
+|---|---|
+| `… is …, and it may be from … to …` | Write a number inside the range it names |
+| `No setting takes …, so the device service did not start` | The name is misspelt, or this version doesn't have it. Correct it, or take the line out |
+| `Failed to convert configuration value … at …` | Write the value as the table above shows it: a time in three parts, a count or bytes in digits alone |
+
+Mend the file, then load it and start the Eye again.
+
+One mistake doesn't stop the Eye: a misspelt group. With `Photo__MaxAge` nothing reads the line, the Eye runs on its
+default, and nothing says so.
+
+## Go back
+
+**To a default**, take the line out of the file and start the Eye from a new window. The old window still remembers the
+value it loaded.
+
+**To an older version of the Eye**, first take out the lines it doesn't know, and use a new window for it too. A version
+that has the group refuses to start on a name it doesn't have. A version with no such group ignores the line and keeps
+its own number, without saying so. A version from before the three `Photos` settings does that with every
+`Photos__` line.
+
+---
+[Docs index](../README.md) · Related: [Guides](README.md) ·
+[Nagwag.Devices.Service](../projects/Nagwag.Devices.Service.md#configuration) ·
+[Start the Eye on the Pi](start-the-eye-on-the-pi.md)

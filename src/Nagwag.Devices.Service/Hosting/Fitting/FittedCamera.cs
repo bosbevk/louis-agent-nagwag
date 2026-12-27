@@ -14,6 +14,7 @@ using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Frames.Keeping;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Noticed;
@@ -63,6 +64,12 @@ internal static class FittedCamera
         // sensor, and with it the limits its driver holds.
         services.AddSingleton<IValidateOptions<ControllerOptions>, ControllerOptionsValidator>();
         services.AddOptions<ControllerOptions>().BindConfiguration(ControllerOptions.Section).ValidateOnStart();
+
+        // How long, how many and how much is kept is checked as the service starts, and made into the store's limits
+        // once.
+        services.AddSingleton<IValidateOptions<PhotosOptions>, PhotosOptionsValidator>();
+        PhotosOptions.AddTo(services).ValidateOnStart();
+        services.AddSingleton(CreateFrameLimits);
 
         // The pictures are kept in one store on the device's clock, and each is read back at an address that carries
         // the device's id.
@@ -204,9 +211,13 @@ internal static class FittedCamera
             services.GetRequiredService<ControlQueue>(), services.GetRequiredService<TimeProvider>(),
             services.GetRequiredService<ILogger<OngoingWork>>());
 
-    /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>
+    /// <summary>The store's limits, from its checked settings.</summary>
+    private static FrameLimits CreateFrameLimits(IServiceProvider services) =>
+        services.GetRequiredService<IOptions<PhotosOptions>>().Value.ToLimits();
+
+    /// <summary>The store the camera's pictures are kept in, within its limits and on the clock given.</summary>
     private static FrameStore CreateFrameStore(IServiceProvider services) =>
-        new(FrameLimits.Default, services.GetRequiredService<TimeProvider>());
+        new(services.GetRequiredService<FrameLimits>(), services.GetRequiredService<TimeProvider>());
 
     /// <summary>Where this device's pictures are read, under its id from its checked settings.</summary>
     private static FrameAddress CreateFrameAddress(IServiceProvider services) =>

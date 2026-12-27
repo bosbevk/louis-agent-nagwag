@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Frames.Keeping;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting.Qualification;
@@ -41,6 +42,7 @@ internal static class OwnSettings
         [HealthOptions.Section] = typeof(HealthOptions),
         [LightsOptions.Section] = typeof(LightsOptions),
         [OrderlyStopOptions.Section] = typeof(OrderlyStopOptions),
+        [PhotosOptions.Section] = typeof(PhotosOptions),
         [PresenceOptions.Section] = typeof(PresenceOptions),
         [PresenceWiringOptions.Section] = typeof(PresenceWiringOptions),
         [QualificationOptions.Section] = typeof(QualificationOptions)

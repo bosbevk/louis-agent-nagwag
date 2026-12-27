@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "The Eye's settings, at a glance",
+  "caption": "Numbers you can change, read once as the Eye starts. Each one on this page has a default and a range.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "settings", "title": "The Eye's settings", "look": "highlight", "text": "Read once, at the start." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "file", "title": "Your own file", "text": "eye.env on the Pi. A new version leaves it alone." },
+        { "id": "c1", "icon": "stack", "title": "Photos kept", "text": "How long, how many and how much memory." },
+        { "id": "c2", "icon": "shield", "title": "A range each", "text": "A number outside it stops the start." },
+        { "id": "c3", "icon": "exchange", "title": "Going back", "text": "Take the line out and use a new window." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

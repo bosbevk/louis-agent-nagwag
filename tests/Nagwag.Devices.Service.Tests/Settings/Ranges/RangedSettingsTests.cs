@@ -1,0 +1,119 @@
+using System.Text;
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Configuration;
+using Nagwag.Devices.Contract.Ranges;
+using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Messages.NullSettings;
+using Nagwag.Devices.Service.Messages.NullSettings.Holes;
+using Nagwag.Devices.Service.Messages.UnknownSettings;
+using Nagwag.Devices.Service.Messages.UnknownSettings.Holes;
+using Nagwag.Devices.Service.Settings.Ranges;
+using Nagwag.Devices.Service.Tests.Hosting;
+
+namespace Nagwag.Devices.Service.Tests.Settings.Ranges;
+
+/// <summary>
+/// Every setting with a range starts at both its ends and is refused, by name, past them, or when it holds nothing or
+/// no value at all. A section with such a setting is refused when it is null, empty or holds a key nothing takes.
+/// </summary>
+public sealed class RangedSettingsTests
+{
+    /// <summary>Each setting with its ends and the nearest value past each, written as a person writes them.</summary>
+    private static readonly Ranged[] Settings =
+    [
+        new("Photos:MaxAge", "00:01:00", "01:00:00", "00:00:59.9999999", "01:00:00.0000001"),
+        new("Photos:MaxFrames", "2", "100", "1", "101"),
+        new("Photos:MaxBytes", "16777216", "67108864", "16777215", "67108865")
+    ];
+
+    /// <summary>Each setting at each end of its range, the others left at their defaults.</summary>
+    private static IEnumerable<TestCaseData> Ends() =>
+        Settings.SelectMany(setting => new[]
+        {
+            new TestCaseData(setting.Key, setting.Least),
+            new TestCaseData(setting.Key, setting.Most)
+        });
+
+    /// <summary>Each setting just past each end of its range, with the words that refuse it.</summary>
+    private static IEnumerable<TestCaseData> PastTheEnds() =>
+        Settings.SelectMany(setting => new[] { setting.Below, setting.Above }.Select(value => new TestCaseData(
+            setting.Key, value,
+            $"{setting.Key} is {value}, and it may be from {setting.Least} to {setting.Most}.")));
+
+    /// <summary>Each setting written blank, with a comma for a point, and with a unit after it.</summary>
+    private static IEnumerable<TestCaseData> Unreadable() =>
+        Settings.SelectMany(setting => new[] { "", "70,5", "10s" }.Select(value => new TestCaseData(
+            setting.Key, value)));
+
+    /// <summary>The keys, and the sections they sit in, each once.</summary>
+    private static IEnumerable<string> KeysAndSections() =>
+        Settings.Select(setting => setting.Key).Concat(Sections()).Distinct();
+
+    /// <summary>The sections that hold a setting with a range.</summary>
+    private static IEnumerable<string> Sections() =>
+        Settings.Select(setting => setting.Key.Split(':')[0]).Distinct();
+
+    /// <summary>Both ends of a range are values the service starts with.</summary>
+    [TestCaseSource(nameof(Ends))]
+    public async Task ASettingAtAnEndOfItsRange_Starts(string key, string value) =>
+        Assert.That(await RefusalOfAStartAsync($"--{key}={value}"), Is.Empty);
+
+    /// <summary>A value just past either end stops the start, saying the setting and what it may be.</summary>
+    [TestCaseSource(nameof(PastTheEnds))]
+    public async Task ASettingPastItsRange_IsRefused_NamingKeyAndRange(string key, string value, string words) =>
+        Assert.That(await RefusalOfAStartAsync($"--{key}={value}"), Does.Contain(words));
+
+    /// <summary>A blank or unreadable value stops the start, never standing in as the default or as zero.</summary>
+    [TestCaseSource(nameof(Unreadable))]
+    public async Task ASettingNothingCanRead_IsRefused_NamingItsKey(string key, string value)
+    {
+        var refusal = await RefusalOfAStartAsync($"--{key}={value}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal, Does.Contain("Failed to convert configuration value"));
+            Assert.That(refusal, Does.Contain($"'{key}'"));
+        });
+    }
+
+    /// <summary>A null or an empty object from a settings file is refused before .NET reads it as zero.</summary>
+    [Test]
+    public async Task ANullOrAnEmptyObject_IsRefused_NamingItsKey(
+        [ValueSource(nameof(KeysAndSections))] string key, [Values("null", "{}")] string nothing)
+    {
+        var parts = key.Split(':');
+        var file = parts.Length == 1
+            ? $$"""{ "{{parts[0]}}": {{nothing}} }"""
+            : $$"""{ "{{parts[0]}}": { "{{parts[1]}}": {{nothing}} } }""";
+        var builder = CompleteCamera.Create(new PretendCamera());
+        ((IConfigurationBuilder)builder.Configuration).AddJsonStream(new MemoryStream(Encoding.UTF8.GetBytes(file)));
+
+        var refusal = await InMemoryDeviceHost.RefusalOfAStartAsync(builder);
+
+        var holes = new NullSettingHoles(key);
+        Assert.That(refusal, Does.Contain(MessageText.Format(NullSettingsMessage.NullSetting, holes)));
+    }
+
+    /// <summary>A misspelt key in such a section stops the start, so it never leaves the default in force.</summary>
+    [TestCaseSource(nameof(Sections))]
+    public async Task AKeyNothingTakes_IsRefused_NamingIt(string section)
+    {
+        var refusal = await RefusalOfAStartAsync($"--{section}:Stray=1");
+
+        var holes = new UnknownSettingHoles($"{section}:Stray");
+        Assert.That(refusal, Does.Contain(MessageText.Format(UnknownSettingsMessage.UnknownSetting, holes)));
+    }
+
+    /// <summary>A range with both ends the same says that one value is all it may be, for now.</summary>
+    [Test]
+    public void ASettingWithOneValue_IsRefusedSayingOnlyIt() =>
+        Assert.That(RangeRefusal.Find("Some:Key", 4, new AllowedRange<int>(3, 3)),
+            Is.EqualTo("Some:Key is 4, and for now it may only be 3."));
+
+    /// <summary>All that was said as a camera with this setting started.</summary>
+    private static Task<string> RefusalOfAStartAsync(string setting) =>
+        InMemoryDeviceHost.RefusalOfAStartAsync(CompleteCamera.Create(new PretendCamera(), setting));
+
+    /// <summary>One setting's key, the ends of its range and the nearest value past each.</summary>
+    private sealed record Ranged(string Key, string Least, string Most, string Below, string Above);
+}
