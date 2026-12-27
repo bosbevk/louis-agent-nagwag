@@ -250,9 +250,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M4 12l8 4l8 -4" />
         <path d="M4 16l8 4l8 -4" />
       </g>
-      <text class="crd-name" x="293.5" y="227" text-anchor="start">Photos kept</text>
-      <text class="pic-text" x="247.5" y="262" text-anchor="start">How long, how many and how</text>
-      <text class="pic-text" x="247.5" y="280" text-anchor="start">much memory.</text>
+      <text class="crd-name" x="293.5" y="227" text-anchor="start">What they change</text>
+      <text class="pic-text" x="247.5" y="262" text-anchor="start">Such as how long a photo is</text>
+      <text class="pic-text" x="247.5" y="280" text-anchor="start">kept.</text>
       <rect class="mrq-glass" x="459" y="186" width="207.5" height="114" rx="14" />
       <rect class="mrq-edge" x="487" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />

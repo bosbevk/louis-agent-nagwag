@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Ranges;
+
 namespace Nagwag.Devices.Service.Control;
 
 /// <summary>
@@ -19,6 +21,26 @@ public sealed record ControllerOptions
     /// a visitor counts as left.
     /// </summary>
     public TimeSpan CorroborationWindow { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// How long after somebody was last written down whoever comes may be a new visit, though nobody could be said to
+    /// be gone, as with the radar out.
+    /// </summary>
+    public TimeSpan NewVisitAfter { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// How long that may be: never more than two minutes, since longer would make the camera notice less.
+    /// </summary>
+    public static AllowedRange<TimeSpan> NewVisitAfterRange { get; } =
+        new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(2));
+
+    /// <summary>How many samples in a row must fail before sampling is reported as failing.</summary>
+    public int FailedReadsToTell { get; init; } = 3;
+
+    /// <summary>
+    /// How many that may be: never more than three, since with more the camera would say for longer that it is well.
+    /// </summary>
+    public static AllowedRange<int> FailedReadsToTellRange { get; } = new(1, 3);
 
     /// <summary>
     /// How long Recovery waits, by time alone, before the camera goes back to Watching. Someone sensed ends Recovery
@@ -46,4 +68,7 @@ public sealed record ControllerOptions
 
     /// <summary>How long Recovery holds its view before it turns the camera back home.</summary>
     public TimeSpan RecoveryObserveTime { get; init; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>The key that sets this setting, such as Controller:NewVisitAfter.</summary>
+    public static string KeyOf(string setting) => $"{Section}:{setting}";
 }

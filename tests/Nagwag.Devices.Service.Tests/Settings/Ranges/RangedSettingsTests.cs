@@ -23,7 +23,9 @@ public sealed class RangedSettingsTests
     [
         new("Photos:MaxAge", "00:01:00", "01:00:00", "00:00:59.9999999", "01:00:00.0000001"),
         new("Photos:MaxFrames", "2", "100", "1", "101"),
-        new("Photos:MaxBytes", "16777216", "67108864", "16777215", "67108865")
+        new("Photos:MaxBytes", "16777216", "67108864", "16777215", "67108865"),
+        new("Controller:NewVisitAfter", "00:00:10", "00:02:00", "00:00:09.9999999", "00:02:00.0000001"),
+        new("Controller:FailedReadsToTell", "1", "3", "0", "4")
     ];
 
     /// <summary>Each setting at each end of its range, the others left at their defaults.</summary>

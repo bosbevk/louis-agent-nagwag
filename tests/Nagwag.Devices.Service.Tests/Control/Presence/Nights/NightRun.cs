@@ -19,13 +19,12 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence.Nights;
 /// </remarks>
 internal sealed class NightRun : IDisposable
 {
-    private static readonly ControllerOptions Options = new();
-
+    private readonly ControllerOptions _options;
     private readonly SteppedClock _clock = new();
     private readonly CameraStates _states;
     private readonly NewestEvent _newest = new();
     private readonly EventLedger _ledger;
-    private readonly PresenceEdges _edges = new(Options);
+    private readonly PresenceEdges _edges;
     private readonly PriorityQueue<FlowInput, (int DueAt, int Order)> _words = new();
     private readonly int? _board;
     private readonly bool _notesWhileBusy;
@@ -40,11 +39,13 @@ internal sealed class NightRun : IDisposable
     private int _said;
 
     /// <summary>
-    /// A camera that watches, with the board this number makes or none, told of somebody sensed in every state or
-    /// only in Watching and Recovery.
+    /// A camera that watches by these numbers, with the board this number makes or none, told of somebody sensed in
+    /// every state or only in Watching and Recovery.
     /// </summary>
-    private NightRun(int? board = null, bool notesWhileBusy = true)
+    private NightRun(ControllerOptions options, int? board = null, bool notesWhileBusy = true)
     {
+        _options = options;
+        _edges = new PresenceEdges(options);
         _board = board;
         _notesWhileBusy = notesWhileBusy;
         _states = new CameraStates(_clock);
@@ -54,9 +55,13 @@ internal sealed class NightRun : IDisposable
     }
 
     /// <summary>What came of each reading of this night, in order, with no board to answer.</summary>
-    public static IReadOnlyList<NightMoment> MomentsOf(IReadOnlyList<NightReading> night)
+    public static IReadOnlyList<NightMoment> MomentsOf(IReadOnlyList<NightReading> night) =>
+        MomentsOf(night, new ControllerOptions());
+
+    /// <summary>The same for a camera that runs by these numbers.</summary>
+    public static IReadOnlyList<NightMoment> MomentsOf(IReadOnlyList<NightReading> night, ControllerOptions options)
     {
-        using var run = new NightRun();
+        using var run = new NightRun(options);
         return [.. night.Select(run.Read)];
     }
 
@@ -67,7 +72,7 @@ internal sealed class NightRun : IDisposable
     public static IReadOnlyList<NightMoment> MomentsWithABoardOf(
         IReadOnlyList<NightReading> night, int number, bool notesWhileBusy)
     {
-        using var run = new NightRun(number, notesWhileBusy);
+        using var run = new NightRun(new ControllerOptions(), number, notesWhileBusy);
         return [.. night.Select(run.Read)];
     }
 
@@ -80,9 +85,9 @@ internal sealed class NightRun : IDisposable
         _clock.Jump(-reading.SetBack);
         FollowHealth(reading);
         HearTheBoard();
-        _clock.Advance(Options.PresenceSamplePeriod);
-        _inState += Options.PresenceSamplePeriod;
-        if (_states.Current == OperatingState.Recovery && _inState >= Options.ClearPeriod)
+        _clock.Advance(_options.PresenceSamplePeriod);
+        _inState += _options.PresenceSamplePeriod;
+        if (_states.Current == OperatingState.Recovery && _inState >= _options.ClearPeriod)
             Feed(StateInput.ClearPeriodEnded());
 
         var ticket = _states.Ticket;

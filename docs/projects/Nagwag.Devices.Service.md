@@ -1413,18 +1413,20 @@ starts the window again and a stretch of failed samples can never add up to a vi
 and the failure is logged once, as a warning, when a streak of them starts, the error cleaned by `DiagnosticText`,
 and once, as information, when a reading comes back. Three failed samples in a row are more than a stumble, so the
 sampler then marks presence sampling failing on the register for the radar and the heat sensor, and the next reading
-clears it.
+clears it. The three are `Controller:FailedReadsToTell`, which may be 1 or 2 as well and never more. A lower number
+costs no reading. It only makes the health page say sooner that the sensors aren't being read, so a single stumble shows
+there too.
 
 A part's own fault marks that part down, and costs the sample too, since neither half was answered. A read past its
 deadline costs it the same way, and both sensors then stand as `driver_timed_out` on the page. A fault has its line in
 the log already, and a read that missed its deadline always has. A read that is refused, since an earlier call to the
 sensors still runs late, has no line of its own and goes by that call's. That call can lack one only if it answers in the
 moment between its deadline and its timer, which can fire a little late. So a streak isn't warned about for any of these
-until the third sample, when the other sensor has gone unheard long enough for sampling to count as failing. One fault
-or one late read as it begins, with good reads after it, isn't logged by the sampler at all, and a streak that was never
-warned about isn't said to end. A fault the driver names for a part it wasn't asked about, a misnamed fault, marks
-nothing down, so it is a failed sample like any other, warned about at once, and no absence either. Only the service's
-own stop ends the sampler.
+until the third sample, or the one `Controller:FailedReadsToTell` names, when the other sensor has gone unheard long
+enough for sampling to count as failing. One fault or one late read as it begins, with good reads after it, isn't logged
+by the sampler at all unless that setting is 1, and a streak that was never warned about isn't said to end. A fault the
+driver names for a part it wasn't asked about, a misnamed fault, marks nothing down, so it is a failed sample like any
+other, warned about at once, and no absence either. Only the service's own stop ends the sampler.
 
 A sensor that has failed can still answer a reading, and a failed radar saying "someone a metre away" would wake the
 camera again and again, opening a new event each time. So the sampler hands each reading to `PresenceEvidence`, the
@@ -1478,8 +1480,14 @@ sighting is a new visit when somebody was last written down two minutes ago or m
 said every second minute, and one person may be said more than once. People closer together than ten seconds, at the
 default window, share one visit for as long as they keep coming, since nobody is out of view for long enough in between.
 Unknown never says gone, but it may not hide who comes after it either. Someone who stays in view is said once, however
-long they stay, but for what the next paragraphs tell. The two minutes are `NewVisitAfter`, a constant in
-`PresenceEdges` and no setting, since a longer time would make the camera notice less.
+long they stay, but for what the next paragraphs tell.
+
+The two minutes here and below are the setting `Controller:NewVisitAfter` at its default. It may be anything from ten
+seconds to two minutes, and never longer, since a longer time would make the camera notice less. A shorter one changes
+little while the radar works, since gone is said by then. With the radar out it opens more events, and never fewer. More
+people get one of their own, and one person who moves about gets more of them. Which people get one can change, though.
+Say somebody comes, somebody else 95 seconds later, and a third 25 seconds after that. At two minutes the third has an
+event and the second has none. At thirty seconds the second has it, and the third comes too soon after.
 
 Written down is not the same as said. Say somebody wakes the camera with the radar out, and moves again 110 seconds
 later. The camera is in Detection by then, a new state, so that movement is said once more. But it is still the same
@@ -1509,7 +1517,8 @@ person.
 
 The other end is a radar that flickers. It can start a visit each time it falls quiet for that window, one every 10.5
 seconds at the default settings, so at most about 340 an hour by arithmetic. With the radar out it is at most 30, but
-for the fresh looks above and a camera that goes into Fault.
+for the fresh looks above and a camera that goes into Fault. With `Controller:NewVisitAfter` at thirty seconds that 30
+is 120, and at ten seconds it is 360.
 
 One long stay can be several events while the sensors can't be read properly: with the radar out, or with a health
 check that keeps failing and answering again. That is true in every state but Watching, though Boot seldom lasts long
@@ -1547,10 +1556,13 @@ The numbers they run by are `ControllerOptions`, from the `Controller` settings,
 checks them as the service starts. Each of the five waits must be one the device's clock can make, from 1 millisecond
 to 4,294,967,294 milliseconds, about 49.7 days, the range .NET's delay and timer take, which `Settings/WaitLimits`
 holds once for every wait the service itself times. A wait outside it would pass the start and then fail when its timer
-is made, so it is refused here instead. The interaction distance and the sweep step must each be more than zero. A
-bare `"30"` still reads as thirty days, which is within the clock's range, so only how the setting is written guards
-against it. Two sample periods must be shorter than the corroboration window, since a reading more than two periods
-after the last starts the window again, and a longer gap would let one late reading of nobody end a visit; the
+is made, so it is refused here instead. `NewVisitAfter` and `FailedReadsToTell` each have a range of their own, which
+`ControllerOptions` holds beside them, and a refusal names both ends of it. At ten seconds a new visit still waits for
+the corroboration window or the ten seconds, whichever is shorter, out of view, so nobody who stays in view is new
+again and again. The interaction distance and the sweep step must each be more than zero. A bare `"30"` still reads as
+thirty days, which is within the clock's range, so only how the setting is written guards against it. Two
+sample periods must be shorter than the corroboration window, since a reading more than two periods after the last
+starts the window again, and a longer gap would let one late reading of nobody end a visit; the
 options say it once, as `LongestReadingGap`, which the edges ask too. They must be shorter than the motion sensor's hold
 as well, `PresenceLimits`' own `SightingHold`, which the service holds whichever presence sensor is fitted. Recovery's
 observe time must be shorter than its clear period, and the sweep step no wider than the camera's checked pan range,
@@ -1982,11 +1994,11 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/ControllerActions.cs` | What a state does on entry: Boot checks every part and answers `PartsReady` or `RequiredLost`, keeping the revision it read as `CheckedRevision`; `StartEntryTask` starts each state's one entry task, Recovery's clear period, which answers `ClearPeriodEnded`, or the lights' work of Watching and Verification when lights are fitted, and hands it to the controller to watch |
 | `Control/Lights/ControllerLights.cs` | The camera's own lights: off as it watches, and on as it verifies only when the lights were off, the scene is dark and no caller has switched them, after the register's check of what the lights' *on* needs; each Verification that changes nothing says why once, and each state's work is a task of its own, chained after the one before |
 | `Control/Lights/SceneReads.cs` | The controller's one way to read the scene's light: takes the camera once a caller's job has ended, reads through `PartCalls` within `Camera:CaptureDeadline`, held to the call's end, and frees the camera and reports a failure once when the read ends or misses its deadline, a module's fault or a missed deadline saying nothing, since its call marked the module down |
-| `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
-| `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window and than the motion sensor's hold, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
-| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and a failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in, then writes it as one information line naming the change, that state and what each half said by `HalfEvidences`, so a reading that changes nothing writes none; each change also carries the reading's `Sighting`; a reading that fails is nothing read; a streak of them is logged once, at the first that is neither a part's own fault nor a late read, or else at the third, and once more as it ends if it was logged; and three in a row mark presence sampling failing on the register |
+| `Control/ControllerOptions.cs` | The controller's nine numbers from the `Controller` settings, with their defaults, the ranges of `NewVisitAfter` and `FailedReadsToTell`, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
+| `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: `NewVisitAfter` and `FailedReadsToTell` within their ranges, each other wait within `WaitLimits`, the interaction distance and the sweep step more than zero, two sample periods shorter than the window and than the motion sensor's hold, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
+| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and a failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in, then writes it as one information line naming the change, that state and what each half said by `HalfEvidences`, so a reading that changes nothing writes none; each change also carries the reading's `Sighting`; a reading that fails is nothing read; a streak of them is logged once, at the first that is neither a part's own fault nor a late read, or else at the one `FailedReadsToTell` names, and once more as it ends if it was logged; and that many in a row mark presence sampling failing on the register |
 | `Control/Presence/Sighting.cs` | When one reading was taken and which sensors noticed something in it, the radar first, the list empty when neither did; `SightingOf(kept, takenAt, visit)` makes it from the halves that count, so a sensor left out is never named, and the number of its visit |
-| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, in the zone and left once in a state, and sensed and gone again for each new visit: the next sighting once gone was said, or, where it can't be said, once somebody was last written down `NewVisitAfter`, two minutes, ago (as a new visit, or as a repeat in a state whose row in `TransitionTable` takes one) and the last sighting is the window old, or two minutes if that is less, or at the next sighting after the clock was set back, which takes nothing off the quiet so far, or after the ticket's `Look` went up, or, while the ticket's `HasConfirmed` is true, after somebody was in the zone and the radar counted the window with nobody in it; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again; `Visit`, the number of the visit, which a new state alone never touches |
+| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, in the zone and left once in a state, and sensed and gone again for each new visit: the next sighting once gone was said, or, where it can't be said, once somebody was last written down the options' `NewVisitAfter` ago (as a new visit, or as a repeat in a state whose row in `TransitionTable` takes one) and the last sighting is the window old, or `NewVisitAfter` old if that is less, or at the next sighting after the clock was set back, which takes nothing off the quiet so far, or after the ticket's `Look` went up, or, while the ticket's `HasConfirmed` is true, after somebody was in the zone and the radar counted the window with nobody in it; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again; `Visit`, the number of the visit, which a new state alone never touches |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left`, written on the log as `sensed`, `gone`, `in_zone` and `left` |
 | `Control/Presence/HalfEvidence.cs`, `Control/Presence/HalfEvidences.cs` | What one half of a presence reading said, as a presence change's log line names it: `seen`, `not_seen`, or `not_counted` for a half that wasn't kept; and `HalfEvidences.Of`, which reads it from the radar's or the heat sensor's kept reading, seen when it detected someone, not seen when it didn't, and not counted when there is no reading |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it, with the action's needs still met by the register, asked after the lease, `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code, a missed deadline as `driver_timed_out`, a cancellation whose part went down by the codes of the parts down, and any other cleaned, then `ToolFailedException` |
@@ -2297,17 +2309,20 @@ or a list or an object with something in it where the word belongs, and then the
 |---|---|---|
 | `Bench:PicturesInWatching` | `False` | Whether a caller may take a picture in Watching; it opens nothing beside an event flow that isn't the pretend one, or with a real driver that answers for the head |
 
-The `Controller` section holds the seven numbers the camera's controller runs by, read as
+The `Controller` section holds the nine numbers the camera's controller runs by, read as
 `IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7
 measures against real people. `CorroborationWindow` is 10 seconds, `ClearPeriod` 30, `PresenceSamplePeriod` half a
-second, `InteractionDistanceMetres` 3.0, `SweepStepDegrees` 5, `SweepDwell` 2 seconds and `RecoveryObserveTime` 3
-seconds. A duration is written as hours, minutes and seconds, such as `"00:00:10"` for ten seconds or
-`"00:00:00.500"` for half a second, and must be from 1 millisecond to about 49.7 days, the waits the device's clock
-can make. A bare number is read as days, so `"30"` is thirty days, not thirty seconds, and that is within the range.
+second, `InteractionDistanceMetres` 3.0, `SweepStepDegrees` 5, `SweepDwell` 2 seconds, `RecoveryObserveTime` 3
+seconds, `NewVisitAfter` two minutes and `FailedReadsToTell` 3. The last two have a range of their own, below. Any other
+duration must be from 1 millisecond to about 49.7 days, the waits the device's clock can make. A duration is written as
+hours, minutes and seconds, such as `"00:00:10"` for ten seconds or `"00:00:00.500"` for half a second. A bare number is
+read as days, so `"30"` is thirty days, not thirty seconds, and that is within the 49.7.
 
 | Setting | Default | What it is |
 |---|---|---|
 | `Controller:CorroborationWindow` | `00:00:10` | How long nobody may be sensed before presence is gone, and nobody near before a visitor has left |
+| `Controller:NewVisitAfter` | `00:02:00` | How long after somebody was last written down whoever comes is a new visit, where nobody could be said to be gone; from ten seconds to two minutes |
+| `Controller:FailedReadsToTell` | `3` | How many reads of the sensors in a row must fail before the health page and the log say so; from 1 to 3 |
 | `Controller:ClearPeriod` | `00:00:30` | How long Recovery waits, by time alone, before the camera goes back to Watching |
 | `Controller:InteractionDistanceMetres` | `3.0` | How near the radar must see someone for them to be in the zone, within the radar's reach |
 | `Controller:PresenceSamplePeriod` | `00:00:00.500` | How often the radar and the heat sensor are read; two of them shorter than the window and than the 2 seconds a sighting is held |
@@ -3071,7 +3086,15 @@ and in one night in three the clock is set back now and then. An Eye that mends 
 sensors read there too. `NightRun` plays a night through the real edges, table and ledger, with no board to answer.
 Whoever comes after ten quiet seconds has an event at that very reading, in Fault and Boot too, a clock set back among
 those seconds or not. So has whoever comes two minutes or more after the last event, in any state, with the radar out
-too. And whoever stays in view, in one state, has no second event for it.
+too. And whoever stays in view, in one state, has no second event for it. The nights are played twice, the second time
+each with its own `NewVisitAfter`, a whole second drawn from the setting's range, and then the two minutes are that
+night's own time.
+
+In `Control/Presence/Settings/`, `NewVisitAfterTests` holds that three minutes is refused, that the default is two, and,
+over the whole service with the radar out, that at thirty seconds somebody 31 seconds after the last one written down
+has an event of their own, and somebody 29 seconds after has none. `FailedReadsToTellTests`, beside it, holds for 1, 2
+and 3 that one failed read fewer says nothing, and that the read it is set to gives one warning and puts presence
+sampling on the health page.
 
 `NightsWithABoardTests`, beside it, plays four hundred nights with a board that answers every event: not confirmed after
 all, confirmed and then finished, or a danger that ends. Half are such nights as above. The other half are of visitors

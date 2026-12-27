@@ -80,7 +80,7 @@ name it travels by, `pan` and `tilt`. The mount below is aimed with them.
 can be put in order, such as a time or a number of bytes, and `Allows(value)` says whether a value lies between them,
 both ends counted. A number that isn't one, which .NET calls NaN, is never allowed. It says of itself, as
 `IsOneValue`, whether both ends are the same, so a refusal can say that one value is all there is. The device service
-holds the ranges of the pictures it keeps in it.
+holds the ranges of its own settings in it, those of the pictures it keeps and of its controller's numbers.
 
 The values are records because they're values, and the question is asked of them rather than worked out by each
 caller. Those are [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)

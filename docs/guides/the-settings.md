@@ -4,7 +4,7 @@
 > stopping it is in [Start the Eye on the Pi](start-the-eye-on-the-pi.md). The camera's still settings are in
 > [Set the camera's settings on the bench](set-the-camera-on-the-bench.md).
 
-![The Eye's settings at a glance: your own numbers go in a file on the Pi, three of them say what photos the Eye keeps, a number outside its range stops the start, and going back takes a new window](diagrams/the-settings.svg)
+![The Eye's settings at a glance: your own numbers go in a file on the Pi, they say such things as how long a photo is kept, a number outside its range stops the start, and going back takes a new window](diagrams/the-settings.svg)
 
 Some of what the Eye does goes by a number you can change, such as how long it keeps a photo. It reads its numbers once,
 as it starts, so a change counts after a restart.
@@ -20,12 +20,24 @@ numbers there on the Pi, since a new version replaces the whole folder. Put them
 | `Photos:MaxAge` | How long a photo is kept before it is gone | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
 | `Photos:MaxFrames` | The most photos kept at once. The oldest goes first | `20` | `2` to `100` |
 | `Photos:MaxBytes` | The most memory all the kept photos take together, in bytes | `16777216`, which is 16 MiB | `16777216` to `67108864`, which is 64 MiB |
+| `Controller:NewVisitAfter` | With the radar out, how long after somebody was last written down the next one can have an event of their own | `00:02:00`, two minutes | `00:00:10` to `00:02:00` |
+| `Controller:FailedReadsToTell` | How many reads of the sensors must fail in a row before the Eye says so | `3` | `1` to `3` |
 
 The Eye keeps its latest photos in memory, so that whoever asked for one can read it. When a new one doesn't fit, by
 count or by memory, the oldest goes. A restart empties them all.
 
 **A longer `Photos:MaxAge` means pictures of people stay in the Eye longer, and can be read longer.** A higher count or
 more memory means more of them stay.
+
+**A shorter `Controller:NewVisitAfter` gives more people an event of their own while the radar is out.** An event is the
+Eye's note that somebody was noticed. In made-up nights, about 7 in 10 people had one at two minutes, and about 9 in 10
+at thirty seconds. The price is more events, about 46 a night instead of 27, and some of them are the same person again.
+Now and then somebody who would have had one at two minutes has none, since somebody just before them had it. With the
+radar working, the number makes hardly any difference. It can't be longer than two minutes, since the Eye would then
+notice less.
+
+A lower `Controller:FailedReadsToTell` only makes the Eye say sooner that it can't read its sensors. It can't be higher
+than `3`, since the Eye would then say later that something is wrong.
 
 The other settings in `appsettings.json` are told in
 [the device service's page](../projects/Nagwag.Devices.Service.md#configuration). A password or a key is never a
@@ -107,8 +119,8 @@ value it loaded.
 
 **To an older version of the Eye**, first take out the lines it doesn't know, and use a new window for it too. A version
 that has the group refuses to start on a name it doesn't have. A version with no such group ignores the line and keeps
-its own number, without saying so. A version from before the three `Photos` settings does that with every
-`Photos__` line.
+its own number, without saying so. A version from before the `Photos` settings does that with every `Photos__`
+line.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) ·

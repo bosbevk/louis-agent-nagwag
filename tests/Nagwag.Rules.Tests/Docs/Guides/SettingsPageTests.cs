@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Devices.Contract.Ranges;
+using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
@@ -31,7 +32,9 @@ public sealed class SettingsPageTests
     {
         ["Photos:MaxAge"] = ReadFrom(FrameLimits.MaxAgeRange),
         ["Photos:MaxFrames"] = ReadFrom(FrameLimits.MaxFramesRange),
-        ["Photos:MaxBytes"] = ReadFrom(FrameLimits.MaxBytesRange)
+        ["Photos:MaxBytes"] = ReadFrom(FrameLimits.MaxBytesRange),
+        ["Controller:NewVisitAfter"] = ReadFrom(ControllerOptions.NewVisitAfterRange),
+        ["Controller:FailedReadsToTell"] = ReadFrom(ControllerOptions.FailedReadsToTellRange)
     };
 
     private string _base = "";

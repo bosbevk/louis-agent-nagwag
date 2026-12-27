@@ -8,14 +8,15 @@ using Nagwag.Devices.Service.Messages.ControllerSettings;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes.Sampling;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Ranges;
 
 namespace Nagwag.Devices.Service.Control;
 
 /// <summary>
-/// Checks the controller's numbers as the service starts: each wait is one the device's clock can make and each other
-/// number more than zero, the sensors are read faster than the window that judges them and than the motion sensor
-/// holds a sighting, Recovery turns back before its clear period ends, the sweep step fits the camera's pan range,
-/// and the interaction distance is within the radar's own reach.
+/// Checks the controller's numbers as the service starts: each that has a range is inside it, and of the others each
+/// wait is one the device's clock can make and each number more than zero. The sensors are read faster than the window
+/// that judges them and than the motion sensor holds a sighting, Recovery turns back before its clear period ends, the
+/// sweep step fits the camera's pan range, and the interaction distance is within the radar's own reach.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
@@ -28,8 +29,15 @@ public sealed class ControllerOptionsValidator(
     /// <summary>Passes numbers that keep every rule, and names each rule any of them breaks.</summary>
     public ValidateOptionsResult Validate(string? name, ControllerOptions options)
     {
-        List<string> refusals = [.. WaitsOutsideLimits(options), .. NotPositive(options), .. BrokenRelations(options)];
-        return refusals.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusals);
+        string?[] outsideRanges =
+        [
+            RangeRefusal.Find(ControllerOptions.KeyOf(nameof(options.NewVisitAfter)), options.NewVisitAfter,
+                ControllerOptions.NewVisitAfterRange),
+            RangeRefusal.Find(ControllerOptions.KeyOf(nameof(options.FailedReadsToTell)), options.FailedReadsToTell,
+                ControllerOptions.FailedReadsToTellRange)
+        ];
+        return RangeRefusal.ResultOf(
+            [.. WaitsOutsideLimits(options), .. NotPositive(options), .. outsideRanges, .. BrokenRelations(options)]);
     }
 
     /// <summary>A refusal for each of the five waits the device's clock can't make, in the settings' order.</summary>

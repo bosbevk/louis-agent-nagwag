@@ -7,7 +7,7 @@
       { "cards": [ { "id": "top", "icon": "settings", "title": "The Eye's settings", "look": "highlight", "text": "Read once, at the start." } ] },
       { "cards": [
         { "id": "c0", "icon": "file", "title": "Your own file", "text": "eye.env on the Pi. A new version leaves it alone." },
-        { "id": "c1", "icon": "stack", "title": "Photos kept", "text": "How long, how many and how much memory." },
+        { "id": "c1", "icon": "stack", "title": "What they change", "text": "Such as how long a photo is kept." },
         { "id": "c2", "icon": "shield", "title": "A range each", "text": "A number outside it stops the start." },
         { "id": "c3", "icon": "exchange", "title": "Going back", "text": "Take the line out and use a new window." }
       ] }

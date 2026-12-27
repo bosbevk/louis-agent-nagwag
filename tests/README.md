@@ -452,7 +452,12 @@ the board was done with an event it never accepted.
 nights, the same ones in every run, through the real edges, table and ledger with no board: whoever comes after ten
 quiet seconds has an event at once, in Fault and in the Boot after it too, a clock set back among them or not; so has
 whoever comes two minutes or more after the last event, in any state, with the radar out too; and whoever stays in view
-has no second one in the same state.
+has no second one in the same state. It plays them again with the time to a new visit drawn from its setting's range for
+each night, and holds the same by that night's own time.
+In `Control/Presence/Settings/`, `NewVisitAfterTests` holds the setting's end and default, and over the whole service
+with the radar out that somebody 31 seconds after the last is an event at thirty seconds and none at two minutes.
+`FailedReadsToTellTests`, beside it, holds that 1, 2 or 3 failed reads in a row are said at that very read, on the log
+and on the health page, and one fewer never.
 `NightsWithABoardTests`, beside it, plays four hundred nights with a board that answers every event, half of them of
 visitors at the door, and holds that an event opens at every reading where a camera that notes people only in Watching
 and Recovery opens one. `WatchingAndFaultTests`, in `MotionAlone/` beneath them, holds over two hundred made-up hours

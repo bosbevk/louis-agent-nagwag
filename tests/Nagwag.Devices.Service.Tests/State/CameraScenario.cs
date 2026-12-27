@@ -87,11 +87,12 @@ internal sealed class CameraScenario : IAsyncDisposable
             .Configure(server => (server.ResourceCollection ??= []).Add(extra)), []);
 
     /// <summary>
-    /// A scenario around this camera and this speaker whose every log, the MCP SDK's too, these logs keep, for a test
-    /// of what reaches a log when a tool fails.
+    /// A scenario around this camera and this speaker, with these arguments, whose every log, the MCP SDK's too, these
+    /// logs keep, for a test of what reaches a log.
     /// </summary>
-    public static CameraScenario Logged(ICamera camera, ISpeaker speaker, ILoggerProvider logs) =>
-        new(camera, speaker, services => services.AddSingleton(logs), []);
+    public static CameraScenario Logged(
+        ICamera camera, ISpeaker speaker, ILoggerProvider logs, params string[] args) =>
+        new(camera, speaker, services => services.AddSingleton(logs), args);
 
     /// <summary>The clock the whole device runs on, which knows the calls still at work.</summary>
     public DeadlineClock Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
