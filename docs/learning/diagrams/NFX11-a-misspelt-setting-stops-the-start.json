@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "NFX11 at a glance",
+  "caption": "Check input against the list of what you know, and refuse the rest out loud.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "settings",
+            "title": "A misspelt setting stops the start",
+            "look": "highlight",
+            "text": "Skills 14, 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "drop",
+            "icon": "info",
+            "title": "A silent typo",
+            "text": ".NET drops a key no property has, and the default stays."
+          },
+          {
+            "id": "walk",
+            "icon": "search",
+            "title": "Key by key",
+            "text": "The Eye checks its own sections before it builds anything."
+          },
+          {
+            "id": "refusal",
+            "icon": "shield",
+            "title": "Name, not value",
+            "text": "The refusal names the whole key and never what it holds."
+          },
+          {
+            "id": "test",
+            "icon": "checks",
+            "title": "A test that looks",
+            "text": "A test finds the settings through the options types."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "drop" },
+      { "from": "top", "to": "walk" },
+      { "from": "top", "to": "refusal" },
+      { "from": "top", "to": "test" }
+    ]
+  }
+}

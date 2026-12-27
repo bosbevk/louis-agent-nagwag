@@ -6,6 +6,7 @@ parent part with no code of its own has no file of its own: its row links its ch
 
 | Part | Write-up | Skills |
 |---|---|---|
+| NFX11 | [A setting the Eye doesn't understand stops the start](NFX11-a-misspelt-setting-stops-the-start.md): a typo .NET drops without a word, a strict switch tried and found short, a walk of the Eye's own sections that names the key and never its value, a test that finds the settings by itself, and a misspelt section name still not seen | 14, 15, 18 |
 | N7.19 | [How warm the Eye is](N7.19-how-warm-the-eye-is.md): a number that travels with its age, one read of the chip shared by all who ask, a thermometer asked before any lock, a tool that runs without a yes by its exact name, a test that hung with the mistake planted in it, and that our own code hasn't read a real Pi yet | 4, 14, 15, 17, 18 |
 | NFX13 | [The camera's tests end only their own child](NFX13-only-their-own-child.md): a pretend child that told its exit code while it still ran, a test that alone catches an adapter that doesn't wait, and a program ended only when its name and its start fit as well as its number | 14, 18 |
 | NCL11 and NFX12 | [Every setting in its place](NFX12-every-setting-in-its-place.md): every setting of the chat but a secret in one file you can read, a test that records what the chat asks for, a copied default that may not hold back a newer one, the bench runner's mark moved out of the Eye's file, and nothing run on the Pi | 14, 15, 18 |
