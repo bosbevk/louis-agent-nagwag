@@ -1,4 +1,3 @@
-using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reasons;
@@ -122,12 +121,14 @@ public static class CameraContract
         await Assert.ThatAsync(read, Throws.InstanceOf<OperationCanceledException>());
     }
 
-    /// <summary>A health check answers each part the contract names for a camera once, in that order.</summary>
+    /// <summary>
+    /// A health check answers each part the contract names for this kind of camera once, in that order.
+    /// </summary>
     public static async Task Health_AnswersEachPartOnce_InTheContractsOrder(ICameraRig rig)
     {
         var health = await rig.Camera.CheckHealthAsync(CancellationToken.None).WaitAsync(CheckWait);
 
-        Assert.That(health.Select(part => part.Part), Is.EqualTo(ICamera.Parts));
+        Assert.That(health.Select(part => part.Part), Is.EqualTo(rig.Parts));
     }
 
     /// <summary>

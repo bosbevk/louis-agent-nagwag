@@ -11,7 +11,7 @@ public sealed class ChatPhotoTests
 {
     /// <summary>The start's check, which stands only while the Eye keeps no place.</summary>
     private const string StartsCheck =
-        "src/Nagwag.Devices.Service/Hosting/Fitting/MovementPhotoValidator.cs";
+        "src/Nagwag.Devices.Service/Hosting/Fitting/Checking/MovementPhotoValidator.cs";
 
     /// <summary>The settings the chat ships with.</summary>
     private const string ChatsSettings = "src/Nagwag.Bench.Cli/appsettings.json";

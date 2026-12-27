@@ -267,8 +267,7 @@ public sealed class ProofClosingTests
             Assert.That(outcome, CameraBench.FailedAsTheModule(PartReason.CannotClose));
             Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.CannotClose));
             Assert.That(bench.Hardware.Lost?.Failure.Cause, Is.EqualTo(CameraCause.Unreapable));
-            Assert.That(bench.Journal.Findings,
-                Is.EqualTo(new[] { CameraFinding.HeadHasNoMotor, CameraFinding.CameraLost }));
+            Assert.That(bench.Journal.Findings, Is.EqualTo(new[] { CameraFinding.CameraLost }));
         });
     }
 

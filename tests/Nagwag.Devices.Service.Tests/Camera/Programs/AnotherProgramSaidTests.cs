@@ -14,6 +14,7 @@ using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Hosting;
@@ -111,7 +112,7 @@ public sealed class AnotherProgramSaidTests
         {
             Program = new SeenProgram(Name, 4711, 48_000_000, 31_000_000)
         });
-        return InMemoryDeviceHost.StartAsync(builder => builder
+        return InMemoryDeviceHost.StartAsync(DeviceProfile.FixedCamera, builder => builder
             .WithCamera(inputs => new CameraDriver(inputs.Hardware,
                 inputs.BuildWatch(new CameraHeat(HeatLimits.Highest, inputs.Time)), inputs.Journal, inputs.Time))
             .WithCameraHardware(() => hardware)

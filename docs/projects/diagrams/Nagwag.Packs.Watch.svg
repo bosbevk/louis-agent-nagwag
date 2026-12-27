@@ -451,7 +451,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name quiet" x="738.5" y="832" text-anchor="start">PhotoFailure</text>
       <text class="pic-text" x="708.5" y="858" text-anchor="start">Why there is no photo, as</text>
-      <text class="pic-text" x="708.5" y="875" text-anchor="start">one of six codes.</text>
+      <text class="pic-text" x="708.5" y="875" text-anchor="start">one of seven codes.</text>
       <rect class="crd-quiet" x="0" y="949" width="161.6" height="176" rx="14" />
       <g class="crd-icon quiet" transform="translate(20 969) scale(0.75)">
         <path d="M4 4m0 1a1 1 0 0 1 1 -1h14a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-14a1 1 0 0 1 -1 -1z" />

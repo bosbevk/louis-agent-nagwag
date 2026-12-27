@@ -101,14 +101,17 @@ public enum BenchUserText
         The tunnel to the Eye on the bench:
           ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local
 
-        If it asks for the hash, first read what the Eye says of its tools, in the lines above.
+        If it asks for the hash, first read what the Eye says of its tools, in the lines above.{OtherName}
         Then, from this folder:
-          dotnet user-secrets set "McpServers:Servers:eye:Hash" "<the hash>"
+          dotnet user-secrets set "{HashSetting}" "<the hash>"
 
         How to do both is in docs/guides/ask-the-eye-from-a-terminal.md.
         """)]
     [Holes(typeof(EyeNotReadyHoles))]
     EyeNotReady,
+
+    [Description("This Eye has no motors, so use the name below: those lines still show the other one.")]
+    OtherHashName,
 
     [Description("Pretend on this Eye: {Parts}. An order to one of those does nothing real. The Eye is in {State}.")]
     [Holes(typeof(PretendPartsHoles))]
@@ -117,6 +120,9 @@ public enum BenchUserText
     [Description("This Eye says none of its parts is pretend. It is in {State}.")]
     [Holes(typeof(NoPretendPartsHoles))]
     NoPretendParts,
+
+    [Description("This Eye has no motors, so it can't turn.")]
+    NoMotors,
 
     [Description("Its photo switch is on, so you can ask for a photo while it watches.")]
     PhotosWhileWatching,

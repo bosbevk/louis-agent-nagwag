@@ -7,14 +7,20 @@ using Nagwag.Devices.Contract.Health;
 namespace Nagwag.Devices.Contract.Camera;
 
 /// <summary>
-/// A camera on a two-axis mount that takes pictures: the pretend one, and later the real one's driver. It aims as
-/// <see cref="IAimMount"/> says, and takes one picture when asked.
+/// A camera that takes one picture when asked: the pretend one, and the real one's driver. One with motors aims as
+/// <see cref="IAimMount"/> says, and one without says so by its reach, which is fixed.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public interface ICamera : IAimMount
 {
-    /// <summary>The parts a camera answers for, its module and its head's position, in that order.</summary>
+    /// <summary>The parts a camera with motors answers for, its module and its head's position, in order.</summary>
     static IReadOnlyList<DevicePart> Parts { get; } = [DevicePart.CameraModule, DevicePart.HeadPosition];
+
+    /// <summary>
+    /// The parts a camera without motors answers for, its module alone. It refuses every aim, home too, with an
+    /// <see cref="NotSupportedException"/>, never as a part's fault: it has no head that could fail.
+    /// </summary>
+    static IReadOnlyList<DevicePart> FixedParts { get; } = [DevicePart.CameraModule];
 
     /// <summary>What a picture may be asked for with here.</summary>
     PictureLimits Limits { get; }

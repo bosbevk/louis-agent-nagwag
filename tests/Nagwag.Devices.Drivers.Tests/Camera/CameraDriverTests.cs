@@ -10,7 +10,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera;
 
 /// <summary>
 /// The qualified camera driver over the pretend hardware: a picture is asked for as the caller did, and every still of
-/// the driver's own as usual. A failing port is the module's fault, and the head stays at home.
+/// the driver's own as usual. A failing port is the module's fault, and it has no head to turn.
 /// </summary>
 public sealed class CameraDriverTests
 {
@@ -98,7 +98,7 @@ public sealed class CameraDriverTests
         Assert.That(outcome, CameraBench.FailedAsTheModule(new CaptureFailedException(cause).Reason));
     }
 
-    /// <summary>The head can't move, so its reach is home alone on both axes, and it faces home.</summary>
+    /// <summary>The camera can't turn, so its reach is home alone on both axes, and it faces home.</summary>
     [Test]
     public void TheReach_IsHomeAlone_OnBothAxes()
     {
@@ -112,28 +112,29 @@ public sealed class CameraDriverTests
     }
 
     /// <summary>
-    /// Every aim, home's too, fails as the head's hardware fault, as its health says, and the head stays at home.
+    /// Every aim, home's too, is refused as something this camera can't do, never as a part's fault. The camera faces
+    /// home still, and its module is ok.
     /// </summary>
     [TestCase(0, 0)]
     [TestCase(10, 0)]
     [TestCase(0, -5)]
-    public async Task EveryAim_FailsAsTheHeadsHardwareFault_AndTheHeadStaysHome(int pan, int tilt)
+    public async Task EveryAim_IsRefused_AsNoPartsFault(int pan, int tilt)
     {
         var bench = await CameraBench.QualifiedAsync();
 
         var outcome = await CameraBench.OutcomeOfAsync(
             bench.Driver.AimAtAsync(new AimAngles(pan, tilt), CancellationToken.None));
 
-        Assert.Multiple(() =>
+        await Assert.MultipleAsync(async () =>
         {
-            Assert.That(outcome, Is.TypeOf<PartFailedException>()
-                .With.Property(nameof(PartFailedException.Part)).EqualTo(DevicePart.HeadPosition)
-                .And.Property(nameof(PartFailedException.Reason)).EqualTo(PartReason.HardwareFault));
+            Assert.That(outcome, Is.TypeOf<NotSupportedException>());
             Assert.That(bench.Driver.Aim, Is.EqualTo(AimAngles.Home));
+            Assert.That(await bench.HealthOfAsync(DevicePart.CameraModule),
+                Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
         });
     }
 
-    /// <summary>An aim writes no note: the head's lack of a motor was noted once, at qualification.</summary>
+    /// <summary>An aim writes no note, since nothing is wrong with a camera that has no motors.</summary>
     [Test]
     public async Task NoAim_WritesANote()
     {
@@ -146,7 +147,7 @@ public sealed class CameraDriverTests
         Assert.That(bench.Journal.Notes, Has.Count.EqualTo(notesBefore));
     }
 
-    /// <summary>An aim whose caller has already given up ends as a cancellation, not as the head's fault.</summary>
+    /// <summary>An aim whose caller has already given up ends as a cancellation, not as a refusal.</summary>
     [Test]
     public async Task AnAimAlreadyCancelled_EndsAsACancellation()
     {
@@ -158,21 +159,20 @@ public sealed class CameraDriverTests
         Assert.That(outcome, Is.InstanceOf<OperationCanceledException>());
     }
 
-    /// <summary>The head with no motor is a hardware fault before qualification and after it.</summary>
+    /// <summary>The driver answers for its module alone before and after qualification, and names no head.</summary>
     [Test]
-    public async Task TheHead_IsAHardwareFault_BeforeAndAfterQualification()
+    public async Task TheDriver_AnswersForItsModuleAlone_BeforeAndAfterQualification()
     {
         var bench = new CameraBench();
-        var before = await bench.HealthOfAsync(DevicePart.HeadPosition);
+        var before = await bench.Driver.CheckHealthAsync(CancellationToken.None);
 
         await bench.Driver.QualifyAsync(CancellationToken.None);
-        var after = await bench.HealthOfAsync(DevicePart.HeadPosition);
+        var after = await bench.Driver.CheckHealthAsync(CancellationToken.None);
 
-        var fault = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault);
         Assert.Multiple(() =>
         {
-            Assert.That(before, Is.EqualTo(fault));
-            Assert.That(after, Is.EqualTo(fault));
+            Assert.That(before.Select(health => health.Part), Is.EqualTo(new[] { DevicePart.CameraModule }));
+            Assert.That(after, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.CameraModule) }));
         });
     }
 
@@ -187,7 +187,7 @@ public sealed class CameraDriverTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(health.Select(part => part.Part), Is.EqualTo(ICamera.Parts));
+            Assert.That(health.Select(part => part.Part), Is.EqualTo(ICamera.FixedParts));
             Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(before));
         });
     }

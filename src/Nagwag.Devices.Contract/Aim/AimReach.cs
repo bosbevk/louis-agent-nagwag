@@ -9,7 +9,14 @@ namespace Nagwag.Devices.Contract.Aim;
 public sealed record AimReach(AngleRange Pan, AngleRange Tilt)
 {
     /// <summary>
-    /// Whether the head may face this aim: its pan inside the pan range and its tilt inside the tilt's.
+    /// Whether what the mount carries can't turn at all, on either axis: it has no motors. Ask this before
+    /// <see cref="Allows"/>: a fixed mount may face home, and still refuses to be aimed there.
+    /// </summary>
+    public bool IsFixed => Pan.IsFixed && Tilt.IsFixed;
+
+    /// <summary>
+    /// Whether the head may face this aim: its pan inside the pan range and its tilt inside the tilt's. It tells where
+    /// the head may face, not whether it can turn.
     /// </summary>
     public bool Allows(AimAngles aim) => Pan.Allows(aim.PanDegrees) && Tilt.Allows(aim.TiltDegrees);
 

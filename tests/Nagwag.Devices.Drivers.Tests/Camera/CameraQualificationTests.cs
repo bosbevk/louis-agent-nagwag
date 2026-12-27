@@ -13,7 +13,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera;
 /// <summary>
 /// The camera driver's qualification over the pretend hardware: one still proves the module, and only a qualification
 /// that finished in time lets a capture in. A failed one leaves the module down for the reason it failed, until a
-/// restart, and each notes the head's lack of a motor first.
+/// restart, and only a failed one notes anything.
 /// </summary>
 public sealed class CameraQualificationTests
 {
@@ -104,10 +104,11 @@ public sealed class CameraQualificationTests
     }
 
     /// <summary>
-    /// A qualification notes once, before its still, that the head has no motor, and only that while its still runs.
+    /// A qualification that goes well notes nothing, while its still runs or after it: a camera without motors is no
+    /// finding.
     /// </summary>
     [Test]
-    public async Task AQualification_NotesTheHeadHasNoMotor_Once_BeforeItsStill()
+    public async Task AGoodQualification_NotesNothing()
     {
         var bench = new CameraBench();
         var held = bench.Hardware.Hold();
@@ -116,27 +117,26 @@ public sealed class CameraQualificationTests
         var whileTheStillRuns = bench.Journal.Notes;
 
         held.Release();
-        await CameraBench.OutcomeOfAsync(qualifying);
+        var outcome = await CameraBench.OutcomeOfAsync(qualifying);
 
-        var headNote = new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor);
         Assert.Multiple(() =>
         {
-            Assert.That(whileTheStillRuns, Is.EqualTo(new[] { headNote }));
-            Assert.That(bench.Journal.Notes, Is.EqualTo(new[] { headNote }));
+            Assert.That(outcome, Is.Null, "the qualification went well");
+            Assert.That(whileTheStillRuns, Is.Empty);
+            Assert.That(bench.Journal.Notes, Is.Empty);
         });
     }
 
-    /// <summary>A qualification whose still fails still notes the head first, then the failed still.</summary>
+    /// <summary>A qualification whose still fails notes the failed still, and nothing else.</summary>
     [Test]
-    public async Task AFailedQualification_NotesTheHeadFirst_ThenTheFailedStill()
+    public async Task AFailedQualification_NotesTheFailedStillAlone()
     {
         var bench = new CameraBench();
         bench.Hardware.Fail(CameraCause.HeldElsewhere);
 
         await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
 
-        Assert.That(bench.Journal.Findings,
-            Is.EqualTo(new[] { CameraFinding.HeadHasNoMotor, CameraFinding.StillFailed }));
+        Assert.That(bench.Journal.Findings, Is.EqualTo(new[] { CameraFinding.StillFailed }));
     }
 
     /// <summary>A qualification its caller had already given up takes no still, and lets no capture in.</summary>

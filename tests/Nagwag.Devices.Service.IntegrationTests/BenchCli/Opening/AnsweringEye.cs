@@ -22,10 +22,13 @@ internal sealed class AnsweringEye : IAsyncDisposable
     private readonly WebApplication _server;
 
     /// <summary>
-    /// A server that will answer this, not started yet, on this port or, with none given, on a free one.
+    /// A server that will answer this, not started yet, on this port or, with none given, on a free one. It lists
+    /// these tools, by their names alone, and each does nothing.
     /// </summary>
-    public AnsweringEye(string health, int port = 0)
+    public AnsweringEye(string health, int port = 0, IReadOnlyList<string>? tools = null)
     {
+        var listed = (tools ?? []).Select(name =>
+            McpServerTool.Create(() => "Nothing was done.", new McpServerToolCreateOptions { Name = name }));
         var served = new McpServerResourceCreateOptions
         {
             Name = "health",
@@ -35,6 +38,7 @@ internal sealed class AnsweringEye : IAsyncDisposable
         builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
         builder.Services.AddMcpServer()
             .WithHttpTransport(http => http.Stateless = true)
+            .WithTools(listed)
             .WithResources([McpServerResource.Create(() => health, served)]);
         _server = builder.Build();
         _server.MapMcp("/mcp");

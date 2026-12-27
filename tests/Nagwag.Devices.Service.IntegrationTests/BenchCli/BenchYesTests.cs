@@ -24,6 +24,9 @@ public class BenchYesTests
         new TestCaseData(EyeCall.Speak("Good evening.")).SetArgDisplayNames("a sentence")
     ];
 
+    /// <summary>How long a turn may take to reach the head, or to be answered.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
+
     /// <summary>
     /// He is asked about a turn that comes straight after a picture's answer, and again about the very same turn
     /// straight after the first one's. A yes is used up by the call it was for.
@@ -151,6 +154,33 @@ public class BenchYesTests
 
             Assert.That(eye.Camera.Orders, Is.EqualTo(new[] { new AimAngles(10, 0) }));
             Assert.That(policy.Refused, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A turn he said yes to is cut off by an alert. It reached the head once, nothing gives it a second time, and the
+    /// AI reads the Eye's words and never the code beside them.
+    /// </summary>
+    [Test]
+    public async Task ATurnCutOffByAnAlert_IsNeverGivenTwice()
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.AnswerLost);
+
+        await BenchChat.RunAsync(async chat =>
+        {
+            var ordered = await chat.CallAsync(EyeCall.Pan(10));
+            var answering = chat.AnswerAsync(ApprovalChoice.Approved, ordered);
+            await eye.Camera.FirstOrder.WaitAsync(Patience);
+            await eye.RaiseAlertAsync();
+            var told = await answering.WaitAsync(Patience);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(told.Read, Does.Contain("The camera's state changed while this call ran; ask again."));
+                Assert.That(told.Read, Does.Not.Contain("nagwag/refusal").And.Not.Contain("state_changed"));
+                Assert.That(told.Asked, Is.Empty);
+                Assert.That(eye.Camera.Orders, Has.Count.EqualTo(1));
+            });
         });
     }
 

@@ -28,6 +28,27 @@ pull it. Leave every wire where it is, photograph it and ask. Don't go on until 
 
 **A "joint"** is the solder joint beside the printed name on the radar's flat antenna side.
 
+## Before you start: the PIR's screws, jumper and dials
+
+**Metal near the two mounting holes.** This comes from photos of one new HC-SR501, good to about 0.4 mm either way, and
+nothing was measured. On the back, at one hole, the regulator's metal tab is about 0.6 mm from a screw head 3.2 mm
+across, and it probably carries the 5 V less a diode's drop. At the other hole a head may lie on a track from the chip.
+On the front, a pale frame is probably ground (about 80 per cent sure), and the holes seem to cut into it. So a bare
+metal head may be 3.3 mm across at most, and no ordinary washer goes on this board. With metal screws in it, don't
+power it until a strip of paper slides under or past both heads. Do that check with the plug out.
+
+**The jumper and the dials.** This is about 90 per cent sure, from photos. The jumper on **L** gives one pulse for each
+movement. The time dial is the one nearest the three-legged regulator, and turned fully anticlockwise it gives the
+shortest pulse. A [reseller's sheet](records/datasheets.md#the-motion-sensor-and-the-radars) shows and says the same of
+the board it pictures. Turn a dial only with the plug out.
+
+**To try them,** once the PIR has power, wait a minute for it to warm up, then keep moving in front of it for 30 s while
+its OUT is watched (the meter as in step 14, or pin 16 read on the Pi once it is joined). OUT should go high for a
+short while, drop low, and go high again. The sheet gives 5 s as the shortest high, but the Eye's first HC-SR501, not
+the new board in the photos, had its highs [timed at 0.7 to 2.2 s](../bench/2026-12-24-pir-highs-and-lows/README.md),
+with its dials' positions not recorded. A meter can miss a high that short. A high of more than 10 s means a dial or the
+jumper isn't as wanted.
+
 ## A. Check the power wires, then the software, with both OUT wires off the Pi
 
 Steps 1 to 5 are Louis's, all with the plug out. The Pi gets its plug only in step 6.
@@ -133,14 +154,16 @@ These two pictures show how it all ends up. Each line is one wire's own path, an
     - Black probe in COM, red in the socket marked V. **Never the socket marked A or 10 A, and never an A or mA place on the
       dial:** that shorts the Pi's 5 V through the meter. Dial on **20 V DC**. Check both leads and the dial once more.
     - Plug the Pi in and wait a minute, so the PIR settles.
-    - Hold the black probe on row 17's wire. Touch the red probe to one other wire at a time. For the PIR, wave and then
-      touch within three seconds, or let somebody else wave. Wait five seconds before you wave again.
+    - Hold the black probe on row 17's wire. Touch the red probe to one other wire at a time. A high from the PIR can
+      be as short as 0.7 s, and the meter can miss it. So put the red probe on row 3's tip first, then have somebody else
+      keep moving in front of the PIR while you hold it there and watch the screen. Try up to five times, lifting the probe
+      and waiting ten seconds in between, before you count row 3 as not high.
 
     | Red probe on the wire from | It must read |
     |---|---|
     | row 12, the 5 V | 4.75 to 5.4 V |
     | row 25, the radar's TX | 3.0 to 3.6 V |
-    | row 3, the PIR's OUT, just after you wave at it | 3.0 to 3.6 V |
+    | row 3, the PIR's OUT, while somebody moves in front of it | 3.0 to 3.6 V |
     | row 7, the radar's OUT, with you near it | 3.0 to 3.6 V |
 
     Write the four numbers down.
@@ -152,7 +175,7 @@ These two pictures show how it all ends up. Each line is one wire's own path, an
     | row 3, 7 or 25 **over 3.6 V** | **pull the plug and stop.** That wire never meets the Pi |
     | row 12 outside 4.75 to 5.4 V | pull the plug and stop |
     | row 25, TX, under 3.0 V | pull the plug and stop: it is probably on the wrong radar pin |
-    | row 3 or 7 under 3.0 V | it may just see nobody, so wave or step closer and read again. If it stays under 3.0 V, pull the plug and stop |
+    | row 3 or 7 under 3.0 V | it may just see nobody, or on row 3 the meter may have missed a short high, so move or step closer and read again, row 3 up to five times as in step 14. If it stays under 3.0 V, pull the plug and stop |
 
 **With no meter,** skip this part and check the photos twice. Step 16 waits until somebody else has compared the photos
 and Louis has said yes to going on without a meter. That yes is for this bench only, and it is written down as "TX and both

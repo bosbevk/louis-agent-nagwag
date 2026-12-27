@@ -101,7 +101,6 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
     {
         CameraFinding.StillFailed => LineFor(note.Failure?.Cause),
         CameraFinding.ModuleProvedAgain => (CameraMessage.ModuleProvedAgain, LogLevel.Information),
-        CameraFinding.HeadHasNoMotor => (CameraMessage.HeadHasNoMotor, LogLevel.Warning),
         CameraFinding.ChildOutlivedStop => (CameraMessage.ChildOutlivedStop, LogLevel.Error),
         CameraFinding.SensorTimeMissing => (CameraMessage.SensorTimeMissing, LogLevel.Warning),
         CameraFinding.SensorTimeOutsideCall => (CameraMessage.SensorTimeOutsideCall, LogLevel.Warning),

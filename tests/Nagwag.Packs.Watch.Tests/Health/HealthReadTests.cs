@@ -29,6 +29,16 @@ public sealed class HealthReadTests
     /// <summary>A read that failed.</summary>
     private static readonly HealthRead Unread = HealthRead.Unread(new TimeoutException());
 
+    /// <summary>What an Eye without motors says of its head.</summary>
+    private static readonly PartHealth NoHead =
+        new(DevicePart.HeadPosition, PartCondition.NotFitted, PartReason.NotFitted);
+
+    /// <summary>The same Eye, which says that its head works.</summary>
+    private static readonly HealthRead Turning = WithParts(PartHealth.Ok(DevicePart.HeadPosition));
+
+    /// <summary>An Eye with the same parts pretend, which has no head.</summary>
+    private static readonly HealthRead CantTurn = WithParts(NoHead);
+
     /// <summary>Two reads that can't be of one Eye, each way round.</summary>
     private static readonly TestCaseData[] OtherEyes =
     [
@@ -38,7 +48,27 @@ public sealed class HealthReadTests
         new TestCaseData(TakesPhotos, Pretend).SetName("AnotherEye(photo switch on, then off)"),
         new TestCaseData(Pretend, CantReadItsSwitch).SetName("AnotherEye(photo switch off, then unreadable)"),
         new TestCaseData(Pretend, Unread).SetName("AnotherEye(read, then unread)"),
-        new TestCaseData(Unread, Pretend).SetName("AnotherEye(unread, then read)")
+        new TestCaseData(Unread, Pretend).SetName("AnotherEye(unread, then read)"),
+        new TestCaseData(Turning, CantTurn).SetName("AnotherEye(with motors, then without)"),
+        new TestCaseData(CantTurn, Turning).SetName("AnotherEye(without motors, then with)")
+    ];
+
+    /// <summary>What an Eye may say of its head, and whether that makes it one without motors.</summary>
+    private static readonly TestCaseData[] Heads =
+    [
+        HeadCase("a head not fitted", true, NoHead),
+        HeadCase("a head that works", false, PartHealth.Ok(DevicePart.HeadPosition)),
+        HeadCase("a head that failed", false,
+            new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault)),
+        HeadCase("a head not checked yet", false,
+            new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.NotCheckedYet)),
+        HeadCase("a head nobody watches", false,
+            new PartHealth(DevicePart.HeadPosition, PartCondition.NotMonitored, PartReason.NoDriver)),
+        HeadCase("another part not fitted", false,
+            new PartHealth(DevicePart.ThermalSensor, PartCondition.NotFitted, PartReason.NotFitted)),
+        HeadCase("no word of a head", false),
+        HeadCase("a head named twice", false, NoHead, PartHealth.Ok(DevicePart.HeadPosition)),
+        HeadCase("a head not fitted, twice", false, NoHead, NoHead)
     ];
 
     /// <summary>A read that worked holds the health, and no failure.</summary>
@@ -73,6 +103,27 @@ public sealed class HealthReadTests
     }
 
     /// <summary>
+    /// Only a head named once, as not fitted, makes it an Eye without motors. A head that is down is still a head.
+    /// </summary>
+    [TestCaseSource(nameof(Heads))]
+    public void OnlyAHeadThatIsntFitted_MeansNoMotors(HealthRead read, bool hasNoMotors) =>
+        Assert.That(read.HasNoMotors, Is.EqualTo(hasNoMotors));
+
+    /// <summary>A health nobody could read says nothing of motors, so the Eye counts as one that has them.</summary>
+    [Test]
+    public void AnUnreadHealth_DoesntMeanNoMotors() => Assert.That(Unread.HasNoMotors, Is.False);
+
+    /// <summary>A head that fails while a chat is open is still the same Eye's.</summary>
+    [Test]
+    public void AHeadThatFailsSince_IsTheSameEyes()
+    {
+        var failed = WithParts(
+            new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault));
+
+        Assert.That(failed.IsSameEyeAs(Turning), Is.True);
+    }
+
+    /// <summary>
     /// An Eye that something woke since, or whose part went wrong, may still be the same Eye. The event it tells of
     /// changes with each wake, so it says nothing of which Eye this is.
     /// </summary>
@@ -100,6 +151,14 @@ public sealed class HealthReadTests
     [TestCaseSource(nameof(OtherEyes))]
     public void AnotherEye_IsNotTheSame(HealthRead earlier, HealthRead now) =>
         Assert.That(now.IsSameEyeAs(earlier), Is.False);
+
+    /// <summary>One thing an Eye says of its parts, and whether that means it has no motors.</summary>
+    private static TestCaseData HeadCase(string name, bool hasNoMotors, params PartHealth[] parts) =>
+        new TestCaseData(WithParts(parts), hasNoMotors).SetArgDisplayNames(name);
+
+    /// <summary>A read of the pretend Eye that watches, saying this of its parts.</summary>
+    private static HealthRead WithParts(params PartHealth[] parts) =>
+        HealthRead.Of(Pretend.Health! with { Parts = parts });
 
     /// <summary>A read of an Eye in this state with these parts pretend and its picture switch off.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>

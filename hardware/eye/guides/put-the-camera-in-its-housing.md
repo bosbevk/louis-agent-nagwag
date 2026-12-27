@@ -6,11 +6,19 @@
 
 ![The first set at a glance: the printed pieces, what you buy, your tools and the finished set](diagrams/put-the-camera-in-its-housing-overview.svg)
 
+> **Don't close the ball with M2.5 x 20 screws yet.** The aluminium that will carry the ball's light belongs under their
+> heads, and it isn't there. By the drawing, each screw would go about 2 mm deeper than it should and meet the end of its
+> hole before it clamps. To try the ball's front and back halves together, hold them by hand. This is from the drawing,
+> not tried.
+
 > **Part of this has been done once with real parts.** On 27 December 2026 a broken camera, without a ribbon, went into
 > the printed carrier, under its cover and into the front half, as
-> [the bench record](../bench/2026-12-27-front-half-and-camera-fit/README.md) shows. The ribbon, the stand and a working camera in these pieces haven't been tried. Those steps are worked out from
-> the model and from the camera's bench runs. Where your pieces and these words disagree, trust the pieces and write down
-> what you saw.
+> [the bench record](../bench/2026-12-27-front-half-and-camera-fit/README.md) shows. The stand and its stop have since
+> been printed in PETG and came out whole, and the front half with a broken camera in it, without its ribbon, stands in
+> them upright. A photo from the back shows the post down in the side fork, and the half stands firm when pushed from the
+> side by hand. Nothing was measured. The ribbon and a working camera in these pieces haven't been tried. Those steps are
+> worked out from the model and from the camera's bench runs. Where your pieces and these words disagree, trust the
+> pieces and write down what you saw.
 
 This is the first set: only the camera, standing still in the ball's front half. The ball stays open at the back, with no
 motor and no windows. It is for indoors only. The motion sensor and the radar stay on their own stands, because their
@@ -121,9 +129,10 @@ The ribbon now bends back over the camera's top edge and leaves through the open
 
 29. Stick the stand's foot down with double-sided tape, the front of the foot at the table's edge. The camera sees the
     table from about 175 mm ahead, and a pull on the cable can carry a loose stand off.
-30. Drop the stop into its slot, its fork open to the top.
+30. Drop the stop into its slot, its two forks open to the top. One fork is in the middle and one is to the side.
+    Seen from the back, the side one goes on the right, because it takes the post in step 31.
 31. Lower the front half straight down, its flat face just behind the lip, until the post at the lower back sits in the
-    fork. Nothing is screwed here.
+    side fork. Nothing is screwed here.
 
     ![The front half standing in the camera's stand, the ribbon leaving through the open back](pictures/camera-on-its-stand.png)
 

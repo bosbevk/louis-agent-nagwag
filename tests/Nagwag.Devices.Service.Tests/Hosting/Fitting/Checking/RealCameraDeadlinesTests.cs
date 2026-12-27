@@ -10,7 +10,7 @@ using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting;
-using Nagwag.Devices.Service.Hosting.Fitting;
+using Nagwag.Devices.Service.Hosting.Fitting.Checking;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Messages.Settings;
@@ -18,7 +18,7 @@ using Nagwag.Devices.Service.Messages.Settings.Holes.Stills;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Stills;
 
-namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
+namespace Nagwag.Devices.Service.Tests.Hosting.Fitting.Checking;
 
 /// <summary>
 /// A real camera's three deadlines each outlast what runs under them, or the start is refused: the capture's a warm
@@ -228,7 +228,7 @@ public sealed class RealCameraDeadlinesTests
 
     /// <summary>A complete camera on the real driver, made by its factory over pretend hardware.</summary>
     private static DeviceHostBuilder RealCamera(params string[] args) =>
-        CompleteCamera.Create(new PretendCamera(), args)
+        CompleteCamera.Create(PretendCamera.WithoutMotors(), args)
             .WithCamera(inputs => new CameraDriver(inputs.Hardware,
                 inputs.BuildWatch(new CameraHeat(HeatLimits.Highest, inputs.Time)), inputs.Journal, inputs.Time))
             .WithCameraHardware(() => new PretendCameraHardware());

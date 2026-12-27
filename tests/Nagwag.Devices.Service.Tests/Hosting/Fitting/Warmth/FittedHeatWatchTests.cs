@@ -11,6 +11,7 @@ using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Hosting.Composition;
+using Nagwag.Devices.Service.Tests.Hosting.WithoutMotors;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Fitting.Warmth;
 
@@ -58,6 +59,7 @@ public sealed class FittedHeatWatchTests
 
     /// <summary>The program's own composition of the real camera, over pretend hardware.</summary>
     private static DeviceHostBuilder RealCamera() =>
-        CameraComposition.Compose(CompleteCamera.Arguments(["--Composition:Camera=Real"]), new PretendEventFlow())
+        CameraComposition
+            .Compose(CompleteCamera.Arguments(["--Composition:Camera=Real", FixedEye.NoHead]), new PretendEventFlow())
             .WithCameraHardware(() => new PretendCameraHardware());
 }

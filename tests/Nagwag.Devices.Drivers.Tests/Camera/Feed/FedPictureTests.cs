@@ -133,7 +133,7 @@ public sealed class FedPictureTests
         Assert.Multiple(() =>
         {
             Assert.That(frame.TakenAtUtc, Is.EqualTo(bench.Clock.GetUtcNow()));
-            Assert.That(bench.Journal.Findings, Is.EqualTo(new[] { CameraFinding.HeadHasNoMotor }));
+            Assert.That(bench.Journal.Findings, Is.Empty);
         });
     }
 

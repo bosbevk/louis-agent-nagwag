@@ -32,8 +32,8 @@ namespace Nagwag.Devices.Service.Tests.Camera.Trials;
 
 /// <summary>
 /// The whole service as its builder makes it, served in memory: a real camera's driver over the pretend hardware and
-/// every other part pretend, on a clock that moves only when a test moves it. The driver's own head has no motor, so
-/// the device sits in Fault, where a picture may be asked for, unless a test starts it on a head that works.
+/// every other part pretend, on a clock that moves only when a test moves it. It sits in Fault for a broken pretend
+/// head, where a picture may be asked for, unless a test starts the camera alone, without motors, which watches.
 /// </summary>
 internal sealed class TrialScenario : IAsyncDisposable
 {
@@ -80,24 +80,28 @@ internal sealed class TrialScenario : IAsyncDisposable
     /// <summary>What the ledger logged, a line for each event it opened among it.</summary>
     public RecordingLogger<EventLedger> LedgerLogger { get; } = new();
 
-    /// <summary>Starts the service, and waits for Fault with the module ok, no picture asked for yet.</summary>
+    /// <summary>
+    /// Starts the service on a broken head, and waits for Fault with the module ok, no picture asked for yet.
+    /// </summary>
     public static async Task<TrialScenario> WithAWorkingCameraAsync()
     {
         var scenario = new TrialScenario();
-        await scenario.StartAsync(
-            builder => builder.WithCamera(DriverOver).WithInfraredLights(_ => scenario.Lights), OperatingState.Fault);
+        await scenario.StartAsync(DeviceProfile.Camera,
+            builder => builder
+                .WithCamera(inputs => new DriverOnAPretendHead(DriverOver(inputs)).WithABrokenHead())
+                .WithInfraredLights(_ => scenario.Lights),
+            OperatingState.Fault);
         return scenario;
     }
 
     /// <summary>
-    /// Starts the service with a head that works and no lights, so only the test and the trials ask for a picture, and
-    /// waits for Watching.
+    /// Starts the service on the real camera's driver as it is, without motors and with no lights, so only the test and
+    /// the trials ask for a picture, and waits for Watching.
     /// </summary>
     public static async Task<TrialScenario> InWatchingAsync()
     {
         var scenario = new TrialScenario();
-        await scenario.StartAsync(
-            builder => builder.WithCamera(inputs => new DriverOnAPretendHead(DriverOver(inputs))),
+        await scenario.StartAsync(DeviceProfile.FixedCamera, builder => builder.WithCamera(DriverOver),
             OperatingState.Watching);
         return scenario;
     }
@@ -152,11 +156,13 @@ internal sealed class TrialScenario : IAsyncDisposable
     public async ValueTask DisposeAsync() => await _device.DisposeAsync();
 
     /// <summary>
-    /// Builds and starts the service with the camera this fits, and waits until its first check brings this state.
+    /// Builds and starts a device of this kind with the camera this fits, and waits until its first check brings this
+    /// state.
     /// </summary>
-    private async Task StartAsync(Func<DeviceHostBuilder, DeviceHostBuilder> fitTheCamera, OperatingState first)
+    private async Task StartAsync(
+        DeviceProfile kind, Func<DeviceHostBuilder, DeviceHostBuilder> fitTheCamera, OperatingState first)
     {
-        _device = await InMemoryDeviceHost.StartAsync(builder => fitTheCamera(builder)
+        _device = await InMemoryDeviceHost.StartAsync(kind, builder => fitTheCamera(builder)
             .WithCameraHardware(() => Hardware)
             .WithPresenceSensor(Presence)
             .WithThermalSensor(new PretendThermalSensor())

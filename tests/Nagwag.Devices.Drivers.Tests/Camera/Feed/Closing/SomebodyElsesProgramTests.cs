@@ -126,10 +126,7 @@ public sealed class SomebodyElsesProgramTests
 
         await AssertModuleAsync(bench, PartHealth.Ok(DevicePart.CameraModule), openings: 2);
         Assert.That(bench.Journal.Findings,
-            Is.EqualTo(new[]
-            {
-                CameraFinding.HeadHasNoMotor, CameraFinding.AnotherProgram, CameraFinding.ModuleProvedAgain
-            }));
+            Is.EqualTo(new[] { CameraFinding.AnotherProgram, CameraFinding.ModuleProvedAgain }));
     }
 
     /// <summary>

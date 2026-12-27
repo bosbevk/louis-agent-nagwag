@@ -1,4 +1,5 @@
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.Photos.Failures;
 
@@ -23,6 +24,8 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
     /// </summary>
     public static TakenPicture Of(CallToolResult answer, PhotoLimits limits)
     {
+        if (WasCutOff(answer)) throw new PhotoFailedException(PhotoFailure.CutOff);
+
         var said = SaidIn(answer, limits.SaidLetters);
         if (answer.IsError is true) throw new PhotoFailedException(PhotoFailure.Refused, said);
 
@@ -31,6 +34,10 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
             ? new TakenPicture(link.Uri, size, said)
             : throw new PhotoFailedException(PhotoFailure.NotAPhoto);
     }
+
+    /// <summary>Whether this answer is a refusal whose code says that the Eye's state changed.</summary>
+    public static bool WasCutOff(CallToolResult answer) =>
+        answer.IsError is true && RefusalNote.FindIn(answer.Meta) is ToolRefusal.StateChanged;
 
     /// <summary>
     /// The photo in what was fetched. Anything but this one picture, a whole JPEG of the size that was told, is a

@@ -6,7 +6,7 @@ using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Messages.Start;
 
-namespace Nagwag.Devices.Service.Hosting.Fitting;
+namespace Nagwag.Devices.Service.Hosting.Fitting.Checking;
 
 /// <summary>
 /// Refuses a start with a camera that can stay open beside the real sensors: such a camera may be slowed while it is

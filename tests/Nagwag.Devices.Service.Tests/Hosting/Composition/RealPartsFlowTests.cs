@@ -23,14 +23,14 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Composition;
 /// </summary>
 public sealed class RealPartsFlowTests
 {
-    /// <summary>The setting that composes the camera with its real driver.</summary>
-    private const string RealCameraArgument = "--Composition:Camera=Real";
+    /// <summary>The settings that compose the camera with its real driver, which has no head.</summary>
+    private static readonly string[] RealCamera = ["--Composition:Camera=Real", "--Composition:Head=None"];
 
     /// <summary>The setting that composes the camera with its real presence driver.</summary>
     private const string RealPresenceArgument = "--Composition:Presence=Real";
 
-    /// <summary>The real camera's two parts, as a refusal names them.</summary>
-    private const string CameraParts = "camera_module, head_position";
+    /// <summary>The real camera's one part, as a refusal names it.</summary>
+    private const string CameraPart = "camera_module";
 
     /// <summary>The real presence driver's two parts, as a refusal names them.</summary>
     private const string PresenceParts = "radar, heat_sensor";
@@ -39,9 +39,9 @@ public sealed class RealPartsFlowTests
     [Test]
     public async Task RealCamera_OnAFlowThatIsNotPretend_StopsTheBuild()
     {
-        var builder = Composed(new FlowReaderTests.ScriptedFlow(), RealCameraArgument);
+        var builder = Composed(new FlowReaderTests.ScriptedFlow(), RealCamera);
 
-        Assert.That(await RefusalOfAsync(builder), Is.EqualTo(WordsFor(CameraParts)));
+        Assert.That(await RefusalOfAsync(builder), Is.EqualTo(WordsFor(CameraPart)));
     }
 
     /// <summary>
@@ -50,10 +50,10 @@ public sealed class RealPartsFlowTests
     [Test]
     public async Task RealCamera_WithAnotherFlowGivenAfterTheComposition_StopsTheBuild()
     {
-        var builder = Composed(new PretendEventFlow(), RealCameraArgument)
+        var builder = Composed(new PretendEventFlow(), RealCamera)
             .WithEventFlow(new FlowReaderTests.ScriptedFlow());
 
-        Assert.That(await RefusalOfAsync(builder), Is.EqualTo(WordsFor(CameraParts)));
+        Assert.That(await RefusalOfAsync(builder), Is.EqualTo(WordsFor(CameraPart)));
     }
 
     /// <summary>
@@ -68,7 +68,7 @@ public sealed class RealPartsFlowTests
         var builder = CompleteCamera.Create(driver, new PretendPresenceSensor(), new PretendThermalSensor(),
             new PretendSpeaker(), new FlowReaderTests.ScriptedFlow());
 
-        Assert.That(await RefusalOfAsync(builder), Is.EqualTo(WordsFor(CameraParts)));
+        Assert.That(await RefusalOfAsync(builder), Is.EqualTo(WordsFor(CameraPart)));
     }
 
     /// <summary>
@@ -95,13 +95,13 @@ public sealed class RealPartsFlowTests
         Assert.That(await RefusalOfAsync(builder), Is.EqualTo(WordsFor(PresenceParts)));
     }
 
-    /// <summary>With both real, the refusal names all four of their parts, not only the first driver's.</summary>
+    /// <summary>With both real, the refusal names all three of their parts, not only the first driver's.</summary>
     [Test]
-    public async Task RealCameraAndPresence_OnAFlowThatIsNotPretend_NamesAllFourParts()
+    public async Task RealCameraAndPresence_OnAFlowThatIsNotPretend_NamesAllThreeParts()
     {
-        var builder = Composed(new FlowReaderTests.ScriptedFlow(), RealCameraArgument, RealPresenceArgument);
+        var builder = Composed(new FlowReaderTests.ScriptedFlow(), [.. RealCamera, RealPresenceArgument]);
 
-        Assert.That(await RefusalOfAsync(builder), Is.EqualTo(WordsFor($"{CameraParts}, {PresenceParts}")));
+        Assert.That(await RefusalOfAsync(builder), Is.EqualTo(WordsFor($"{CameraPart}, {PresenceParts}")));
     }
 
     /// <summary>
@@ -110,7 +110,8 @@ public sealed class RealPartsFlowTests
     [Test]
     public async Task ARealCameraReplacedByThePretendOne_BuildsOnAnyFlow()
     {
-        var builder = Composed(new FlowReaderTests.ScriptedFlow(), RealCameraArgument).WithCamera(new PretendCamera());
+        var builder = Composed(new FlowReaderTests.ScriptedFlow(), RealCamera)
+            .WithCamera(PretendCamera.WithoutMotors());
 
         Assert.That(await RefusalOfAsync(builder), Is.Empty);
     }

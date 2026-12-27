@@ -8,7 +8,7 @@ using Nagwag.Devices.Service.Messages.Settings.Holes.Stills;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Stills;
 
-namespace Nagwag.Devices.Service.Hosting.Fitting;
+namespace Nagwag.Devices.Service.Hosting.Fitting.Checking;
 
 /// <summary>
 /// Holds the deadlines a real camera runs under above the longest its stills may take, so a working camera is never

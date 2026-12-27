@@ -10,6 +10,7 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Fitting;
+using Nagwag.Devices.Service.Hosting.Fitting.Checking;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Tests.Camera.Asking.CaughtCases;
 using Nagwag.Devices.Service.Tests.Scanning;
@@ -39,8 +40,8 @@ public sealed class OnlyTheseMayAskTheCameraTests
     private static readonly Type[] MayAsk =
     [
         typeof(CameraPictures), typeof(CameraTools), typeof(CameraTrials),
-        typeof(HeadTurns), typeof(SceneReads), typeof(ControllerLights), typeof(PartCalls),
-        typeof(CameraOptionsValidator), typeof(MovementPhotoValidator),
+        typeof(HeadTools), typeof(HeadTurns), typeof(SceneReads), typeof(ControllerLights), typeof(PartCalls),
+        typeof(CameraOptionsValidator), typeof(CameraKindValidator), typeof(MovementPhotoValidator),
         typeof(CameraInputs), typeof(CameraComposition), typeof(DeviceHostBuilder), typeof(FittedCamera),
         typeof(FittedParts)
     ];

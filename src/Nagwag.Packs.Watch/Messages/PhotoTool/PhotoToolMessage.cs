@@ -32,6 +32,9 @@ public enum PhotoToolMessage
     [Holes(typeof(RefusedHoles))]
     Refused,
 
+    [Description("No photo was opened. It was cut off, because the Eye's state changed while it was taken.")]
+    CutOff,
+
     [Description("No photo was opened. The Eye took a picture, but no longer had it when it was fetched.")]
     Gone,
 

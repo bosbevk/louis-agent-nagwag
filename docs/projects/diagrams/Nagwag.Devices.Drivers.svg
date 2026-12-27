@@ -333,17 +333,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
       <text class="crd-name" x="523" y="246" text-anchor="start">CameraDriver</text>
-      <text class="pic-text" x="477" y="281" text-anchor="start">The camera on a head with no</text>
-      <text class="pic-text" x="477" y="299" text-anchor="start">motor: no still until one</text>
-      <text class="pic-text" x="477" y="317" text-anchor="start">has proved it at the start,</text>
-      <text class="pic-text" x="477" y="335" text-anchor="start">held down after a failed one</text>
-      <text class="pic-text" x="477" y="353" text-anchor="start">until a trial still comes</text>
-      <text class="pic-text" x="477" y="371" text-anchor="start">back, its heat watched from</text>
-      <text class="pic-text" x="477" y="389" text-anchor="start">before that first still</text>
-      <text class="pic-text" x="477" y="407" text-anchor="start">until its last program is</text>
-      <text class="pic-text" x="477" y="425" text-anchor="start">gone, and a stop that calls</text>
-      <text class="pic-text" x="477" y="443" text-anchor="start">off a still in flight and</text>
-      <text class="pic-text" x="477" y="461" text-anchor="start">closes a camera kept open.</text>
+      <text class="pic-text" x="477" y="281" text-anchor="start">The camera, with no motors</text>
+      <text class="pic-text" x="477" y="299" text-anchor="start">to turn it: no still until</text>
+      <text class="pic-text" x="477" y="317" text-anchor="start">one has proved it at the</text>
+      <text class="pic-text" x="477" y="335" text-anchor="start">start, held down after a</text>
+      <text class="pic-text" x="477" y="353" text-anchor="start">failed one until a trial</text>
+      <text class="pic-text" x="477" y="371" text-anchor="start">still comes back, its heat</text>
+      <text class="pic-text" x="477" y="389" text-anchor="start">watched from before that</text>
+      <text class="pic-text" x="477" y="407" text-anchor="start">first still until its last</text>
+      <text class="pic-text" x="477" y="425" text-anchor="start">program is gone, and a stop</text>
+      <text class="pic-text" x="477" y="443" text-anchor="start">that calls off a still in</text>
+      <text class="pic-text" x="477" y="461" text-anchor="start">flight and closes a camera</text>
+      <text class="pic-text" x="477" y="479" text-anchor="start">kept open.</text>
       <rect class="mrq-glass" x="688.5" y="205" width="207.5" height="366" rx="14" />
       <rect class="mrq-edge" x="716.5" y="204.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="706.5" y="223" width="34" height="34" rx="10" />

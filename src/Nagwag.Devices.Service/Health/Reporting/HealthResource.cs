@@ -46,8 +46,8 @@ public sealed class HealthResource(
             How the device is doing now: its state, whether it is ready, each part's health and its held work.
             It also says how warm the chip in its small computer is, and which parts are pretend.
             newestEvent is the last event the device opened since it started, or null. Its isDriving says only whether
-            that event steers the camera now. None of this says whether anyone is there: ask motion_get_presence for
-            that.
+            that event sets the device's state now. None of this says whether anyone is there: ask motion_get_presence
+            for that.
             """
     };
 

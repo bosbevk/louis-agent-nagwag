@@ -17,9 +17,9 @@ using Nagwag.Devices.Drivers.Camera.Searching;
 namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
-/// The camera module on a head with no motor: stills through the camera's port, taken only once a still at the start
-/// has proved the module, and a head that stays at home. A failed still or too much heat holds the module down until a
-/// trial still comes back, and a stop calls off a still in flight and fails if a child is left.
+/// The camera module, with no motors to turn it: stills through the camera's port, taken only once a still at the start
+/// has proved the module, and every aim refused. A failed still or too much heat holds the module down until a trial
+/// still comes back, and a stop calls off a still in flight and fails if a child is left.
 /// </summary>
 /// <remarks>
 /// Ports and Adapters: the driver is written once over <see cref="ICameraHardware"/>, so the pretend hardware and the
@@ -28,12 +28,8 @@ namespace Nagwag.Devices.Drivers.Camera;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 {
-    /// <summary>A head with no motor can face only its home.</summary>
+    /// <summary>All a camera without motors can face.</summary>
     private static readonly AimReach HomeAlone = new(new AngleRange(0, 0), new AngleRange(0, 0));
-
-    /// <summary>The head's health while it has no motor to turn it.</summary>
-    private static readonly PartHealth HeadWithoutMotor =
-        new(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault);
 
     private readonly CancellationTokenSource _stopping = new();
     private readonly CameraModuleState _state;
@@ -68,7 +64,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         _clock = clock;
     }
 
-    /// <summary>The head never moves, so it always faces home.</summary>
+    /// <summary>The camera never turns, so it always faces home.</summary>
     public AimAngles Aim => AimAngles.Home;
 
     /// <summary>Home alone, on both axes.</summary>
@@ -94,9 +90,6 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-
-        // Said once a start, before the still, so the log tells why the head refuses whether or not the still works.
-        _notes.Write(new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor));
         StartTheWatch();
         await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
 
@@ -148,7 +141,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>
     /// Keeps a picture that missed its deadline as the module's failure, so only a still that comes back makes it ok
-    /// again. A failure held already keeps its own reason, and the head's calls change nothing.
+    /// again. A failure held already keeps its own reason, and another part's calls change nothing.
     /// </summary>
     public void KeepTimeout(IReadOnlyList<DevicePart> parts)
     {
@@ -198,19 +191,19 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         // The health round comes whether or not anybody asks for a picture, so nothing stays unsaid for long.
         NoteTrouble();
         var module = _state.Health(Standing);
-        return Task.FromResult<IReadOnlyList<PartHealth>>([module, HeadWithoutMotor]);
+        return Task.FromResult<IReadOnlyList<PartHealth>>([module]);
     }
 
     /// <summary>
-    /// The head has no motor and stays at home, so every aim fails as its hardware fault, as its health says.
+    /// Refuses every aim, home too, as something this camera can't do, never as a part's fault.
     /// </summary>
     public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled(cancellationToken);
 
-        // Before the reach is asked, as for any head that can't move, so even home is never said to be reached.
-        return Task.FromException(new PartFailedException(DevicePart.HeadPosition, PartReason.HardwareFault));
+        // Without motors there is no head to turn or to fail, so even home is never said to be reached.
+        return Task.FromException(new NotSupportedException());
     }
 
     /// <summary>

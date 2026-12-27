@@ -28,8 +28,9 @@ using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Hosting.Composition;
+using Nagwag.Devices.Service.Tests.Hosting.WithoutMotors;
 
-namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
+namespace Nagwag.Devices.Service.Tests.Hosting.Fitting.Checking;
 
 /// <summary>
 /// A camera that can stay open never starts beside the real sensors, however either was given, so nobody who keeps
@@ -105,7 +106,8 @@ public sealed class MovementPhotoTests
     [Test]
     public async Task RealSensors_BesideACameraOfSingleStills_Pass()
     {
-        string[] arguments = CompleteCamera.Arguments(["--Composition:Camera=Real", "--Composition:Presence=Real"]);
+        string[] arguments = CompleteCamera.Arguments(
+            ["--Composition:Camera=Real", FixedEye.NoHead, "--Composition:Presence=Real"]);
         var builder = _board.OnItsPins(CameraComposition.Compose(arguments, new PretendEventFlow()));
         await using var service = CompositionTests.Built(builder, out _);
 
@@ -196,8 +198,12 @@ public sealed class MovementPhotoTests
             new(OpenHardware, QuietWatch.BuildOver(OpenHardware.OwnHeat),
                 new CameraLog(NullLogger<CameraLog>.Instance), TimeProvider.System);
 
-        /// <summary>A complete device of pretend parts, on this board's pins and port.</summary>
-        public DeviceHostBuilder WithPretendParts() => OnItsPins(CompleteCamera.Create(new PretendCamera()));
+        /// <summary>
+        /// A complete device of pretend parts without motors, as every camera that can stay open is, on this board's
+        /// pins and port.
+        /// </summary>
+        public DeviceHostBuilder WithPretendParts() =>
+            OnItsPins(CompleteCamera.Create(PretendCamera.WithoutMotors()));
 
         /// <summary>The same with the real driver of the sensors.</summary>
         public DeviceHostBuilder WithRealSensors() =>
@@ -215,7 +221,7 @@ public sealed class MovementPhotoTests
     /// <summary>The pretend camera behind a camera nobody knows, which says nothing of staying open.</summary>
     private sealed class UnknownCamera : ICamera
     {
-        private readonly PretendCamera _camera = new();
+        private readonly PretendCamera _camera = PretendCamera.WithoutMotors();
 
         /// <inheritdoc />
         public AimAngles Aim => _camera.Aim;

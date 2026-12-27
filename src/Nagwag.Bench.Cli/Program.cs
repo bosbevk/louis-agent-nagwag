@@ -36,15 +36,19 @@ catch (DamagedSettingsException damaged)
 
 if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 
+// Which Eye this is, shown to the person before the first question, and whether it can turn, which says what tools the
+// agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never
+// sees the health, but is told in our own words when the Eye can't turn.
+var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
+var opening = await EyeHealthReader.ReadAsync(eye);
+
 try
 {
     // Read once, so what the person is told below is what the agent was made with.
     var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
-    BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error, picturesGoToClaude);
-    var eye = BenchComposition.EyeAddress(builder.Configuration);
-    // Which Eye this is, shown to the person before the first question. The agent never sees it.
-    var opening = await EyeHealthReader.ReadAsync(eye);
+    BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error, picturesGoToClaude,
+        hasNoMotors: opening.HasNoMotors);
 
     // The chat reads what a person types from the console, so each line passes here first.
     using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye));
@@ -56,7 +60,9 @@ try
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.
 catch (ToolsetException refused)
 {
-    return Stop(MessageText.Format(BenchUserText.EyeNotReady, EyeNotReadyHoles.Of(refused)));
+    var notReady = EyeNotReadyHoles.Of(refused, EyeTools.MovingHashSetting,
+        EyeTools.HashSettingFor(opening.HasNoMotors));
+    return Stop(MessageText.Format(BenchUserText.EyeNotReady, notReady));
 }
 
 // What the program can't start without, once its settings can be read: a model, and that model's key.

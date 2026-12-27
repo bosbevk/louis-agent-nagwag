@@ -44,7 +44,12 @@ Read 22 December 2026.
 - Its supply is 5 to 20 V on page 1 but 4.5 to 20 V on page 2. The sheet contradicts itself on draw too: 65 mA on
   page 1 and under 50 µA at rest on page 2, so the work uses 65 mA as the worst case.
 - Its jumper sets the trigger: L doesn't retrigger, H does (page 1, and items 4 and 5 on page 2).
-- After its output falls it ignores motion for a set time, 2.5 s by default (item 7, page 2).
+- After its output falls it ignores motion for a set time, 2.5 s by default (item 7, page 2), though page 1 calls a
+  "lock time" 0.2 s.
+- Its picture of the board's back (page 1) labels the dial on the regulator's side "Time Delay Adjust" and the other
+  "Sensitivity Adjust". Clockwise lengthens the delay to 300 s and anticlockwise shortens it to 5 s; clockwise on the
+  other dial raises the range from about 3 to 7 m (page 1). Which dial is which on our own board is read from photos,
+  not tested. Read as a page image, 27 December 2026.
 
 **HC-SR501 motion sensor, Handson Technology's user guide.** Source: not recorded. It is likely
 https://handsontec.com/dataspecs/sensor/PIR%20SR501%20Motion%20Sensor.pdf. Read 20 December 2026.
@@ -72,6 +77,10 @@ regulator.
 - The HT7133-1 gives 3.3 V and delivers 20 mA at least and 30 mA typically, with a quiescent current of 2.5 µA typical
   and 4.0 µA at most (page 5). Its input may reach 30 V (page 5) and its absolute maximum is 33 V (page 2).
 - Its basic circuit puts 10 µF at the input and 10 µF at the output (page 8).
+- Its SOT89 pins run GND, VIN, VOUT, so the input is the middle one (*Pin Assignment*, read again 27 December 2026). The
+  sheet's text doesn't say what the metal tab joins. A tab joined to the middle pin is usual for this case, so the tab
+  on our board [probably carries the input](../connect-the-pir-and-radar.md#before-you-start-the-pirs-screws-jumper-and-dials).
+  The regulator's maker and case were not read off our board.
 
 ## The Pi, its sound board and the bus
 
