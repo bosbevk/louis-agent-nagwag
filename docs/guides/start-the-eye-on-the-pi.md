@@ -46,7 +46,7 @@ Read the three on the Pi:
 ```bash
 vcgencmd measure_temp
 cat /sys/bus/i2c/drivers/imx708/*-001a/power/runtime_status
-pgrep -af rpicam
+pgrep -af 'rpicam|libcamera'
 ```
 
 The first prints the Pi's temperature. The second must print `suspended`. The third must print nothing. If the second
@@ -54,6 +54,11 @@ prints an error or another word, don't start. These three haven't been tried as 
 
 That matters most after a stop. If the Eye can't read that power file, a stopped camera stays stopped, and the Eye
 doesn't say why. The second command shows you.
+
+A camera program with another name, a Python script for one, isn't found by the third command, nor known to the Eye.
+
+These commands only show how things are now. To see the 10 minutes through, read the three, wait ten minutes without
+starting anything, and read all three again.
 
 ## The steps
 
@@ -132,8 +137,8 @@ doesn't say why. The second command shows you.
    [The signal comes from the terminal](https://pubs.opengroup.org/onlinepubs/9699919799/functions/close.html), so it
    should get none, and the Eye would run on. That hasn't been tried on the Pi. An Eye you started with `nohup` runs on.
 
-   If the service crashed, or wouldn't stop, look with `pgrep -af rpicam` before you start it again. If a line comes
-   back, wait 10 seconds and look again. If it is still there, restart the Pi.
+   If the service crashed, or wouldn't stop, look with `pgrep -af 'rpicam|libcamera'` before you start it again.
+   If a line comes back, wait 10 seconds and look again. If it is still there, restart the Pi.
 
 If you write a systemd unit for the service, give it a `TimeoutStopSec` above 42 seconds. That is .NET's own
 [30 for a shutdown](https://learn.microsoft.com/dotnet/core/extensions/generic-host) and the Eye's 12 for its stop.

@@ -274,7 +274,7 @@ which checks who is asking, takes the switch out again.
 | `A camera program is still there` | `in_use` | The line gives its name and number. Stop it if you started it. If you didn't, restart the whole Pi |
 | `The camera can't be closed` | `cannot_close` | A camera program is stuck. Restart the whole Pi, not only the service |
 | `couldn't be ended` | `cannot_close` | A still program is still running. Every still is refused until it's gone, the camera is seen switched off, and a trial picture has come back. If reading the still failed first, that failure is at the end of the same line |
-| `The camera stays switched on, though its program is gone` | `cannot_close` | Restart the whole Pi, and unplug it if it happens again |
+| `The camera stays switched on, though its program is gone` | `cannot_close` | Wait a minute first. Somebody else's quick program can cause this, and then it ends by itself. Look for a camera program the Eye doesn't know by name, such as a Python script, and stop it if you started it. If `camera_module` still says `cannot_close`, restart the whole Pi, and unplug it if it happens again |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
 | `whose own time is missing or can't be right` | `bad_readings` | Only a camera kept open gives it, which isn't fitted yet |
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
