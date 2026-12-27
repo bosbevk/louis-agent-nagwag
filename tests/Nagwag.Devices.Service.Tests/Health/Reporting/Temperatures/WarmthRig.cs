@@ -7,8 +7,8 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Emulators.Board;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Health.Reporting;
-using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Clocks;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -67,7 +67,7 @@ internal sealed class WarmthRig : IAsyncDisposable
             [new HealthRegister.Source(new FailingHealthDriver(Parts), Parts)], NullLogger<HealthRegister>.Instance);
         var states = new CameraStates(clock);
         var warmth = new EyeWarmth(new PiTemperatureReader(thermometer, clock), clock);
-        var health = new HealthResource(register, states, new LastWaking(), [], SwitchState.Off, warmth);
+        var health = new HealthResource(register, states, new NewestEvent(), [], SwitchState.Off, warmth);
 
         var served = await InMemoryMcp.StartAsync([], [health]);
         return new WarmthRig(clock, thermometer, states, health, served);

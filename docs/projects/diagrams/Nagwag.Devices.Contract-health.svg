@@ -338,7 +338,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="1382" text-anchor="start">HeldWork?, Monitoring</text>
       <text class="cls-member" x="14" y="1396" text-anchor="start">PretendParts: DevicePart list</text>
       <text class="cls-member" x="14" y="1410" text-anchor="start">PicturesInWatching: SwitchState</text>
-      <text class="cls-member" x="14" y="1424" text-anchor="start">LastWaking: EyeWaking?</text>
+      <text class="cls-member" x="14" y="1424" text-anchor="start">NewestEvent: NoticedEvent?</text>
       <text class="cls-member" x="14" y="1438" text-anchor="start">Warmth: WarmthReply</text>
       <text class="cls-member" x="14" y="1452" text-anchor="start">one snapshot of the whole device</text>
       <rect class="cls-cover" x="450" y="254" width="315" height="110" rx="14" />
@@ -367,7 +367,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <rect class="mrq-edge" x="474" y="1087.5" width="267" height="1.6" rx="0" />
       <rect class="cls-badge tone-teal" x="464" y="1106" width="28" height="28" rx="9" />
       <text class="cls-mark" x="478" y="1124.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="502" y="1116" text-anchor="start">EyeWaking</text>
+      <text class="pic-name" x="502" y="1116" text-anchor="start">NoticedEvent</text>
       <text class="pic-note" x="502" y="1132" text-anchor="start">record</text>
       <path class="cls-divide" d="M464 1152H751" />
       <text class="cls-member" x="464" y="1170" text-anchor="start">EventId: DeviceEventId</text>
@@ -543,7 +543,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">the parts it can't see, beside their last health, and the PretendParts, the parts the device runs as pretend, so whoever reads it knows which answers came from no real hardware. Then it says how the bench's picture</tspan>
   </text>
   <text class="notes" x="38" y="2357">
-    <tspan class="note-rest">switch stands, in PicturesInWatching, a SwitchState, the newest event the camera opened, in LastWaking, an EyeWaking, or none before the first, and last how warm the Eye is, in Warmth, a WarmthReply with one</tspan>
+    <tspan class="note-rest">switch stands, in PicturesInWatching, a SwitchState, the newest event the camera opened, in NewestEvent, a NoticedEvent, or none before the first, and last how warm the Eye is, in Warmth, a WarmthReply with one</tspan>
   </text>
   <text class="notes" x="38" y="2374">
     <tspan class="note-rest">TemperatureReply for each Thermometer: a number with its time, or a MissingTemperature that says why there is none.</tspan>

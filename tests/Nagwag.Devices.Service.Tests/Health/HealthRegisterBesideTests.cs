@@ -55,7 +55,7 @@ public class HealthRegisterBesideTests
         }
 
         var reported = _register
-            .Report(OperatingState.Fault, [], SwitchState.Off, lastWaking: null, PiWarmth.Unread).Parts;
+            .Report(OperatingState.Fault, [], SwitchState.Off, newestEvent: null, PiWarmth.Unread).Parts;
         var both = new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.ProtectionLockout,
             PartReason.PositionLost);
         Assert.That(reported.Single(health => health.Part is DevicePart.HeadPosition), Is.EqualTo(both));

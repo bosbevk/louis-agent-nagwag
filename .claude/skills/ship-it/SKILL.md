@@ -92,6 +92,13 @@ Run `git fetch origin main` and look at `origin/main`. The local `main` can be f
    drawn".
 4. **Ask Louis for the push.** Then the pull request, by [`/open-a-pull-request`](../open-a-pull-request/SKILL.md).
 
+## When files clash as main comes in
+
+Some files aren't mended by picking a side. For a picture's JSON, settle the JSON and redraw it
+([`/draw-a-diagram`](../draw-a-diagram/SKILL.md)). Golden files are written through their tests, never by hand in the
+clash. Search the files that didn't clash for names one side renamed, since git joins them without a word. Then list
+what each side added to a clashed file, and find each thing in the merged file.
+
 ## A framework package's version
 
 Nagwag takes the framework only as released packages ([decision record 0015][n0015]). Every package's version sits

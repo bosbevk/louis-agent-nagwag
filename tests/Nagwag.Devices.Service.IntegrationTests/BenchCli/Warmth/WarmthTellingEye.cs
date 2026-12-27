@@ -77,7 +77,7 @@ internal sealed class WarmthTellingEye : IAsyncDisposable
     public void Say(string chip) =>
         _health = $$$"""
             {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
-            "picturesInWatching":"off","lastWaking":null,
+            "picturesInWatching":"off","newestEvent":null,
             "warmth":{"answeredAtUtc":"{{{AnsweredAt.UtcDateTime:O}}}","temperatures":[{{{chip}}}]}}
             """;
 

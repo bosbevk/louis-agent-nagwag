@@ -3,8 +3,8 @@ using ModelContextProtocol;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -25,7 +25,7 @@ public sealed class EyeHealthReaderTests
         {"state":"watching","readiness":"ready",
         "parts":[{"part":"radar","condition":"degraded","reason":"bad_readings"}],
         "heldWork":null,"monitoring":[],"pretendParts":["speaker"],"picturesInWatching":"off",
-        "lastWaking":null,"warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[
+        "newestEvent":null,"warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[
         {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable"}]}}
         """;
 
@@ -35,7 +35,7 @@ public sealed class EyeHealthReaderTests
 
     /// <summary>
     /// All that the device service writes of an Eye is read: its parts, the work it holds, what it can't see, how its
-    /// picture switch stands, what last woke it and how warm it is, to the last digit, or that nobody can tell.
+    /// picture switch stands, its newest event and how warm it is, to the last digit, or that nobody can tell.
     /// </summary>
     [TestCase(58.532)]
     [TestCase(41.318)]
@@ -53,10 +53,10 @@ public sealed class EyeHealthReaderTests
             new(MonitoringKind.PresenceSampling, [DevicePart.Radar, DevicePart.HeatSensor]),
             new(MonitoringKind.HealthCheck, [DevicePart.CameraModule])
         ];
-        var waking = new EyeWaking(DeviceEventId.New(), DateTimeOffset.UnixEpoch,
+        var noticed = new NoticedEvent(DeviceEventId.New(), DateTimeOffset.UnixEpoch,
             [DevicePart.Radar, DevicePart.HeatSensor], IsDriving: true);
         var reply = new HealthReply(OperatingState.Detection, Readiness.Lost, parts, held, faults,
-            [DevicePart.HeadPosition, DevicePart.Speaker], SwitchState.OffWithAMotor, waking,
+            [DevicePart.HeadPosition, DevicePart.Speaker], SwitchState.OffWithAMotor, noticed,
             celsius is { } warm ? PiWarmth.Reading(warm) : PiWarmth.Unread);
         var written = JsonSerializer.Serialize(reply, McpJsonUtilities.DefaultOptions);
 

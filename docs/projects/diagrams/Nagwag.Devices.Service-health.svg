@@ -337,7 +337,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="832" y="222" text-anchor="start">Address: nagwag://health</text>
       <text class="cls-member" x="832" y="236" text-anchor="start">ReadAsync(request, token): one JSON text</text>
       <text class="cls-member" x="832" y="250" text-anchor="start">the warmth first, nothing held, then</text>
-      <text class="cls-member" x="832" y="264" text-anchor="start">the state and LastWaking under one</text>
+      <text class="cls-member" x="832" y="264" text-anchor="start">the state and NewestEvent under one</text>
       <text class="cls-member" x="832" y="278" text-anchor="start">hold, then the register's Report,</text>
       <text class="cls-member" x="832" y="292" text-anchor="start">the parts the device runs as pretend</text>
       <text class="cls-member" x="832" y="306" text-anchor="start">and how the picture switch stands</text>
@@ -386,7 +386,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <rect class="mrq-glass" x="1315" y="646" width="350" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="1329" y="664" width="28" height="28" rx="9" />
       <text class="cls-mark" x="1343" y="682.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1367" y="674" text-anchor="start">LastWaking</text>
+      <text class="pic-name" x="1367" y="674" text-anchor="start">NewestEvent</text>
       <text class="pic-note" x="1367" y="690" text-anchor="start">class</text>
       <path class="cls-divide" d="M1329 710H1651" />
       <text class="cls-member" x="1329" y="728" text-anchor="start">In(state): the newest event, or none;</text>
@@ -439,7 +439,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1329" y="2246" text-anchor="start">each part a kind can't see, on its own</text>
       <text class="cls-member" x="1329" y="2260" text-anchor="start">TrustOf(parts): each PartTrust, at one moment</text>
       <text class="cls-member" x="1329" y="2274" text-anchor="start">Report(state, pretendParts, pictures,</text>
-      <text class="cls-member" x="1329" y="2288" text-anchor="start">lastWaking, warmth): HealthReply,</text>
+      <text class="cls-member" x="1329" y="2288" text-anchor="start">newestEvent, warmth): HealthReply,</text>
       <text class="cls-member" x="1329" y="2302" text-anchor="start">in one go</text>
       <text class="cls-member" x="1329" y="2316" text-anchor="start">HoldTimedOut(parts): driver_timed_out</text>
       <text class="cls-member" x="1329" y="2330" text-anchor="start">until the program stops; a held</text>
@@ -477,7 +477,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="1813" y="1161" text-anchor="start">record</text>
       <path class="cls-divide" d="M1775 1181H2111" />
       <text class="cls-member" x="1775" y="1199" text-anchor="start">State, Readiness, Parts, HeldWork?</text>
-      <text class="cls-member" x="1775" y="1213" text-anchor="start">LastWaking: EyeWaking?</text>
+      <text class="cls-member" x="1775" y="1213" text-anchor="start">NewestEvent: NoticedEvent?</text>
       <text class="cls-member" x="1775" y="1227" text-anchor="start">Warmth: WarmthReply</text>
       <text class="cls-member" x="1775" y="1241" text-anchor="start">the contract's</text>
       <rect class="cls-cover" x="1761" y="1574" width="364" height="180" rx="14" />
@@ -668,7 +668,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. Its TrustVersions moves a part's trust version each time a write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the</tspan>
   </text>
   <text class="notes" x="38" y="5495">
-    <tspan class="note-rest">contract's HealthReply: it asks EyeWarmth how warm the Pi's chip is, with nothing held, reads the camera's state and LastWaking's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, asking no part's driver. At the start the</tspan>
+    <tspan class="note-rest">contract's HealthReply: it asks EyeWarmth how warm the Pi's chip is, with nothing held, reads the camera's state and NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, asking no part's driver. At the start the</tspan>
   </text>
   <text class="notes" x="38" y="5512">
     <tspan class="note-rest">service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no</tspan>

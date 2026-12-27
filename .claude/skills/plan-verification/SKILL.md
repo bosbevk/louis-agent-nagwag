@@ -48,6 +48,7 @@ Then hold the cases to the rules below, group by group.
 8. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
    happening. Where "nothing" on a meter is a pass, a row before it proves that both tips make contact, not only one.
    A row that must do nothing ends with one thing that must do something, so it shows the input was read.
+   For a test that says nothing acts, first show that the part would act in that very scene.
    To prove that something is nowhere, such as an open picture in any file, log or reply, put a marker in the input and
    search for every form it can take: as it is, as base64, as hex. Show that the same search finds the marker once,
    where it should be. A step that loses the marker, such as a picture made smaller, needs a check of its own.

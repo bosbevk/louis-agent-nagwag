@@ -222,8 +222,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-line uses" d="M703 1157L805 1157Q829 1157 829 1181L829 1560Q829 1581 850 1581L871 1581" marker-end="url(#open)" />
       <path class="cls-line uses" d="M322 1369L334 1369Q346 1369 346 1381L346 1575Q346 1599 370 1599L402 1599L703 1599L871 1599" marker-end="url(#open)" />
       <path class="cls-line uses" d="M322 1369L402 1369" marker-end="url(#open)" />
-      <path class="cls-line creates" d="M703 1157L805 1157Q829 1157 829 1133L829 867Q829 846 850 846L871 846L1193 846L1307 846L1657 846L1689 846Q1713 846 1713 822L1713 763Q1713 742 1734 742L1755 742" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M703 1157L805 1157Q829 1157 829 1133L829 867Q829 846 850 846L871 846L1193 846L1307 846L1657 846L1689 846Q1713 846 1713 822L1713 763Q1713 742 1734 742L1755 742" />
+      <path class="cls-line creates" d="M703 1157L805 1157Q829 1157 829 1133L829 860Q829 839 850 839L871 839L1193 839L1307 839L1657 839L1689 839Q1713 839 1713 815L1713 763Q1713 742 1734 742L1755 742" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M703 1157L805 1157Q829 1157 829 1133L829 860Q829 839 850 839L871 839L1193 839L1307 839L1657 839L1689 839Q1713 839 1713 815L1713 763Q1713 742 1734 742L1755 742" />
       <path class="cls-line creates" d="M703 1157L805 1157Q829 1157 829 1133L829 975Q829 954 850 954L871 954" marker-end="url(#arrow-blue)" />
       <path class="pic-march" d="M703 1157L805 1157Q829 1157 829 1133L829 975Q829 954 850 954L871 954" />
       <path class="cls-line creates" d="M1193 945L1241 945Q1265 945 1265 921L1265 651.5Q1265 630.5 1286 630.5L1307 630.5L1657 630.5L1689 630.5Q1713 630.5 1713 606.5L1713 551Q1713 530 1734 530L1755 530" marker-end="url(#arrow-blue)" />
@@ -365,16 +365,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="885" y="767" text-anchor="start">Verification: the register's check, the</text>
       <text class="cls-member" x="885" y="781" text-anchor="start">read-back, the scene once, on only on dark</text>
       <text class="cls-member" x="885" y="795" text-anchor="start">each state's work chained after the last</text>
-      <rect class="cls-cover" x="871" y="883" width="322" height="124" rx="14" />
-      <rect class="mrq-glass" x="871" y="883" width="322" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="885" y="901" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="899" y="919.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="923" y="911" text-anchor="start">PresenceEdges</text>
-      <text class="pic-note" x="923" y="927" text-anchor="start">class</text>
-      <path class="cls-divide" d="M885 947H1179" />
-      <text class="cls-member" x="885" y="965" text-anchor="start">Observe(ticket, now, reading)</text>
-      <text class="cls-member" x="885" y="979" text-anchor="start">each change once in a state</text>
-      <text class="cls-member" x="885" y="993" text-anchor="start">no half that counts: nothing said</text>
+      <rect class="cls-cover" x="871" y="869" width="322" height="152" rx="14" />
+      <rect class="mrq-glass" x="871" y="869" width="322" height="152" rx="14" />
+      <rect class="cls-badge tone-green" x="885" y="887" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="899" y="905.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="923" y="897" text-anchor="start">PresenceEdges</text>
+      <text class="pic-note" x="923" y="913" text-anchor="start">class</text>
+      <path class="cls-divide" d="M885 933H1179" />
+      <text class="cls-member" x="885" y="951" text-anchor="start">Observe(ticket, now, reading)</text>
+      <text class="cls-member" x="885" y="965" text-anchor="start">each change once in a state, but</text>
+      <text class="cls-member" x="885" y="979" text-anchor="start">sensed again 2 min after the last</text>
+      <text class="cls-member" x="885" y="993" text-anchor="start">or once the clock is set back</text>
+      <text class="cls-member" x="885" y="1007" text-anchor="start">no half that counts: nothing said</text>
       <rect class="cls-cover" x="871" y="1095" width="322" height="124" rx="14" />
       <rect class="mrq-glass" x="871" y="1095" width="322" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="885" y="1113" width="28" height="28" rx="9" />

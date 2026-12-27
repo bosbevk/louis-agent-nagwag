@@ -70,9 +70,9 @@ any more.
 The answer is read into the contract's own records, whole or not at all. One word the contract doesn't know, a number in
 place of a name or a value that is missing, and the whole answer counts as unread. .NET would otherwise fill the gap with
 the first part or state there is, and that would be a guess. So an Eye whose health doesn't say how the picture switch
-stands is unread too, and so is one whose health has no `lastWaking` or no `warmth`: build the Eye and the program that
+stands is unread too, and so is one whose health has no `newestEvent` or no `warmth`: build the Eye and the program that
 asks it from the same commit. One of the health's own names written twice leaves it unread as well, where .NET would
-keep the last one, and a second `lastWaking` could hide an event. What the Eye says beside its health is left out.
+keep the last one, and a second `newestEvent` could hide an event. What the Eye says beside its health is left out.
 
 .NET's reader still misses two things. It lets an empty place in a list through, and it adds up two names written as one.
 So `EyeHealthReader` looks at the lists, the state, the picture switch and the pretend parts itself.
@@ -686,14 +686,14 @@ No device's project may take this pack, straight or through another, since a voi
 whole health is read, with all that the device service writes in it, and a second reason beside a part's first too. A
 health with one thing wrong, twenty-three cases of it, is unread, and so are the page of an Eye built before it told of
 the picture switch, an answer that is no health and free text with control characters. A failed read gives its kind and
-never its message. `EyeWakingReadTests` holds that the newest event is read whole or not at all, and that a page with no
-word on it, or none on whether it drives, is unread. It holds the same of a page that contradicts itself: an event no
-sensor noticed, or a part that is no presence sensor, a sensor or a name written twice, and a yes in each of the five
-states no event drives in. A yes is read in the four others, and a no in all nine. `EyeWarmthReadTests` holds the same of
-the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with no word on
-it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a number that is
-said to be missing, one the Pi's chip can't have, a time that isn't in UTC and a number read after the answer are each
-unread. `HealthReadTests` holds what a read may hold, and when two of them may be of the same Eye.
+never its message. `NoticedEventReadTests` holds that the newest event is read whole or not at all, and that a page
+with no word on it, or none on whether it drives, is unread. It holds the same of a page that contradicts itself: an
+event no sensor noticed, or a part that is no presence sensor, a sensor or a name written twice, and a yes in each of
+the five states no event drives in. A yes is read in the four others, and a no in all nine. `EyeWarmthReadTests` holds
+the same of the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with
+no word on it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a
+number that is said to be missing, one the Pi's chip can't have, a time that isn't in UTC and a number read after the
+answer are each unread. `HealthReadTests` holds what a read may hold, and when two of them may be of the same Eye.
 
 `WarmthWordsTests`, in `Warmth/`, holds what the agent hears of such a read, written out. A number comes with its age and
 the line that nothing judges it, and a chip that can't be read without that line. Five numbers are cut to whole degrees,

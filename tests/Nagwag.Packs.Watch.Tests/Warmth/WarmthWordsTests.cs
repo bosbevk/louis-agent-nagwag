@@ -89,5 +89,5 @@ public sealed class WarmthWordsTests
 
     /// <summary>A read that brought an Eye with this warmth.</summary>
     private static HealthRead ReadOf(WarmthReply warmth) => HealthRead.Of(new HealthReply(OperatingState.Watching,
-        Readiness.Ready, [], HeldWork: null, [], [], SwitchState.Off, LastWaking: null, warmth));
+        Readiness.Ready, [], HeldWork: null, [], [], SwitchState.Off, NewestEvent: null, warmth));
 }

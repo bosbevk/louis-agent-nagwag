@@ -30,7 +30,8 @@ A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and the
 
 A builder briefed to draft, and to write nothing in the checkout, still sees red and green. It tries them in a scratch
 copy of `src`, `tests` and the root build files, without `bin` or `obj`. It puts its drafts over that copy, and takes the
-copy away at the end.
+copy away at the end. Before it hands back, it compares each drafted file's base with the checkout, and names the files
+to merge and not copy.
 
 ## Running a built integration test on Linux
 
@@ -71,6 +72,8 @@ and its unit tests just under one, so give those their time before you stop them
 Give a run a limit longer than it takes. To see that it moves, add `--logger "console;verbosity=normal"`, which shows
 each case as it passes. A run that a time limit cut off still prints `Passed!`, so that word in its log is no result.
 Compare the total with the one you expect.
+
+A run cut by the shell's time limit reports a crashed test host; check the time first, and split the run.
 
 ## When code moves together with its tests
 

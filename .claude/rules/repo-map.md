@@ -28,7 +28,7 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # none, with MeasurementReply; Health/, each part's health, and in Health/Reporting/ the
                                # device's whole HealthReply, with its Readiness, its HeldWork, whose WorkFailure is a code,
                                # its Monitoring, each a MonitoringFault, its PretendParts, SwitchState, in Switches/,
-                               # EyeWaking, the newest event, in Waking/, and WarmthReply, how warm the Eye is, in
+                               # NoticedEvent, the newest event, in Noticed/, and WarmthReply, how warm the Eye is, in
                                # Temperatures/; State/, the camera's nine OperatingStates and DrivingStates, those an event
                                # can drive it in; Events/, the board's event flow, IEventFlow, opened before it is read, of
                                # FlowInput, on two ids, DeviceEventId and AlertRequestId, that never mix, and in
@@ -114,7 +114,7 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # StoppingDriver, an IStops, the real CameraDriver too, side by side, once the lights are
                                # held dark, and listening for a closed window (Hosting/Stopping/), guards (Guards/),
                                # settings (Settings/, the real camera's Stills/, the bench's Bench/), health (Health/, with
-                               # LastWaking, the newest event, in Waking/, and EyeWarmth, in Reporting/), state (State/),
+                               # NewestEvent, the newest event, in Noticed/, and EyeWarmth, in Reporting/), state (State/),
                                # controller (Control/), with its own lights (Control/Lights/), one camera job at a time
                                # (Camera/, with the real driver's CameraInputs and CameraLog, and CameraTrials, a failed
                                # camera's trials in Fault, in Trials/), gate (Gate/) with what a call does and each state
