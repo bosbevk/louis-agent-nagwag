@@ -5,7 +5,7 @@
 > [the device service's *Configuration*](../projects/Nagwag.Devices.Service.md#configuration); who may run a real
 > camera and where, in [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions).
 
-![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, CameraStill holds the still's numbers, three deadlines sit above what they wait for, and the log and nagwag://health say which camera is running; a switch, off by default, lets a caller take a picture while the Eye watches](diagrams/set-the-camera-on-the-bench.svg)
+![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, the real one with Composition:Head set to None, CameraStill holds the still's numbers, three deadlines sit above what they wait for, and the log and nagwag://health say which camera is running; a switch, off by default, lets a caller take a picture while the Eye watches](diagrams/set-the-camera-on-the-bench.svg)
 
 The device service runs the pretend camera unless a setting asks for the real one. Before you ask, read
 [decision record 0004's exceptions](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions): they say who may
@@ -13,7 +13,8 @@ run a real camera, and where.
 
 The real camera has taken pictures through the service on a Pi Zero 2 W, on an open bench. A capture answered in 2.5
 seconds, and the whole picture was read back by its `nagwag://` address. With the real PIR and radar chosen beside it,
-pictures also came through the chat. The radar wasn't wired, so it read `no_response`.
+pictures also came through the chat. The radar wasn't wired, so it read `no_response`. Those runs were made before an
+Eye without motors was a kind of its own, and that kind hasn't run on the Pi yet.
 
 Know two things before you rely on it. The camera and its driver can look for focus, but no tool, chat or person can
 ask them to yet. So every picture you get holds the lens in one place, and things closer than about half a metre come
@@ -37,16 +38,20 @@ nothing for you to set.
 
 ## The steps
 
-![The steps: give the camera's area and the driver, change the still's numbers or the deadlines only if you need to, start the service, and if it stops read the refusal, fix the setting and start again; once it runs, read the log and nagwag://health](diagrams/set-the-camera-on-the-bench-flow.svg)
+![The steps: give the camera's area, the driver and the head, change the still's numbers or the deadlines only if you need to, start the service, and if it stops read the refusal, fix the setting and start again; once it runs, read the log and nagwag://health](diagrams/set-the-camera-on-the-bench-flow.svg)
 
-1. Give the camera's area and choose the driver, from the repository's folder:
+1. Give the camera's area, and choose the driver and the head, from the repository's folder:
 
    ```bash
-   dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard --Composition:Camera=Real
+   dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard --Composition:Camera=Real \
+     --Composition:Head=None
    ```
 
    `front-yard` is an example. `Device:Area` has no default, and the service doesn't start without it.
    `Composition:Camera` takes `Pretend` or `Real`, in any case, and leaving it out gives `Pretend`.
+
+   `Composition:Head` says what the camera sits on: `Pretend`, a pretend head that turns, or `None`, no motors at all.
+   Leaving it out gives `Pretend` too. The real camera has no motors to drive, so it runs only with `None`.
 
 2. Add any of the still's numbers or deadlines you want to change, the same way, such as
    `--CameraStill:Settle=00:00:02`. A time is written as hours, minutes and seconds. A bare number is read as days.
@@ -62,6 +67,7 @@ Write each `:` as `__`:
 ```bash
 export Device__Area=front-yard
 export Composition__Camera=Real
+export Composition__Head=None
 export CameraStill__Settle=00:00:02
 ```
 
@@ -129,6 +135,9 @@ The service stops with an error that carries these words. Fix the setting it nam
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
 | `No setting takes Composition:BenchBoard …` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
 | `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
+| `Composition:Camera is Real, and the real camera has no motors, but Composition:Head is Pretend, which it also is when it is left out` | Set `Composition:Head` to `None` |
+| `The setting Composition:Head is there but blank` | Give `Pretend` or `None`, or remove the setting, the environment variable too, to get `Pretend` |
+| `Failed to convert configuration value … at 'Composition:Head'` | The word isn't `Pretend` or `None` |
 | `Failed to convert configuration value … at 'CameraStill:Mounting'` | The word isn't `Upright` or `UpsideDown` |
 | `The setting CameraStill:Mounting is there but blank` | Give `Upright` or `UpsideDown`, or remove the setting, the environment variable too |
 | `No setting takes CameraStill:Widht …` | No setting has that name. Correct its spelling |
@@ -151,8 +160,9 @@ The device service is starting with these parts pretend: camera_module, head_pos
 thermal_sensor, infrared_lights, speaker, board_link.
 ```
 
-With a real camera those two are missing from the list. The log then also says, once: `The camera's head has no
-motor, so it stays at home and refuses every move.`
+With a real camera neither is in the list: `camera_module` is real, and there is no head to pretend. The log also
+says, once: `This Eye has no motors, so it offers no turning.` A pretend Eye started with `Composition:Head=None` says
+it too.
 
 For the same answer while it runs, read `nagwag://health`. On the machine that runs the service:
 
@@ -163,9 +173,11 @@ curl -s http://127.0.0.1:5100/mcp -H "Content-Type: application/json" \
 ```
 
 The answer's quotes arrive written as `\u0022`. Look at `pretendParts`: a real camera has neither `camera_module` nor
-`head_position` in it. With a real camera, expect `head_position` to be `unavailable` for `hardware_fault`, since
-there's no motor, and the `state` to be `fault`. A picture may still be asked for in that state, and a turn is
-refused.
+`head_position` in it. An Eye without motors says `not_fitted` for `head_position`, and `not_fitted` again as the reason,
+so a part that isn't there never reads as a broken one. With its other parts working, its `state` is `watching`.
+
+Such an Eye lists no turning tools, and a call to one from an old caller is still refused. It doesn't sweep, and it never
+turns back home.
 
 ## Allow a picture while the Eye watches
 
@@ -175,8 +187,8 @@ from another computer, so leave it off everywhere else.
 [Decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md#a-pictures-own-switch-amended-2026-12-24)
 has the rule.
 
-With the real camera you don't need it today. Its head has no motor, so that Eye is in Fault, where a picture is already
-allowed.
+With the real camera you need it too. That Eye has no motors, and an Eye without motors watches like any other, so
+without the switch it refuses a picture while it watches.
 
 1. On the Pi, put the switch in the Eye's own file, which only an administrator can change. It holds the Eye's settings
    and nothing else. The bench runner's mark has
@@ -209,7 +221,8 @@ it couldn't read which parts are pretend. If the Eye comes back with its switch 
 open, the chat ends at your next line, so start it again.
 
 With the switch off, the answer to your picture says that `camera_capture_frame isn't allowed while the camera is in
-Watching`. A pretend Eye also turns its head while it watches, so it may say that it is still turning. Then ask again.
+Watching`. A pretend Eye with motors also turns its head while it watches, so it may say that it is still turning. Then
+ask again.
 
 To turn it off, change `true` to `false` in the file, load it again and start the Eye again. Don't just take the line out:
 the window you loaded it in still remembers the old value.
@@ -220,8 +233,11 @@ It opens a picture in Watching and nothing else. A turn, a tilt, a sentence and 
 there. So is a picture while the Eye is starting up. No tool can set the switch. While it is on, the AI may take that
 picture too, since the Eye can't tell who is asking.
 
-The Eye keeps watching all the while. When somebody is noticed it wakes as always, the picture is stopped, and whoever
-asked is told to ask again. A picture that fails takes the Eye to Fault, as in any other state. In Fault, movement
+The Eye keeps watching all the while. When somebody is noticed it wakes as always, and the picture is stopped. A
+caller that asked the Eye itself is told to ask again, and so is the AI when it called `camera_capture_frame`. The
+chat's two photo tools ask once more by themselves.
+
+A picture that fails takes the Eye to Fault, as in any other state. In Fault, movement
 doesn't wake it, but it is written down as an event that waits, with a line in the log. That lasts until every part it
 needs works again and it is back to watching.
 
@@ -261,12 +277,12 @@ which checks who is asking, takes the switch out again.
 
 If the first still at the start fails, the module stays down until you start the service again. After a good start, a
 failed still, or one past its deadline, holds the camera down until it proves itself. About every 30 seconds it tries a
-picture by itself, and throws it away. The service tries only while it is in Fault. With a real camera it always is
-today, since the camera's head has no motor yet.
+picture by itself, and throws it away. The service tries only while it is in Fault, and a failed camera takes the Eye
+there.
 
-**Pull the motors' 24 V plug before you touch the camera or its cable.** The Eye tries the camera by itself, and the
-head may turn when it works again. Before the cable goes in or out, stop the service, shut the Pi down and take its
-power away too. The next start tries the camera again.
+**Pull the motors' 24 V plug, where motors are wired, before you touch the camera or its cable.** The service turns
+none with a real camera, but another program on the bench can, and the Eye tries the camera by itself. Before the cable
+goes in or out, stop the service, shut the Pi down and take its power away too. The next start tries the camera again.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) ·

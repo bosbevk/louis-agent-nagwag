@@ -1,0 +1,357 @@
+{
+  "tools": [
+    {
+      "name": "camera_capture_frame",
+      "title": "camera.capture_frame",
+      "description": "Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read for ten\nminutes, and when and where it was taken.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": null,
+      "hints": {
+        "readOnly": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": true
+      }
+    },
+    {
+      "name": "motion_get_presence",
+      "title": "motion.get_presence",
+      "description": "Reads whether anyone is there, as two separate readings: the radar, with whether it sees something move and\nhow far away in metres, and the heat sensor, with whether it feels a body's warmth. The heat sensor goes on\nsaying so for about 2 seconds after the movement ends. A radar that sees something with its metres null\ncan't say how far: the distance is unknown, neither near nor far, never 0.\nNothing detected is a reading, not an error. A sensor that isn't working gives no reading at all: its half is\nempty, and leftOut names it, with its condition and why. A sensor whose health check can't see it now gives\nno reading either, even if its last health was ok: its half is empty, and unseen names it. leftOut and unseen\nsay how each sensor stands after the read. A sensor whose trust changed between the checks taken just before\nand just after the read gives no reading this time, even if it is ok and seen now: its half is empty, and\nchangedDuringRead names it. That is no hardware failure, and asking again gives a fresh reading. A sensor\ncan be named in more than one of these. An empty half is never evidence that nobody is there, nor that\nsomeone is: read leftOut, unseen and changedDuringRead to know why it is empty.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "radar": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "detected": {
+                "type": "boolean"
+              },
+              "metres": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "detected",
+              "metres"
+            ]
+          },
+          "heat": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "detected": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "detected"
+            ]
+          },
+          "leftOut": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "part": {
+                  "type": "string",
+                  "enum": [
+                    "camera_module",
+                    "frame_store",
+                    "head_position",
+                    "servo_supply",
+                    "core_supply",
+                    "radar",
+                    "heat_sensor",
+                    "thermal_sensor",
+                    "sonar",
+                    "infrared_lights",
+                    "microphones",
+                    "speaker",
+                    "board_link"
+                  ]
+                },
+                "condition": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "degraded",
+                    "unavailable",
+                    "not_fitted",
+                    "not_monitored"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "not_checked_yet",
+                    "not_fitted",
+                    "not_monitored",
+                    "no_driver",
+                    "no_response",
+                    "bad_readings",
+                    "position_lost",
+                    "overheated",
+                    "hardware_fault",
+                    "over_current",
+                    "protection_lockout",
+                    "driver_timed_out",
+                    null
+                  ]
+                },
+                "beside": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "not_checked_yet",
+                    "not_fitted",
+                    "not_monitored",
+                    "no_driver",
+                    "no_response",
+                    "bad_readings",
+                    "position_lost",
+                    "overheated",
+                    "hardware_fault",
+                    "over_current",
+                    "protection_lockout",
+                    "driver_timed_out",
+                    null
+                  ],
+                  "default": null
+                }
+              },
+              "required": [
+                "part",
+                "condition",
+                "reason"
+              ]
+            }
+          },
+          "unseen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "monitor": {
+                  "type": "string",
+                  "enum": [
+                    "presence_sampling_failed",
+                    "health_check_failed"
+                  ]
+                },
+                "parts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "camera_module",
+                      "frame_store",
+                      "head_position",
+                      "servo_supply",
+                      "core_supply",
+                      "radar",
+                      "heat_sensor",
+                      "thermal_sensor",
+                      "sonar",
+                      "infrared_lights",
+                      "microphones",
+                      "speaker",
+                      "board_link"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "monitor",
+                "parts"
+              ]
+            }
+          },
+          "changedDuringRead": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "camera_module",
+                "frame_store",
+                "head_position",
+                "servo_supply",
+                "core_supply",
+                "radar",
+                "heat_sensor",
+                "thermal_sensor",
+                "sonar",
+                "infrared_lights",
+                "microphones",
+                "speaker",
+                "board_link"
+              ]
+            }
+          }
+        },
+        "required": [
+          "radar",
+          "heat",
+          "leftOut",
+          "unseen",
+          "changedDuringRead"
+        ]
+      },
+      "hints": {
+        "readOnly": true,
+        "destructive": false,
+        "idempotent": true,
+        "openWorld": true
+      }
+    },
+    {
+      "name": "thermal_get_hotspots",
+      "title": "thermal.get_hotspots",
+      "description": "Reads the warm regions the thermal sensor sees on its 32 by 24 grid, each with its column and row, its width and\nheight in cells, and its peak temperature in degrees Celsius. An empty list means nothing is warm.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "hotspots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "column": {
+                  "type": "integer"
+                },
+                "row": {
+                  "type": "integer"
+                },
+                "width": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                },
+                "peakCelsius": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "column",
+                "row",
+                "width",
+                "height",
+                "peakCelsius"
+              ]
+            }
+          }
+        },
+        "required": [
+          "hotspots"
+        ]
+      },
+      "hints": {
+        "readOnly": true,
+        "destructive": false,
+        "idempotent": true,
+        "openWorld": true
+      }
+    },
+    {
+      "name": "audio_speak",
+      "title": "audio.speak",
+      "description": "Says one utterance aloud through the device's speaker, at the device's own volume. Plain words only, at most\n200 characters, one utterance at a time with a short rest after each; the device checks it and refuses\nanything else.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "description": "The plain words to say, at most 200 characters, on one line, with no markup.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "outputSchema": null,
+      "hints": {
+        "readOnly": false,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": true
+      }
+    },
+    {
+      "name": "infrared_set_illumination",
+      "title": "infrared.set_illumination",
+      "description": "Switches the camera's infrared lights on or off. They light the scene for the camera alone, so it can see in\nthe dark; people can barely see them, so they warn no one. Off is allowed at any time; on only while the\ncamera is verifying an event and the lights are ok. The camera switches them on itself when the scene is too\ndark, so a picture needs no call first. The device checks the request and refuses anything else.\nAnswers the output the lights now have.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "output": {
+            "description": "\"on\" to light them or \"off\" to darken them, exactly so, in lower case.",
+            "type": "string",
+            "enum": [
+              "off",
+              "on"
+            ]
+          }
+        },
+        "required": [
+          "output"
+        ]
+      },
+      "outputSchema": null,
+      "hints": {
+        "readOnly": false,
+        "destructive": false,
+        "idempotent": true,
+        "openWorld": true
+      }
+    }
+  ],
+  "resources": [
+    {
+      "name": "infrared",
+      "title": "infrared.reading",
+      "uri": "nagwag://infrared",
+      "mimeType": "application/json",
+      "description": "The infrared lights' latest trusted reading: their current in amps and board temperature in °C, with the\nUTC time it was read. A value not measured says measured false; a stale or stopped reading fails to read."
+    },
+    {
+      "name": "health",
+      "title": "device.health",
+      "uri": "nagwag://health",
+      "mimeType": "application/json",
+      "description": "How the device is doing now: its state, whether it is ready, each part's health and its held work.\nIt also says how warm the chip in its small computer is, and which parts are pretend.\nnewestEvent is the last event the device opened since it started, or null. Its isDriving says only whether\nthat event sets the device's state now. None of this says whether anyone is there: ask motion_get_presence\nfor that."
+    }
+  ],
+  "resourceTemplates": [
+    {
+      "name": "camera_frame",
+      "title": "camera.frame",
+      "uriTemplate": "nagwag://camera/camera/frames/{captureId}",
+      "mimeType": "image/jpeg",
+      "description": "A picture the camera took, as a camera_capture_frame link gave it."
+    }
+  ]
+}

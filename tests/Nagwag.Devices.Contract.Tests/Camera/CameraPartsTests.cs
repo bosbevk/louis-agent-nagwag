@@ -4,8 +4,8 @@ using Nagwag.Devices.Contract.Health;
 namespace Nagwag.Devices.Contract.Tests.Camera;
 
 /// <summary>
-/// A camera answers for two parts, the camera module and the head's position, said once on the contract that the
-/// service, the pretend camera and a real driver all share.
+/// A camera with motors answers for two parts, the camera module and the head's position, and one without for its
+/// module alone. Each list is said once on the contract that the service, the pretend camera and a real driver share.
 /// </summary>
 public class CameraPartsTests
 {
@@ -14,8 +14,20 @@ public class CameraPartsTests
     public void ACamera_AnswersForItsModuleAndItsHeadsPosition() =>
         Assert.That(ICamera.Parts, Is.EqualTo(new[] { DevicePart.CameraModule, DevicePart.HeadPosition }));
 
-    /// <summary>No one who reads the parts can change them for everyone else.</summary>
+    /// <summary>Without motors there is no head to answer for, so the camera module is all there is.</summary>
     [Test]
-    public void TheParts_CannotBeChangedByWhoeverReadsThem() =>
-        Assert.That(ICamera.Parts, Is.Not.InstanceOf<DevicePart[]>().And.Not.InstanceOf<List<DevicePart>>());
+    public void ACameraWithoutMotors_AnswersForItsModuleAlone() =>
+        Assert.That(ICamera.FixedParts, Is.EqualTo(new[] { DevicePart.CameraModule }));
+
+    /// <summary>No one who reads either list of parts can change it for everyone else.</summary>
+    [TestCaseSource(nameof(BothLists))]
+    public void TheParts_CannotBeChangedByWhoeverReadsThem(IReadOnlyList<DevicePart> parts) =>
+        Assert.That(parts, Is.Not.InstanceOf<DevicePart[]>().And.Not.InstanceOf<List<DevicePart>>());
+
+    /// <summary>The parts of a camera with motors, and of one without.</summary>
+    private static IEnumerable<TestCaseData> BothLists() =>
+    [
+        new TestCaseData<IReadOnlyList<DevicePart>>(ICamera.Parts).SetArgDisplayNames("WithMotors"),
+        new TestCaseData<IReadOnlyList<DevicePart>>(ICamera.FixedParts).SetArgDisplayNames("WithoutMotors")
+    ];
 }

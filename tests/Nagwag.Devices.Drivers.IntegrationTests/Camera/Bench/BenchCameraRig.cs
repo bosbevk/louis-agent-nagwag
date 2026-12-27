@@ -1,5 +1,6 @@
 using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
@@ -86,6 +87,9 @@ public class BenchCameraRig : IBenchRig, ICameraRig
 
     /// <inheritdoc />
     public TimeProvider Clock { get; }
+
+    /// <summary>The camera has no motors, so it answers for its module alone.</summary>
+    public IReadOnlyList<DevicePart> Parts => ICamera.FixedParts;
 
     /// <summary>The driver judges no scene yet, so it can't tell, whatever stands in front of the camera.</summary>
     public SceneLight JudgedScene => SceneLight.Unknown;

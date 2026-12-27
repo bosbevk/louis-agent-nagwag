@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.State;
 
@@ -31,7 +32,7 @@ public sealed class CameraWork(CameraStates states)
         StateTicket ticket,
         CancellationToken callToken,
         [NotNullWhen(true)] out CancellationTokenSource? joined,
-        [NotNullWhen(false)] out string? refusal)
+        [NotNullWhen(false)] out Refusal? refusal)
     {
         if (!TryTakeUnder(ticket, job, out refusal))
         {
@@ -105,18 +106,18 @@ public sealed class CameraWork(CameraStates states)
     /// Takes the camera if the ticket is of the state now and the camera is free, both asked with the gate held, so
     /// no change of state can come between them.
     /// </summary>
-    private bool TryTakeUnder(StateTicket ticket, CameraJob job, [NotNullWhen(false)] out string? refusal)
+    private bool TryTakeUnder(StateTicket ticket, CameraJob job, [NotNullWhen(false)] out Refusal? refusal)
     {
         using var held = states.Hold();
         if (!held.IsCurrent(ticket))
         {
-            refusal = MessageText.Template(CameraToolMessage.StateChanged);
+            refusal = new Refusal(MessageText.Template(CameraToolMessage.StateChanged), ToolRefusal.StateChanged);
             return false;
         }
 
         if (!TryTakeFree(job, out var busy))
         {
-            refusal = busy.Refusal();
+            refusal = new Refusal(busy.Refusal(), Code: null);
             return false;
         }
 
@@ -137,4 +138,9 @@ public sealed class CameraWork(CameraStates states)
         busy = null;
         return true;
     }
+
+    /// <summary>
+    /// Why the camera wasn't taken, in the words the caller reads, with its code when a program may act on it.
+    /// </summary>
+    public sealed record Refusal(string Words, ToolRefusal? Code);
 }

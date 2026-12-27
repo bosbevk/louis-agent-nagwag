@@ -11,12 +11,19 @@ using Nagwag.Devices.Emulators.Camera;
 namespace Nagwag.Devices.Service.Tests.Camera.Trials.Returns;
 
 /// <summary>
-/// A real camera's driver on the pretend camera's head, so the device it is fitted in can leave Fault. The driver takes
-/// the pictures and owes the trials, and everything of the head is the pretend camera's.
+/// A real camera's driver on the pretend camera's head, for a device that turns. The driver takes the pictures and owes
+/// the trials, and everything of the head is the pretend camera's.
 /// </summary>
 internal sealed class DriverOnAPretendHead(CameraDriver driver) : ICamera, IQualifies, IProvesAgain, IStops
 {
     private readonly PretendCamera _head = new();
+
+    /// <summary>Breaks the head for good, so the device sits in Fault while its camera's module works.</summary>
+    public DriverOnAPretendHead WithABrokenHead()
+    {
+        _head.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault));
+        return this;
+    }
 
     /// <inheritdoc />
     public AimAngles Aim => _head.Aim;

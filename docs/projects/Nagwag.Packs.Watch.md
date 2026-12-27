@@ -9,7 +9,7 @@
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
-packages and one open one, the client for MCP.
+packages, one of Microsoft's that builds a guide into it, and one open one, the client for MCP.
 
 ## Purpose
 
@@ -102,20 +102,26 @@ does that.
 ### 3. Is it still the same Eye
 
 The same address can answer with another Eye a minute later. So a `HealthRead` can be held against an earlier one, with
-`IsSameEyeAs`. It compares which parts are pretend and how the picture switch stands, since an Eye reads both only as it
-starts. It compares nothing else, since an Eye's state, its parts' health and its warmth change by themselves. Two reads
-that both failed count as the same, because they tell nothing new. When only one of them failed, it isn't the same.
+`IsSameEyeAs`. It compares whether the Eye has motors, which parts are pretend and how the picture switch stands, since
+those stay as they are while an Eye runs. It compares nothing else, since an Eye's state, its parts' health and its
+warmth change by themselves. Two reads that both failed count as the same, because they tell nothing new. When only one
+of them failed, it isn't the same.
 
-Two Eyes with the same pretend parts and the same switch look the same to it, so it can't tell one pretend Eye from
-another.
+`HasNoMotors` is what says that an Eye can't turn. It is yes only when the health names the head once and says it is
+`not_fitted`. A head that is down in any other way is still a head, so then it is no, and so it is when no head is named
+or when the health couldn't be read. An Eye that only seems to have no motors is never taken for one that has none.
+
+Two Eyes of one kind with the same pretend parts and the same switch look the same to it, so it can't tell one pretend
+Eye from another.
 
 ### 4. Taking a photo
 
 ![Taking one photo: the caller asks EyePhotographer, which opens a connection to the Eye and calls its picture tool; the Eye gives a link with the picture's size and a sentence about it; EyePhotographer fetches the picture at that link, checks that it is that one and a whole JPEG, and gives the caller the photo with the Eye's sentence](diagrams/Nagwag.Packs.Watch-photo.svg)
 
 The Eye never sends a picture along with its answer. It says it took one, how many bytes it has and where to fetch it, and
-adds a sentence such as "Taken at 2026-12-24T20:15:00Z, facing pan -17 and tilt 4 degrees." So getting a photo takes two
-requests, and `EyePhotographer.TakeAsync` does both over one connection. It has the Eye take a picture, and then fetches
+adds a sentence such as "Taken at 2026-12-24T20:15:00Z, facing pan -17 and tilt 4 degrees." An Eye without motors says
+"by a camera that can't turn" in place of the two angles. So getting a photo takes two requests, and
+`EyePhotographer.TakeAsync` makes both over one connection. It has the Eye take a picture, and then fetches
 the one at the link in that very answer. It remembers no link from before, so you never get an older photo by mistake.
 
 What you get is an `EyePhoto`, the JPEG's bytes and the Eye's sentence. Before that the picture is looked at. There has
@@ -132,12 +138,20 @@ Three limits hold, and `PhotoLimits` has them. All of it together, the opening t
 16 MiB: the camera's settings allow a picture of 8 MiB, which travels as text and is then about 10.7 MiB. And the
 sentence has its 500 letters.
 
-It never tries again by itself. When there is no photo, you get a `PhotoFailedException`, and its `Why` is a
+One failure mends itself when you ask again. When somebody walks up while a watching Eye takes your photo, the Eye wakes,
+and that change of state cuts the photo off. Its answer then carries a code beside its words, `state_changed`, which
+[the contract](Nagwag.Devices.Contract.md) tells of. On that code alone `EyePhotographer` asks once more, over the same
+connection and inside the same 30 seconds, and whatever comes back then is the answer. It's a rule of the design and no
+setting. Only a photo is asked for again, never a turn or a sentence.
+
+Nothing else is tried again, not even a refusal whose words say to ask again. The code comes from outside, so one that's
+unknown or can't be read counts as none. When there is no photo, you get a `PhotoFailedException`, and its `Why` is a
 `PhotoFailure`:
 
 | `Why` | What happened |
 |---|---|
 | `Refused` | The picture tool said no or failed. `Said` has the Eye's own words, kept as short and as clean as a photo's |
+| `CutOff` | The Eye's state changed while the picture was taken, both times it was asked for |
 | `Gone` | The picture was taken, but the Eye no longer had it when it was fetched |
 | `EyeLost` | No address, nobody there, a line that broke, a redirect, or an answer that isn't an Eye's |
 | `TimedOut` | It all took longer than 30 seconds |
@@ -409,10 +423,18 @@ It holds no time limit of its own for a sentence. `StandInVoice` calls it off wh
 
 ### 13. Showing a photo to a person
 
-`WatchPack` is what a program adds to its agent. It is handed the Eye's address, the photo's limits, a screen, and what
-gives it the model that reads a photo, if a photo may go to one. It offers its tools in sets, so a program names only the
-ones it wants. There are three sets with one tool each: `photos`, with `ShowPhoto`, `view`, with `DescribeView`, and
-`warmth`, with `ReadEyeTemperatures`. This part is about the first.
+`WatchPack` is what a program adds to its agent. It is handed the Eye's address, the photo's limits, a screen, what
+gives it the model that reads a photo, if a photo may go to one, and whether the Eye has no motors. It offers its tools
+in sets, so a program names only the ones it wants. There are three sets with one tool each: `photos`, with `ShowPhoto`,
+`view`, with `DescribeView`, and `warmth`, with `ReadEyeTemperatures`. This part is about the first.
+
+The first set can bring a guide with it, a short page the model reads before anything the person types. The pack has one,
+`skills/eye-that-cant-turn/SKILL.md`, and the `photos` set names it only for an Eye without motors. It tells the agent
+that this Eye can't turn, and what to answer when somebody asks it to. It goes with `photos` alone, so a program that
+takes only the other sets doesn't get it. The program says whether the Eye has motors, and the bench takes that from
+`HasNoMotors`, as [part 3](#3-is-it-still-the-same-eye) tells. The page is fixed words of ours with no hole in it, so
+nothing an Eye writes can get into it. It is built into the pack's assembly, and every `WatchPack` hands over the one
+source of it, since the framework reads a process's prompts once.
 
 When the agent calls that tool, it first asks the screen whether a photo can be shown at all. If not, it says why and the
 Eye is asked for nothing. Otherwise it takes a photo, as part 4 tells, and hands it to the screen. Taking, fetching and
@@ -427,10 +449,11 @@ handed to the person's screen, and that nobody knows whether they have seen it. 
 screen says why in fixed words of its own. After both comes the Eye's sentence, inside the frame the framework puts
 around words from outside, so the Eye can't pass its words off as ours.
 
-When there is no photo, the answer says which of the six ways it went wrong. Only for a refusal do the Eye's own words
-follow, in that same frame. It never tries again by itself. After a line that broke, a time that ran out, an answer that
-is too big or one that isn't a whole picture, it says that nobody knows whether a picture was taken, because the Eye may
-have taken one.
+When there is no photo, the answer says which of the seven ways it went wrong. Only for a refusal do the Eye's own words
+follow, in that same frame. A photo cut off because the Eye's state changed was already asked for once more by then, as
+part 4 tells, so the answer says only that it was cut off, and why. After a line that broke, a time that ran out, an
+answer that is too big or one that isn't a whole picture, it says that nobody knows whether a picture was taken, because
+the Eye may have taken one.
 
 All these words are in `PhotoToolMessage`. Whether the tool waits for a person's yes is for each program to say, since a
 pack has no rule on that.
@@ -546,20 +569,22 @@ the tool lets go at once, and the read finishes on its own.
 ## Structure
 
 What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and what asks a model about a picture is in
-`Reading/`. The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
+`Reading/`. The voices are in `Speaking/`, but for the words a person reads, in `Messages/`, and the one guide is in
+`skills/`.
 
 | File | What it is |
 |---|---|
 | `WatchPack.cs` | The pack itself: its name, `watch`, and its three sets of tools, `photos`, `view` and `warmth` |
+| `skills/eye-that-cant-turn/SKILL.md` | The guide the `photos` set brings on an Eye without motors |
 | `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
 | `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address)` |
-| `Health/HealthRead.cs` | What one read brought, the `Health` or the kind of `Failure`, and `IsSameEyeAs`, whether two reads may be of the same Eye |
-| `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with |
+| `Health/HealthRead.cs` | What one read brought, the `Health` or the kind of `Failure`; `HasNoMotors`, whether the Eye says it can't turn; and `IsSameEyeAs`, whether two reads may be of the same Eye |
+| `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with, asking once more for one that was cut off |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg` and the Eye's sentence, `Said` |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long it all may take and how many of the Eye's letters are kept: `Default` has 16 MiB, 30 seconds and 500 |
-| `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`, and `ReadPhoto`, which checks what was fetched against it |
-| `Photos/Failures/PhotoFailure.cs` | Why there is no photo, six codes |
+| `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `WasCutOff`, whether an answer is a refusal by a change of the Eye's state; and `ReadPhoto`, which checks what was fetched against it |
+| `Photos/Failures/PhotoFailure.cs` | Why there is no photo, seven codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
 | `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
@@ -604,7 +629,7 @@ What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and w
 | `Speaking/Voices/Piper/PiperModelFiles.cs` | Where a voice's file belongs, `PathOf(options, voice)`, and what the file beside it says, `Find(options, voice)` |
 | `Speaking/Voices/Piper/PiperReaper.cs` | Ends a Piper and sees it gone, or keeps it: `EndAsync(child)` and `HoldsAChild` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
-| `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, eight answers, with the holes of three in `Holes/` |
+| `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, nine answers, with the holes of three in `Holes/` |
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
 | `Messages/WarmthTool/WarmthToolMessage.cs` | What the agent reads once it asked how warm the Eye is, with the holes of two in `Holes/` |
 | `Messages/Reader/ReaderMessage.cs` | All that we tell the reading model, with the holes in `Holes/` |
@@ -650,8 +675,9 @@ The time limits and the longest sound aren't settings. They are in the code, in 
 
 It takes two of the framework's released packages: `LouisAgent.Choices`, for the names its enums travel by, and
 `LouisAgent.Abstractions`, for what a pack and a tool are, the frame around the Eye's words, the words that refuse a
-setting and the lines in the log. The third package is an open one, `ModelContextProtocol`, for the client that asks the
-Eye. .NET's `IValidateOptions` and `ILogger` come with .NET itself.
+setting and the lines in the log. The third package is `Microsoft.Extensions.FileProviders.Embedded`, which builds the
+guide in. The fourth is an open one, `ModelContextProtocol`, for the client that asks the Eye. .NET's `IValidateOptions`
+and `ILogger` come with .NET itself.
 
 ## Extending it
 
@@ -693,7 +719,8 @@ the five states no event drives in. A yes is read in the four others, and a no i
 the same of the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with
 no word on it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a
 number that is said to be missing, one the Pi's chip can't have, a time that isn't in UTC and a number read after the
-answer are each unread. `HealthReadTests` holds what a read may hold, and when two of them may be of the same Eye.
+answer are each unread. `HealthReadTests` holds what a read may hold, that only a head
+that isn't fitted means an Eye without motors, and when two reads may be of the same Eye.
 
 `WarmthWordsTests`, in `Warmth/`, holds what the agent hears of such a read, written out. A number comes with its age and
 the line that nothing judges it, and a chip that can't be read without that line. Five numbers are cut to whole degrees,
@@ -701,7 +728,8 @@ on a computer that writes `69,9` too. The age is the same with the Eye's clock a
 
 `TakenPictureTests`, in `Photos/`, holds what the Eye's two answers about a picture are read as. The right pair gives the
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and
-the exception's own text has none of them. Far too many words are cut, with a photo and with a refusal, and what would
+the exception's own text has none of them. One by a change of state is a cut-off with none of them, and that code beside
+a picture that was taken changes nothing. Far too many words are cut, with a photo and with a refusal, and what would
 drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own text has none of the Eye's words either.
 `PhotoLimitsTests` holds the three limits, and `EyePhotographerTests` that with no address the Eye is lost.
 `ReadingWordsTests`, in `Photos/Describing/`, holds that the person is told the reader couldn't tell whether anybody is in
@@ -792,7 +820,8 @@ on port 5100. `EyeHealthReaderTests`, in their `BenchCli/Opening/`, reads the he
 answer is too big, of one that never answers and of an address where nothing is, and holds that the longest health an Eye
 could write is still read. It also holds that an Eye that was given up on isn't asked any more. `EyeTemperaturesTests`, in
 their `BenchCli/Warmth/`, holds `ReadEyeTemperatures` in a whole chat, as [the bench's page](Nagwag.Bench.Cli.md#tests)
-tells.
+tells. `FirstRequestSnapshotTests`, in their `BenchCli/Asked/`, holds that the guide reaches the model on an Eye without
+motors alone, and holds its words in that Eye's golden file.
 
 The photos need one too. A second `EyePhotographerTests`, in their `WatchPack/Photos/`, takes them with the pretend Eye.
 Two in a row are each the one just taken, a picture of exactly 8 MiB comes back whole, and an Eye that only watches
@@ -805,6 +834,12 @@ neither a photo nor a caller who stops, and that never more than two lines are o
 `PhotoToolsTests`, beside it too, holds what the agent reads after a photo and after each way to get none, word for word.
 The Eye's words stay inside their frame, even when they hold an end of that frame. A screen that can't show photos is
 asked first, and one is never handed anything after a failure or a caller's stop.
+
+`CutOffPhotoTests`, in the same folder, holds the second ask. In a whole chat somebody is noticed while the camera takes
+a photo in its watch, and one photo still opens after two asks, for `ShowPhoto` and `DescribeView` alike. The rest is
+staged. A refusal with no code, or with one that is unknown or can't be read, is asked once. A second cut-off is told as
+one after exactly two asks, and a second ask that fails in another way is told as what it is. Two asks that are too slow
+together run out of the one time, and a caller who stops at the second gets their own stop back.
 
 `ViewToolsTests`, next to that one, holds the same for a photo that is read, with a model the test plays. What the reader
 said stays in its own frame, words that speak to the agent among it, and each way not to be read is said to leave the

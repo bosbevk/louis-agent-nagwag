@@ -22,10 +22,14 @@ internal sealed class ServiceProgram : IAsyncDisposable
     private static readonly TimeSpan RequestDeadline = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// An area, and both pretend drivers, so a real one left in the environment never reaches the board's own parts.
+    /// An area, both pretend drivers and the pretend head, so a real driver left in the environment never reaches the
+    /// board's own parts, nor a head left out changes what the program is.
     /// </summary>
     private static readonly string[] EveryStart =
-        ["--Device:Area=front-yard", "--Composition:Camera=Pretend", "--Composition:Presence=Pretend"];
+    [
+        "--Device:Area=front-yard", "--Composition:Camera=Pretend", "--Composition:Presence=Pretend",
+        "--Composition:Head=Pretend"
+    ];
 
     private readonly HttpClient _client = ClientOfThePort();
     private readonly Lock _gate = new();

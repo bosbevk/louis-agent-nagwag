@@ -1065,9 +1065,8 @@ time was last seen, lives in `CameraModuleState`, beside it, under one lock, and
 child is still held and whether an open camera was lost are the port's to know, so the driver asks the port each time,
 before it takes that lock.
 
-Nothing is let in before the module has proved itself. Its qualification first notes that the head has no motor,
-once, before its still, so the log says why the head refuses whether or not the still works. Then it takes one still
-through the port's `ProveAsync` and lets it go. Only a qualification that ends in time lets a capture in: one whose
+Nothing is let in before the module has proved itself. Its qualification takes one still through the port's
+`ProveAsync` and lets it go. Only a qualification that ends in time lets a capture in: one whose
 caller gave up first takes no still, and one called off while its still is taken ends as a cancellation, however good
 the still was, and with the still utility only once that still's program is gone. Until then a capture and a scene read
 are refused as the camera module's fault, with no response as the reason, and take no still. A qualification whose still
@@ -1139,10 +1138,12 @@ measured, so the driver never guesses a light level. A module that can't give a 
 fails a capture. A camera that is busy with something else gives no still either, and that is no failure, so the read
 answers `Unknown` then too.
 
-The head has no motor yet, so its reach is home alone on both axes and it always faces home. Its health is always
-the head's hardware fault, before qualification and after it, and every aim, even one at home, fails as that fault
-before its reach is asked, so the driver never says the head moved. An aim whose caller already gave up ends as a
-cancellation. A health check answers both parts from what the driver holds, at once, and never takes a still.
+This camera has no motors, so it is a camera of the fixed kind, as
+[the contract's doc](Nagwag.Devices.Contract.md) tells. Its reach is home alone on both axes and it always faces home. It
+answers for its module and for no head, before qualification and after it. Every aim, even one at home, is refused with a
+`NotSupportedException`, which is no part's fault, so the driver never says that something turned. An aim whose caller
+already gave up ends as a cancellation. A health check answers from what the driver holds, at once, and never takes a
+still.
 
 The stop refuses every still from then on, calls off any still in flight and waits, until the stop's own deadline,
 for the child behind it to be gone. That child has as long as any other photo that is called off. A stop that sees
@@ -1176,9 +1177,9 @@ that has gone by itself by then leaves nothing to fail, and the stop ends well.
 
 The driver logs nothing itself and holds no message text. It sends what it finds to the `ICameraJournal` it was given,
 in `Camera/Notes/`, as a `CameraNote`: the part, a `CameraFinding`, and for a failed still or a lost camera the port's own
-failure, or for a sensor time outside the call that time. There are seven findings: a still that failed, an open camera
-that was lost, the module proved again, the head with no motor, a child that outlived the stop, a sensor time missing and a
-sensor time outside the call. Each note goes out after the state's lock is let go, and a journal that throws is ignored. On
+failure, or for a sensor time outside the call that time. There are six findings: a still that failed, an open camera
+that was lost, the module proved again, a child that outlived the stop, a sensor time missing and a sensor time outside
+the call. Each note goes out after the state's lock is let go, and a journal that throws is ignored. On
 a failed still the failure is kept first, then noted, then thrown, so a journal that goes wrong never stands in for it. No
 aim writes a note.
 
@@ -2259,9 +2260,9 @@ of them, since one that is off says nothing of the other.
 | `Camera/Hardware/Rpicam/Running/CameraPrograms.cs` | `FindRunning()`: the first program on the system's list whose name starts as a camera program's does, or none; `OnTheBoard`, the look for the board's own, `rpicam-` and `libcamera-` |
 | `Camera/Hardware/Rpicam/Running/RunningProgram.cs` | A program that runs on this machine: its number and its name |
 | `Camera/Hardware/Rpicam/Running/VacancyCheck.cs` | `EnsureVacantAsync`: a still refused while another camera program runs or nobody can tell, the first one only after a wait for it to end |
-| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `Limits`, the contract's `PictureLimits.Provisional`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, one still and `Unknown`, which a busy camera answers with no still; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still or a lost camera until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, one still; `Limits`, the contract's `PictureLimits.Provisional`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, one still and `Unknown`, which a busy camera answers with no still; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still or a lost camera until a trial comes back and while the port holds a child, and nothing of a head; `AimAtAsync`, which refuses every aim; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home |
 | `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld, lost)` and `ThrowUnlessOk(childHeld, lost)`, one rule, told each time whether the port holds a child and what open camera it lost; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout`, and `KeepLoss` for a trial, set only when none is held, when the camera was last in use, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; the loss last noted, with `TakeNewLoss(loss)`, whether this is another, and `IsNoted(failure)`, whether a failure is that loss's own; `IsTrialDue(childHeld, lost)`, a failure or a loss after a good start with the camera rested for `FailureHoldOff`, 30 s |
-| `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing`, `SensorTimeOutsideCall` or `CameraLost` |
+| `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `ChildOutlivedStop`, `SensorTimeMissing`, `SensorTimeOutsideCall` or `CameraLost` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still or a lost camera, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
 | `Camera/Heat/HeatLimits.cs` | How warm the two chips may get, in code: `Highest`, the six limits as `Pi` and `Camera`; `CameraCanGive(celsius)`, the range of the camera's chip; `CoolingTime`, the 2 minutes of the way back; and `PowerReadDeadline`, 2 seconds |
@@ -2702,7 +2703,8 @@ The camera's driver is tested in `Camera/` over the pretend camera hardware, on 
 `CameraDriverTests` holds that a capture hands the port the very request it was given, and that the start's check, a
 trial and a scene read each take the usual still, whatever was asked for before. It holds that the driver's limits reach
 exactly as near as the adapter's own, and that a picture past them fails as the module while the module is down. It holds
-each cause's reason, the scene read, the fixed reach, the head's fault and that no aim writes a note too.
+each cause's reason, the scene read and the fixed reach. Every aim is refused, as no part's fault and without a note, and
+the driver answers for its module alone, before its qualification and after it.
 
 `CameraStampTests` holds the stamp: the sensor's time within the call, the reading before without one, a missing time
 noted once and again after a good one, a time before, after or a thousand times off noted every time, and a caller who
@@ -2716,11 +2718,11 @@ the next capture in. Five that fail in a row each wait the same 30 s, and so doe
 takes no still. While a still is in flight or a child is held none is owed, and the rest counts from when the driver
 last heard of the child. A capture its caller called off starts no hold-off, a failed still is noted with the port's
 failure, and a journal that throws changes nothing. A missed deadline takes the module down as no response, keeps a
-failure held already, and does nothing for a call of the head's.
+failure held already, and does nothing for a call of another part.
 
 `CameraQualificationTests` holds what a qualification lets in: one finished in time, and none that failed, was called
-off before or during its still, or called off as its still came back; a failed one stays down past the hold-off,
-and each notes the head first.
+off before or during its still, or called off as its still came back; a failed one stays down past the hold-off.
+A good one notes nothing, and a failed one only its failed still.
 
 `CameraStopTests` holds the stop: a still in flight reaped within the deadline, a child that won't end held until the
 deadline and no longer and noted, a port that says a child couldn't be reaped, a stop after a capture left its child
@@ -2729,8 +2731,9 @@ stop in the middle of a trial calling it off and owing none after, a second stop
 stop outranking the hold-off's end.
 
 The driver also keeps the same contract the pretend camera keeps. The pretend devices' tests run every case of
-`CameraContract`, `CameraFaultContract` and `CameraFocusContract`, from `Nagwag.Devices.Contract.Testing`, on it through
-`CameraDriverRig`, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
+`CameraContract`, `CameraFaultContract`, `CameraFocusContract` and `FixedCameraContract`, from
+`Nagwag.Devices.Contract.Testing`, on it through `CameraDriverRig`, as
+[the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 
 The camera that is kept open has its tests in `Camera/Feed/`, over the pretend feed and a clock whose time of day a test can
 jump, through `FeedBench`. Its port there is `WatchedFeedPort`, which counts the openings, the programs and the reads at
@@ -3213,7 +3216,8 @@ the board, and the driver has run only over the pretend motors, their pretend pr
 The device service makes the presence sensor's driver and the camera's, but only when it is asked to. By default both
 parts are their pretend twins. With `Composition:Presence` set to `Real` it makes `PresenceSensorDriver` over the
 board's own lines, `GpioLines`, and its own serial port, `SerialRadarPort`, and with `Composition:Camera` set to `Real`
-it makes `CameraDriver` over `RpicamCameraHardware`. Both are for the Pi bench alone, by
+it makes `CameraDriver` over `RpicamCameraHardware`, but only with `Composition:Head` at `None`, since this camera has no
+motors. Both are for the Pi bench alone, by
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md). Each driver sends its notes to a journal of
 the service's that writes them on the device's log, `PresenceLog` and `CameraLog`. How that is put together is in
 [the device service's page](Nagwag.Devices.Service.md).

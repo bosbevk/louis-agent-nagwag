@@ -20,6 +20,10 @@ public class DeviceListingSnapshotTests
     /// <summary>The golden file the listing is held to, relative to the repository's root.</summary>
     private const string GoldenFile = "tests/Nagwag.Devices.Service.Tests/Hosting/DeviceListingSnapshot.json";
 
+    /// <summary>The golden file an Eye without motors is held to.</summary>
+    private const string FixedEyeGoldenFile =
+        "tests/Nagwag.Devices.Service.Tests/Hosting/WithoutMotors/FixedEyeListingSnapshot.json";
+
     /// <summary>How long a listing may take before the test gives up on it.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
@@ -41,6 +45,18 @@ public class DeviceListingSnapshotTests
         var listing = await SnapshotAsync();
 
         Golden.Match(GoldenFile, listing);
+    }
+
+    /// <summary>
+    /// A camera without motors lists what the golden file of its own holds: no turning tool, and every other word the
+    /// same.
+    /// </summary>
+    [Test]
+    public async Task AnEyeWithoutMotors_ListsNoTurningTool_AsItsOwnGoldenFileHolds()
+    {
+        var listing = await SnapshotAsync("--Composition:Head=None");
+
+        Golden.Match(FixedEyeGoldenFile, listing);
     }
 
     /// <summary>

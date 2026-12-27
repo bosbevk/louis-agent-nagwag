@@ -34,10 +34,11 @@ namespace Nagwag.Devices.Service.Hosting.Fitting;
 internal static class FittedCamera
 {
     /// <summary>
-    /// Serves the camera, given as it is or made by the container: its range checked against its reach, its pictures'
-    /// store, address and resource, and its tools once the range is known.
+    /// Serves the camera, given as it is or made by the container: its reach checked against the kind of device it is
+    /// on, its range against its reach, its pictures' store, address and resource, and its tools once the range is
+    /// known.
     /// </summary>
-    public static void AddCamera(IServiceCollection services, ServiceDescriptor camera)
+    public static void AddCamera(IServiceCollection services, ServiceDescriptor camera, DeviceProfile profile)
     {
         // The camera's ranges are an option from its settings, checked against the camera's reach as the service
         // starts, so a range the camera can't keep stops it before it serves a call; the settings bind themselves,
@@ -45,6 +46,8 @@ internal static class FittedCamera
         // stand in for it.
         services.Add(camera);
         services.AddSingleton<IValidateOptions<CameraOptions>, CameraOptionsValidator>();
+        services.AddSingleton<IValidateOptions<CameraOptions>>(provider =>
+            new CameraKindValidator(profile, provider.GetRequiredService<ICamera>()));
         CameraOptions.AddTo(services).ValidateOnStart();
 
         // The numbers a real camera's stills are taken with are checked as the service starts, under a pretend camera
@@ -67,7 +70,11 @@ internal static class FittedCamera
         services.AddSingleton(CreateFrameAddress);
         services.AddSingleton<FrameResource>();
         services.AddSingleton<CameraWork>();
-        services.AddSingleton(CreateCameraTools);
+
+        // Ahead of the picture's tool, so a camera that turns lists its turns first.
+        if (profile.Turns)
+            AddHeadTools(services);
+        services.AddSingleton(provider => CreateCameraTools(provider, profile));
         services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => FittedParts.AddTools(server, cameraTools.ServerTools));
         services.AddOptions<McpServerOptions>().Configure<FrameResource>(FittedParts.AddResource);
@@ -78,10 +85,10 @@ internal static class FittedCamera
 
     /// <summary>
     /// Runs the camera's states: the flow it reads, and opens again when it's lost, what it knows of its events, its
-    /// one queue of inputs, the actions each state takes, the work each state does with the head, the presence it
-    /// samples, and the controller that reads them all once the service has started.
+    /// one queue of inputs, the actions each state takes, the work each state does with the head on a device that
+    /// turns, the presence it samples, and the controller that reads them all once the service has started.
     /// </summary>
-    public static void AddController(IServiceCollection services, IEventFlow flow)
+    public static void AddController(IServiceCollection services, IEventFlow flow, DeviceProfile profile)
     {
         services.AddSingleton(flow);
         services.AddSingleton<FlowReader>();
@@ -89,10 +96,9 @@ internal static class FittedCamera
         services.AddSingleton(CreateEventLedger);
         services.AddSingleton<ControlQueue>();
         services.AddSingleton(CreateControllerActions);
-        services.AddSingleton<HeadTurns>();
-        services.AddSingleton<Sweep>();
-        services.AddSingleton<RecoveryReturn>();
-        services.AddSingleton<OngoingWork>();
+        if (profile.Turns)
+            AddHeadsWork(services);
+        services.AddSingleton(CreateOngoingWork);
         services.AddSingleton<PresenceSampler>();
         services.AddHostedService<CameraController>();
     }
@@ -111,6 +117,14 @@ internal static class FittedCamera
     /// </summary>
     internal static IProvesAgain? ProvingIn(IServiceProvider services) =>
         services.GetService<ICamera>() as IProvesAgain;
+
+    /// <summary>What the controller does with the head by itself: Watching's sweep and Recovery's return.</summary>
+    private static void AddHeadsWork(IServiceCollection services)
+    {
+        services.AddSingleton<HeadTurns>();
+        services.AddSingleton<Sweep>();
+        services.AddSingleton<RecoveryReturn>();
+    }
 
     /// <summary>
     /// Holds what a driver the container makes is made with, so a device given a camera as it is never has the board's.
@@ -136,8 +150,28 @@ internal static class FittedCamera
         new(services.GetRequiredService<IOptions<CameraStillOptions>>().Value.ToSettings(),
             services.GetRequiredService<RpicamLimits>(), services.GetRequiredService<TimeProvider>());
 
-    /// <summary>The camera's tools, within the ranges and the deadlines its checked settings give.</summary>
-    private static CameraTools CreateCameraTools(IServiceProvider services)
+    /// <summary>The tools that turn the head, for a camera that turns.</summary>
+    private static void AddHeadTools(IServiceCollection services)
+    {
+        services.AddSingleton(CreateHeadTools);
+        services.AddOptions<McpServerOptions>()
+            .Configure<HeadTools>((server, headTools) => FittedParts.AddTools(server, headTools.ServerTools));
+    }
+
+    /// <summary>The head's tools, within the ranges and the deadline its checked settings give.</summary>
+    private static HeadTools CreateHeadTools(IServiceProvider services)
+    {
+        var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
+        var camera = services.GetRequiredService<ICamera>();
+        var work = services.GetRequiredService<CameraWork>();
+        var calls = services.GetRequiredService<PartCalls>();
+        return new HeadTools(settings.Within(camera.Reach), camera, work, calls, settings.AimDeadline);
+    }
+
+    /// <summary>
+    /// The camera's picture tool, within the deadline its checked settings give, for this kind of device.
+    /// </summary>
+    private static CameraTools CreateCameraTools(IServiceProvider services, DeviceProfile profile)
     {
         var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
         var camera = services.GetRequiredService<ICamera>();
@@ -145,8 +179,7 @@ internal static class FittedCamera
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(settings.Within(camera.Reach), camera, store, address, work, calls,
-            captureDeadline: settings.CaptureDeadline, aimDeadline: settings.AimDeadline);
+        return new CameraTools(camera, store, address, work, calls, settings.CaptureDeadline, profile.Turns);
     }
 
     /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>
@@ -164,6 +197,12 @@ internal static class FittedCamera
         new(services.GetRequiredService<HealthRegister>(), services.GetRequiredService<ControlQueue>(),
             services.GetRequiredService<IOptions<ControllerOptions>>(), services.GetRequiredService<TimeProvider>(),
             services.GetService<ControllerLights>());
+
+    /// <summary>The work of each state, with the head's only on a device that turns.</summary>
+    private static OngoingWork CreateOngoingWork(IServiceProvider services) =>
+        new(services.GetService<Sweep>(), services.GetService<RecoveryReturn>(),
+            services.GetRequiredService<ControlQueue>(), services.GetRequiredService<TimeProvider>(),
+            services.GetRequiredService<ILogger<OngoingWork>>());
 
     /// <summary>The store the camera's pictures are kept in, within its own limits and on the clock given.</summary>
     private static FrameStore CreateFrameStore(IServiceProvider services) =>

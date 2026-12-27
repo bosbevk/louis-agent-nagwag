@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
@@ -20,6 +21,10 @@ public class CameraWorkTests
 
     /// <summary>The aim the controller's takes turn to: pan 10, tilt 0.</summary>
     private static readonly AimAngles Pan10 = new(10, 0);
+
+    /// <summary>The refusal of a ticket from a state that has ended, the one a program may act on.</summary>
+    private static readonly CameraWork.Refusal Stale =
+        new(MessageText.Template(CameraToolMessage.StateChanged), ToolRefusal.StateChanged);
 
     private CameraStates _states = null!;
     private CameraWork _work = null!;
@@ -79,7 +84,7 @@ public class CameraWorkTests
 
         Assert.That(taken, Is.False);
         Assert.That(joined, Is.Null);
-        Assert.That(refusal, Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
+        Assert.That(refusal, Is.EqualTo(Stale));
         Assert.That(next, Is.True);
     }
 
@@ -93,7 +98,7 @@ public class CameraWorkTests
 
         _work.TryTake(CameraJob.Capture, stale, CancellationToken.None, out _, out var refusal);
 
-        Assert.That(refusal, Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
+        Assert.That(refusal, Is.EqualTo(Stale));
     }
 
     /// <summary>
@@ -112,7 +117,7 @@ public class CameraWorkTests
         var turning = new CameraTurningHoles(wire, -20);
         Assert.That(taken, Is.False);
         Assert.That(joined, Is.Null);
-        Assert.That(refusal, Is.EqualTo(MessageText.Format(CameraToolMessage.CameraTurning, turning)));
+        Assert.That(refusal, Is.EqualTo(Busy(MessageText.Format(CameraToolMessage.CameraTurning, turning))));
     }
 
     /// <summary>
@@ -147,7 +152,7 @@ public class CameraWorkTests
         var takenAfter = TakeNow(call, out _);
 
         Assert.That(taken, Is.False);
-        Assert.That(refusal, Is.EqualTo(MessageText.Template(CameraToolMessage.CameraReadingScene)));
+        Assert.That(refusal, Is.EqualTo(Busy(MessageText.Template(CameraToolMessage.CameraReadingScene))));
         Assert.That(takenAfter, Is.True);
     }
 
@@ -299,7 +304,7 @@ public class CameraWorkTests
     }
 
     /// <summary>A caller's take of the camera under the ticket of the state now, or why not.</summary>
-    private bool TakeNow(CameraJob job, out string? refusal)
+    private bool TakeNow(CameraJob job, out CameraWork.Refusal? refusal)
     {
         var taken = _work.TryTake(job, _states.Ticket, CancellationToken.None, out var joined, out refusal);
         joined?.Dispose();
@@ -307,9 +312,12 @@ public class CameraWorkTests
     }
 
     /// <summary>The refusal a caller hears while the controller aims the head at this aim.</summary>
-    private static string AimingRefusal(AimAngles aim)
+    private static CameraWork.Refusal AimingRefusal(AimAngles aim)
     {
         var aiming = new CameraAimingHoles(aim.PanDegrees, aim.TiltDegrees);
-        return MessageText.Format(CameraToolMessage.CameraAiming, aiming);
+        return Busy(MessageText.Format(CameraToolMessage.CameraAiming, aiming));
     }
+
+    /// <summary>A refusal in these words because the camera is busy, which has no code.</summary>
+    private static CameraWork.Refusal Busy(string words) => new(words, Code: null);
 }

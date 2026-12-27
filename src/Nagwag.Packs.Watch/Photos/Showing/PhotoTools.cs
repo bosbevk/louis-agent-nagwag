@@ -20,7 +20,7 @@ public sealed class PhotoTools(EyePhotographer photographer, IPhotoScreen screen
 
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
-    /// <summary>Takes one new picture and hands it to the person's screen. It never tries again by itself.</summary>
+    /// <summary>Takes one new picture and hands it to the person's screen, or says why there is none.</summary>
     [Description("""
         Takes a new picture where the camera faces now and opens it on the person's own screen. Call it when they ask
         for a picture or a photo, or to be shown what the camera sees, not told. Never call it for a turn, or to find

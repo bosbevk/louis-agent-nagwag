@@ -2,11 +2,11 @@
   "kind": "flow",
   "type": "activity",
   "title": "Set the camera's settings on the bench: the steps",
-  "caption": "Give the area and the driver, change numbers only if you need to, and start. A refusal names the setting to fix. Once it runs, the log and nagwag://health say which camera it is.",
+  "caption": "Give the area, the driver and the head, change numbers only if you need to, and start. A refusal names the setting to fix. Once it runs, the log and nagwag://health say which camera it is.",
   "flow": {
     "direction": "down",
     "nodes": [
-      { "id": "choose", "label": "Give the area\nand the driver", "icon": "settings", "tone": "blue", "shape": "terminal" },
+      { "id": "choose", "label": "Give the area,\nthe driver and\nthe head", "icon": "settings", "tone": "blue", "shape": "terminal" },
       { "id": "tune", "label": "Change a still's\nnumber or a\ndeadline, if needed", "icon": "clock", "tone": "green" },
       { "id": "start", "label": "Start the service", "icon": "terminal", "tone": "green" },
       { "id": "up", "label": "Did it start?", "icon": "branch", "tone": "green", "shape": "decision" },

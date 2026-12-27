@@ -14,7 +14,8 @@ namespace Nagwag.Devices.Service.Control.Work;
 
 /// <summary>
 /// Runs the work of the state the camera is in, under that state's lease, and tells the controller when it fails with
-/// no part at fault. A failed work rests, then runs again, until the retries say it is held.
+/// no part at fault. A failed work rests, then runs again, until the retries say it is held. A device without motors
+/// has neither a sweep nor a way home, and then no state has any work.
 /// </summary>
 /// <remarks>
 /// Supervisor, as Erlang's: the work never decides what its failure means. It reports a failure as an input stamped
@@ -24,8 +25,8 @@ namespace Nagwag.Devices.Service.Control.Work;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 /// <seealso href="https://www.erlang.org/doc/system/sup_princ.html">Erlang/OTP: supervisor behaviour</seealso>
 public sealed class OngoingWork(
-    Sweep sweep,
-    RecoveryReturn recoveryReturn,
+    Sweep? sweep,
+    RecoveryReturn? recoveryReturn,
     ControlQueue queue,
     TimeProvider clock,
     ILogger<OngoingWork> logger)
@@ -43,12 +44,12 @@ public sealed class OngoingWork(
 
     /// <summary>Runs the state's work again, after its rest.</summary>
     public void RunAgain(OperatingState state, StateTicket ticket, CancellationToken stoppingToken) =>
-        _running = state switch
+        _running = (state, sweep, recoveryReturn) switch
         {
-            OperatingState.Watching =>
-                SuperviseAsync(state, ticket, token => sweep.RunAsync(ticket, token), stoppingToken),
-            OperatingState.Recovery =>
-                SuperviseAsync(state, ticket, token => recoveryReturn.RunAsync(ticket, token), stoppingToken),
+            (OperatingState.Watching, { } watch, _) =>
+                SuperviseAsync(state, ticket, token => watch.RunAsync(ticket, token), stoppingToken),
+            (OperatingState.Recovery, _, { } wayHome) =>
+                SuperviseAsync(state, ticket, token => wayHome.RunAsync(ticket, token), stoppingToken),
             _ => Task.CompletedTask
         };
 

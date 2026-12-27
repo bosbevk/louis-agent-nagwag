@@ -8,9 +8,9 @@ using Nagwag.Devices.Emulators.Health;
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
-/// A camera with no hardware behind it: it aims at once within its reach of -35 to 35 on each axis, and takes its
-/// pictures from a folder. A test sets its failures, the scene's light and what comes of focus, and sees what each
-/// picture was asked for with.
+/// A camera with no hardware behind it: it aims at once within its reach of -35 to 35 on each axis, unless it is made
+/// without motors, and takes its pictures from a folder. A test sets its failures, the scene's light and what comes of
+/// focus, and sees what each picture was asked for with.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here an aim kept in memory instead of a motor and a
@@ -24,15 +24,36 @@ public sealed class PretendCamera : ICamera
     /// <summary>The only kind of picture the camera takes.</summary>
     private const string JpegExtension = ".jpg";
 
+    /// <summary>How far the head turns on its motors.</summary>
+    private static readonly AimReach Turning = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
+
+    /// <summary>All a camera without motors can face.</summary>
+    private static readonly AimReach HomeAlone = new(new AngleRange(0, 0), new AngleRange(0, 0));
+
     private readonly Lock _gate = new();
-    private readonly PretendHealth _health = new(DevicePart.CameraModule, DevicePart.HeadPosition);
+    private readonly PretendHealth _health;
     private readonly Lazy<IReadOnlyList<string>> _pictures;
     private readonly List<PictureRequest> _requests = [];
     private string? _shown;
     private int _sceneReads;
 
-    /// <summary>A camera that faces home and shows the first of its pictures.</summary>
-    public PretendCamera() => _pictures = new Lazy<IReadOnlyList<string>>(ListPictures);
+    /// <summary>A camera with motors, that faces home and shows the first of its pictures.</summary>
+    public PretendCamera() : this(Turning, ICamera.Parts)
+    {
+    }
+
+    /// <summary>A camera with this reach, which answers for these parts.</summary>
+    private PretendCamera(AimReach reach, IReadOnlyList<DevicePart> parts)
+    {
+        Reach = reach;
+        _health = new PretendHealth([.. parts]);
+        _pictures = new Lazy<IReadOnlyList<string>>(ListPictures);
+    }
+
+    /// <summary>
+    /// A camera without motors: it takes its pictures as any other, answers for its module alone and refuses every aim.
+    /// </summary>
+    public static PretendCamera WithoutMotors() => new(HomeAlone, ICamera.FixedParts);
 
     /// <summary>The folder it takes its pictures from: its own night pictures beside the program, unless set.</summary>
     public string PicturesFolder { get; init; } = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures");
@@ -44,7 +65,7 @@ public sealed class PretendCamera : ICamera
     public AimAngles Aim { get; private set; } = AimAngles.Home;
 
     /// <inheritdoc />
-    public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
+    public AimReach Reach { get; }
 
     /// <summary>The Eye's own limits, as the real camera's driver keeps them.</summary>
     public PictureLimits Limits => PictureLimits.Provisional;
@@ -75,7 +96,7 @@ public sealed class PretendCamera : ICamera
             _shown = fileName;
     }
 
-    /// <summary>Makes the camera module or the head's position answer this health from now on.</summary>
+    /// <summary>Makes one of the parts this camera answers for answer this health from now on.</summary>
     public void Answer(PartHealth health) => _health.Answer(health);
 
     /// <inheritdoc />
@@ -88,6 +109,10 @@ public sealed class PretendCamera : ICamera
         // A caller that has already given up gets no aim: the camera stays where it is.
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled(cancellationToken);
+
+        // Without motors there is no head to turn or to fail, so even home is refused, and no part is called at fault.
+        if (Reach.IsFixed)
+            return Task.FromException(new NotSupportedException());
 
         // A head a test failed can't move: every aim fails as a real driver's does, naming the head and why, a lost
         // position too, before its reach is asked, and the health a test set goes on being answered.

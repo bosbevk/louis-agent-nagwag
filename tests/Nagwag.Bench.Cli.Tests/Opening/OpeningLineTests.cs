@@ -19,6 +19,13 @@ public sealed class OpeningLineTests
     /// <summary>What is said of an Eye that takes a photo while it watches too.</summary>
     private const string TakesPhotos = "Its photo switch is on, so you can ask for a photo while it watches.";
 
+    /// <summary>What is said of an Eye whose head isn't fitted.</summary>
+    private const string CantTurn = "This Eye has no motors, so it can't turn.";
+
+    /// <summary>What an Eye without motors says of its head.</summary>
+    private static readonly PartHealth NoHead =
+        new(DevicePart.HeadPosition, PartCondition.NotFitted, PartReason.NotFitted);
+
     /// <summary>One part in each condition a part can be in, and what the line gains for it.</summary>
     private static readonly TestCaseData[] Conditions =
     [
@@ -27,7 +34,8 @@ public sealed class OpeningLineTests
             " Not ok: head_position (bad_readings)."),
         new(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault),
             " Not ok: head_position (hardware_fault)."),
-        new(new PartHealth(DevicePart.HeadPosition, PartCondition.NotFitted, PartReason.NotFitted), ""),
+        new(NoHead, $" {CantTurn}"),
+        new(new PartHealth(DevicePart.ThermalSensor, PartCondition.NotFitted, PartReason.NotFitted), ""),
         new(new PartHealth(DevicePart.HeadPosition, PartCondition.NotMonitored, PartReason.NoDriver), "")
     ];
 
@@ -72,8 +80,29 @@ public sealed class OpeningLineTests
     /// <summary>The cases above hold every condition a part can be in, so a new one has to get its words.</summary>
     [Test]
     public void EveryCondition_HasItsCase() =>
-        Assert.That(Conditions.Select(row => ((PartHealth)row.Arguments[0]!).Condition),
+        Assert.That(Conditions.Select(row => ((PartHealth)row.Arguments[0]!).Condition).Distinct(),
             Is.EquivalentTo(Enum.GetValues<PartCondition>()));
+
+    /// <summary>
+    /// That an Eye can't turn is said once, right after its state and never as something that isn't ok, whatever parts
+    /// of it are pretend. A pretend part says nothing of motors.
+    /// </summary>
+    [Test]
+    public void ItSaysThisEyeHasNoMotors_Once()
+    {
+        var radar = new PartHealth(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings);
+        const string notOk = "Not ok: radar (bad_readings).";
+        const string pretend = $"Pretend on this Eye: speaker. {WhatItMeans} The Eye is in watching.";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Describe([NoHead, radar], pictures: SwitchState.On),
+                Is.EqualTo($"{NonePretend} {CantTurn} {TakesPhotos} {notOk}"));
+            Assert.That(Describe([NoHead], [DevicePart.Speaker]), Is.EqualTo($"{pretend} {CantTurn}"));
+            Assert.That(Describe([PartHealth.Ok(DevicePart.HeadPosition)], [DevicePart.Speaker]),
+                Is.EqualTo(pretend), "a head that isn't pretend is still a head");
+        });
+    }
 
     /// <summary>Before its first check a part isn't known to work, so it is named too, beside the others.</summary>
     [Test]
