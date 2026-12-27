@@ -946,7 +946,10 @@ tell how warm it is, nothing starts beside its program, whoever waited hears why
 `StoppedForHeatTests` has the stop and its ten minutes of rest, `CoolingPhotoTests` the one photo that may end it, and
 `HotStartTests` a camera that was too hot at its start. `ReasonsAtOnceTests` puts two troubles at it at once and reads
 which one its health names. `StoppedCamera` stops the camera, takes a look at its power every 10 seconds, and asks each
-second whether a trial is due, as the device does.
+second whether a trial is due, as the device does. `Unread/` holds the other stop, when neither the Pi nor the camera can be
+read: `BothLostStopTests` how long it lasts, and `AfterBothLostTests` how the camera goes on. `Hours/` runs the same rig for
+hours of its clock, in a second or so: `HeatCirclesTests` warms and cools it fifteen times, and `StoppedForHoursTests`
+leaves the Pi a degree too warm all night.
 
 These tests move their clock half a second at a time and wait for each picture to be read, with `RunOnAsync`. A clock that
 jumps past 2 s before the reader has caught up makes a camera that still sends look quiet, and it is then lost. A race can't

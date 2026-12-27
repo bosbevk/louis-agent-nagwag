@@ -114,8 +114,8 @@ public sealed class CameraLogTests
         var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.CoolingPhotoTaken));
 
         const string words = """
-            The camera was stopped by its heat and has rested, so it took one picture by itself to read how warm it is.
-            Nobody gets that picture.
+            The camera was stopped, too hot or with nobody able to tell how warm it was. It has rested, so it took one
+            picture by itself to read that. Nobody gets that picture.
             """;
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Information, words) }));
     }

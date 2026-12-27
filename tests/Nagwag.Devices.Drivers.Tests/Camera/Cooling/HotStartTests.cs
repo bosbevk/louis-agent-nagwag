@@ -70,6 +70,29 @@ public sealed class HotStartTests
         Assert.That((stills.Count, bench.Port.Openings), Is.EqualTo((0, 1)), "only the start's own");
     }
 
+    /// <summary>
+    /// The Pi's chip can't be read at the start, and the start's one photo has no number. That photo proved the camera,
+    /// but nobody can tell how warm it is, so it is off. Once the Pi is back it comes back by itself, slowed.
+    /// </summary>
+    [Test]
+    public async Task StartedWithNeitherRead_ItComesBackByItself()
+    {
+        var bench = new FeedBench();
+        bench.Pi.StopAnswering();
+        bench.Clock.Advance(TimeSpan.FromSeconds(50));
+        bench.Stills.SetSensorCelsius(null);
+        var start = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
+        var after = await bench.ModuleAsync();
+        bench.Pi.Say(40);
+
+        var stills = await StoppedCamera.WatchAsync(bench, FirstPhoto);
+
+        Assert.That((start, after), Is.EqualTo(((Exception?)null, StoppedCamera.Unread)));
+        Assert.That(stills, Is.EqualTo(new[] { FirstPhoto }));
+        Assert.That(await bench.ModuleAsync(), Is.EqualTo(SlowedPhotos.Degraded(PartReason.HeatUnread)));
+        Assert.That(bench.Port.Openings, Is.Zero);
+    }
+
     /// <summary>A camera whose start came to nothing beside a Pi that was too hot, and is cool from now on.</summary>
     private static async Task<FeedBench> StartedTooHotAsync()
     {

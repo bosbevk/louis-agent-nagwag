@@ -38,6 +38,8 @@ public enum CameraFinding
     /// <summary>A look found somebody else's camera program there, which holds up every still.</summary>
     [WireName("another_program")] AnotherProgram,
 
-    /// <summary>A camera that was stopped by its heat has rested, and took one still for itself alone.</summary>
+    /// <summary>
+    /// A camera that was stopped, too hot or with nobody able to tell, has rested and took one still for itself alone.
+    /// </summary>
     [WireName("cooling_photo_taken")] CoolingPhotoTaken
 }

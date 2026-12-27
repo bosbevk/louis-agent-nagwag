@@ -24,6 +24,29 @@ internal static class StoppedCamera
     public static readonly PartHealth Overheated =
         new(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.Overheated);
 
+    /// <summary>What it says of itself when nobody could tell how warm it is.</summary>
+    public static readonly PartHealth Unread =
+        new(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.HeatUnread);
+
+    /// <summary>
+    /// A camera at rest whose photos said this of its warmth, until the Pi's chip fell silent and the photo taken just
+    /// now came without a number. That stopped it, its photos go on without one, and the Pi is silent still.
+    /// </summary>
+    public static async Task<FeedBench> WithBothLostAsync(double before = 40)
+    {
+        var bench = await FeedBench.RestingAsync();
+        bench.Stills.SetSensorCelsius(before);
+        bench.Clock.Advance(Round);
+        Assert.That(await bench.OutcomeOfAPhotoAsync(), Is.Null, "the photo with a number");
+
+        bench.Pi.StopAnswering();
+        bench.Clock.Advance(TimeSpan.FromSeconds(50));
+        bench.Stills.SetSensorCelsius(null);
+        Assert.That(await bench.OutcomeOfAPhotoAsync(), Is.Null, "the photo without one");
+        Assert.That(await bench.ModuleAsync(), Is.EqualTo(Unread), "it was stopped first");
+        return bench;
+    }
+
     /// <summary>
     /// A camera at rest that was well, and was stopped just now by one reading of the Pi's chip, which is cool again
     /// at once. Nobody has looked at its power yet.

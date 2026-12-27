@@ -19,6 +19,12 @@ internal sealed class SteadyPi
     private readonly ITimer _rounds;
     private double? _celsius = 40;
     private long _readAt;
+    private int _reads;
+
+    /// <summary>
+    /// Whether one of its reads in twenty fails by itself, the tenth of each twenty, though the chip answers.
+    /// </summary>
+    public bool MissesOneInTwenty { get; set; }
 
     /// <summary>A chip that has just been read, and is from now on.</summary>
     public SteadyPi(CameraHeat heat, TimeProvider clock)
@@ -52,6 +58,7 @@ internal sealed class SteadyPi
     private void Read(long at)
     {
         _readAt = at;
-        _heat.JudgePi(_celsius is { } celsius ? new PiTemperature(celsius, at) : null);
+        bool isMissed = MissesOneInTwenty && ++_reads % 20 == 10;
+        _heat.JudgePi(_celsius is { } celsius && !isMissed ? new PiTemperature(celsius, at) : null);
     }
 }

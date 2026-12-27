@@ -285,8 +285,8 @@ internal sealed class CameraModuleState(TimeProvider clock)
     }
 
     /// <summary>
-    /// Whether anything stands for a trial to clear, under the gate, a stop by its heat too. A start that never proved
-    /// the camera owes one only for what kept it from trying, so a photo that failed is the end of that start.
+    /// Whether anything stands for a trial to clear, under the gate, a stop over its heat too. A start that never
+    /// proved the camera owes one only for what kept it from trying, so a photo that failed is the end of that start.
     /// </summary>
     private bool IsTrialOwed(CameraStanding now) => _qualified
         ? _failure is not null || now.Lost is not null || now.Allowed.IsCoolingPhotoDue

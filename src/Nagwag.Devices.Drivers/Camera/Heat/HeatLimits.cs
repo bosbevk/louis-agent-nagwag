@@ -44,8 +44,8 @@ public sealed record HeatLimits
     public static TimeSpan RestBetweenSlowedPhotos { get; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// How long a camera that was stopped by its heat must have rested before it takes one photo to read how warm it
-    /// is, and again after each such photo that didn't find it cool.
+    /// How long a camera that was stopped, too hot or with nobody able to tell, must have rested before it takes one
+    /// photo to read how warm it is, and again after each such photo that didn't end the stop.
     /// </summary>
     public static TimeSpan RestAfterStop { get; } = TimeSpan.FromMinutes(10);
 

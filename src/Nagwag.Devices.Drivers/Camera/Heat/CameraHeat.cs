@@ -178,8 +178,8 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     }
 
     /// <summary>
-    /// Whether a camera that was stopped by its heat may take one photo now, to read how warm it is and for nobody
-    /// else.
+    /// Whether a camera that was stopped, too hot or with nobody able to tell, may take one photo now, to read how warm
+    /// it is and for nobody else.
     /// </summary>
     internal bool IsCoolingPhotoDue
     {

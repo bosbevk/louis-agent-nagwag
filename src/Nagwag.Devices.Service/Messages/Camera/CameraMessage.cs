@@ -52,8 +52,8 @@ public enum CameraMessage
     ModuleProvedAgain,
 
     [Description("""
-        The camera was stopped by its heat and has rested, so it took one picture by itself to read how warm it is.
-        Nobody gets that picture.
+        The camera was stopped, too hot or with nobody able to tell how warm it was. It has rested, so it took one
+        picture by itself to read that. Nobody gets that picture.
         """)]
     CoolingPhotoTaken,
 

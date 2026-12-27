@@ -1623,11 +1623,11 @@ is refused until then, so somebody has to ask for that still. That is `CameraTri
 service of its own beside the controller. It only asks a camera whose driver is the contract's `IProvesAgain`. The
 pretend camera owes no trials, so with it the runner ends at once.
 
-A camera that its heat stopped comes back the same way. It is down as `overheated`, so the device is in Fault, and once
-it has rested for ten minutes its driver says that a trial is due. The runner needs to know nothing of heat for that. The
-still tells how warm the camera is, nobody gets the picture, and the log has one line about it, as information. An Eye
-that was too hot at its start gets out of Fault by it too. Today only a camera that can stay open is ever stopped so, and
-the real one can't yet.
+A camera that was stopped over its heat comes back the same way. It is down as `overheated`, or as `heat_unread` when
+nobody could tell how warm it was, so the device is in Fault, and once it has rested for ten minutes beside a cool Pi its
+driver says that a trial is due. The runner needs to know nothing of heat for that. The still is taken to hear how warm the
+camera is, nobody gets the picture, and the log has one line about it, as information. An Eye that was too hot at its start
+gets out of Fault by it too. Today only a camera that can stay open is ever stopped so, and the real one can't yet.
 
 Once the start signal opens it looks once a second. It asks the driver first whether a trial is due, whatever the state.
 A program the driver couldn't end counts as the camera in use only when the driver is asked, so the rest after it is

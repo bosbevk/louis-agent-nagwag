@@ -97,8 +97,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>
     /// Whether a trial may begin now: a still failed after a good start, the open camera was lost, somebody else's
-    /// program was in the way or the heat stopped it, and the camera has rested since and can be closed. Ask it in
-    /// every state, since asking while it can't be closed is what starts the rest again.
+    /// program was in the way, or it was too hot or nobody could tell, and the camera has rested since and can be
+    /// closed. Ask it in every state, since asking while it can't be closed is what starts the rest again.
     /// </summary>
     public bool IsTrialDue => _state.IsTrialDue(Standing);
 
