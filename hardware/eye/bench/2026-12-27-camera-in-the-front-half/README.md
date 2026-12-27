@@ -1,6 +1,6 @@
 # Bench run: the working camera in the front half, on its stand, 2026-12-27
 
-The Eye's own working camera was built into the printed front half, with its ribbon, and the half stands on [the camera's stand](../../camera-stand/README.md). Ten photos were taken, and turned by 180 degrees the picture is upright with no edge of the housing's face in it. The heat with a closed back, the ribbon's pull and the screws are open, so the run is Inconclusive.
+The Eye's own working camera was built into the printed front half, with its ribbon, and the half stands on [the camera's stand](../../camera-stand/README.md). Ten photos were taken, and turned by 180 degrees the picture is upright with no edge of the housing's face in it. The PIR and the radar both answered while a person moved about. The heat with a closed back, the ribbon's pull and the screws are open, so the run is Inconclusive.
 
 **The writer of this record saw nothing.** Everything came by word, passed on through others. No photo or log is kept here.
 
@@ -14,7 +14,7 @@ The Eye's own working camera was built into the printed front half, with its rib
 | Clock reference | not recorded |
 | Start (UTC) | left out |
 | End (UTC) | left out |
-| Operator | the user built it in. Who ran the programs is not recorded |
+| Operator | the user built it in. Who ran the programs and the script is not recorded |
 | Earlier runs of these pieces | [the front half and a broken camera's fit](../2026-12-27-front-half-and-camera-fit/README.md) and [the stand](../2026-12-27-camera-stand-and-holders/README.md), both of the same day |
 | What the earlier runs asked for first | the first of them put the working camera after its cases K3, C3, C5 and R1 and a close look round the screw test piece's holes B and D. Whether those were looked at before this was not told |
 
@@ -27,13 +27,14 @@ The Eye's own working camera was built into the printed front half, with its rib
 | Cover and screws | not known: whether the camera's cover is on with its two screws, and how the four screws went in |
 | Ribbon | in, in a loose loop, not taped yet. Its length and kind are not recorded |
 | Back of the ball | open |
-| OS, firmware and programs | not recorded |
-| How it was started | the Pi's own programs; the exact commands are not recorded |
+| PIR and radar | the first HC-SR501 and the LD2410C, wired as before the move: the PIR on GPIO23, the radar's pin on GPIO24 and its reports on the serial port at 256000 baud. Which way each faced is not recorded |
+| OS, firmware and programs | the photos by `rpicam-still`, by hand; no versions recorded |
+| How it was started | the photos by hand, the exact commands not recorded. The sensors by a small throwaway script on the Pi, not our service or driver, which isn't kept |
 | What proves what ran | only what was told |
 | Wiring revision | not recorded |
 | Real radar our driver ran over | none |
 
-How the PIR and the radar were asked was not told. The row above says `none` because no run of a driver of ours was reported.
+No driver of ours ran over the radar. The script only read and sent nothing: the two pins with `pinctrl` five times a second, and the radar's ordinary reports on the serial port.
 
 ## Instruments
 
@@ -41,6 +42,8 @@ How the PIR and the radar were asked was not told. The row above says `none` bec
 | --- | --- | --- |
 | The camera chip's and the Pi's own temperature readings; how they were read is not recorded | not calibrated, no outside thermometer | heat |
 | The camera's own focus reading | not calibrated | the lens place, in dioptres |
+| `pinctrl`, five looks a second | not applicable | the level of the PIR's and the radar's pins |
+| The LD2410C's own reports | not calibrated, the distances not checked against anything | what the radar said it saw |
 
 ## Cases
 
@@ -50,8 +53,11 @@ How the PIR and the radar were asked was not told. The row above says `none` bec
 | W2 | the picture, turned by 180 degrees | upright, and no edge of the housing's face in it | upright, and no edge shows | `what-was-told.md` | Passed |
 | W3 | ten single photos in a row, 2304 by 1296 out of the full-size mode | the autofocus finds the subject each time | it did each time, 3.1 to 3.5 dioptres, on a box about 30 cm away | `what-was-told.md` | Passed |
 | W4 | the heat over those ten, the back open | no mark was set beforehand | the camera's chip from 34 to 43 °C, the Pi from 40.8 to 41.9 °C | `what-was-told.md` | Inconclusive |
-| W5 | the PIR and the radar after the move | both answer | both answer. No more was told | `what-was-told.md` | Inconclusive |
+| W5 | the PIR and the radar after the move, 55 s with a person moving about | both answer | both did. The PIR's pin went high 3 times, in 23 of 270 looks. The radar's pin went high once, in 81 of 270 looks. 550 good reports, 0 bad: 385 none, 9 moving, 118 still, 38 both; distances 32 to 302 cm | `what-was-told.md` | Passed |
+| W6 | the same two over the first 40 s, nobody asked to move | no mark was set beforehand | neither pin ever high. 400 good reports, 0 bad, all `none` | `what-was-told.md` | Inconclusive |
 | S7 | the half with a ribbon pulling or pushing at it | it stays where it is | not tried. The ribbon's loose loop was looked at, which measures no pull | none | Not run |
+
+W5 shows that the wires survived the move. It proves no reach, no rate of misses and no waking. Which way each sensor faced and the person's real distance weren't recorded. W6 doesn't say whether anyone was in the sensors' view, so it shows nothing about false alarms.
 
 W4 is not a heat test. It says nothing of a closed back, a warm room or a long run. [The housing's heat sums](../../housing.md#how-heat-builds-up) and [the open-bench run](../2026-12-26-camera-heat-open-bench/README.md) stand as they were. That run kept the camera open, so its figures aren't compared with these.
 
@@ -62,7 +68,8 @@ W4 is not a heat test. It says nothing of a closed back, a warm room or a long r
 - The room's temperature, the heat with the back closed, and how long the ten photos took.
 - Whether the cover and its two screws are on, and how the four screws went in.
 - The distance to the box, which is an estimate.
-- What the PIR and the radar answered.
+- How far the PIR and the radar reach, how often they miss, whether they would wake anything, which way each faced and how far the person really was.
+- Cracks round the four screws: not known.
 - The camera in the dark, and at other distances.
 
 [Bench index](../README.md) · Related: [what was told](what-was-told.md), [twin differences](twin-differences.md), [the camera's stand](../../camera-stand/README.md), [the housing](../../housing.md)

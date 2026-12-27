@@ -11,6 +11,12 @@ The words were passed on, and this page writes down what arrived. The writer of 
 | Ten photos | ten single photos in a row, 2304 by 1296 out of the full-size mode, by the Pi's own programs. The autofocus found the subject each time, 3.1 to 3.5 dioptres, a box about 30 cm away |
 | Heat | over the ten, the camera's chip went from 34 to 43 °C and the Pi from 40.8 to 41.9 °C, the back open. The room's temperature wasn't measured |
 | PIR and radar | both answer after the move |
-| The cover and the screws | asked, no answer yet |
+| How they were read | a small throwaway script on the Pi, not our service or driver. It only read: the two pins with `pinctrl` five times a second, and the radar's ordinary reports on the serial port at 256000 baud. It sent nothing. The script isn't kept |
+| The parts | the LD2410C and the first HC-SR501, wired as before the move |
+| First 40 s, nobody asked to move | the PIR's pin never high, the radar's pin never high, 400 good reports, 0 bad, all `none` |
+| Then 55 s with a person moving about | the PIR on GPIO23 went high 3 times, in 23 of 270 looks. The radar's pin on GPIO24 went high once, in 81 of 270 looks. 550 good reports, 0 bad: 385 none, 9 moving, 118 still, 38 both; distances 32 to 302 cm |
+| What it shows | the wires survived the move. No reach, no rate of misses and no waking. Which way each sensor faced wasn't recorded, nor the person's real distance |
+| How the photos were taken | with `rpicam-still`, by hand |
+| The cover, the screws and cracks round the four screws | not known: asked again, no answer yet |
 
 [Bench index](../README.md) · Related: [the run's record](README.md)
