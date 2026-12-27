@@ -122,7 +122,7 @@ or late.
 
 | Part | How many | Price, without VAT | Arrived |
 |---|---|---|---|
-| PIR, HC-SR501 | 1 | R19.04 | |
+| PIR, HC-SR501 | 1 | R19.04 | second PIR in the house, day not recorded |
 | Camera Module 3, standard 76° | 1 | R431.22 | not yet, 23 December 2026 (Louis) |
 | Clear acrylic stand for the camera (V2 and Module 3) with a Pi Zero mount | 1 | R60.78 | |
 
