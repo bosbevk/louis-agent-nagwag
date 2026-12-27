@@ -1,15 +1,19 @@
 # The screw test piece
 
 This is a how-to: print one small piece, turn three kinds of steel screw in and out of it, and find out whether they
-hold in ASA before any part of the Eye is printed.
+hold in ASA before the parts of the Eye that need them are printed.
 
 ![The screw test piece at a glance: what it copies, how it prints, what to do with it, and what it can't show](diagrams/screw-test-piece-overview.svg)
 
-**It is draft 0.1, and it hasn't been printed or tried.** The Eye is built without brass inserts, so nearly every screw
-cuts its own thread straight into the plastic. Nobody has shown yet that this works in ASA on this printer. The two
-prints made so far, [the PIR's holder](../bench/2026-12-22-pir-holder-pla/README.md) and [the Pi's bracket and
+**It is draft 0.1. It has been printed once, and no screw has been tried in it yet.** That print was made on 27 December
+2026 in ASA by Fil-X, a South African maker, and from a photo its look was judged good. A photo can't show whether a screw
+holds, and there is no bench record yet.
+
+The Eye is built without brass inserts, so nearly every screw cuts its own thread straight into the plastic. Nobody has
+shown yet that this works in ASA on this printer. The two prints with a bench record, [the PIR's
+holder](../bench/2026-12-22-pir-holder-pla/README.md) and [the Pi's bracket and
 stand](../bench/2026-12-22-pi-bracket-and-stand-pla/README.md), were PLA, and how their screws gripped wasn't written
-down. So this is the first thing to print.
+down. So this piece comes first.
 
 **PLA can't stand in for ASA here.** PLA is stiffer, so a screw turns in harder and splits a thin wall sooner, and its
 holes close up by another amount as they print. A PLA piece would answer the question for PLA only.
@@ -35,12 +39,33 @@ narrower and **+** 0.1 mm wider. If 0 turns out wrong, its neighbour shows which
 0.6 mm of plastic closes the end. The screw's tip never gets that far in either, so row D still copies the width, the
 lead-in, the wall beside it and the thread. It doesn't copy the open end.
 
-Rows B and D are the first two real parts, the ball's front half and the camera's carrier. The seam has a row of its own
-because its screws come out at every service, so it wears first.
+The seam has a row of its own because its screws come out at every service, so it wears first.
+
+### Which way the holes open
+
+**Not every hole shows from above, and that is right.** Row A opens at the front, in the side of the three tall blocks.
+Rows B and C open on top. Rows D and E open underneath: the round posts of row D are closed on top, while row E's holes go
+right through, so you can see light through all three. From behind, only B, C and the small ends of E show, and the
+columns stand the other way round, with **+** on the left.
+
+### What each row decides
+
+| Row | What waits for it |
+|---|---|
+| **B** | the ball's front half, where the camera's carrier is screwed in |
+| **D** | the camera's carrier, where its cover is screwed on |
+| **C** | closing the ball, later |
+| **E** | the PIR's holder |
+| **A** | the pipe's two shells |
+
+**For the first camera set, rows B and D are enough**, since the ball stays open at the back. But the three posts of row C
+are part of the front half too. If row C turns out to need another width, a front half printed before that has to be printed
+again before the ball can close.
 
 ## Print it
 
-Print both files together, in the black ASA. They lie on the bed as they are saved.
+Print both files together, in ASA. They lie on the bed as they are saved. These are the settings of the print of
+27 December 2026.
 
 | Setting | Value |
 |---|---|
@@ -49,9 +74,11 @@ Print both files together, in the black ASA. They lie on the bed as they are sav
 | Layer and nozzle | 0.2 mm, 0.4 mm nozzle |
 | Walls and infill | **3 walls, 20 per cent** |
 | Brim | 5 mm, on the outside only, so that no brim closes the openings underneath |
-| Filament | **Flashforge ASA Basic**, the maker's own profile in the slicer. Not "Generic ASA", which leaves the bed at 60 °C on a textured plate |
-| Nozzle and bed | 260 °C, and 105 °C whichever plate is on. Check both numbers, the bed's for the plate you use |
-| Fans | **20 per cent at most, everywhere.** The profile leaves two at 80: turn "overhang and bridge fan" and "support interface fan" down to 20 |
+| Filament | **Fil-X ASA**, 1.75 mm. In the slicer, start from "Flashforge ASA Basic", which was made for another ASA, and set the numbers below |
+| Nozzle | 260 °C, the first layer too. Fil-X gives 240 to 260 |
+| Bed | **105 °C on the textured plate**, the first layer too. Fil-X gives 90 to 110. Check the number for the plate you use: Flashforge's profile has 60 for a textured one |
+| Flow limit, "max volumetric speed" | **9 mm³/s**, the number in Fil-X's own profile. Flashforge's has 18 |
+| Fans | 10 to 20 per cent, and off for the first 2 layers. The profile leaves two at 80: turn "overhang and bridge fan" and "support interface fan" down to 20 |
 | The printer | door and lid closed, its filter on |
 
 **The walls and infill are the ones every ASA piece of the Eye gets.** The slicer's own setting is 2 walls and 15 per
@@ -59,27 +86,53 @@ cent, which its maker's guide keeps for parts that carry nothing. With 3 walls, 
 round the outside meet in anything up to 2.5 mm thick, so the plastic beside each hole is solid at its thinnest side.
 It isn't solid all the way round in row A: that hole lies sideways, so there can be infill above and below its three
 lines. The real seam can have more of it, since its block is 14 mm tall and this one 10. If a real piece is printed with
-other walls, this test says nothing about it.
+other walls, this test says nothing about it. The same goes for another filament, heat or flow limit, since each can change
+how wide a hole comes out.
 
 Flashforge's guide for ASA asks for three things: dry the roll first, 8 to 12 hours at 75 to 85 °C in a dryer, put glue
 on the plate, and warm the bed for 15 minutes before starting. The same guide puts the bed at 90 to 100 °C, a little under
-its own profile's 105; we keep the profile's. Air the room and don't sit beside it, since ASA gives off fumes. Let the
+its own profile's 105; we keep 105, which Fil-X allows. Air the room and don't sit beside it, since ASA gives off fumes. Let the
 piece cool with the door shut, then peel the brim off. Don't drill or file the holes.
 
-Sliced with these settings and the brim, the piece weighs 4.68 g and takes 19 min 32 s, and the strip 0.72 g and 3 min
-20 s. Together on one plate they weigh 5.33 g and take 22 min 28 s.
+Sliced with these settings and the brim, the two together on one plate weigh 5.33 g and take 23 min 9 s.
+
+**The tops look rough, and that is normal.** The letters are cut 0.4 to 0.6 mm deep into very small faces, so the nozzle can
+only lay short, broken lines there. Don't change the heat or the flow to smooth them. Push one post of row C sideways with
+your thumb, the one in column **-**. It should stay firm. If it snaps between two layers, dry the roll and print again.
 
 ## What you need
 
-| Screw | How many, one of them spare | Goes in rows |
+| Screw, steel | How many, one of them spare | Goes in rows |
 |---|---|---|
-| M2.5 x 8, steel, slotted | 2 | B |
-| M2.5 x 6, steel, slotted | 2 | A, C and D |
-| M2 x 6, steel, slotted | 2 | E |
+| M2.5 x 8 | 2 | B |
+| M2.5 x 6 | 2 | A, C and D |
+| M2 x 6 | 2 | E |
 
-They come out of the same pack as [the Eye's own screws](../parts.md), which has not been ordered. The real seam takes
-an x 10 and the ball's posts an x 20, but those pass through thicker plastic first. The short ones here bite as deep in
-rows B and E, and 0.1 to 0.2 mm less in A, C and D. You also need a small slotted screwdriver, and nothing that measures torque.
+You also need the screwdriver or the key that fits, and a ruler. Nothing here measures torque.
+
+**The first try uses black M2.5 screws with an Allen socket**, a six-sided hole for a key, from an assortment box. There is no
+M2 x 6 yet, **so row E waits.** The model is drawn for the slotted ones of [the Eye's own list](../parts.md). Every head in
+this table fits the strip and the real joints of rows B and D, by sums from the model and not by a measurement:
+
+| Head, M2.5 | Widest | High | Turned with |
+|---|---|---|---|
+| Slotted, a cheese head | 4.5 mm | 1.6 mm | a small slotted screwdriver |
+| Allen, a tall round cap | 4.5 mm smooth, 4.68 ribbed | 2.5 mm | a 2 mm key |
+| Allen, a low rounded button | 4.5 to 4.7 mm, by maker | 1.5 mm | a 1.5 mm key |
+
+**Never use a cone-shaped head**, the kind that sinks into the surface. It wedges the hole open and can split the plastic.
+Its length is also counted with the head, so it bites less deep than its number says. Use no washer either.
+
+**Measure one screw of each length with the ruler, from under the head to the tip.** It must be 8 mm or 6 mm. In row D
+only 0.3 mm is left past the tip, so a longer screw pushes against the closed end. Then wipe any oil off the screws, since it
+may harm ASA; that is our own caution, not a maker's.
+
+Black doesn't change the thread. But if it is black oxide on plain steel, it resists rust only mildly and in dry places. Such
+a screw is fine for this test and indoors, and not for the Eye outside. Write down which head you used, because the answer
+counts for that kind of screw.
+
+The real seam takes an x 10 and the ball's posts an x 20, but those pass through thicker plastic first. The short ones here
+bite as deep in rows B and E, and 0.1 to 0.2 mm less in A, C and D.
 
 The **strip** is what the screws hold down. It has four steps, and each step has the letters of its rows on it. Always
 use the step with your row's letter, since its thickness sets how deep the screw goes. The step marked **AD** serves both
@@ -89,17 +142,21 @@ of those rows. Without the strip a screw is too long for rows A and D, and pushe
 
 ## Try the screws
 
-Use the holes in column **0**, row B first, then C, D and E, and row A last. Touch the - and + holes only when 0 isn't
-right.
+Use the holes in column **0**: rows B and D first, for the camera, then C, then E once there is an M2 x 6, and row A last.
+Touch the - and + holes only when 0 isn't right.
+
+**Holding an Allen key.** Put its **long arm** in the socket, straight and all the way in, and twist that arm between two
+fingertips. Never turn it by the short arm as a lever: that is far too strong for plastic, and in the ball the long arm would
+sweep into the camera's ribbon. If the key has play in the socket, it is the wrong size.
 
 1. Lay the strip on the hole with its flat side down and the right letter over it. Row A is on the front. Rows D and E are
    underneath, so turn the piece over. It leans that way up, and pressing on it tips it, so lay it on a folded cloth and
    hold it by its sides. **Keep every finger away from behind the hole and out of line with the blade**, in every row: a
-   screwdriver slips.
+   screwdriver or a key slips.
 2. Set the screw straight in the hole. The first time there is no thread yet, so press lightly and turn it forwards.
    Every time after that, turn it **backwards** until you feel a small click, and only then forwards. That way the screw
    finds the thread it cut before instead of cutting a second one.
-3. Turn it in slowly, with the screwdriver held between your thumb and two fingertips, not in your fist. It should feel
+3. Turn it in slowly, with the screwdriver or the key's long arm held between your thumb and two fingertips, not in your fist. It should feel
    stiff but even all the way.
 4. Stop when the head touches the strip. Then give it **about an eighth of a turn more**, and no further.
 5. Pull the free end of the strip firmly with two fingers, and try to turn the strip round the screw.
@@ -115,7 +172,7 @@ A row is good when all of these are true after its last time in:
 - the screw went in straight and by hand, and got stiff again at the end, every time;
 - the strip sits flat and doesn't move when you pull or turn it;
 - the plastic has no crack and no white line, and no layer has opened;
-- the screw's slot isn't damaged.
+- the screw's slot or socket isn't damaged.
 
 | What you see | What it means | What to do |
 |---|---|---|
@@ -133,11 +190,12 @@ need a closer look.
 
 ## What to do with the answer
 
-Write down for each row which of -, 0 and + was good, how often the screw went in, and what the bad ones did. A photo of
+Write down for each row which of -, 0 and + was good, which head the screw had, how often it went in, and what the bad
+ones did. A photo of
 each side helps. That goes into [a bench record](../bench/README.md), good or bad.
 
-If 0 is good in all five rows, these holes can stay as they are drawn, and the camera's carrier and the ball's front half
-need no change for their screws. If another column is better, the mechanical
+If 0 is good in rows B and D, the holes of the first camera set can stay as they are drawn. If it is good in all five, so can
+the rest. If another column is better, the mechanical
 engineer changes that number and exports the parts again, before they are printed:
 
 | Row | The number to change |
@@ -172,7 +230,8 @@ engineer changes that number and exports the parts again, before they are printe
 
 The checks ask, for all fifteen holes, whether the tip of a screw 0.24 mm too long still stays inside its hole and
 whether the strip, the screw's head and the driver have room, and whether all fifteen screws could be in at once. Two
-known-bad cases have to be caught. They prove the model, not the thread.
+known-bad cases have to be caught. They use the slotted head, 4.5 wide and 1.6 high. The Allen heads were worked out by hand
+from the same numbers. All of it proves the model, not the thread.
 
 ## Sources
 
@@ -184,6 +243,13 @@ and DIN 84's table, https://fasten.it/Norms/Norm/DIN_84 , for the screws' heads.
 in printed ASA, for how often one can go in and out, or for how much a screw's length may be out. The 0.1 mm steps, the
 0.24 mm, the three and ten times and the eighth of a turn are ours. The real holes were read from the housing's exported
 pieces, draft 0.15, the camera carrier's after its file was put right.
+
+Read on 27 December 2026: Fil-X's ASA page, https://www.filx.co.za/products/asa/ , for the nozzle and the bed, and its own
+profile for a Bambu P1S, linked from https://www.3dfox.co.za/filx/blprofiles.html , for the flow limit; the tables of
+DIN 912, https://fasten.it/Norms/Norm/DIN_912 , and ISO 4762, https://engineersedge.com/iso_socket_head_screw.htm , for the
+cap head; Accu, https://accu-components.com/au/socket-button-screws/8089-SSB-M2-5-3-A2 , and Westfield Fasteners,
+https://www.westfieldfasteners.co.uk/Standards/ScrewBolt-SHBtn-M.pdf , for the button head, whose standard leaves M2.5
+out; and McMaster-Carr, https://www.mcmaster.com/product/91290A115/ , for black oxide and rust.
 
 ---
 [Docs index](../../../docs/README.md) · Related: [the housing](../housing.md), [mechanical parts](../parts.md), [the bench runs](../bench/README.md)
