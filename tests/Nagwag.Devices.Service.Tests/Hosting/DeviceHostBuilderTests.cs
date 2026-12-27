@@ -24,8 +24,6 @@ using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.ControllerSettings;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes.Sampling;
-using Nagwag.Devices.Service.Messages.HealthSettings;
-using Nagwag.Devices.Service.Messages.HealthSettings.Holes;
 using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
 using Nagwag.Devices.Service.Messages.Start;
@@ -464,8 +462,8 @@ public class DeviceHostBuilderTests
     }
 
     /// <summary>
-    /// A sample period too slow for the motion sensor's hold stops the start, under the pretend sensor too, and the
-    /// refusal names the period and the hold.
+    /// A sample period too slow for the motion sensor's hold stops the start, under the pretend sensor too: one refusal
+    /// says the one period it may have, and another names the period and the hold.
     /// </summary>
     [Test]
     public async Task ASamplePeriodPastTheMotionSensorsHold_IsRefused()
@@ -475,7 +473,10 @@ public class DeviceHostBuilderTests
 
         var failures = await RefusalsAsync(["--Controller:PresenceSamplePeriod=00:00:01"], new PretendCamera());
 
-        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+        Assert.That(failures, Is.EqualTo(new[]
+        {
+            "Controller:PresenceSamplePeriod is 00:00:01, and for now it may only be 00:00:00.5000000.", refusal
+        }));
     }
 
     /// <summary>
@@ -493,18 +494,6 @@ public class DeviceHostBuilderTests
                 Is.EqualTo(1));
             Assert.That(checks.Select(check => check.Name), Is.EqualTo(new[] { RegisterHealthCheck.Name }));
         });
-    }
-
-    /// <summary>A refresh period the device's clock can't make stops the start, and the refusal names it.</summary>
-    [Test]
-    public async Task ARefreshPeriodTheClockCantMake_IsRefused()
-    {
-        var outside = new RefreshPeriodOutsideLimitsHoles(TimeSpan.Zero, WaitLimits.Shortest, WaitLimits.Longest);
-        var refusal = MessageText.Format(HealthSettingsMessage.RefreshPeriodOutsideLimits, outside);
-
-        var failures = await RefusalsAsync(["--Health:RefreshPeriod=00:00:00"], new PretendCamera());
-
-        Assert.That(failures, Is.EqualTo(new[] { refusal }));
     }
 
     /// <summary>A camera given every part but the thermal sensor, served in memory.</summary>

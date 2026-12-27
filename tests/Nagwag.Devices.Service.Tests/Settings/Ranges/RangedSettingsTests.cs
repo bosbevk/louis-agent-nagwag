@@ -25,22 +25,28 @@ public sealed class RangedSettingsTests
         new("Photos:MaxFrames", "2", "100", "1", "101"),
         new("Photos:MaxBytes", "16777216", "67108864", "16777215", "67108865"),
         new("Controller:NewVisitAfter", "00:00:10", "00:02:00", "00:00:09.9999999", "00:02:00.0000001"),
-        new("Controller:FailedReadsToTell", "1", "3", "0", "4")
+        new("Controller:FailedReadsToTell", "1", "3", "0", "4"),
+        new("Controller:PresenceSamplePeriod",
+            "00:00:00.5000000", "00:00:00.5000000", "00:00:00.4999999", "00:00:00.5000001"),
+        new("Controller:ClearPeriod", "00:00:05", "00:00:30", "00:00:04.9999999", "00:00:30.0000001"),
+        new("Controller:RecoveryObserveTime", "00:00:01", "00:00:03", "00:00:00.9999999", "00:00:03.0000001"),
+        new("Controller:CorroborationWindow", "00:00:10", "00:00:10", "00:00:09.9999999", "00:00:10.0000001"),
+        new("Health:RefreshPeriod", "00:00:05", "00:00:30", "00:00:04.9999999", "00:00:30.0000001"),
+        new("Health:CheckDeadline", "00:00:05", "00:00:05", "00:00:04.9999999", "00:00:05.0000001"),
+        new("Presence:ReadDeadline", "00:00:01", "00:00:01", "00:00:00.9999999", "00:00:01.0000001")
     ];
 
-    /// <summary>Each setting at each end of its range, the others left at their defaults.</summary>
+    /// <summary>
+    /// Each setting at each end of its range, the others left at their defaults. One value alone is both ends.
+    /// </summary>
     private static IEnumerable<TestCaseData> Ends() =>
-        Settings.SelectMany(setting => new[]
-        {
-            new TestCaseData(setting.Key, setting.Least),
-            new TestCaseData(setting.Key, setting.Most)
-        });
+        Settings.SelectMany(setting => new[] { setting.Least, setting.Most }.Distinct().Select(
+            value => new TestCaseData(setting.Key, value)));
 
     /// <summary>Each setting just past each end of its range, with the words that refuse it.</summary>
     private static IEnumerable<TestCaseData> PastTheEnds() =>
         Settings.SelectMany(setting => new[] { setting.Below, setting.Above }.Select(value => new TestCaseData(
-            setting.Key, value,
-            $"{setting.Key} is {value}, and it may be from {setting.Least} to {setting.Most}.")));
+            setting.Key, value, $"{setting.Key} is {value}, and {setting.MayBe}.")));
 
     /// <summary>Each setting written blank, with a comma for a point, and with a unit after it.</summary>
     private static IEnumerable<TestCaseData> Unreadable() =>
@@ -117,5 +123,10 @@ public sealed class RangedSettingsTests
         InMemoryDeviceHost.RefusalOfAStartAsync(CompleteCamera.Create(new PretendCamera(), setting));
 
     /// <summary>One setting's key, the ends of its range and the nearest value past each.</summary>
-    private sealed record Ranged(string Key, string Least, string Most, string Below, string Above);
+    private sealed record Ranged(string Key, string Least, string Most, string Below, string Above)
+    {
+        /// <summary>What a refusal says the setting may be: its range, or its one value.</summary>
+        public string MayBe =>
+            Least == Most ? $"for now it may only be {Least}" : $"it may be from {Least} to {Most}";
+    }
 }

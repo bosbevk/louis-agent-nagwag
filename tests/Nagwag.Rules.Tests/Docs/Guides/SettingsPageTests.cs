@@ -4,6 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Health.Reporting;
+using Nagwag.Devices.Service.Presence;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
 
@@ -34,7 +36,14 @@ public sealed class SettingsPageTests
         ["Photos:MaxFrames"] = ReadFrom(FrameLimits.MaxFramesRange),
         ["Photos:MaxBytes"] = ReadFrom(FrameLimits.MaxBytesRange),
         ["Controller:NewVisitAfter"] = ReadFrom(ControllerOptions.NewVisitAfterRange),
-        ["Controller:FailedReadsToTell"] = ReadFrom(ControllerOptions.FailedReadsToTellRange)
+        ["Controller:FailedReadsToTell"] = ReadFrom(ControllerOptions.FailedReadsToTellRange),
+        ["Controller:ClearPeriod"] = ReadFrom(ControllerOptions.ClearPeriodRange),
+        ["Controller:RecoveryObserveTime"] = ReadFrom(ControllerOptions.RecoveryObserveTimeRange),
+        ["Controller:PresenceSamplePeriod"] = ReadFrom(ControllerOptions.PresenceSamplePeriodRange),
+        ["Controller:CorroborationWindow"] = ReadFrom(ControllerOptions.CorroborationWindowRange),
+        ["Presence:ReadDeadline"] = ReadFrom(PresenceOptions.ReadDeadlineRange),
+        ["Health:RefreshPeriod"] = ReadFrom(HealthOptions.RefreshPeriodRange),
+        ["Health:CheckDeadline"] = ReadFrom(HealthOptions.CheckDeadlineRange)
     };
 
     private string _base = "";

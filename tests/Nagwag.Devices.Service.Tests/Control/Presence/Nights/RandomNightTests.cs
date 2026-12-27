@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control;
 
@@ -5,8 +6,8 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence.Nights;
 
 /// <summary>
 /// What holds of who is noticed on any night, however people come and parts fail: a thousand made-up nights, always the
-/// same ones, with no board to answer. It holds with the time to a new visit at its default, and with any its setting
-/// allows, drawn for each night.
+/// same ones, with no board to answer. It holds with every number at its default, and with any time to a new visit and
+/// any clear period their settings allow, drawn for each night.
 /// </summary>
 /// <remarks>
 /// Property-based tests: each says what a reading must bring from what was read and noted before it, so no other rule
@@ -14,7 +15,7 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence.Nights;
 /// </remarks>
 [TestFixture(false)]
 [TestFixture(true)]
-public sealed class RandomNightTests(bool isTimeDrawn)
+public sealed class RandomNightTests(bool areNumbersDrawn)
 {
     private const int Count = 1000;
 
@@ -97,25 +98,25 @@ public sealed class RandomNightTests(bool isTimeDrawn)
     /// <summary>The night with this number, run by the numbers it is given, and what came of each reading.</summary>
     private Night NightOf(int number)
     {
-        var options = isTimeDrawn
-            ? new ControllerOptions { NewVisitAfter = NewVisitAfterOf(number) }
-            : new ControllerOptions();
+        var options = areNumbersDrawn ? DrawnFor(number) : new ControllerOptions();
         var readings = RandomNight.ReadingsOf(number);
-        var newVisitAfter = (int)(options.NewVisitAfter / options.PresenceSamplePeriod);
-        return new Night(readings, NightRun.MomentsOf(readings, options), newVisitAfter);
+        return new Night(readings, NightRun.MomentsOf(readings, options), options);
     }
 
-    /// <summary>
-    /// The time to a new visit this night has when it is drawn: a whole second of the range, both ends among them, made
-    /// from the night's number alone.
-    /// </summary>
-    private static TimeSpan NewVisitAfterOf(int number)
+    /// <summary>The numbers this night has when they are drawn, made from the night's number alone.</summary>
+    private static ControllerOptions DrawnFor(int number)
     {
-        var range = ControllerOptions.NewVisitAfterRange;
         var random = new Random(number + 2_000_000);
-        var seconds = random.Next((int)range.Least.TotalSeconds, (int)range.Most.TotalSeconds + 1);
-        return TimeSpan.FromSeconds(seconds);
+        return new ControllerOptions
+        {
+            NewVisitAfter = SecondsIn(ControllerOptions.NewVisitAfterRange, random),
+            ClearPeriod = SecondsIn(ControllerOptions.ClearPeriodRange, random)
+        };
     }
+
+    /// <summary>A whole second of this range, both ends among them.</summary>
+    private static TimeSpan SecondsIn(AllowedRange<TimeSpan> range, Random random) =>
+        TimeSpan.FromSeconds(random.Next((int)range.Least.TotalSeconds, (int)range.Most.TotalSeconds + 1));
 
     /// <summary>Every reading this holds for, the first two minutes of each night left out.</summary>
     private List<Moment> Moments(Func<Night, int, bool> holds) =>
@@ -140,23 +141,25 @@ public sealed class RandomNightTests(bool isTimeDrawn)
             .Any(before => _nights[moment.Night].Readings[before].IsAfterASetBack);
 
     /// <summary>
-    /// A moment as a person looks it up: which night, how far into it, the camera's state, and the night's time to a
-    /// new visit.
+    /// A moment as a person looks it up: which night, how far into it, the camera's state, and the night's own numbers.
     /// </summary>
     private string Told(Moment moment)
     {
         var night = _nights[moment.Night];
         var when = $"night {moment.Night}, {moment.At / 2.0} s in, in {night.StateAt(moment.At)}";
-        return $"{when}, a new visit after {night.NewVisitAfter / 2.0} s";
+        return $"{when}, a new visit after {night.Options.NewVisitAfter}, clear for {night.Options.ClearPeriod}";
     }
 
     /// <summary>One reading, by its night's number and its place in it.</summary>
     private sealed record Moment(int Night, int At);
 
-    /// <summary>A night's readings, what came of each, and its time to a new visit, counted in readings.</summary>
+    /// <summary>A night's readings, what came of each, and the numbers the camera ran by.</summary>
     private sealed record Night(
-        IReadOnlyList<NightReading> Readings, IReadOnlyList<NightMoment> Results, int NewVisitAfter)
+        IReadOnlyList<NightReading> Readings, IReadOnlyList<NightMoment> Results, ControllerOptions Options)
     {
+        /// <summary>This night's time to a new visit, counted in readings.</summary>
+        public int NewVisitAfter => (int)(Options.NewVisitAfter / Options.PresenceSamplePeriod);
+
         /// <summary>The state this reading was taken in.</summary>
         public OperatingState StateAt(int at) => Results[at].Ticket.State;
 

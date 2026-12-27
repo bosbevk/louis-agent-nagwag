@@ -293,7 +293,8 @@ holds that the camera its program makes has the real thermometer, and watches on
 the first refresh comes one period after it and each further period brings one more, and that a stop ends the wait and
 the timer cleanly, on `WatchedClock`, a test clock that says when a timer is made, over `CountingHealthDriver`.
 `RegisterHealthCheckTests` holds the readiness the device says read as .NET's health and that a read asks no driver, and
-`HealthOptionsValidatorTests` holds the refresh period within the clock's range.
+`HealthOptionsValidatorTests` holds the two defaults, a refusal for each of the two when both are wrong, and that a check
+has ended before the next is due at every refresh period the range allows.
 `Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
 service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance
 in Alert. Each is marked down with the driver's reason, and the next call is refused at the gate, while a picture the
@@ -388,11 +389,11 @@ by its exact name: one served as `Health` or `CameraFrame` is refused, and one s
 taken in Recovery is read there, read the same back in Watching, and its stamp says Recovery with the generation it was
 taken under.
 
-Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass, that
-each of the five waits outside the clock's range is refused naming it and the range, that a negative wait is refused as
-written and waits at the clock's ends pass, that each of the two plain numbers at zero is refused, that a sample period
-of half the window or more, or of half the motion sensor's hold or more, is refused beside one just under half that
-passes, that an observe time as long as the clear period is refused, that a sweep step wider than the range is refused
+Its `Control/` tests hold the camera's controller. `ControllerOptionsValidatorTests` holds that the defaults pass and are
+what they always were, that the sweep's rest outside the clock's range is refused naming it and the range, a negative one
+as written, and that rests at the clock's ends pass, that each of the two plain numbers at zero is refused, that no two
+numbers inside their ranges work against each other, that a sample period of half the motion sensor's hold or more is
+refused for that beside its range, that a sweep step wider than the range is refused
 beside one as wide that passes, held to the pan's range alone, so a tilt range narrower than the step passes, that an
 interaction distance past the radar's reach is refused beside one at it that passes, and that `"30"` is read as
 thirty days. `PresenceEdgesTests`, in `Control/Presence/`, holds the four changes: each said again in a new state, gone
@@ -452,12 +453,16 @@ the board was done with an event it never accepted.
 nights, the same ones in every run, through the real edges, table and ledger with no board: whoever comes after ten
 quiet seconds has an event at once, in Fault and in the Boot after it too, a clock set back among them or not; so has
 whoever comes two minutes or more after the last event, in any state, with the radar out too; and whoever stays in view
-has no second one in the same state. It plays them again with the time to a new visit drawn from its setting's range for
-each night, and holds the same by that night's own time.
+has no second one in the same state. It plays them again with the time to a new visit and Recovery's clear period drawn from
+their settings' ranges for each night, and holds the same by that night's own time.
 In `Control/Presence/Settings/`, `NewVisitAfterTests` holds the setting's end and default, and over the whole service
 with the radar out that somebody 31 seconds after the last is an event at thirty seconds and none at two minutes.
 `FailedReadsToTellTests`, beside it, holds that 1, 2 or 3 failed reads in a row are said at that very read, on the log
-and on the health page, and one fewer never.
+and on the health page, and one fewer never. `StumbleTests` holds that at 1, 2 and 3 a stumble of one to three failed
+reads, around somebody's coming or going, gives the same events at the same readings and the same states, the radar in
+or out. `RecoveryObserveTimeTests` holds the same of an observe time of one second and of three, on an Eye with a head
+and on a fixed one. `ReadingGapTests` holds that sensors that take their whole second for every read still tell two
+people apart.
 `NightsWithABoardTests`, beside it, plays four hundred nights with a board that answers every event, half of them of
 visitors at the door, and holds that an event opens at every reading where a camera that notes people only in Watching
 and Recovery opens one. `WatchingAndFaultTests`, in `MotionAlone/` beneath them, holds over two hundred made-up hours
@@ -637,9 +642,9 @@ a key can set. The device's id is read as an option too: the default starts the 
 name, such as `Gate-Camera` or `gate/camera`, stops the start, naming the id. So is the area the camera watches: a
 camera with none stops the start naming the setting, and one that isn't a plain name, such as `front yard`, stops it
 naming the area. A camera given no event flow is refused, an interaction distance past the radar's reach stops the
-start, naming both, and so does a sample period too slow for the motion sensor's hold. Every test's camera watches
-`front-yard`, which `CompleteCamera` puts first among the program's arguments, so a test that sets its own area wins,
-and `CompleteCamera` gives it the pretend event flow. In `Settings/Ranges/`, `RangedSettingsTests` starts the service
+start, naming both, and a sample period too slow for the motion sensor's hold is refused for that and for its range. Every
+test's camera watches `front-yard`, which `CompleteCamera` puts first among the program's arguments, so a test that sets its
+own area wins, and `CompleteCamera` gives it the pretend event flow. In `Settings/Ranges/`, `RangedSettingsTests` starts the service
 with each setting that has a range at both its ends, and sees it refused past them, when blank or unreadable, and when
 a null, an empty object or a stray key stands in its section; a new setting joins it with one line. In
 `Settings/Changed/`, `ChangedSettingsTests` holds the start's line of the settings that aren't at their default: their

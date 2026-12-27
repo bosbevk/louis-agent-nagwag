@@ -572,7 +572,7 @@ times are the clock's monotonic timestamps, which a change to the wall clock can
 no low of 1 s, clears after 30 s, latches on the third fault in 24 hours, and counts the sensor as heard for 2 s after
 its last good read, the same age the radar's frames get. A high longer than 0.1 s meets a read, and **a shorter one can
 still fall between two and be missed**. The hold must be longer than two of the service's sample periods, and it is four
-of the default ones. The service refuses a longer `PresenceSamplePeriod` as it starts.
+of them. The service checks that as it starts, and for now takes no other `PresenceSamplePeriod` than half a second.
 
 The PIR's own times have been measured by a script, not by this driver. In
 [a run of 24 December 2026](../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md) it read the line more than

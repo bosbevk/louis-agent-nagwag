@@ -22,6 +22,13 @@ numbers there on the Pi, since a new version replaces the whole folder. Put them
 | `Photos:MaxBytes` | The most memory all the kept photos take together, in bytes | `16777216`, which is 16 MiB | `16777216` to `67108864`, which is 64 MiB |
 | `Controller:NewVisitAfter` | With the radar out, how long after somebody was last written down the next one can have an event of their own | `00:02:00`, two minutes | `00:00:10` to `00:02:00` |
 | `Controller:FailedReadsToTell` | How many reads of the sensors must fail in a row before the Eye says so | `3` | `1` to `3` |
+| `Controller:ClearPeriod` | How long the Eye waits after a visit or an alarm before it watches again | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
+| `Controller:RecoveryObserveTime` | How long it keeps looking where it was, after a visit or an alarm, before its head turns home | `00:00:03`, three seconds | `00:00:01` to `00:00:03` |
+| `Controller:PresenceSamplePeriod` | How often the radar and the motion sensor are read | `00:00:00.500`, half a second | `00:00:00.5000000` only |
+| `Controller:CorroborationWindow` | How long both sensors must be quiet before somebody counts as gone | `00:00:10`, ten seconds | `00:00:10` only |
+| `Presence:ReadDeadline` | How long one read of the radar and the motion sensor may take | `00:00:01`, one second | `00:00:01` only |
+| `Health:RefreshPeriod` | How often every part is checked | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
+| `Health:CheckDeadline` | How long one part's check may take before it counts as failed | `00:00:05`, five seconds | `00:00:05` only |
 
 The Eye keeps its latest photos in memory, so that whoever asked for one can read it. When a new one doesn't fit, by
 count or by memory, the oldest goes. A restart empties them all.
@@ -38,6 +45,19 @@ notice less.
 
 A lower `Controller:FailedReadsToTell` only makes the Eye say sooner that it can't read its sensors. It can't be higher
 than `3`, since the Eye would then say later that something is wrong.
+
+A shorter `Controller:ClearPeriod` brings the Eye back to watching sooner after a visit. In made-up nights at five, ten
+and twenty seconds, the same people had an event as at thirty. That's because the Eye also notes who comes while it
+waits.
+
+A shorter `Health:RefreshPeriod` checks the parts more often, so the Eye finds sooner that a sensor has come back. Where
+checks fail now and then, it also changes who has an event. In made-up nights more people had one, though some who had
+one at thirty seconds had none.
+
+**Some numbers can't be changed yet.** `Controller:PresenceSamplePeriod`, `Controller:CorroborationWindow`,
+`Presence:ReadDeadline` and `Health:CheckDeadline` decide together when somebody counts as gone and when a sensor counts
+as broken. Another number for one of them could make the Eye notice less, or say later that something is wrong. Reading
+the sensors faster wouldn't help either. In made-up nights it mostly gave slightly fewer events.
 
 The other settings in `appsettings.json` are told in
 [the device service's page](../projects/Nagwag.Devices.Service.md#configuration). A password or a key is never a
@@ -104,6 +124,7 @@ Photos:MaxAge is 02:00:00, and it may be from 00:01:00 to 01:00:00.
 | What it says | What to do |
 |---|---|
 | `… is …, and it may be from … to …` | Write a number inside the range it names |
+| `… is …, and for now it may only be …` | Take the line out, since only the default is allowed |
 | `No setting takes …, so the device service did not start` | The name is misspelt, or this version doesn't have it. Correct it, or take the line out |
 | `Failed to convert configuration value … at …` | Write the value as the table above shows it: a time in three parts, a count or bytes in digits alone |
 

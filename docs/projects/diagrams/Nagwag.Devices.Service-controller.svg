@@ -287,10 +287,10 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="52" y="1337" text-anchor="start">class</text>
       <path class="cls-divide" d="M14 1357H308" />
       <text class="cls-member" x="14" y="1375" text-anchor="start">Validate(name, options)</text>
-      <text class="cls-member" x="14" y="1389" text-anchor="start">each wait within WaitLimits,</text>
-      <text class="cls-member" x="14" y="1403" text-anchor="start">each ranged number in its range,</text>
-      <text class="cls-member" x="14" y="1417" text-anchor="start">each other number more than zero,</text>
-      <text class="cls-member" x="14" y="1431" text-anchor="start">and their relations</text>
+      <text class="cls-member" x="14" y="1389" text-anchor="start">each ranged number in its range,</text>
+      <text class="cls-member" x="14" y="1403" text-anchor="start">the sweep's rest within WaitLimits,</text>
+      <text class="cls-member" x="14" y="1417" text-anchor="start">the other two more than zero,</text>
+      <text class="cls-member" x="14" y="1431" text-anchor="start">and what the parts can do</text>
       <rect class="cls-cover" x="402" y="35" width="301" height="124" rx="14" />
       <rect class="mrq-glass" x="402" y="35" width="301" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="416" y="53" width="28" height="28" rx="9" />
@@ -538,9 +538,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">turns them into the changes the table hears, saying nothing when no half counts. A reading that fails is nothing read, so it can never make anyone gone, and three in a row, or fewer if FailedReadsToTell says so, mark presence sampling failing on the health register until</tspan>
   </text>
   <text class="notes" x="38" y="1967">
-    <tspan class="note-rest">a reading comes back. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the</tspan>
+    <tspan class="note-rest">a reading comes back. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, six of them against a range of their own and the sweep's rest within the WaitLimits the device's clock can make. After a change and the new</tspan>
   </text>
   <text class="notes" x="38" y="1984">
-    <tspan class="note-rest">next picture shows.</tspan>
+    <tspan class="note-rest">state's entry, the state's own work starts, as the next picture shows.</tspan>
   </text>
 </svg>
