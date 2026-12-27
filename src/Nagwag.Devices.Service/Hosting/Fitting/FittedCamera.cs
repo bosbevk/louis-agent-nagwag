@@ -4,8 +4,11 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Qualification;
+using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware.Power;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Control;
@@ -18,6 +21,7 @@ using Nagwag.Devices.Service.Frames.Keeping;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Noticed;
+using Nagwag.Devices.Service.Hosting.Fitting.Checking;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Settings;
@@ -64,6 +68,10 @@ internal static class FittedCamera
         // range, the motion sensor's hold and the radar's own reach. A camera's profile always brings the presence
         // sensor, and with it the limits its driver holds.
         services.AddSingleton<IValidateOptions<ControllerOptions>, ControllerOptionsValidator>();
+
+        // Every camera is asked with them whether it can stay open, one handed in too, since it may not beside the real
+        // sensors.
+        services.AddSingleton<IValidateOptions<ControllerOptions>, MovementPhotoValidator>();
         services.AddOptions<ControllerOptions>().BindConfiguration(ControllerOptions.Section).ValidateOnStart();
 
         // How long, how many and how much is kept is checked as the service starts, and made into the store's limits
@@ -112,11 +120,12 @@ internal static class FittedCamera
     }
 
     /// <summary>
-    /// What a real camera's driver is made with: the board's camera, the service's log for its notes, and the device's
-    /// clock.
+    /// What a real camera's driver is made with: the board's camera and the switch of its power, the device's one
+    /// reader of the Pi's chip, the service's log for its notes, and the device's clock.
     /// </summary>
     public static CameraInputs InputsIn(IServiceProvider services) =>
-        new(services.GetRequiredService<ICameraHardware>(), services.GetRequiredService<CameraLog>(),
+        new(services.GetRequiredService<ICameraHardware>(), services.GetRequiredService<PiTemperatureReader>(),
+            services.GetRequiredService<ICameraPower>(), services.GetRequiredService<CameraLog>(),
             services.GetRequiredService<TimeProvider>());
 
     /// <summary>
@@ -141,6 +150,10 @@ internal static class FittedCamera
     {
         // The hardware is the container's, which lets it go, unless a test gave its own first.
         services.TryAddSingleton<ICameraHardware>(CreateCameraHardware);
+
+        // Its power is read from the kernel's file, unless a test gave a switch of its own. On a computer with no such
+        // file it can't be read, which is an answer too, and the camera is watched all the same.
+        services.TryAddSingleton<ICameraPower>(_ => new SysfsCameraPower());
         services.AddSingleton<CameraLog>();
 
         // Only a real camera's stills take the time their settings allow, so only it holds the deadlines above them;

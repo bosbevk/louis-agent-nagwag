@@ -1,7 +1,10 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 using Nagwag.Devices.Drivers.Tests.Clocks;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -48,12 +51,42 @@ public sealed class BusyFeedTests
         Assert.That(heard, Is.TypeOf<CameraBusyException>());
     }
 
+    /// <summary>
+    /// The Pi beside it gets too warm while a read is stuck that takes no notice of its close. It is closed once: the
+    /// checks that follow and the picture that comes in the end don't make that moment any later, and the camera, which
+    /// works, is no loss.
+    /// </summary>
+    [Test]
+    public async Task AClosingForHeat_CountsFromItsDecision_HoweverLateTheReaderHearsOfIt()
+    {
+        var (clock, port, hardware) = await OpenAsync();
+        port.HoldReads();
+        await FeedBench.AssertComesAsync(port.ReadHeld, "no read ever waited");
+        var heat = hardware.OwnHeat;
+
+        heat.JudgePi(new PiTemperature(70, clock.GetTimestamp()));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        long decidedAt = clock.GetTimestamp();
+        long? closedAt = heat.ClosedForHeatAt;
+        clock.Advance(TimeSpan.FromSeconds(3));
+        long? afterMoreChecks = heat.ClosedForHeatAt;
+        port.LetReadsGo();
+        var closed = await CameraBench.OutcomeOfAsync(hardware.CloseAsync());
+
+        Assert.That(closed, Is.Null);
+        Assert.That((closedAt, afterMoreChecks, heat.ClosedForHeatAt),
+            Is.EqualTo(((long?)decidedAt, (long?)decidedAt, (long?)decidedAt)));
+        Assert.That(hardware.Lost, Is.Null);
+    }
+
     /// <summary>A camera kept open over a busy feed, with its clock and its port.</summary>
     private static async Task<(SteppedClock Clock, BusyFeedPort Port, FedCameraHardware Hardware)> OpenAsync()
     {
         var clock = new SteppedClock();
         var port = new BusyFeedPort(clock);
-        var hardware = new FedCameraHardware(port, new PretendCameraHardware(), FeedLimits.Provisional, clock);
+        var heat = new CameraHeat(HeatLimits.Highest, clock);
+        _ = new SteadyPi(heat, clock);
+        var hardware = new FedCameraHardware(port, new PretendCameraHardware(), heat, FeedLimits.Provisional, clock);
         var opening = hardware.OpenAsync(CancellationToken.None);
         clock.Advance(FeedBench.Pace);
         await FeedBench.StillOfAsync(opening);
@@ -97,7 +130,7 @@ public sealed class BusyFeedTests
                 await _letGo.Task;
             }
 
-            return new FeedPicture([], clock.GetTimestamp());
+            return new FeedPicture([], clock.GetTimestamp()) { SensorCelsius = 40 };
         }
 
         /// <inheritdoc />

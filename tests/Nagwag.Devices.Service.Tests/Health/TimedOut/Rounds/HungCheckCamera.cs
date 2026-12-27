@@ -49,6 +49,9 @@ internal sealed class HungCheckCamera : ICamera
     /// <inheritdoc />
     public PictureLimits Limits => _camera.Limits;
 
+    /// <inheritdoc />
+    public bool MayKeepItsModuleOpen => _camera.MayKeepItsModuleOpen;
+
     /// <summary>Makes every check hang from now on.</summary>
     public void HangChecks()
     {

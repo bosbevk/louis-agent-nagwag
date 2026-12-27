@@ -50,6 +50,9 @@ internal sealed class FakeStillChild : IStillChild
         .. Enumerable.Repeat((byte)0xA5, 4000), 0xFF, 0xD9
     ];
 
+    /// <summary>The small still, whose metadata says that the camera is cool.</summary>
+    public static byte[] CoolStill => WithMetadata("SensorTemperature=40.000000");
+
     /// <summary>The small still followed by metadata text holding this line, as the utility writes it.</summary>
     public static byte[] WithMetadata(string line) => WithMetadata(Jpeg, line);
 

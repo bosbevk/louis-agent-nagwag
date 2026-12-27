@@ -316,20 +316,21 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="350" text-anchor="start">CameraFrame = camera_frame</text>
       <text class="cls-member" x="14" y="364" text-anchor="start">Health = health</text>
       <text class="cls-member" x="14" y="378" text-anchor="start">Infrared = infrared</text>
-      <rect class="cls-cover" x="0" y="473" width="420" height="166" rx="14" />
-      <rect class="mrq-glass" x="0" y="473" width="420" height="166" rx="14" />
-      <rect class="mrq-edge" x="24" y="472.5" width="372" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="491" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="509.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="52" y="501" text-anchor="start">ICamera</text>
-      <text class="pic-note" x="52" y="517" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M14 537H406" />
-      <text class="cls-member" x="14" y="555" text-anchor="start">Parts: camera module, head's position</text>
-      <text class="cls-member" x="14" y="569" text-anchor="start">FixedParts: camera module alone</text>
-      <text class="cls-member" x="14" y="583" text-anchor="start">Limits: PictureLimits</text>
-      <text class="cls-member" x="14" y="597" text-anchor="start">CaptureAsync(request, token): CameraFrame</text>
-      <text class="cls-member" x="14" y="611" text-anchor="start">completes once the picture is taken</text>
-      <text class="cls-member" x="14" y="625" text-anchor="start">ReadSceneLightAsync(token): SceneLight</text>
+      <rect class="cls-cover" x="0" y="466" width="420" height="180" rx="14" />
+      <rect class="mrq-glass" x="0" y="466" width="420" height="180" rx="14" />
+      <rect class="mrq-edge" x="24" y="465.5" width="372" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="484" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="502.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="52" y="494" text-anchor="start">ICamera</text>
+      <text class="pic-note" x="52" y="510" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M14 530H406" />
+      <text class="cls-member" x="14" y="548" text-anchor="start">Parts: camera module, head's position</text>
+      <text class="cls-member" x="14" y="562" text-anchor="start">FixedParts: camera module alone</text>
+      <text class="cls-member" x="14" y="576" text-anchor="start">Limits: PictureLimits</text>
+      <text class="cls-member" x="14" y="590" text-anchor="start">MayKeepItsModuleOpen: yes unless it says no</text>
+      <text class="cls-member" x="14" y="604" text-anchor="start">CaptureAsync(request, token): CameraFrame</text>
+      <text class="cls-member" x="14" y="618" text-anchor="start">completes once the picture is taken</text>
+      <text class="cls-member" x="14" y="632" text-anchor="start">ReadSceneLightAsync(token): SceneLight</text>
       <rect class="cls-cover" x="0" y="706" width="420" height="152" rx="14" />
       <rect class="mrq-glass" x="0" y="706" width="420" height="152" rx="14" />
       <rect class="mrq-edge" x="24" y="705.5" width="372" height="1.6" rx="0" />

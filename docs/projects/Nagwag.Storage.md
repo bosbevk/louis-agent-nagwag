@@ -333,7 +333,8 @@ The writer runs on Linux on x86-64 and arm64 only. Its first user is the infrare
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md), which saves the lights' protection history through it. The
 device service hands that driver `DurableWriter.Create` as the source of its writer, asked for only when the driver
 first saves, in the folder the setting `Lights:HistoryFolder` names. That setting is empty by default, and then no
-writer is asked for and no history is made, so the camera starts on Windows too, its lights unavailable. The arm64 numbers, `O_DIRECTORY`
+writer is asked for and no history is made, so the camera starts on Windows too, its lights
+unavailable. The arm64 numbers, `O_DIRECTORY`
 above all, are proved by the same Linux tests when part 7 brings the Raspberry Pi to the bench. The tests here prove
 each stage's failure and what it leaves, but not what a real power cut leaves on a real card: that is part 7's
 power-cut gate, which cuts the camera's power during and just after a replace, again and again, and holds that the

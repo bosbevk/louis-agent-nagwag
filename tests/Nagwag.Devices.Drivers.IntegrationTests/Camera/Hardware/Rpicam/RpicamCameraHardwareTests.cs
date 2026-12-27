@@ -160,10 +160,10 @@ public sealed class RpicamCameraHardwareTests
     }
 
     /// <summary>
-    /// A camera another process holds fails as held elsewhere, a fault, with the utility's words; any other failing
+    /// A camera another process holds fails as held elsewhere, in use, with the utility's words; any other failing
     /// exit as an exit failure; and a clean exit with nothing or junk as an invalid still, bad readings.
     /// </summary>
-    [TestCase(RpicamScenario.CameraHeld, CameraCause.HeldElsewhere, PartReason.HardwareFault)]
+    [TestCase(RpicamScenario.CameraHeld, CameraCause.HeldElsewhere, PartReason.InUse)]
     [TestCase(RpicamScenario.ExitFailure, CameraCause.ExitFailed, PartReason.HardwareFault)]
     [TestCase(RpicamScenario.NoOutput, CameraCause.JpegInvalid, PartReason.BadReadings)]
     [TestCase(RpicamScenario.NotJpeg, CameraCause.JpegInvalid, PartReason.BadReadings)]
@@ -232,7 +232,7 @@ public sealed class RpicamCameraHardwareTests
 
     /// <summary>
     /// A capture called off before its child has written anything is read to its end all the same: the child finishes
-    /// by itself, it is gone when the capture ends as cancelled, and the next capture answers.
+    /// by itself, it is gone when the capture gives its whole still, and the next capture answers.
     /// </summary>
     [Test]
     public async Task ACaptureCalledOff_EndsOnceItsChildHasFinished_AndTheNextAnswers()
@@ -254,7 +254,8 @@ public sealed class RpicamCameraHardwareTests
         {
             // Judged only now, so a child that goes unseen still gets its cue and is never left behind.
             Assert.That(seenRunning, Is.True, "the running child wasn't seen, so seeing none afterwards says nothing");
-            Assert.That(capture.IsCanceled, Is.True, $"the capture ended as {capture.Status}: {capture.Exception}");
+            Assert.That(capture.IsCompletedSuccessfully ? capture.Result.Jpeg : null, Is.EqualTo(ScriptedJpeg.Bytes),
+                $"the capture ended as {capture.Status}: {capture.Exception}");
             Assert.That(finished, Is.True, "the child was ended before it had finished");
             Assert.That(AnyChildRuns(), Is.False, "the child still runs");
         });

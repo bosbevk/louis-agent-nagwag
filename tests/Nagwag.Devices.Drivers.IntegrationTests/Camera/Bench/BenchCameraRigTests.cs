@@ -59,7 +59,9 @@ public sealed class BenchCameraRigTests
             (TimeSpan.FromSeconds(5), camera => camera.CheckHealthAsync(CancellationToken.None)),
         [nameof(ICamera.Aim)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Aim)),
         [nameof(ICamera.Reach)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Reach)),
-        [nameof(ICamera.Limits)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Limits))
+        [nameof(ICamera.Limits)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Limits)),
+        [nameof(ICamera.MayKeepItsModuleOpen)] =
+            (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.MayKeepItsModuleOpen))
     };
 
     private BenchCaseScene _scene = null!;
@@ -234,7 +236,7 @@ public sealed class BenchCameraRigTests
         var rig = RigOver(new ScriptedCamera { Stop = _ => _held.Task });
         var going = rig.DisposeAsync().AsTask();
 
-        await _scene.Clock.LetPassAsync(TimeSpan.FromSeconds(10));
+        await _scene.Clock.LetPassAsync(StopDeadline);
 
         await AssertItEndsAsync(Task.WhenAny(going), "the wait ends");
         Assert.That(going.Exception?.InnerException, Is.InstanceOf<TimeoutException>());
@@ -328,7 +330,7 @@ public sealed class BenchCameraRigTests
     /// stop's, and the camera runs no more in this run. Another part still does.
     /// </summary>
     [TestCase(1, null)]
-    [TestCase(2, PartReason.HardwareFault)]
+    [TestCase(2, PartReason.CannotClose)]
     public async Task ACameraChildThatIgnoresItsKill_FailsTheCase_ThenTheCameraIsNotRun(int still,
         PartReason? checksReason)
     {
@@ -384,7 +386,7 @@ public sealed class BenchCameraRigTests
         StagedCameraRig.Current = new Stage
         {
             Time = _scene.Clock,
-            MakeDriver = (_, time) => WireUp(camera, time)
+            MakeDriver = (_, time) => WireUpBesideAPretendPi(camera, time)
         };
 
         var result = await _scene.RunAsync<StagedCameraRig>(token =>
@@ -403,7 +405,7 @@ public sealed class BenchCameraRigTests
         StagedCameraRig.Current = new Stage
         {
             Time = _scene.Clock,
-            MakeDriver = (_, time) => WireUp(camera, time)
+            MakeDriver = (_, time) => WireUpBesideAPretendPi(camera, time)
         };
 
         var result = await _scene.RunAsync<StagedCameraRig>(token =>

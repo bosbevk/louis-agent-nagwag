@@ -2,7 +2,9 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Ending;
@@ -29,7 +31,7 @@ public sealed class FeedStopTests
         [
             bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
             bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
-            bench.Driver.ReadSceneLightAsync(CancellationToken.None)
+            bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None)
         ];
 
         var stopping = bench.Driver.StopAsync(CancellationToken.None);
@@ -59,7 +61,7 @@ public sealed class FeedStopTests
     }
 
     /// <summary>
-    /// A stop whose program won't go fails as the module's hardware fault and notes it once, before its deadline.
+    /// A stop whose program won't go fails as a module that can't be closed and notes it once, before its deadline.
     /// </summary>
     [Test]
     public async Task AStopWhoseProgramWontGo_Fails_AndNotesIt()
@@ -71,10 +73,10 @@ public sealed class FeedStopTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
             Assert.That(bench.Journal.Findings.Count(finding => finding == CameraFinding.ChildOutlivedStop),
                 Is.EqualTo(1));
-            Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.CannotClose));
         });
     }
 
@@ -99,7 +101,7 @@ public sealed class FeedStopTests
         Assert.Multiple(() =>
         {
             Assert.That(waited, Is.True);
-            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
         });
     }
 
@@ -122,7 +124,8 @@ public sealed class FeedStopTests
     public async Task AStopWhoseStillOutlivesTheDeadline_StillEndsTheProgram()
     {
         var (bench, _) = await FeedBench.OpenAsync();
-        var driver = new CameraDriver(new StuckStills(bench.Hardware), bench.Journal, bench.Clock);
+        var driver = new CameraDriver(new StuckStills(bench.Hardware), QuietWatch.BuildOver(bench.Heat), bench.Journal,
+            bench.Clock);
         var qualifying = driver.QualifyAsync(CancellationToken.None);
         bench.Clock.Advance(FeedBench.Pace);
         await CameraBench.OutcomeOfAsync(qualifying);
@@ -138,7 +141,7 @@ public sealed class FeedStopTests
         await FeedBench.AssertBecomesAsync(() => bench.Port.Programs == 0, "the program was left running");
         Assert.Multiple(() =>
         {
-            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
             Assert.That(stuck.IsCompleted, Is.False, "the still had ended, so it used up nothing");
             Assert.That(bench.Hardware.Lost, Is.Null, "the camera ended by itself, so the stop closed nothing");
         });
@@ -270,10 +273,19 @@ public sealed class FeedStopTests
     private sealed class StuckStills(ICameraHardware camera) : ICameraHardware
     {
         /// <inheritdoc />
+        public bool CanStayOpen => camera.CanStayOpen;
+
+        /// <inheritdoc />
+        public CameraHeat? OwnHeat => camera.OwnHeat;
+
+        /// <inheritdoc />
         public bool HoldsAChild => camera.HoldsAChild;
 
         /// <inheritdoc />
         public CameraLoss? Lost => camera.Lost;
+
+        /// <inheritdoc />
+        public CaptureFailedException? FindAnotherProgram() => camera.FindAnotherProgram();
 
         /// <inheritdoc />
         public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>

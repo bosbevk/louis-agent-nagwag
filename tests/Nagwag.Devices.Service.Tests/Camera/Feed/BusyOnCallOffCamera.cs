@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
@@ -7,10 +8,10 @@ using Nagwag.Devices.Contract.Health;
 namespace Nagwag.Devices.Service.Tests.Camera.Feed;
 
 /// <summary>
-/// A camera that holds a picture until it is called off, and then says it was busy, as one whose answer comes just
-/// too late would.
+/// A camera that holds a picture until it is called off, and then says it was busy, or that this was too soon, as one
+/// whose answer comes just too late would.
 /// </summary>
-internal sealed class BusyOnCallOffCamera : ICamera
+internal sealed class BusyOnCallOffCamera(bool saysTooSoon) : ICamera
 {
     private readonly TaskCompletionSource _capturing = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -34,7 +35,9 @@ internal sealed class BusyOnCallOffCamera : ICamera
         _capturing.TrySetResult();
 
         await calledOff.Task;
-        throw new CameraBusyException();
+        throw saysTooSoon
+            ? CameraHeldBackException.CreateTooSoon(TimeSpan.FromSeconds(4))
+            : new CameraBusyException();
     }
 
     /// <summary>It is only ever asked for pictures.</summary>

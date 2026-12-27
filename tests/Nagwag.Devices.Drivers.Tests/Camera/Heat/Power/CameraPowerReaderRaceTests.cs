@@ -5,12 +5,18 @@ using Nagwag.Devices.Emulators.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Heat.Power;
 
-/// <summary>Two who ask for the camera's power at the same moment begin one read between them, never two.</summary>
+/// <summary>
+/// Two who ask for the camera's power at the same moment begin one read between them, never two. One who asks right
+/// after another's read has come back begins the next.
+/// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class CameraPowerReaderRaceTests
 {
     /// <summary>How often the two meet.</summary>
     private const int Rounds = 2_000;
+
+    /// <summary>How often one asks again at once.</summary>
+    private const int Asks = 100_000;
 
     /// <summary>How long, in real time, a call may take that never comes near it.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -36,6 +42,22 @@ public sealed class CameraPowerReaderRaceTests
             Assert.That(tooMany, Has.Count.EqualTo(0), "rounds with more than one read");
             Assert.That(firstBegan, Is.InRange(1, Rounds - 1), "rounds in which the first of them began it");
         });
+    }
+
+    /// <summary>
+    /// One who asks again the moment an answer has come has a read of its own, however often it does so, for the read
+    /// before is over by then.
+    /// </summary>
+    [Test]
+    public async Task OneWhoAsksAgainAtOnce_HasAReadOfItsOwn()
+    {
+        var reader = new CameraPowerReader(new PretendCameraPower(), new FakeTimeProvider());
+        var unknown = 0;
+        for (var ask = 0; ask < Asks; ask++)
+            if (await reader.ReadStatusAsync(CancellationToken.None) is CameraPowerStatus.NotKnown)
+                unknown++;
+
+        Assert.That(unknown, Is.Zero, "asks that heard that another read was still out");
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Programs;
 
 namespace Nagwag.Devices.Service.Messages.Camera;
 
@@ -51,6 +52,18 @@ public enum CameraMessage
     ModuleProvedAgain,
 
     [Description("""
+        The camera was stopped, too hot or with nobody able to tell how warm it was. It has rested, so it took one
+        picture by itself to read that. Nobody gets that picture.
+        """)]
+    CoolingPhotoTaken,
+
+    [Description("""
+        A look at the camera's power, one of those that watch its heat every 10 seconds, broke, so nobody knows what
+        it found. The next one comes all the same. This is said once, until a look has ended well.
+        """)]
+    RoundBroke,
+
+    [Description("""
         The camera's stop ended with the program that takes a still not seen gone, so it may still hold the camera.
         """)]
     ChildOutlivedStop,
@@ -73,6 +86,29 @@ public enum CameraMessage
         """)]
     [Holes(typeof(CameraLostHoles))]
     CameraLost,
+
+    [Description("""
+        The camera stays switched on, though its program is gone. Every picture is refused until it is seen off and
+        a trial picture has come back.
+        """)]
+    CameraStaysOn,
+
+    [Description("""
+        A camera program is still there: {Program}, number {Pid}, its memory {FirstBytes}, then {SecondBytes}. No
+        picture is taken while it is there.
+        """)]
+    [Holes(typeof(ProgramHoldsCameraHoles))]
+    ProgramHoldsCamera,
+
+    [Description("""
+        The camera can't be closed: {Program}, number {Pid}, holds no memory in two looks and can't end. No picture is
+        taken. Restart the whole Pi, not only the service.
+        """)]
+    [Holes(typeof(ProgramWontEndHoles))]
+    ProgramWontEnd,
+
+    [Description("unknown")]
+    MemoryUnknown,
 
     [Description("{Line} The failure: {Error}")]
     [Holes(typeof(NoteFailedHoles))]

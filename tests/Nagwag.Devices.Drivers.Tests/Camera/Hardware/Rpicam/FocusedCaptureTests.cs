@@ -6,6 +6,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Output.Measured;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 
@@ -228,14 +229,15 @@ public sealed class FocusedCaptureTests
         [Values] bool searches)
     {
         var journal = new RecordingCameraJournal();
-        var driver = new CameraDriver(_camera, journal, _clock);
+        var watch = QuietWatch.BuildBesideACoolPi(_clock);
+        var driver = new CameraDriver(_camera, watch, journal, _clock);
         var qualification = driver.QualifyAsync(CancellationToken.None);
-        _started[^1].Exit(0, FakeStillChild.Jpeg);
+        _started[^1].Exit(0, FakeStillChild.CoolStill);
         Assert.That(await FakeStillChild.OutcomeOfAsync(qualification), Is.Null);
 
         var request = new PictureRequest { Focus = searches ? Search : AtADistance };
         var capture = driver.CaptureAsync(request, CancellationToken.None);
-        _started[^1].Exit(0, FakeStillChild.Jpeg);
+        _started[^1].Exit(0, FakeStillChild.CoolStill);
         var outcome = await FakeStillChild.OutcomeOfAsync(capture);
         var health = await driver.CheckHealthAsync(CancellationToken.None);
 
@@ -271,8 +273,7 @@ public sealed class FocusedCaptureTests
             case Ending.CalledOff:
                 await callOff.CancelAsync();
                 child.Exit(0, FakeStillChild.Jpeg);
-                Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
-                    Is.InstanceOf<OperationCanceledException>());
+                Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.Null);
                 break;
             case Ending.GoneLater:
                 child.ShrugsOffKill = true;

@@ -21,15 +21,31 @@ public sealed class CameraProgramsTests
 
     private readonly CameraPrograms _programs = new(StandInStill.Name);
 
-    /// <summary>A program that the test itself started is found, with its number, until it has ended.</summary>
+    /// <summary>
+    /// A program that the test itself started is found until it has ended, with its number, its start and the memory it
+    /// holds, and is the same one in a second look. The line it was started with is nowhere in what is known of it.
+    /// </summary>
     [Test]
     public async Task AProgramSomebodyElseStarted_IsFound_UntilItEnds()
     {
         using var standIn = new StandInStill(RpicamScenario.Hang);
-        var running = Process.Start(new ProcessStartInfo(StandInStill.ProgramFile) { UseShellExecute = false })!;
+        const string startLine = "--said-by-a-stranger";
+        var running = Process.Start(new ProcessStartInfo(StandInStill.ProgramFile, startLine)
+        {
+            UseShellExecute = false
+        })!;
         int id = await standIn.ReadIdAsync();
 
-        Assert.That(_programs.FindRunning(), Is.EqualTo(new RunningProgram(id, StandInStill.Name)));
+        var found = _programs.FindRunning();
+        Assert.Multiple(() =>
+        {
+            Assert.That((found?.Id, found?.Name), Is.EqualTo((id, StandInStill.Name)));
+            Assert.That(found?.StartedAtUtc, Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromMinutes(1)));
+            Assert.That(found?.MemoryBytes, Is.GreaterThan(0));
+            Assert.That(found?.HasEnded, Is.False);
+            Assert.That(found?.IsTheSameAs(_programs.FindRunning()), Is.True);
+            Assert.That(found?.ToString(), Does.Not.Contain(startLine));
+        });
 
         running.Kill();
         await running.WaitForExitAsync().WaitAsync(StandInStill.Patience);

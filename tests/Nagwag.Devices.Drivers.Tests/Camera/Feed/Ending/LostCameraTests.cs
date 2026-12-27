@@ -118,11 +118,11 @@ public sealed class LostCameraTests
     }
 
     /// <summary>
-    /// The camera is closed just after a caller, or a look at the scene's light, was let in by the driver. It hears
-    /// why as the module's fault, the module is down for it, and nothing is opened.
+    /// The camera is closed just after a caller was let in by the driver. It hears why as the module's fault, the
+    /// module is down for it, and nothing is opened.
     /// </summary>
     [Test]
-    public async Task ACallLetInJustBeforeTheLoss_HearsWhy_AndOpensNothing([Values] bool looksAtTheLight)
+    public async Task ACallLetInJustBeforeTheLoss_HearsWhy_AndOpensNothing()
     {
         var (bench, feed) = await FeedBench.OpenAsync();
         var letIn = false;
@@ -135,14 +135,12 @@ public sealed class LostCameraTests
                 return bench.AssertLostAsync();
             }
         };
-        var driver = new CameraDriver(camera, bench.Journal, bench.Clock);
+        var driver = new CameraDriver(camera, QuietWatch.BuildOver(bench.Heat), bench.Journal, bench.Clock);
         var qualifying = driver.QualifyAsync(CancellationToken.None);
         bench.Clock.Advance(FeedBench.Pace);
         await CameraBench.OutcomeOfAsync(qualifying);
 
-        Task call = looksAtTheLight
-            ? driver.ReadSceneLightAsync(CancellationToken.None)
-            : driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
+        var call = driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         var outcome = await CameraBench.OutcomeOfAsync(call);
         var health = await driver.CheckHealthAsync(CancellationToken.None);
 

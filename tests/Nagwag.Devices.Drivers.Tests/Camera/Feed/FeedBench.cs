@@ -4,8 +4,12 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
+using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Clocks;
 using Nagwag.Devices.Emulators.Camera;
@@ -13,8 +17,8 @@ using Nagwag.Devices.Emulators.Camera;
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed;
 
 /// <summary>
-/// The camera over the pretend feed and the pretend single stills, with the camera's driver on top of it, on a clock
-/// whose time of day and whose steady count can part.
+/// The camera over the pretend feed and the pretend single stills, with the camera's driver on top of it or on those
+/// single stills alone, on a clock whose time of day and whose steady count can part.
 /// </summary>
 internal sealed class FeedBench
 {
@@ -24,13 +28,19 @@ internal sealed class FeedBench
     /// <summary>How long real time is given for something the test has already decided to happen.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
-    /// <summary>A camera nobody opened yet.</summary>
-    public FeedBench()
+    private readonly DrivenCamera _camera;
+
+    /// <summary>A camera nobody opened yet, and its driver on this one of the two.</summary>
+    public FeedBench(DrivenCamera camera = DrivenCamera.ThatCanStayOpen)
     {
+        _camera = camera;
         Port = new WatchedFeedPort(Clock);
         WatchedStills = new WatchedStills(Stills, Port);
-        Hardware = new FedCameraHardware(Port, WatchedStills, FeedLimits.Provisional, Clock);
-        Driver = new CameraDriver(Hardware, Journal, Clock);
+        Heat = new CameraHeat(HeatLimits.Highest, Clock);
+        Pi = new SteadyPi(Heat, Clock);
+        Hardware = new FedCameraHardware(Port, WatchedStills, Heat, FeedLimits.Provisional, Clock);
+        ICameraHardware driven = camera is DrivenCamera.OfSingleStills ? Stills : Hardware;
+        Driver = new CameraDriver(driven, QuietWatch.BuildOver(Heat), Journal, Clock);
     }
 
     /// <summary>The clock everything here is on.</summary>
@@ -42,16 +52,25 @@ internal sealed class FeedBench
     /// <summary>The pretend single stills, which the test holds, fails and counts.</summary>
     public PretendCameraHardware Stills { get; } = new();
 
+    /// <summary>How many single stills and how many openings there were so far.</summary>
+    public (int Stills, int Openings) Started => (Stills.StillsStarted, Port.Openings);
+
     /// <summary>Those same stills as the camera reaches them, watched beside its other program.</summary>
     public WatchedStills WatchedStills { get; }
 
-    /// <summary>The camera, at rest until something opens it.</summary>
+    /// <summary>What the camera told of its heat, which the driver was given too.</summary>
+    public CameraHeat Heat { get; }
+
+    /// <summary>The Pi beside it, which that heat hears of and is cool until a test warms it.</summary>
+    public SteadyPi Pi { get; }
+
+    /// <summary>The camera that can stay open, at rest until something opens it.</summary>
     public FedCameraHardware Hardware { get; }
 
     /// <summary>Every note the driver sent, in order.</summary>
     public RecordingCameraJournal Journal { get; } = new();
 
-    /// <summary>The camera's driver over it.</summary>
+    /// <summary>The camera's driver, over that one or over the single stills alone.</summary>
     public CameraDriver Driver { get; }
 
     /// <summary>A camera opened and kept open, with the driver not asked yet, and its feed.</summary>
@@ -72,12 +91,26 @@ internal sealed class FeedBench
         return (bench, feed);
     }
 
-    /// <summary>A camera at rest whose driver has qualified over it, by the one opening its check made.</summary>
-    public static async Task<FeedBench> RestingAsync()
+    /// <summary>
+    /// A camera at rest whose driver has qualified over it: by the one opening its check made, or by one still.
+    /// </summary>
+    public static async Task<FeedBench> RestingAsync(DrivenCamera camera = DrivenCamera.ThatCanStayOpen)
     {
-        var bench = new FeedBench();
-        await bench.FinishOpeningAsync(bench.Driver.QualifyAsync(CancellationToken.None), opening: 1);
+        var bench = new FeedBench(camera);
+        await bench.ProveAsync(bench.Driver.QualifyAsync(CancellationToken.None), opening: 1);
         return bench;
+    }
+
+    /// <summary>
+    /// Sees this proof of a cool camera end well: by this opening, counting from one, or by a still of a camera that
+    /// takes nothing else.
+    /// </summary>
+    public async Task ProveAsync(Task proof, int opening)
+    {
+        if (_camera is DrivenCamera.ThatCanStayOpen)
+            await FinishOpeningAsync(proof, opening);
+        else
+            Assert.That(await CameraBench.OutcomeOfAsync(proof), Is.Null, "the still that proves the camera");
     }
 
     /// <summary>
@@ -157,6 +190,13 @@ internal sealed class FeedBench
         Question.Opening => Hardware.OpenAsync(CancellationToken.None),
         _ => AskAsync()
     };
+
+    /// <summary>Looks at the camera's power once, as a round of the watch over it does, and finds this.</summary>
+    public void LookAtThePower(CameraPowerStatus power) => Driver.TakeRound(Heat.BeginLook(), power);
+
+    /// <summary>What asking the driver for a usual picture threw, or none when one came.</summary>
+    public Task<Exception?> OutcomeOfAPhotoAsync() =>
+        CameraBench.OutcomeOfAsync(Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None));
 
     /// <summary>What the driver says of the module now.</summary>
     public async Task<PartHealth> ModuleAsync()

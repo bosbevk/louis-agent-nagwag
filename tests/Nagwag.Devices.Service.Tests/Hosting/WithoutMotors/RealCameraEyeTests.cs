@@ -1,5 +1,7 @@
+using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Events;
@@ -14,9 +16,11 @@ using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Control.Presence;
+using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.Hosting.Composition;
 using Nagwag.Devices.Service.Tests.Hosting.Fitting;
 
@@ -24,7 +28,7 @@ namespace Nagwag.Devices.Service.Tests.Hosting.WithoutMotors;
 
 /// <summary>
 /// The Eye on the real camera's driver, over pretend camera hardware, out of Fault: it wakes on either sensor, a
-/// caller's picture gives way to waking, and its own look at the light takes one still.
+/// caller's picture gives way to waking, and its own look at the light takes no still.
 /// </summary>
 [NonParallelizable]
 public sealed class RealCameraEyeTests
@@ -102,16 +106,19 @@ public sealed class RealCameraEyeTests
     }
 
     /// <summary>
-    /// Once the board accepts the event, an Eye whose lights work looks at how light it is with one still. The driver
-    /// can't tell, and the Eye goes on verifying with its module ok.
+    /// Once the board accepts the event, an Eye whose lights work looks at how light it is. The driver can't tell, and
+    /// takes no still to say so, and the Eye goes on verifying with its module ok.
     /// </summary>
     [Test]
     public async Task AnAcceptedEvent_IsVerified_WithOneLookAtTheLight()
     {
         // The composition's own lights are locked out with no history to read, and then nobody looks.
-        await using var service = CompositionTests.Built(
-            Composed().WithInfraredLights(_ => new DarkLights()), out _);
+        using var logs = new RecordingLogs();
+        var builder = Composed().WithInfraredLights(_ => new DarkLights()).WithWebHost(web =>
+            web.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(logs)));
+        await using var service = CompositionTests.Built(builder, out _);
         var ledger = service.Services.GetRequiredService<EventLedger>();
+        var couldNotTell = MessageText.Template(ControllerMessage.SceneUnknown);
         PartHealth? module = null;
 
         var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
@@ -125,7 +132,8 @@ public sealed class RealCameraEyeTests
             var visit = ledger.Driving!.Value;
             _flow.Send(new FlowInput.EventOutcome(visit, "front-yard", OutcomeKind.Accepted));
             await ReachedAsync(service, OperatingState.Verification);
-            await ControllerRig.UntilAsync(() => _hardware.StillsStarted == 2, "The look at the light");
+            await ControllerRig.UntilAsync(() => logs.Entries.Any(entry => entry.Text == couldNotTell),
+                "The look at the light");
 
             var register = service.Services.GetRequiredService<HealthRegister>();
             await register.RefreshAsync(CancellationToken.None);
@@ -137,7 +145,8 @@ public sealed class RealCameraEyeTests
         {
             Assert.That(thrown, Is.Null);
             Assert.That(module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
-            Assert.That(_hardware.StillsStarted, Is.EqualTo(2), "the start's own still and the one look");
+            Assert.That(logs.Entries.Count(entry => entry.Text == couldNotTell), Is.EqualTo(1), "looks at the light");
+            Assert.That(_hardware.StillsStarted, Is.EqualTo(1), "the start's own still alone");
         });
     }
 

@@ -11,8 +11,8 @@ namespace Nagwag.Devices.Service.Tests.Camera.Endings;
 public sealed class PhotoOfAnEndedStateTests
 {
     /// <summary>
-    /// The Eye's own look at the light waits three seconds for a photo of the state before it, and starts once that
-    /// photo's program has gone.
+    /// The Eye's own look at the light waits three seconds for a photo of the state before it. It answers once that
+    /// photo's program has gone, and starts none of its own.
     /// </summary>
     [Test]
     public async Task TheEyesOwnLook_WaitsForAPhotoThatRunsOn()
@@ -31,6 +31,7 @@ public sealed class PhotoOfAnEndedStateTests
         await TrialRig.WaitAMomentAsync();
         var startedWhileItRan = rig.Hardware.StillsStarted - before;
         var freeWhileItRan = rig.CameraIsFree();
+        var answeredWhileItRan = look.IsCompleted;
         held.Release();
         var light = await look.WaitAsync(TrialRig.Patience);
         await photo;
@@ -39,7 +40,8 @@ public sealed class PhotoOfAnEndedStateTests
         {
             Assert.That(startedWhileItRan, Is.EqualTo(1), "a second program was started beside the photo's");
             Assert.That(freeWhileItRan, Is.False, "the camera was let go while the photo's program ran");
-            Assert.That(rig.Hardware.StillsStarted - before, Is.EqualTo(2));
+            Assert.That(answeredWhileItRan, Is.False, "the look didn't wait for the photo's program");
+            Assert.That(rig.Hardware.StillsStarted - before, Is.EqualTo(1));
             Assert.That(light, Is.EqualTo(SceneLight.Unknown));
         });
     }

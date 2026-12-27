@@ -338,10 +338,14 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="477" y="317" text-anchor="start">one has proved it at the</text>
       <text class="pic-text" x="477" y="335" text-anchor="start">start, held down after a</text>
       <text class="pic-text" x="477" y="353" text-anchor="start">failed one until a trial</text>
-      <text class="pic-text" x="477" y="371" text-anchor="start">still comes back, and a stop</text>
-      <text class="pic-text" x="477" y="389" text-anchor="start">that calls off a still in</text>
-      <text class="pic-text" x="477" y="407" text-anchor="start">flight and closes a camera</text>
-      <text class="pic-text" x="477" y="425" text-anchor="start">kept open.</text>
+      <text class="pic-text" x="477" y="371" text-anchor="start">still comes back, slowed or</text>
+      <text class="pic-text" x="477" y="389" text-anchor="start">stopped by its heat, which</text>
+      <text class="pic-text" x="477" y="407" text-anchor="start">is watched from before that</text>
+      <text class="pic-text" x="477" y="425" text-anchor="start">first still until its last</text>
+      <text class="pic-text" x="477" y="443" text-anchor="start">program is gone, and a stop</text>
+      <text class="pic-text" x="477" y="461" text-anchor="start">that calls off a still in</text>
+      <text class="pic-text" x="477" y="479" text-anchor="start">flight and closes a camera</text>
+      <text class="pic-text" x="477" y="497" text-anchor="start">kept open.</text>
       <rect class="mrq-glass" x="688.5" y="205" width="207.5" height="366" rx="14" />
       <rect class="mrq-edge" x="716.5" y="204.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="706.5" y="223" width="34" height="34" rx="10" />

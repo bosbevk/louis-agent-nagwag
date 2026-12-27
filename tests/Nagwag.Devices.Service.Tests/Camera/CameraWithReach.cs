@@ -61,6 +61,9 @@ internal sealed class CameraWithReach : ICamera
     /// <inheritdoc />
     public PictureLimits Limits => _camera.Limits;
 
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
     /// <summary>Aims at once within the reach given, and refuses past it as a driver does.</summary>
     public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {

@@ -6,8 +6,10 @@ using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Speech;
@@ -90,6 +92,7 @@ internal sealed class TrialScenario : IAsyncDisposable
                 .WithCamera(inputs => new DriverOnAPretendHead(DriverOver(inputs)).WithABrokenHead())
                 .WithInfraredLights(_ => scenario.Lights),
             OperatingState.Fault);
+        scenario.AssertTheModuleWorks();
         return scenario;
     }
 
@@ -102,6 +105,20 @@ internal sealed class TrialScenario : IAsyncDisposable
         var scenario = new TrialScenario();
         await scenario.StartAsync(DeviceProfile.FixedCamera, builder => builder.WithCamera(DriverOver),
             OperatingState.Watching);
+        scenario.AssertTheModuleWorks();
+        return scenario;
+    }
+
+    /// <summary>
+    /// Starts the service on that same camera, whose first photo fails, and waits for Fault. The photos go on failing
+    /// until the test mends the camera.
+    /// </summary>
+    public static async Task<TrialScenario> WithAFailedStartAsync()
+    {
+        var scenario = new TrialScenario();
+        scenario.Hardware.Fail(CameraCause.ExitFailed);
+        await scenario.StartAsync(DeviceProfile.FixedCamera, builder => builder.WithCamera(DriverOver),
+            OperatingState.Fault);
         return scenario;
     }
 
@@ -119,7 +136,7 @@ internal sealed class TrialScenario : IAsyncDisposable
     /// <summary>Asks for a picture that fails, so the module is down, and mends the camera at once.</summary>
     public async Task FailAPictureAsync()
     {
-        Hardware.Fail(CameraCause.HeldElsewhere);
+        Hardware.Fail(CameraCause.ExitFailed);
         await AskForAPictureAsync();
         Assert.That(Module, Is.EqualTo(TrialRig.Down(PartReason.HardwareFault)), "the picture failed first");
         Hardware.Mend();
@@ -139,8 +156,8 @@ internal sealed class TrialScenario : IAsyncDisposable
     /// </summary>
     public async Task PassTimeAsync(TimeSpan time)
     {
-        // Each reading and each health check is waited for before the clock moves on, so none is ever made late by the
-        // test itself.
+        // Each reading, each health check and each round over the camera's heat is waited for before the clock moves
+        // on, so none is ever made late by the test itself.
         var checkDeadline = Part<IOptions<HealthOptions>>().Value.CheckDeadline;
         for (var passed = TimeSpan.Zero; passed < time; passed += SamplePeriod)
         {
@@ -149,6 +166,8 @@ internal sealed class TrialScenario : IAsyncDisposable
             Clock.Advance(SamplePeriod);
             await TrialRig.UntilAsync(() => Presence.Reads.Reached > before, "The sensors' next reading");
             await TrialRig.UntilAsync(() => !Clock.Runs(checkDeadline), "The end of the health checks");
+            await TrialRig.UntilAsync(() => !Clock.Runs(PiTemperatureLimits.ReadDeadline),
+                "The end of the round over the camera's heat");
         }
     }
 
@@ -173,11 +192,18 @@ internal sealed class TrialScenario : IAsyncDisposable
                 .AddSingleton<ILogger<EventLedger>>(LedgerLogger))));
 
         await ControllerRig.UntilAsync(() => State == first, $"The device's {first}");
-        Assert.That(Module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)), "the module works at the start");
     }
 
+    /// <summary>Sees that the camera proved itself at the start, before a test does anything to it.</summary>
+    private void AssertTheModuleWorks() =>
+        Assert.That(Module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)), "the module works at the start");
+
     /// <summary>A real camera's driver, over what the service makes one with.</summary>
-    private static CameraDriver DriverOver(CameraInputs inputs) => new(inputs.Hardware, inputs.Journal, inputs.Time);
+    private static CameraDriver DriverOver(CameraInputs inputs)
+    {
+        var watch = inputs.BuildWatch(new CameraHeat(HeatLimits.Highest, inputs.Time));
+        return new CameraDriver(inputs.Hardware, watch, inputs.Journal, inputs.Time);
+    }
 
     /// <summary>One of the service's own parts, as its container holds it.</summary>
     private TPart Part<TPart>()

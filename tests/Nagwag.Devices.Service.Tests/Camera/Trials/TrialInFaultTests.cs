@@ -122,6 +122,27 @@ public sealed class TrialInFaultTests
     }
 
     /// <summary>
+    /// The camera's first photo fails as the service starts, and so do the first two tries after it. Then the camera
+    /// works, and the next try brings the whole device back to Watching, with nobody starting it again.
+    /// </summary>
+    [Test]
+    public async Task ACameraBrokenAtTheStart_IsBackByItself_OnceItWorks()
+    {
+        await using var scenario = await TrialScenario.WithAFailedStartAsync();
+        Assert.That(scenario.Module, Is.EqualTo(TrialRig.Down(PartReason.HardwareFault)), "after the start");
+
+        await scenario.PassTimeAsync(UntilTheTrial + UntilTheTrial);
+        await TrialRig.UntilAsync(() => scenario.Hardware.StillsStarted == 3, "The start's photo and two tries");
+        Assert.That(scenario.State, Is.EqualTo(OperatingState.Fault), "while it is broken");
+
+        scenario.Hardware.Mend();
+        await scenario.PassTimeAsync(UntilTheTrial);
+        await TrialRig.UntilAsync(() => scenario.State == OperatingState.Watching, "Watching again");
+        Assert.That(scenario.Module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+        Assert.That(scenario.Hardware.StillsStarted, Is.EqualTo(4));
+    }
+
+    /// <summary>
     /// On a busy machine the sensors' health check can take longer than many ticks of the clock the scenario moves. The
     /// scenario waits for it, so the check is never late and the sensors are still read.
     /// </summary>

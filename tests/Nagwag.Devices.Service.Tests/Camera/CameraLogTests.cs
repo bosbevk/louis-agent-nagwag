@@ -24,7 +24,11 @@ public sealed class CameraLogTests
             [CameraFinding.ChildOutlivedStop] = LogLevel.Error,
             [CameraFinding.SensorTimeMissing] = LogLevel.Warning,
             [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning,
-            [CameraFinding.CameraLost] = LogLevel.Warning
+            [CameraFinding.CameraLost] = LogLevel.Warning,
+            [CameraFinding.StaysOn] = LogLevel.Error,
+            [CameraFinding.AnotherProgram] = LogLevel.Warning,
+            [CameraFinding.CoolingPhotoTaken] = LogLevel.Information,
+            [CameraFinding.RoundBroke] = LogLevel.Warning
         };
 
     /// <summary>Each cause of a failed still, with its own line and level.</summary>
@@ -100,6 +104,40 @@ public sealed class CameraLogTests
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Template(CameraMessage.StillFailed)) }));
     }
 
+    /// <summary>
+    /// The photo of a camera that has cooled down is told as the camera's own, so nobody who finds the line looks for
+    /// that photo or for who asked for it.
+    /// </summary>
+    [Test]
+    public void TheCoolingPhoto_IsToldAsTheCamerasOwn()
+    {
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.CoolingPhotoTaken));
+
+        const string words = """
+            The camera was stopped, too hot or with nobody able to tell how warm it was. It has rested, so it took one
+            picture by itself to read that. Nobody gets that picture.
+            """;
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Information, words) }));
+    }
+
+    /// <summary>
+    /// A round of the heat's watch that broke is told in words that say the watch goes on and that this comes once, and
+    /// with what broke it.
+    /// </summary>
+    [Test]
+    public void ARoundThatBroke_IsToldWithWhatBrokeIt()
+    {
+        var broke = new CaptureFailedException(CameraCause.ReadFailed, null, new IOException("the look broke"));
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.RoundBroke, broke));
+
+        const string words = """
+            A look at the camera's power, one of those that watch its heat every 10 seconds, broke, so nobody knows what
+            it found. The next one comes all the same. This is said once, until a look has ended well.
+            """;
+        Assert.That(lines.Select(line => line.Level), Is.EqualTo(new[] { LogLevel.Warning }));
+        Assert.That(lines.Single().Text, Does.StartWith(words).And.Contains("the look broke"));
+    }
+
     /// <summary>What the camera's program said follows the failed still's own words, on one clean line.</summary>
     [Test]
     public void WhatTheProgramSaid_IsOnTheLine_Cleaned()
@@ -166,6 +204,22 @@ public sealed class CameraLogTests
         const string words = """
             A still failed: the program that takes it couldn't be ended, so it may still hold the camera. Every still is
             refused at least until it is gone.
+            """;
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Error, words) }));
+    }
+
+    /// <summary>
+    /// A camera that stays on with no program there has a line of its own, apart from a program that couldn't be ended,
+    /// and it says what ends the wait.
+    /// </summary>
+    [Test]
+    public void ACameraThatStaysOn_IsToldInItsOwnWords()
+    {
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.StaysOn));
+
+        const string words = """
+            The camera stays switched on, though its program is gone. Every picture is refused until it is seen off and
+            a trial picture has come back.
             """;
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Error, words) }));
     }

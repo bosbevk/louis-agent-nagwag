@@ -118,7 +118,9 @@ public sealed class CameraStampTests
         using var callOff = new CancellationTokenSource();
         var hardware = new LateCallOffHardware(callOff);
         var journal = new RecordingCameraJournal();
-        var driver = new CameraDriver(hardware, journal, new FakeTimeProvider());
+        var clock = new FakeTimeProvider();
+        var watch = QuietWatch.BuildBesideACoolPi(clock);
+        var driver = new CameraDriver(hardware, watch, journal, clock);
         await driver.QualifyAsync(CancellationToken.None);
         var notesBefore = journal.Notes.Count;
 

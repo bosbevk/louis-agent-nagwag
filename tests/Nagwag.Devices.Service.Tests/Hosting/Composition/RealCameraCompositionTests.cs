@@ -166,6 +166,7 @@ public sealed class RealCameraCompositionTests
     public async Task RealCamera_WhoseFirstStillFails_RunsInFault_NeverOnTheTwin()
     {
         _hardware.Fail(CameraCause.HeldElsewhere);
+        var inUse = new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.InUse);
         await using var service = CompositionTests.Built(RealCamera(), out _);
         var states = service.Services.GetRequiredService<CameraStates>();
         var register = service.Services.GetRequiredService<HealthRegister>();
@@ -182,11 +183,7 @@ public sealed class RealCameraCompositionTests
         {
             Assert.That(thrown, Is.Null);
             Assert.That(service.Services.GetRequiredService<ICamera>(), Is.InstanceOf<CameraDriver>());
-            Assert.That(cameraParts, Is.EquivalentTo(new[]
-            {
-                new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.HardwareFault),
-                HeadNotFitted
-            }));
+            Assert.That(cameraParts, Is.EquivalentTo(new[] { inUse, HeadNotFitted }));
         });
     }
 

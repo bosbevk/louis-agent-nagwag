@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
@@ -39,8 +40,8 @@ public sealed class CameraStopTests
     }
 
     /// <summary>
-    /// A stop whose child won't end waits until its deadline and no longer, then fails as the module's hardware fault,
-    /// and the module's health says so.
+    /// A stop whose child won't end waits until its deadline and no longer, then fails as a module that can't be
+    /// closed, and the module's health says so.
     /// </summary>
     [Test]
     public async Task AStopWhoseChildCannotBeReaped_EndsAtItsDeadline_WithTheModuleDown()
@@ -59,9 +60,9 @@ public sealed class CameraStopTests
         await Assert.MultipleAsync(async () =>
         {
             Assert.That(waitedBeforeTheDeadline, Is.True);
-            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
             Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason,
-                Is.EqualTo(PartReason.HardwareFault));
+                Is.EqualTo(PartReason.CannotClose));
         });
         held.Fail(CameraCause.Unreapable);
         await CameraBench.OutcomeOfAsync(capture);
@@ -103,7 +104,7 @@ public sealed class CameraStopTests
     }
 
     /// <summary>
-    /// A stop whose port says the child couldn't be reaped fails as the module's hardware fault at once, before its
+    /// A stop whose port says the child couldn't be reaped fails as a module that can't be closed at once, before its
     /// deadline.
     /// </summary>
     [Test]
@@ -121,15 +122,15 @@ public sealed class CameraStopTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
             Assert.That(deadline.IsCancellationRequested, Is.False);
             Assert.That(await CameraBench.OutcomeOfAsync(capture),
-                CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+                CameraBench.FailedAsTheModule(PartReason.CannotClose));
         });
     }
 
     /// <summary>
-    /// A stop after a capture whose child couldn't be reaped fails at once as the module's hardware fault, noting the
+    /// A stop after a capture whose child couldn't be reaped fails at once as a module that can't be closed, noting the
     /// child once, since that child may still hold the camera when the stop frees it.
     /// </summary>
     [Test]
@@ -144,13 +145,13 @@ public sealed class CameraStopTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.CannotClose));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
             Assert.That(deadline.IsCancellationRequested, Is.False);
             Assert.That(bench.Journal.Notes.Where(note => note.Finding == CameraFinding.ChildOutlivedStop),
                 Is.EqualTo(new[] { new CameraNote(DevicePart.CameraModule, CameraFinding.ChildOutlivedStop) }));
             Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason,
-                Is.EqualTo(PartReason.HardwareFault));
+                Is.EqualTo(PartReason.CannotClose));
         });
     }
 
@@ -175,8 +176,8 @@ public sealed class CameraStopTests
     }
 
     /// <summary>
-    /// A trial that comes back after a still whose child couldn't be reaped proves that child gone, so a stop after it
-    /// ends well.
+    /// A child that couldn't be reaped is gone at last and the camera is seen off. The trial after that comes back, so
+    /// a stop after it ends well.
     /// </summary>
     [Test]
     public async Task AStopAfterALaterStillCameBack_EndsClean()
@@ -184,8 +185,9 @@ public sealed class CameraStopTests
         var bench = await CameraBench.QualifiedAsync();
         bench.Hardware.Fail(CameraCause.Unreapable);
         await bench.OutcomeOfAPictureAsync();
-        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
         bench.Hardware.Mend();
+        bench.LookAtThePower(CameraPowerStatus.Off);
+        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
         var later = await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(CancellationToken.None));
         var afterTheTrial = await bench.HealthOfAsync(DevicePart.CameraModule);
 

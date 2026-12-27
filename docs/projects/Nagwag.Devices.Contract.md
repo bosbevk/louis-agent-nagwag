@@ -43,7 +43,8 @@ underscores or hyphens. So a tool added later is checked the moment it's named.
 
 A resource a device serves for reading travels by its name too, and its names sit beside the tools', in the enum
 `DeviceResource`, marked the same way. A camera's picture, `CameraFrame`, is listed as `camera_frame`, and a device's
-health, `Health`, as `health`, and the infrared lights' latest reading, `Infrared`, as `infrared`. The device registers the resource under that name, and its read gate knows the
+health, `Health`, as `health`, and the infrared lights' latest reading, `Infrared`, as `infrared`. The device registers
+the resource under that name, and its read gate knows the
 resource by it, so the two can't drift apart. The tests hold every resource's name to the same rule as a tool's.
 
 A tool that says no says it in words, for a person or a model to read. A program shouldn't have to read those words to
@@ -120,12 +121,22 @@ what the camera can do. That a device's limits live in the device is
 `IAimMount`, so one camera object does both, and adds `CaptureAsync`, which takes one picture while the caller waits. A
 capture completes only once the picture is taken, the way an aim completes only once the motor has stopped.
 `ReadSceneLightAsync` judges how lit the scene is from one frame, while the caller waits, and answers a `SceneLight`:
-dark, light, or unknown. A frame it can't judge answers unknown, never an exception; only a module that can't give a
-frame fails, as a capture does.
+dark, light, or unknown. A frame it can't judge answers unknown, never an exception. A camera that can't judge light at
+all takes no picture for it and answers unknown too, so asking it never warms it, and never finds out that it broke.
+One already known to be down fails, as a capture does.
 
 A camera may be busy when somebody asks, with another picture, or because it is just starting or closing. Then it takes
 none, and the caller hears a `CameraBusyException` and may ask again in a few seconds. That says nothing against the
 camera, so it names no part and nothing is marked down for it. A scene read that meets a busy camera answers unknown.
+
+A camera may also be held back because it is too warm. It works, and only won't do this one thing now. Then the caller
+hears a `CameraHeldBackException`, in `Camera/HeldBack/`, which is no failure of a part either. The same holds while
+nobody can tell how warm it is. Its `Why` is a `HeldBackWhy`, and there are two. Somebody who asked to open the camera
+hears `KeptClosed`, and nobody can say for how long. Somebody who asked for a picture hears `TooSoon`: the camera takes
+fewer of them for now, and the last one was too short a time ago. That one carries the time left in `Left`, and in
+`SecondsLeft` the same in whole seconds, rounded up, so whoever waits that long never comes too early. A `TooSoon` with
+no time left can't be made. A camera that may take no photo at all isn't held back but down, and then the caller hears a
+`PartFailedException` with its reason.
 
 Whoever asks for a picture hands over a `PictureRequest`, in `Camera/Pictures/`. It says what that one picture is asked
 for with, so nothing it asks carries over to the next. Today it asks for one thing, where the picture is to be sharp. A
@@ -147,6 +158,11 @@ hold a `LensReach`: from 0 to the nearest place the lens may go. `Allows` tells 
 The Eye's own reach is 10 dioptres, in `PictureLimits.Provisional`, until the bench has measured it. A camera refuses a
 request past its limits by itself, whatever was checked before it was asked, as
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) has it.
+
+A camera also says whether it may keep a real camera module open between photos, in `MayKeepItsModuleOpen`. The answer
+never changes while the camera lives. It has a default on the interface, and that is yes: a camera that doesn't say counts
+as one that may. The device service refuses a start with such a camera beside the real sensors, as
+[its page](Nagwag.Devices.Service.md#1-starting-on-loopback-and-shut-until-its-checked) tells.
 
 Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
 sensor: `ICamera.Parts` is the camera module and the head's position, in that order, as a list no reader can change.
@@ -280,15 +296,16 @@ refusing before the driver qualified and after its stop. `ReadLatest` answers th
 `LightsSample`, from memory and at once, and throws rather than give one older than the stale age. `AssertInhibit` holds
 them dark at once and until the program ends, waiting for no other call, so a stop or a refused start can make them safe
 even when something else is stuck. `StopAsync` is their orderly stop. A driver like this one first proves itself once at
-the start, through `IQualifies` in `Qualification/`: a qualification whose token is cancelled before it ends leaves the
-driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor its
-limits; they stay with the driver.
+the start, through `IQualifies` in `Qualification/`: a qualification whose token is cancelled before its proof has come
+leaves the driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching
+nor its limits; they stay with the driver.
 
-A driver's part can also fail after that good start. One that then stays down until it has shown it works again says so
-through `IProvesAgain`, in the same folder. `IsTrialDue` answers at once whether a trial may be taken now, and starts
-nothing. It has to be asked regularly, whatever the device's state. A part still held counts as in use only when this is
-asked, and its rest then starts again. `TakeTrialAsync` takes one trial and hands nothing back. One that comes back lets
-the part work again, one that fails throws as the part's fault, and with none due it does nothing.
+A driver's part can also fail or get too hot, at that start or after a good one. One that then stays down until
+it has shown it works again says so through `IProvesAgain`, in the same folder. `IsTrialDue` answers at once whether a
+trial may be taken now, and starts nothing. It has to be asked regularly, whatever the device's state. A part still held
+counts as in use only when this is asked, and its rest then starts again. `TakeTrialAsync` takes one trial and hands
+nothing back. One that comes back lets the part work again, one that fails throws as the part's fault, and with none due
+it does nothing.
 
 The driver knows when a trial may come, and whoever asks for it picks a moment when it disturbs nobody. That is a
 circuit breaker's half-open try: a part is never let back in because time went by, only because one bounded try came
@@ -345,19 +362,21 @@ The condition is a `PartCondition`: ok, degraded, unavailable, not fitted, or no
 the camera has but no driver answers for yet, so nothing has looked: it is never read as a fault, and never as ok.
 
 A part that isn't ok always says why, as a `PartReason`, a code the device owns, never a driver's own words. There
-are twelve, and each has one owner, written out reason by reason in `PartReasonOwnership`, in `Health/Reasons/`. The
+are fifteen, and each has one owner, written out reason by reason in `PartReasonOwnership`, in `Health/Reasons/`. The
 register's own are not checked yet, not fitted, not monitored and no driver, which the device's setup and its own
 checks say, and driver timed out, when a driver didn't answer within the deadline the device service set. A
 driver's are no response, when the hardware didn't answer its driver, bad readings, position lost, overheated,
+heat unread, when nobody can tell how warm the part is, cannot close, when it can't be switched off, which today only
+the camera says, in use, when another program than the device's own is using it, which only the camera says too,
 hardware fault for any other fault the hardware reports, over current, a trip on too much current, and protection
-lockout, which holds a part off after repeated trips, repeated faults or lost evidence until a person recommissions
-it or, where the part has no recommissioning yet, the device restarts, or after an inhibit or a stop, which only a
-restart lifts. A reason added to the twelve has no owner until it is written in there. A
-health that isn't ok with no reason can't be made, nor one that is ok with a reason, nor one whose reason is a
-number that isn't one of the twelve: the constructor refuses each, naming `reason`. It refuses a part or a condition
-that is a number that isn't one of them as well, naming `part` or `condition`, so a health never holds what has no
-name to travel by. Every part, every condition and every reason travels by a name of its own, marked with
-`[WireName]`, such as `head_position`, `not_monitored` and `no_response`.
+lockout, which holds a part off after repeated trips, repeated faults or lost evidence until a person recommissions it
+or, where the part has no recommissioning yet, the device restarts, or after an inhibit or a stop, which only a restart
+lifts. A reason added to the fifteen has no owner until it is written in there. A health that isn't ok with no reason
+can't be made, nor one that is ok with a reason, nor one whose reason is a number that isn't one of the fifteen: the
+constructor refuses each, naming `reason`. It refuses a part or a condition that is a number that isn't one of them as
+well, naming `part` or `condition`, so a health never holds what has no name to travel by. Every part, every condition
+and every reason travels by a name of its own, marked with `[WireName]`, such as `head_position`, `not_monitored` and
+`no_response`.
 
 One reason can hide another. Say the head's motors are locked out, and then nobody knows where the head stands either.
 The worst is said first, so the reason stays `protection_lockout`, and a health may give a second one beside it, in
@@ -367,11 +386,11 @@ something else, and it must be a driver's own to give. The constructor refuses a
 
 When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part, why as a
 `PartReason`, and, if it likes, its own words as a detail, such as "no frame for two seconds". The reason becomes
-the part's health, and a driver speaks only of its own hardware, so a reason that isn't one of a driver's seven is
+the part's health, and a driver speaks only of its own hardware, so a reason that isn't one of a driver's ten is
 refused, one of the register's five as much as a number that is no reason, naming `reason`. It may give a second
 reason beside the first, by the same rule as a health, and `PartHealth.Of` makes the part's health of both. The part
 is named in the device's log, so a number that isn't one of the parts is refused too, naming `part`. A health can
-still hold any of the twelve as its first reason, since the register gives its own five. The detail goes only to the
+still hold any of the fifteen as its first reason, since the register gives its own five. The detail goes only to the
 device's own log: it never enters the exception's message, the part's health or anything the device sends. It
 throws it for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a
 refused argument for a fault.
@@ -385,7 +404,8 @@ a ready device may list a degraded camera among its parts. Each travels by its o
 `lost`. The held work is a `HeldWork`, the state the work belonged to and a `WorkFailure`, the code of where it failed;
 it is software, no part's fault, so it never moves the readiness. There
 are two codes, one for each place the work can fail. `camera_operation_failed` means the head's driver failed a turn
-without naming a part, and `controller_work_failed` means the controller's own work failed anywhere else. The state already says which work it
+without naming a part, and `controller_work_failed` means the controller's own work failed anywhere else.
+The state already says which work it
 was, so the code says only where. The code is the device's own, never an exception's text: a message can name a file's
 path or the device's host, and this record leaves the device for the brain, the siren's board and the app. The text
 stays in the device's own log. The record also says which of the device's parts are pretend, in `PretendParts`, each
@@ -505,7 +525,7 @@ This is the place to look things up.
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)`, `For(axis)` and `IsFixed`, whether neither can turn |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, which every refusal then says until it knows again, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera that takes pictures, on a two-axis mount or without motors: `IAimMount`, `Parts` (the camera module and the head's position), `FixedParts`, what one without motors answers for (the camera module alone), `Limits`, the `PictureLimits` it keeps by itself, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/ICamera.cs` | A camera that takes pictures, on a two-axis mount or without motors: `IAimMount`, `Parts` (the camera module and the head's position), `FixedParts`, what one without motors answers for (the camera module alone), `Limits`, the `PictureLimits` it keeps by itself, `MayKeepItsModuleOpen`, yes for a camera that doesn't say, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
 | `Camera/Pictures/PictureRequest.cs` | What one picture is asked for with, for that picture alone: `Focus`, a `PictureFocus`, held unless set, and `Usual`, the camera's own usual picture |
 | `Camera/Pictures/PictureFocus.cs` | Where one picture is to be sharp, one of three: `Held`, `Automatic(Range, Speed)` with an optional `Window`, or `AtDistance(LensDioptres)` |
 | `Camera/Pictures/FocusRange.cs` | How near and far a search for focus looks: `Normal`, `Macro` or `Full` |
@@ -516,7 +536,9 @@ This is the place to look things up.
 | `Camera/Pictures/Reported/PictureReading.cs` | What the camera says of how it took one picture: `LensDioptres`, `Focus`, a `FocusResult`, and `FocusScore`, none for what it left out; `NotSaid`, the reading that says nothing |
 | `Camera/Pictures/Reported/FocusResult.cs` | What came of focus, in the camera's own word: `Held`, `Found`, `NotFound` or `NotSaid` |
 | `Camera/CameraBusyException.cs` | What a picture's caller hears when the camera was busy and took none; no failure of a part |
-| `Camera/SceneLight.cs` | How lit the scene is, as one frame shows it: `Dark`, `Light` or `Unknown` |
+| `Camera/HeldBack/CameraHeldBackException.cs` | What a caller hears when a camera that works is held back, with its `Why` and, for a photo that came too soon, `Left` and `SecondsLeft`; made by `CreateKeptClosed()` or `CreateTooSoon(left)`; no failure of a part |
+| `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now, or `TooSoon`, it takes fewer photos for now and this one came before its time |
+| `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
@@ -537,16 +559,16 @@ This is the place to look things up.
 | `Measuring/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
 | `Measuring/MeasurementReply.cs` | A reading on the wire: `Measured` and, only when it was, `Value`; `Of(measurement)` |
 | `Time/UtcTimeConverter.cs` | Writes a time as UTC with a `Z`, and reads back only a time written that way |
-| `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
-| `Qualification/IProvesAgain.cs` | A driver whose part stays down after a failure until a trial comes back: `IsTrialDue`, at once and starting nothing, to be asked in every state; `TakeTrialAsync(cancellationToken)`, one trial that hands nothing back, and nothing at all when none is due; and `KeepTimeout(parts)`, told that a call for these parts missed its deadline |
+| `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before its proof has come |
+| `Qualification/IProvesAgain.cs` | A driver whose part stays down after a failure, or after it got too hot, until a trial comes back: `IsTrialDue`, at once and starting nothing, to be asked in every state; `TakeTrialAsync(cancellationToken)`, one trial that hands nothing back, and nothing at all when none is due; and `KeepTimeout(parts)`, told that a call for these parts missed its deadline |
 | `Stopping/IStops.cs` | A driver with work of its own the device's stop must end: `StopAsync(cancellationToken)`, which fails when the hardware couldn't be left stopped and walks away when its token ends, a second stop doing no new work |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |
 | `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok, and `Beside`, a second one the first would hide, none unless given; `Ok(part)`, and `Of(failed)`, the health a driver's fault leaves |
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
-| `Health/PartReason.cs` | Why a part isn't ok, twelve codes: `NotCheckedYet`, `NotFitted`, `NotMonitored`, `NoDriver`, `NoResponse`, `BadReadings`, `PositionLost`, `Overheated`, `HardwareFault`, `OverCurrent`, `ProtectionLockout` and `DriverTimedOut`, each with the name it travels by |
+| `Health/PartReason.cs` | Why a part isn't ok, fifteen codes: `NotCheckedYet`, `NotFitted`, `NotMonitored`, `NoDriver`, `NoResponse`, `BadReadings`, `PositionLost`, `Overheated`, `HeatUnread`, `CannotClose`, `InUse`, `HardwareFault`, `OverCurrent`, `ProtectionLockout` and `DriverTimedOut`, each with the name it travels by |
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, a second code `Beside` it and the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one, a reason that isn't a driver's and a second that can't stand beside the first |
-| `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
+| `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the fifteen reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
 | `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, how the bench's picture switch stands, in `PicturesInWatching`, the newest event the camera opened, in `NewestEvent`, none before the first, and how warm the Eye is, in `Warmth`; and `Address`, `nagwag://health`, the one address every device serves it at |
 | `Health/Reporting/Noticed/NoticedEvent.cs` | The newest event the Eye opened: `EventId`, `NoticedAtUtc`, written with a `Z`, `NoticedBy`, the parts that noticed it, and `IsDriving`, whether it drives the camera at the moment of the read |
@@ -596,7 +618,8 @@ sample keeps both numbers, a reading not taken and the time, and reads back from
 `Z`, that a `Z` time reads back the same, and that `+00:00`, another offset, no offset, a lowercase `z`, a number and
 `null` are each refused; and `TimesAreWrittenZTests` that every time in the contract carries the converter.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the seven travels by
-its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
+its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them.
+`DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame`, a device's health as `health` and the lights'
 reading as `infrared`. `RefusalNoteTests`, in `Tools/` as those two are, holds the note beside a refusal to its exact
 JSON, reads it back, also from beside another note, and holds that each of eighteen forms that aren't it is no code.
@@ -612,7 +635,9 @@ both can. It also holds that `Home` is 0 on both axes, and that the pan travels 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `CameraPartsTests`
 holds that a camera's parts are the camera module and the head's position, in that order, that those of a camera without
-motors are the camera module alone, and that no reader can change either list.
+motors are the camera module alone, and that no reader can change either list. `CameraHeldBackExceptionTests`, in
+`Camera/HeldBack/`, holds that the seconds left are rounded up, down to one for the shortest time there is, that a
+refusal with no time left can't be made, and that `KeptClosed` carries no time.
 
 What a picture is asked for with is tested in `Camera/Pictures/`. `PictureRequestTests` holds that a request that sets
 nothing holds the lens. `ViewAreaTests` holds that an area at each edge, the whole view and one of a hundredth each way
@@ -646,7 +671,7 @@ missing are told from six answers that are all there, a web page and a sound of 
 sound says how many bytes the whole has, and six starts with one thing wrong say nothing.
 
 `PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
-exactly the camera's thirteen, and that the reasons are exactly the twelve codes, each by its wire name, in order. It
+exactly the camera's thirteen, and that the reasons are exactly the fifteen codes, each by its wire name, in order. It
 holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, that each is refused
 with no reason, and that a number that isn't a code is refused, each naming `reason`, while a part or a condition
 that isn't one is refused naming `part` or `condition`. It holds that every part and
@@ -656,7 +681,7 @@ that the fault refuses a number that isn't a code and each of the register's rea
 each of a driver's, and refuses a part that isn't one, naming `part`. For both it holds that a second reason is kept
 beside the first, that there is none unless one is given, and that one that says the first again, the register's own and a
 number that isn't a code are refused, naming `beside`. An ok part takes none. `PartReasonOwnershipTests`, in
-`Health/Reasons/`, holds the owner of each of the twelve, that every reason there is has one, and that a number that
+`Health/Reasons/`, holds the owner of each of the fifteen, that every reason there is has one, and that a number that
 is no reason has none and is no driver's. `ReadinessTests`, in `Health/Reporting/`, holds that a
 readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `WorkFailureTests`, beside
 it, holds that held work's failure travels as `camera_operation_failed` or `controller_work_failed`, and that those

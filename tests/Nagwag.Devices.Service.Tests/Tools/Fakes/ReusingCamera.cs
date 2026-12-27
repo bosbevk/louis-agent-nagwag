@@ -25,6 +25,9 @@ internal sealed class ReusingCamera(int size) : ICamera
     /// <inheritdoc />
     public PictureLimits Limits => PictureLimits.Provisional;
 
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
     /// <summary>Both its parts are ok; only its buffer is shared.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PartHealth>>(

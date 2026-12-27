@@ -18,6 +18,9 @@ public static class DiagnosticText
     /// <summary>The most the word of why keeps, so a long message never fills the log.</summary>
     public const int MaxLength = 200;
 
+    /// <summary>The most a name somebody else gave keeps, which leaves room for what is said of it.</summary>
+    private const int MaxNameLength = 64;
+
     /// <summary>
     /// The marks, embeddings, overrides and isolates that turn the direction text is shown in. A zero-width joiner is
     /// not one of them: it holds an emoji's parts together.
@@ -32,8 +35,11 @@ public static class DiagnosticText
         var type = failure.GetType().Name;
         var message = OnOneLine(failure.Message);
         var text = message.Length == 0 ? type : $"{type}: {message}";
-        return CutAtAWholeCharacter(text);
+        return CutAtAWholeCharacter(text, MaxLength);
     }
+
+    /// <summary>A name somebody else gave, on one clean line, cut short so it never fills the log.</summary>
+    public static string NameOnOneLine(string name) => CutAtAWholeCharacter(OnOneLine(name), MaxNameLength);
 
     /// <summary>
     /// The end of what a driver said, on one clean line, since a program says why it failed last; none at all when it
@@ -75,13 +81,13 @@ public static class DiagnosticText
     /// The longest start of the text, within the bound, that ends on the edge of a whole character as a reader sees it,
     /// so an emoji of several code points is kept whole or left out whole.
     /// </summary>
-    private static string CutAtAWholeCharacter(string text)
+    private static string CutAtAWholeCharacter(string text, int most)
     {
-        if (text.Length <= MaxLength)
+        if (text.Length <= most)
             return text;
 
         var kept = 0;
-        while (kept + StringInfo.GetNextTextElementLength(text, kept) <= MaxLength)
+        while (kept + StringInfo.GetNextTextElementLength(text, kept) <= most)
             kept += StringInfo.GetNextTextElementLength(text, kept);
 
         return text[..kept].TrimEnd();

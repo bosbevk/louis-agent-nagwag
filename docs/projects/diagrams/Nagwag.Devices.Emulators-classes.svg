@@ -387,7 +387,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="52" y="3430" text-anchor="start">PretendCameraHardware</text>
       <text class="pic-note" x="52" y="3446" text-anchor="start">class</text>
       <path class="cls-divide" d="M14 3466H399" />
-      <text class="cls-member" x="14" y="3484" text-anchor="start">Fail(cause), Mend()</text>
+      <text class="cls-member" x="14" y="3484" text-anchor="start">Fail(cause, celsius), Mend()</text>
       <text class="cls-member" x="14" y="3498" text-anchor="start">StillsStarted, Requests</text>
       <text class="cls-member" x="14" y="3512" text-anchor="start">Hold(), HoldPastItsCallOff()</text>
       <text class="cls-member" x="14" y="3526" text-anchor="start">SetSensorTime(at)</text>
@@ -456,18 +456,19 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M14 5880H399" />
       <text class="cls-member" x="14" y="5898" text-anchor="start">Send(input): only a test calls it</text>
       <text class="cls-member" x="14" y="5912" text-anchor="start">read in the order sent, none dropped</text>
-      <rect class="cls-cover" x="641" y="42" width="392" height="138" rx="14" />
-      <rect class="mrq-glass" x="641" y="42" width="392" height="138" rx="14" />
-      <rect class="mrq-edge" x="665" y="41.5" width="344" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="655" y="60" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="669" y="78.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="693" y="70" text-anchor="start">ICamera</text>
-      <text class="pic-note" x="693" y="86" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M655 106H1019" />
-      <text class="cls-member" x="655" y="124" text-anchor="start">extends IAimMount</text>
-      <text class="cls-member" x="655" y="138" text-anchor="start">Limits</text>
-      <text class="cls-member" x="655" y="152" text-anchor="start">CaptureAsync(request, token)</text>
-      <text class="cls-member" x="655" y="166" text-anchor="start">ReadSceneLightAsync(token)</text>
+      <rect class="cls-cover" x="641" y="35" width="392" height="152" rx="14" />
+      <rect class="mrq-glass" x="641" y="35" width="392" height="152" rx="14" />
+      <rect class="mrq-edge" x="665" y="34.5" width="344" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="655" y="53" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="669" y="71.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="693" y="63" text-anchor="start">ICamera</text>
+      <text class="pic-note" x="693" y="79" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M655 99H1019" />
+      <text class="cls-member" x="655" y="117" text-anchor="start">extends IAimMount</text>
+      <text class="cls-member" x="655" y="131" text-anchor="start">Limits</text>
+      <text class="cls-member" x="655" y="145" text-anchor="start">MayKeepItsModuleOpen</text>
+      <text class="cls-member" x="655" y="159" text-anchor="start">CaptureAsync(request, token)</text>
+      <text class="cls-member" x="655" y="173" text-anchor="start">ReadSceneLightAsync(token)</text>
       <rect class="cls-cover" x="641" y="303" width="392" height="96" rx="14" />
       <rect class="mrq-glass" x="641" y="303" width="392" height="96" rx="14" />
       <rect class="mrq-edge" x="665" y="302.5" width="344" height="1.6" rx="0" />
