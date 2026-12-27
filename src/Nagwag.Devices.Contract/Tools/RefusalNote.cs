@@ -38,8 +38,10 @@ public sealed record RefusalNote(string Code)
         {
             return Find(meta?[Key]?.Deserialize<RefusalNote>(Wire)?.Code);
         }
-        // A name that stands there twice is found out only as the names are looked at, and isn't a JsonException.
-        catch (Exception unreadable) when (unreadable is JsonException or ArgumentException)
+        // A name that stands there twice, and a text with half of a letter pair in it, are found out only as they are
+        // looked at, and neither is a JsonException.
+        catch (Exception unreadable)
+            when (unreadable is JsonException or ArgumentException or InvalidOperationException)
         {
             return null;
         }

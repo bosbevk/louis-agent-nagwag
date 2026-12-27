@@ -121,7 +121,7 @@ under `PresenceWiring`, and they match the wiring guide.
 
 ## See that it runs
 
-Three things in the log tell you:
+The log tells you:
 
 | Look for | What it means |
 |---|---|

@@ -91,8 +91,8 @@ by the stop. You accept each kind once, and then you can swap between them witho
 
 One thing to look for is `only reads yes` beside speech, or beside pan or tilt where the Eye has them. Those act, so an
 Eye that says they only read is a sign that something is wrong. Don't accept that hash. The program doesn't take the
-Eye's word for it either. Of the Eye's tools it lets only the three readings run without your yes, the sensors, the warm places and the picture,
-whatever the Eye says of them.
+Eye's word for it either. Of the Eye's tools it lets only the three readings run without your yes, the sensors, the warm
+places and the picture, whatever the Eye says of them.
 
 If it stops like this again later, the words changed. Read them again before you set the new hash: which tool changed,
 what it can now do, and which limits it names. A committed copy of what each kind of pretend Eye lists is kept with its

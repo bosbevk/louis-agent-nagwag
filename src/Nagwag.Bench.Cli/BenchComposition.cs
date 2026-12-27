@@ -64,7 +64,9 @@ public static class BenchComposition
         var given = settings[McpServersOptions.KeyOf(Eye, nameof(McpServerOptions.Address))];
         if (!Uri.TryCreate(given, UriKind.Absolute, out var address) || address.UserInfo.Length > 0) return null;
 
-        var staysHere = address.Scheme == Uri.UriSchemeHttp && address.IsLoopback;
+        // The framework takes this computer's name with its closing dot too, which .NET doesn't call loopback.
+        var isThisComputer = address.IsLoopback || address.DnsSafeHost == "localhost.";
+        var staysHere = address.Scheme == Uri.UriSchemeHttp && isThisComputer;
         return staysHere || address.Scheme == Uri.UriSchemeHttps ? address : null;
     }
 
@@ -116,8 +118,9 @@ public static class BenchComposition
             .Approvals(new AskBeforeActing(Eye))
             .AddIdentity<BenchIdentity>();
 
-        // Naming the servers above refuses an address that can't be right, so here there is none only when the settings
-        // name no Eye.
+        // Naming the servers above refuses an address that can't be right, so here there is none when the settings name
+        // no Eye. There is none too for this computer's number written with a closing dot, which the framework takes
+        // and we don't ask.
         var eye = FindAddressToAsk(agent.Configuration);
         agent.AddPack(new WatchPack(eye, PhotoLimits.Default, screen, readingModel,
             new OneReadingAMessage().TryTake, hasNoMotors));

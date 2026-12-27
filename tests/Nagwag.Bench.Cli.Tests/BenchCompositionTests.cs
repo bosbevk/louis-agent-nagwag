@@ -86,6 +86,11 @@ public sealed class BenchCompositionTests
     /// <param name="asked">Whether the Eye there is asked.</param>
     [TestCase("http://localhost:5100/mcp", true)]
     [TestCase("http://[::1]:5100/mcp", true)]
+    [TestCase("http://localhost.:5100/mcp", true, TestName = "ThisComputersName_WithItsClosingDot_IsAsked")]
+    [TestCase("http://LocalHost.:5100/mcp", true, TestName = "ThatName_InAnyCase_IsAsked")]
+    [TestCase("http://localhost..:5100/mcp", false, TestName = "TwoClosingDots_AreNeverAsked")]
+    [TestCase("http://localhost.example:5100/mcp", false, TestName = "ANameThatOnlyBeginsSo_IsNeverAsked")]
+    [TestCase("http://someone:word@localhost.:5100/mcp", false, TestName = "TheDottedName_WithAPassword_IsNeverAsked")]
     [TestCase("https://eye.example/mcp", true)]
     [TestCase("http://eye.example/mcp", false, TestName = "PlainHttp_ToAnotherMachine_IsNeverAsked")]
     [TestCase("http://someone:word@127.0.0.1:5100/mcp", false, TestName = "AnAddressWithAPassword_IsNeverAsked")]

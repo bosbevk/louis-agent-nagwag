@@ -38,6 +38,7 @@ public class RefusalNoteTests
     [TestCase("""{"nagwag/refusal":{"code":null}}""")]
     [TestCase("""{"nagwag/refusal":{"code":0}}""")]
     [TestCase("""{"nagwag/refusal":{"code":""}}""")]
+    [TestCase("""{"nagwag/refusal":{"code":"\ud800"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"state_refused"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"STATE_CHANGED"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"StateChanged"}}""")]
