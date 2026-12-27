@@ -27,11 +27,12 @@ places are in the pipe, and the pipe isn't ready.
 You also need the Pi Zero 2 WH with its card and supply, set up as in
 [connect the bench camera](connect-the-bench-camera.md). That guide also shows which way round the ribbon goes.
 
-![The steps: clean the pieces, ribbon into the camera, test picture, cover, front half, stand, second picture and the first hour](diagrams/put-the-camera-in-its-housing-steps.svg)
+![The steps: clean the pieces, ribbon into the camera, test picture, cover, front half, stand, second picture and minding the heat](diagrams/put-the-camera-in-its-housing-steps.svg)
 
 ## Check before you start
 
-1. Check that the camera tests on its present bench stand are done, and leave the camera there until they are.
+1. Leave the camera on its present bench stand until it has had three tries there: a printed page read at 25 cm, 1 m and
+   3 m, ten photos in the dark, and opening the camera ten times.
 2. Print [the screw test piece](../screw-test-piece/README.md) and try it. It shows whether these screws hold in the
    plastic you use.
 
@@ -105,21 +106,32 @@ If the Pi finds no camera now, shut it down, pull the power lead and check the P
 again means lifting the half out and taking the camera out of its carrier. When a screw goes back into a hole it has
 been in, turn it backwards until you feel a small click, and only then forwards.
 
-**If the picture is upside down.** The ribbon side is at the top in the ball, and it isn't known yet which way the picture
-comes out. If it is upside down, `rpicam-still -n --rotation 180 -o test.jpg` turns a test picture. Nagwag's own code
-doesn't turn pictures yet, so for Nagwag lift the half out, turn it the other way up and set it back. The stop has a
-second fork for the post that is then at the bottom.
+**The picture comes out upside down.** With the ribbon at the bottom the picture is the right way up, and in this
+housing the ribbon side is up. For a test picture, `rpicam-still -n --rotation 180 -o test.jpg` turns it. For Nagwag the
+setting is `CameraStill:Mounting = UpsideDown`, but it isn't in the software yet. Until it is, lift the half out, turn it
+the other way up and set it back. The stop has a second fork for the post that is then at the bottom.
 
-## Watch the first hour
+## Mind the heat
 
-**Leave the back open.** By [the housing's sums](../housing.md#how-heat-builds-up), a closed ball with its light on warms
-the camera too much, and they haven't been checked by a measurement. Nobody has measured it with the back open either.
-The heat test comes before the ball is ever closed.
+**Until the Eye can stop itself when it gets too warm:**
 
-So stay near for the first hour, because our software doesn't watch the camera's heat yet. Every ten minutes or so, take
-a picture with `rpicam-still -n -o test.jpg --metadata -` and write down the `SensorTemperature` it prints. That is the
-camera chip's own reading, with no stated accuracy. If it is still climbing at the end of the hour, shut the Pi down. Pull
-the plug at once if anything smells or is too hot to keep a finger on.
+- The back stays open, and somebody stays near, never overnight.
+- The Eye's light stays off.
+- The camera isn't kept open, and no photos are taken in a loop.
+- Take one photo first, then ten. Read the camera's temperature each time, and take no more once it reads 50 °C.
+- The power is off before the camera's ribbon cable is touched.
+
+To read the temperature, take the photo with `rpicam-still -n -o test.jpg --metadata -` and look for the
+`SensorTemperature` it prints. That is the camera chip's own reading, with no stated accuracy. Pull the plug at once if
+anything smells or is too hot to keep a finger on.
+
+By [the housing's sums](../housing.md#how-heat-builds-up), a closed ball with its light on warms the camera too much, and
+they haven't been checked by a measurement. Nobody has measured it with the back open either. The heat test comes before
+the ball is ever closed.
+
+On 27 December 2026, on the open bench stand, seven single photos taken shortly after one another read 31 to 37 °C at the
+camera's sensor. There is no bench record yet. It says nothing about the housing, since that was another place, and
+single photos aren't a camera left running.
 
 ## If something doesn't fit
 

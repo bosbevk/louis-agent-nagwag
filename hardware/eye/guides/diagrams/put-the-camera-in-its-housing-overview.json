@@ -9,7 +9,7 @@
         { "id": "c0", "icon": "box", "title": "Printed pieces", "text": "Front half, carrier, cover, stand and stop." },
         { "id": "c1", "icon": "tag", "title": "Bought", "text": "Four M2.5 screws, the camera and its ribbon." },
         { "id": "c2", "icon": "settings", "title": "Tools", "text": "Screwdriver, tweezers, scraper or knife, tapes." },
-        { "id": "c3", "icon": "checks", "title": "The finished set", "text": "Two test pictures and a first hour of watching." }
+        { "id": "c3", "icon": "checks", "title": "The finished set", "text": "Two test pictures, then mind the heat." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]

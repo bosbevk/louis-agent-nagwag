@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "activity",
   "title": "The camera in its housing: the steps",
-  "caption": "Clean the pieces and try the empty half on the stand, put the camera and ribbon in the carrier, take a test picture, close the cover, screw the carrier into the front half, stand it, take a second picture and watch the first hour.",
+  "caption": "Clean the pieces and try the empty half on the stand, put the camera and ribbon in the carrier, take a test picture, close the cover, screw the carrier into the front half, stand it, take a second picture and mind the heat.",
   "flow": {
     "direction": "down",
     "nodes": [
@@ -13,7 +13,7 @@
       { "id": "cover", "label": "Cover on, then into\nthe front half", "icon": "box", "tone": "green" },
       { "id": "reseat", "label": "Unplug, seat the\nribbon again", "icon": "search", "tone": "green" },
       { "id": "stand", "label": "On the stand,\nsecond picture", "icon": "home", "tone": "green" },
-      { "id": "watch", "label": "Watch the camera's\nheat for an hour", "icon": "clock", "tone": "amber", "shape": "terminal" }
+      { "id": "watch", "label": "Mind the heat", "icon": "clock", "tone": "amber", "shape": "terminal" }
     ],
     "edges": [
       { "from": "start", "to": "clean" },
