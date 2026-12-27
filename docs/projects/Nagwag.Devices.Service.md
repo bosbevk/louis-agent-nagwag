@@ -1393,11 +1393,13 @@ first seconds of a new state is new too.
 Sometimes gone can't be said, because the radar doesn't count or a stretch couldn't be read. Then time decides. The next
 sighting is a new visit when somebody was last said two minutes ago or more, and the last sighting is at least
 `CorroborationWindow` old, or two minutes old if that is set longer. So with the radar out, a movement every minute is
-said every second minute, and one person may be said more than once. People who follow each other closely can share one
-visit, in one state for just under four minutes at most. A new state says whoever is in view again, and the two minutes
-count from there. Unknown never says gone, but it may not hide who comes after it either. Someone who stays in view is
-said once, however long they stay, but for what the next paragraphs tell. The two minutes are `NewVisitAfter`, a
-constant in `PresenceEdges` and no setting, since a longer time would make the camera notice less.
+said every second minute, and one person may be said more than once. At the default window, people ten seconds or more
+apart can share one visit, in one state for just under four minutes at most. People closer together than that share one
+for as long as they keep coming, since nobody is out of view for long enough in between. A new state says whoever is in
+view again, and the two minutes count from there. Unknown never says gone, but it may not hide who comes after it
+either. Someone who stays in view is said once, however long they stay, but for what the next paragraphs tell. The two
+minutes are `NewVisitAfter`, a constant in `PresenceEdges` and no setting, since a longer time would make the camera
+notice less.
 
 And whoever is sighted after the camera began to look afresh is a new visit. It looks afresh when it enters Watching or
 Recovery, when the board says an accepted event isn't confirmed, and when a cause of the alert ends, whichever event
@@ -2715,25 +2717,25 @@ An input with no row changes nothing, and a row that keeps the state keeps its g
 current. An ended lease, let go, still cancels what it is joined to. A ticket is current until the state changes, and
 fifty asking to leave Boot at once make one change. A ticket says its state, and when that state began, on the clock
 `CameraStates` is given. Its look goes up on entering Watching or Recovery and no other state, and by `LookAfresh()`,
-which keeps the rest. The `Control/Events/` tests drive `CameraStates` and the ledger together, through
-`LedgerDrive`, as the controller does: the ledger follows each row an input takes, and whatever it answers is fed next,
-in order. `EventLedgerTests` holds every row of the correlation table: a wake opens an event that drives,
-the driving event's outcomes move the camera and are written in order, and a duplicate, a late outcome, an unknown event
-and another area change nothing, the last two logged. It holds the causes: a danger goes to Alert from Watching too, a
-second adds its cause beside the first, `Finished` releases only its own, and the last cause ended leaves through
-Recovery. It holds the clears: one ends only its request, one before its request keeps the late request out, repeats
-change nothing, no clear ends a danger, and a ledger made again over the same closed-request store still ignores the
-late request, which proves the ledger keeps no marker of its own, not that one survives a restart. It holds too that the
-ledger says whether the driving event was accepted. In `Control/Events/Opened/`, `NewestEventTests` holds what the
-ledger tells of the newest event: it drives in Detection, Verification, Tracking and Interaction, even once finished,
-never in Alert or Fault, and not while an older event has its turn. A wake with no sighting is refused.
+in Alert and in Fault alike, which keeps the rest. The `Control/Events/` tests drive `CameraStates` and the ledger
+together, through `LedgerDrive`, as the controller does: the ledger follows each row an input takes, and whatever it
+answers is fed next, in order. `EventLedgerTests` holds every row of the correlation table: a wake opens an event that
+drives, the driving event's outcomes move the camera and are written in order, and a duplicate, a late outcome, an
+unknown event and another area change nothing, the last two logged. It holds the causes: a danger goes to Alert from
+Watching too, a second adds its cause beside the first, `Finished` releases only its own, and the last cause ended
+leaves through Recovery. It holds the clears: one ends only its request, one before its request keeps the late request
+out, repeats change nothing, no clear ends a danger, and a ledger made again over the same closed-request store still
+ignores the late request, which proves the ledger keeps no marker of its own, not that one survives a restart. It holds
+too that the ledger says whether the driving event was accepted. In `Control/Events/Opened/`, `NewestEventTests` holds
+what the ledger tells of the newest event: it drives in Detection, Verification, Tracking and Interaction, even once
+finished, never in Alert or Fault, and not while an older event has its turn. A wake with no sighting is refused.
 `EventOpenedLineTests` holds the one information line for each opened event, its state and sensors, none for a later
 turn, and one alone for somebody who stands there a minute. `VisitWhileBusyTests` holds that the ledger calls a visit
 new only until its event is opened, one that drives or one that waits. Of two visits, the board's word on the first still
 moves the camera. The ticket says the board has confirmed somebody from the first such word the ledger took, of an event
-that waits too, and still says so once that event is finished and the state is another. A new visit sensed just as the
-state changes has its event in the next one. And a new visit in Verification switches no light, reads no scene and turns
-no head.
+that waits too, and still says so once that event is finished and the state is another. A danger alone is no such word.
+A new visit sensed just as the state changes has its event in the next one. And a new visit in Verification switches no
+light, reads no scene and turns no head.
 
 `Control/Events/InFault/` holds what a camera in Fault writes down. `MovementInFaultTests` goes through the whole
 controller, over `ControllerRig`: six movements four minutes apart are six events with six ids, each noticed in Fault,
@@ -2821,7 +2823,8 @@ movements two minutes apart are still two visits.
 states, for two movements a minute apart with the radar broken, and after a quiet with five seconds in it that nobody
 read. It goes up once gone was said, in a state that began in such a stretch too, or after ten quiet seconds with a new
 state begun among them; with the radar broken, for movements three minutes apart, two minutes after somebody was last
-said, and after a clock set back. Through the sampler, each queued sighting carries the number its own reading gave.
+said, and after a clock set back. Five minutes of movements nine seconds apart are one visit there, and ten seconds
+apart they are three. Through the sampler, each queued sighting carries the number its own reading gave.
 
 `SecondSightingTests`, beside them, plays a second visit through the whole controller: with the radar down, the heat
 sensor feels someone twice, three minutes apart, in Detection, Verification, Tracking, Interaction and Alert. Both are
@@ -2888,15 +2891,16 @@ nothing and opens no event, while a warm body the heat sensor feels wakes the ca
 and Interaction, and the heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction. Once
 the radar answers ok again, its word counts. With the read's deadline set to thirty seconds, one read that hangs fifteen
 seconds and then says nobody leaves the camera in Detection, and the visit ends only a whole window of readings later.
-In Alert, presence finishes no event and releases no cause. `SamplingFailureTests`, beside it, makes the readings fail
-through `FailingPresence`, the pretend sensors whose reading a test can make throw, or hold at its `DriverHold`.
-Failed samples wake nothing while the controller runs on, and fifteen seconds of them in Detection, then nobody, end
-the visit only a whole window after the readings came back. A streak is logged once as it starts, its words a path, a
-line break and a forged line cleaned onto one line, and once as it ends. A driver's own cancellation is a failed
-sample too. Three failures in a row report presence sampling failing for the radar and the heat sensor, which stay
-ok, and the next reading clears it. A part's own fault marks that part down and logs and reports nothing of sampling.
-`UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while their readings go on.
-Someone sensed, then the check failing while the sensors read nobody, keeps Detection twenty
+In Alert, presence finishes no event and releases no cause. A reading held at the sensors while the camera goes from
+Watching to Alert is on the log as sensed in Watching, and opens no event. `SamplingFailureTests`, beside it, makes the
+readings fail through `FailingPresence`, the pretend sensors whose reading a test can make throw, or hold at its
+`DriverHold`. Failed samples wake nothing while the controller runs on, and fifteen seconds of them in Detection, then
+nobody, end the visit only a whole window after the readings came back. A streak is logged once as it starts, its words
+a path, a line break and a forged line cleaned onto one line, and once as it ends. A driver's own cancellation is a
+failed sample too. Three failures in a row report presence sampling failing for the radar and the heat sensor, which
+stay ok, and the next reading clears it. A part's own fault marks that part down and logs and reports nothing of
+sampling. `UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while their readings go
+on. Someone sensed, then the check failing while the sensors read nobody, keeps Detection twenty
 seconds on, though the sensors' last health is ok; sensors whose check fails and answers again during each read, reading
 nobody, keep it too; and once the check answers again, the visit ends a whole window later. `CameraControllerTests`
 drives the controller through `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a

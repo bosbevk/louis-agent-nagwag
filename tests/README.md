@@ -293,7 +293,7 @@ takes from their state, such as presence in Boot, a fault cleared in Watching, o
 the next generation and ends the old lease, while an input with no row changes nothing. A row that keeps the state keeps
 its generation, its lease and its ticket current. An ended lease, let go, still cancels what it is joined to, fifty
 asking to leave Boot at once make one change, and a ticket says its state and when that state began. Its look goes up on
-entering Watching or Recovery alone, and by `LookAfresh()`, which keeps the rest.
+entering Watching or Recovery alone, and by `LookAfresh()`, in Alert and in Fault alike, which keeps the rest.
 `CameraStartTests` drives the camera as its builder puts it together, through `CameraScenario`, served in memory with
 the pretend event flow, on a clock the test moves, its start held by `HeldStart`. It holds that nothing is checked while
 the address check is held, that Boot's check brings Watching once it passes, that nothing is checked or moved when it
@@ -390,12 +390,14 @@ come at the sampler's half-second pace, while a sighting after a gap still count
 still reads someone: its word wakes nothing, a warm body felt wakes the camera and keeps Detection and Interaction, the
 heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction, a radar back ok counts again,
 one read that hangs fifteen seconds and then says nobody leaves Detection standing until a whole window of readings
-later, and in Alert presence finishes no event and releases no cause. `NewVisitTests`, in `Control/Presence/Repeats/`,
-holds when somebody who comes in the same state is a new visit: only once the last one was said to be gone, with the
-motion sensor broken too; and with the radar broken, when nobody is ever said to be gone, by time, so a movement every
+later, in Alert presence finishes no event and releases no cause, and a reading under way as the state changes belongs
+to the state before, so it opens no event in the next. `NewVisitTests`, in `Control/Presence/Repeats/`, holds when
+somebody who comes in the same state is a new visit: only once the last one was said to be gone, with the motion sensor
+broken too; and with the radar broken, when nobody is ever said to be gone, by time, so a movement every
 minute is said every second minute. A clock set back or forward then hides nobody, and neither does a window set to five
 minutes. `VisitNumberTests`, beside it, holds the number each visit gets: up with somebody new, and never with a change
-of state, a stretch nobody read or a quiet nothing can prove, and carried by the very sighting the sampler queues.
+of state, a stretch nobody read or a quiet nothing can prove, and carried by the very sighting the sampler queues. With
+the radar broken, five minutes of movements nine seconds apart are one visit, and ten seconds apart three.
 `SecondSightingTests`, beside it, holds through the controller that someone felt a second time, three minutes on, in
 Detection, Verification, Tracking, Interaction or Alert is said on the log and opens an event that waits, with the state
 and the driving event as they were, that somebody who passes twice a minute apart in Verification or Alert is on the log
@@ -515,12 +517,13 @@ what the ledger tells of the newest event it opened: `NewestEventTests`, when it
 `EventOpenedLineTests`, the one log line for each opened event. `VisitWhileBusyTests`, beside them, holds that a visit
 is new to the ledger only until its event is opened, one that drives or one that waits; that the board's word on the
 first of two visits still moves the camera; that the ticket says the board has confirmed somebody from the first such
-word it took, of a waiting event too, and goes on saying so; that a new visit sensed as the state changes has its event
-in the next one; and that a new visit in Verification leaves the light and the head alone. `Control/Events/InFault/`
-holds what a camera in Fault writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new
-movement, for each of ten visitors under a minute apart too, and one for somebody who stands there, with Fault never
-left and its work never called off. `WaitingEventTests` holds that such an event drives nothing until it is accepted and
-has its turn, and `KeptStateTests` that no row that keeps the state opens one, but the two for somebody sensed.
+word it took, of a waiting event too, never from a danger alone, and goes on saying so; that a new visit sensed as the
+state changes has its event in the next one; and that a new visit in Verification leaves the light and the head alone.
+`Control/Events/InFault/` holds what a camera in Fault writes down. `MovementInFaultTests` holds, through
+`ControllerRig`, an event for each new movement, for each of ten visitors under a minute apart too, and one for somebody
+who stands there, with Fault never left and its work never called off. `WaitingEventTests` holds that such an event
+drives nothing until it is accepted and has its turn, and `KeptStateTests` that no row that keeps the state opens one,
+but the two for somebody sensed.
 `NothingActsInFaultTests` serves the whole camera in a dark scene, with the lights' real driver over the pretend
 hardware, and holds that a movement in Fault turns, lights and says nothing, for a failed camera and for a failed
 speaker. Its control shows each part acting on the same camera outside Fault: the head sweeping, the light coming on in

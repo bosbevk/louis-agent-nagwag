@@ -42,9 +42,9 @@ hour. With it they make 2.4, one for each stay, as before.
 
 ## What it costs, and whom it can miss
 
-- One note isn't one person. With the radar out, people who follow each other closely can share a note. That lasts just
-  under four minutes, and a few minutes longer with a board. Somebody who stays can be noted again after two minutes or
-  more.
+- One note isn't one person. With the radar out, people ten seconds or more apart can share a note for just under four
+  minutes, and a few minutes longer with a board. People closer together than that share one for as long as they keep
+  coming, as they did before. Somebody who stays can be noted again after two minutes or more.
 - A loose motion sensor with the radar out can write up to 30 notes an hour, where it wrote one.
 - With a board connected, one busy person can make several hundred notes an hour. The part that connects the board, N4,
   has to handle that first.
@@ -54,10 +54,14 @@ old Eye here is the one just before this fix.
 
 **With a board it can miss a few.** It writes down many more people, but not quite all of the same ones. On 9,000 of the
 hardest nights it missed 154 people the old Eye wrote down, all while the Eye had a fault. There a fresh look notes
-whoever is in view, and their two minutes start at that moment. Somebody who comes soon after can share their note. No
-board is connected today.
+whoever is in view, and their two minutes start at that moment. Somebody who comes soon after can share their note.
 
-Those numbers are the design's, run on a trial copy of the code before it was built.
+Now and then it misses one soon after a fault too. During the fault the two Eyes write down different events, so the
+board later says "not confirmed" of one only the old Eye had. The old Eye then looks afresh and this one doesn't. The
+code's review played 6,000 nights of its own with a board and 107,931 people. This Eye missed 8 whom the old one noted,
+7 in a fault and 1 soon after. It wrote down 68,520 people in all, and the old one 56,414. No board is connected today.
+
+The other numbers are the design's, run on a trial copy of the code before it was built.
 
 ## What the made-up nights found
 
