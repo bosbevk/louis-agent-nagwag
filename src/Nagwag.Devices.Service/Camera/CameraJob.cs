@@ -20,7 +20,7 @@ public abstract record CameraJob
     /// <summary>Taking one picture where the camera faces.</summary>
     public static CameraJob Capture { get; } = new Capturing();
 
-    /// <summary>The controller reading how lit the scene is from one frame.</summary>
+    /// <summary>The controller reading how lit the scene is.</summary>
     public static CameraJob ReadScene { get; } = new ReadingScene();
 
     /// <summary>The controller turning the head to this whole aim.</summary>
@@ -38,6 +38,6 @@ public abstract record CameraJob
     /// <summary>A picture being taken.</summary>
     public sealed record Capturing : CameraJob;
 
-    /// <summary>The scene's light being read from one frame.</summary>
+    /// <summary>The scene's light being read.</summary>
     public sealed record ReadingScene : CameraJob;
 }

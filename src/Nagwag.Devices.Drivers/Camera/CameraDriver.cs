@@ -132,8 +132,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     internal void TakeRound(CameraLook look, CameraPowerStatus power) => _search.TakeRound(look, power);
 
     /// <summary>
-    /// Keeps a picture or a scene read that missed its deadline as the module's failure, so only a still that comes
-    /// back makes it ok again. A failure held already keeps its own reason, and the head's calls change nothing.
+    /// Keeps a picture that missed its deadline as the module's failure, so only a still that comes back makes it ok
+    /// again. A failure held already keeps its own reason, and the head's calls change nothing.
     /// </summary>
     public void KeepTimeout(IReadOnlyList<DevicePart> parts)
     {
@@ -163,24 +163,14 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Takes one usual still, as a capture does, and answers that it can't judge it: no way of judging this camera's
-    /// frames has been measured, so a level is never guessed. A busy camera gives none, and answers the same.
+    /// Answers that it can't judge the light, and takes no still for that: no way of judging this camera's frames has
+    /// been measured. A module already known to be down fails, as a capture does.
     /// </summary>
     public async Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         NoteTrouble();
         _state.ThrowIfDown(Standing);
-        try
-        {
-            await TakeStillAsync(calledOff => _hardware.CaptureStillAsync(PictureRequest.Usual, calledOff),
-                cancellationToken);
-        }
-        catch (CameraBusyException)
-        {
-            // No frame came to judge, and nothing is wrong with the module.
-        }
-
         return SceneLight.Unknown;
     }
 

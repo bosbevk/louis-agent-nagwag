@@ -32,7 +32,7 @@ public sealed class QuietCameraTests
         [
             bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
             bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
-            bench.Driver.ReadSceneLightAsync(CancellationToken.None)
+            bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None)
         ];
 
         bench.Clock.Advance(LongestQuiet - Tick);

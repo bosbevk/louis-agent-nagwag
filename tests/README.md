@@ -134,7 +134,8 @@ photo and works again at once. In five minutes on the pretend clock the camera c
 at most 21 events, since it rests before each trial. `DriverOnAPretendHead` is the camera it runs on: the real driver for
 the pictures and the trials, and the pretend camera for the whole head, so the device can leave Fault. In
 `Camera/Endings/`, `PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on
-after its state ended.
+after its state ended. In `Camera/Asking/`, `OnlyTheseMayAskTheCameraTests` holds the list of the service's types that
+have something a photo can be had from, so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
 
 Its `Camera/Feed/` tests call `camera_capture_frame` on the real camera driver over a camera that can be kept open, fed
 by the pretend feed and the pretend single stills, behind the real gate. While the open camera closes, a caller is told
@@ -879,7 +880,8 @@ module at the start, the time a picture is stamped with, how a failed still hold
 has come back, and a stop that calls off a still and waits for its child to be gone. They hold when a trial is due too:
 30 seconds after the camera was last in use, and never while a child that couldn't be ended is still held. A missed
 deadline is held as a failure too, unless one is held already. A picture reaches the port with the very request its
-caller gave, while the start's check, a trial and a scene read always ask for the usual one. Under
+caller gave, while the start's check and a trial always ask for the usual one. In `Light/` they hold that a look at the
+scene's light takes no still, and fails only once the camera is known to be down. Under
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
 child at a time, bounded in time and size, and a picture judged whole or not. They hold what each picture asks the utility
 for, that a search for focus has a time of its own, that a distance past the lens's reach starts nothing, and that

@@ -26,9 +26,9 @@ public interface ICamera : IAimMount
     Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Judges how lit the scene is from one frame, while the caller waits. A frame it can't judge, or a camera too busy
-    /// to give one, answers <see cref="SceneLight.Unknown"/>; only a module that can't give a frame fails, as a capture
-    /// does.
+    /// Judges how lit the scene is from one frame, while the caller waits, and answers <see cref="SceneLight.Unknown"/>
+    /// for a frame it can't judge. A camera that can't judge light takes no picture and answers the same; one already
+    /// known to be down fails, as a capture does.
     /// </summary>
     Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken);
 }

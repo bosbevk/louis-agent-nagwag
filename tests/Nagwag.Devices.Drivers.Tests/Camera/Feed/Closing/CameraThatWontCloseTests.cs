@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -127,19 +128,19 @@ public sealed class CameraThatWontCloseTests
     }
 
     /// <summary>
-    /// A read of the scene's light waits for the open camera's next picture as the camera turns too warm and closes. It
-    /// hears that at once, though the program takes its time to end, and nothing of it is held against the camera.
+    /// Somebody waits for the open camera's next picture as the camera turns too warm and closes. They hear that at
+    /// once, though the program takes its time to end, and nothing of it is held against the camera.
     /// </summary>
     [Test]
-    public async Task ASceneReadThatWaitsAsItCloses_HearsSo_AndIsNoFailure()
+    public async Task APictureThatWaitsAsItCloses_HearsSo_AndIsNoFailure()
     {
         var (bench, _) = await FeedBench.QualifiedAsync();
         bench.Port.HoldClosings();
-        var scene = bench.Driver.ReadSceneLightAsync(CancellationToken.None);
+        var picture = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         bench.Pi.Say(70);
         bench.Clock.Advance(FeedBench.Pace);
-        var heard = await CameraBench.OutcomeOfAsync(scene);
+        var heard = await CameraBench.OutcomeOfAsync(picture);
         bench.Port.LetClosingsGo();
         await OpenCameraWatch.AssertGoneAsync(bench);
         bench.Clock.Advance(CameraModuleState.FailureHoldOff * 2);

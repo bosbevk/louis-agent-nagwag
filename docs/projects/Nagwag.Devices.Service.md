@@ -2353,13 +2353,21 @@ the pretend camera hardware, on a fake clock, through `TrialRig`. A mended camer
 a trial waits for the job under way, and outside Fault none is taken. The end of Fault calls one off, while it waits or
 while its still is taken, and a stop calls one off and ends clean. A trial that never answers frees the camera at its
 deadline and is asked for once. One that breaks is logged and the service runs on, and a camera with nothing to prove
-runs none. A picture and a scene read past their deadline keep the module down after a health check, until the trial
-after the rest comes back. A late still that comes back whole proves nothing, and a trial is still owed. A question
+runs none. A picture past its deadline keeps the module down after a health check, until the trial after the rest comes
+back. A late still that comes back whole proves nothing, and a trial is still owed. A question
 that breaks is told once a streak, and the runner looks on.
 
 `PhotoOfAnEndedStateTests`, in `Camera/Endings/`, uses the same rig for a photo whose state ends while its program runs
-on for 3 seconds. The Eye's own look at how lit the scene is starts only once that program has gone, and until then the
-camera is busy.
+on for 3 seconds. The Eye's own look at how lit the scene is waits until that program has gone, and starts none of its
+own. Until then the camera is busy.
+
+`OnlyTheseMayAskTheCameraTests`, in `Camera/Asking/`, keeps a new way to a photo from being opened unseen. It holds a list
+of every type of the service that has something a photo can be had from: the camera, its driver or its hardware, what
+takes its trials, and the parts that take pictures or look at the light. A type has one when it is made with it, keeps it
+or is one itself, and what a lambda keeps counts as the type it is written in. So a new type that takes one fails the test
+until somebody has asked whether it could take the photo meant for a movement, and put it in the list. `HolderScan`, in
+`Scanning/`, finds them, and `CaughtCases/` holds a type for each way to have one, so the scan is seen to find each. It
+can't see a type that asks the container for the camera in the middle of its work.
 
 `TrialInFaultTests` runs the whole service in memory through `TrialScenario`. A picture past its deadline stays down
 there too, until a trial comes back. With a trial held, a picture

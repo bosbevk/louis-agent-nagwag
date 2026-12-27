@@ -1106,8 +1106,8 @@ The adapter does again before it starts the utility, so the utility is never ask
 A module that is down is asked about first, so a picture then fails for the module's own reason, whatever it asked for.
 
 A request within the limits goes to the port as the caller gave it, the very same one. The stills the driver takes for
-itself, at its qualification, for a trial and for a scene read, are always asked for as `PictureRequest.Usual`. So what a
-caller asked of one picture never reaches any of them.
+itself, at its qualification and for a trial, are always asked for as `PictureRequest.Usual`. So what a caller asked of
+one picture never reaches any of them.
 
 A failure the port names reaches the caller as the camera module's `PartFailedException`, for the reason its cause
 gives, with what the utility said as the detail for the device's own log. Then the module is held down, as a circuit
@@ -1115,7 +1115,7 @@ breaker opens. Its health says that reason, and a capture or a scene read is ref
 That lasts until a still has come back, however long it takes. Time alone never makes the module ok, since a camera
 that rested is not a camera that works.
 
-A picture or a scene read that misses the device's deadline is a failure too. The driver can't see that by itself, since
+A picture that misses the device's deadline is a failure too. The driver can't see that by itself, since
 its token ends just as it does for a caller who left. So the device tells it, through `KeepTimeout`, and the module is
 held down as no response. A failure held already keeps its own reason, which says more. The deadline calls the still
 off, so one that comes back whole after it proves nothing, and only a trial clears the failure. Told of a call for the
@@ -1155,10 +1155,11 @@ itself, and a health check never takes a still. Whoever holds the driver picks t
 [the device service](Nagwag.Devices.Service.md) does. A capture its caller called off is no failure, so it leaves the
 module ok and owes no trial.
 
-A scene read takes one still as a capture does and answers `Unknown`. No way of judging this camera's frames has been
-measured, so the driver never guesses a light level. A module that can't give a still fails the read the same way it
-fails a capture. A camera that is busy with something else gives no still either, and that is no failure, so the read
-answers `Unknown` then too.
+A scene read answers `Unknown`, and takes no still for it. No way of judging this camera's frames has been measured, so a
+still would only warm the camera, and the driver never guesses a light level. That holds for a busy camera too, since the
+read asks nothing of it. A module already known to be down fails the read as it fails a capture, and a read that is the
+first to ask after a lost camera notes that loss. But a read can't find out that a camera of single stills broke since
+its last photo: the next photo does, and until then the health says ok.
 
 The head has no motor yet, so its reach is home alone on both axes and it always faces home. Its health is always
 the head's hardware fault, before qualification and after it, and every aim, even one at home, fails as that fault
@@ -2362,7 +2363,7 @@ while the port says that it holds one, no look starts a rest.
 | `Camera/Hardware/Rpicam/Running/RunningProgram.cs` | A program that runs on this machine: its number, its name, when it started, its memory and its threads; `HasEnded`, no memory and every thread ended; `IsTheSameAs(other)`, the same number and the same start |
 | `Camera/Hardware/Rpicam/Running/ProgramWatch.cs` | Whether the program that looks keep finding is stuck: the same one, with no memory in every look for 5 seconds or more |
 | `Camera/Hardware/Rpicam/Running/VacancyCheck.cs` | `EnsureVacantAsync`: a still refused while another camera program runs or nobody can tell, the first one only after a wait for it to end; and `Look()`, one look that starts nothing and gives who is there, or none |
-| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `Limits`, the contract's `PictureLimits.Provisional`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, one still and `Unknown`, which a busy camera answers with no still; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still or a lost camera until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home. It puts `MeasuredStills` around a camera that can't stay open, and for one that can it takes only that camera's own `CameraHeat` and obeys it |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `Limits`, the contract's `PictureLimits.Provisional`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, `Unknown` with no still, or the module's fault while it is known to be down; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still or a lost camera until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home. It puts `MeasuredStills` around a camera that can't stay open, and for one that can it takes only that camera's own `CameraHeat` and obeys it |
 | `Camera/MeasuredStills.cs` | Any camera's single stills, filling `ICameraHardware` around another: each still tells `CameraHeat` that its program begins, how warm the camera said it was when a photo came, and that the program is over |
 | `Camera/PictureStamps.cs` | `StampOf(still, before, after)`: when a picture was taken, by the sensor's time when it is proven or within the call, else as the call began, with the driver's note for a time that is missing or outside the call |
 | `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(now)` and `ThrowIfDown(now)`, one rule, told each time the `CameraStanding`, where a camera that can't be closed is then kept as the failure a trial clears; `KeepLook(found)`, another program at the camera, or none any more; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout`, and `KeepLoss` for a trial, set only when none is held, when the camera was last in use, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(now)`, a failure or a loss after a good start, or what kept a start from trying, with the camera rested for `FailureHoldOff`, 30 s, and a still allowed by the heat or another program to look for; `Leave(ended, wasRefused)`, which begins that rest unless the heat refused the still |
@@ -2798,6 +2799,8 @@ finds a stand-in the test started, with its start and its memory, until that one
 each other both come. The camera as the device makes it is refused beside a stand-in with a camera program's name.
 `OwnSessionTests` holds that the child leads a session and a group of its own, and that a test still knows it as its own.
 It reads the session and the group where only Linux tells them, so it is skipped on Windows and says so.
+`EndedChildTests` is skipped there too. It leaves a real program that has ended and that its parent never asks after, as
+Linux keeps it on its list, and holds that it has no memory and only ended threads, and that the look finds none.
 
 A test ends only a stand-in it started itself. The number the stand-in wrote down isn't enough, since a system gives a
 number out again once its owner has ended. The program must also have the stand-in's name, and have started after the
@@ -2811,10 +2814,15 @@ and in nanoseconds. `ScriptedRpicamStill` also stands in for Piper, the program 
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
 `CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw.
-`CameraDriverTests` holds that a capture hands the port the very request it was given, and that the start's check, a
-trial and a scene read each take the usual still, whatever was asked for before. It holds that the driver's limits reach
-exactly as near as the adapter's own, and that a picture past them fails as the module while the module is down. It holds
-each cause's reason, the scene read, the fixed reach, the head's fault and that no aim writes a note too.
+`CameraDriverTests` holds that a capture hands the port the very request it was given, and that the start's check and a
+trial each take the usual still, whatever was asked for before. It holds that the driver's limits reach exactly as near
+as the adapter's own, and that a picture past them fails as the module while the module is down. It holds each cause's
+reason, the fixed reach, the head's fault and that no aim writes a note too.
+
+`LookAtTheLightTests`, in `Camera/Light/`, holds that a scene read takes no still, from a camera that works normally and
+from one the heat slows. It breaks a camera after its last photo: the read still answers, the next photo fails, and only
+then does a read fail for the same reason. A read that is the first to ask after a lost camera fails for the loss, and
+the loss is noted once.
 
 `CameraStampTests` holds the stamp: the sensor's time within the call, the reading before without one, a missing time
 noted once and again after a good one, a time before, after or a thousand times off noted every time, and a caller who

@@ -613,8 +613,9 @@ capture still answers. A scene read answers the rig's scene, and one already can
 health check answers within five seconds for exactly the parts `ICamera.Parts` names, each once and in that order. It
 never says a part is not fitted or not monitored, nor gives a reason only the device's health register may give, and a
 new camera's module is ok. A check already cancelled ends as a cancellation. `CameraFaultContract` holds that, with its
-module failed, a capture and a scene read each fail naming the module, for the reason its health gives, which isn't
-ok.
+module failed, a capture fails naming the module, for the reason its health gives, which isn't ok, and that a scene read
+after that capture fails the same way. The capture comes first, since a camera that takes no picture for a scene read
+can't know of the failure before it.
 
 `CameraFocusContract` holds that a picture with the lens held, one that searched, one at a distance and a held one again
 each come back with their own reading, so nothing of one picture is left in the next, and each with the focus score the

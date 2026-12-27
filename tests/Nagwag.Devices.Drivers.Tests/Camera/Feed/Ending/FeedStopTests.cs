@@ -30,7 +30,7 @@ public sealed class FeedStopTests
         [
             bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
             bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
-            bench.Driver.ReadSceneLightAsync(CancellationToken.None)
+            bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None)
         ];
 
         var stopping = bench.Driver.StopAsync(CancellationToken.None);

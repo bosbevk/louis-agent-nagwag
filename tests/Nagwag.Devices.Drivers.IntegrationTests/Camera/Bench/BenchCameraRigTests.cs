@@ -328,7 +328,7 @@ public sealed class BenchCameraRigTests
     /// stop's, and the camera runs no more in this run. Another part still does.
     /// </summary>
     [TestCase(1, null)]
-    [TestCase(2, PartReason.HardwareFault)]
+    [TestCase(2, PartReason.CannotClose)]
     public async Task ACameraChildThatIgnoresItsKill_FailsTheCase_ThenTheCameraIsNotRun(int still,
         PartReason? checksReason)
     {

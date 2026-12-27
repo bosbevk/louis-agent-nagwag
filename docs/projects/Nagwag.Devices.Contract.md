@@ -102,7 +102,8 @@ what the camera can do. That a device's limits live in the device is
 and adds `CaptureAsync`, which takes one picture while the caller waits. A capture completes only once the picture is
 taken, the way an aim completes only once the motor has stopped. `ReadSceneLightAsync` judges how lit the scene is from
 one frame, while the caller waits, and answers a `SceneLight`: dark, light, or unknown. A frame it can't judge answers
-unknown, never an exception; only a module that can't give a frame fails, as a capture does.
+unknown, never an exception. A camera that can't judge light at all takes no picture for it and answers unknown too, so
+asking it never warms it, and never finds out that it broke. One already known to be down fails, as a capture does.
 
 A camera may be busy when somebody asks, with another picture, or because it is just starting or closing. Then it takes
 none, and the caller hears a `CameraBusyException` and may ask again in a few seconds. That says nothing against the
@@ -484,7 +485,7 @@ This is the place to look things up.
 | `Camera/CameraBusyException.cs` | What a picture's caller hears when the camera was busy and took none; no failure of a part |
 | `Camera/HeldBack/CameraHeldBackException.cs` | What a caller hears when a camera that works is held back, with its `Why`; no failure of a part |
 | `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now |
-| `Camera/SceneLight.cs` | How lit the scene is, as one frame shows it: `Dark`, `Light` or `Unknown` |
+| `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |

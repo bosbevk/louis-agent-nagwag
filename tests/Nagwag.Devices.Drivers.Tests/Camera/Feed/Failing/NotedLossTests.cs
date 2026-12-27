@@ -57,7 +57,7 @@ public sealed class NotedLossTests
     public async Task ALossThreeWaitedFor_IsNotedOnce_AndNoStillAsFailed()
     {
         var (bench, feed) = await FeedBench.QualifiedAsync();
-        Task[] waiting = [AskAsync(bench, Question.Picture), AskAsync(bench, Question.Light),
+        Task[] waiting = [AskAsync(bench, Question.Picture), AskAsync(bench, Question.Picture),
             AskAsync(bench, Question.Picture)];
 
         feed.Die();
