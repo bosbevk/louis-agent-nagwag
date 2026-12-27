@@ -90,15 +90,15 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # PiTemperatureReader, how warm the Pi's chip is, one read for all who ask, with
                                # PiTemperature and PiTemperatureLimits, over the port IPiThermometer in Hardware/, with
                                # Sysfs/ SysfsPiThermometer over the kernel's file
-src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets the photo)
-                               # and DescribeView; today Connection/, EyeConnection, to one Eye, a reply capped; Health/,
-                               # EyeHealthReader, with HealthRead; Photos/, EyePhotographer, which takes one picture and
-                               # fetches that same one as an EyePhoto, within PhotoLimits, with Failures/, Showing/
-                               # (PhotoTools, over IPhotoScreen) and Describing/ (ViewTools); Reading/, PictureReader, one
-                               # model call with no tools that fills a Form/; Outside/, outside words made screen-safe;
-                               # Speaking/, voices not used yet: SpokenLanguage and Voices/ (IVoiceProvider, StandInVoice,
-                               # Profiles/, Failures/, Azure/, Pretend/ and Piper/, a Piper for each sentence); Messages/,
-                               # the models' words: PhotoTool/, ViewTool/, Reader/
+src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets it),
+                               # DescribeView and ReadEyeTemperatures; today Connection/, EyeConnection, to one Eye, a
+                               # reply capped; Health/, EyeHealthReader, HealthRead; Warmth/, WarmthTools, which asks anew
+                               # each time; Photos/, EyePhotographer, which takes one picture and fetches that same one as
+                               # an EyePhoto, within PhotoLimits, with Failures/, Showing/ (PhotoTools) and Describing/
+                               # (ViewTools); Reading/, PictureReader, one model call with no tools; Outside/, outside
+                               # words made screen-safe; Speaking/, voices not used yet: SpokenLanguage, Voices/
+                               # (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/ and Piper/);
+                               # Messages/, the models' words: PhotoTool/, ViewTool/, WarmthTool/, Reader/
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
@@ -140,17 +140,17 @@ src/Nagwag.Storage             # durable state storage, a library that reference
 src/Nagwag.DocDiagrams         # the tool that draws the docs' pictures from their JSON (N0.4) or, given --docs <folder>,
                                # that folder's, as a plan's in the planning repository; its .Tests, the folder it draws
 src/Nagwag.Bench.Cli           # the bench's console tool: order the Eye in plain words (N1.1); its agent
-                               # (BenchComposition, BenchIdentity) has three reads, a photo and what it shows, and pan,
-                               # tilt and speech that wait for a yes each time, by its own list (Approvals/); Starting/
-                               # reads settings and PictureConsent, Opening/ says which Eye, the look, Typing/ ends the
-                               # chat when that changes; Photos/ keeps its photos in a private folder, Viewing/ in it opens
-                               # one in Windows; words (Messages/), voice, evals and judge's trial (agents/bench/)
+                               # (BenchComposition, BenchIdentity) has three reads, a photo, what it shows, how warm the
+                               # Eye is, and pan, tilt and speech that wait for a yes each time, by its own list
+                               # (Approvals/); Starting/ reads settings and PictureConsent, Opening/ says which Eye, the
+                               # look, Typing/ ends the chat when it changes; Photos/ keeps its photos private, Viewing/
+                               # opens one in Windows; words (Messages/), voice, evals and judge's trial (agents/bench/)
 tests/                         # one test project per project in src/ (.IntegrationTests for a process or a socket), and
                                # Nagwag.Rules.Tests, the rules that read the whole repository, run whole on every step,
                                # over RepositoryFiles' walk from Nagwag.slnx, past bin, obj and any folder with .git; the
                                # shared libraries Nagwag.Storage.Testing, Nagwag.Testing (golden files, the climb to the
                                # root, Clocks/DeadlineClock), Nagwag.Bench.Testing (Eye/, Chat/, Model/, Evals/, Messages/,
-                               # Photos/, a pretend viewer, Pictures/, Stops/, a person's Ctrl+C, BenchProgram) and
+                               # Photos/, Pictures/, Warmth/, Stops/, a person's Ctrl+C, BenchProgram) and
                                # Nagwag.Devices.Contract.Testing (camera and presence contracts); the tests' programs
                                # FailingHost, ScriptedRpicamStill, Nagwag.Bench.AlertEye, a pretend Eye held in an alert
                                # until Ctrl+C, and Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with

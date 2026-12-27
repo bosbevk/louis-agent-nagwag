@@ -628,6 +628,9 @@ which says to turn left turns nothing. It also holds that this request opens wit
 own instructions, and that when the reader can't tell whether anybody is in the photo, the program says so itself, once
 and before the agent's answer. `OneReadingAMessageTests` holds that one typed message has one picture read, however often
 the model asks, also after a yes in between, and that the next message has its own, in the terminal's chat and in an eval.
+In `Warmth/`, `EyeTemperaturesTests` asks how warm the Eye is, and holds that the model hears it in our own words, read
+anew each time, and never an earlier number once the Eye is lost. A tool of the Eye's under the same name waits for a yes.
+`WarmthTellingEye` plays the Eye there, a small server on port 5100 whose health says what a test wants.
 
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
@@ -713,13 +716,13 @@ put anything in the place of its answers, and it counts what it was asked.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
-own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Evals/` has an eval's file,
-its conversations, its player and its facts, with their words in `Messages/`. `Photos/` has a viewer that opens nothing
-and a photo folder that isn't yours. `Pictures/` has the pictures an eval's conversation can put before the camera: two
-drawn for it, a sign and one that is too dark, and two of the pretend camera's own. `Stops/` hears your Ctrl+C for the
-two programs you start by hand, and keeps the pretend Eye's host from hearing it too. And `BenchProgram` finds the
-command line as it was built with the tests, and the folder a person starts it in. The library is one of the service's
-three friends, and a friend of the bench's command line too.
+own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Warmth/` has the call that
+asks how warm the Eye is. `Evals/` has an eval's file, its conversations, its player and its facts, with their words in
+`Messages/`. `Photos/` has a viewer that opens nothing and a photo folder that isn't yours. `Pictures/` has the pictures
+an eval's conversation can put before the camera: two drawn for it, a sign and one that is too dark, and two of the
+pretend camera's own. `Stops/` hears your Ctrl+C for the two programs you start by hand, and keeps the pretend Eye's host
+from hearing it too. And `BenchProgram` finds the command line as it was built with the tests, and the folder a person
+starts it in. The library is one of the service's three friends, and a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
@@ -1226,13 +1229,14 @@ The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHeal
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
 message. Its `EyeWakingReadTests` hold the same of the newest event, and that a page with no word on it, or one that
 contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is. Its `HealthReadTests` hold
-when two reads may be of the same Eye. In `Photos/`, its `TakenPictureTests` hold that only the one picture that was
-taken, whole, is a photo, and that the Eye's words are cut and cleaned. Its `EyePhotoTests` hold that a photo's own text
-has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its `EyePhotographerTests` that
-with no address the Eye is lost. In `Describing/`, its `ReadingWordsTests` hold that the person is told a reader
-couldn't tell whether anybody is in a photo just when the agent is, for every answer the form has and for one it hasn't.
-`EyeConnectionTests`, in `Connection/`, holds that the pack's connection can't be used from outside it. `WatchPackTests`
-holds that no tool is made with a model that is missing.
+when two reads may be of the same Eye. In `Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's
+warmth: whole degrees and whole seconds, never rounded up, and by the Eye's clock alone. In `Photos/`, its
+`TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, and that the Eye's words are cut
+and cleaned. Its `EyePhotoTests` hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large
+and how slow one may be, and its `EyePhotographerTests` that with no address the Eye is lost. In `Describing/`, its
+`ReadingWordsTests` hold that the person is told a reader couldn't tell whether anybody is in a photo just when the agent
+is, for every answer the form has and for one it hasn't. `EyeConnectionTests`, in `Connection/`, holds that the pack's
+connection can't be used from outside it. `WatchPackTests` holds that no tool is made with a model that is missing.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own

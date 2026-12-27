@@ -37,13 +37,19 @@ public sealed class AskBeforeActingTests
     }
 
     /// <summary>
-    /// The framework's clock runs, and so do the photo a person asked for and their question what the camera sees. A
-    /// tool nobody listed is asked about every time, even one that says it only reads, and so is a read of another
-    /// server's or under a name in another case.
+    /// The framework's clock runs, and so do the photo a person asked for, their question what the camera sees and the
+    /// one how warm the Eye is. A tool nobody listed is asked about every time, even one that says it only reads, and
+    /// so is a read of another server's, or one under a name in another case or that only ends as a listed one does.
     /// </summary>
     [TestCase("GetToday", ToolApproval.Run)]
     [TestCase("ShowPhoto", ToolApproval.Run)]
     [TestCase("DescribeView", ToolApproval.Run)]
+    [TestCase("ReadEyeTemperatures", ToolApproval.Run)]
+    [TestCase("eye_ReadEyeTemperatures", ToolApproval.AskEachTime)]
+    [TestCase("other_ReadEyeTemperatures", ToolApproval.AskEachTime)]
+    [TestCase("eye_temperatures", ToolApproval.AskEachTime)]
+    [TestCase("temperatures", ToolApproval.AskEachTime)]
+    [TestCase("readeyetemperatures", ToolApproval.AskEachTime)]
     [TestCase("eye_ShowPhoto", ToolApproval.AskEachTime)]
     [TestCase("eye_DescribeView", ToolApproval.AskEachTime)]
     [TestCase("eye_look_around", ToolApproval.AskEachTime)]
