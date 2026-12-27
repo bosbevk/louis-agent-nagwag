@@ -129,9 +129,14 @@ again means lifting the half out and taking the camera out of its carrier. When 
 been in, turn it backwards until you feel a small click, and only then forwards.
 
 **The picture comes out upside down.** With the ribbon at the bottom the picture is the right way up, and in this
-housing the ribbon side is up. For a test picture, `rpicam-still -n --rotation 180 -o test.jpg` turns it. For Nagwag the
-setting is `CameraStill:Mounting = UpsideDown`, but it isn't in the software yet. Until it is, lift the half out, turn it
-the other way up and set it back. The stop has a second fork for the post that is then at the bottom.
+housing the ribbon side is up. For a test picture, `rpicam-still -n --rotation 180 -o test.jpg` turns it.
+
+For Nagwag, set `CameraStill:Mounting` to `UpsideDown`, as
+[the camera's settings guide](../../../docs/guides/set-the-camera-on-the-bench.md) shows. It is `Upright` until you do, and
+a change takes a restart of the service. If your Eye's version is older than this setting, it doesn't have it: lift the
+half out, turn it the other way up and set it back. The stop has a second fork for the post that is then at the bottom.
+Do one or the other. With the setting on, the half stays ribbon side up. If you turn the half, leave the setting at
+`Upright`.
 
 ## Mind the heat
 
