@@ -169,8 +169,8 @@
         "kind": "static",
         "members": [
           "+Check(configuration): an address,",
-          "  then a null, refused by its key",
-          "+RefuseNulls(configuration)"
+          "  then the two below, by their key",
+          "+RefuseNullsAndUnknowns(configuration)"
         ]
       },
       {

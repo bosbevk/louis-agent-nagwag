@@ -533,8 +533,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="1346" y="6291" text-anchor="start">static</text>
       <path class="cls-divide" d="M1308 6311H1637" />
       <text class="cls-member" x="1308" y="6329" text-anchor="start">Check(configuration): an address,</text>
-      <text class="cls-member" x="1308" y="6343" text-anchor="start">then a null, refused by its key</text>
-      <text class="cls-member" x="1308" y="6357" text-anchor="start">RefuseNulls(configuration)</text>
+      <text class="cls-member" x="1308" y="6343" text-anchor="start">then the two below, by their key</text>
+      <text class="cls-member" x="1308" y="6357" text-anchor="start">RefuseNullsAndUnknowns(configuration)</text>
       <rect class="cls-cover" x="1294" y="6571" width="357" height="124" rx="14" />
       <rect class="mrq-glass" x="1294" y="6571" width="357" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="1308" y="6589" width="28" height="28" rx="9" />

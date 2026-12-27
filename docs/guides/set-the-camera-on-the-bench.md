@@ -67,10 +67,11 @@ export CameraStill__Settle=00:00:02
 
 An argument on the command line wins over the environment, and both win over `appsettings.json`
 ([Microsoft's configuration page](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/)). A variable
-left over in your shell still counts, so look before a run:
+left over in your shell still counts, and so can one another program set, such as `DEVICE`. So look before a run. This
+prints the names only, never what they hold, and finds a name with `DOTNET_` or `ASPNETCORE_` in front too:
 
 ```bash
-env | grep -E '^(Composition|CameraStill|Camera|Qualification|OrderlyStop|Device|Bench)__'
+env | grep -oiE '^((ASPNETCORE|DOTNET)_)?(Bench|Camera|CameraStill|Composition|Controller|Device|Health|Lights|OrderlyStop|Presence|PresenceWiring|Qualification)((__|:)[^=]*)?=' | tr -d '='
 ```
 
 ## The still's numbers
@@ -121,9 +122,11 @@ The service stops with an error that carries these words. Fix the setting it nam
 |---|---|
 | `The settings name no area for the camera` | Give `Device:Area` |
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
-| `… not found on the instance of …: 'BenchBoard'` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
+| `No setting takes Composition:BenchBoard …` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
 | `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
-| `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
+| `No setting takes CameraStill:Widht …` | No setting has that name. Correct its spelling |
+| `One value stands at …, where a group of settings belongs` | Something gives a whole group one value, such as another program's `DEVICE`. `unset` it in this window or take the entry out of the file, or write the setting under it that you meant, as in `Device__Area` |
+| `'ErrorOnUnknownConfiguration' was set … BenchOptions: 'PictureInWatching'` | The photo switch's name is misspelt, and these are .NET's own words. It is `Bench__PicturesInWatching` |
 | `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` or `FocusSettle` also raises the lowest its timeouts may be |
 | `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
 | `The setting Qualification:Deadline is …, and the real camera may need up to … for its first still` | Raise `Qualification:Deadline`, or lower `CameraStill:ColdTimeout` |
