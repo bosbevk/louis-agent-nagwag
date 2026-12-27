@@ -904,11 +904,18 @@ to a driver still busy.
 
 The call is left to end on its own; it is logged once as a warning when it misses its deadline and once when it
 finally ends, as information or, when it ends in a failure, as a warning with its words cleaned by `DiagnosticText`,
-and a refusal logs nothing. A driver that gives up exactly at its deadline can end before the service has seen it miss
-it, and then neither line is written, though its caller is told it timed out all the same. A `PartFailedException` it
-ends in still marks its part down with the driver's own reason, though the caller has long left. Once it has
-ended, its parts are reached again. Calls without a deadline never ask
-the fence, so the lights' inhibit at the stop still runs while a check of the lights is overdue.
+and a refusal logs nothing. A `PartFailedException` it ends in still marks its part down with the driver's own reason,
+though the caller has long left. Once it has ended, its parts are reached again. Calls without a deadline never ask the
+fence, so the lights' inhibit at the stop still runs while a check of the lights is overdue.
+
+Whether a call missed its deadline is judged in one place, once, as the wait for it ends, so the log and a caller who
+still waits always hear the same. That matters for a driver that gives up exactly at its deadline. Its token and the
+caller's wait end by two timers, and either can fire first, so the driver may have ended before the wait sees the
+deadline. It timed out all the same. Its caller is told so, and the log has both lines whichever came first: the first
+says that the parts can't be reached until the call ends, so a reader needs the second. A caller who cancelled, and whose
+driver then gave up, missed no deadline and leaves no line, but if the driver runs on past the deadline, the call fences
+its parts and has both. An answer, or a failure of the driver's own, that comes just before the wait sees the deadline
+still counts as it is.
 
 When a call with a deadline misses it or is refused, `PartCalls` marks each of its parts down, unavailable as
 `driver_timed_out`, and throws the exception on. That is a plain mark-down, versioned like any other, never the hold
@@ -1365,12 +1372,14 @@ clears it.
 
 A part's own fault marks that part down, and costs the sample too, since neither half was answered. A read past its
 deadline costs it the same way, and both sensors then stand as `driver_timed_out` on the page. A fault has its line in
-the log already, and a late read nearly always has: a driver that gives up exactly at its deadline can go unlogged. So
-a streak isn't warned about for one of them until the third sample, when the other sensor has gone unheard long enough
-for sampling to count as failing. One fault or one late read as it begins, with good reads after it, isn't logged by
-the sampler at all, and a streak that was never warned about isn't said to end. A fault the driver names for a part it
-wasn't asked about, a misnamed fault, marks nothing down, so it is a failed sample like any other, warned about at
-once, and no absence either. Only the service's own stop ends the sampler.
+the log already, and a read that missed its deadline always has. A read that is refused, since an earlier call to the
+sensors still runs late, has no line of its own and goes by that call's. That call can lack one only if it answers in the
+moment between its deadline and its timer, which can fire a little late. So a streak isn't warned about for any of these
+until the third sample, when the other sensor has gone unheard long enough for sampling to count as failing. One fault
+or one late read as it begins, with good reads after it, isn't logged by the sampler at all, and a streak that was never
+warned about isn't said to end. A fault the driver names for a part it wasn't asked about, a misnamed fault, marks
+nothing down, so it is a failed sample like any other, warned about at once, and no absence either. Only the service's
+own stop ends the sampler.
 
 A sensor that has failed can still answer a reading, and a failed radar saying "someone a metre away" would wake the
 camera again and again, opening a new event each time. So the sampler hands each reading to `PresenceEvidence`, the
@@ -2551,7 +2560,13 @@ wait at once and the call still fences; that a caller held `WhenTheCallEnds` who
 the driver at once, waits on while a driver deaf to it is still in the call and is given its answer, and is let go at
 the deadline and not a tick before when the driver ignores the cancellation; that a driver's own timeout and fault come
 back as themselves, unfenced; and that an overdue call is logged once at its deadline and once at its end, a late
-failure with its words cleaned, never once per refusal. `BoundedHealthCheckTests`, over `HangingDriver`, holds that one
+failure with its words cleaned, never once per refusal. `CallEndingsTests`, in `Health/TimedOut/Endings/`, plays each
+way a call can end around its deadline, on `HandFiredClock`, in `Clocks/`, whose timers fire only when a test fires them,
+so both orders of the deadline's two timers are played. It holds that a driver that gives up at its deadline has both
+lines in either order, whichever way its caller waits; that a caller who cancelled and whose driver gives up leaves none,
+and one whose driver runs past the deadline leaves both; that a driver that cancels itself in time, an answer just before
+the wait sees the deadline and a driver's own failure there leave none and come back as they are; and that a driver's own
+failure just after it is logged as a late end. `BoundedHealthCheckTests`, over `HangingDriver`, holds that one
 hung check ends the refresh at its deadline with every other driver answered and its parts as they stood and unseen, the
 device waiting meanwhile, since those parts are its two sensors, that two hung checks end it at one deadline, not two,
 that the abandoned check's late answer changes nothing, and that a driver still overdue isn't asked again until its
