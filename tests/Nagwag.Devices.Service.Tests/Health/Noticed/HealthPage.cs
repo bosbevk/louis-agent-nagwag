@@ -20,7 +20,8 @@ internal sealed class HealthPage(McpClient client, InMemoryMcp? served = null) :
     /// <summary>Serves the health of this controller's camera.</summary>
     public static async Task<HealthPage> ServedAsync(ControllerRig rig)
     {
-        var health = new HealthResource(rig.Register, rig.States, rig.NewestEvent, [], SwitchState.Off);
+        var health = new HealthResource(rig.Register, rig.States, rig.NewestEvent, [], SwitchState.Off,
+            PiWarmth.Pretend());
         var served = await InMemoryMcp.StartAsync([], [health]);
         return new HealthPage(served.Client, served);
     }

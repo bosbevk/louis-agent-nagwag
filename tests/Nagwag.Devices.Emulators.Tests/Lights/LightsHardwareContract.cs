@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Emulators.Lights;
 
 namespace Nagwag.Devices.Emulators.Tests.Lights;

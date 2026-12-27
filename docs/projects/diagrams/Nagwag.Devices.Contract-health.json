@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Contract: each part's health",
-  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason, one of the twelve PartReason codes, never a driver's words. When that reason would hide something else, such as a lost position, a second code stands beside it. A driver throws PartFailedException, naming the part and the codes, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health, and the PretendParts, the parts the device runs as pretend, so whoever reads it knows which answers came from no real hardware. Then it says how the bench's picture switch stands, in PicturesInWatching, a SwitchState, and last the newest event the camera opened, in NewestEvent, a NoticedEvent, or none before the first.",
+  "caption": "Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't ok always carries its reason, one of the twelve PartReason codes, never a driver's words. When that reason would hide something else, such as a lost position, a second code stands beside it. A driver throws PartFailedException, naming the part and the codes, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/: its state, its Readiness, every PartHealth, any HeldWork, whose WorkFailure is a code of where it failed, never an exception's text, and a MonitoringFault for each way of watching that fails now, its MonitoringKind and the parts it can't see, beside their last health, and the PretendParts, the parts the device runs as pretend, so whoever reads it knows which answers came from no real hardware. Then it says how the bench's picture switch stands, in PicturesInWatching, a SwitchState, the newest event the camera opened, in NewestEvent, a NoticedEvent, or none before the first, and last how warm the Eye is, in Warmth, a WarmthReply with one TemperatureReply for each Thermometer: a number with its time, or a MissingTemperature that says why there is none.",
   "classes": {
     "types": [
       {
@@ -120,7 +120,31 @@
           "+PretendParts: DevicePart list",
           "+PicturesInWatching: SwitchState",
           "+NewestEvent: NoticedEvent?",
+          "+Warmth: WarmthReply",
           "  one snapshot of the whole device"
+        ]
+      },
+      {
+        "id": "warmth",
+        "name": "WarmthReply",
+        "kind": "record",
+        "members": [
+          "+AnsweredAtUtc",
+          "+Temperatures: TemperatureReply list",
+          "  the Pi's chip always among them"
+        ]
+      },
+      {
+        "id": "temperature",
+        "name": "TemperatureReply",
+        "kind": "record",
+        "members": [
+          "+Of: Thermometer = pi_chip",
+          "+Celsius: MeasurementReply",
+          "+ReadAtUtc?",
+          "+Missing: MissingTemperature?",
+          "  = unreadable",
+          "  a number with its time, or a reason"
         ]
       },
       {
@@ -202,6 +226,8 @@
       { "from": "reply", "to": "fault", "kind": "holds" },
       { "from": "reply", "to": "part", "kind": "holds" },
       { "from": "reply", "to": "noticed", "kind": "holds" },
+      { "from": "reply", "to": "warmth", "kind": "holds" },
+      { "from": "warmth", "to": "temperature", "kind": "holds" },
       { "from": "noticed", "to": "part", "kind": "holds" },
       { "from": "fault", "to": "kind", "kind": "holds" },
       { "from": "fault", "to": "part", "kind": "holds" }

@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Warmth;
 
 namespace Nagwag.Packs.Watch;
 
@@ -23,6 +24,9 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>The toolset that says what the camera sees. Unlike a shown photo, that one goes to a model.</summary>
     public const string View = "view";
+
+    /// <summary>The toolset that says how warm the Eye is.</summary>
+    public const string Warmth = "warmth";
 
     /// <summary>
     /// None, and one for the whole process: once the framework has read a process's prompts, it refuses a source it
@@ -53,7 +57,9 @@ public sealed class WatchPack : IAgentPack
             new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
                 Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new ViewTools(photographer, screen, ReaderWith(readingModel), tryTakeReading)],
-                ToolTypes: [typeof(ViewTools)])
+                ToolTypes: [typeof(ViewTools)]),
+            new PackToolset(Warmth, "Says how warm the Eye's own small computer is", Skill: null,
+                MissingSettings: _ => [], CreateTools: _ => [new WarmthTools(eye)], ToolTypes: [typeof(WarmthTools)])
         ];
     }
 

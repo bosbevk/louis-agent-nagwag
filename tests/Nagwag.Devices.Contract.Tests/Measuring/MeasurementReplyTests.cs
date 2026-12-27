@@ -1,8 +1,7 @@
 using System.Text.Json;
-using Nagwag.Devices.Contract.Lights;
-using Nagwag.Devices.Contract.Lights.Reporting;
+using Nagwag.Devices.Contract.Measuring;
 
-namespace Nagwag.Devices.Contract.Tests.Lights.Reporting;
+namespace Nagwag.Devices.Contract.Tests.Measuring;
 
 /// <summary>
 /// A reading as it travels is a flag and a number that agree, the number finite, and it reads back as it was written.

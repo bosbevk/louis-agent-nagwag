@@ -179,7 +179,7 @@ public class BoundedHealthCheckTests
     /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
     private string[] Unseen() =>
     [
-        .. _register.Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null).Monitoring
+        .. _register.Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null, PiWarmth.Unread).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 

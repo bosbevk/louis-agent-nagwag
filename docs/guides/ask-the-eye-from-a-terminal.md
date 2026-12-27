@@ -163,12 +163,19 @@ Now type what you want to know, one line at a time:
 ```text
 do you notice anything?
 is anything warm?
+how warm are you?
 take a picture
 what do you see?
 ```
 
-On the plain Eye the first two are answered, and the picture is refused. *See a photo* below has an Eye that takes one.
-The last one needs *Let Claude say what the camera sees*, further down.
+On the plain Eye the first three are answered, and the picture is refused. *See a photo* below has an Eye that takes
+one. The last one needs *Let Claude say what the camera sees*, further down.
+
+Ask how warm it is, and you get the temperature of the chip in the Eye's small computer, with how many seconds ago it
+was read. It isn't the room's or the air's. Nothing judges the number yet, so the agent is told not to call it high or
+fine. An Eye you started on your own PC has no Pi under it, so there you hear that it can't be read, which doesn't mean
+that it is hot or cool.
+
 To ask one question without a chat, put it on the command:
 
 ```powershell
@@ -191,6 +198,7 @@ Needs your yes before it runs:
 Doesn't need your yes:
 - `DescribeView`: `Takes a new picture where the camera faces now, opens it on...`
 - `GetToday`: `Today's date and the time now where the user is (the host's...`
+- `ReadEyeTemperatures`: `Reads how warm the chip in the Eye's small...`
 - `ShowPhoto`: `Takes a new picture where the camera faces now and opens it...`
 - `eye_camera_capture_frame`: `Takes one picture where the camera faces now.`
 - `eye_motion_get_presence`: `Reads whether anyone is there, as two...`

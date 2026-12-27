@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Contract.Lights.Reporting;
+namespace Nagwag.Devices.Contract.Measuring;
 
 /// <summary>
 /// One reading as it travels: whether it was taken, and the number when it was. A reading not taken carries no number
