@@ -9,6 +9,14 @@ says which. No other fit below is proved: a check of the model only shows that t
 test prints S1 to S10 are what will show whether a printed part fits. Nothing has been measured with a caliper. When a
 piece is printed and tried, its record goes in [the bench folder](bench/README.md), and this page changes to match.
 
+**Draft 0.16 of the pipe's back is unfinished, so print no pipe shell from it.** That holds for the front and the back shell
+and the four covers, in both versions. The new back, with its two openings, their covers and the tie points, is drawn and
+exported, but it hasn't been reviewed and no piece of it has been printed. The turning sweep, the way each part slides
+out, the radar's and the PIR's views and the bench stands haven't been checked on it;
+[the runs](#how-it-was-checked-and-what-that-proves) are told below. And the Pi's USB lead is
+[drawn to the wrong edge of the Pi](#where-the-loose-leads-go), so the back shell still has to change. The ball's pieces and
+[the camera's stand](camera-stand/README.md) don't wait for any of this.
+
 The page first tells the story of the housing from the wall down to the ball, then how it was checked and what that
 check can and can't say. After that come the tables you look things up in: the fits, the printing, each part's holder,
 the motor, the screws, the way apart, the test prints, what is still to measure, and the files.
@@ -184,11 +192,21 @@ block on the wall with a tunnel for a 2.5 mm cable tie.
 | Tie point | Where | For |
 |---|---|---|
 | Low, back shell | 88°, z 109 | the probes' leads; their slack loop stays between 88 and 110°, so it doesn't hang in the low opening |
-| Beside the high opening, back shell | 78°, z 211, just under the opening's corner by the mute switch | the Pi's USB lead, and a fan's lead if one ever comes |
+| Beside the high opening, back shell | 78°, z 211, just under the opening's corner by the mute switch | the Pi's USB lead as it is drawn today, and a fan's lead if one ever comes |
 | Under the radar, front shell | 325°, z 112 | the PIR's lead, so that it goes round the side and back, never up past the radar |
 | Over the radar, front shell | 325° and 215°, z 177 | the speaker's lead, on whichever side it leaves |
 
-The USB lead's way is drawn now, about 155 mm of it: from the gland down past the mute switch, through the high tie, over
+**The USB lead still goes to the wrong place.** The model has the Pi's USB sockets on a short edge. Raspberry Pi's drawing of
+the Zero 2 W puts them on the long edge opposite the 40 pins, with the power socket 54 mm from the card's end. In the pipe
+that socket looks down, about 21 mm to the side of the middle. There seems to be room for the plug under it, but neither the
+plug nor its bend is drawn there. So the way described next, and its clearances, end at the wrong place.
+
+A better way was worked out against the exported pieces, and it isn't in the model yet. It goes from the gland under the cap to
+the left, down the wall at 160° from z 254 to z 112, round over the plate at z 98 to 100, and up into the plug, about 233 mm in
+all. By that sum it stays 0.39 mm from the shell, against which it lies, 0.72 mm from the light tray and over 5 mm from
+every turning part. It needs two tie points of its own on the back shell, at 160° and about z 132 and z 215.
+
+The USB lead's way as it is drawn today is about 155 mm long: from the gland down past the mute switch, through the high tie, over
 the body's probe, between two posts at the right, and down to the Pi's plug. At 3.5 mm thick, which is assumed, it
 clears every part it passes by at least 0.28 mm, and the body's probe and its lead by more than 6. The radar's own lead
 and the wires that go down into the ball have no tie point yet. The radar's is tied close behind its plug when its holder
@@ -229,9 +247,11 @@ the probe reads, which is an estimate. The checker's older runs still name a 48 
 
 Every number on this page is read from the model, `pipe.scad`, from the checker's runs in `runs/`, or from a named
 source. Each exported STL in `cut/` has a stamp beside it, a `.src` file holding the SHA-256 of the `pipe.scad` it
-came from, and every export is stamped from the source here, whose hash starts `HASH8`. The ball's
+came from. The source here has a hash that starts `3508302f`. The two shells, the covers, the leads and the screws' lists
+are stamped with it. The pipe's other pieces, 54 files, still carry the hash of an earlier source. Every print file
+among them was compared with its piece drawn alone from this source and has the same shape, but the stamps aren't renewed yet. The ball's
 exports in `b7/` are stamped the same way, with one hash over the ball's five sources joined together, which starts
-`19b704cd`.
+`d808d222`.
 
 The checker, in `tools/checker/`, reads those STLs and writes both hashes and its own at the top of every run. If an
 export is missing, or its stamp doesn't match the source beside it, the checker names it and stops before it checks
@@ -245,7 +265,7 @@ along its way in; the radar's view is cast as rays; and each screw is followed f
 It samples the model at points, so it is a sampled model, not a fit. A render is a picture of the model too. Only a
 printed test piece, measured, shows a fit.
 
-**The screws' holes are measured, not taken on trust.** The checker lists every screw it can follow, NSCREW in each
+**The screws' holes are measured, not taken on trust.** The checker lists every screw it can follow, 104 in each
 version: the pipe's, the boards' in their trays, the Pi's standoffs, the ball's and the bench stands'. For each one it
 sends rays out from the screw's own line in the exported piece, all the way down. It names a fault when the hole was
 never cut, when no plastic stands round it, when it is the wrong size for its screw and the way it prints, when the
@@ -262,7 +282,8 @@ what it is checked against.
 **The print files themselves are read too.** A source can hold two drawings that answer to one name, and then its export
 holds both. So every print file, the stands' and the bench holders' too, is compared with its piece drawn again alone, by
 calling the piece's own module. The file must be one closed body, of the same size and volume, with no corner more than
-0.005 mm from the other's surface. Then each piece of the pipe and the ball is set in its place among its neighbours, and
+0.005 mm from the other's surface. The shape is compared, and not the file's own hash, because OpenSCAD can write the
+same triangles in another order on another day. Then each piece of the pipe and the ball is set in its place among its neighbours, and
 a piece that runs more than 0.02 mm into another is a fault. For the camera's carrier, its cover and the air sensor's
 holder, the files themselves are what is set there. `tools/ex.sh` guards the other end: it refuses to export a name that
 has no drawing or more than one.
@@ -288,11 +309,11 @@ A servo's screws are often made for plastic, and then these sizes don't apply to
 of the two screws that go through its ears, not the small one that holds the horn: across the outside of its thread,
 its length under the head, and whether its tip is pointed or flat.
 
-**The runs.** `runs/checks-0.16.txt` and `runs/checks-0.16-no-insert.txt` ran on this draft, one for each version, with
-no stale export let through. They hold every export's hash, the print files, the pieces, the fixed parts against each
-other, the screws and their holes, the stands, the way each part slides out and the radar's and the PIR's views.
-`runs/checks-0.16-sweep.txt` and `runs/checks-0.16-no-insert-sweep.txt` have the turning sweep. The runs named after
-draft 0.15 are kept as they were.
+**The runs.** No run on draft 0.16 is kept in `runs/` yet, because its source still has to change for the USB lead. While it was
+drawn, the checker looked at its print files, its pieces, the parts against each other and the screws and their holes, with
+old stamps let through, and found only the eight faults above. The turning sweep, the way each part slides out, the
+radar's and the PIR's views and the bench stands haven't run on it. They run once the source stands still, for both versions
+and with no old stamp let through. The runs named after draft 0.15 are kept as they were.
 
 `runs/checks-0.15-files.txt` and `runs/checks-0.15-no-insert-files.txt` ran on draft 0.15's files, one
 for each version, and hold the print files, the pieces, and the screws and their holes. `runs/checks-0.15-files-known-bad.txt`
@@ -309,7 +330,7 @@ source, `6725b6d4`. The probe's lead, its board and the turning parts haven't ch
 
 Each run names the build of the checker that made it, by the first digits of its dll's SHA-256: `2aae01dd` for draft
 0.10's runs, `9a9f46df` for draft 0.11's and 0.12's, `9c428e48` for the two that end in `holes` on drafts 0.13 and 0.14,
-`cf0a9462` for draft 0.15's, `0d6f1003` for the three whose names end in `files` or `files-known-bad`, `a388f464` for draft 0.16's, and `acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
+`cf0a9462` for draft 0.15's, `0d6f1003` for the three whose names end in `files` or `files-known-bad`, and `acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
 read draft 0.12's holes with a newer checker. The source of each build is in `tools/builds/`. The dll's hash holds the
 path of the folder it was built in, so the same source built in another folder or on another machine gives another
 hash; the source, not the hash, is what repeats.
@@ -370,15 +391,18 @@ Every ASA piece prints with the same settings, and the screw holes were judged a
 |---|---|
 | Nozzle, layer | 0.4 mm, 0.2 mm |
 | Walls and infill | 3 walls, 20 per cent |
-| Filament | "Flashforge ASA Basic", the maker's own profile in the slicer. Not "Generic ASA", which leaves the bed at 60 °C on a textured plate |
-| Nozzle and bed temperature | 260 °C, and 105 °C whichever plate is on |
-| Fans | 20 per cent at most, everywhere. The profile leaves "overhang and bridge fan" and "support interface fan" at 80, so turn both down to 20 |
+| Filament | **Fil-X ASA**, 1.75 mm. In the slicer, start from "Flashforge ASA Basic", which was made for another ASA, and set the numbers below |
+| Nozzle temperature | 260 °C, the first layer too. Fil-X gives 240 to 260 |
+| Bed | **105 °C on the textured plate**, in all layers. Fil-X gives 90 to 110. Check the number for the plate you use: Flashforge's profile has 60 for a textured one |
+| Flow limit, "max volumetric speed" | **9 mm³/s**, the number in Fil-X's own profile. Flashforge's has 18 |
+| Fans | 10 to 20 per cent, and off for the first 2 layers. The profile leaves two at 80: turn "overhang and bridge fan" and "support interface fan" down to 20 |
+| Brim | 5 mm, on the outside only, where the piece's row below asks for one |
 | The printer | door and lid closed, its filter on, and the room aired, since ASA gives off fumes |
 | The plate | glue on it, and the bed warmed for 15 minutes first |
 
 The fan, the glue, the warming and the air come from Flashforge's own ABS and ASA guide. The same guide puts the bed at 90
-to 100 °C, a little under its own profile's 105. We keep the profile's, which is also what Prusa's page gives for the first
-layer.
+to 100 °C, a little under its own profile's 105. We keep 105, which Fil-X allows and which is also what Prusa's page gives for the first
+layer. Fil-X's numbers and their source are on [the screw test piece's page](screw-test-piece/README.md#sources).
 
 A fit test may be printed in PLA, from the same files, since it is cheaper. Every size here is for ASA, and there is no
 second set for PLA. A PLA print shows whether the parts line up, clear each other and come apart again. It doesn't show
@@ -397,13 +421,17 @@ The ball's ten printed pieces, which the checker counts from draft 0.15 on, add 
 
 The checker's hours are an estimate from volume, and they are well above a slicer's. For the front shell the plate
 picture below says 6.2 h. The ball's front half, in the version without inserts, and the screw test piece were sliced on 26 December
-2026 with Flash Studio Desktop 2.4.2, at the settings above:
+2026, and the camera's carrier on 27 December, with Flash Studio Desktop 2.4.2, at the settings above:
 
 | Sliced piece | Weight | Time |
 |---|---|---|
 | Ball's front half, supports on, "on build plate only", its 5 mm brim on the outside, the drain hole's support blocked | 41.18 g | 1 h 28 min |
+| Camera's carrier alone, with an earlier notch of 17.2 mm; the one of 20.4 hardly differs | 2.15 g | about 7 min 41 s |
+| Camera's carrier and its cover on one plate | 3.52 g | 12 min 49 s |
 | Screw test piece, with its 5 mm brim | 4.68 g | 19 min 32 s |
 | Its strip, with its 5 mm brim | 0.72 g | 3 min 20 s |
+
+The slices of 26 December were made before the flow limit was set to 9 mm³/s, so those pieces may take longer than it says here.
 
 **The front shell's flat must print solid.** It is the radar's window, and it was worked out as 3.9 mm of plastic all the
 way through. Three walls at 0.4 mm on each side don't fill that by themselves, so set 100 per cent infill for the flat's
@@ -443,6 +471,7 @@ The supports in the table below are judgements from the shapes, and no print has
 | Air sensor's holder | as saved, the pocket up | none |
 | Cable comb | its flat plate, the round slot up | none |
 | [Screw test piece](screw-test-piece/README.md) | as saved | none |
+| [Camera's stand](camera-stand/README.md) and its loose stop, PETG | as saved: the foot down, the stop flat | none |
 | Radar's bench stand, in ASA | standing on its foot, so the coupon's layers run as the shell's window does | **on**, under its two posts, 7.4 across, which stand out sideways. **Block it in the two posts' screw holes** |
 | PIR holder | its flat back face, the two bosses up | none |
 | PIR's bench stand, in PETG | standing on its foot, as the radar's, so its holes print the way the shell's do | **on**, under its two posts, 7.4 across and 4.3 long, and inside the round window for the PIR's dome. **Block it in the two posts' screw holes,** and pull the window's support out before the PIR goes near it. None under the foot |
@@ -616,6 +645,15 @@ pieces.
 | Collar clamp x2 | — | 2.9 clear hole, nut slot 5.3 x 2.3 | the nut's own | 2.2 open, 1.4 shut | 2.1 in front of the nut, 1.7 at the two steps round the screw |
 | Bench stands: light, power, Pi, x4 each | upright | 2.45 | 3.3 | over 6 | 2.5 |
 | Bench stand: radar x2, M2.5 x 8 | sideways | 2.2 | 4.5 | over 10 | 2.6 |
+
+**When a hole comes out wrong.** Nobody has tried any of this yet; the screw test piece shows first whether it is needed.
+
+| The hole | What to do |
+|---|---|
+| Too tight | Open it by hand with a 2.2 mm drill bit, then with 2.3 if it is still stiff. Never with a machine |
+| Too loose, the camera carrier's two posts in the ball's front half | Turn an M3 x 8 into the same hole. An M3 wants a hole of 2.34 to 2.68 mm by the two guides used here, and 2.2 mm of wall is left. Open the carrier's two ears from 2.9 to 3.3 mm for it |
+| Too loose, a closing post of the ball | Don't use an M3: it leaves only 1.5 mm of wall. Fill the hole with two-part epoxy, let it harden, and drill it 2.2 mm |
+| Too loose, any other | Drill it 3.2 mm and press in a brass M2.5 insert, the hole of the version with inserts. None are bought |
 
 **The Pi's standoffs.** Their male end is taken as 6 mm long, through a board 1.4 thick, and is MEASURE: the shop's
 page doesn't give it. Brass is a poor tool for cutting a thread, so turn a steel M2.5 x 6 in and out of each post
@@ -805,7 +843,7 @@ page, as that list says. Each is measured on the real part, and the model change
 | The speaker's fixing holes | its holder |
 | The ReSpeaker's microphones' places | the microphone seals |
 | The 40-pin socket's height | the standoffs' 11 mm |
-| The Pi's own USB plug | the room beside the bracket |
+| The Pi's own USB plug, on the Pi's long edge | the room under the bracket, and the lead's bend there |
 | The mute toggle's body, bush (6 or 6.35), nut and lever | its plate and hole (S7) |
 | Every size of the 2.1 mm socket with screw terminals | its place in the collar |
 | The two leads through the gland, 4.0 and 3.5 assumed | the gland's bores, 0.2 under each |
@@ -848,7 +886,7 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 
 | Path | What it is |
 |---|---|
-| `pipe.scad` | the housing's OpenSCAD source, draft 0.16, both versions; its SHA-256 starts `HASH8`, and every stamp in `cut/` holds it |
+| `pipe.scad` | the housing's OpenSCAD source, draft 0.16, both versions; its SHA-256 starts `3508302f`, and the shells', the covers' and the leads' stamps in `cut/` hold it |
 | `pictures.scad` | the plain pictures, from the STLs in `cut/` and the ball's in `b7/` |
 | `cut/` | each piece's STL, its `.src` stamp, and `fasteners.echo`, the screws' list the checker reads |
 | `no-insert/` | the eleven pieces that differ in the version without brass inserts, each with its stamp, and that version's screws' list |
@@ -861,8 +899,9 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 | `tools/alone.sh` | draws each of those pieces alone into a folder outside the repository, for the checker's `files` job |
 | `tools/pic.sh` | renders the plain pictures to `pictures/` |
 | `tools/checker/` | the checker's C# source, its project and `build.sh`; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
-| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7`, `cf0a94622c6eacb0`, `0d6f10034054b445` and `a388f46466ecd57a`, all built on Louis's Windows machine |
+| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7`, `cf0a94622c6eacb0`, `0d6f10034054b445`, `a388f46466ecd57a` and `2bf7a844c27c8025`, the one in use, all built on Louis's Windows machine |
 | `pictures/` | the look pictures and the plain renders |
+| `camera-stand/` | the stand that holds the camera in the ball's front half, still, on a table, [with its own source, print files and checks](camera-stand/README.md) |
 | `screw-test-piece/` | test print S10, the small piece that shows whether screws hold in ASA, [with its own source, print files and checks](screw-test-piece/README.md) |
 | `motor-probe-clip/` | the bench clip that holds a temperature probe against each SER0047, [with its own source, print file and checks](motor-probe-clip/README.md) |
 | `motor-bench-holder/` | the bench holder for one bare SER0047, with a pointer and an angle scale, [with its own source, print files and checks](motor-bench-holder/README.md) |

@@ -120,8 +120,8 @@ counts the ball's ten too, and calls any piece that isn't one solid a fault. `dr
 ball's sources and the seven files that changed. Draft 0.14's shapes of them are in `draft-0.12/` and `draft-0.13/`,
 all but the camera's two in the version with inserts, which are in `draft-0.14/b7/`.
 
-**Draft 0.16** is the one in use, so its files are one folder up, and `draft-0.16/` keeps a copy of its source. It opens
-the back. The heat sums had shown that the shut pipe runs warm, and the drafts since 0.10 had only marked
+**Draft 0.16** is the one being drawn, and its back is unfinished. It hasn't been reviewed or printed. The turning sweep, the slide-outs, the sensors' views and the bench stands haven't been checked on it, and its USB lead goes to the Pi's short edge while the real socket is on the long one. No pipe shell may be printed from it. Its files
+are one folder up, and `draft-0.16/` keeps a copy of its source. It opens the back. The heat sums had shown that the shut pipe runs warm, and the drafts since 0.10 had only marked
 where two openings might go. A fan was weighed against bigger openings and against less heat inside, and the openings were
 picked, since a fan would turn behind the radar. The upper one's place was limited by the wall arm, which slopes down over
 the pipe's back: a square cover touched it, so the cover's top is rounded and clears the arm by nearly 1 mm however the
@@ -135,6 +135,16 @@ the model now. OpenSCAD drew a piece with an undefined place in it and only warn
 stamp any more. The checker read long thin triangles in single precision and saw covers 0.03 mm inside the shell where they only
 touched, so it reads them in double precision. And ending both of the seam's lips at one height left the front shell's
 wall open just above them, about 0.25 mm thick at its thinnest, so the inner lip ends 1.4 mm lower than the outer.
+
+**The camera's carrier in 0.16.** The carrier of draft 0.15 shut the camera's ribbon in: the ribbon leaves over the top edge
+of the board, and a whole wall stood there. No check saw it, because neither the ribbon nor its latch had been drawn. The
+first notch was 17.2 mm wide, for the ribbon alone, and the review before the print found it narrower than the socket,
+whose ends and latch it covered. The one in use is 20.4 mm wide. The ribbon's end and the latch's room are solids in the
+model now, and both older carriers are kept here because the checker must refuse them: the one without a notch in
+`draft-0.15/`, ending in `-no-notch`, and the narrow one in `draft-0.16/no-insert/`.
+
+The ball's exports failed once on the way too. The export script overwrote a piece's name and asked for a part named "1",
+and OpenSCAD refused the empty drawing. `ex.sh names` now checks that every export asks for its part by its name.
 
 **The reviews** (`reviews/`) are the mechanical reviewer's three: of drafts 0.7, 0.8 and 0.9, the last with what draft
 0.10 resolved. `reviews/probes/` holds the reviewer's own exports of the hub gear and the radar board, made while

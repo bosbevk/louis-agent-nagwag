@@ -8,3 +8,5 @@ r gears 1400,1400 "--camera=0,0,600,0,0,110 --projection=o --viewall --preview" 
 r plate 2000,2200 "--camera=330,-420,1900,330,-420,0 --projection=o --viewall --preview" parts-plate
 r bench 2400,1500 "--camera=980,-1330,820,390,-150,30 --preview" bench-holders
 r pir 1800,1100 "--camera=43,-18,93,62,0,214,275 --preview" pir-holder
+r back 1300,1900 "--camera=-150,900,330,0,0,125 --projection=o --viewall --preview" back
+r covers 1900,800 "--camera=95,-230,190,95,0,0 --preview" covers

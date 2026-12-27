@@ -1,6 +1,8 @@
 # Every print file, and the module that draws that piece alone. The checker's "files" job compares the two, so a file that holds more than its piece is found.
 # print file | source | openscad's settings | the call that draws it, as the file lies
 # A line that starts with + is something the piece above holds or sits against, drawn in that file's own frame. The two may touch and never run into each other.
+# DON'T PRINT the two shells and the four vent covers of draft 0.16, in either version: the pipe's back is unfinished. It hasn't been reviewed; its turning sweep, slide-outs, sensors' views
+# and bench stands haven't been checked; and the Pi's USB lead is drawn to the wrong edge, the socket being on the Pi's long edge. housing.md says more. They stand here for the checker only.
 cut/shell_front.stl | pipe.scad | fine=64 | shell_front();
 cut/shell_back.stl | pipe.scad | fine=64 | shell_back();
 cut/cap.stl | pipe.scad | fine=64 | cap();
@@ -80,3 +82,6 @@ screw-test-piece/cut/screw_test_piece.stl | screw-test-piece/screw-test-piece.sc
 + the strip on row B | screw-test-piece/screw-test-piece.scad | | strip_on("B",1);
 + the strip on row D | screw-test-piece/screw-test-piece.scad | | strip_on("D",1);
 screw-test-piece/cut/screw_test_strip.stl | screw-test-piece/screw-test-piece.scad | | strip();
+camera-stand/cut/camera_stand.stl | camera-stand/camera-stand.scad | | stand();
++ its stop, in its slot | camera-stand/camera-stand.scad | | up() stop_b();
+camera-stand/cut/camera_stop.stl | camera-stand/camera-stand.scad | | stop();
