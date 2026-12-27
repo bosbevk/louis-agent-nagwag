@@ -722,8 +722,10 @@ climbing from where the tests run to the folder that holds `Nagwag.slnx`, and `R
 file's full path from there. It also makes a folder that is only a link, `FolderLink`, for the tests that must refuse
 one. And it has `Clocks/DeadlineClock`, a clock a test moves that knows which deadlines are still kept on it. A test that
 moves the clock of a whole device waits for its health checks with it. On a busy machine the clock could otherwise run
-past the deadline of a check that had only just begun. It also counts how often a deadline of one length was set
-(`CountSet`), so a test that moves the clock over a loop's waits knows that the next wait has begun.
+past the deadline of a check that had only just begun. Now and then .NET leaves the timer of a wait behind though its
+call has ended, and the clock counts such a deadline no more, a tenth of a second after it first sees the wait ended.
+`Clocks/DeadlineClockTests` holds that, and that a call still at work always counts. The clock also counts how often a
+deadline of one length was set (`CountSet`), so a test that moves the clock over a loop's waits knows the next has begun.
 `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
 and member, to `Messages/ToolMessageSnapshot.json`. `Hosting/DeviceListingSnapshotTests` holds the whole listing of a
 complete pretend camera with its lights fitted, every tool in order with its schemas and hints and every resource and
