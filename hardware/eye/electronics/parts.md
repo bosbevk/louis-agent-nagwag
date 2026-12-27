@@ -108,8 +108,8 @@ closed housing gets rid of.
 **It can only burn in bursts, and on a hot night not at all.** Raspberry Pi's [brief for the
 camera](https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf) allows 0 to 50 °C. By
 calculation, a closed plastic housing of 120 by 60 mm warms by about 5 °C for every watt left on inside it, and the
-Pi alone uses about 13 °C of that room if it draws 2.5 W, which is assumed. So the light is stopped when the air at
-the camera reaches 48 °C.
+Pi alone uses about 13 °C of that room if it draws 2.5 W, which is assumed. That is a sum made for the old housing, not
+a measurement. So the light is stopped when the air at the camera reaches 48 °C.
 
 | Outside | How much of the time the light can be on |
 |---|---|
@@ -384,6 +384,11 @@ each one. A size that no source gives is measured on the part itself. The white 
 | SER0047 servo | 22.9 by 12.2 by 32.5 mm | spacing not given | lead at one end | DFRobot's sheet |
 | LM2596S converter, for the motors | not given, measure it | not given | a screw terminal at each end | Takealot's photos |
 | ADS1115 board | not given | not given | | |
+
+The HC-SR501 has metal that may carry power close to its two mounting holes, judged from photos of one board and not
+measured: a bare metal screw head may be 3.3 mm across at most, with no ordinary washer. [What to check before it gets
+power](connect-the-pir-and-radar.md#before-you-start-the-pirs-screws-jumper-and-dials) says where, and how sure each
+point is.
 
 ## The infrared light
 
