@@ -20,15 +20,20 @@ internal sealed class RealCameraDeadlinesValidator(IOptions<CameraStillOptions> 
     : IValidateOptions<CameraOptions>, IValidateOptions<QualificationOptions>, IValidateOptions<OrderlyStopOptions>
 {
     /// <summary>
-    /// Passes a capture's deadline longer than a warm still and than one that looks for focus, the only kinds a
-    /// caller's capture ever runs, since the start's own still has warmed the camera before any is let in.
+    /// Passes a capture's deadline longer than a still of any kind, a cold one too: after a start that was too hot, the
+    /// camera's first still is a trial, which runs under this deadline.
     /// </summary>
     public ValidateOptionsResult Validate(string? name, CameraOptions options)
     {
-        // The longer of the two decides, so a deadline too short names the one that has to give.
-        var (setting, timeout) = still.Value.FocusTimeout > still.Value.WarmTimeout
-            ? (nameof(CameraStillOptions.FocusTimeout), still.Value.FocusTimeout)
-            : (nameof(CameraStillOptions.WarmTimeout), still.Value.WarmTimeout);
+        // The longest of the three decides, so a deadline too short names the one that has to give. Of two alike, the
+        // first is named.
+        (string Setting, TimeSpan Timeout)[] kinds =
+        [
+            (nameof(CameraStillOptions.WarmTimeout), still.Value.WarmTimeout),
+            (nameof(CameraStillOptions.ColdTimeout), still.Value.ColdTimeout),
+            (nameof(CameraStillOptions.FocusTimeout), still.Value.FocusTimeout)
+        ];
+        var (setting, timeout) = kinds.MaxBy(kind => kind.Timeout);
 
         // Longer, never equal: at the same moment two clocks race, and a camera just being cleaned up could be blamed.
         var longest = limits.LongestCapture(timeout);

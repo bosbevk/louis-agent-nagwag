@@ -219,7 +219,7 @@
         "name": "PretendCameraHardware",
         "kind": "class",
         "members": [
-          "+Fail(cause), Mend()",
+          "+Fail(cause, celsius), Mend()",
           "+StillsStarted, Requests",
           "+Hold(), HoldPastItsCallOff()",
           "+SetSensorTime(at)"

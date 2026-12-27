@@ -980,8 +980,9 @@ for, that a search for focus has a time of its own, that a distance past the len
 the next usual picture is asked for as always, however one with its own focus ended. In `Endings/` they hold that a photo
 that is called off runs on to its end: its program is killed only when its own time is over, and one that hangs, ends
 badly or won't go is still told as that failure. They hold the same of a photo that nobody could read: its program ends
-by itself or at its own time, never at once. And no setting gives a photo less than 4 seconds beyond its settle or its
-search. In `Running/` they hold the look at other camera programs that comes
+by itself or at its own time, never at once. A photo that fails there hands over how warm the camera had said it was, and
+`StillBytesTests`, in `Output/`, holds that what came before the time ran out isn't lost. And no setting gives a photo
+less than 4 seconds beyond its settle or its search. In `Running/` they hold the look at other camera programs that comes
 before each photo: beside one nothing is started, the first photo waits up to five seconds for it to end, and a look that
 fails counts as "can't tell". In `Output/`, `StillMetadataTests`
 holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It
@@ -1009,7 +1010,8 @@ clock a tenth of a second at a time, and never past an unread picture.
 
 `Camera/Pace/` runs on the same bench, and holds that a slowed camera takes one photo in ten seconds, whoever asks. Its
 `SlowedPhotos` has the camera that is too warm, and the refusal with its seconds left that the tests in `Warmth/` and
-`Closing/` look for too. The pace itself is held on a camera of single stills as well.
+`Closing/` look for too. The pace itself is held on a camera of single stills as well. `WarmthOfALostPhotoTests` holds that
+a photo nobody gets, because its caller left or because it failed, still stops a camera that said 50.
 
 `Camera/Cooling/` runs on that bench too, and holds how a camera that got too hot stops and comes back.
 `StoppedForHeatTests` has the stop and its ten minutes of rest, `CoolingPhotoTests` the one photo that may end it, and
@@ -1032,7 +1034,8 @@ its words say the cause, such as `TimedOut`, which `CauseInTheWords` sees to for
 lose or always win, and `Resting/` has one such race of its own. Many of these wait on real time, for a picture or for
 something that must not happen, so the folder takes about 26 seconds. `CalledOffCaptureTests`, in `Camera/Hardware/`, asks
 one thing of all that fill the camera's port, the pretend stills, the real adapter and this camera: a call that is called off
-gives no still, and a failure is told whoever left.
+ends once its program is gone, and a failure is told whoever left. The first two then give a whole still all the same, for
+the heat it tells of, and this camera, which has told its own, gives none.
 
 In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits, the ten
 minutes a stopped camera rests, and which numbers the camera's chip can give. `HeatRuleTests` holds the rule over them:
@@ -1059,8 +1062,10 @@ nothing, and after that it says nothing of its own.
 `Camera/Watching/` holds the driver with a watch that really goes round, and no service, on the rig `WatchedCamera`.
 `WatchedByItsDriverTests` takes the Pi to 75 while nobody asks, while a picture hangs and while a single still does, and
 the camera is closed or stopped in that round. `LogThatGoesWrongTests` does it with a log that hangs or throws, and holds
-that a round that breaks is told once. `WatchAtTheStopTests` holds that the watch ends last, however a stop ends, and
-`WatchAtTheStartTests` that a watch that can't start means no photo at all, and that a start waits for the first round.
+that a round that breaks is told once. `ProofBeforeItsNoteTests` hangs that log too, just as the camera has proved
+itself: the proof stands, and a stop doesn't wait for the log. `WatchAtTheStopTests` holds that the watch ends
+last, however a stop ends, and `WatchAtTheStartTests` that a watch that can't start means no photo at all,
+and that a start waits for the first round.
 
 In `Sharing/` below it many tell of the camera's heat and ask about it at once. `HeatAskedByManyTests` holds that each has its
 turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`

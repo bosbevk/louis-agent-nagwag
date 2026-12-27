@@ -30,30 +30,42 @@ internal sealed class MeasuredStills(ICameraHardware stills, CameraHeat heat) : 
 
     /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
-        MeasureAsync(() => stills.ProveAsync(cancellationToken));
+        MeasureAsync(() => stills.ProveAsync(cancellationToken), cancellationToken);
 
     /// <inheritdoc />
     public Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken) =>
-        MeasureAsync(() => stills.CaptureStillAsync(request, cancellationToken));
+        MeasureAsync(() => stills.CaptureStillAsync(request, cancellationToken), cancellationToken);
 
     /// <inheritdoc />
     public Task StopAsync() => stills.StopAsync();
 
-    /// <summary>Takes one still, and tells the heat of it from just before its program until that is over.</summary>
-    private async Task<CameraStill> MeasureAsync(Func<Task<CameraStill>> takeAsync)
+    /// <summary>
+    /// Takes one still, and tells the heat of it from just before its program until that is over. One whose caller has
+    /// left by then is told like any other, and given to nobody.
+    /// </summary>
+    private async Task<CameraStill> MeasureAsync(Func<Task<CameraStill>> takeAsync,
+        CancellationToken cancellationToken)
     {
+        CameraStill still;
         heat.BeginProgram();
         try
         {
-            // Only a still that came says something of the heat. Nothing follows it, so one without a number is a lost
-            // reading at once.
-            var still = await takeAsync();
+            // Nothing follows a single still, so one that came without a number is a lost reading at once.
+            still = await takeAsync();
             heat.JudgeCamera(still.SensorCelsius);
-            return still;
+        }
+        catch (CaptureFailedException failed)
+        {
+            heat.JudgeFailedPhoto(failed.SensorCelsius);
+            throw;
         }
         finally
         {
             heat.EndProgram();
         }
+
+        // Asked only now: the camera was that warm whoever waited, and the picture of one who left goes to nobody.
+        cancellationToken.ThrowIfCancellationRequested();
+        return still;
     }
 }

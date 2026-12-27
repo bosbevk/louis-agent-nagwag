@@ -290,9 +290,9 @@ refusing before the driver qualified and after its stop. `ReadLatest` answers th
 `LightsSample`, from memory and at once, and throws rather than give one older than the stale age. `AssertInhibit` holds
 them dark at once and until the program ends, waiting for no other call, so a stop or a refused start can make them safe
 even when something else is stuck. `StopAsync` is their orderly stop. A driver like this one first proves itself once at
-the start, through `IQualifies` in `Qualification/`: a qualification whose token is cancelled before it ends leaves the
-driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching nor its
-limits; they stay with the driver.
+the start, through `IQualifies` in `Qualification/`: a qualification whose token is cancelled before its proof has come
+leaves the driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching
+nor its limits; they stay with the driver.
 
 A driver's part can also fail after that good start, or get too hot, at the start as well. One that then stays down until
 it has shown it works again says so through `IProvesAgain`, in the same folder. `IsTrialDue` answers at once whether a
@@ -552,7 +552,7 @@ This is the place to look things up.
 | `Measuring/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
 | `Measuring/MeasurementReply.cs` | A reading on the wire: `Measured` and, only when it was, `Value`; `Of(measurement)` |
 | `Time/UtcTimeConverter.cs` | Writes a time as UTC with a `Z`, and reads back only a time written that way |
-| `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
+| `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before its proof has come |
 | `Qualification/IProvesAgain.cs` | A driver whose part stays down after a failure, or after it got too hot, until a trial comes back: `IsTrialDue`, at once and starting nothing, to be asked in every state; `TakeTrialAsync(cancellationToken)`, one trial that hands nothing back, and nothing at all when none is due; and `KeepTimeout(parts)`, told that a call for these parts missed its deadline |
 | `Stopping/IStops.cs` | A driver with work of its own the device's stop must end: `StopAsync(cancellationToken)`, which fails when the hardware couldn't be left stopped and walks away when its token ends, a second stop doing no new work |
 | `Health/IReportsHealth.cs` | A driver that says how its parts are doing: `CheckHealthAsync(cancellationToken)`, one `PartHealth` per part it holds |

@@ -94,10 +94,6 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             await _watch.WaitForTheFirstRoundAsync(ended.Token);
         cancellationToken.ThrowIfCancellationRequested();
         await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
-
-        // A still that came back after the caller gave up counts for nothing, so no capture is let in on it.
-        cancellationToken.ThrowIfCancellationRequested();
-        _state.MarkQualified();
     }
 
     /// <summary>
@@ -110,7 +106,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     /// <summary>
     /// Looks for somebody else's program when a trial is due and, with none there and the heat allowing it, takes one
     /// usual still and lets it go. One that comes back makes the module ok, one that fails holds it down for its own
-    /// reason, and one called off changes nothing but when the next may come.
+    /// reason, and one called off changes nothing but what is known of the heat and when the next may come.
     /// </summary>
     public async Task TakeTrialAsync(CancellationToken cancellationToken)
     {
@@ -130,9 +126,6 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
         if (allowed.IsCoolingPhotoDue)
             _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.CoolingPhotoTaken));
-
-        // This start's proof, when it had none yet, under the same rule: one that came too late lets nobody in.
-        if (!cancellationToken.IsCancellationRequested) _state.MarkQualified();
     }
 
     /// <summary>
@@ -286,6 +279,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     {
         var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Exception? refused = null;
+        CameraStill still;
+        bool hasCleared;
         _state.Enter(ended.Task, Standing);
         try
         {
@@ -293,10 +288,11 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             // caller or a trial was let in.
             Standing.ThrowIfItMayTakeNoStill();
             using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
-            var still = await takeAsync(bounded.Token);
-            if (_state.KeepStill())
-                _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.ModuleProvedAgain));
-            return still;
+            still = await takeAsync(bounded.Token);
+
+            // One that comes back after its call-off is thrown away before this, so what is kept here proves the
+            // module, whatever ends later.
+            hasCleared = _state.KeepStill();
         }
         catch (Exception refusal)
             when (refusal is CameraHeldBackException or CameraBusyException or PartFailedException)
@@ -324,6 +320,10 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             _state.Leave(ended.Task, refused);
             ended.SetResult();
         }
+
+        // Told only now, so a log that hangs holds up neither a stop nor what this still has proved.
+        if (hasCleared) _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.ModuleProvedAgain));
+        return still;
     }
 
     /// <summary>Notes what the port and the heat tell of now that lasts, each once.</summary>

@@ -10,18 +10,21 @@ internal sealed class StillCheck(RpicamLimits limits)
 
     /// <summary>
     /// The still a child that ended on its own gave, or why it isn't one: a failing exit, named as a held camera
-    /// when the utility said so, comes first, since an exit of 0 proves nothing until the still is checked.
+    /// when the utility said so, comes first, since an exit of 0 proves nothing until the still is checked. How warm
+    /// the camera was goes with each failure, when the child had said so.
     /// </summary>
     public CameraStill Judge(byte[] written, PictureFocus asked, int exitCode, string said)
     {
+        var still = StillOutput.Split(written, asked);
         if (exitCode != 0 && said.Contains(HeldWords, StringComparison.Ordinal))
-            throw new CaptureFailedException(CameraCause.HeldElsewhere, said);
-        if (exitCode != 0) throw new CaptureFailedException(CameraCause.ExitFailed, said);
+            throw FailureFor(CameraCause.HeldElsewhere);
+        if (exitCode != 0) throw FailureFor(CameraCause.ExitFailed);
 
         // Only the JPEG is judged: the metadata after it may be missing or junk and never fails the still.
-        var still = StillOutput.Split(written, asked);
-        if (still is null || !limits.IsWholeJpeg(still.Jpeg))
-            throw new CaptureFailedException(CameraCause.JpegInvalid, said);
+        if (still is null || !limits.IsWholeJpeg(still.Jpeg)) throw FailureFor(CameraCause.JpegInvalid);
         return still;
+
+        CaptureFailedException FailureFor(CameraCause cause) =>
+            new(cause, said) { SensorCelsius = still?.SensorCelsius };
     }
 }

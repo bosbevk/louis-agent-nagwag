@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
@@ -51,6 +52,29 @@ public sealed class HotStartTests(DrivenCamera camera)
         var next = await StoppedCamera.WatchAsync(bench, FirstPhoto);
 
         Assert.That((failed, next), Is.EqualTo((new[] { FirstPhoto }, new[] { FirstPhoto })));
+        Assert.That(await bench.ModuleAsync(), Is.EqualTo(SlowedPhotos.Degraded(PartReason.Overheated)));
+    }
+
+    /// <summary>
+    /// After such a start that photo's caller leaves, and it comes whole and cool all the same. That ends the stop, but
+    /// proves nothing to anybody. So one more photo comes 30 seconds later, and by that the camera is back.
+    /// </summary>
+    [Test]
+    public async Task ItsPhotoWasCalledOff_ButCameWholeAndCool_AndTheNextOneProvesIt()
+    {
+        var bench = await StartedTooHotAsync();
+        StoppedCamera.LetItRest(bench, StoppedCamera.Rest);
+        using var callOff = new CancellationTokenSource();
+        var held = bench.Stills.HoldPastItsCallOff();
+        var trial = bench.Driver.TakeTrialAsync(callOff.Token);
+        await CameraBench.ReachedAsync(held);
+        await callOff.CancelAsync();
+        held.Release();
+        Assert.That(await CameraBench.OutcomeOfAsync(trial), Is.InstanceOf<OperationCanceledException>());
+
+        var next = await StoppedCamera.WatchAsync(bench, TimeSpan.FromMinutes(2));
+
+        Assert.That(next, Is.EqualTo(new[] { CameraModuleState.FailureHoldOff }));
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(SlowedPhotos.Degraded(PartReason.Overheated)));
     }
 

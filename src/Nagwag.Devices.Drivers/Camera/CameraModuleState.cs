@@ -121,7 +121,7 @@ internal sealed class CameraModuleState(TimeProvider clock)
 
     /// <summary>
     /// Lets go of a still that has ended, however it ended, and starts the camera's rest, unless this refusal says that
-    /// none was taken.
+    /// none was taken. What a start was refused for is what its trial is to clear.
     /// </summary>
     public void Leave(Task ended, Exception? refusal)
     {
@@ -135,6 +135,10 @@ internal sealed class CameraModuleState(TimeProvider clock)
             if (refusal is null) _photoEndedAt = clock.GetTimestamp();
 
             _wasTooHotToStart |= !_qualified && refusal is PartFailedException { Reason: PartReason.Overheated };
+
+            // Kept with the refusal itself, since the camera may be seen off before anybody asks how it is.
+            if (refusal is PartFailedException { Reason: PartReason.CannotClose })
+                (_failure, _lastUsedAt) = (PartReason.CannotClose, clock.GetTimestamp());
         }
     }
 
@@ -185,13 +189,16 @@ internal sealed class CameraModuleState(TimeProvider clock)
             _failure ??= PartReason.NoResponse;
     }
 
-    /// <summary>Keeps a still that came back, and answers whether it cleared a failure.</summary>
+    /// <summary>
+    /// Keeps a still that came back, which proves the module there and then and lets captures in, and answers whether
+    /// it cleared a failure.
+    /// </summary>
     public bool KeepStill()
     {
         lock (_gate)
         {
             bool cleared = _failure is not null;
-            (_failure, _inTheWay) = (null, null);
+            (_failure, _inTheWay, _qualified) = (null, null, true);
             return cleared;
         }
     }
@@ -208,13 +215,6 @@ internal sealed class CameraModuleState(TimeProvider clock)
             return new PartFailedException(DevicePart.CameraModule, HeldHealth(CameraStanding.Clear).Reason!.Value,
                 detail);
         }
-    }
-
-    /// <summary>Lets captures in, once qualification finished in time.</summary>
-    public void MarkQualified()
-    {
-        lock (_gate)
-            _qualified = true;
     }
 
     /// <summary>Holds the module down for a child the stop couldn't see gone.</summary>
@@ -300,12 +300,12 @@ internal sealed class CameraModuleState(TimeProvider clock)
 
     /// <summary>
     /// Whether anything stands for a trial to clear, under the gate, a stop over its heat too. A start that never
-    /// proved the camera owes one only for what kept it from trying, so a photo that failed is the end of that start.
+    /// proved the camera owes one only for what kept it from trying, so a start whose own photo failed owes none, and
+    /// one that was too hot owes it until a photo has proved the camera.
     /// </summary>
     private bool IsTrialOwed(CameraStanding now) => _qualified
         ? _failure is not null || now.Lost is not null || now.Allowed.IsCoolingPhotoDue
-        : _failure is PartReason.InUse or PartReason.CannotClose ||
-          (_wasTooHotToStart && now.Allowed.IsCoolingPhotoDue);
+        : _failure is PartReason.InUse or PartReason.CannotClose || _wasTooHotToStart;
 
     /// <summary>
     /// The module's health from what is held, under the gate: a camera that can't be closed or whose child the stop

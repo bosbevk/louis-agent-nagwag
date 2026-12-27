@@ -28,6 +28,9 @@ public sealed class CaptureFailedException : Exception
     /// </summary>
     public SeenProgram? Program { get; init; }
 
+    /// <summary>What the camera said of its own warmth in °C before the capture failed, or none.</summary>
+    public double? SensorCelsius { get; init; }
+
     /// <summary>
     /// Whether somebody else's program was in the way, by a look or by the camera's own word, so nothing was tried.
     /// </summary>

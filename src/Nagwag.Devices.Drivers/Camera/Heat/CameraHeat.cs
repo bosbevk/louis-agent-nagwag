@@ -63,6 +63,16 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
             return WhileWatched(_rule.JudgeCamera(Now(), celsius));
     }
 
+    /// <summary>
+    /// Takes what the camera's chip had said with a photo that failed, or none, and says what the camera may do. It
+    /// only ever makes things worse.
+    /// </summary>
+    internal HeatStage? JudgeFailedPhoto(double? celsius)
+    {
+        lock (_gate)
+            return WhileWatched(_rule.JudgeFailedPhoto(Now(), celsius));
+    }
+
     /// <summary>Hears that a program of the camera is about to begin, for a photo or to stay open.</summary>
     internal void BeginProgram()
     {

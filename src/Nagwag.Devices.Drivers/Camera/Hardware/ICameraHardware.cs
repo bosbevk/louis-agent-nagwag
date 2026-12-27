@@ -7,7 +7,8 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware;
 /// <summary>
 /// The camera module as the driver sees it: one call that proves the module and one that takes a still, each handing
 /// back a JPEG with what the module said of it. A call that fails throws a <see cref="CaptureFailedException"/> naming
-/// its cause, called off or not, and one called off gives no still and ends only once nothing runs on for it alone.
+/// its cause, called off or not, and one called off ends only once nothing runs on for it alone: a camera with no heat
+/// of its own then gives a whole still all the same, for whoever tells that heat, and one with its own gives none.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public interface ICameraHardware

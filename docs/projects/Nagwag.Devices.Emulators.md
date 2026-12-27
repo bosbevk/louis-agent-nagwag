@@ -275,8 +275,9 @@ failed still's module down until a trial still has come back. The pretend camera
 the differences between the two. A still asked with a token already cancelled starts nothing, as the real port's
 doesn't, and `StillsStarted` counts the ones that started. `Requests` keeps the request each of those was started
 with, in order, so a test can see what the driver asked for. `Fail` makes every still from then on fail with a cause the
-real port names, until `Mend` makes them work again. This hardware keeps nothing open. So the driver's proof at the
-start, `ProveAsync`, is a usual still like any other here, and `StopAsync` has nothing to close.
+real port names, until `Mend` makes them work again. Given a temperature too, such a still fails after the camera had said
+how warm it was, as a real one can. This hardware keeps nothing open. So the driver's proof at the start,
+`ProveAsync`, is a usual still like any other here, and `StopAsync` has nothing to close.
 
 Each still carries a reading of its lens too, from a `PretendLens` of its own, `Lens`, which a test sets as it does the
 pretend camera's in part 4. This port takes any distance a lens is sent to, since it is the driver that refuses one past
@@ -291,13 +292,13 @@ lets the child go too.
 `FindAnotherProgram` then finds it, and a still meanwhile is refused for it and starts nothing.
 
 `Hold` makes the next still wait until the test ends it, with the still by `Release` or a failure by `Fail`. Called
-off while it waits, it ends at once as a cancellation, as a child that finished in that very moment would.
+off while it waits, it ends at once as a cancellation, as a still that was given up before its program began.
 `HoldPastItsCallOff` waits for the test whatever its call-off, and that is how the real camera behaves, since a photo
-that is called off runs on to its end. Released after its call-off, such a still ends as a cancellation too and gives no
-picture, and failed after it, it is that failure. So a test can stage a photo that runs on, or a child the port says it
-couldn't reap. A second hold before the first is reached is
-refused. The pretend camera itself, in part 1, is still the camera the device service fits unless `Composition:Camera` is
-set to `Real`, which fits the real driver over the board's own camera. This pretend hardware is for the tests alone.
+that is called off runs on to its end. Released after its call-off, such a still comes all the same, as the real port
+gives it, since it says how warm the camera was, and failed after it, it is that failure. So a test can stage a photo that
+runs on, or a child the port says it couldn't reap. A second hold before the first is reached is refused. The pretend
+camera itself, in part 1, is still the camera the device service fits unless `Composition:Camera` is set to `Real`,
+which fits the real driver over the board's own camera. This pretend hardware is for the tests alone.
 
 ### 12. A motor of the head, under the real driver
 
@@ -459,9 +460,9 @@ This is the place to look things up.
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 | `Camera/PretendCameraFeedPort.cs` | The open camera's port with no camera, filling the drivers' `ICameraFeedPort`: each `OpenAsync` a fresh feed on the clock it was given; `OpenedAsync(number)`; `HoldsAChild`, once a feed that refuses to end is closed, each open refused until its program ends at last |
 | `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `SetSensorCelsius(celsius)`, how warm the chip is in each picture sent from then on, 40 °C by default; `PicturesSent`, how many it sent, read or not; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `SendWithoutTime()`, `Die()`, `RefuseToEnd()` and `EndAtLast()`; closing it fails a waiting read |
-| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, the temperature `SetSensorCelsius(celsius)` gave, 40 °C by default, and the reading its `Lens`, a `PretendLens`, gives; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends at once, and `HoldPastItsCallOff()`, which only the test ends, as a real photo runs on; a still called off gives no picture; `StillsStarted`, and `Requests`, what each of them was asked for with |
+| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, the temperature `SetSensorCelsius(celsius)` gave, 40 °C by default, and the reading its `Lens`, a `PretendLens`, gives; `Fail(cause, celsius)`, how warm the camera had said it was left out by default, until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends at once with no picture, and `HoldPastItsCallOff()`, which only the test ends, as a real photo runs on, and which then gives its picture whether or not it was called off; `StillsStarted`, and `Requests`, what each of them was asked for with |
 | `Camera/Heat/PretendCameraPower.cs` | The switch of the camera's power with no camera, filling the drivers' `ICameraPower`: off at first; `Show(status)` and `FailReads()`; `HangRead()`, a `HungCall`; `StartedReads` |
-| `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still unless it was called off, and `Fail(cause)` |
+| `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, called off or not, and `Fail(cause)` |
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `TakePowerFrom(supply, wireWakesAfter)`, from when on it turns only with that switch's power and its wire reads 0.02 V without it; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
 | `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock and its power allow, `TakeAPulse(isNew)`, `TakePowerFrom(supply)`, `Degrees`, `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)` and `Mend()`; reached only through its motor, which holds the lock |
 | `Head/PretendTemperatureProbe.cs` | The probe on one motor's case, filling the drivers' `ITemperatureProbe`: 25 °C at first; `Show(celsius)`, `Refuse(fault)` and `FailReads()`; `HangRead()`, a `HungCall`; `RunBeforeEachAnswer(act)`, inside the read's call; `IsHanging`, `StartedReads` and `AnsweredReads` |
@@ -496,9 +497,9 @@ and that a camera given no settings takes its own `night-001.jpg`. A new camera 
 
 `PretendCameraHardwareTests` holds that a still that fails as unreapable, by the cause set or at a hold, leaves a
 child held, that every still is refused for it with none started until the test mends it, and that a still that fails
-for another cause holds none. A still held past its call-off and then released ends as a cancellation, and one that fails
-then is that failure. It holds too that the request of each still that started is kept, in order, and none for a
-still that was refused or already called off. A proof is one usual still, and a close has nothing to do.
+for another cause holds none. What becomes of a still that is called off is held with the real port's, by
+`CalledOffCaptureTests` in the drivers' tests. It holds too that the request of each still that started is kept, in order,
+and none for a still that was refused or already called off. A proof is one usual still, and a close has nothing to do.
 
 `PretendCameraFeedTests` runs the camera that is kept open on a clock the test moves. It holds that three pictures come
 half a second apart, not a millisecond sooner, each whole and with its own timestamp, and that pictures read late keep

@@ -67,8 +67,30 @@ public sealed class PhotosWithoutANumberTests
     }
 
     /// <summary>
-    /// After a photo that said 40, one fails or is called off. No photo came, so none came without a number: the camera
-    /// says how it failed, or that it is well.
+    /// A photo that said 40, and then one that comes whole and says nothing, though its caller had left. It was taken
+    /// all the same, so it is a lost reading, and the camera is slowed.
+    /// </summary>
+    [Test]
+    public async Task AWholePhotoWithoutANumber_WhoseCallerLeft_IsALostReading()
+    {
+        var bench = await FeedBench.RestingAsync();
+        await SlowedPhotos.AssertTakenAsync(bench, "the photo that says 40");
+        bench.Stills.SetSensorCelsius(null);
+        using var caller = new CancellationTokenSource();
+        var held = bench.Stills.HoldPastItsCallOff();
+        var photo = bench.Driver.CaptureAsync(PictureRequest.Usual, caller.Token);
+        await CameraBench.ReachedAsync(held);
+
+        await caller.CancelAsync();
+        held.Release();
+
+        Assert.That(await CameraBench.OutcomeOfAsync(photo), Is.InstanceOf<OperationCanceledException>());
+        await AssertSlowedAsync(bench);
+    }
+
+    /// <summary>
+    /// After a photo that said 40, one fails, or is given up before its program began. No photo came, so none came
+    /// without a number: the camera says how it failed, or that it is well.
     /// </summary>
     [Test]
     public async Task APhotoThatNeverCame_IsNoLostNumber([Values] bool isCalledOff)

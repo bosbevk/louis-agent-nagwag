@@ -19,19 +19,41 @@ public sealed class CalledOffCaptureTests
     /// </summary>
     public delegate Task<(Task<CameraStill> Call, Action<bool> End)> BeginCall(CancellationToken callOff);
 
-    /// <summary>Each camera that fills the port, with a call of it under way.</summary>
-    private static IEnumerable<TestCaseData> Cameras()
+    /// <summary>Each camera with no heat of its own, with a still of it under way.</summary>
+    private static IEnumerable<TestCaseData> CamerasWithoutHeat()
     {
         yield return new TestCaseData((BeginCall)BeginPretendStillAsync).SetArgDisplayNames("pretend still");
         yield return new TestCaseData((BeginCall)BeginRealStillAsync).SetArgDisplayNames("real still");
+    }
+
+    /// <summary>The camera that tells its own heat, with a call of it under way.</summary>
+    private static IEnumerable<TestCaseData> CamerasWithTheirOwnHeat()
+    {
         yield return new TestCaseData((BeginCall)BeginStillAtRestAsync).SetArgDisplayNames("at rest");
         yield return new TestCaseData((BeginCall)BeginProofThatOpensAsync).SetArgDisplayNames("opening");
     }
 
+    /// <summary>Each camera that fills the port.</summary>
+    private static IEnumerable<TestCaseData> Cameras() => [.. CamerasWithoutHeat(), .. CamerasWithTheirOwnHeat()];
+
     /// <summary>
-    /// A call that is called off waits for its program, and then gives no still, though the program ended well.
+    /// A still that is called off waits for its program, and is given all the same when it came whole, since whoever
+    /// took it must still hear how warm the camera was.
     /// </summary>
-    [TestCaseSource(nameof(Cameras))]
+    [TestCaseSource(nameof(CamerasWithoutHeat))]
+    public async Task AStillThatIsCalledOff_ComesAllTheSame_OnceItsProgramIsGone(BeginCall begin)
+    {
+        var (waited, outcome) = await LeaveAsync(begin, endsWell: true);
+
+        Assert.That(waited, Is.True, "the caller heard back before the program was gone");
+        Assert.That(outcome, Is.Null, "the still never came");
+    }
+
+    /// <summary>
+    /// A call that is called off waits for its program, and then gives no still, though the program ended well: this
+    /// camera has told its heat of it already.
+    /// </summary>
+    [TestCaseSource(nameof(CamerasWithTheirOwnHeat))]
     public async Task ACallThatIsCalledOff_GivesNoStill_OnceItsProgramIsGone(BeginCall begin)
     {
         var (waited, outcome) = await LeaveAsync(begin, endsWell: true);

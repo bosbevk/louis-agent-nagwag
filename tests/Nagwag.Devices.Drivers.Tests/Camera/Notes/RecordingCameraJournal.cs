@@ -27,6 +27,9 @@ internal sealed class RecordingCameraJournal : ICameraJournal
     /// <summary>The finding of every note kept so far.</summary>
     public IReadOnlyList<CameraFinding> Findings => [.. Notes.Select(note => note.Finding)];
 
+    /// <summary>What a test does as each note is told, once it is kept and outside the journal's own lock.</summary>
+    public Action<CameraNote> WhenTold { get; set; } = _ => { };
+
     /// <summary>Makes every write from now on throw, after it keeps its note.</summary>
     public void Break() => _throws = true;
 
@@ -42,11 +45,12 @@ internal sealed class RecordingCameraJournal : ICameraJournal
         _letGo.TrySetResult();
     }
 
-    /// <summary>Keeps the note, then hangs or throws if the journal was made to.</summary>
+    /// <summary>Keeps the note, does what the test does then, and hangs or throws if the journal was made to.</summary>
     public void Write(CameraNote note)
     {
         lock (_gate)
             _notes.Add(note);
+        WhenTold(note);
         if (_hangs) _letGo.Task.Wait();
         if (_throws) throw new InvalidOperationException();
     }

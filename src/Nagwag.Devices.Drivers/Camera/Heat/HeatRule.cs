@@ -108,6 +108,20 @@ internal sealed class HeatRule(HeatLimits limits)
     }
 
     /// <summary>
+    /// Takes what the camera's chip had said with a photo that failed, or none, and says what the camera may do. It
+    /// only ever makes things worse: a cool number, like none at all, says nothing of a camera that failed.
+    /// </summary>
+    public HeatStage? JudgeFailedPhoto(TimeSpan at, double? celsius)
+    {
+        LoseAnOldReading(at);
+        if (celsius is not { } given || !HeatLimits.CameraCanGive(given) || given < limits.Camera.Back) return Stage;
+
+        // It wasn't cool enough, so its cool time begins anew. A photo that failed never ends a stop.
+        _cameraCool.End();
+        return Judge(at, StageOf(given, limits.Camera));
+    }
+
+    /// <summary>
     /// Whether a stopped camera may take its one photo now, the cooling photo, to read how warm it is: it has rested
     /// for long enough since, and the Pi's chip is known to be cool, for a while already when neither could be read.
     /// </summary>

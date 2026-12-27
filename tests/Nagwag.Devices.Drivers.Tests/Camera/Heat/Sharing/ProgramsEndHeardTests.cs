@@ -22,7 +22,7 @@ public sealed class ProgramsEndHeardTests
         /// <summary>It fails.</summary>
         Fails,
 
-        /// <summary>Its caller gives up.</summary>
+        /// <summary>Its caller gives up before its program began.</summary>
         IsCalledOff,
 
         /// <summary>The driver stops while it is under way.</summary>
@@ -57,8 +57,8 @@ public sealed class ProgramsEndHeardTests
         /// <summary>A still that failed.</summary>
         FailedStill,
 
-        /// <summary>A still whose caller gave up.</summary>
-        CalledOffStill,
+        /// <summary>A still whose caller gave up before its program began.</summary>
+        StillThatNeverBegan,
 
         /// <summary>A picture without a number, for a proof of a camera somebody else keeps open.</summary>
         ProofOfAnOpenCamera
@@ -153,7 +153,7 @@ public sealed class ProgramsEndHeardTests
         await (silence switch
         {
             Silence.FailedStill => TakeStillAsync(single, StillsEnd.Fails),
-            Silence.CalledOffStill => TakeStillAsync(single, StillsEnd.IsCalledOff),
+            Silence.StillThatNeverBegan => TakeStillAsync(single, StillsEnd.IsCalledOff),
             Silence.ProofOfAnOpenCamera => ProveWhileOpenAsync(open),
             _ => throw new ArgumentOutOfRangeException(nameof(silence))
         });

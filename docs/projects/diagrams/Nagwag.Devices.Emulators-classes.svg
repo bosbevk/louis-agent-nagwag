@@ -387,7 +387,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="52" y="3430" text-anchor="start">PretendCameraHardware</text>
       <text class="pic-note" x="52" y="3446" text-anchor="start">class</text>
       <path class="cls-divide" d="M14 3466H399" />
-      <text class="cls-member" x="14" y="3484" text-anchor="start">Fail(cause), Mend()</text>
+      <text class="cls-member" x="14" y="3484" text-anchor="start">Fail(cause, celsius), Mend()</text>
       <text class="cls-member" x="14" y="3498" text-anchor="start">StillsStarted, Requests</text>
       <text class="cls-member" x="14" y="3512" text-anchor="start">Hold(), HoldPastItsCallOff()</text>
       <text class="cls-member" x="14" y="3526" text-anchor="start">SetSensorTime(at)</text>

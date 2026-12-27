@@ -59,7 +59,7 @@ public sealed class ReasonsAtOnceTests
     private static PartHealth HealthWith(IReadOnlyList<Trouble> troubles)
     {
         var state = new CameraModuleState(new SteppedClock());
-        if (!troubles.Contains(Trouble.NotProved)) state.MarkQualified();
+        if (!troubles.Contains(Trouble.NotProved)) state.KeepStill();
         if (troubles.Contains(Trouble.Failure)) state.KeepFailure(new CaptureFailedException(CameraCause.JpegInvalid));
         if (troubles.Contains(Trouble.InUse)) state.KeepLook(new CaptureFailedException(CameraCause.HeldElsewhere));
         if (troubles.Contains(Trouble.DriverStopped)) state.TakeTheStop();

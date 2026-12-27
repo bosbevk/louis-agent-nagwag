@@ -13,7 +13,8 @@ namespace Nagwag.Devices.Emulators.Camera;
 /// <remarks>
 /// Fowler's fake, at the camera driver's port: the driver that will run on the bench runs over it unchanged, so its
 /// qualification, its failures and its stop are proved before the camera arrives. Like the real port, a still asked
-/// with a token already cancelled starts nothing, and one called off ends only once nothing is left running.
+/// with a token already cancelled starts nothing, and one called off ends only once nothing is left running, with its
+/// picture when that came whole.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0001-three-standing-rules.md">decision record 0001: every device tool has a pretend twin, built first</seealso>
 public sealed class PretendCameraHardware : ICameraHardware
@@ -24,7 +25,7 @@ public sealed class PretendCameraHardware : ICameraHardware
     private readonly Lock _gate = new();
     private readonly Lazy<byte[]> _still = new(ReadFirstPicture);
     private readonly List<PictureRequest> _requests = [];
-    private CameraCause? _failing;
+    private (CameraCause Cause, double? SensorCelsius)? _failing;
     private HeldCapture? _hold;
     private DateTimeOffset? _sensorTime;
     private double? _sensorCelsius = UsualCelsius;
@@ -76,11 +77,14 @@ public sealed class PretendCameraHardware : ICameraHardware
         }
     }
 
-    /// <summary>Makes every still from now on fail with this cause, until the stills are mended.</summary>
-    public void Fail(CameraCause cause)
+    /// <summary>
+    /// Makes every still from now on fail with this cause, until the stills are mended. It fails after the camera had
+    /// said that it is this warm, or before it said anything of that.
+    /// </summary>
+    public void Fail(CameraCause cause, double? celsius = null)
     {
         lock (_gate)
-            _failing = cause;
+            _failing = (cause, celsius);
     }
 
     /// <summary>Makes the stills work again from now on, a child still held gone too.</summary>
@@ -94,8 +98,8 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <summary>
-    /// Holds the next still until the test ends it; called off, it ends at once, as a child that finished in that very
-    /// moment would.
+    /// Holds the next still until the test ends it; called off, it gives no picture at once, as a still that was given
+    /// up before its program began.
     /// </summary>
     public HeldCapture Hold() => SetHold(new HeldCapture(heedsCallOff: true));
 
@@ -151,8 +155,8 @@ public sealed class PretendCameraHardware : ICameraHardware
         {
             if (hold is not null)
                 await hold.WaitAsync(cancellationToken);
-            if (failing is { } cause)
-                throw new CaptureFailedException(cause);
+            if (failing is { } failure)
+                throw new CaptureFailedException(failure.Cause) { SensorCelsius = failure.SensorCelsius };
         }
         catch (CaptureFailedException failed) when (failed.Cause == CameraCause.Unreapable)
         {
@@ -161,10 +165,8 @@ public sealed class PretendCameraHardware : ICameraHardware
             throw;
         }
 
-        // As the real port does: the picture of a caller who left goes to nobody, and a failure was told before this.
-        cancellationToken.ThrowIfCancellationRequested();
-
-        // Any distance is taken: the limits are the driver's to keep, and a check here would hide a driver without one.
+        // As the real port does, it is given though its caller may have left meanwhile. Any distance is taken: the
+        // limits are the driver's to keep, and a check here would hide a driver without one.
         return new CameraStill([.. _still.Value], sensorTime, Lens.Read(request.Focus))
         {
             SensorCelsius = sensorCelsius
@@ -198,8 +200,8 @@ public sealed class PretendCameraHardware : ICameraHardware
     /// Keeps what a still is started with, and takes the hold set on it, the failure that holds now, and the sensor
     /// time and the temperature it carries; while a child is held it refuses the still, starting none.
     /// </summary>
-    private (HeldCapture? Hold, CameraCause? Failing, DateTimeOffset? SensorTime, double? SensorCelsius) Start(
-        PictureRequest request)
+    private (HeldCapture? Hold, (CameraCause Cause, double? SensorCelsius)? Failing, DateTimeOffset? SensorTime,
+        double? SensorCelsius) Start(PictureRequest request)
     {
         lock (_gate)
         {

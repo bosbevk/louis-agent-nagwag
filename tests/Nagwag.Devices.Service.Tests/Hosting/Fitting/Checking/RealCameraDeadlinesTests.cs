@@ -21,9 +21,9 @@ using Nagwag.Devices.Service.Settings.Stills;
 namespace Nagwag.Devices.Service.Tests.Hosting.Fitting.Checking;
 
 /// <summary>
-/// A real camera's three deadlines each outlast what runs under them, or the start is refused: the capture's a warm
-/// still and one that looks for focus, the qualification's the cold one with the waits before it, and the stop's the
-/// longest of the three with the end of the watch over the camera's heat. A pretend camera is held to none.
+/// A real camera's three deadlines each outlast what runs under them, or the start is refused: the capture's a still of
+/// any kind, the qualification's the cold one with the waits before it, and the stop's the longest of the three with
+/// the end of the watch over the camera's heat. A pretend camera is held to none.
 /// </summary>
 public sealed class RealCameraDeadlinesTests
 {
@@ -74,9 +74,25 @@ public sealed class RealCameraDeadlinesTests
     }
 
     /// <summary>
+    /// After a start that was too hot, the camera's first still is a trial under the capture's deadline. So a cold
+    /// still of 8 s is refused the same way, naming its own time, though the start and the stop have the time for it.
+    /// </summary>
+    [Test]
+    public async Task AColdStillThatOutlastsTheCaptureDeadline_StopsTheStart()
+    {
+        var outlasts = new StillOutlastsDeadlineHoles("Camera:CaptureDeadline", TimeSpan.FromSeconds(10),
+            "CameraStill:ColdTimeout", TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(10));
+
+        var refusal = await RefusalOfAStartAsync(RealCamera("--CameraStill:ColdTimeout=00:00:08",
+            "--Qualification:Deadline=00:00:22", "--OrderlyStop:Deadline=00:00:17"));
+
+        Assert.That(refusal, Does.Contain(MessageText.Format(SettingsMessage.StillOutlastsDeadline, outlasts)));
+    }
+
+    /// <summary>
     /// A cold still of 8 s, with the 2 s the first reading of the Pi may take, the 5 s the first still may wait for an
     /// older camera program and the 2 s a stuck one takes to be cleaned up, reaches the qualification's 17 s exactly,
-    /// and a deadline it only equals is refused.
+    /// and a deadline it only equals is refused. The capture's deadline has the time for it, so it isn't the one.
     /// </summary>
     [Test]
     public async Task AColdStillThatOutlastsTheQualification_StopsTheStart()
@@ -84,7 +100,8 @@ public sealed class RealCameraDeadlinesTests
         var outlasts = new FirstStillOutlastsStartHoles("Qualification:Deadline", TimeSpan.FromSeconds(17),
             "CameraStill:ColdTimeout", TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(17));
 
-        var refusal = await RefusalOfAStartAsync(RealCamera("--CameraStill:ColdTimeout=00:00:08"));
+        var refusal = await RefusalOfAStartAsync(RealCamera("--CameraStill:ColdTimeout=00:00:08",
+            "--Camera:CaptureDeadline=00:00:11"));
 
         Assert.That(refusal, Does.Contain(MessageText.Format(SettingsMessage.FirstStillOutlastsStart, outlasts)));
     }
@@ -120,19 +137,6 @@ public sealed class RealCameraDeadlinesTests
     [TestCase("--CameraStill:FocusTimeout=00:00:07.999")]
     public async Task AStillJustInsideItsDeadline_Starts(string argument) =>
         Assert.That(await RefusalOfAStartAsync(RealCamera(argument)), Is.Empty);
-
-    /// <summary>
-    /// A cold still longer than the capture's deadline starts, once the qualification and the stop have the time for
-    /// it, since no capture is let in before the start's own still has warmed the camera.
-    /// </summary>
-    [Test]
-    public async Task ALongColdStill_LeavesTheCaptureDeadlineAlone()
-    {
-        var builder = RealCamera("--CameraStill:ColdTimeout=00:00:12", "--Qualification:Deadline=00:00:22",
-            "--OrderlyStop:Deadline=00:00:17");
-
-        Assert.That(await RefusalOfAStartAsync(builder), Is.Empty);
-    }
 
     /// <summary>
     /// A stop's deadline that only equals the 11 s it may take is refused, naming the setting: a still's own 7, the 2 a

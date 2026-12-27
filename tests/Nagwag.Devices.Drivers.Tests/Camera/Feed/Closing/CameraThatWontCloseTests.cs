@@ -4,6 +4,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Cooling;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Warmth;
 using Nagwag.Devices.Drivers.Tests.Camera.Pace;
@@ -77,6 +78,25 @@ public sealed class CameraThatWontCloseTests
             : (stills, openings + 1)), "the trial");
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
         Assert.That(await bench.OutcomeOfAPhotoAsync(), Is.Null);
+    }
+
+    /// <summary>
+    /// A start is refused because a program of the camera won't end, and the camera is seen off before anybody asks how
+    /// it is. It still owes its trial, so it is back by one photo 30 seconds after that start.
+    /// </summary>
+    [Test]
+    public async Task RefusedAtTheStart_ThenSeenOffBeforeAnybodyAsks_IsBackByOnePhoto()
+    {
+        var bench = new FeedBench(DrivenCamera.OfSingleStills);
+        bench.Heat.HearOfAHeldProgram();
+        var start = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
+        bench.LookAtThePower(CameraPowerStatus.Off);
+
+        var stills = await StoppedCamera.WatchAsync(bench, TimeSpan.FromMinutes(2));
+
+        Assert.That(start, CameraBench.FailedAsTheModule(PartReason.CannotClose));
+        Assert.That(stills, Is.EqualTo(new[] { CameraModuleState.FailureHoldOff }));
+        Assert.That(await bench.ModuleAsync(), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
     }
 
     /// <summary>

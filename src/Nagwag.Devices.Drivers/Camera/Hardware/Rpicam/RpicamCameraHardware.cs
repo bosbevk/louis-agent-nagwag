@@ -18,9 +18,6 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     /// <summary>The utility, at its fixed place on the board: never a setting, which could name any program.</summary>
     internal const string Executable = "/usr/bin/rpicam-still";
 
-    /// <summary>How much of the still is read at a time.</summary>
-    private const int ChunkBytes = 64 * 1024;
-
     private readonly RpicamLimits _limits;
     private readonly TimeProvider _clock;
     private readonly Func<IReadOnlyList<string>, IStillChild> _start;
@@ -100,10 +97,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             await _vacancy.EnsureVacantAsync(cancellationToken);
             var still = await RunAsync(request.Focus, arguments, timeout);
 
-            // It came whole, so the camera is warm, whether or not anyone still waits for it. Only then is the caller
-            // asked about: a failure has already been told as itself, and the picture of one who left goes to nobody.
+            // It came whole, so the camera is warm, and the still is given whether or not anyone still waits for it:
+            // whoever takes it tells the camera's heat what it said.
             captured = true;
-            cancellationToken.ThrowIfCancellationRequested();
             return still;
         }
         finally
@@ -135,13 +131,14 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         using var timer = new CancellationTokenSource(timeout, _clock);
         var child = Start(arguments);
 
+        Task<byte[]?>? output = null;
         Task<StderrTail>? errors = null;
         (byte[] Written, string Said, int ExitCode)? ended = null;
         var cause = CameraCause.TimedOut;
         Exception? unforeseen = null;
         try
         {
-            var output = ReadOutputAsync(child.Output, timer.Token);
+            output = StillBytes.ReadAsync(child.Output, Settings.JpegCapBytes, timer.Token);
             errors = StderrTail.DrainAsync(child.Errors, _limits.StderrKeptBytes, timer.Token);
 
             // Each wait gives up when the time runs out, even where a pipe's own read can't be called off.
@@ -169,7 +166,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             await WaitForItsOwnEndAsync(child, timer.Token);
         }
 
-        if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors);
+        if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, asked, output, errors);
 
         child.Dispose();
         return _check.Judge(whole.Written, asked, whole.ExitCode, whole.Said);
@@ -192,56 +189,38 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
     /// <summary>
     /// Ends a child that ran out of time or of room, or that nobody could read, then throws why: this cause, with the
-    /// failure underneath if there was one, unless the child wouldn't go.
+    /// failure underneath if there was one, unless the child wouldn't go. How warm the camera was goes with it, when
+    /// the child had said so.
     /// </summary>
     private async Task<CameraStill> EndEarlyAsync(IStillChild child, CameraCause cause, Exception? unforeseen,
-        Task<StderrTail>? errors)
+        PictureFocus asked, Task<byte[]?>? output, Task<StderrTail>? errors)
     {
         long since = _clock.GetTimestamp();
-        if (!await _reaper.EndAsync(child))
-            throw new CaptureFailedException(CameraCause.Unreapable, null, unforeseen);
+        bool isGone = await _reaper.EndAsync(child);
 
-        // A failure nobody foresaw is told itself, since what the utility said doesn't explain it.
-        if (unforeseen is not null || errors is null) throw new CaptureFailedException(cause, null, unforeseen);
-        throw new CaptureFailedException(cause, await SaidByAsync(errors, since));
+        // One that wouldn't go is told for that alone, and a failure nobody foresaw is told itself, since what the
+        // utility said explains neither.
+        var written = await EndOfAsync(output, since);
+        var said = isGone && unforeseen is null ? await EndOfAsync(errors, since) : null;
+        throw new CaptureFailedException(isGone ? cause : CameraCause.Unreapable, said?.Text, unforeseen)
+        {
+            SensorCelsius = written is null ? null : StillOutput.Split(written, asked)?.SensorCelsius
+        };
     }
 
     /// <summary>
-    /// What the utility had said when it was ended, or none if its errors didn't end within the reap bound, counted
-    /// from this moment.
+    /// What the reading of one of a child's pipes came to, or none if it never began, failed, or didn't end within the
+    /// reap bound, counted from this moment.
     /// </summary>
-    private async Task<string?> SaidByAsync(Task<StderrTail> errors, long since)
+    private async Task<T?> EndOfAsync<T>(Task<T>? reading, long since) where T : class?
     {
-        // The errors end a moment after the child does, so they get what the ending left of its bound.
+        if (reading is null) return null;
+
+        // A pipe ends a moment after its child does, so it gets what the ending left of its bound.
         var left = _limits.ReapBound - _clock.GetElapsedTime(since);
-        Task drained = errors.WaitAsync(left > TimeSpan.Zero ? left : TimeSpan.Zero, _clock);
-        await drained.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        return errors.IsCompletedSuccessfully ? errors.Result.Text : null;
-    }
-
-    /// <summary>
-    /// Reads the output to its end, or gives none as soon as it passes the cap; a pipe torn down ends what was read.
-    /// </summary>
-    private async Task<byte[]?> ReadOutputAsync(Stream output, CancellationToken cancellationToken)
-    {
-        // The cap counts everything written, the metadata after the JPEG too.
-        using var written = new MemoryStream();
-        var chunk = new byte[ChunkBytes];
-        try
-        {
-            int read;
-            while ((read = await output.ReadAsync(chunk, cancellationToken)) > 0)
-            {
-                written.Write(chunk, 0, read);
-                if (written.Length > Settings.JpegCapBytes) return null;
-            }
-        }
-        catch (Exception torn) when (torn is IOException or ObjectDisposedException)
-        {
-            // The child's end of the pipe went away mid-read; what came is judged as it is.
-        }
-
-        return written.ToArray();
+        Task ended = reading.WaitAsync(left > TimeSpan.Zero ? left : TimeSpan.Zero, _clock);
+        await ended.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        return reading.IsCompletedSuccessfully ? reading.Result : null;
     }
 
     /// <summary>Starts the child, or fails the capture as a start failure carrying why.</summary>

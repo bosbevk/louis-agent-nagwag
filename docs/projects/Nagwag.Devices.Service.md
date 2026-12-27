@@ -1982,7 +1982,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range, its still's numbers and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, `HeadTools` among them only on a profile that turns, then its flow, the closed requests, the ledger for its area, the queue, the actions, and, on a profile that turns, the head's turns, the sweep and Recovery's return, the ongoing work, the sampler and the controller, and `CameraTrials`, handed the camera when `ProvingIn` finds it is an `IProvesAgain`, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource`; and, for a camera the container makes, what its driver is made with, `InputsIn`: the board's `RpicamCameraHardware` and `SysfsCameraPower` unless a test gave its own, the device's one `PiTemperatureReader`, the `CameraLog` and the clock, with the check of its three deadlines |
 | `Hosting/Fitting/Checking/CameraKindValidator.cs` | One of `Checking/`'s three checks of whether the fitted camera suits the rest of the device: checks, as the service starts, that a device set up without motors has a camera whose reach is fixed, and one set up to turn a camera whose reach isn't, or the start is refused, each way in words of its own |
 | `Hosting/Fitting/CallGates.cs` | Puts the tool gate as MCP's filter on every tool call and the read gate as its filter on every resource read, and picks the permissions the tool gate decides by: `CallPermissions.Camera`, or its copy with a picture let in in Watching when `PictureSwitch` is on for these settings and parts; it registers that switch, so the health and the start's log go by the same one |
-| `Hosting/Fitting/Checking/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than its warm still, or one that looks for focus, may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, and the cold one with the wait for an older camera program too, `RpicamLimits.LongestFirstCapture`, and before that the wait for the heat watch's first round, `HeatLimits.FirstRoundDeadline`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than the longest of the three may take, by the same sum, with the end of the heat watch after it, `HeatLimits.WatchStopDeadline`, or the start is refused naming it |
+| `Hosting/Fitting/Checking/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than the longest of its warm still, its cold one and one that looks for focus may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, and the cold one with the wait for an older camera program too, `RpicamLimits.LongestFirstCapture`, and before that the wait for the heat watch's first round, `HeatLimits.FirstRoundDeadline`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than the longest of the three may take, by the same sum, with the end of the heat watch after it, `HeatLimits.WatchStopDeadline`, or the start is refused naming it |
 | `Hosting/Fitting/Checking/MovementPhotoValidator.cs` | Refuses the start when the camera says it may keep its module open and the presence sensor isn't `PretendPresenceSensor`, whoever gave them; it is checked with the controller's numbers, and no setting switches it off |
 | `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the real driver's `PresenceLimits` and the `PresenceWiring` settings and their check as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
@@ -2239,11 +2239,12 @@ for focus. A shorter one would kill a healthy photo at work, and such a kill may
 
 A real camera brings one check more, `RealCameraDeadlinesValidator`. A still that runs out of time is killed, and the
 killed program may take 2 seconds more to be gone, so the service's own deadline must be longer than the two together,
-or a working camera would be marked down. `Camera:CaptureDeadline` is held above `CameraStill:WarmTimeout` plus those 2
-seconds, since a capture is let in only after the start's own still has warmed the camera. A still that looks for focus
-runs under that same deadline, so it is held above `CameraStill:FocusTimeout` plus the 2 seconds as well.
-Equal isn't enough. A deadline too short stops the service before it serves a call, in words that name both settings, and
-for a capture they name the longer of its two times.
+or a working camera would be marked down. `Camera:CaptureDeadline` is held above the longest of `CameraStill:WarmTimeout`,
+`CameraStill:ColdTimeout` and `CameraStill:FocusTimeout` plus those 2 seconds, since each of the three can run under it. A
+usual photo is a warm one, and one that looks for focus has its own time. The cold one is a trial: after a start that was
+too hot, no still has warmed the camera yet when that trial comes. Equal isn't enough. A deadline too short stops the
+service before it serves a call, in words that name both settings, and for a capture they name the longest of its three
+times.
 
 `Qualification:Deadline` holds the start's own still, which is the cold one. That still may have to wait twice before it
 even begins. First the camera's driver gives the watch over its heat 2 seconds at most to end its first round, so the
@@ -2639,17 +2640,16 @@ to start on a width too wide, a misspelt key, or a way of sitting that is a numb
 starts on a good one; and that a still's setting written under `Camera` stops the start, naming it.
 `RealCameraDeadlinesTests`, in `Hosting/Fitting/Checking/`, where the start's checks of the fitted camera are tested,
 holds a real camera's three deadlines, over the pretend camera hardware. A still given 8 seconds, warm, cold or looking
-for focus, which with what may come
-beside it only equals its deadline, refuses the start naming both settings, and one of 7.999 starts. For a warm still and
-a search that is 2 seconds to be cleaned up, under 10. For the cold one it is 7 seconds more, 2 for the heat watch's first
-round and 5 for an older camera program, under 17. A start's deadline of 16 seconds with the shipped numbers is refused,
-its words written out in the test, and one the shortest step longer starts. A cold still of 12 seconds starts under a
-qualification of 22 and a stop of 17, the capture's deadline left at 10. A stop's deadline of 11 seconds, which only
-equals the longest still's 7, the 2 to be cleaned up and the 2 for the heat watch to end, refuses the start naming its
-setting, its words written out in the test, and one the shortest step longer starts. One of 11.5 seconds is refused beside
-a still of 7.5, whichever of the three kinds that is. A pretend camera is let through with deadlines a real one is
-refused, and the numbers the program ships suit a real camera. The start's 17 seconds and the stop's 12 are the same in
-the settings file as in the code.
+for focus, which with what may come beside it only equals its deadline, refuses the start naming both settings, and one of
+7.999 starts. Under the capture's 10 that is 2 seconds to be cleaned up, for each of the three, the cold one also when the
+start and the stop have the time for it. Under the qualification's 17 the cold one has 7 seconds more beside it, 2 for the
+heat watch's first round and 5 for an older camera program. A start's deadline of 16 seconds with the shipped numbers is
+refused, its words written out in the test, and one the shortest step longer starts. A stop's deadline of 11
+seconds, which only equals the longest still's 7, the 2 to be cleaned up and the 2 for the heat watch to end,
+refuses the start naming its setting, its words written out in the test, and one the shortest step longer starts.
+One of 11.5 seconds is refused beside a still of 7.5, whichever of the three kinds that is. A pretend camera is let
+through with deadlines a real one is refused, and the numbers the program ships suit a real camera. The start's
+17 seconds and the stop's 12 are the same in the settings file as in the code.
 `MovementPhotoTests`, beside them, holds that real sensors and a camera that can stay open stop the start, however they
 came together: the driver made by the builder or handed in, one given in place of a camera of single stills, a camera
 that doesn't say, and sensors nobody knows. Each is refused in the same words, written out in the test, with no photo

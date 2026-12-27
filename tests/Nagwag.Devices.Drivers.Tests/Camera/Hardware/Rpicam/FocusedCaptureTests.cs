@@ -273,8 +273,7 @@ public sealed class FocusedCaptureTests
             case Ending.CalledOff:
                 await callOff.CancelAsync();
                 child.Exit(0, FakeStillChild.Jpeg);
-                Assert.That(await FakeStillChild.OutcomeOfAsync(capture),
-                    Is.InstanceOf<OperationCanceledException>());
+                Assert.That(await FakeStillChild.OutcomeOfAsync(capture), Is.Null);
                 break;
             case Ending.GoneLater:
                 child.ShrugsOffKill = true;

@@ -81,14 +81,14 @@ public sealed class CoolingPhotoTests(DrivenCamera camera)
     }
 
     /// <summary>
-    /// The photo fails, and no look saw the camera on meanwhile. The camera stays stopped for its heat, and the next
-    /// photo comes ten minutes after the first look that follows the failed one.
+    /// The photo fails, though it had said a cool 44, and no look saw the camera on meanwhile. The camera stays stopped
+    /// for its heat, and the next photo comes ten minutes after the first look that follows the failed one.
     /// </summary>
     [Test]
     public async Task OneThatFails_MeansTenMoreMinutes_FromTheFirstLookAfterIt()
     {
         var bench = await RestedAsync();
-        bench.Stills.Fail(CameraCause.ExitFailed);
+        bench.Stills.Fail(CameraCause.ExitFailed, celsius: 44);
         var failed = await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(CancellationToken.None));
         bench.Stills.Mend();
         var after = await bench.ModuleAsync();
