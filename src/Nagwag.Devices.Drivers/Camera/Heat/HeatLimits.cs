@@ -22,6 +22,15 @@ public sealed record HeatLimits
     public static TimeSpan PowerReadDeadline { get; } = TimeSpan.FromSeconds(2);
 
     /// <summary>
+    /// How often the heat watch reads how warm the Pi's chip is and looks at the camera's power. Three of these and one
+    /// read are how old the Pi's last number may get.
+    /// </summary>
+    public static TimeSpan WatchPeriod { get; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>How long the heat watch's stop waits for a round that is under way.</summary>
+    public static TimeSpan WatchStopDeadline { get; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>
     /// How long a chip that was too warm must stay cool before that counts. A rest this long counts the same for the
     /// camera, which says nothing while it rests.
     /// </summary>

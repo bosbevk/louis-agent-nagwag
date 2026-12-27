@@ -46,8 +46,10 @@ internal sealed class CameraPowerReader(ICameraPower power, TimeProvider clock)
             // The kernel may hold a read for good, so no other is begun beside it.
             if (!_lastRead.IsCompleted) return null;
 
+            // The read itself is kept, so it is over for the next who asks as soon as anybody has its answer.
             var read = Task.Run(() => power.ReadStatusAsync(token), CancellationToken.None);
-            _lastRead = SeeTheEndOfAsync(read);
+            _lastRead = read;
+            _ = SeeTheEndOfAsync(read);
             return read;
         }
     }

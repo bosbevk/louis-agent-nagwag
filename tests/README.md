@@ -974,6 +974,11 @@ ones over a played still program and a folder laid out as Linux's. `CameraPowerR
 who ask for its power at the same moment begin one read between them. `SysfsCameraPowerTests`, in `Hardware/Power/`, holds
 what each word there means: only one word is off, and no such chip, or two, is not known.
 
+`Watch/` below it holds the loop that would keep an eye on the heat every 10 seconds, which nothing starts yet.
+`HeatWatchTests` holds that a read that hangs for an hour costs only its own answer, and that a stuck watch is told by when
+its last round ended. `KeptNumberTests` holds that the Pi's last number lets the camera go on while reads fail, but counts as
+no new reading. `HeatWatchStopTests` holds its second start, its stop and a start after that. `WatchBench` is their rig.
+
 In `Sharing/` below it many tell of the camera's heat and ask about it at once. `HeatAskedByManyTests` holds that each has its
 turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`
 holds that each of the six ways to start the camera ends its rest first, and `ProgramsEndHeardTests` that each program's end

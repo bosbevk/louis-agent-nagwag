@@ -1,3 +1,4 @@
+using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Heat;
@@ -38,6 +39,18 @@ public sealed class HeatLimitsTests
     [Test]
     public void AStoppedCamera_RestsTenMinutes() =>
         Assert.That(HeatLimits.RestAfterStop, Is.EqualTo(TimeSpan.FromMinutes(10)));
+
+    /// <summary>The heat watch goes round every 10 seconds, and its stop waits 2 seconds for a round.</summary>
+    [Test]
+    public void TheWatch_GoesRoundEveryTenSeconds_AndStopsWithinTwo() =>
+        Assert.That((HeatLimits.WatchPeriod, HeatLimits.WatchStopDeadline),
+            Is.EqualTo((TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(2))));
+
+    /// <summary>The Pi's last number counts for three of the watch's rounds and one read, so two may fail.</summary>
+    [Test]
+    public void ThePisNumber_CountsForThreeRoundsAndOneRead() =>
+        Assert.That(PiTemperatureLimits.LongestAge,
+            Is.EqualTo(3 * HeatLimits.WatchPeriod + PiTemperatureLimits.ReadDeadline));
 
     /// <summary>
     /// The camera's chip can be anywhere from 1 °C to 127, both included. One that says it is colder or hotter than

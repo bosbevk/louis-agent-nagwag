@@ -31,6 +31,9 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     // When an open camera was last closed because of its heat, as a timestamp of the clock's, or none.
     private long? _closedForHeatAt;
 
+    // When the heat watch last finished a round, as a timestamp of the clock's, or none before its first.
+    private long? _roundEndedAt;
+
     /// <summary>What the camera may do now, or none while nobody can tell how warm it is.</summary>
     internal HeatStage? JudgeNow()
     {
@@ -97,6 +100,26 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
         {
             lock (_gate)
                 return _closedForHeatAt;
+        }
+    }
+
+    /// <summary>Hears that the heat watch has just finished a round, whatever it could read in it.</summary>
+    internal void HearOfARoundsEnd()
+    {
+        lock (_gate)
+            _roundEndedAt = clock.GetTimestamp();
+    }
+
+    /// <summary>
+    /// When the heat watch last finished a round, as a timestamp of the device's own clock, or none before its first. A
+    /// watch that is stuck moves it no further, so its age says whether anybody still watches.
+    /// </summary>
+    internal long? LastRoundEndedAt
+    {
+        get
+        {
+            lock (_gate)
+                return _roundEndedAt;
         }
     }
 
