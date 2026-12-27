@@ -230,14 +230,15 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>
     /// Takes one still through the port, as a proof or a capture, called off by the caller or the stop, and keeps what
-    /// it shows of the module; a failure the port names reaches the caller as the module's fault.
+    /// it shows of the module; a failure the port names reaches the caller as the module's fault. A camera its heat has
+    /// slowed refuses one that comes too soon, which is no failure.
     /// </summary>
     private async Task<CameraStill> TakeStillAsync(Func<CancellationToken, Task<CameraStill>> takeAsync,
         CancellationToken cancellationToken)
     {
         var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        bool wasRefused = false;
-        _state.Enter(ended.Task);
+        Exception? refused = null;
+        _state.Enter(ended.Task, Standing);
         try
         {
             using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
@@ -246,11 +247,13 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
                 _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.ModuleProvedAgain));
             return still;
         }
-        catch (Exception refusal) when (refusal is CameraHeldBackException or PartFailedException)
+        catch (Exception refusal)
+            when (refusal is CameraHeldBackException or CameraBusyException or PartFailedException)
         {
-            // The camera is held back, by its heat or since it can't be closed. This still never began, so nothing is
-            // kept of it and no rest begins.
-            wasRefused = true;
+            // The camera is held back by its heat, busy, or can't be closed. No still was taken, so nothing is kept of
+            // it and no rest between two photos begins.
+            refused = refusal;
+            if (refusal is CameraHeldBackException) throw _state.RefuseAfterAClosing(Standing);
             throw;
         }
         catch (CaptureFailedException failed)
@@ -267,7 +270,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         }
         finally
         {
-            _state.Leave(ended.Task, wasRefused);
+            _state.Leave(ended.Task, refused);
             ended.SetResult();
         }
     }

@@ -227,6 +227,8 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
                 return isOpen;
             }
 
+            // Told first, so whoever hears the refusal finds the moment there.
+            heat.HearOfAClosingForHeat();
             run.CloseForHeat(allowed.Refusal());
         }
 

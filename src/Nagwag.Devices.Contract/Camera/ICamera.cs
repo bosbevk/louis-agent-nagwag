@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
@@ -27,7 +28,8 @@ public interface ICamera : IAimMount
     /// <summary>
     /// Takes one picture as it is asked for, while the caller waits, and completes only once it is taken. The camera
     /// itself refuses a request outside its limits, and throws a <see cref="CameraBusyException"/> while it can't take
-    /// one; it takes none then and stays well.
+    /// one, or a <see cref="CameraHeldBackException"/> with the time left while it takes fewer; it takes none then and
+    /// stays well.
     /// </summary>
     Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken);
 

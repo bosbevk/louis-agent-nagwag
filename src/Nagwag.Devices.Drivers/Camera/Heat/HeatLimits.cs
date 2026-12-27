@@ -38,6 +38,11 @@ public sealed record HeatLimits
     /// </summary>
     public static TimeSpan LongestLeftOn { get; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// How long a camera that is slowed rests after one photo before the next, whoever asks for it.
+    /// </summary>
+    public static TimeSpan RestBetweenSlowedPhotos { get; } = TimeSpan.FromSeconds(10);
+
     /// <summary>What the chip in the Eye's small computer is held to.</summary>
     public ChipLimits Pi { get; }
 

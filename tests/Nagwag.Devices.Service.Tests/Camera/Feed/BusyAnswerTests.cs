@@ -16,8 +16,8 @@ using Nagwag.Devices.Service.Tools;
 namespace Nagwag.Devices.Service.Tests.Camera.Feed;
 
 /// <summary>
-/// The busy answer itself: its words, and that a call which ended while the camera was still busy is answered as that,
-/// never as a busy camera.
+/// The busy answer itself: its words, and that a call which ended while the camera was still busy, or still held back,
+/// is answered as that, never as a camera to ask again.
 /// </summary>
 public class BusyAnswerTests
 {
@@ -37,20 +37,26 @@ public class BusyAnswerTests
             "Ask once more in a few seconds; if it is still busy, stop asking and say so."));
     }
 
-    /// <summary>A caller who cancelled hears of the cancellation, though the camera then says it is busy.</summary>
+    /// <summary>
+    /// A caller who cancelled hears of the cancellation, though the camera then says it is busy or that this was too
+    /// soon.
+    /// </summary>
     [Test]
-    public async Task ACancelledCallOfABusyCamera_IsTheCancellation()
+    public async Task ACancelledCallOfABusyCamera_IsTheCancellation([Values] bool saysTooSoon)
     {
-        var ended = await EndOfAHeldPictureAsync((cancel, _) => cancel.CancelAsync());
+        var ended = await EndOfAHeldPictureAsync(saysTooSoon, (cancel, _) => cancel.CancelAsync());
 
         Assert.That(ended, Is.InstanceOf<OperationCanceledException>());
     }
 
-    /// <summary>A state that ended meanwhile is answered as that, though the camera then says it is busy.</summary>
+    /// <summary>
+    /// A state that ended meanwhile is answered as that, though the camera then says it is busy or that this was too
+    /// soon.
+    /// </summary>
     [Test]
-    public async Task ABusyCameraWhoseStateEnded_IsTheEndOfTheState()
+    public async Task ABusyCameraWhoseStateEnded_IsTheEndOfTheState([Values] bool saysTooSoon)
     {
-        var ended = await EndOfAHeldPictureAsync((cancel, states) =>
+        var ended = await EndOfAHeldPictureAsync(saysTooSoon, (cancel, states) =>
         {
             states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out var _);
             return Task.CompletedTask;
@@ -63,10 +69,10 @@ public class BusyAnswerTests
     /// Asks for a picture of a camera that holds it until it is called off, ends it this way, and gives what the tool
     /// then answered or threw, which the gate in front of it would settle.
     /// </summary>
-    private static async Task<object> EndOfAHeldPictureAsync(
+    private static async Task<object> EndOfAHeldPictureAsync(bool saysTooSoon,
         Func<CancellationTokenSource, CameraStates, Task> endAsync)
     {
-        var camera = new BusyOnCallOffCamera();
+        var camera = new BusyOnCallOffCamera(saysTooSoon);
         var clock = new FakeTimeProvider();
         using var store = new FrameStore(FrameLimits.Default, clock);
         using var states = new CameraStates(clock);

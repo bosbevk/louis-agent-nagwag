@@ -6,6 +6,7 @@ using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Warmth;
+using Nagwag.Devices.Drivers.Tests.Camera.Pace;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Closing;
@@ -145,7 +146,7 @@ public sealed class CameraThatWontCloseTests
         await OpenCameraWatch.AssertGoneAsync(bench);
         bench.Clock.Advance(CameraModuleState.FailureHoldOff * 2);
 
-        Assert.That(heard, OpenCameraWatch.KeptClosed());
+        Assert.That(heard, SlowedPhotos.TooSoon(10));
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(
             new PartHealth(DevicePart.CameraModule, PartCondition.Degraded, PartReason.Overheated)));
         Assert.That((bench.Driver.IsTrialDue, bench.Stills.StillsStarted), Is.EqualTo((false, 0)));

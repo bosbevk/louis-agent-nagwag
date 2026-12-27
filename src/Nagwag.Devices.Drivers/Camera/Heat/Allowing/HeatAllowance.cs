@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Drivers.Camera.Heat.Allowing;
 
 /// <summary>
 /// What one stage of the camera's heat means to whoever uses the camera: whether it may stay open, whether it may take
-/// a single still, and what its health says meanwhile.
+/// a single still, how often, and what its health says meanwhile.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0006-what-nagwag-may-do-alone.md">decision record 0006: what Nagwag may do alone</seealso>
 internal sealed record HeatAllowance
@@ -27,6 +27,12 @@ internal sealed record HeatAllowance
     /// <summary>Whether it may take a photo at all.</summary>
     public bool MayTakeStills { get; }
 
+    /// <summary>
+    /// How long it rests after one photo before the next: a while when it is slowed, and not at all when it is cool.
+    /// </summary>
+    public TimeSpan RestBetweenPhotos =>
+        MayTakeStills && !MayStayOpen ? HeatLimits.RestBetweenSlowedPhotos : TimeSpan.Zero;
+
     /// <summary>The camera module's health, as far as the heat goes.</summary>
     public PartHealth Health { get; }
 
@@ -46,7 +52,7 @@ internal sealed record HeatAllowance
     /// back, and one that may take none refuses as the part that is down.
     /// </summary>
     public Exception Refusal() => MayTakeStills || Health.Reason is not { } reason
-        ? new CameraHeldBackException(HeldBackWhy.KeptClosed)
+        ? CameraHeldBackException.CreateKeptClosed()
         : new PartFailedException(DevicePart.CameraModule, reason);
 
     /// <summary>One photo at a time, for this reason. The Eye watches on.</summary>

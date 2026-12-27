@@ -1,18 +1,20 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.Camera;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Pace;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Camera;
 
 /// <summary>
 /// Takes a caller's picture: it holds the camera for it, says where the camera faced, and frees it again. A camera
-/// that can't give one just now is answered as busy, which is no failure of the module.
+/// that can't give one just now is answered as busy, or with the seconds left, which is no failure of the module.
 /// </summary>
 internal sealed class CameraPictures(ICamera camera, CameraWork work, PartCalls calls, TimeSpan deadline)
 {
@@ -47,6 +49,13 @@ internal sealed class CameraPictures(ICamera camera, CameraWork work, PartCalls 
             // A call cancelled, or a state ended, meanwhile is answered as that, before the camera being busy.
             joined.Token.ThrowIfCancellationRequested();
             return new Taking.Refused(MessageText.Template(CameraToolMessage.ModuleBusy));
+        }
+        catch (CameraHeldBackException heldBack) when (heldBack.SecondsLeft is { } secondsLeft)
+        {
+            // The end of the call or of its state comes first here too.
+            joined.Token.ThrowIfCancellationRequested();
+            var tooSoon = new TooSoonHoles(secondsLeft);
+            return new Taking.Refused(MessageText.Format(CameraToolMessage.TooSoon, tooSoon));
         }
         finally
         {

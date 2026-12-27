@@ -50,19 +50,23 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     private static readonly CameraOptions Settings = new();
 
     private readonly ILoggerFactory _logging;
+    private readonly CameraHeat _heat;
     private readonly ITimer _piRounds;
     private InMemoryMcp _mcp = null!;
+
+    // The Pi's chip is cool until a test says otherwise, or the camera would never open.
+    private double _piCelsius = 40;
 
     /// <summary>The parts, not yet started, whose lines are all kept in one place.</summary>
     private OpenCameraRig()
     {
         _logging = LoggerFactory.Create(logging => logging.AddProvider(Logs));
         Port = new HeldEndFeedPort(Clock);
-        var heat = new CameraHeat(HeatLimits.Highest, Clock);
-        ReadTheCoolPi();
-        _piRounds = Clock.CreateTimer(_ => ReadTheCoolPi(), null, PiRound, PiRound);
-        Hardware = new FedCameraHardware(Port, Stills, heat, FeedLimits.Provisional, Clock);
-        Driver = new CameraDriver(Hardware, heat, new CameraLog(_logging.CreateLogger<CameraLog>()), Clock);
+        _heat = new CameraHeat(HeatLimits.Highest, Clock);
+        ReadThePi();
+        _piRounds = Clock.CreateTimer(_ => ReadThePi(), null, PiRound, PiRound);
+        Hardware = new FedCameraHardware(Port, Stills, _heat, FeedLimits.Provisional, Clock);
+        Driver = new CameraDriver(Hardware, _heat, new CameraLog(_logging.CreateLogger<CameraLog>()), Clock);
         Frames = new FrameStore(FrameLimits.Default, Clock);
         States = new CameraStates(Clock);
         HealthRegister.Source[] sources =
@@ -71,9 +75,6 @@ internal sealed class OpenCameraRig : IAsyncDisposable
             new(Frames, [DevicePart.FrameStore])
         ];
         Register = new HealthRegister(DeviceProfile.Camera, sources, _logging.CreateLogger<HealthRegister>());
-
-        // The Pi's chip is cool all the while, or the camera would never open.
-        void ReadTheCoolPi() => heat.JudgePi(new PiTemperature(40, Clock.GetTimestamp()));
     }
 
     /// <summary>The clock everything here is on.</summary>
@@ -114,6 +115,13 @@ internal sealed class OpenCameraRig : IAsyncDisposable
 
     /// <summary>The same with no gate, every call let in, so what the camera itself refuses is heard.</summary>
     public static Task<OpenCameraRig> UngatedAsync() => StartAsync(gated: false);
+
+    /// <summary>The Pi's chip is this warm from now on, and is read as such at once.</summary>
+    public void WarmThePi(double celsius)
+    {
+        _piCelsius = celsius;
+        ReadThePi();
+    }
 
     /// <summary>Opens the camera to stay open, and gives its feed.</summary>
     public async Task<PretendCameraFeed> OpenAsync()
@@ -197,6 +205,9 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         await rig.ServeAsync(gated ? rig.Gate() : Admitting.Now(rig.States));
         return rig;
     }
+
+    /// <summary>Tells the camera's heat how warm the Pi's chip is now.</summary>
+    private void ReadThePi() => _heat.JudgePi(new PiTemperature(_piCelsius, Clock.GetTimestamp()));
 
     /// <summary>The real gate in front of the tools, with the camera's own permissions.</summary>
     private Action<McpRequestFilters> Gate()

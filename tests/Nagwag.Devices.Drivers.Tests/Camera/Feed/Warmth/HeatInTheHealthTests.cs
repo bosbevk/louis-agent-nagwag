@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Tests.Camera.Pace;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Warmth;
 
@@ -28,6 +29,7 @@ public sealed class HeatInTheHealthTests
         var bench = await FeedBench.RestingAsync();
         bench.Stills.SetSensorCelsius(camera);
         bench.Pi.Say(pi);
+        bench.Clock.Advance(SlowedPhotos.Rest);
         Assert.That(await OutcomeOfAPhotoAsync(bench), Is.Null);
         bench.Pi.StopAnswering();
         bench.Clock.Advance(LongAfter);

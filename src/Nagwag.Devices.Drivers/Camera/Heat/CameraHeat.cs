@@ -28,6 +28,9 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     // How many beginnings and ends of those programs it has heard of.
     private int _heard;
 
+    // When an open camera was last closed because of its heat, as a timestamp of the clock's, or none.
+    private long? _closedForHeatAt;
+
     /// <summary>What the camera may do now, or none while nobody can tell how warm it is.</summary>
     internal HeatStage? JudgeNow()
     {
@@ -74,6 +77,26 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
             _running--;
             _heard++;
             _closing.HearTheEnd(Now());
+        }
+    }
+
+    /// <summary>Hears that an open camera is being closed because of what it said here, from this moment on.</summary>
+    internal void HearOfAClosingForHeat()
+    {
+        lock (_gate)
+            _closedForHeatAt = clock.GetTimestamp();
+    }
+
+    /// <summary>
+    /// When the heat last closed an open camera, as a timestamp of the device's own clock, or none. It was in use until
+    /// then, whether or not anybody waited for a picture.
+    /// </summary>
+    internal long? ClosedForHeatAt
+    {
+        get
+        {
+            lock (_gate)
+                return _closedForHeatAt;
         }
     }
 

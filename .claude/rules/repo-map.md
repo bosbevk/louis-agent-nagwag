@@ -72,24 +72,24 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # pretend hardware alone: FedCameraHardware, one still at rest, else one program and one
                                # FeedReader, each caller given the first picture taken after its call, or told it is busy;
                                # Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits;
-                               # Camera/Heat/, how warm it may get: CameraHeat, HeatRule, HeatLimits, Allowing/, Power/ and
-                               # SysfsCameraPower; InfraredLights/Hardware/, ILightsHardware, LightsLimits; its driver,
-                               # InfraredLightsDriver (the Eye's lights are only proposals, and the code still has this
-                               # infrared one), with its sealed history (History/), its notes (Notes/), its safety loop and
-                               # watchdog (Loop/), the time the loop watched (Time/), its trips (Protection/) and its
-                               # recommissioning (Commissioning/); Motors/, the head's driver, HeadDriver, run on pretend
-                               # motors only: Loop/ (Angles/ reads them, Supply/ proves the motors' switch, SupplyProof),
-                               # Notes/ (HeadFault), Protection/ (the stall watch), Temperature/ (the probes' reader,
-                               # WarmthPair), PulsePair, and Hardware/, its ports, with Pwm/, OneWire/
-                               # (OneWireTemperatureProbe, a real probe read from the kernel's file), Temperature/ and
-                               # Supply/ (IHeartbeatLine, ISupplySense); Adc/, the bounded voltage input and in I2c/ the
-                               # ADS1115; Faults/, FaultWindow; and Board/, what the board says of itself: SpiChipSelects,
-                               # the pins SPI holds, with SpiUnread, why they can't be read; BenchBoard, whether this board
-                               # is the one a mark names; UsablePins, the pins a part may be wired to; and Hardware/, the
-                               # port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list; and in Board/Heat/,
-                               # PiTemperatureReader, how warm the Pi's chip is, one read for all who ask, with
-                               # PiTemperature and PiTemperatureLimits, over the port IPiThermometer in Hardware/, with
-                               # Sysfs/ SysfsPiThermometer over the kernel's file
+                               # Camera/Heat/, how warm it may get, one photo in 10 s while slowed: CameraHeat, HeatRule,
+                               # HeatLimits, Allowing/, Power/ and SysfsCameraPower; InfraredLights/Hardware/,
+                               # ILightsHardware, LightsLimits; its driver, InfraredLightsDriver (the Eye's lights are only
+                               # proposals, and the code still has this infrared one), with its sealed history (History/),
+                               # its notes (Notes/), its safety loop and watchdog (Loop/), the time the loop watched
+                               # (Time/), its trips (Protection/) and its recommissioning (Commissioning/); Motors/, the
+                               # head's driver, HeadDriver, run on pretend motors only: Loop/ (Angles/ reads them, Supply/
+                               # proves the motors' switch, SupplyProof), Notes/ (HeadFault), Protection/ (the stall
+                               # watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and Hardware/, its
+                               # ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read from the kernel's
+                               # file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the bounded voltage
+                               # input and in I2c/ the ADS1115; Faults/, FaultWindow; and Board/, what the board says of
+                               # itself: SpiChipSelects, the pins SPI holds, with SpiUnread, why they can't be read;
+                               # BenchBoard, whether this board is the one a mark names; UsablePins, the pins a part may be
+                               # wired to; and Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's
+                               # list; and in Board/Heat/, PiTemperatureReader, how warm the Pi's chip is, one read for all
+                               # who ask, with PiTemperature and PiTemperatureLimits, over the port IPiThermometer in
+                               # Hardware/, with Sysfs/ SysfsPiThermometer over the kernel's file
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (the AI never gets it),
                                # DescribeView and ReadEyeTemperatures; today Connection/, EyeConnection, to one Eye, a
                                # reply capped; Health/, EyeHealthReader, HealthRead; Warmth/, WarmthTools, which asks anew

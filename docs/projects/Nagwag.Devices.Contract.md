@@ -110,10 +110,13 @@ none, and the caller hears a `CameraBusyException` and may ask again in a few se
 camera, so it names no part and nothing is marked down for it. A scene read that meets a busy camera answers unknown.
 
 A camera may also be held back because it is too warm. It works, and only won't do this one thing now. Then the caller
-hears a `CameraHeldBackException`, in `Camera/HeldBack/`, which is no failure of a part either. Its `Why` is a
-`HeldBackWhy`, and there is one today: `KeptClosed`, when the camera may not stay open. Somebody who asked to open it
-hears that, and so does somebody who waited for a picture as it was closed. A camera that may take no photo at all
-isn't held back but down, and then the caller hears a `PartFailedException` with its reason.
+hears a `CameraHeldBackException`, in `Camera/HeldBack/`, which is no failure of a part either. The same holds while
+nobody can tell how warm it is. Its `Why` is a `HeldBackWhy`, and there are two. Somebody who asked to open the camera
+hears `KeptClosed`, and nobody can say for how long. Somebody who asked for a picture hears `TooSoon`: the camera takes
+fewer of them for now, and the last one was too short a time ago. That one carries the time left in `Left`, and in
+`SecondsLeft` the same in whole seconds, rounded up, so whoever waits that long never comes too early. A `TooSoon` with
+no time left can't be made. A camera that may take no photo at all isn't held back but down, and then the caller hears a
+`PartFailedException` with its reason.
 
 Whoever asks for a picture hands over a `PictureRequest`, in `Camera/Pictures/`. It says what that one picture is asked
 for with, so nothing it asks carries over to the next. Today it asks for one thing, where the picture is to be sharp. A
@@ -488,8 +491,8 @@ This is the place to look things up.
 | `Camera/Pictures/Reported/PictureReading.cs` | What the camera says of how it took one picture: `LensDioptres`, `Focus`, a `FocusResult`, and `FocusScore`, none for what it left out; `NotSaid`, the reading that says nothing |
 | `Camera/Pictures/Reported/FocusResult.cs` | What came of focus, in the camera's own word: `Held`, `Found`, `NotFound` or `NotSaid` |
 | `Camera/CameraBusyException.cs` | What a picture's caller hears when the camera was busy and took none; no failure of a part |
-| `Camera/HeldBack/CameraHeldBackException.cs` | What a caller hears when a camera that works is held back, with its `Why`; no failure of a part |
-| `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now |
+| `Camera/HeldBack/CameraHeldBackException.cs` | What a caller hears when a camera that works is held back, with its `Why` and, for a photo that came too soon, `Left` and `SecondsLeft`; made by `CreateKeptClosed()` or `CreateTooSoon(left)`; no failure of a part |
+| `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now, or `TooSoon`, it takes fewer photos for now and this one came before its time |
 | `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
@@ -585,7 +588,8 @@ travels as `pan` and the tilt as `tilt`.
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `CameraPartsTests`
 holds that a camera's parts are the camera module and the head's position, in that order, and that no reader can
-change them.
+change them. `CameraHeldBackExceptionTests`, in `Camera/HeldBack/`, holds that the seconds left are rounded up, down to one
+for the shortest time there is, that a refusal with no time left can't be made, and that `KeptClosed` carries no time.
 
 What a picture is asked for with is tested in `Camera/Pictures/`. `PictureRequestTests` holds that a request that sets
 nothing holds the lens. `ViewAreaTests` holds that an area at each edge, the whole view and one of a hundredth each way

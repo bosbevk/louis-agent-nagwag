@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Pace;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Warmth;
 
@@ -89,7 +90,8 @@ public sealed class SlowedCameraTests
 
     /// <summary>
     /// A photo waits on the open camera as it turns too warm, while another call missed its deadline and the camera has
-    /// rested for that. The refusal begins no rest of its own, so the trial is due at once.
+    /// rested for that. The refusal begins no rest of its own, so the trial is due as soon as the ten seconds after the
+    /// closing are over.
     /// </summary>
     [Test]
     public async Task ARefusedPhoto_BeginsNoRest()
@@ -102,9 +104,13 @@ public sealed class SlowedCameraTests
         bench.Pi.Say(70);
         bench.Clock.Advance(FeedBench.Pace);
         var heard = await CameraBench.OutcomeOfAsync(photo);
+        await OpenCameraWatch.AssertGoneAsync(bench);
+        bench.Clock.Advance(SlowedPhotos.Rest - TimeSpan.FromTicks(1));
+        bool dueATickBefore = bench.Driver.IsTrialDue;
+        bench.Clock.Advance(TimeSpan.FromTicks(1));
 
-        Assert.That(heard, OpenCameraWatch.KeptClosed());
-        Assert.That(bench.Driver.IsTrialDue, Is.True);
+        Assert.That(heard, SlowedPhotos.TooSoon(10));
+        Assert.That((dueATickBefore, bench.Driver.IsTrialDue), Is.EqualTo((false, true)));
     }
 
     /// <summary>
@@ -121,7 +127,7 @@ public sealed class SlowedCameraTests
             Throws.ArgumentException.With.Property(nameof(ArgumentException.ParamName)).EqualTo("heat"));
     }
 
-    /// <summary>A camera at rest that owes this, its 30 seconds of rest over.</summary>
+    /// <summary>A camera at rest that owes this, its rest over.</summary>
     private static async Task<FeedBench> OwingAsync(Ask ask)
     {
         if (ask is Ask.TrialAfterALoss)
@@ -134,7 +140,12 @@ public sealed class SlowedCameraTests
         }
 
         var bench = await FeedBench.RestingAsync();
-        if (ask is Ask.Photo) return bench;
+        if (ask is Ask.Photo)
+        {
+            // A slowed camera rests after its start's own photo too.
+            bench.Clock.Advance(SlowedPhotos.Rest);
+            return bench;
+        }
 
         bench.Stills.Fail(CameraCause.ExitFailed);
         Assert.That(await CameraBench.OutcomeOfAsync(AskAsync(bench, Ask.Photo)), Is.Not.Null);

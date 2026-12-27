@@ -145,6 +145,8 @@ and opens nothing, and one lost under a caller is the gate's fixed failure, the 
 Watching a call is refused though the open camera runs on, one let in before gets no picture, and the first picture after
 the Eye notices somebody was taken after its call. With no gate, a turn asked while an open camera gives a picture is
 refused. A call cancelled, or whose state ended, while the camera is busy is answered as that, never with the busy words.
+A camera slowed by its heat answers with the seconds left, one fewer each second, and stays only degraded: no failure, no
+trial owed and no warning. Whoever waited as the open camera turned warm hears ten seconds.
 
 Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend sensors.
 They hold that each is listed with its title, four hints and an output schema of type object; that a presence reading
@@ -911,6 +913,10 @@ is one single still over the pretend stills. One that finds the camera taken hea
 waits for the still and goes first. `Warmth/` holds what heat does to it: it is closed when it is too warm or nobody can
 tell how warm it is, nothing starts beside its program, whoever waited hears why, and it goes on in single stills or stops.
 `Closing/` holds a camera that can't be closed: nothing is taken until it was seen off and a trial came back.
+
+`Camera/Pace/` runs on the same bench, and holds that a slowed camera takes one photo in ten seconds, whoever asks. Its
+`SlowedPhotos` has the camera that is too warm, and the refusal with its seconds left that the tests in `Warmth/` and
+`Closing/` look for too. A camera of single stills alone doesn't obey its heat yet, so none of this runs on one.
 
 These tests move their clock half a second at a time and wait for each picture to be read, with `RunOnAsync`. A clock that
 jumps past 2 s before the reader has caught up makes a camera that still sends look quiet, and it is then lost. A race can't

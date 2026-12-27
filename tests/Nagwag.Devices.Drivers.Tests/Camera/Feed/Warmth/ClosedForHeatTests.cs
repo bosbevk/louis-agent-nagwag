@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
+using Nagwag.Devices.Drivers.Tests.Camera.Pace;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Warmth;
 
@@ -33,8 +34,9 @@ public sealed class ClosedForHeatTests
     private static readonly TimeSpan LongEnough = TimeSpan.FromSeconds(60);
 
     /// <summary>
-    /// The camera turns warm, and its program takes a minute to end. A photo asked meanwhile takes no still beside it,
-    /// and one that is asked anew once it is gone takes one.
+    /// The camera turns warm, and its program takes a minute to end. A photo asked meanwhile takes no still beside it:
+    /// it is told to wait its ten seconds, and once those are over that the camera is busy. One that is asked anew once
+    /// the program is gone takes one.
     /// </summary>
     [Test]
     public async Task NoStillStarts_WhileTheOpenProgramIsThere()
@@ -57,7 +59,8 @@ public sealed class ClosedForHeatTests
         Assert.Multiple(() =>
         {
             Assert.That(stillsBeside, Is.Zero, "stills beside the program");
-            Assert.That((Exception?[])[asItCloses, aMinuteOn], Is.All.TypeOf<CameraBusyException>());
+            Assert.That(asItCloses, SlowedPhotos.TooSoon(10), "as it closes");
+            Assert.That(aMinuteOn, Is.TypeOf<CameraBusyException>(), "a minute on");
             Assert.That((onceItIsGone, bench.Stills.StillsStarted), Is.EqualTo(((Exception?)null, 1)));
         });
         OpenCameraWatch.AssertNothingWentWrong(bench);
@@ -65,7 +68,7 @@ public sealed class ClosedForHeatTests
 
     /// <summary>
     /// Each reason closes the camera by itself, with nobody asking for anything, and is what its health says then. A
-    /// photo after it is one single still where the camera may still take one, and none where it is too hot.
+    /// photo ten seconds later is one single still where the camera may still take one, and none where it is too hot.
     /// </summary>
     [TestCase(Cause.TooWarm, PartCondition.Degraded, PartReason.Overheated, 1)]
     [TestCase(Cause.TooHot, PartCondition.Unavailable, PartReason.Overheated, 0)]
@@ -86,6 +89,7 @@ public sealed class ClosedForHeatTests
         await OpenCameraWatch.AssertGoneAsync(bench);
 
         var module = await bench.ModuleAsync();
+        bench.Clock.Advance(SlowedPhotos.Rest);
         var photo = await OutcomeOfAPhotoAsync(bench);
 
         Assert.Multiple(() =>

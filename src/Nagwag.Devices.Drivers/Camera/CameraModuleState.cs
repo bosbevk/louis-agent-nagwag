@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 
@@ -28,6 +30,10 @@ internal sealed class CameraModuleState(TimeProvider clock)
     // Why somebody else's program holds up every still, by the last look at it or still, or none.
     private PartReason? _inTheWay;
     private long _lastUsedAt;
+
+    // When the last photo was over, whoever asked for it, or none before the first. A look at who is in the way begins
+    // the rest above too, and is no photo.
+    private long? _photoEndedAt;
     private bool _sensorTimeMissing;
 
     /// <summary>The module's health now, given how the camera stands.</summary>
@@ -41,8 +47,9 @@ internal sealed class CameraModuleState(TimeProvider clock)
     }
 
     /// <summary>
-    /// Whether a trial still may be taken now, given how the camera stands, so never while the heat allows no still.
-    /// The camera was in use as long as it couldn't be closed, and until a lost one's program was gone.
+    /// Whether a trial still may be taken now, given how the camera stands, so never while the heat allows no still or
+    /// a slowed camera rests after a photo. The camera was in use as long as it couldn't be closed, and until a lost
+    /// one's program was gone.
     /// </summary>
     public bool IsTrialDue(CameraStanding now)
     {
@@ -55,7 +62,7 @@ internal sealed class CameraModuleState(TimeProvider clock)
             bool mayBegin = !_stopped && (now.Allowed.MayTakeStills || _inTheWay is not null);
             long restsSince = Math.Max(_lastUsedAt, now.Lost?.GoneAt ?? _lastUsedAt);
             return mayBegin && IsTrialOwed(now) && _inFlight.Count == 0 &&
-                   clock.GetElapsedTime(restsSince) >= FailureHoldOff;
+                   clock.GetElapsedTime(restsSince) >= FailureHoldOff && LeftOfTheRest(now) <= TimeSpan.Zero;
         }
     }
 
@@ -90,8 +97,11 @@ internal sealed class CameraModuleState(TimeProvider clock)
         }
     }
 
-    /// <summary>Counts a still in flight, or refuses it once the driver has stopped.</summary>
-    public void Enter(Task ended)
+    /// <summary>
+    /// Counts a still in flight, or refuses it once the driver has stopped or while a slowed camera still rests, given
+    /// how the camera stands.
+    /// </summary>
+    public void Enter(Task ended, CameraStanding now)
     {
         lock (_gate)
         {
@@ -99,20 +109,41 @@ internal sealed class CameraModuleState(TimeProvider clock)
             if (_stopped)
                 throw new PartFailedException(DevicePart.CameraModule,
                     HeldHealth(CameraStanding.Clear).Reason!.Value);
+
+            // Asked and counted in one step, so two who come at once are never both let in.
+            ThrowIfTooSoon(now);
             _inFlight.Add(ended);
         }
     }
 
     /// <summary>
-    /// Lets go of a still that has ended, however it ended, and starts the camera's rest, unless the heat refused it.
+    /// Lets go of a still that has ended, however it ended, and starts the camera's rest, unless this refusal says that
+    /// none was taken.
     /// </summary>
-    public void Leave(Task ended, bool wasRefused)
+    public void Leave(Task ended, Exception? refusal)
     {
         lock (_gate)
         {
-            // Both under one lock, so no trial is ever due between a still's end and the rest after it.
+            // All under one lock, so no trial is ever due between a still's end and the rest after it.
             _inFlight.Remove(ended);
-            if (!wasRefused) RestAgain();
+
+            // A busy camera was in use, by whoever it was busy with, but it took no photo for this caller.
+            if (refusal is null or CameraBusyException) RestAgain();
+            if (refusal is null) _photoEndedAt = clock.GetTimestamp();
+        }
+    }
+
+    /// <summary>
+    /// The refusal of a photo whose open camera the heat has just closed, given how the camera stands: a slowed one is
+    /// asked again once it has rested, as after any photo.
+    /// </summary>
+    public CameraHeldBackException RefuseAfterAClosing(CameraStanding now)
+    {
+        lock (_gate)
+        {
+            // Its caller may hear of the closing late, and is never told that nothing is left.
+            var left = LeftOfTheRest(now);
+            return CameraHeldBackException.CreateTooSoon(left > TimeSpan.Zero ? left : TimeSpan.FromTicks(1));
         }
     }
 
@@ -210,6 +241,31 @@ internal sealed class CameraModuleState(TimeProvider clock)
 
     /// <summary>Keeps now as the camera's last use, on the monotonic clock, under the gate.</summary>
     private void RestAgain() => _lastUsedAt = clock.GetTimestamp();
+
+    /// <summary>Refuses a photo, under the gate, while a slowed camera takes another or rests after its last.</summary>
+    private void ThrowIfTooSoon(CameraStanding now)
+    {
+        if (now.Allowed.RestBetweenPhotos == TimeSpan.Zero) return;
+
+        // Nobody can tell yet when the one under way ends, so there are no seconds to say.
+        if (_inFlight.Count > 0) throw new CameraBusyException();
+
+        var left = LeftOfTheRest(now);
+        if (left > TimeSpan.Zero) throw CameraHeldBackException.CreateTooSoon(left);
+    }
+
+    /// <summary>
+    /// How long the camera must still rest before its next photo, on the monotonic clock, under the gate. It is nothing
+    /// or less once that is over, and for a camera that isn't slowed.
+    /// </summary>
+    private TimeSpan LeftOfTheRest(CameraStanding now)
+    {
+        // An open camera that the heat closed was in use until then, whoever its last picture went to.
+        long? restsSince = new[] { _photoEndedAt, now.ClosedForHeatAt }.Max();
+        return restsSince is { } since
+            ? now.Allowed.RestBetweenPhotos - clock.GetElapsedTime(since)
+            : TimeSpan.Zero;
+    }
 
     /// <summary>
     /// Keeps, under the gate, that the camera couldn't be closed as the failure a trial is to clear, so its going off
