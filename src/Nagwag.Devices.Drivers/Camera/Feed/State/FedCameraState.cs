@@ -37,8 +37,8 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
 
     /// <summary>
     /// Lets a proof or an opening wait on the camera there is, or opens it, or says what must end first: a single
-    /// still, or a camera being closed. While the heat allows no opening, a proof may take a single still instead and
-    /// an opening is refused.
+    /// still, or a camera being closed. While the heat allows no opening, a proof may take a single still instead, on a
+    /// stopped camera too once its cooling photo is due, and an opening is refused.
     /// </summary>
     public CameraEntry JoinOrOpen(WaitPurpose purpose)
     {
@@ -48,7 +48,7 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
 
             // Refused before it waits for anything, since nobody waits for what won't come.
             var allowed = AskTheHeat();
-            if (!(purpose is WaitPurpose.Proof ? allowed.MayTakeStills : allowed.MayStayOpen)) throw allowed.Refusal();
+            if (!(purpose is WaitPurpose.Proof ? allowed.MayProveItself : allowed.MayStayOpen)) throw allowed.Refusal();
 
             var ending = _turn.StillEnded ?? (_run is { IsClosing: true } closing ? closing.Ended : null);
             if (ending is not null) return CameraEntry.WaitUntil(ending);
@@ -177,7 +177,7 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
     /// </summary>
     private HeatAllowance AskTheHeat() => heat.WontClose
         ? HeatAllowance.NothingWhileItWontClose
-        : HeatAllowance.ForStage(heat.JudgeNow());
+        : HeatAllowance.ReadFrom(heat);
 
     /// <summary>Gives a single still its turn, which it never has beside an opened program that won't go.</summary>
     private void BeginSingleStill()

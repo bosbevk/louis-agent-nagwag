@@ -52,6 +52,12 @@ public enum CameraMessage
     ModuleProvedAgain,
 
     [Description("""
+        The camera was stopped by its heat and has rested, so it took one picture by itself to read how warm it is.
+        Nobody gets that picture.
+        """)]
+    CoolingPhotoTaken,
+
+    [Description("""
         The camera's head has no motor, so it stays at home and refuses every move. The ranges under Camera:Pan and
         Camera:Tilt aren't used.
         """)]

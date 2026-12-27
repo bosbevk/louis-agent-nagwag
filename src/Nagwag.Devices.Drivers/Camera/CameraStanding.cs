@@ -23,7 +23,7 @@ internal sealed record CameraStanding(bool WontClose, CameraLoss? Lost, HeatAllo
     /// single stills, so by the rule its warmth would count as unread for good.
     /// </summary>
     private static HeatAllowance ReadAllowed(ICameraHardware camera, CameraHeat heat) =>
-        camera.CanStayOpen ? HeatAllowance.ForStage(heat.JudgeNow()) : HeatAllowance.Everything;
+        camera.CanStayOpen ? HeatAllowance.ReadFrom(heat) : HeatAllowance.Everything;
 
     /// <summary>
     /// Whether the camera can't be closed now. One that can stay open must be seen off after that, which nobody can do

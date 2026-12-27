@@ -16,8 +16,8 @@ using Nagwag.Devices.Service.State;
 namespace Nagwag.Devices.Service.Camera.Trials;
 
 /// <summary>
-/// Takes the trial pictures a camera that failed owes, so it is let in again once it works, with nobody asking. It
-/// takes one only while the device is in Fault, and never while the camera does another job.
+/// Takes the trial pictures a camera owes that failed or was stopped by its heat, so it is let in again once it works,
+/// with nobody asking. It takes one only while the device is in Fault, and never while the camera does another job.
 /// </summary>
 /// <remarks>
 /// Circuit Breaker, the caller of its half-open try: the driver knows when a trial may come, and this picks the moment

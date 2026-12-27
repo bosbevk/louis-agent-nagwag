@@ -28,6 +28,18 @@ internal sealed record HeatAllowance
     public bool MayTakeStills { get; }
 
     /// <summary>
+    /// Whether a camera that may take no photo for anybody may take one now for itself, the cooling photo, to read how
+    /// warm it is.
+    /// </summary>
+    public bool IsCoolingPhotoDue { get; private init; }
+
+    /// <summary>
+    /// Whether it may take the photo of a start or a trial, which goes to nobody. That is more than it may take for a
+    /// caller only when its cooling photo is due.
+    /// </summary>
+    public bool MayProveItself => MayTakeStills || IsCoolingPhotoDue;
+
+    /// <summary>
     /// How long it rests after one photo before the next: a while when it is slowed, and not at all when it is cool.
     /// </summary>
     public TimeSpan RestBetweenPhotos =>
@@ -46,6 +58,13 @@ internal sealed record HeatAllowance
         HeatStage.Stopped => Nothing(PartReason.Overheated),
         _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, null)
     };
+
+    /// <summary>What this heat allows now, the cooling photo of a stopped camera too.</summary>
+    public static HeatAllowance ReadFrom(CameraHeat heat)
+    {
+        var allowed = ForStage(heat.JudgeNow());
+        return allowed.MayTakeStills ? allowed : allowed with { IsCoolingPhotoDue = heat.IsCoolingPhotoDue };
+    }
 
     /// <summary>
     /// What to tell whoever asked for more than this. A camera that may still take single stills works and is only held

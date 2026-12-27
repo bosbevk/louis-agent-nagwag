@@ -110,6 +110,7 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
         CameraFinding.CameraLost => (CameraMessage.CameraLost, LogLevel.Warning),
         CameraFinding.StaysOn => (CameraMessage.CameraStaysOn, LogLevel.Error),
         CameraFinding.AnotherProgram => (CameraMessage.CameraHeldElsewhere, LogLevel.Warning),
+        CameraFinding.CoolingPhotoTaken => (CameraMessage.CoolingPhotoTaken, LogLevel.Information),
         _ => throw new ArgumentOutOfRangeException(nameof(note))
     };
 

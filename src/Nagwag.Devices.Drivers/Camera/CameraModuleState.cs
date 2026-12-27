@@ -23,6 +23,9 @@ internal sealed class CameraModuleState(TimeProvider clock)
     private readonly Lock _gate = new();
     private readonly List<Task> _inFlight = [];
     private bool _qualified;
+
+    // The start took no photo because the camera was too hot for one, which isn't a photo that failed.
+    private bool _wasTooHotToStart;
     private bool _stopped;
     private bool _unreaped;
     private PartReason? _failure;
@@ -47,9 +50,9 @@ internal sealed class CameraModuleState(TimeProvider clock)
     }
 
     /// <summary>
-    /// Whether a trial still may be taken now, given how the camera stands, so never while the heat allows no still or
-    /// a slowed camera rests after a photo. The camera was in use as long as it couldn't be closed, and until a lost
-    /// one's program was gone.
+    /// Whether a trial still may be taken now, given how the camera stands: never while a slowed camera rests after a
+    /// photo, and on a stopped one only as its cooling photo. The camera was in use as long as it couldn't be closed,
+    /// and until a lost one's program was gone.
     /// </summary>
     public bool IsTrialDue(CameraStanding now)
     {
@@ -59,7 +62,7 @@ internal sealed class CameraModuleState(TimeProvider clock)
             if (now.WontClose) return false;
 
             // Somebody else's program is looked for whatever the heat says, since a look starts nothing.
-            bool mayBegin = !_stopped && (now.Allowed.MayTakeStills || _inTheWay is not null);
+            bool mayBegin = !_stopped && (now.Allowed.MayProveItself || _inTheWay is not null);
             long restsSince = Math.Max(_lastUsedAt, now.Lost?.GoneAt ?? _lastUsedAt);
             return mayBegin && IsTrialOwed(now) && _inFlight.Count == 0 &&
                    clock.GetElapsedTime(restsSince) >= FailureHoldOff && LeftOfTheRest(now) <= TimeSpan.Zero;
@@ -130,6 +133,8 @@ internal sealed class CameraModuleState(TimeProvider clock)
             // A busy camera was in use, by whoever it was busy with, but it took no photo for this caller.
             if (refusal is null or CameraBusyException) RestAgain();
             if (refusal is null) _photoEndedAt = clock.GetTimestamp();
+
+            _wasTooHotToStart |= !_qualified && refusal is PartFailedException { Reason: PartReason.Overheated };
         }
     }
 
@@ -280,12 +285,13 @@ internal sealed class CameraModuleState(TimeProvider clock)
     }
 
     /// <summary>
-    /// Whether anything stands for a trial to clear, under the gate. A start that never proved the camera owes one only
-    /// for what kept it from trying, so a photo that failed is the end of that start.
+    /// Whether anything stands for a trial to clear, under the gate, a stop by its heat too. A start that never proved
+    /// the camera owes one only for what kept it from trying, so a photo that failed is the end of that start.
     /// </summary>
     private bool IsTrialOwed(CameraStanding now) => _qualified
-        ? _failure is not null || now.Lost is not null
-        : _failure is PartReason.InUse or PartReason.CannotClose;
+        ? _failure is not null || now.Lost is not null || now.Allowed.IsCoolingPhotoDue
+        : _failure is PartReason.InUse or PartReason.CannotClose ||
+          (_wasTooHotToStart && now.Allowed.IsCoolingPhotoDue);
 
     /// <summary>
     /// The module's health from what is held, under the gate: a camera that can't be closed or whose child the stop

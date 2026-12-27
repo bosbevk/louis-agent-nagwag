@@ -44,7 +44,7 @@ public interface ICameraHardware
     /// <summary>
     /// Takes one usual still to prove the module, for its start and its trials alone. Where the camera can be kept
     /// open, this opens it and closes it again, unless something else keeps it open. While the heat allows no opening,
-    /// it takes a single still instead.
+    /// and for the cooling photo of a camera that was stopped, it takes a single still instead.
     /// </summary>
     Task<CameraStill> ProveAsync(CancellationToken cancellationToken);
 

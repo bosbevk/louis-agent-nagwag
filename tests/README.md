@@ -134,6 +134,8 @@ for the sensors' next reading, so no reading is ever made late by the test itsel
 photo and works again at once. In five minutes on the pretend clock the camera comes back at least five times and makes
 at most 21 events, since it rests before each trial. `DriverOnAPretendHead` is the camera it runs on: the real driver for
 the pictures and the trials, and the pretend camera for the whole head, so the device can leave Fault. In
+`Camera/Cooling/`, `StoppedCameraInFaultTests` starts the whole service with its camera too hot, and holds that after ten
+minutes it takes one photo that nobody gets and leaves Fault. `HotStartScenario` builds that service. In
 `Camera/Endings/`, `PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on
 after its state ended. In `Camera/Asking/`, `OnlyTheseMayAskTheCameraTests` holds the list of the service's types that
 have something a photo can be had from, so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
@@ -940,6 +942,12 @@ tell how warm it is, nothing starts beside its program, whoever waited hears why
 `SlowedPhotos` has the camera that is too warm, and the refusal with its seconds left that the tests in `Warmth/` and
 `Closing/` look for too. A camera of single stills alone doesn't obey its heat yet, so none of this runs on one.
 
+`Camera/Cooling/` runs on that bench too, and holds how a camera that got too hot stops and comes back.
+`StoppedForHeatTests` has the stop and its ten minutes of rest, `CoolingPhotoTests` the one photo that may end it, and
+`HotStartTests` a camera that was too hot at its start. `ReasonsAtOnceTests` puts two troubles at it at once and reads
+which one its health names. `StoppedCamera` stops the camera, takes a look at its power every 10 seconds, and asks each
+second whether a trial is due, as the device does.
+
 These tests move their clock half a second at a time and wait for each picture to be read, with `RunOnAsync`. A clock that
 jumps past 2 s before the reader has caught up makes a camera that still sends look quiet, and it is then lost. A race can't
 say which picture its callers wait for, so it uses `SendPicturesUntilAsync`, which moves the clock only while an open camera
@@ -952,11 +960,12 @@ something that must not happen, so the folder takes about 26 seconds. `CalledOff
 one thing of all that fill the camera's port, the pretend stills, the real adapter and this camera: a call that is called off
 gives no still, and a failure is told whoever left.
 
-In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits, and which numbers the
-camera's chip can give. `HeatRuleTests` holds the rule over them: which of the two chips counts, from which number, and that
-a missing or impossible number is never cool. `HeatRuleReturnTests`, `HeatRuleRestTests` and `HeatRuleLostReadingTests` hold
-it over time: the 2 minutes back from too warm, a camera at rest, and a reading that is lost, or both. The time is only
-counted, so nothing there waits. `CameraReadingsTests` holds what the camera says of itself, the temperature of each photo
+In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits, the ten
+minutes a stopped camera rests, and which numbers the camera's chip can give. `HeatRuleTests` holds the rule over them:
+which of the two chips counts, from which number, and that a missing or impossible number is never cool.
+`HeatRuleReturnTests`, `HeatRuleRestTests` and `HeatRuleLostReadingTests` hold it over time: the 2 minutes back
+from too warm, a camera at rest, and a reading that is lost, or both. The time is only counted, so nothing there waits.
+`CameraReadingsTests` holds what the camera says of itself, the temperature of each photo
 and whether it has its power. The pretend camera and the two real readers run the same cases, each behind a rig, the real
 ones over a played still program and a folder laid out as Linux's. `CameraPowerReaderRaceTests`, in `Power/`, holds that two
 who ask for its power at the same moment begin one read between them. `SysfsCameraPowerTests`, in `Hardware/Power/`, holds

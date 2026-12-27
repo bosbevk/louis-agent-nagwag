@@ -27,7 +27,8 @@ public sealed class CameraLogTests
             [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning,
             [CameraFinding.CameraLost] = LogLevel.Warning,
             [CameraFinding.StaysOn] = LogLevel.Error,
-            [CameraFinding.AnotherProgram] = LogLevel.Warning
+            [CameraFinding.AnotherProgram] = LogLevel.Warning,
+            [CameraFinding.CoolingPhotoTaken] = LogLevel.Information
         };
 
     /// <summary>Each cause of a failed still, with its own line and level.</summary>
@@ -101,6 +102,22 @@ public sealed class CameraLogTests
         var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed));
 
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Template(CameraMessage.StillFailed)) }));
+    }
+
+    /// <summary>
+    /// The photo of a camera that has cooled down is told as the camera's own, so nobody who finds the line looks for
+    /// that photo or for who asked for it.
+    /// </summary>
+    [Test]
+    public void TheCoolingPhoto_IsToldAsTheCamerasOwn()
+    {
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.CoolingPhotoTaken));
+
+        const string words = """
+            The camera was stopped by its heat and has rested, so it took one picture by itself to read how warm it is.
+            Nobody gets that picture.
+            """;
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Information, words) }));
     }
 
     /// <summary>

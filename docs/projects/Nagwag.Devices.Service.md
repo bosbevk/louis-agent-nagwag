@@ -1623,6 +1623,12 @@ is refused until then, so somebody has to ask for that still. That is `CameraTri
 service of its own beside the controller. It only asks a camera whose driver is the contract's `IProvesAgain`. The
 pretend camera owes no trials, so with it the runner ends at once.
 
+A camera that its heat stopped comes back the same way. It is down as `overheated`, so the device is in Fault, and once
+it has rested for ten minutes its driver says that a trial is due. The runner needs to know nothing of heat for that. The
+still tells how warm the camera is, nobody gets the picture, and the log has one line about it, as information. An Eye
+that was too hot at its start gets out of Fault by it too. Today only a camera that can stay open is ever stopped so, and
+the real one can't yet.
+
 Once the start signal opens it looks once a second. It asks the driver first whether a trial is due, whatever the state.
 A program the driver couldn't end counts as the camera in use only when the driver is asked, so the rest after it is
 measured outside Fault too. Then it reads the state with its ticket, and only in Fault does it go on.
@@ -1964,7 +1970,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Camera/CameraLog.cs` | The camera driver's `ICameraJournal`: each `CameraNote` written as one line in the program's own words, a failed still told by its `CameraCause`, another program at the camera told on one line with its name, cleaned and cut to 64 letters, its number and its memory in two looks, and an error once it is stuck, an open camera that was lost told with that cause's name, a child that may still hold the camera an error, as a camera that stays on without its program is, the camera proving itself again information, and the rest a warning, with the end of what the camera's program said, or else the failure underneath, through `DiagnosticText` on the same line, registered only for a camera the container makes and handed to its driver in its `CameraInputs` |
 | `Camera/CameraInputs.cs` | What a real camera's factory is given: the camera's hardware, the `CameraLog` and the device's clock |
-| `Camera/Trials/CameraTrials.cs` | A failed camera's trials: a look a second once the service has started, the driver asked before the state, and in Fault one trial under its ticket, within `Camera:CaptureDeadline`, called off by the end of Fault or the stop; one refresh of the health after a trial that came back, and a warning for one that broke with no part at fault; a look that breaks told once a streak and never the end of the run; ends at once for a camera that isn't an `IProvesAgain` |
+| `Camera/Trials/CameraTrials.cs` | The trials of a camera that failed or was stopped by its heat: a look a second once the service has started, the driver asked before the state, and in Fault one trial under its ticket, within `Camera:CaptureDeadline`, called off by the end of Fault or the stop; one refresh of the health after a trial that came back, and a warning for one that broke with no part at fault; a look that breaks told once a streak and never the end of the run; ends at once for a camera that isn't an `IProvesAgain` |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket thrown for the gate before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, presence within `Presence:ReadDeadline`, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket thrown for the gate, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after, pairs each sensor's two by its part, never by their order, and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
@@ -2436,6 +2442,11 @@ each trial. The test is bounded by time and not by a number of rounds, since ten
 and without one. Its camera is `DriverOnAPretendHead`: the real driver takes the pictures and owes the trials, and the
 whole head is the pretend camera's.
 
+`StoppedCameraInFaultTests`, in `Camera/Cooling/`, starts the whole service beside a Pi that is too hot. The device sits in
+Fault for ten minutes less half a second and takes nothing. Then one still comes, told once in the log and kept nowhere,
+and the device leaves Fault with nobody asking. `HotStartScenario` builds it, over a pretend camera that can stay open,
+and takes the looks at the camera's power itself, since nothing in the service does so today.
+
 `DriverFaultTests`, in `Tools/`,
 fails a part the register holds ok while its tool's call is under way, through the whole service that `CameraScenario`
 builds. The gate lets the call in, the pretend part throws its fault, and the call fails. It holds that the camera
@@ -2692,7 +2703,8 @@ each at its level, with a note's failure on the same clean line. `CameraLogTests
 the camera's driver finds writes one line at its level, that a failed still is told by its cause, a camera another
 process holds among them, or by none when no failure came with it, that the head with no motor is told with the two
 ranges it doesn't use, that an open camera that was lost is told with its cause, as an error only when its program won't
-go, that what the camera's program said, or else the failure underneath, follows on the same clean line, with
+go, that the photo of a camera that has cooled down is told as the camera's own, that what the camera's program said, or
+else the failure underneath, follows on the same clean line, with
 the error a program ends on kept though a thousand letters came before it, and that a sensor's time is written in
 UTC. `AnotherProgramSaidTests`, in `Camera/Programs/`, holds that another program's name is in the log once, clean and
 cut short, and never in the health or in a refused picture's answer. `HealthRefreshTests` holds a refresh over `FailingHealthDriver`, a driver that answers its parts ok until the test

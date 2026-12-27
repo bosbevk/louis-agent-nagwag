@@ -34,6 +34,11 @@ public sealed class HeatLimitsTests
     public void ASlowedCamera_RestsTenSecondsBetweenTwoPhotos() =>
         Assert.That(HeatLimits.RestBetweenSlowedPhotos, Is.EqualTo(TimeSpan.FromSeconds(10)));
 
+    /// <summary>A camera that was too hot rests 10 minutes before the photo that may end that.</summary>
+    [Test]
+    public void AStoppedCamera_RestsTenMinutes() =>
+        Assert.That(HeatLimits.RestAfterStop, Is.EqualTo(TimeSpan.FromMinutes(10)));
+
     /// <summary>
     /// The camera's chip can be anywhere from 1 °C to 127, both included. One that says it is colder or hotter than
     /// that has said nothing.

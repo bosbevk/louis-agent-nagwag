@@ -72,8 +72,8 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # pretend hardware alone: FedCameraHardware, one still at rest, else one program and one
                                # FeedReader, each caller given the first picture taken after its call, or told it is busy;
                                # Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits;
-                               # Camera/Heat/, how warm it may get, one photo in 10 s while slowed: CameraHeat, HeatRule,
-                               # HeatLimits, Allowing/, Power/ and SysfsCameraPower; InfraredLights/Hardware/,
+                               # Camera/Heat/, how warm it may get, one photo in 10 s slowed, 10 min stopped: CameraHeat,
+                               # HeatRule, HeatLimits, Allowing/, Power/ and SysfsCameraPower; InfraredLights/Hardware/,
                                # ILightsHardware, LightsLimits; its driver, InfraredLightsDriver (the Eye's lights are only
                                # proposals, and the code still has this infrared one), with its sealed history (History/),
                                # its notes (Notes/), its safety loop and watchdog (Loop/), the time the loop watched
@@ -117,9 +117,9 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # bench's Bench/), health (Health/, with NewestEvent in Noticed/, and EyeWarmth, in
                                # Reporting/), state (State/), controller (Control/), with its own lights (Control/Lights/),
                                # one camera job at a time (Camera/, CameraPictures, the real driver's CameraInputs and
-                               # CameraLog, and CameraTrials, a failed camera's trials in Trials/), gate (Gate/) with what
-                               # a call does and each state allows (Gate/Actions/), the lights' tool (Tools/), their
-                               # fitting, log, inhibit and one turn (Lights/), their reading at nagwag://infrared
+                               # CameraLog, and CameraTrials, a failed or too hot camera's trials in Trials/), gate (Gate/)
+                               # with what a call does and each state allows (Gate/Actions/), the lights' tool (Tools/),
+                               # their fitting, log, inhibit and one turn (Lights/), their reading at nagwag://infrared
                                # (Lights/Reporting/); the presence driver's PresenceLog in Presence/, words in
                                # Messages/Presence/, and each presence change's line, with HalfEvidence, what each half
                                # said, and Sighting in Control/Presence/; the speaker's limits and turn (Speech/), the

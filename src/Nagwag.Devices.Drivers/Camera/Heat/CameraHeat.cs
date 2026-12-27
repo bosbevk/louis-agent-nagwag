@@ -177,6 +177,19 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
             return _rule.RestAt(Now());
     }
 
+    /// <summary>
+    /// Whether a camera that was stopped by its heat may take one photo now, to read how warm it is and for nobody
+    /// else.
+    /// </summary>
+    internal bool IsCoolingPhotoDue
+    {
+        get
+        {
+            lock (_gate)
+                return _rule.IsCoolingPhotoDueAt(Now());
+        }
+    }
+
     /// <summary>This moment as the rule counts it, taken under the lock.</summary>
     private TimeSpan Now() => TimeAt(clock.GetTimestamp());
 

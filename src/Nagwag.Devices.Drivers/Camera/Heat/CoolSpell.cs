@@ -9,6 +9,9 @@ internal sealed class CoolSpell(double back)
     // When the first cool number came with none since that wasn't, or none while the chip isn't cool.
     private TimeSpan? _since;
 
+    /// <summary>Whether its last number was cool, however short a time that is.</summary>
+    public bool IsCool => _since is not null;
+
     /// <summary>Whether its last number was cool, and it had been so for long enough by then.</summary>
     public bool HasLasted { get; private set; }
 

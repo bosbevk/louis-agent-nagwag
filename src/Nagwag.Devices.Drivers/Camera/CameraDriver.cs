@@ -17,8 +17,8 @@ namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
 /// The camera module on a head with no motor: stills through the camera's port, taken only once a still at the start
-/// has proved the module, and a head that stays at home. A failed still holds the module down until a trial still comes
-/// back, and a stop calls off a still in flight and fails if a child is left.
+/// has proved the module, and a head that stays at home. A failed still or too much heat holds the module down until a
+/// trial still comes back, and a stop calls off a still in flight and fails if a child is left.
 /// </summary>
 /// <remarks>
 /// Ports and Adapters: the driver is written once over <see cref="ICameraHardware"/>, so the pretend hardware and the
@@ -80,7 +80,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>
     /// Takes one usual still and lets it go, proving the module; a still that fails leaves the module down for its
-    /// reason until the device starts again.
+    /// reason until the device starts again. A camera too hot for one is proved by its cooling photo instead.
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
@@ -96,9 +96,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Whether a trial may begin now: a still failed after a good start, the open camera was lost, or somebody else's
-    /// program was in the way, and the camera has rested since and can be closed. Ask it in every state, since asking
-    /// while it can't be closed is what starts the rest again.
+    /// Whether a trial may begin now: a still failed after a good start, the open camera was lost, somebody else's
+    /// program was in the way or the heat stopped it, and the camera has rested since and can be closed. Ask it in
+    /// every state, since asking while it can't be closed is what starts the rest again.
     /// </summary>
     public bool IsTrialDue => _state.IsTrialDue(Standing);
 
@@ -118,11 +118,13 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         _state.KeepLoss(_hardware.Lost);
 
         // The look comes before the heat is asked, so whoever is in the way is seen to go while it is too warm too.
-        if (_search.Look() is not null || !Standing.Allowed.MayTakeStills)
+        if (_search.Look() is not null || Standing.Allowed is not { MayProveItself: true } allowed)
             return;
 
         // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
         await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
+        if (allowed.IsCoolingPhotoDue)
+            _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.CoolingPhotoTaken));
 
         // This start's proof, when it had none yet, under the same rule: one that came too late lets nobody in.
         if (!cancellationToken.IsCancellationRequested) _state.MarkQualified();

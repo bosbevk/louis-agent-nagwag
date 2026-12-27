@@ -1,0 +1,85 @@
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Pace;
+
+namespace Nagwag.Devices.Drivers.Tests.Camera.Cooling;
+
+/// <summary>
+/// A camera that was too hot at its start proves itself by the photo after its rest, with nobody starting it again. One
+/// whose first photo failed stays down until the next start, hot or not.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+public sealed class HotStartTests
+{
+    /// <summary>The first photo there can be: the first look comes a round after the start.</summary>
+    private static readonly TimeSpan FirstPhoto = StoppedCamera.Round + StoppedCamera.Rest;
+
+    /// <summary>
+    /// The Pi is too hot at the start and cool a minute later. The start takes nothing. The photo ten minutes on is the
+    /// camera's first proof, and callers get theirs from then on, slowed.
+    /// </summary>
+    [Test]
+    public async Task StartedTooHot_ItComesBackByItself()
+    {
+        var bench = await StartedTooHotAsync();
+
+        var stills = await StoppedCamera.WatchAsync(bench, FirstPhoto);
+
+        Assert.That(stills, Is.EqualTo(new[] { FirstPhoto }));
+        Assert.That(await bench.ModuleAsync(), Is.EqualTo(SlowedPhotos.Degraded(PartReason.Overheated)));
+        bench.Clock.Advance(SlowedPhotos.Rest);
+        await SlowedPhotos.AssertTakenAsync(bench, "a caller's photo");
+        Assert.That(bench.Port.Openings, Is.Zero);
+    }
+
+    /// <summary>
+    /// After such a start that photo fails. That is no failed start: ten more minutes of rest bring the next one.
+    /// </summary>
+    [Test]
+    public async Task ItsPhotoFails_AndTheNextOneStillComes()
+    {
+        var bench = await StartedTooHotAsync();
+        bench.Stills.Fail(CameraCause.ExitFailed);
+        var failed = await StoppedCamera.WatchAsync(bench, FirstPhoto);
+        bench.Stills.Mend();
+
+        var next = await StoppedCamera.WatchAsync(bench, FirstPhoto);
+
+        Assert.That((failed, next), Is.EqualTo((new[] { FirstPhoto }, new[] { FirstPhoto })));
+        Assert.That(await bench.ModuleAsync(), Is.EqualTo(SlowedPhotos.Degraded(PartReason.Overheated)));
+    }
+
+    /// <summary>
+    /// The start was cool and its photo failed. In the hour after it nothing is tried, and nothing is after the camera
+    /// got too hot and cooled down either.
+    /// </summary>
+    [Test]
+    public async Task AStartWhosePhotoFailed_IsOwedNothing([Values] bool getsTooHotLater)
+    {
+        var bench = new FeedBench();
+        bench.Port.FailOpenings(new CaptureFailedException(CameraCause.ExitFailed));
+        var start = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
+        bench.Port.FailOpenings(null);
+        if (getsTooHotLater) await StoppedCamera.StopAsync(bench);
+
+        var stills = await StoppedCamera.WatchAsync(bench, TimeSpan.FromHours(1));
+
+        Assert.That(start, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+        Assert.That((stills.Count, bench.Port.Openings), Is.EqualTo((0, 1)), "only the start's own");
+    }
+
+    /// <summary>A camera whose start came to nothing beside a Pi that was too hot, and is cool from now on.</summary>
+    private static async Task<FeedBench> StartedTooHotAsync()
+    {
+        var bench = new FeedBench();
+        bench.Pi.Say(HeatLimits.Highest.Pi.Stop);
+        var start = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
+        bench.Pi.Say(64);
+
+        Assert.That(start, CameraBench.FailedAsTheModule(PartReason.Overheated));
+        Assert.That((bench.Stills.StillsStarted, bench.Port.Openings), Is.EqualTo((0, 0)), "nothing at the start");
+        return bench;
+    }
+}
