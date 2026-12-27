@@ -259,7 +259,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
       <text class="crd-name" x="676" y="227" text-anchor="start">Nothing acts</text>
-      <text class="pic-text" x="630" y="262" text-anchor="start">No turn, no light and no sound.</text>
+      <text class="pic-text" x="630" y="262" text-anchor="start">In Fault, no turn, no light and no</text>
+      <text class="pic-text" x="630" y="280" text-anchor="start">sound.</text>
     </g>
     <rect class="mrq-rule" x="0" y="364" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
@@ -273,6 +274,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="436">
-    <tspan class="note-rest">An Eye with a broken part writes down who walks past, and does nothing about it.</tspan>
+    <tspan class="note-rest">An Eye in Fault writes down who walks past, and does nothing about it.</tspan>
   </text>
 </svg>

@@ -31,6 +31,8 @@ Map an agreed goal to the parts responsible for delivering it.
    record, look for what writes or lists its fields. Name every reply that holds a changed record, found by a search,
    not only the obvious one.
 4. Match each requirement to a verification case and an observable acceptance condition.
+   For a change to what the Eye notices, compare the whole Eye with `main`, also with an event accepted and never
+   answered.
 5. Name who creates each disposable and who disposes it: whoever creates it disposes it. In a DI container the
    registration form decides ([Microsoft's guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection/guidelines#disposal-of-services),
    read 2026-12-21): the container disposes what it creates, a type or a factory registration, and never an instance

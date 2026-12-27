@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "N7.18 at a glance",
-  "caption": "An Eye with a broken part writes down who walks past, and does nothing about it.",
+  "caption": "An Eye in Fault writes down who walks past, and does nothing about it.",
   "cards": {
     "rows": [
       {
@@ -33,7 +33,7 @@
             "id": "quiet",
             "icon": "shield",
             "title": "Nothing acts",
-            "text": "No turn, no light and no sound."
+            "text": "In Fault, no turn, no light and no sound."
           }
         ]
       }

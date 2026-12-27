@@ -79,3 +79,4 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design adds a guard that refuses any setting it can't read | Search the records for "missing or unreadable" before the guard covers every setting, and let through each one a record gives a value | refuse a setting whose unreadable value a record already gives |
 | A design says somebody is noted again two minutes after the last sighting | Try sightings a steady 110 seconds apart, and say what ends the run | count from the last one with no end said |
 | A design adds a check that refuses a start | Name each combination that starts today and would be stopped, and the tests that build it | judge the check on the bad case alone |
+| A design changes what the Eye notices | Compare the whole Eye with `main`, also with an event accepted and never answered | compare the changed part alone |
