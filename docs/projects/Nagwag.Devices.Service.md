@@ -2552,9 +2552,12 @@ that such an event doesn't drive, by the ledger's own word and the page's, in Fa
 it is accepted and takes its turn. Of three, only the accepted one does. A danger for one is kept and brings Alert once
 the camera is back, and a movement in Watching or Recovery still opens one that drives. `KeptStateTests` takes every
 other row that keeps the state from the table, and holds that the ledger answers no input to it, opens no event and
-writes no line, even with an accepted event waiting. `NothingActsInFaultTests` serves the whole camera: somebody noticed
-in Fault turns no head and reaches neither the lights nor the speaker, and a caller's pan, tilt, speech and light are
-refused for Fault as before. `RoundsThroughFaultTests`, over `ControllerRig`, takes a camera into Fault and back three
+writes no line, even with an accepted event waiting. `NothingActsInFaultTests` serves the whole camera in a dark scene,
+with the lights' real driver over the pretend hardware, so each part would act if the camera let it. Somebody noticed
+in Fault, for a failed camera and for a failed speaker, turns no head, lights nothing and says nothing, and a caller's
+pan, tilt, speech and light are refused for Fault as before. Its control goes first through the same scene outside
+Fault: the head sweeps while the camera watches, the light comes on by itself in Verification, and a caller's words are
+heard in Alert. `RoundsThroughFaultTests`, over `ControllerRig`, takes a camera into Fault and back three
 times while somebody stands there all along. With no event accepted that is seven events: the first, one in each Fault and
 one after each return, and an outcome for the very first is still taken at the end. With each accepted as it opens it is
 four, the first and one in each Fault, and after each return the one from that Fault drives. `OpenedEvents` reads the

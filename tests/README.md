@@ -451,10 +451,13 @@ what the ledger tells of the newest event it opened: `NewestEventTests`, when it
 writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new movement and one for somebody
 who stands there, with Fault never left and its work never called off. `WaitingEventTests` holds that such an event
 drives nothing until it is accepted and has its turn, and `KeptStateTests` that no other row that keeps the state opens
-one. `NothingActsInFaultTests` serves the whole camera and holds that a movement in Fault turns, lights and says
-nothing. `RoundsThroughFaultTests` holds how many events one visit makes when the camera goes into Fault and back three
-times: seven with none accepted, the first of them still open to an outcome, and four when each is accepted, with the one
-from Fault driving after each return. `OpenedEvents` reads the events back from the log.
+one. `NothingActsInFaultTests` serves the whole camera in a dark scene, with the lights' real driver over the pretend
+hardware, and holds that a movement in Fault turns, lights and says nothing, for a failed camera and for a failed
+speaker. Its control shows each part acting on the same camera outside Fault: the head sweeping, the light coming on
+in Verification and a caller's words heard in Alert. `RoundsThroughFaultTests` holds how many events one visit makes
+when the camera goes into Fault and back three times: seven with none accepted, the first of them still open to an
+outcome, and four when each is accepted, with the one from Fault driving after each return. `OpenedEvents` reads the
+events back from the log.
 
 Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, offline, that only 127.0.0.1 and
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,

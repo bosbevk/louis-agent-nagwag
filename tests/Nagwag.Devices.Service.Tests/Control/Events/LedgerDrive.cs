@@ -13,8 +13,8 @@ using Nagwag.Devices.Service.Tests.Health.Fakes;
 namespace Nagwag.Devices.Service.Tests.Control.Events;
 
 /// <summary>
-/// The camera's state and its ledger, driven as the controller will drive them: an input that moves the state is
-/// followed by the ledger, and whatever the ledger answers is fed in its turn, one at a time, in order.
+/// The camera's state and its ledger, driven as the controller does drive them: the ledger follows every row the table
+/// takes, one that keeps the state too, and whatever it answers is fed in its turn, one at a time, in order.
 /// </summary>
 internal sealed class LedgerDrive : IDisposable
 {
@@ -84,8 +84,8 @@ internal sealed class LedgerDrive : IDisposable
     }
 
     /// <summary>
-    /// Feeds an input to the table, with the sighting that made it, if one did. When it changes the state, the ledger
-    /// follows the change, and whatever it answers is fed next, before anything else.
+    /// Feeds an input to the table, with the sighting that made it, if one did. The ledger follows the row the table
+    /// takes, one that keeps the state too, and whatever it answers is fed next, before anything else.
     /// </summary>
     public void Feed(StateInput input, Sighting? sighting = null)
     {

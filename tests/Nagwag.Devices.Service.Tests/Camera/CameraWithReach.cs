@@ -23,6 +23,13 @@ internal sealed class CameraWithReach(AimReach reach) : ICamera
     /// <summary>Every aim the camera was asked for, in order.</summary>
     public IReadOnlyList<AimAngles> AimsAsked => [.. _aimsAsked];
 
+    /// <summary>How lit the scene is, unknown until a test says.</summary>
+    public SceneLight Scene
+    {
+        get => _camera.Scene;
+        set => _camera.Scene = value;
+    }
+
     /// <inheritdoc />
     public AimAngles Aim => _camera.Aim;
 
