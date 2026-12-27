@@ -186,7 +186,11 @@
             "icon": "exchange",
             "title": "GpioHeartbeatLine and GpioSupplySense",
             "text": "For the head's loop, the two real wires of the motors' switch, on GpioLines' pins: one taps it, never on a pin SPI may hold, and the other says whether the motors have power."
-          },
+          }
+        ]
+      },
+      {
+        "cards": [
           {
             "id": "fed",
             "icon": "shield",

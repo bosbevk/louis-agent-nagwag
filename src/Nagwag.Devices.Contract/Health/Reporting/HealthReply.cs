@@ -1,6 +1,6 @@
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.State;
 
 namespace Nagwag.Devices.Contract.Health.Reporting;
@@ -22,7 +22,7 @@ public sealed record HealthReply(
     IReadOnlyList<MonitoringFault> Monitoring,
     IReadOnlyList<DevicePart> PretendParts,
     SwitchState PicturesInWatching,
-    EyeWaking? LastWaking,
+    NoticedEvent? NewestEvent,
     WarmthReply Warmth)
 {
     /// <summary>The one address every device serves its health at, read through MCP's resources/read.</summary>

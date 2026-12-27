@@ -45,7 +45,8 @@ or unsupported physical claim. A target rating alone never justifies another ste
    looking it up. A doubtful name is a finding (Louis, 2026-11-23, of `Tally`: "tally of what?"). For a name found only
    on an unmerged branch, the brief says whether it counts as existing.
 4. **Pass two, gaps.** Walk the main case end to end as the person it is for, then the cross-cutting concerns
-   (*What pass two asks*), then run the pre-mortem.
+   (*What pass two asks*), then run the pre-mortem. A claim of "never fewer than today" is tried by running the old rule
+   and the new one side by side on the same random input, with a worse rule planted that must lose.
 5. **Research each gap**: what we found with its source, three ways to close it with the pattern each follows, and
    the one recommended with why (`/put-a-finding`'s shape). A gap that rests on a claim already in the plan is
    checked as [`/investigate-a-finding`](../investigate-a-finding/SKILL.md) checks one.

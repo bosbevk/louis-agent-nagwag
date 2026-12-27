@@ -28,7 +28,7 @@ public sealed class EyeWarmthReadTests
     private const string Whole =
         $$"""
         {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
-        "picturesInWatching":"off","lastWaking":null{{Warmth}}}
+        "picturesInWatching":"off","newestEvent":null{{Warmth}}}
         """;
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -18,8 +19,8 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Health.TimedOut;
-using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
@@ -98,7 +99,7 @@ internal sealed class ControllerRig : IAsyncDisposable
             .. lights is null ? [] : new HealthRegister.Source[] { new(lights.Driver, [DevicePart.InfraredLights]) }
         ];
         Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        Ledger = new EventLedger(Area, new ClosedRequests(), LastWaking, LedgerLogger);
+        Ledger = new EventLedger(Area, new ClosedRequests(), NewestEvent, LedgerLogger);
 
         // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
@@ -196,7 +197,7 @@ internal sealed class ControllerRig : IAsyncDisposable
     public RecordingLogger<EventLedger> LedgerLogger { get; } = new();
 
     /// <summary>The newest event the ledger opened, as the health page tells it.</summary>
-    public LastWaking LastWaking { get; } = new();
+    public NewestEvent NewestEvent { get; } = new();
 
     /// <summary>Each part's health.</summary>
     public HealthRegister Register { get; }
@@ -311,6 +312,44 @@ internal sealed class ControllerRig : IAsyncDisposable
             await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
         }
     }
+
+    /// <summary>
+    /// The sensors read this for this long, a sample period at a time, each reading waited for before the next.
+    /// </summary>
+    public async Task ReadForAsync(PresenceReading reading, TimeSpan time)
+    {
+        for (var passed = TimeSpan.Zero; passed < time; passed += Tick)
+            await ReadOnceAsync(reading);
+    }
+
+    /// <summary>One sample period passes, in which the sensors read this, and that reading is waited for.</summary>
+    public async Task ReadOnceAsync(PresenceReading reading)
+    {
+        Presence.Sense(reading);
+        var read = Presence.Reads.Reached;
+        Clock.Advance(Tick);
+
+        // It yields instead of sleeping, since some minutes are hundreds of readings.
+        var waited = Stopwatch.StartNew();
+        while (Presence.Reads.Reached == read)
+        {
+            Assert.That(waited.Elapsed, Is.LessThan(Patience), "The next reading never came.");
+            await Task.Yield();
+        }
+    }
+
+    /// <summary>Waits until the controller has taken everything queued so far, without the clock moving.</summary>
+    public async Task SettleAsync()
+    {
+        // No state has this generation, so the controller drops the input and says so, once it has taken all before it.
+        var dropped = DroppedInputs();
+        var neverCurrent = States.Ticket with { Generation = 0 };
+        Queue.Write(new ControlInput.Made(StateInput.PartsReady(afterFirstCheck: true), neverCurrent));
+        await UntilAsync(() => DroppedInputs() > dropped, "The controller's word on the late input");
+    }
+
+    /// <summary>How many inputs the controller has dropped as made in another state.</summary>
+    private int DroppedInputs() => Logger.Lines.Count(line => line.Text.Contains("was made in the camera's state"));
 
     /// <summary>The sensors read this from now on, and time passes until the camera reaches this state.</summary>
     public Task<TimeSpan> SenseUntilAsync(PresenceReading reading, OperatingState state)

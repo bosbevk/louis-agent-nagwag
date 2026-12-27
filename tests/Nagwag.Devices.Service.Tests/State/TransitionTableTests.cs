@@ -5,7 +5,7 @@ using static Nagwag.Devices.Contract.State.OperatingState;
 namespace Nagwag.Devices.Service.Tests.State;
 
 /// <summary>
-/// The camera's twenty-four rows, each with its guard: an input its row allows enters the state the row names, and the
+/// The camera's twenty-five rows, each with its guard: an input its row allows enters the state the row names, and the
 /// same input with its guard unmet, or an input with no row for the state, finds nothing.
 /// </summary>
 public class TransitionTableTests
@@ -59,6 +59,8 @@ public class TransitionTableTests
             yield return Row(24, state, StateInput.AlertRequested(isNewRequest: true), state);
             yield return Row(24, state, StateInput.AlertCleared(clearsLastCause: true), state);
         }
+
+        yield return Row(25, Fault, StateInput.PresenceSensed(), Fault);
     }
 
     /// <summary>A row's own input with its guard unmet: the row is not taken, and no other is.</summary>
@@ -99,7 +101,6 @@ public class TransitionTableTests
     private static IEnumerable<TestCaseData> NoRow()
     {
         yield return Refused("presence in Boot", Boot, StateInput.PresenceSensed());
-        yield return Refused("presence in Fault", Fault, StateInput.PresenceSensed());
         yield return Refused("a part lost in Fault", Fault, StateInput.RequiredLost(afterFirstCheck: true));
         yield return Refused("an alert standing in Boot", Boot, StateInput.AlertStanding(hasOpenCause: true));
         yield return Refused(

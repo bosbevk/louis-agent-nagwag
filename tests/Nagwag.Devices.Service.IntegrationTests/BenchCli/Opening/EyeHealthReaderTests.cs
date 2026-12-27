@@ -13,9 +13,9 @@ using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
 using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
@@ -46,7 +46,7 @@ public class EyeHealthReaderTests
     private const string NonePretend =
         $$"""
         {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
-        "picturesInWatching":"off","lastWaking":null,{{AnsweringEye.UnreadWarmth}}}
+        "picturesInWatching":"off","newestEvent":null,{{AnsweringEye.UnreadWarmth}}}
         """;
 
     /// <summary>Every part of the device service, as the line names them when all of them are pretend.</summary>
@@ -135,11 +135,11 @@ public class EyeHealthReaderTests
         MonitoringFault[] faults =
             [.. Enum.GetValues<MonitoringKind>().Select(kind => new MonitoringFault(kind, parts))];
         var held = new HeldWork(OperatingState.Verification, WorkFailure.CameraOperationFailed);
-        var waking = new EyeWaking(DeviceEventId.New(), now, [.. IPresenceSensor.Parts], IsDriving: false);
+        var noticed = new NoticedEvent(DeviceEventId.New(), now, [.. IPresenceSensor.Parts], IsDriving: false);
         var number = new MeasurementReply(true, 12.345600000000001);
         var warmth = new WarmthReply(now, [new TemperatureReply(Thermometer.PiChip, number, now, missing: null)]);
         var longest = new HealthReply(OperatingState.Verification, Readiness.Waiting, unwell, held, faults, parts,
-            SwitchState.OffBesideThisFlow, waking, warmth);
+            SwitchState.OffBesideThisFlow, noticed, warmth);
         await using var eye =
             await AnsweringEye.StartAsync(JsonSerializer.Serialize(longest, McpJsonUtilities.DefaultOptions));
 

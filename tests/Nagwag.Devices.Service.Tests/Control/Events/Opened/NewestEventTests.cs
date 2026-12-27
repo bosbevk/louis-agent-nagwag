@@ -1,12 +1,12 @@
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.State;
 using static Nagwag.Devices.Contract.State.OperatingState;
 
-namespace Nagwag.Devices.Service.Tests.Control.Events.Waking;
+namespace Nagwag.Devices.Service.Tests.Control.Events.Opened;
 
 /// <summary>
 /// What the ledger tells of the newest event it opened: the sighting that made it, and whether it is the one that
@@ -39,7 +39,7 @@ public sealed class NewestEventTests
     {
         var visit = _drive.Wake();
         TakeTo(state, visit);
-        var before = _drive.Waking;
+        var before = _drive.Newest;
 
         _drive.Outcome(visit, OutcomeKind.Finished);
 
@@ -49,7 +49,7 @@ public sealed class NewestEventTests
             Assert.That(before?.EventId, Is.EqualTo(visit));
             Assert.That(before?.IsDriving, Is.True);
             Assert.That(_drive.Ledger.Find(visit)?.IsFinished, Is.True);
-            Assert.That(_drive.Waking?.IsDriving, Is.True);
+            Assert.That(_drive.Newest?.IsDriving, Is.True);
         });
     }
 
@@ -58,7 +58,7 @@ public sealed class NewestEventTests
     public void IsDriving_IsNo_InAlert_ThoughTheEventsOwnDangerIsTheCause()
     {
         var visit = _drive.Wake();
-        var whileItDrove = _drive.Waking;
+        var whileItDrove = _drive.Newest;
 
         _drive.Outcome(visit, OutcomeKind.DangerConfirmed);
 
@@ -75,7 +75,7 @@ public sealed class NewestEventTests
     public void IsDriving_IsNo_InFault()
     {
         _drive.Wake();
-        var whileItDrove = _drive.Waking;
+        var whileItDrove = _drive.Newest;
 
         _drive.Feed(StateInput.RequiredLost(afterFirstCheck: true));
 
@@ -96,14 +96,14 @@ public sealed class NewestEventTests
         var older = _drive.Wake();
         LoseIt();
         var newest = _drive.Wake(new Sighting(AMinuteLater, [DevicePart.HeatSensor]));
-        var whenOpened = _drive.Waking;
+        var whenOpened = _drive.Newest;
         LoseIt();
         _drive.Feed(StateInput.ClearPeriodEnded());
 
         _drive.Outcome(older, OutcomeKind.Accepted);
         var drivingFirst = _drive.Ledger.Driving;
         var stateThen = _drive.State;
-        var whileTheOlderDrives = _drive.Waking;
+        var whileTheOlderDrives = _drive.Newest;
 
         _drive.Outcome(older, OutcomeKind.NotConfirmed);
         _drive.Feed(StateInput.ClearPeriodEnded());
@@ -117,7 +117,7 @@ public sealed class NewestEventTests
             Assert.That(stateThen, Is.EqualTo(Verification));
             Assert.That(whileTheOlderDrives, Is.EqualTo(whenOpened! with { IsDriving = false }));
             Assert.That(_drive.Ledger.Driving, Is.EqualTo(newest));
-            Assert.That(_drive.Waking, Is.EqualTo(whenOpened));
+            Assert.That(_drive.Newest, Is.EqualTo(whenOpened));
         });
     }
 
@@ -142,10 +142,10 @@ public sealed class NewestEventTests
     /// Holds that the page still tells of the event as it did while it drove the camera, but for the yes, which is a no
     /// now.
     /// </summary>
-    private void AssertIsNoLongerDriving(EyeWaking? whileItDrove)
+    private void AssertIsNoLongerDriving(NoticedEvent? whileItDrove)
     {
         Assert.That(whileItDrove?.IsDriving, Is.True);
-        Assert.That(_drive.Waking, Is.EqualTo(whileItDrove! with { IsDriving = false }));
+        Assert.That(_drive.Newest, Is.EqualTo(whileItDrove! with { IsDriving = false }));
     }
 
     /// <summary>What was sensed is lost before the board answers, so the camera recovers and the event waits.</summary>

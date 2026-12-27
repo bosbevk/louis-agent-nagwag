@@ -129,7 +129,8 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
 2. **Design.** What changes and why, with its pictures, its namespace map and what is reused. Read
    [design-section.md](design-section.md) before you write or review it.
 3. **Steps.** One commit each, with its test, written first and seen failing; a device tool's pretend twin's test
-   before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A step with
+   before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A step that
+   widens what a field holds asks whether its name still says it. A step with
    more than about ten test rows is split, or says why not. When a pick adds test rows to a step, count them again;
    past about ten, the step's owner says again why it isn't split. A review stop after each. Each step has a *Docs*
    line, even one that says none, and names members and sentences, never line numbers or "seven become eight". A count

@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "N7.18 at a glance",
+  "caption": "An Eye in Fault writes down who walks past, and does nothing about it.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N7.18, noted in Fault",
+            "look": "highlight",
+            "text": "Skills 9, 14, 15 and 17."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "visit",
+            "icon": "clock",
+            "title": "A new visit",
+            "text": "The last sighting is two minutes old or more."
+          },
+          {
+            "id": "waits",
+            "icon": "file",
+            "title": "An event that waits",
+            "text": "Written to the log. It drives nothing in Fault."
+          },
+          {
+            "id": "quiet",
+            "icon": "shield",
+            "title": "Nothing acts",
+            "text": "In Fault, no turn, no light and no sound."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "visit" },
+      { "from": "top", "to": "waits" },
+      { "from": "top", "to": "quiet" }
+    ]
+  }
+}

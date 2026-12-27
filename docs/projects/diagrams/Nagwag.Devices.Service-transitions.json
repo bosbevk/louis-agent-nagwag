@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the table that changes the camera's state",
-  "caption": "TransitionTable holds twenty-four rows, each the states it leaves, one InputKind, a guard on the input and the state it enters. TryFind reads a StateInput, which carries its kind and the one fact its guard reads, made by one method per kind, and answers the row it takes as a Transition between two of the contract's OperatingStates, or nothing. CameraStates changes the state by it; no controller feeds it yet.",
+  "caption": "TransitionTable holds twenty-five rows, each the states it leaves, one InputKind, a guard on the input and the state it enters. TryFind reads a StateInput, which carries its kind and the one fact its guard reads, made by one method per kind, and answers the row it takes as a Transition between two of the contract's OperatingStates, or nothing. CameraController feeds each input to CameraStates, which changes the state by the table.",
   "classes": {
     "types": [
       {
@@ -9,7 +9,7 @@
         "name": "TransitionTable",
         "kind": "static",
         "members": [
-          "-Rows: twenty-four, with Rev L's words",
+          "-Rows: twenty-five, each with its words",
           "+TryFind(state, input, out transition)",
           "  nothing when no row's guard is met"
         ]
@@ -33,7 +33,8 @@
           "PresenceSensed, PresenceGone, TargetInZone, TargetLeft",
           "ClearPeriodEnded, PendingWaiting, RetryWork, WorkFailed",
           "Accepted, Confirmed, NotConfirmed",
-          "DangerConfirmed, AlertRequested, AlertCleared"
+          "DangerConfirmed, AlertRequested, AlertCleared",
+          "AlertStanding"
         ]
       },
       {

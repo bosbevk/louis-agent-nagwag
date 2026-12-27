@@ -6,10 +6,10 @@ using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.State;
 using static Nagwag.Devices.Contract.State.OperatingState;
 
-namespace Nagwag.Devices.Service.Tests.Control.Events.Waking;
+namespace Nagwag.Devices.Service.Tests.Control.Events.Opened;
 
 /// <summary>
-/// Each event the camera opens is one line on the log, for a person counting what woke it: the id, the state it was
+/// Each event the camera opens is one line on the log, for a person counting what it noticed: the id, the state it was
 /// noticed in and the sensors that did. Nothing later in the event's life writes it again.
 /// </summary>
 public sealed class EventOpenedLineTests

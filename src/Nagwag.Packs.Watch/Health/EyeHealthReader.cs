@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health.Reporting;
-using Nagwag.Devices.Contract.Health.Reporting.Waking;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Connection;
@@ -78,20 +78,20 @@ public static class EyeHealthReader
             && health.Parts.All(part => part is not null)
             && health.Monitoring.All(fault => fault is not null)
             && health.Warmth.Temperatures.All(temperature => temperature is not null)
-            && (health.LastWaking is null || CanBeTrue(health.LastWaking, health.State));
+            && (health.NewestEvent is null || CanBeTrue(health.NewestEvent, health.State));
     }
 
     /// <summary>
     /// Whether an Eye in this state can have opened this event: one or more of the presence sensors noticed it, each
     /// named once, and it drives the Eye only where an event can.
     /// </summary>
-    private static bool CanBeTrue(EyeWaking waking, OperatingState state)
+    private static bool CanBeTrue(NoticedEvent noticed, OperatingState state)
     {
-        var sensors = waking.NoticedBy;
+        var sensors = noticed.NoticedBy;
         return sensors.Count > 0
             && sensors.All(IPresenceSensor.Parts.Contains)
             && sensors.Distinct().Count() == sensors.Count
-            && (!waking.IsDriving || DrivingStates.Includes(state));
+            && (!noticed.IsDriving || DrivingStates.Includes(state));
     }
 
     /// <summary>

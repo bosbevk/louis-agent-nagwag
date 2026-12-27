@@ -67,7 +67,7 @@ public sealed class TimedOutPartsTests
         {
             Assert.That(held, Is.True);
             Assert.That(HealthOf(DevicePart.InfraredLights), Is.EqualTo(TimedOut));
-            Assert.That(_register.Report(OperatingState.Watching, [], SwitchState.Off, lastWaking: null,
+            Assert.That(_register.Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null,
                 PiWarmth.Unread).Parts, Has.Member(TimedOut));
             Assert.That(need.Failing, Is.EqualTo(new[] { TimedOut }));
             Assert.That(report.Readiness, Is.EqualTo(Readiness.Ready));

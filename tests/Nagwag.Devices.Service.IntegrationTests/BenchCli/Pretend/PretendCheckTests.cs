@@ -23,7 +23,7 @@ public class PretendCheckTests
         "parts":[{"part":"speaker","condition":"ok","reason":null},
         {"part":"head_position","condition":"not_monitored","reason":"no_driver"}],
         "heldWork":null,"monitoring":[],"pretendParts":["camera_module","radar","heat_sensor","thermal_sensor",
-        "infrared_lights","speaker","board_link"],"picturesInWatching":"off","lastWaking":null,
+        "infrared_lights","speaker","board_link"],"picturesInWatching":"off","newestEvent":null,
         {{AnsweringEye.UnreadWarmth}}}
         """;
 
@@ -33,7 +33,7 @@ public class PretendCheckTests
         "parts":[{"part":"speaker","condition":"ok","reason":null},
         {"part":"head_position","condition":"not_monitored","reason":"no_driver"}],
         "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
-        "thermal_sensor","infrared_lights","speaker","board_link"],"picturesInWatching":"off","lastWaking":null,
+        "thermal_sensor","infrared_lights","speaker","board_link"],"picturesInWatching":"off","newestEvent":null,
         {{AnsweringEye.UnreadWarmth}}}
         """;
 
@@ -47,7 +47,7 @@ public class PretendCheckTests
         {"part":"servo_supply","condition":"not_monitored","reason":"no_driver"},
         {"part":"microphones","condition":"ok","reason":null}],
         "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
-        "thermal_sensor","infrared_lights","speaker","board_link"],"picturesInWatching":"off","lastWaking":null,
+        "thermal_sensor","infrared_lights","speaker","board_link"],"picturesInWatching":"off","newestEvent":null,
         {{AnsweringEye.UnreadWarmth}}}
         """;
 
@@ -57,14 +57,14 @@ public class PretendCheckTests
         "parts":[{"part":"speaker","condition":"ok","reason":null},
         {"part":"servo_supply","condition":"unavailable","reason":"not_checked_yet"}],
         "heldWork":null,"monitoring":[],"pretendParts":["camera_module","head_position","radar","heat_sensor",
-        "thermal_sensor","infrared_lights","speaker","board_link"],"picturesInWatching":"off","lastWaking":null,
+        "thermal_sensor","infrared_lights","speaker","board_link"],"picturesInWatching":"off","newestEvent":null,
         {{AnsweringEye.UnreadWarmth}}}
         """;
 
     /// <summary>What says nothing of its parts at all, which proves none of them pretend.</summary>
     private const string EmptyHealth = $$"""
         {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
-        "picturesInWatching":"off","lastWaking":null,{{AnsweringEye.UnreadWarmth}}}
+        "picturesInWatching":"off","newestEvent":null,{{AnsweringEye.UnreadWarmth}}}
         """;
 
     /// <summary>What has something real in it, or doesn't say, is refused, and the refusal names where it is.</summary>

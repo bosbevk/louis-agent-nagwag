@@ -118,6 +118,7 @@
   </Folder>
   <Folder Name="/.claude/skills/review-a-boundary/">
     <File Path=".claude/skills/review-a-boundary/guards.md" />
+    <File Path=".claude/skills/review-a-boundary/layers.md" />
     <File Path=".claude/skills/review-a-boundary/lifecycle.md" />
     <File Path=".claude/skills/review-a-boundary/record-words.md" />
     <File Path=".claude/skills/review-a-boundary/SKILL.md" />
@@ -274,6 +275,7 @@
     <File Path="docs/learning/N7.6-the-bench-runner.md" />
     <File Path="docs/learning/N7.7.1-the-motors-driver-on-fakes.md" />
     <File Path="docs/learning/N7.14-a-camera-that-failed-proves-itself.md" />
+    <File Path="docs/learning/N7.18-an-eye-in-fault-still-notes-what-moves.md" />
     <File Path="docs/learning/N7.19-how-warm-the-eye-is.md" />
     <File Path="docs/learning/NCL3.1-the-named-checks.md" />
     <File Path="docs/learning/NCL3.2.1-the-text-checks.md" />

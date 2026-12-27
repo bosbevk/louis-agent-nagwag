@@ -118,7 +118,7 @@ public sealed class OpeningLineTests
             new(MonitoringKind.HealthCheck, [DevicePart.CameraModule])
         ];
         var reply = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, held, faults, [],
-            SwitchState.Off, LastWaking: null, PiWarmth.Unread);
+            SwitchState.Off, NewestEvent: null, PiWarmth.Unread);
 
         const string notSampled = "radar (presence_sampling_failed), heat_sensor (presence_sampling_failed)";
         const string notChecked = "camera_module (health_check_failed)";
@@ -146,7 +146,7 @@ public sealed class OpeningLineTests
         SwitchState pictures = SwitchState.Off)
     {
         var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts ?? [], null, [], pretend ?? [],
-            pictures, LastWaking: null, PiWarmth.Unread);
+            pictures, NewestEvent: null, PiWarmth.Unread);
         return OpeningLine.Of(HealthRead.Of(health));
     }
 }
