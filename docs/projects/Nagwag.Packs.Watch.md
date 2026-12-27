@@ -9,7 +9,7 @@
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
-packages and one open one, the client for MCP.
+packages, one of Microsoft's that builds a guide into it, and one open one, the client for MCP.
 
 ## Purpose
 
@@ -423,10 +423,18 @@ It holds no time limit of its own for a sentence. `StandInVoice` calls it off wh
 
 ### 13. Showing a photo to a person
 
-`WatchPack` is what a program adds to its agent. It is handed the Eye's address, the photo's limits, a screen, and what
-gives it the model that reads a photo, if a photo may go to one. It offers its tools in sets, so a program names only the
-ones it wants. There are three sets with one tool each: `photos`, with `ShowPhoto`, `view`, with `DescribeView`, and
-`warmth`, with `ReadEyeTemperatures`. This part is about the first.
+`WatchPack` is what a program adds to its agent. It is handed the Eye's address, the photo's limits, a screen, what
+gives it the model that reads a photo, if a photo may go to one, and whether the Eye has no motors. It offers its tools
+in sets, so a program names only the ones it wants. There are three sets with one tool each: `photos`, with `ShowPhoto`,
+`view`, with `DescribeView`, and `warmth`, with `ReadEyeTemperatures`. This part is about the first.
+
+The first set can bring a guide with it, a short page the model reads before anything the person types. The pack has one,
+`skills/eye-that-cant-turn/SKILL.md`, and the `photos` set names it only for an Eye without motors. It tells the agent
+that this Eye can't turn, and what to answer when somebody asks it to. It goes with `photos` alone, so a program that
+takes only the other sets doesn't get it. The program says whether the Eye has motors, and the bench takes that from
+`HasNoMotors`, as [part 3](#3-is-it-still-the-same-eye) tells. The page is fixed words of ours with no hole in it, so
+nothing an Eye writes can get into it. It is built into the pack's assembly, and every `WatchPack` hands over the one
+source of it, since the framework reads a process's prompts once.
 
 When the agent calls that tool, it first asks the screen whether a photo can be shown at all. If not, it says why and the
 Eye is asked for nothing. Otherwise it takes a photo, as part 4 tells, and hands it to the screen. Taking, fetching and
@@ -561,11 +569,13 @@ the tool lets go at once, and the read finishes on its own.
 ## Structure
 
 What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and what asks a model about a picture is in
-`Reading/`. The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
+`Reading/`. The voices are in `Speaking/`, but for the words a person reads, in `Messages/`, and the one guide is in
+`skills/`.
 
 | File | What it is |
 |---|---|
 | `WatchPack.cs` | The pack itself: its name, `watch`, and its three sets of tools, `photos`, `view` and `warmth` |
+| `skills/eye-that-cant-turn/SKILL.md` | The guide the `photos` set brings on an Eye without motors |
 | `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
 | `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address)` |
@@ -665,8 +675,9 @@ The time limits and the longest sound aren't settings. They are in the code, in 
 
 It takes two of the framework's released packages: `LouisAgent.Choices`, for the names its enums travel by, and
 `LouisAgent.Abstractions`, for what a pack and a tool are, the frame around the Eye's words, the words that refuse a
-setting and the lines in the log. The third package is an open one, `ModelContextProtocol`, for the client that asks the
-Eye. .NET's `IValidateOptions` and `ILogger` come with .NET itself.
+setting and the lines in the log. The third package is `Microsoft.Extensions.FileProviders.Embedded`, which builds the
+guide in. The fourth is an open one, `ModelContextProtocol`, for the client that asks the Eye. .NET's `IValidateOptions`
+and `ILogger` come with .NET itself.
 
 ## Extending it
 
@@ -809,7 +820,8 @@ on port 5100. `EyeHealthReaderTests`, in their `BenchCli/Opening/`, reads the he
 answer is too big, of one that never answers and of an address where nothing is, and holds that the longest health an Eye
 could write is still read. It also holds that an Eye that was given up on isn't asked any more. `EyeTemperaturesTests`, in
 their `BenchCli/Warmth/`, holds `ReadEyeTemperatures` in a whole chat, as [the bench's page](Nagwag.Bench.Cli.md#tests)
-tells.
+tells. `FirstRequestSnapshotTests`, in their `BenchCli/Asked/`, holds that the guide reaches the model on an Eye without
+motors alone, and holds its words in that Eye's golden file.
 
 The photos need one too. A second `EyePhotographerTests`, in their `WatchPack/Photos/`, takes them with the pretend Eye.
 Two in a row are each the one just taken, a picture of exactly 8 MiB comes back whole, and an Eye that only watches

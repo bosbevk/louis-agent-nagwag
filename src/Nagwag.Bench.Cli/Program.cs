@@ -38,7 +38,7 @@ if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 
 // Which Eye this is, shown to the person before the first question, and whether it can turn, which says what tools the
 // agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never
-// sees it.
+// sees the health, but is told in our own words when the Eye can't turn.
 var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
 var opening = await EyeHealthReader.ReadAsync(eye);
 

@@ -764,8 +764,9 @@ and `AnsweringEye`, a small server, says whatever a test wants of its health and
 same turn ordered again is asked about again. `TypedCommandTests` types `/tools` and `/help`, which
 no model is asked about, and holds that each tool is listed under what the program really does with a call to it. In
 `Asked/`, `FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to
-a golden file, `FirstRequestSnapshot.md`, and `VoiceToolsTests` holds that every tool the voice names is one the model is
-offered. In `Showing/`, `ShowPhotoTests` asks for a picture, and holds that the one just taken opens and that the model
+a golden file, `FirstRequestSnapshot.md`, and for an Eye without motors to `FirstRequestFixedEyeSnapshot.md`. It also
+holds that only that Eye's agent is told that the Eye can't turn. `VoiceToolsTests` holds, on both kinds of Eye, that
+every tool named in what the agent is told is one the model is offered. In `Showing/`, `ShowPhotoTests` asks for a picture, and holds that the one just taken opens and that the model
 never gets it. `DescribeViewTests` asks what the camera sees, and holds that no picture leaves unless the setting says
 `true`, that then the one just taken is shown and read, in a request of its own that is counted, and that a sign in it
 which says to turn left turns nothing. It also holds that this request opens with the framework's principles and then our

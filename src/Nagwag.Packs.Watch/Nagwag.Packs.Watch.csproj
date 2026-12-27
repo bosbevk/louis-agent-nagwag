@@ -7,15 +7,22 @@
        chosen for each language, and the stand-in that speaks when a chosen voice can't. Of our projects it takes the
        contract alone, for the health's own words, the tools' names and the finished sound a speaker plays, and never the
        device service, the drivers or the pretend devices. It takes the framework only as released packages from its feed
-       (decision record 0015). -->
+       (decision record 0015). The guide that tells an agent its Eye can't turn is built into it. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Packs.Watch</RootNamespace>
+    <!-- Keeps the embedded guide's folder path, or the framework never finds it. -->
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="LouisAgent.Abstractions" />
     <PackageReference Include="LouisAgent.Choices" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
     <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="skills\**\*.md" />
   </ItemGroup>
 
   <ItemGroup>

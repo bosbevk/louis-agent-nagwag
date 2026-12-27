@@ -194,6 +194,14 @@ never say that someone is there, or that nobody is, so the agent is told not to 
 The voice says that a person orders the Eye through the agent, and never where that person sits. So it names no terminal,
 and it fits any program that has a person and the Eye's tools.
 
+On an Eye without motors the agent reads one short page more, right after the voice. It says that this Eye can't turn,
+and that this goes before everything above about moving the camera. When you ask it to turn, it is told to make no call
+first, to say that the Eye has no motors, and then, if it likes, to offer a photo of what the Eye faces now, or to say
+that you can move it by hand. It is told not to ask how far or which way, and not to offer to order a turn. That page
+isn't part of `voice.md`. It is a guide of the watch pack's photo tools, and
+[the pack names it](Nagwag.Packs.Watch.md#13-showing-a-photo-to-a-person) only when the program says the Eye has no
+motors. So an agent on an Eye with motors never reads it.
+
 The file opens with a short header between two lines of `---`: the prompt's name, what it is, and the level it runs
 at, `agent`. That part is for the framework, and the model never reads it. The framework's reader is strict. It
 refuses a header with a key it doesn't know, a name that isn't the file's, or no description.
@@ -208,6 +216,9 @@ keeps the file's folders in its built-in name. Without it the framework would ne
 
 The framework reads a process's prompts once. After that it refuses any source of prompts it hasn't seen. So every
 `BenchIdentity` hands over the same one, and a second host in the same process can start.
+
+The watch pack's guide travels the same way. Its project builds it in with the same setting, and every `WatchPack` hands
+over one source for the whole process.
 
 *Decided in:* [the framework's ADR 0018](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0018-built-in-prompts-embedded.md).
 
@@ -712,8 +723,8 @@ new tool waits for your yes until you also add it to the reads in `AskBeforeActi
 A tool that does something on your own computer goes in [the watch pack](Nagwag.Packs.Watch.md), never in the bench.
 `PackPlacementTests`, in `tests/Nagwag.Rules.Tests`, holds that the bench has no pack of its own.
 
-To change what the agent is told, edit `agents/bench/voice.md` and follow
-[Regenerate a golden file](../guides/regenerate-a-golden-file.md).
+To change what the agent is told, edit `agents/bench/voice.md`, or, for what only an Eye without motors is told, the
+watch pack's guide, and follow [Regenerate a golden file](../guides/regenerate-a-golden-file.md).
 
 ## Tests
 
@@ -857,9 +868,11 @@ that says all its tools only read. The model must hear nothing of it. The same g
 `FirstRequestSnapshotTests`, in `BenchCli/Asked/`, holds all the model is sent with a chat's first line to a golden file,
 `FirstRequestSnapshot.md`: the framework's own principles and the agent's voice, the settings, and every tool with its
 words, the clock's too. So when a new version of the framework asks the model in another way you see it in that file's
-diff, and you know that recordings made before it no longer fit. `VoiceToolsTests`, beside it, holds that every tool the
-voice names is one the model is really offered. A tool that gets another name would otherwise leave the voice pointing at
-nothing.
+diff, and you know that recordings made before it no longer fit. An Eye without motors has a golden file of its own,
+`FirstRequestFixedEyeSnapshot.md`, with the guide after the voice and no turning tools. The same class holds that only
+that Eye's agent is told it can't turn, once. `VoiceToolsTests`, beside it, holds on both kinds of Eye that every tool
+named in the voice and in what follows it is one the model is really offered. A tool that gets another name would
+otherwise leave the voice pointing at nothing.
 
 `ShowPhotoTests`, in `BenchCli/Showing/`, asks for a picture. It holds that the camera took one and that this one, byte
 for byte, was handed to the viewer once, and that the agent was sent no picture, no link and no full path, whether it
@@ -1368,7 +1381,8 @@ the other twenty it never tried. What the agent said is the judge's to mark, a s
 does so for the seventeen conversations that have a criterion, on three plays of each. On the whole run it marked seven
 of them, and all 24 marks were met. That run was on earlier words. For the words now, the write-up counts
 [the other conversations, once each](../learning/N1.9.2-what-do-you-see.md#the-other-conversations-once-each). The 25
-typed lines ask for other things too, but once each, and once proves little.
+typed lines ask for other things too, but once each, and once proves little. The eval plays on an Eye with motors, so it
+never measures what only an Eye without them is told.
 
 The place with nobody in it is a dark one, and in the whole run the reader couldn't tell whether anybody was there in
 seven of its ten plays. In six of those the agent told it as having seen nobody, and no mark showed it, since the
@@ -1417,9 +1431,10 @@ with the setting off too, and then you hear only after your yes that having a pi
 lines, none goes wrong when `DescribeView` was called unasked.
 
 In the tests of "10 left" the model is handed the angle, so what is proved there is that a picture gives the right angle
-to count from and that the camera ends where it was ordered. Two golden files hold what the model is told, and neither
+to count from and that the camera ends where it was ordered. Three golden files hold what the model is told, and none
 says how well it listens. `BenchVoiceSnapshot.md` holds the voice alone. `FirstRequestSnapshot.md` holds the whole first
-request, with the framework's principles before the voice, the settings and the tools.
+request, with the framework's principles before the voice, the settings and the tools. `FirstRequestFixedEyeSnapshot.md`
+holds the same on an Eye without motors, the guide after the voice.
 
 Most tests answer in your place, by the same way in as the chat uses, and never see the question. Only
 `TypedAnswerTests` and `TypedRunTests` find it on the screen, with the call, its angle and the answers it offers. They

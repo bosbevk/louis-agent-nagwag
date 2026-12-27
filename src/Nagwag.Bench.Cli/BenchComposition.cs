@@ -79,8 +79,8 @@ public static class BenchComposition
     /// <param name="picturesGoToClaude">Whether a photo may be read by Claude, which the person's settings say.</param>
     /// <param name="besides">What a test names besides, such as a model of its own.</param>
     /// <param name="hasNoMotors">
-    /// Whether the Eye itself says that it can't turn. Left out it has motors, so an Eye that doesn't list the turning
-    /// tools is refused, never let in.
+    /// Whether the Eye itself says that it can't turn, which the AI is told too. Left out it has motors, so an Eye that
+    /// doesn't list the turning tools is refused, never let in.
     /// </param>
     public static void AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
         Func<TextWriter> notes, bool picturesGoToClaude, Action<LouisAgentBuilder>? besides = null,
@@ -92,7 +92,7 @@ public static class BenchComposition
         builder.AddLouisAgent(agent =>
         {
             var screen = new ViewerPhotoScreen(photos, viewer, notes);
-            Compose(agent, screen, picturesGoToClaude ? () => counted! : null);
+            Compose(agent, screen, picturesGoToClaude ? () => counted! : null, hasNoMotors);
             besides?.Invoke(agent);
         });
 
@@ -106,7 +106,8 @@ public static class BenchComposition
     }
 
     /// <summary>Names the agent's parts on the framework's builder.</summary>
-    private static void Compose(LouisAgentBuilder agent, ViewerPhotoScreen screen, Func<IChatClient>? readingModel)
+    private static void Compose(LouisAgentBuilder agent, ViewerPhotoScreen screen, Func<IChatClient>? readingModel,
+        bool hasNoMotors)
     {
         agent
             .Anthropic()
@@ -119,6 +120,6 @@ public static class BenchComposition
         // name no Eye.
         var eye = FindAddressToAsk(agent.Configuration);
         agent.AddPack(new WatchPack(eye, PhotoLimits.Default, screen, readingModel,
-            new OneReadingAMessage().TryTake));
+            new OneReadingAMessage().TryTake, hasNoMotors));
     }
 }

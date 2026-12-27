@@ -28,11 +28,14 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The toolset that says how warm the Eye is.</summary>
     public const string Warmth = "warmth";
 
+    /// <summary>The guide that tells an agent its Eye can't turn.</summary>
+    private const string CantTurnGuide = "eye-that-cant-turn";
+
     /// <summary>
-    /// None, and one for the whole process: once the framework has read a process's prompts, it refuses a source it
-    /// hasn't seen.
+    /// The prompts built into this pack, one source for the whole process: once the framework has read a process's
+    /// prompts, it refuses a source it hasn't seen.
     /// </summary>
-    private static readonly IFileProvider NoPrompts = new NullFileProvider();
+    private static readonly IFileProvider SharedPrompts = EmbeddedPrompts.Of(typeof(WatchPack).Assembly);
 
     /// <summary>The tools for this Eye.</summary>
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
@@ -45,15 +48,16 @@ public sealed class WatchPack : IAgentPack
     /// Asked right before each picture whether one may be read now, which uses up what it allows. How many that is, and
     /// for what, is the program's own rule.
     /// </param>
+    /// <param name="hasNoMotors">Whether the Eye can't turn, which the agent is then told.</param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
-        Func<bool> tryTakeReading)
+        Func<bool> tryTakeReading, bool hasNoMotors)
     {
         var photographer = new EyePhotographer(eye, limits);
         Toolsets =
         [
-            new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person", Skill: null,
-                MissingSettings: _ => [], CreateTools: _ => [new PhotoTools(photographer, screen)],
-                ToolTypes: [typeof(PhotoTools)]),
+            new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
+                Skill: hasNoMotors ? CantTurnGuide : null, MissingSettings: _ => [],
+                CreateTools: _ => [new PhotoTools(photographer, screen)], ToolTypes: [typeof(PhotoTools)]),
             new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
                 Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new ViewTools(photographer, screen, ReaderWith(readingModel), tryTakeReading)],
@@ -70,7 +74,7 @@ public sealed class WatchPack : IAgentPack
     public IReadOnlyList<PackToolset> Toolsets { get; }
 
     /// <inheritdoc />
-    public IFileProvider Prompts => NoPrompts;
+    public IFileProvider Prompts => SharedPrompts;
 
     /// <inheritdoc />
     public IReadOnlyList<string> Requires => [];
