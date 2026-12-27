@@ -20,10 +20,14 @@ internal sealed class VacancyCheck(Func<RunningProgram?> find, TimeSpan leftover
     /// </summary>
     public async Task EnsureVacantAsync(CancellationToken cancellationToken)
     {
-        long since = clock.GetTimestamp();
+        long? firstLookEndedAt = null;
         while (true)
         {
             var refusal = Look();
+
+            // The wait counts from the first look's end, so that one and the last are as far apart as a stuck program
+            // takes to be told from one that is finishing. The first look of a fresh program is its slowest.
+            long since = firstLookEndedAt ??= clock.GetTimestamp();
 
             // A look can take long, so whoever asked may have left meanwhile, and then nothing is started for them.
             cancellationToken.ThrowIfCancellationRequested();

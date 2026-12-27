@@ -108,6 +108,13 @@ internal sealed class LookingCamera : IDisposable
         await UntilAsync(() => Looks == looks + 1, $"look {looks + 1} never came");
     }
 
+    /// <summary>Whether this still waits for one more look or is over, once its last look has ended.</summary>
+    public async Task<bool> WaitsForAnotherLookAsync(Task asked)
+    {
+        await UntilAsync(() => asked.IsCompleted || Clock.CountSet(LookPeriod) == Looks, "it neither waits nor ended");
+        return !asked.IsCompleted;
+    }
+
     /// <summary>Moves the clock on over this many looks, one at a time.</summary>
     public async Task MoveOverLooksAsync(int count)
     {

@@ -954,8 +954,10 @@ by how its name starts, `rpicam-` or `libcamera-`. So a text file or a program t
 name holds nothing back, and neither does a camera program with a name of another kind, which isn't seen.
 
 `VacancyCheck`, beside it, decides what a look means. The first look since our program started waits up to 5 seconds for
-a camera program that is still finishing, and looks again every quarter of a second. If it is still there after that, the
-Eye starts nothing and the camera is down. Five seconds is longer than the slowest healthy photo measured on the Eye, 4.1
+a camera program that is still finishing, and looks again every quarter of a second. Those seconds begin once the first
+look is over, so the first and the last are always far enough apart to tell a stuck program from one that is finishing,
+however slow the first look of a fresh program is. If a program is still there after that, the Eye starts nothing and the
+camera is down. Five seconds is longer than the slowest healthy photo measured on the Eye, 4.1
 seconds. Every later look answers at once. A first look that fails counts as "can't tell", and is repeated like one that
 finds a program. What the last look says, counts, and every later look is asked once. A program is `held_elsewhere`, and
 a look that failed is `start_failed`, with the failure underneath. In both cases nothing is started.
@@ -2774,7 +2776,8 @@ The look at other camera programs is tested in `Running/`, on a camera whose loo
 `LaterLookTests` holds that a photo beside another camera program is refused at once, with that program's number and
 name, and starts nothing. A program whose name only sounds like one holds nothing back. A look that fails refuses its own
 photo alone, and one that outlasts its caller starts nothing. `FirstLookTests` holds the wait of the first photo: a failed
-look is asked again, the last look decides after five seconds, and a stop ends the wait at once with nothing started.
+look is asked again, the last look decides after five seconds, a stuck program is said to be stuck though the first look
+was slow, and a stop ends the wait at once with nothing started.
 `AnotherProgramTests` holds which program counts as stuck, which as gone, which is told first, and that each is noted
 once. No test there runs beside a program that is really stuck, since nothing can make one safely.
 `StillArgumentsTests`, in `Arguments/`, holds what each kind of picture asks the utility for: the usual one's and a search's
