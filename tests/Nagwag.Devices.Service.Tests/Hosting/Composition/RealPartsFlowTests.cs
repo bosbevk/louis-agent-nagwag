@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
@@ -60,7 +61,8 @@ public sealed class RealPartsFlowTests
     [Test]
     public async Task TheRealCameraDriver_GivenAsItIs_BesideAnotherFlow_StopsTheBuild()
     {
-        var driver = new CameraDriver(new PretendCameraHardware(), new CameraLog(NullLogger<CameraLog>.Instance),
+        var driver = new CameraDriver(new PretendCameraHardware(),
+            new CameraHeat(HeatLimits.Highest, TimeProvider.System), new CameraLog(NullLogger<CameraLog>.Instance),
             TimeProvider.System);
         var builder = CompleteCamera.Create(driver, new PretendPresenceSensor(), new PretendThermalSensor(),
             new PretendSpeaker(), new FlowReaderTests.ScriptedFlow());

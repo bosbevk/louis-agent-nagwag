@@ -19,6 +19,9 @@ internal sealed class LateCallOffHardware(CancellationTokenSource caller) : ICam
     public int StillsStarted => _hardware.StillsStarted;
 
     /// <inheritdoc />
+    public bool CanStayOpen => _hardware.CanStayOpen;
+
+    /// <inheritdoc />
     public bool HoldsAChild => _hardware.HoldsAChild;
 
     /// <inheritdoc />

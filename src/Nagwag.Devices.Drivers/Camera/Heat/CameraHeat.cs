@@ -1,0 +1,114 @@
+using Nagwag.Devices.Drivers.Board.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat.Power;
+
+namespace Nagwag.Devices.Drivers.Camera.Heat;
+
+/// <summary>
+/// What everybody at the camera knows of its heat, kept in one place: whoever starts its program, takes its photos or
+/// reads the Pi's chip says so here, and whoever wants to know what the camera may do asks here. One camera has one.
+/// </summary>
+/// <remarks>
+/// Monitor object: each call is one step under its lock and takes its moment there, so the rule hears things in the
+/// order they happen. It calls nobody under that lock, so whoever holds a lock of its own may still ask it.
+/// </remarks>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
+{
+    private readonly Lock _gate = new();
+    private readonly HeatRule _rule = new(limits);
+
+    // The rule counts from one moment, whichever it is.
+    private readonly long _madeAt = clock.GetTimestamp();
+
+    // The camera's programs that began and aren't over yet.
+    private int _running;
+
+    // How many beginnings and ends of those programs it has heard of.
+    private int _heard;
+
+    /// <summary>What the camera may do now, or none while nobody can tell how warm it is.</summary>
+    internal HeatStage? JudgeNow()
+    {
+        lock (_gate)
+            return _rule.JudgeAt(Now());
+    }
+
+    /// <summary>Takes one more reading of the Pi's chip, or none, and says what the camera may do.</summary>
+    internal HeatStage? JudgePi(PiTemperature? read)
+    {
+        lock (_gate)
+            return _rule.JudgePi(read is null ? Now() : TimeAt(read.ReadBeganAt), read?.Celsius);
+    }
+
+    /// <summary>
+    /// Takes what the camera's chip said with a photo that has just come, or none once that counts as a lost reading,
+    /// and says what the camera may do.
+    /// </summary>
+    internal HeatStage? JudgeCamera(double? celsius)
+    {
+        lock (_gate)
+            return _rule.JudgeCamera(Now(), celsius);
+    }
+
+    /// <summary>Hears that a program of the camera is about to begin, for a photo or to stay open.</summary>
+    internal void BeginProgram()
+    {
+        lock (_gate)
+        {
+            _running++;
+            _heard++;
+            _rule.WakeCamera(Now());
+        }
+    }
+
+    /// <summary>
+    /// Hears that a program is over, once for each it heard begin, however that ended. One that couldn't be ended is
+    /// over too, and whoever looks at the camera says that it is still held.
+    /// </summary>
+    internal void EndProgram()
+    {
+        lock (_gate)
+        {
+            _running--;
+            _heard++;
+        }
+    }
+
+    /// <summary>
+    /// Hears that somebody is about to look whether the camera is off. Only after this may they read its power and
+    /// whether its port holds a child.
+    /// </summary>
+    internal CameraLook BeginLook()
+    {
+        lock (_gate)
+            return new CameraLook(_heard);
+    }
+
+    /// <summary>
+    /// Takes what that look found, as of now. One that a program began or ended in the middle of says nothing of the
+    /// camera now, so it counts for nothing.
+    /// </summary>
+    internal void TakeLook(CameraLook look, CameraPowerStatus power, bool holdsAChild)
+    {
+        lock (_gate)
+        {
+            if (look.HeardBefore != _heard) return;
+
+            _rule.TakeLook(Now(), power, isProgramGone: _running == 0 && !holdsAChild);
+        }
+    }
+
+    /// <summary>How long the camera has rested by now, or none while it doesn't, or nobody can tell.</summary>
+    internal TimeSpan? RestNow()
+    {
+        lock (_gate)
+            return _rule.RestAt(Now());
+    }
+
+    /// <summary>This moment as the rule counts it, taken under the lock.</summary>
+    private TimeSpan Now() => TimeAt(clock.GetTimestamp());
+
+    /// <summary>A moment of the clock as the rule counts it.</summary>
+    private TimeSpan TimeAt(long timestamp) => clock.GetElapsedTime(_madeAt, timestamp);
+}

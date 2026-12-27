@@ -4,6 +4,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
@@ -29,8 +30,9 @@ internal sealed class FeedBench
     {
         Port = new WatchedFeedPort(Clock);
         WatchedStills = new WatchedStills(Stills, Port);
-        Hardware = new FedCameraHardware(Port, WatchedStills, FeedLimits.Provisional, Clock);
-        Driver = new CameraDriver(Hardware, Journal, Clock);
+        Heat = new CameraHeat(HeatLimits.Highest, Clock);
+        Hardware = new FedCameraHardware(Port, WatchedStills, Heat, FeedLimits.Provisional, Clock);
+        Driver = new CameraDriver(Hardware, Heat, Journal, Clock);
     }
 
     /// <summary>The clock everything here is on.</summary>
@@ -44,6 +46,9 @@ internal sealed class FeedBench
 
     /// <summary>Those same stills as the camera reaches them, watched beside its other program.</summary>
     public WatchedStills WatchedStills { get; }
+
+    /// <summary>What the camera told of its heat, which the driver was given too.</summary>
+    public CameraHeat Heat { get; }
 
     /// <summary>The camera, at rest until something opens it.</summary>
     public FedCameraHardware Hardware { get; }

@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Hosting.Stopping;
@@ -50,7 +51,8 @@ public sealed class SideBySideStopTests
 
         // The real camera's driver, with a photo under way that takes no notice of being called off.
         var hardware = new PretendCameraHardware();
-        var driver = new CameraDriver(hardware, new CameraLog(NullLogger<CameraLog>.Instance), _rig.Clock);
+        var driver = new CameraDriver(hardware, new CameraHeat(HeatLimits.Highest, _rig.Clock),
+            new CameraLog(NullLogger<CameraLog>.Instance), _rig.Clock);
         await driver.QualifyAsync(CancellationToken.None);
         var held = hardware.HoldPastItsCallOff();
         var photo = driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
@@ -100,7 +102,8 @@ public sealed class SideBySideStopTests
     public async Task LightsThatNeverGoDark_StillLeaveAHangingPhotoItsTime()
     {
         var hardware = new PretendCameraHardware();
-        var driver = new CameraDriver(hardware, new CameraLog(NullLogger<CameraLog>.Instance), _rig.Clock);
+        var driver = new CameraDriver(hardware, new CameraHeat(HeatLimits.Highest, _rig.Clock),
+            new CameraLog(NullLogger<CameraLog>.Instance), _rig.Clock);
         await driver.QualifyAsync(CancellationToken.None);
         var held = hardware.HoldPastItsCallOff();
         var photo = driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);

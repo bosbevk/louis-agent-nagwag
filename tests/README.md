@@ -893,6 +893,11 @@ ones over a played still program and a folder laid out as Linux's. `CameraPowerR
 who ask for its power at the same moment begin one read between them. `SysfsCameraPowerTests`, in `Hardware/Power/`, holds
 what each word there means: only one word is off, and no such chip, or two, is not known.
 
+In `Sharing/` below it many tell of the camera's heat and ask about it at once. `HeatAskedByManyTests` holds that each has its
+turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`
+holds that each of the six ways to start the camera ends its rest first, and `ProgramsEndHeardTests` that each program's end
+is heard once, however it came.
+
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.
 A movement the heat sensor's line shows for only a moment is still said for 2 seconds, and only the answer is held so,
@@ -904,7 +909,8 @@ board. These are the sensors' lines and the two wires of the motors' switch: a p
 no tap, a tap is never shorter than the switch needs, and none is made on a pin SPI may hold. The taps are timed on the
 machine's own clock, since no test clock is that fine. The real serial port is in `Presence/Hardware/Serial/`, where only a machine with no radar is
 tested. `Faults/` holds the count of faults inside a window, which the heat sensor and the head's stalls share, and
-`Clocks/` two test clocks: one whose time of day can jump, and one that breaks when a test says so.
+`Clocks/` three test clocks: one whose time of day can jump, one that breaks when a test says so, and one that keeps whoever
+asks it the time.
 
 Its `Motors/` and `Adc/` tests hold what the head's driver stands on: that the head's limits and each axis's calibration
 hold together or are refused, which volts mean an angle, and that a voltage read always ends in time, with no second one

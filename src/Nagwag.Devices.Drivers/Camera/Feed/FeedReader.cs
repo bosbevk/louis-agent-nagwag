@@ -100,6 +100,10 @@ internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimePr
         var age = clock.GetElapsedTime(picture.SensorTimestamp);
         if (age < TimeSpan.Zero) throw new CaptureFailedException(CameraCause.TimeInvalid);
 
-        return new CameraStill(picture.Jpeg, clock.GetUtcNow() - age, PictureReading.NotSaid) { IsTimeProven = true };
+        return new CameraStill(picture.Jpeg, clock.GetUtcNow() - age, PictureReading.NotSaid)
+        {
+            IsTimeProven = true,
+            SensorCelsius = picture.SensorCelsius
+        };
     }
 }

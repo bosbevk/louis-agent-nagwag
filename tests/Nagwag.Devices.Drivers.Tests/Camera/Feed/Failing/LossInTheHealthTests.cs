@@ -191,7 +191,7 @@ public sealed class LossInTheHealthTests
     {
         var (bench, feed) = await FeedBench.OpenAsync();
         var camera = new HookedCamera(bench.Hardware) { AfterAStill = () => DieAsync(bench, feed) };
-        var driver = new CameraDriver(camera, bench.Journal, bench.Clock);
+        var driver = new CameraDriver(camera, bench.Heat, bench.Journal, bench.Clock);
         await FinishAsync(bench, driver.QualifyAsync(CancellationToken.None));
 
         await FinishAsync(bench, driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None));

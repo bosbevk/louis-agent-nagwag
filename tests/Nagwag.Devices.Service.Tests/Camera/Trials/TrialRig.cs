@@ -11,6 +11,7 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
@@ -60,7 +61,8 @@ internal sealed class TrialRig : IDisposable
     /// <summary>A camera nobody has qualified yet, in Boot, with the runner not started.</summary>
     private TrialRig()
     {
-        Driver = new CameraDriver(Hardware, new CameraLog(NullLogger<CameraLog>.Instance), Clock);
+        Driver = new CameraDriver(Hardware, new CameraHeat(HeatLimits.Highest, Clock),
+            new CameraLog(NullLogger<CameraLog>.Instance), Clock);
         Trials = new CountedTrials(Driver);
         _frames = new FrameStore(FrameLimits.Default, Clock);
         _states = new CameraStates(Clock);

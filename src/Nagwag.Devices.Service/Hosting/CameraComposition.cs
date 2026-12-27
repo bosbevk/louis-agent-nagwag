@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 using Nagwag.Devices.Drivers.Presence;
@@ -92,9 +93,9 @@ public static class CameraComposition
         .. composition.Presence == DriverSource.Pretend ? IPresenceSensor.Parts : []
     ];
 
-    /// <summary>The real camera's driver, over what it was given.</summary>
+    /// <summary>The real camera's driver, over what it was given, with the one record of that camera's heat.</summary>
     private static CameraDriver RealCamera(CameraInputs inputs) =>
-        new(inputs.Hardware, inputs.Journal, inputs.Time);
+        new(inputs.Hardware, new CameraHeat(HeatLimits.Highest, inputs.Time), inputs.Journal, inputs.Time);
 
     /// <summary>The real radar and heat sensor's driver, in its provisional limits, over what it was given.</summary>
     private static PresenceSensorDriver RealPresence(PresenceInputs inputs) =>

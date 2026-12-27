@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Hosting;
@@ -30,7 +31,8 @@ public sealed class RealCameraStopTests
     public void SetUp()
     {
         _hardware = new PretendCameraHardware();
-        _driver = new CameraDriver(_hardware, new CameraLog(NullLogger<CameraLog>.Instance), TimeProvider.System);
+        _driver = new CameraDriver(_hardware, new CameraHeat(HeatLimits.Highest, TimeProvider.System),
+            new CameraLog(NullLogger<CameraLog>.Instance), TimeProvider.System);
     }
 
     /// <summary>

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using Nagwag.Devices.Emulators.Camera;
 using NUnit.Framework.Constraints;
@@ -18,13 +19,20 @@ internal sealed class CameraBench
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
     /// <summary>A driver that hasn't qualified yet.</summary>
-    public CameraBench() => Driver = new CameraDriver(Hardware, Journal, Clock);
+    public CameraBench()
+    {
+        Heat = new CameraHeat(HeatLimits.Highest, Clock);
+        Driver = new CameraDriver(Hardware, Heat, Journal, Clock);
+    }
 
     /// <summary>The clock the driver stamps its pictures with, and measures its hold-off on.</summary>
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 22, 21, 0, 0, TimeSpan.Zero));
 
     /// <summary>The camera's hardware, which the test fails, holds, gives a sensor time and counts.</summary>
     public PretendCameraHardware Hardware { get; } = new();
+
+    /// <summary>What the driver's stills told of that camera's heat.</summary>
+    public CameraHeat Heat { get; }
 
     /// <summary>Every note the driver sent, in order.</summary>
     public RecordingCameraJournal Journal { get; } = new();

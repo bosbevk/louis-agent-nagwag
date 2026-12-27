@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Tests.Clocks;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -53,7 +54,8 @@ public sealed class BusyFeedTests
     {
         var clock = new SteppedClock();
         var port = new BusyFeedPort(clock);
-        var hardware = new FedCameraHardware(port, new PretendCameraHardware(), FeedLimits.Provisional, clock);
+        var heat = new CameraHeat(HeatLimits.Highest, clock);
+        var hardware = new FedCameraHardware(port, new PretendCameraHardware(), heat, FeedLimits.Provisional, clock);
         var opening = hardware.OpenAsync(CancellationToken.None);
         clock.Advance(FeedBench.Pace);
         await FeedBench.StillOfAsync(opening);

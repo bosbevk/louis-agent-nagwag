@@ -6,6 +6,7 @@ using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
@@ -127,7 +128,8 @@ public class BenchCameraRig : IBenchRig, ICameraRig
 
     /// <summary>The driver as the device service makes it, but its notes go in the case's own output.</summary>
     internal static DriverRoles WireUp(ICameraHardware hardware, TimeProvider time) =>
-        DriverRoles.Of(new CameraDriver(hardware, new OutputJournal(TestContext.Out, time), time));
+        DriverRoles.Of(new CameraDriver(hardware, new CameraHeat(HeatLimits.Highest, time),
+            new OutputJournal(TestContext.Out, time), time));
 
     /// <summary>One driver in each of the three roles a rig has for it. The rig stops it.</summary>
     internal sealed record DriverRoles(ICamera Camera, IQualifies Start, IStops End)

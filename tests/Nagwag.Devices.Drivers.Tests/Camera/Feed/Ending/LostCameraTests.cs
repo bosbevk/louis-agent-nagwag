@@ -135,7 +135,7 @@ public sealed class LostCameraTests
                 return bench.AssertLostAsync();
             }
         };
-        var driver = new CameraDriver(camera, bench.Journal, bench.Clock);
+        var driver = new CameraDriver(camera, bench.Heat, bench.Journal, bench.Clock);
         var qualifying = driver.QualifyAsync(CancellationToken.None);
         bench.Clock.Advance(FeedBench.Pace);
         await CameraBench.OutcomeOfAsync(qualifying);

@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
@@ -118,7 +119,8 @@ public sealed class CameraStampTests
         using var callOff = new CancellationTokenSource();
         var hardware = new LateCallOffHardware(callOff);
         var journal = new RecordingCameraJournal();
-        var driver = new CameraDriver(hardware, journal, new FakeTimeProvider());
+        var clock = new FakeTimeProvider();
+        var driver = new CameraDriver(hardware, new CameraHeat(HeatLimits.Highest, clock), journal, clock);
         await driver.QualifyAsync(CancellationToken.None);
         var notesBefore = journal.Notes.Count;
 

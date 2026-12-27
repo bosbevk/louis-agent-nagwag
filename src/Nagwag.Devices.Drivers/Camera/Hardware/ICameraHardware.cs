@@ -12,6 +12,11 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware;
 public interface ICameraHardware
 {
     /// <summary>
+    /// Whether the camera can be kept open between pictures, or takes single stills alone. The answer never changes.
+    /// </summary>
+    bool CanStayOpen { get; }
+
+    /// <summary>
     /// Whether a program that couldn't be ended may still hold the camera. It answers at once and starts nothing.
     /// </summary>
     bool HoldsAChild { get; }

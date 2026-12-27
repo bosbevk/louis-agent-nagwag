@@ -10,6 +10,7 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
@@ -52,8 +53,9 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     {
         _logging = LoggerFactory.Create(logging => logging.AddProvider(Logs));
         Port = new HeldEndFeedPort(Clock);
-        Hardware = new FedCameraHardware(Port, Stills, FeedLimits.Provisional, Clock);
-        Driver = new CameraDriver(Hardware, new CameraLog(_logging.CreateLogger<CameraLog>()), Clock);
+        var heat = new CameraHeat(HeatLimits.Highest, Clock);
+        Hardware = new FedCameraHardware(Port, Stills, heat, FeedLimits.Provisional, Clock);
+        Driver = new CameraDriver(Hardware, heat, new CameraLog(_logging.CreateLogger<CameraLog>()), Clock);
         Frames = new FrameStore(FrameLimits.Default, Clock);
         States = new CameraStates(Clock);
         HealthRegister.Source[] sources =

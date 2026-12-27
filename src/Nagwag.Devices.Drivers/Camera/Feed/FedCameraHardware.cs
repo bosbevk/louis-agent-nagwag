@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Feed.State;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed;
 
@@ -16,13 +17,17 @@ namespace Nagwag.Devices.Drivers.Camera.Feed;
 /// its notes hold for an open camera without a second driver.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stills, FeedLimits limits,
+public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stills, CameraHeat heat, FeedLimits limits,
     TimeProvider clock) : ICameraHardware
 {
-    private readonly FedCameraState _state = new(port, stills, limits, clock);
+    private readonly MeasuredStills _stills = new(stills, heat);
+    private readonly FedCameraState _state = new(port, stills, heat, limits, clock);
+
+    /// <summary>Yes: a proof or an opening opens it.</summary>
+    public bool CanStayOpen => true;
 
     /// <inheritdoc />
-    public bool HoldsAChild => port.HoldsAChild || stills.HoldsAChild;
+    public bool HoldsAChild => port.HoldsAChild || _stills.HoldsAChild;
 
     /// <inheritdoc />
     public CameraLoss? Lost => _state.Lost;
@@ -36,6 +41,8 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
         var (run, still) = await JoinUntilGivenAsync(WaitPurpose.Proof, cancellationToken);
         if (_state.CloseUnlessHeld(run))
         {
+            // No other picture follows it, so its number counts as a single still's does, and a missing one too.
+            heat.JudgeCamera(still.SensorCelsius);
             await run.CallOffAsync();
             if (await run.Ended is { } failure) throw failure;
         }
@@ -134,7 +141,7 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     {
         try
         {
-            return await stills.CaptureStillAsync(request, cancellationToken);
+            return await _stills.CaptureStillAsync(request, cancellationToken);
         }
         finally
         {

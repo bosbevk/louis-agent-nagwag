@@ -17,9 +17,6 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     /// <summary>The utility, at its fixed place on the board: never a setting, which could name any program.</summary>
     internal const string Executable = "/usr/bin/rpicam-still";
 
-    /// <summary>The utility's words when another process holds the camera.</summary>
-    private const string HeldWords = "failed to acquire camera";
-
     /// <summary>How much of the still is read at a time.</summary>
     private const int ChunkBytes = 64 * 1024;
 
@@ -29,6 +26,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     private readonly StillArguments _arguments;
     private readonly ChildReaper _reaper;
     private readonly VacancyCheck _vacancy;
+    private readonly StillCheck _check;
     private readonly Lock _gate = new();
     private bool _busy;
     private bool _warm;
@@ -58,10 +56,14 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         _arguments = new StillArguments(settings);
         _reaper = new ChildReaper(limits.ReapBound, clock);
         _vacancy = new VacancyCheck(findRunning, limits.LeftoverWait, clock);
+        _check = new StillCheck(limits);
     }
 
     /// <summary>The working numbers its stills are taken with.</summary>
     public StillSettings Settings { get; }
+
+    /// <summary>No: each still is a program of its own.</summary>
+    public bool CanStayOpen => false;
 
     /// <inheritdoc />
     public bool HoldsAChild => _reaper.HoldsAChild;
@@ -163,7 +165,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors);
 
         child.Dispose();
-        return Judge(whole.Written, asked, whole.ExitCode, whole.Said);
+        return _check.Judge(whole.Written, asked, whole.ExitCode, whole.Said);
     }
 
     /// <summary>Waits until this child has ended by itself or its time is over, whichever comes first.</summary>
@@ -208,23 +210,6 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         Task drained = errors.WaitAsync(left > TimeSpan.Zero ? left : TimeSpan.Zero, _clock);
         await drained.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         return errors.IsCompletedSuccessfully ? errors.Result.Text : null;
-    }
-
-    /// <summary>
-    /// The still a child that ended on its own gave, or why it isn't one: a failing exit, named as a held camera
-    /// when the utility said so, comes first, since an exit of 0 proves nothing until the still is checked.
-    /// </summary>
-    private CameraStill Judge(byte[] written, PictureFocus asked, int exitCode, string said)
-    {
-        if (exitCode != 0 && said.Contains(HeldWords, StringComparison.Ordinal))
-            throw new CaptureFailedException(CameraCause.HeldElsewhere, said);
-        if (exitCode != 0) throw new CaptureFailedException(CameraCause.ExitFailed, said);
-
-        // Only the JPEG is judged: the metadata after it may be missing or junk and never fails the still.
-        var still = StillOutput.Split(written, asked);
-        if (still is null || !_limits.IsWholeJpeg(still.Jpeg))
-            throw new CaptureFailedException(CameraCause.JpegInvalid, said);
-        return still;
     }
 
     /// <summary>

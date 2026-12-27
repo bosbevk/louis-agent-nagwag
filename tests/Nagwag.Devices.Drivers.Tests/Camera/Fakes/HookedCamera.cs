@@ -19,6 +19,9 @@ internal sealed class HookedCamera(ICameraHardware camera) : ICameraHardware
     public CameraLoss? LostInstead { get; set; }
 
     /// <inheritdoc />
+    public bool CanStayOpen => camera.CanStayOpen;
+
+    /// <inheritdoc />
     public bool HoldsAChild => camera.HoldsAChild;
 
     /// <inheritdoc />

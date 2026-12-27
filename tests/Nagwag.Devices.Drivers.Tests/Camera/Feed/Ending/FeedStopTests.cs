@@ -122,7 +122,7 @@ public sealed class FeedStopTests
     public async Task AStopWhoseStillOutlivesTheDeadline_StillEndsTheProgram()
     {
         var (bench, _) = await FeedBench.OpenAsync();
-        var driver = new CameraDriver(new StuckStills(bench.Hardware), bench.Journal, bench.Clock);
+        var driver = new CameraDriver(new StuckStills(bench.Hardware), bench.Heat, bench.Journal, bench.Clock);
         var qualifying = driver.QualifyAsync(CancellationToken.None);
         bench.Clock.Advance(FeedBench.Pace);
         await CameraBench.OutcomeOfAsync(qualifying);
@@ -269,6 +269,9 @@ public sealed class FeedStopTests
     /// <summary>This camera, but for its stills, which never end.</summary>
     private sealed class StuckStills(ICameraHardware camera) : ICameraHardware
     {
+        /// <inheritdoc />
+        public bool CanStayOpen => camera.CanStayOpen;
+
         /// <inheritdoc />
         public bool HoldsAChild => camera.HoldsAChild;
 

@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Speech;
@@ -170,7 +171,8 @@ internal sealed class TrialScenario : IAsyncDisposable
     }
 
     /// <summary>A real camera's driver, over what the service makes one with.</summary>
-    private static CameraDriver DriverOver(CameraInputs inputs) => new(inputs.Hardware, inputs.Journal, inputs.Time);
+    private static CameraDriver DriverOver(CameraInputs inputs) =>
+        new(inputs.Hardware, new CameraHeat(HeatLimits.Highest, inputs.Time), inputs.Journal, inputs.Time);
 
     /// <summary>One of the service's own parts, as its container holds it.</summary>
     private TPart Part<TPart>()

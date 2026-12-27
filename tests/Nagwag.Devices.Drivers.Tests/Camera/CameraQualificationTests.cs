@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
@@ -190,7 +191,9 @@ public sealed class CameraQualificationTests
     {
         using var callOff = new CancellationTokenSource();
         var hardware = new LateCallOffHardware(callOff) { CallerLeaves = true };
-        var driver = new CameraDriver(hardware, new RecordingCameraJournal(), new FakeTimeProvider());
+        var clock = new FakeTimeProvider();
+        var driver = new CameraDriver(hardware, new CameraHeat(HeatLimits.Highest, clock),
+            new RecordingCameraJournal(), clock);
 
         var qualification = await CameraBench.OutcomeOfAsync(driver.QualifyAsync(callOff.Token));
         var capture = await CameraBench.OutcomeOfAsync(

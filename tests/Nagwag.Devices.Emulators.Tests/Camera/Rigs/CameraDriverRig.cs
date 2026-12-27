@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -26,7 +27,7 @@ public sealed class CameraDriverRig : ICameraFaultRig, ICameraFocusRig
     public CameraDriverRig()
     {
         Clock = new FixedClock(Taken);
-        _driver = new CameraDriver(_hardware, new UnreadJournal(), Clock);
+        _driver = new CameraDriver(_hardware, new CameraHeat(HeatLimits.Highest, Clock), new UnreadJournal(), Clock);
 
         // The pretend hardware answers at once, so the qualification has already ended when it returns.
         _driver.QualifyAsync(CancellationToken.None).GetAwaiter().GetResult();

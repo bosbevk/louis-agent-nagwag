@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed.State;
 
@@ -11,7 +12,7 @@ namespace Nagwag.Devices.Drivers.Camera.Feed.State;
 /// </summary>
 /// <remarks>Monitor object: each method is one step under the lock, and every waiting happens at its caller.</remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware stills, FeedLimits limits,
+internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware stills, CameraHeat heat, FeedLimits limits,
     TimeProvider clock)
 {
     private readonly Lock _gate = new();
@@ -54,6 +55,9 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
 
             var wait = NewWait(purpose);
             _run = new FeedRun(wait);
+
+            // The heat has a lock of its own, taken under this one and never the other way round.
+            heat.BeginProgram();
             Start(_run);
             return (_run, wait);
         }
@@ -200,6 +204,7 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
             // An opening that failed leaves an older loss as it is, since the camera was never back.
             if (failure is not null && run.IsOpen) _lost = new CameraLoss(failure, clock.GetTimestamp());
             _run = null;
+            heat.EndProgram();
             run.End(failure);
         }
     }

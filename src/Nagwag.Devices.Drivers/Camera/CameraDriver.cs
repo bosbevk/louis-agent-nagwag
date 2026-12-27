@@ -6,6 +6,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Camera;
@@ -31,15 +32,23 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     private readonly CancellationTokenSource _stopping = new();
     private readonly CameraModuleState _state;
+    private readonly PictureStamps _stamps;
     private readonly ICameraHardware _hardware;
     private readonly ICameraJournal _journal;
     private readonly TimeProvider _clock;
 
-    /// <summary>A driver over this camera hardware, noting what it finds here and timing by this clock.</summary>
-    public CameraDriver(ICameraHardware hardware, ICameraJournal journal, TimeProvider clock)
+    /// <summary>
+    /// A driver over this camera hardware, noting what it finds here and timing by this clock. The heat is that
+    /// camera's own, the very one a camera that can stay open was made with.
+    /// </summary>
+    public CameraDriver(ICameraHardware hardware, CameraHeat heat, ICameraJournal journal, TimeProvider clock)
     {
         _state = new CameraModuleState(clock);
-        _hardware = hardware;
+        _stamps = new PictureStamps(_state, Note);
+
+        // A camera that can stay open tells the heat itself, since only it knows a single still from a picture of an
+        // open camera.
+        _hardware = hardware.CanStayOpen ? hardware : new MeasuredStills(hardware, heat);
         _journal = journal;
         _clock = clock;
     }
@@ -123,7 +132,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         // A caller who gave up while the still was taken gets no picture, and nothing is noted of its time.
         cancellationToken.ThrowIfCancellationRequested();
         var after = _clock.GetUtcNow();
-        return new CameraFrame(still.Jpeg, StampOf(still, before, after), still.Reading);
+        return new CameraFrame(still.Jpeg, _stamps.StampOf(still, before, after), still.Reading);
     }
 
     /// <summary>
@@ -232,40 +241,6 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             _state.Leave(ended.Task);
             ended.SetResult();
         }
-    }
-
-    /// <summary>
-    /// When the picture was taken: the sensor's own time when it is proven or falls within the call, else the reading
-    /// before the still, the earliest the exposure could be, noting why.
-    /// </summary>
-    private DateTimeOffset StampOf(CameraStill still, DateTimeOffset before, DateTimeOffset after)
-    {
-        // The reading after is always late, by the encode, the write and the exit, so it is never the stamp; the one
-        // before errs early, which makes movement after the picture a new event rather than one it covered.
-        if (still.SensorTimeUtc is not { } exposed)
-            return MissingSensorTime(before);
-
-        // A proven time was worked out after any jump of the clock, which these two readings may stand around.
-        if (!still.IsTimeProven && (exposed < before || exposed > after))
-            return OutsideTheCall(exposed, before);
-
-        _state.MarkSensorTimeSeen();
-        return exposed;
-    }
-
-    /// <summary>The reading before the still, noting the sensor time only when it has just gone missing.</summary>
-    private DateTimeOffset MissingSensorTime(DateTimeOffset before)
-    {
-        if (_state.TakeMissingSensorTime())
-            Note(new CameraNote(DevicePart.CameraModule, CameraFinding.SensorTimeMissing));
-        return before;
-    }
-
-    /// <summary>The reading before the still, noting the sensor time that fell outside the call, every time.</summary>
-    private DateTimeOffset OutsideTheCall(DateTimeOffset exposed, DateTimeOffset before)
-    {
-        Note(new CameraNote(DevicePart.CameraModule, CameraFinding.SensorTimeOutsideCall, SensorTimeUtc: exposed));
-        return before;
     }
 
     /// <summary>Notes the loss of the open camera the port tells of, once for each loss.</summary>

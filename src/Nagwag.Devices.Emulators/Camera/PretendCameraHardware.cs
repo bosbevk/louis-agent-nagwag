@@ -26,6 +26,9 @@ public sealed class PretendCameraHardware : ICameraHardware
     private double? _sensorCelsius;
     private bool _holdsAChild;
 
+    /// <summary>No: it takes single stills alone.</summary>
+    public bool CanStayOpen => false;
+
     /// <summary>
     /// Whether a still failed as unreapable and hasn't been mended since: that child is held, as the real port holds
     /// one it couldn't end.

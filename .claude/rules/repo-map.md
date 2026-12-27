@@ -60,7 +60,7 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull, and the two
                                # wires of the motors' switch, GpioHeartbeatLine and GpioSupplySense; Stopping/,
                                # BoundedRelease, a letting go waited for at most 2 s; Camera/, the camera's driver
-                               # CameraDriver, with its module's state in CameraModuleState and notes in Notes/;
+                               # CameraDriver (CameraModuleState, PictureStamps, Notes/), MeasuredStills around a still;
                                # Camera/Hardware/, port ICameraHardware, one CameraStill a call, its proof and its closing,
                                # with CameraCause, CaptureFailedException and CameraLoss, why and when an open camera was
                                # lost, and in Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still for each
@@ -72,7 +72,7 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # pretend hardware alone: FedCameraHardware, one still at rest, else one program and one
                                # FeedReader, each caller given the first picture taken after its call, or told it is busy;
                                # Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits;
-                               # Camera/Heat/, how warm it may get: HeatLimits, HeatRule, unused yet, Power/, ICameraPower
+                               # Camera/Heat/, how warm it may get: CameraHeat, HeatRule, HeatLimits, Power/, ICameraPower
                                # and SysfsCameraPower; InfraredLights/Hardware/, ILightsHardware, LightsLimits; its driver,
                                # InfraredLightsDriver (the Eye's lights are only proposals, and the code still has this
                                # infrared one), with its sealed history (History/), its notes (Notes/), its safety loop and

@@ -12,6 +12,9 @@ internal sealed class WatchedStills(ICameraHardware stills, WatchedFeedPort port
     private volatile bool _metTheFeed;
 
     /// <inheritdoc />
+    public bool CanStayOpen => stills.CanStayOpen;
+
+    /// <inheritdoc />
     public bool HoldsAChild => stills.HoldsAChild;
 
     /// <inheritdoc />
