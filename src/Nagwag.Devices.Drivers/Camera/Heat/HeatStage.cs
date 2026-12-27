@@ -11,6 +11,9 @@ internal enum HeatStage
     /// <summary>Too warm: the camera takes one photo at a time, and fewer of them.</summary>
     Warm,
 
+    /// <summary>Neither chip can be read: the camera takes none, though nothing was read too hot.</summary>
+    BothLost,
+
     /// <summary>Too hot: the camera takes none.</summary>
     Stopped
 }

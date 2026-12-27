@@ -886,11 +886,12 @@ gives no still, and a failure is told whoever left.
 In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits, and which numbers the
 camera's chip can give. `HeatRuleTests` holds the rule over them: which of the two chips counts, from which number, and that
 a missing or impossible number is never cool. `HeatRuleReturnTests`, `HeatRuleRestTests` and `HeatRuleLostReadingTests` hold
-it over time: the 2 minutes back from too warm, a camera at rest, and a reading that is lost. The time is only counted, so
-nothing there waits. `CameraReadingsTests` holds what the camera says of itself, the temperature of each photo and whether it
-has its power. The pretend camera and the two real readers run the same cases, each behind a rig, the real ones over a played
-still program and a folder laid out as Linux's. `SysfsCameraPowerTests`, in `Hardware/Power/`, holds what each word there
-means: only one word is off, and no such chip, or two, is not known.
+it over time: the 2 minutes back from too warm, a camera at rest, and a reading that is lost, or both. The time is only
+counted, so nothing there waits. `CameraReadingsTests` holds what the camera says of itself, the temperature of each photo
+and whether it has its power. The pretend camera and the two real readers run the same cases, each behind a rig, the real
+ones over a played still program and a folder laid out as Linux's. `CameraPowerReaderRaceTests`, in `Power/`, holds that two
+who ask for its power at the same moment begin one read between them. `SysfsCameraPowerTests`, in `Hardware/Power/`, holds
+what each word there means: only one word is off, and no such chip, or two, is not known.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.

@@ -98,13 +98,17 @@ internal sealed class StillMetadata
         int.TryParse(ValueOf(ScoreKey), NumberStyles.None, CultureInfo.InvariantCulture, out int score) ? score : null;
 
     /// <summary>
-    /// What stands on the line that starts like this, or none when there isn't exactly one, or it has no line end.
+    /// What stands on the line that starts like this, or none when there isn't exactly one, it has no line end or it
+    /// holds a zero byte.
     /// </summary>
     private string? ValueOf(string key)
     {
         // Each line ends with a line end, so what follows the last one was cut off: half of 12.5 would read as 1.
         string[] named = [.. _lines.Where(line => line.StartsWith(key, StringComparison.Ordinal))];
         bool isCutOff = _lines is [.., var last] && last.StartsWith(key, StringComparison.Ordinal);
-        return named is [var only] && !isCutOff ? only[key.Length..] : null;
+        if (isCutOff || named is not [var only]) return null;
+
+        // .NET passes over zero bytes at the end of a number, so a 46 with its end wiped out would read as 4.
+        return only.Contains('\0') ? null : only[key.Length..];
     }
 }

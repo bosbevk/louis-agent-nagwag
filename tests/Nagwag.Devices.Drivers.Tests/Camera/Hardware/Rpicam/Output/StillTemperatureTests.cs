@@ -51,6 +51,7 @@ public sealed class StillTemperatureTests
     [TestCase("inf", null)]
     [TestCase("46,0", null)]
     [TestCase("46 ", null)]
+    [TestCase("4\0\0\0", null)]
     [TestCase("", null)]
     public void OnlyANumberTheChipCanGive_IsTaken(string printed, double? expected) =>
         Assert.That(CelsiusAfter(TextOf([$"{Key}{printed}", .. OtherLines()])), Is.EqualTo(expected));

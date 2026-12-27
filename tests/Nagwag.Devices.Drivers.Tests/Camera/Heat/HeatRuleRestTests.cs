@@ -70,13 +70,15 @@ public sealed class HeatRuleRestTests
 
     /// <summary>
     /// A number from before a rest says nothing of a camera now. So when only the Pi's chip was too warm, the camera is
-    /// asked once more all the same.
+    /// asked once more all the same. That holds whatever the looks find of its power, since one that may be on can only
+    /// be warmer.
     /// </summary>
     [Test]
-    public void ACoolNumberFromBeforeTheRest_IsWorthNothing()
+    public void ACoolNumberFromBeforeTheRest_IsWorthNothing([Values] CameraPowerStatus power)
     {
         _watch.Photograph(FiveMinutes, StagedHeatWatch.Cool, StagedHeatWatch.Cool);
         _watch.Photograph(StagedHeatWatch.Round, 70, StagedHeatWatch.Cool);
+        _watch.Power = power;
 
         Assert.That(_watch.Rest(FiveMinutes), Is.All.EqualTo(HeatStage.Warm), "while it rests");
         Assert.That(_watch.TakePhoto(StagedHeatWatch.Cool), Is.EqualTo(HeatStage.Normal), "once it is asked");

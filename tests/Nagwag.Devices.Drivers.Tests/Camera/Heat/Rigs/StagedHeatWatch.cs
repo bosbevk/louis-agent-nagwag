@@ -18,6 +18,9 @@ internal sealed class StagedHeatWatch
     /// <summary>The rule it asks.</summary>
     public HeatRule Rule { get; } = new(HeatLimits.Highest);
 
+    /// <summary>What each look finds of the camera's power, which is off unless a test says otherwise.</summary>
+    public CameraPowerStatus Power { get; set; } = CameraPowerStatus.Off;
+
     /// <summary>How long the watch has run.</summary>
     public TimeSpan Now { get; private set; }
 
@@ -45,7 +48,7 @@ internal sealed class StagedHeatWatch
             Rule.JudgePi(Now, pi);
 
             // The photo of the round before is over by now, and its program gone.
-            Rule.TakeLook(Now, CameraPowerStatus.Off, isProgramGone: true);
+            Rule.TakeLook(Now, Power, isProgramGone: true);
             said.Add(takesPhotos ? TakePhoto(camera) : Rule.JudgeAt(Now));
         }
 

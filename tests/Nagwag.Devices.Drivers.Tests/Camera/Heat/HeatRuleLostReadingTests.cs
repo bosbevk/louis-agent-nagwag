@@ -46,8 +46,8 @@ public sealed class HeatRuleLostReadingTests
     }
 
     /// <summary>
-    /// Once the Pi's chip was lost it is trusted only after 2 minutes under 65 °C, as after too warm. That holds too
-    /// when nobody asked in the meantime and only the next reading shows how long there was none.
+    /// Once the Pi's chip was lost it is trusted only after 2 minutes under 65 °C, as after too warm, and until then
+    /// nobody can say how warm it all is. That holds too when only the next reading shows how long there was none.
     /// </summary>
     [Test]
     public void AChipThatWasLost_IsTrustedAfterTwoMinutes([Values] bool somebodyAsked)
@@ -56,7 +56,7 @@ public sealed class HeatRuleLostReadingTests
         if (somebodyAsked) Assert.That(_rule.JudgeAt(back), Is.Null, "while it is lost");
 
         var trusted = back + TimeSpan.FromMinutes(2);
-        Assert.That(ReadFrom(back, trusted, 64), Is.All.EqualTo(HeatStage.Warm), "for 2 minutes");
+        Assert.That(ReadFrom(back, trusted, 64), Is.All.Null, "for 2 minutes");
         Assert.That(ReadFrom(trusted, trusted + StagedHeatWatch.Round, 64), Is.All.EqualTo(HeatStage.Normal));
     }
 
@@ -66,12 +66,22 @@ public sealed class HeatRuleLostReadingTests
     {
         var back = TimeSpan.FromMinutes(1);
 
-        Assert.That(ReadFrom(back, back + TimeSpan.FromMinutes(10), 66), Is.All.EqualTo(HeatStage.Warm));
+        Assert.That(ReadFrom(back, back + TimeSpan.FromMinutes(10), 66), Is.All.Null);
+    }
+
+    /// <summary>A number that is too warm is still said while the Pi's chip isn't trusted yet.</summary>
+    [Test]
+    public void WhileTheChipIsNotTrustedYet_ACameraTooWarmIsSaid()
+    {
+        var back = TimeSpan.FromMinutes(1);
+        Assert.That(_rule.JudgePi(back, 60), Is.Null, "once it is read again");
+
+        Assert.That(_rule.JudgeCamera(back, 48), Is.EqualTo(HeatStage.Warm));
     }
 
     /// <summary>
     /// With a first reading that failed nobody can say that all is normal. The first photo then decides only whether it
-    /// is worse than that, and once the chip is read it goes the ordinary way back.
+    /// is worse than that, and one good reading of the chip doesn't change it yet.
     /// </summary>
     [TestCase(1, null)]
     [TestCase(47, null)]
@@ -83,7 +93,73 @@ public sealed class HeatRuleLostReadingTests
         Assert.That(rule.JudgePi(TimeSpan.Zero, null), Is.Null, "at the failed read");
         Assert.That(rule.JudgeCamera(TimeSpan.Zero, firstPhoto), Is.EqualTo(stage), "at the first photo");
 
-        Assert.That(rule.JudgePi(StagedHeatWatch.Round, 60), Is.EqualTo(stage ?? HeatStage.Warm), "once it is read");
+        Assert.That(rule.JudgePi(StagedHeatWatch.Round, 60), Is.EqualTo(stage), "once it is read");
+    }
+
+    /// <summary>
+    /// With one of the two lost the camera may still take a photo now and then. Once both are, whichever went first, it
+    /// takes none, and that they were cool or too warm before makes no difference.
+    /// </summary>
+    [TestCase(60, 40, null, true)]
+    [TestCase(60, 48, HeatStage.Warm, true)]
+    [TestCase(70, 40, HeatStage.Warm, true)]
+    [TestCase(60, 40, null, false)]
+    [TestCase(60, 48, HeatStage.Warm, false)]
+    [TestCase(70, 40, HeatStage.Warm, false)]
+    public void BothLost_LeavesNoPhoto(double pi, double camera, object? afterOne, bool isPiFirst)
+    {
+        var lost = LongestAge + Tick;
+        _rule.JudgePi(TimeSpan.Zero, pi);
+        _rule.JudgeCamera(TimeSpan.Zero, camera);
+
+        var one = isPiFirst ? _rule.JudgeAt(lost) : _rule.JudgeCamera(LongestAge, null);
+        Assert.That(one, Is.EqualTo(afterOne), "with one lost");
+        var both = isPiFirst ? _rule.JudgeCamera(lost, null) : _rule.JudgeAt(lost);
+        Assert.That(both, Is.EqualTo(HeatStage.BothLost), "with both lost");
+    }
+
+    /// <summary>A start that can read neither takes no photo after the first, though it never had a number.</summary>
+    [Test]
+    public void AStartThatCanReadNeither_LeavesNoPhoto([Values] bool isPiFirst)
+    {
+        var rule = new HeatRule(HeatLimits.Highest);
+        if (isPiFirst) rule.JudgePi(TimeSpan.Zero, null);
+        rule.JudgeCamera(TimeSpan.Zero, null);
+        if (!isPiFirst) rule.JudgePi(TimeSpan.Zero, null);
+
+        Assert.That(rule.Stage, Is.EqualTo(HeatStage.BothLost));
+    }
+
+    /// <summary>A chip that was read as too hot stays the reason, though neither can be read any more.</summary>
+    [TestCase(75, 40)]
+    [TestCase(60, 50)]
+    public void ReadTooHot_BeatsBothLost(double pi, double camera)
+    {
+        _rule.JudgePi(TimeSpan.Zero, pi);
+        _rule.JudgeCamera(TimeSpan.Zero, camera);
+
+        _rule.JudgeCamera(LongestAge, null);
+        Assert.That(_rule.JudgeAt(LongestAge + Tick), Is.EqualTo(HeatStage.Stopped));
+    }
+
+    /// <summary>
+    /// That the Pi's chip can be read again doesn't end it, nor do cool photos. A number that is too hot still comes
+    /// first.
+    /// </summary>
+    [Test]
+    public void BothLost_DoesNotEndByItself([Values] bool takesPhotos)
+    {
+        var watch = new StagedHeatWatch();
+        var hour = TimeSpan.FromHours(1);
+        watch.Photograph(StagedHeatWatch.Round, StagedHeatWatch.Cool, null);
+        Assert.That(watch.Rest(TimeSpan.FromMinutes(1), pi: null)[^1], Is.EqualTo(HeatStage.BothLost), "both lost");
+
+        var said = takesPhotos
+            ? watch.Photograph(hour, StagedHeatWatch.Cool, StagedHeatWatch.Cool)
+            : watch.Rest(hour);
+        Assert.That(said, Is.All.EqualTo(HeatStage.BothLost), "for an hour after");
+
+        Assert.That(watch.TakePhoto(50), Is.EqualTo(HeatStage.Stopped), "at a number that is too hot");
     }
 
     /// <summary>
