@@ -1,8 +1,12 @@
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Presence;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
@@ -10,8 +14,9 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence;
 
 /// <summary>
 /// A presence read that hangs, deaf to its token: the sampler is let go at the read's deadline with nothing read,
-/// both sensors marked down as timed out and no sampling failure counted, and no later sample reaches the sensors
-/// until that read ends; and the controller still stops when asked, whether the read awaits or blocks its thread.
+/// both sensors marked down as timed out, and no later sample reaches the sensors until that read ends; the samples
+/// lost this way report sampling as failing until a reading comes in time; and the controller still stops when asked,
+/// whether the read awaits or blocks its thread.
 /// </summary>
 public class OverdueSampleTests
 {
@@ -40,8 +45,8 @@ public class OverdueSampleTests
 
     /// <summary>
     /// A hung read lets the sampler go at its deadline with nothing read, though the radar would say someone is a
-    /// metre away: both sensors are down as timed out, no sampling failure is counted or logged, and no later sample
-    /// reaches the sensors while it still runs.
+    /// metre away: both sensors are down as timed out, sampling is reported failing for both with one warning, and no
+    /// later sample reaches the sensors while it still runs.
     /// </summary>
     [Test]
     public async Task AHungRead_EndsAtItsDeadline_WithNothingRead_AndHoldsBackLaterSamples()
@@ -58,10 +63,43 @@ public class OverdueSampleTests
             Assert.That(ReasonOf(DevicePart.HeatSensor), Is.EqualTo(PartReason.DriverTimedOut));
             Assert.That(_rig.States.Current, Is.Not.EqualTo(OperatingState.Detection));
             Assert.That(_rig.Presence.Reads.Reached, Is.EqualTo(reachedAtTheHang));
-            Assert.That(SamplingFaults(), Is.Empty);
-            Assert.That(_rig.SamplerLogger.Lines, Is.Empty);
+            Assert.That(SamplingFaults().SelectMany(fault => fault.Parts), Is.EqualTo(IPresenceSensor.Parts));
+            Assert.That(_rig.SamplerLogger.Lines.Select(line => line.Level), Is.EqualTo(new[] { LogLevel.Warning }));
             Assert.That(_rig.Running!.IsCompleted, Is.False);
         });
+    }
+
+    /// <summary>
+    /// A health check marks both sensors ok again after a late read, but nobody has read them yet: sampling stays
+    /// reported failing until a reading comes in time.
+    /// </summary>
+    [Test]
+    public async Task AGoodCheckAfterALateRead_LeavesSamplingListed_UntilAReadingComesInTime()
+    {
+        await _rig.StartWatchingAsync();
+        await HungReadAsync();
+        await _rig.PassTimeAsync(ReadDeadline + TimeSpan.FromSeconds(2));
+        var taken = _rig.Presence.Taken;
+        _rig.Presence.Reads.LetGo();
+        await UntilAsync(() => _rig.Presence.Taken > taken, "The hung read's end");
+        _rig.Presence.Sense(Nobody());
+
+        // The clock stands still, so no sample is taken between the check and the look.
+        await _rig.Register.RefreshAsync(CancellationToken.None);
+        var listed = SamplingFaults().ToList();
+        var radar = ReasonOf(DevicePart.Radar);
+        var heatSensor = ReasonOf(DevicePart.HeatSensor);
+        await _rig.PassTimeUntilAsync(() => !SamplingFaults().Any(), "A reading in time", Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(radar, Is.Null);
+            Assert.That(heatSensor, Is.Null);
+            Assert.That(listed, Has.Count.EqualTo(1));
+        });
+        await UntilAsync(() => _rig.SamplerLogger.Lines.Count >= 2, "The word that sampling reads again");
+        Assert.That(_rig.SamplerLogger.Lines[1].Text,
+            Is.EqualTo(MessageText.Template(ControllerMessage.PresenceSamplingRecovered)));
     }
 
     /// <summary>Once the hung read ends, the next sample reaches the sensors again.</summary>

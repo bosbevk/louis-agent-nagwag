@@ -1307,9 +1307,11 @@ end came back first.
 Who is there comes from `PresenceSampler`. Every `PresenceSamplePeriod`, half a second by default, it reads the
 radar and the heat sensor through `PartCalls`, so a sensor whose driver throws for its part is marked down at once and
 asked again at the next sample. Each read is held to `Presence:ReadDeadline`, as part 12 tells, so a read that hangs
-lets the sampler go at the deadline with nothing read, both sensors marked down as `driver_timed_out`, and no failed
-sample counted, since the parts' own health speaks for them; the samples after it are refused without reaching the
-sensors until the hung read ends, and the controller's stop never waits for it. It reads the camera's ticket before
+lets the sampler go at the deadline with nothing read, both sensors marked down as `driver_timed_out`, and a failed
+sample counted, since nothing was read. The next good health check marks both ok again, so it is the count that says
+nobody reads them: three late reads in a row mark sampling failing until a reading comes in time. The samples after it
+are refused without reaching the sensors until the hung read ends, and the controller's stop never waits for it. The
+sampler reads the camera's ticket before
 the sensors, so what a reading says is stamped with the state it was taken in. If the state ends while a reading is
 under way, what that reading says is dropped, and the next one is heard in the new state, half a second later. Nobody
 real is missed by that: the motion sensor's sighting is held for 2 seconds, longer than two sample periods, and the
@@ -1330,9 +1332,15 @@ starts the window again and a stretch of failed samples can never add up to a vi
 and the failure is logged once, as a warning, when a streak of them starts, the error cleaned by `DiagnosticText`,
 and once, as information, when a reading comes back. Three failed samples in a row are more than a stumble, so the
 sampler then marks presence sampling failing on the register for the radar and the heat sensor, and the next reading
-clears it. A part's own fault is the part's to tell: it marks that part down, and is no failure of sampling. A fault
-the driver names for a part it wasn't asked about, a misnamed fault, marks nothing down, so it is a failed sample like
-any other, and no absence either. Only the service's own stop ends the sampler.
+clears it.
+
+A part's own fault marks that part down, and costs the sample too, since neither half was answered. A read past its
+deadline costs it the same way. Each of those has its own line in the log already, so a streak isn't warned about for
+one of them until the third sample, when the other sensor has gone unheard long enough for sampling to count as
+failing. One fault as it begins, with good reads after it, isn't logged by the sampler at all, and a streak that was
+never warned about isn't said to end. A fault the driver names for a part it wasn't asked about, a misnamed fault,
+marks nothing down, so it is a failed sample like any other, warned about at once, and no absence either. Only the
+service's own stop ends the sampler.
 
 A sensor that has failed can still answer a reading, and a failed radar saying "someone a metre away" would wake the
 camera again and again, opening a new event each time. So the sampler hands each reading to `PresenceEvidence`, the
@@ -1860,7 +1868,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Lights/SceneReads.cs` | The controller's one way to read the scene's light: takes the camera once a caller's job has ended, reads through `PartCalls` within `Camera:CaptureDeadline`, held to the call's end, and frees the camera and reports a failure once when the read ends or misses its deadline, a module's fault or a missed deadline saying nothing, since its call marked the module down |
 | `Control/ControllerOptions.cs` | The controller's seven numbers from the `Controller` settings, with their defaults, and `LongestReadingGap`, two sample periods, the longest a reading may follow the last and still count |
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window and than the motion sensor's hold, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
-| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and no failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in, then writes it as one information line naming the change, that state and what each half said by `HalfEvidences`, so a reading that changes nothing writes none; each change also carries the reading's `Sighting`; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
+| `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and a failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in, then writes it as one information line naming the change, that state and what each half said by `HalfEvidences`, so a reading that changes nothing writes none; each change also carries the reading's `Sighting`; a reading that fails is nothing read; a streak of them is logged once, at the first that is neither a part's own fault nor a late read, or else at the third, and once more as it ends if it was logged; and three in a row mark presence sampling failing on the register |
 | `Control/Presence/Sighting.cs` | When one reading was taken and which sensors noticed something in it, the radar first, the list empty when neither did; `SightingOf(kept, takenAt, visit)` makes it from the halves that count, so a sensor left out is never named, and the number of its visit |
 | `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, in the zone and left once in a state, and sensed and gone again for each new visit: the next sighting once gone was said, or, where it can't be said, once somebody was last said `NewVisitAfter`, two minutes, ago and the last sighting is the window old, or two minutes if that is less, or at the next sighting after the clock was set back, which takes nothing off the quiet so far, or after the ticket's `Look` went up, or, while the ticket's `HasConfirmed` is true, after somebody was in the zone and the radar counted the window with nobody in it; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again; `Visit`, the number of the visit, which a new state alone never touches |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left`, written on the log as `sensed`, `gone`, `in_zone` and `left` |
@@ -2513,9 +2521,10 @@ camera busy until the driver's call ends, and past the deadline frees it, the pa
 for it refused without reaching the camera; and that a hung health check of the camera ends its refresh at the
 check's deadline, the camera's parts as they stood and unseen, while a capture asked meanwhile is refused without
 reaching the camera and marks the module `driver_timed_out`. `OverdueSampleTests`, in `Control/Presence/`,
-holds that the sampler's hung read ends at its deadline with nothing read, both sensors timed out, no detection, no
-sampling failure counted or logged, and no later sample reaching the sensors until it ends, and that the controller
-still stops while a read hangs deaf to its token or blocks its thread. `PresenceOptionsValidatorTests` and
+holds that the sampler's hung read ends at its deadline with nothing read, both sensors timed out, no detection, and
+no later sample reaching the sensors until it ends; that the samples lost this way list sampling as failing, with one
+warning, which a good health check doesn't clear and a reading in time does; and that the controller still stops while
+a read hangs deaf to its token or blocks its thread. `PresenceOptionsValidatorTests` and
 `HealthOptionsValidatorTests` hold each deadline's range, its ends passing and a wait just outside refused, naming the
 setting.
 
@@ -2877,7 +2886,8 @@ Failed samples wake nothing while the controller runs on, and fifteen seconds of
 the visit only a whole window after the readings came back. A streak is logged once as it starts, its words a path, a
 line break and a forged line cleaned onto one line, and once as it ends. A driver's own cancellation is a failed
 sample too. Three failures in a row report presence sampling failing for the radar and the heat sensor, which stay
-ok, and the next reading clears it. A part's own fault marks that part down and logs and reports nothing of sampling.
+ok, and the next reading clears it. A part's own fault marks that part down and costs the sample too. One alone logs
+and reports nothing of sampling, and three in a row report it failing, with one warning. A second streak warns again.
 `UnseenPresenceTests` makes the sensors' health check fail through `FailingPresence` while their readings go on.
 Someone sensed, then the check failing while the sensors read nobody, keeps Detection twenty
 seconds on, though the sensors' last health is ok; sensors whose check fails and answers again during each read, reading

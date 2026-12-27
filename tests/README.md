@@ -424,10 +424,14 @@ more after the last event, with the radar out too; and whoever stays in view has
 `NightsWithABoardTests`, beside it, plays four hundred nights with a board that answers every event, half of them of
 visitors at the door, and holds that an event opens at every reading where a camera that notes people only in Watching
 and Recovery opens one. `SamplingFailureTests`,
-over `FailingPresence`, holds that readings failing with no part at fault wake nothing, end no visit before a whole
-window after they come back, and leave the controller running; a streak is logged once, cleaned, as it starts and once
-as it ends, and three in a row report presence sampling failing until a reading clears it, while a part's own fault is
-the part's alone.
+over `FailingPresence`, holds that failing readings wake nothing, end no visit before a whole window after they come
+back, and leave the controller running; a streak is logged once, cleaned, as it starts and once as it ends, and three
+in a row report presence sampling failing until a reading clears it. A read that faults one sensor counts as one of
+those: three of them report sampling failing with one warning, two and then an error naming no part do too, and one
+and then such an error warns at that second sample. One alone, or one after every five good reads, says nothing of
+sampling, and a second streak is warned again. `OverdueSampleTests`, beside it, holds that a read that hangs counts
+too: sampling is listed with one warning, stays listed after a good health check, and clears with the next reading in
+time.
 `UnseenPresenceTests`, over `FailingPresence` with its health check failing, holds that sensors the check can't see,
 reading nobody, never end a visit, nor do sensors whose check fails and answers again during each read, and that once it
 sees them again a visit ends a whole window later. `CameraControllerTests` drives the controller through
