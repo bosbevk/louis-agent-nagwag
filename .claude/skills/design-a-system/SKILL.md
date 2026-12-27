@@ -32,7 +32,8 @@ Map an agreed goal to the parts responsible for delivering it.
    not only the obvious one.
 4. Match each requirement to a verification case and an observable acceptance condition.
    For a change to what the Eye notices, compare the whole Eye with `main`, also with an event accepted and never
-   answered.
+   answered. A claim of "never fewer than today" is tried by running the old rule and the new one side by side on the
+   same random input, with a worse rule planted that must lose.
 5. Name who creates each disposable and who disposes it: whoever creates it disposes it. In a DI container the
    registration form decides ([Microsoft's guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection/guidelines#disposal-of-services),
    read 2026-12-21): the container disposes what it creates, a type or a factory registration, and never an instance
@@ -70,6 +71,8 @@ Map an agreed goal to the parts responsible for delivering it.
    build that is installed. For a program, say too from which folder it loads code, what it inherits from us (variables,
    open files and pipes, the folder it works in), and what ends it when we crash.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
+   For each age that is measured, say what it is worth just after the clock jumps, and whether the wait then ends later
+   than on `main`. For a claim of never less than today, list every way the old behaviour starts afresh.
    For a time counted from the last of something, try a steady run of that thing just inside the limit, and say what
    ends it.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which

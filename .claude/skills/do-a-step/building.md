@@ -73,6 +73,8 @@ Give a run a limit longer than it takes. To see that it moves, add `--logger "co
 each case as it passes. A run that a time limit cut off still prints `Passed!`, so that word in its log is no result.
 Compare the total with the one you expect.
 
+A run cut by the shell's time limit reports a crashed test host; check the time first, and split the run.
+
 ## When code moves together with its tests
 
 Put the new home's shells and its tests in first: each type with its members, stubbed as the skill's *Test first* says.
